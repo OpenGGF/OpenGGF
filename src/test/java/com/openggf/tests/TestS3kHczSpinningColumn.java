@@ -79,6 +79,9 @@ public class TestS3kHczSpinningColumn {
                 new ObjectSpawn(0x1000, 0x0800, 0x68, 0x01, 0x00, false, 0));
         TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x1008, (short) 0x07C0);
         player.defineSpeeds();
+        player.setAnimationId(Sonic3kAnimationIds.WALK);
+        player.setAnimationFrameIndex(3);
+        player.setAnimationTick(5);
 
         column.onSolidContact(player, new SolidContact(true, false, false, false, false), 0);
         column.update(0, null);
@@ -93,6 +96,8 @@ public class TestS3kHczSpinningColumn {
         assertEquals(Sonic3kAnimationIds.WALK.id(), player.getAnimationId());
         assertEquals(-1, player.getForcedAnimationId());
         assertEquals(0x55, player.getMappingFrame());
+        assertEquals(3, player.getAnimationFrameIndex(), "column capture preserves the Walk script cursor");
+        assertEquals(5, player.getAnimationTick(), "column capture preserves the Walk script timer");
 
         int centreYBeforeRelease = player.getCentreY();
         player.setJumpInputPressed(true);

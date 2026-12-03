@@ -346,6 +346,8 @@ also preserved.
   `StartsFromSaveRam` must both be absent or parse as `false`; true values are
   rejected.
 - Start: power-on, without an embedded savestate or SaveRAM dependency.
+  Sonic CD V5 continuous runs have a later, CD-only exception for an
+  [approved internal backup-RAM start](../plans/2026-11-30-sonic-cd-trace-parity.md#sonic-cd-v5-movie-backup-ram-start).
 - `Input Log.txt` contains a single `[Input]` ... `[/Input]` section. Its first
   nonblank line is:
 

@@ -16,7 +16,9 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kIncLevelEndXGradualInstance;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
@@ -34,6 +36,8 @@ import com.openggf.physics.SwingMotion;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -158,18 +162,18 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
-        if (!cameraRangePassed) {
-            if (state.defeated || state.routine != ROUTINE_WAIT_FOR_CHILD_SIGNAL
-                    || getCustomFlag(INITIAL_CHILDREN_SPAWNED_OFFSET) != 0) {
-                cameraRangePassed = true;
-            } else if (!isCameraInRange()) {
-                return;
-            } else {
-                cameraRangePassed = true;
-            }
+        boolean enteringNativeArena = !cameraRangePassed
+                && !state.defeated && state.routine == ROUTINE_WAIT_FOR_CHILD_SIGNAL
+                && getCustomFlag(INITIAL_CHILDREN_SPAWNED_OFFSET) == 0;
+        if (enteringNativeArena && !isCameraInRange()) {
+            return;
+        }
+        cameraRangePassed = true;
+        applyInitialArenaSetup();
+        if (enteringNativeArena) {
+            queueBodyArt();
         }
         loadBossPalette();
-        applyInitialArenaSetup();
         updateMhzSpikeArtQueue();
         if (state.defeated) {
             updateFinalDefeatDash(player);
@@ -276,6 +280,20 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
     }
 
+    private void queueBodyArt() {
+        // Obj_MHZEndBoss (sonic3k.asm:156969-156985) submits the body archive
+        // at ArtTile_MHZEndBoss ($03EC) immediately after camera admission.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS * 32)) {
+                throw new IllegalStateException("MHZ end-boss body art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ end-boss body art", ex);
+        }
+    }
+
     private void updateWaitForChildSignal() {
         // Shipped loc_76004 (sonic3k.asm:157019-157024) repeats these writes
         // on EVERY routine-0 pass. It does not reset the proxy or flash timer.
@@ -366,8 +384,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
                 getCustomFlag(STATE_FLAGS_OFFSET) | FLAG_ARENA_PASS | FLAG_ARENA_ANCHORED);
         state.x = 0x4180;
         state.y = 0x02E0;
-        state.xFixed = state.x << 16;
-        state.yFixed = state.y << 16;
+        // loc_760C4 (sonic3k.asm:157081-157087) writes the position words
+        // while preserving the fractions integrated by the preceding move.
+        state.xFixed = (state.x << 16) | (state.xFixed & 0xFFFF);
+        state.yFixed = (state.y << 16) | (state.yFixed & 0xFFFF);
         state.xVel = 0;
         setCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET, 1);
         var services = tryServices();
@@ -756,7 +776,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
         finalDefeatPhase = FINAL_PHASE_ROBOTNIK_SHIP_CAMERA_FLAG_SET;
         setCustomFlag(STATE_FLAGS_OFFSET, getCustomFlag(STATE_FLAGS_OFFSET) | 0x20);
-        spawnFreeChild(MhzEndBossSidekickLockChild::new);
+        // loc_76356 (sonic3k.asm:157261-157275) admits the shared native P2 lock.
+        spawnFreeChild(S3kNativeP2LockInstance::forNativeSidekick);
         applyLevelRepeatOffset(levelRepeatOffset);
     }
 
@@ -1070,79 +1091,6 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         return highPriority;
     }
 
-    private static final class MhzEndBossSidekickLockChild extends AbstractObjectInstance
-            implements ZeroArgRewindRecreatable {
-        // Player-only native control tail; directing must not advance this controller's
-        // routine, timers, world flags, camera or level transition.
-        private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
-
-        @Override
-        public void releasePlayersForVisualDirection() {
-            for (var player : visualControlOwners.players()) {
-                player.setControlLocked(false);
-            }
-            visualControlOwners.clear();
-        }
-
-        private boolean lockIssued;
-
-        private MhzEndBossSidekickLockChild() {
-            super(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0),
-                    "MHZEndBossSidekickLock");
-        }
-
-        @Override
-        public int getX() {
-            return 0;
-        }
-
-        @Override
-        public int getY() {
-            return 0;
-        }
-
-        @Override
-        public boolean isPersistent() {
-            return true;
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            AbstractPlayableSprite sidekick = nativeSidekickOrNull();
-            if (sidekick == null) {
-                setDestroyed(true);
-                return;
-            }
-            if (!lockIssued) {
-                visualControlOwners.acquire(sidekick).setControlLocked(true);
-                lockIssued = true;
-            }
-            if (sidekick.isControlLocked()) {
-                sidekick.setForcedInputMask(0);
-                return;
-            }
-            sidekick.setForcedInputMask(0);
-            setDestroyed(true);
-        }
-
-        private AbstractPlayableSprite nativeSidekickOrNull() {
-            try {
-                PlayableEntity sidekick = services().playerQuery().nativeP2OrNull();
-                if (sidekick instanceof AbstractPlayableSprite sprite) {
-                    return sprite;
-                }
-            } catch (RuntimeException ignored) {
-                // Partial object-unit harnesses may not provide player-query services.
-            }
-            return null;
-        }
-
-        @Override
-        public void appendRenderCommands(List<GLCommand> commands) {
-            // Invisible controller for shared ROM helper loc_863C0.
-        }
-    }
-
     private static final class MhzEndBossWalkoffPrepChild extends AbstractObjectInstance
             implements RewindRecreatable {
         // Player-only native control tail; directing must not advance this controller's
@@ -1199,7 +1147,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             }
             if (!handoffAcknowledged) {
                 handoffAcknowledged = true;
-                parent.spawnFreeChild(MhzEndBossSidekickLockChild::new); // loc_768B6 -> loc_863C0
+                parent.spawnFreeChild(S3kNativeP2LockInstance::forNativeSidekick); // loc_768B6 -> loc_863C0
             }
             if (!forcingWalkoff) {
                 sprite.setDirection(Direction.RIGHT);
@@ -1207,7 +1155,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
                 // loc_768D2 clears facing/roll while airborne, but only banks
                 // Events_fg_5 and locks control after landing.
                 if (sprite.getAir()) return;
-                visualControlOwners.acquire(sprite).setControlLocked(true);
+                // loc_768D2 (sonic3k.asm:157755-157764) retains Ctrl_1_logical on acquisition.
+                PlayableSpriteInternalAccess.lockControllerCopy(visualControlOwners.acquire(sprite));
                 parent.signalEndBossWalkoffPrepEvent();
                 forcingWalkoff = true;
                 return; // loc_768D2 installs loc_768FE; forced RIGHT begins next dispatch.
@@ -1221,6 +1170,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             sprite.setYSpeed((short) 0);
             sprite.setGSpeed((short) 0);
             sprite.setForcedInputMask(0);
+            // loc_76912 (sonic3k.asm:157780-157784) clears Ctrl_1_logical after stopping.
+            sprite.clearLogicalInputState();
             setDestroyed(true);
         }
 

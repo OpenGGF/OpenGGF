@@ -993,6 +993,9 @@ class TestS3kDataSelectPresentation {
                 "renderer should flush each layer immediately so later palette uploads cannot rewrite earlier queued draws");
         assertEquals(graphics.flushBatchCalls(), graphics.flushCalls(),
                 "every layer batch flush should execute immediately");
+        assertEquals(0, graphics.insetFlushCalls(),
+                "layers must flush in screen space: the renderer centres itself via xOffset(), so the "
+                        + "NATIVE widescreen picture inset would shift the cards right a second time");
     }
 
     @Test
@@ -3118,6 +3121,7 @@ class TestS3kDataSelectPresentation {
         private int beginBatchCalls;
         private int flushBatchCalls;
         private int flushCalls;
+        private int insetFlushCalls;
         private final List<RenderPosition> renderPositions = new ArrayList<>();
         private final List<RenderCall> renderCalls = new ArrayList<>();
         private final List<ScaledRenderCall> scaledRenderCalls = new ArrayList<>();
@@ -3165,6 +3169,11 @@ class TestS3kDataSelectPresentation {
 
         @Override
         public void flush() {
+            insetFlushCalls++;
+        }
+
+        @Override
+        public void flushScreenSpace() {
             flushCalls++;
         }
 
@@ -3239,6 +3248,10 @@ class TestS3kDataSelectPresentation {
 
         int flushBatchCalls() {
             return flushBatchCalls;
+        }
+
+        int insetFlushCalls() {
+            return insetFlushCalls;
         }
 
         int flushCalls() {

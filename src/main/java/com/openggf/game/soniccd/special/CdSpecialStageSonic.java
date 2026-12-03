@@ -488,6 +488,9 @@ public final class CdSpecialStageSonic {
     public int x() { return x; }
     public int y() { return y; }
     public int z() { return z; }
+    public int xVelocity() { return xVel; }
+    public int yVelocity() { return yVel; }
+    public int mappingFrame() { return animation.frame(); }
     public int yaw() { return yaw; }
     public int pitch() { return pitch; }
     public int speed() { return speed; }

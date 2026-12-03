@@ -60,7 +60,7 @@ public class IczIceCubeObjectInstance extends AbstractObjectInstance
     private static final int PRIORITY_BUCKET = 1; // ObjDat_ICZIceCube priority $80.
 
     // ObjDat_ICZIceCube: width=$18, height=$10, frame=3, collision_flags=$2E.
-    private static final int TOUCH_HALF_WIDTH = 0x18;
+    private static final int WIDTH_PIXELS = 0x18;
     private static final int SOLID_HALF_WIDTH = 0x23; // loc_8B384 d1.
     private static final int SOLID_HALF_HEIGHT = 0x10; // loc_8B384 d2/d3.
     private static final int MAPPING_FRAME = 3;
@@ -116,7 +116,15 @@ public class IczIceCubeObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
-        return TOUCH_HALF_WIDTH;
+        return WIDTH_PIXELS;
+    }
+
+    @Override
+    public int getBalanceWidthPixels() {
+        // Sonic_NotRight (sonic3k.asm:22480-22509) reads width_pixels from the
+        // standing object. ObjDat_ICZIceCube (sonic3k.asm:189799-189803)
+        // initializes that byte to $18.
+        return WIDTH_PIXELS;
     }
 
     @Override

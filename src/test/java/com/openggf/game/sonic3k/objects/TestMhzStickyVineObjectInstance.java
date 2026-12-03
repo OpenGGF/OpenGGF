@@ -89,6 +89,25 @@ class TestMhzStickyVineObjectInstance {
     }
 
     @Test
+    void playerWithoutSpinDashCanJumpSidewaysOutOfCapture() {
+        var vine = new MhzStickyVineObjectInstance(new ObjectSpawn(
+                0x2400, 0x0680, MHZ_STICKY_VINE, 0, 0, false, 0));
+        var player = new TestablePlayableSprite("sonic", (short) 0x2408, (short) 0x0680);
+        player.setGameRulesForTest(new com.openggf.game.sonic1.Sonic1GameModule().getPolicies().rules());
+        vine.update(0, player);
+        player.setDirectionalInputPressed(false, false, false, true);
+        vine.update(1, player);
+        assertTrue(vine.traceDebugDetails().contains("armed=false"));
+        player.setJumpInputPressed(true, true);
+        vine.update(2, player);
+        for (int frame = 3; frame < 18; frame++) {
+            player.setJumpInputPressed(true, false);
+            vine.update(frame, player);
+        }
+        assertTrue(vine.traceDebugDetails().contains("retracting=true"));
+    }
+
+    @Test
     void activeAirPullMatchesRomArcTanSineCosineVector() {
         Sonic3kObjectRegistry registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
         ObjectInstance vine = registry.create(new ObjectSpawn(

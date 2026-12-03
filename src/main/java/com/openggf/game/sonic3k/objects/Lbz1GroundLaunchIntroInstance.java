@@ -52,7 +52,7 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
     private int state = STATE_PRE_LAUNCH;
     private int timer = PRE_LAUNCH_DELAY_FRAMES;
     private boolean armed;
-    private boolean initialized;
+    private int lastPreLaunchLevelFrame;
 
     public Lbz1GroundLaunchIntroInstance(ObjectSpawn spawn) {
         super(spawn, "LBZ1GroundLaunchIntro");
@@ -61,18 +61,14 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!armed) {
-            if (!services().levelManager().hasPendingFreshLevelTransitionBoundary()) {
-                return;
+            // loc_6468 (sonic3k.asm:7880-7886) visits the controller during
+            // the initial Process_Sprites dispatch. Its initializer sets up
+            // the hold and returns before loc_39A80 can decrement the timer
+            // (sonic3k.asm:77253-77288).
+            if (services().objectManager().hasActiveInitialProcessSpritesDispatch()) {
+                applyInitialHoldForLevelStart();
             }
-            // Fresh zone loads assemble players in loc_6468's initial
-            // Process_Sprites pass, without the ordinary title-card callback.
-            // Obj_LevelIntro_PlayerLaunchFromGround initializes control and its
-            // 30-frame timer here; loc_39A80 starts on the next dispatch.
-            applyInitialHoldForNativeSetupPass();
-        }
-        if (!initialized) {
-            initialized = true;
-            holdPlayersBeforeLaunch();
+            return;
         }
 
         if (state == STATE_PRE_LAUNCH) {
@@ -89,18 +85,23 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
 
     public void applyInitialHoldForLevelStart() {
         armed = true;
-        initialized = true;
+        lastPreLaunchLevelFrame = services().levelManager().getFrameCounter();
         holdPlayersBeforeLaunch();
     }
 
     public void applyInitialHoldForNativeSetupPass() {
-        armed = true;
-        initialized = true;
-        timer = PRE_LAUNCH_DELAY_FRAMES + 1;
-        holdPlayersBeforeLaunch();
+        applyInitialHoldForLevelStart();
     }
 
     private void updatePreLaunch() {
+        // LevelLoop (sonic3k.asm:7916-7926) advances Level_frame_counter
+        // before its Process_Sprites walk. Object-only title passes must
+        // leave the initialized hold and countdown at the same level tick.
+        int levelFrame = services().levelManager().getFrameCounter();
+        if (levelFrame == lastPreLaunchLevelFrame) {
+            return;
+        }
+        lastPreLaunchLevelFrame = levelFrame;
         holdPlayersBeforeLaunch();
         if (--timer > 0) {
             return;

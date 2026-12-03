@@ -5390,6 +5390,16 @@ and require exact captured parent identity, not a nearest-parent reconstruction.
 The five-width actual MHZ2 entry regression reproduces the deleted-parent error
 before the fix and verifies fresh child recreation plus whole-registry replay.
 
+On the Sonic/Tails exit, `loc_6244C` marks the press actor through
+`Go_Delete_Sprite`. A switch in a lower slot can only observe that mark on
+the next object pass. Keep the parent identity until its own clearing dispatch.
+When the switch observes the mark in `Child_Draw_Sprite`, release its parent
+reference and keep its slot until its next dispatch. An immediate parent clear
+leaves an unresolvable switch reference at the end of the pass. Exercise both
+slot orders. See `loc_6244C` (sonic3k.asm:129232-129235),
+`Child_Draw_Sprite` (sonic3k.asm:178137-178142) and
+`Go_Delete_Sprite` (sonic3k.asm:179227-179230).
+
 ### MHZ end boss finishes at native health one after the hit flash
 
 `Obj_MHZEndBoss` initializes `collision_property=9`, but that is not nine
@@ -6934,3 +6944,47 @@ iteration. Observe saved water after title release and before that gameplay
 water update. Draining the LEVEL boundary first can legitimately move the mean
 or select a new dynamic height, concealing the restore that the test intended
 to inspect. Check both destination mode and the correct pending-boundary owner.
+
+## Test swing-angle carry before checking detachment
+
+A signed angular velocity can take the 16-bit angle past zero on the return
+swing. If the unsigned detachment checks run first, the wrapped word can look
+like a large outbound angle and release a platform that should recentre.
+
+ICZ uses the carry from the angle word addition and the updated velocity's
+sign in `loc_8AD40` (sonic3k.asm:188995-189014) and `loc_8ADCA`
+(sonic3k.asm:189050-189069). Those checks select `loc_8AD82`
+(sonic3k.asm:189026-189032) before either detachment branch. Exercise a short
+return with a nonzero release subtype and verify both the final position and
+the absence of falling chain links.
+
+## Clear native tunnel control on the final movement pass
+
+`Obj_AutoTunnelLastMove` (sonic3k.asm:57376-57384) clears the native rider's
+control byte unconditionally when the exit timer expires. Player 2 can enter
+the catch-up marker routine during traversal. `sub_13ECA`
+(sonic3k.asm:26840-26849) then writes `$81` again while the tunnel still owns
+the remaining path movements. An engine ownership-generation check can leave
+ordinary physics frozen after release. Native final dispatch and cleanup on
+engine unload or roster change need their own release semantics.
+
+## Keep a palette-owned release outside the preceding object pass
+
+`Sonic_Transform` (sonic3k.asm:23521-23527) arms the palette countdown and
+writes `object_control=$81` during player dispatch. `LevelLoop`
+(sonic3k.asm:7916-7926) calls `Animate_Palette` before the object pass, and
+`SuperHyper_PalCycle_FadeIn` (sonic3k.asm:4664-4672) clears the control byte
+on its sixth fade step. Advancing the fade at the tail of the preceding
+player update can preserve the next player dispatch's input timing while
+allowing a later solid slot to move Sonic one frame early. The LBZ smashing
+pillar exposes this difference. Check control both after the last locked
+object pass and before the first unlocked player dispatch.
+
+## Read the leader status byte at Tails' periodic catch-up gate
+
+`Tails_Catch_Up_Flying` (sonic3k.asm:26514-26533) tests bit 7 of the
+leader's `object_control` and `status` at the 64-frame mark. The distinct
+Super flag can be set while both bits are clear. A powered Sonic just
+released by the LBZ elevator still admits a catch-up warp. Check an
+unpowered leader with status bit 7 set and a powered leader with both bits
+clear, with no controller-2 button edge in either case.

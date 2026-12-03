@@ -4,6 +4,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -96,6 +97,54 @@ class TestDezEndBossEnemy {
         for(int i=0;i<8;i++) f.enemy.update(i,null);
         assertTrue(f.enemy.pendingDelete); assertTrue(f.manager.activeObjectsOfType(DezEndBossEnemy.Shot.class).isEmpty());
     }
+
+    @Test void foreignChargeInRollPoseCannotKickCeilingEnemyUntilReleased() {
+        var f = fixture(true);
+        land(f);
+        var player = f.game.sprite();
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        player.setInvulnerableFrames(120);
+        player.setAir(false);
+        player.setRolling(true);
+        player.setSpindash(true);
+        player.setAnimationId(2);
+        f.enemy.update(0, null);
+        f.enemy.orCollisionProperty(1);
+        f.enemy.update(1, null);
+        assertEquals(0, f.enemy.routineForTest());
+
+        player.setSpindash(false);
+        player.setAnimationId(3);
+        f.enemy.orCollisionProperty(1);
+        f.enemy.update(2, null);
+        assertEquals(6, f.enemy.routineForTest());
+    }
+
+    @Test void fallingEnemyRejectsForeignPoseNineThenAcceptsCharge() {
+        var f = fixture(false);
+        land(f);
+        GameServices.gameState().setReverseGravityActive(true);
+        f.enemy.update(0, null);
+        assertEquals(4, f.enemy.routineForTest());
+        var player = f.game.sprite();
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        NativePositionOps.writeXPosResetSubpixel(player, f.enemy.getX());
+        NativePositionOps.writeYPosResetSubpixel(player, f.enemy.getY() + 4);
+        player.setInvulnerableFrames(120);
+        player.setAnimationId(9);
+        player.setXSpeed((short) 0x100);
+        f.enemy.orCollisionProperty(1);
+        f.enemy.update(1, null);
+        assertEquals(5, f.enemy.stateForTest());
+        assertEquals(0x100, player.getXSpeed());
+
+        player.setSpindash(true);
+        f.enemy.orCollisionProperty(1);
+        f.enemy.update(2, null);
+        assertEquals(6, f.enemy.stateForTest());
+        assertEquals(-0x100, player.getXSpeed());
+    }
+
     @Test void timedBurstReparentsThreeChildrenBeforeTheirFirstMovingPassAndReplaysAfterRecreation() {
         var f=fixture(false); land(f);
         for(int i=0;i<650&&f.enemy.stateForTest()!=6;i++) f.game.stepIdleFrames(1);

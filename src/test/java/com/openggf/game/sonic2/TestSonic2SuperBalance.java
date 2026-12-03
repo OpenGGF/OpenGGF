@@ -8,6 +8,7 @@ import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
+import com.openggf.game.sonic2.objects.MonitorObjectInstance;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -107,6 +108,29 @@ class TestSonic2SuperBalance {
         arrangeObjectEdge(run, leftEdge, precarious, toward);
         tick(run, 1);
         assertBalance(run, superForm, leftEdge, precarious, toward);
+    }
+
+    @Test
+    void monitorUsesItsNativeRightEdgeForSuperBalance() throws Exception {
+        var run = boot(true);
+        var player = run.player();
+        var monitor = new MonitorObjectInstance(
+                new ObjectSpawn(PLATFORM_X, PLATFORM_Y, 0x26, 0x02, 0, false, PLATFORM_Y),
+                "Monitor");
+        var objects = GameServices.level().getObjectManager();
+        objects.addDynamicObject(monitor);
+
+        // Obj26_Init width $0F and SuperSonic_Balance's width - 2 threshold
+        // (s2.asm:25541-25550, 36590-36610) put +13 on the balance edge.
+        arrangePlayer(player, PLATFORM_X + 13, Direction.LEFT);
+        objects.forceRidingObjectForBootstrap(player, monitor);
+        tick(run, 1);
+        assertBalance(run, true, false, false, false);
+
+        player.setCentreX((short) (PLATFORM_X + 12));
+        tick(run, 2);
+        assertEquals(0, player.getBalanceState());
+        assertEquals(0x05, player.getAnimationId());
     }
 
     @ParameterizedTest(name = "Super={0}, left={1}, precarious={2}, toward={3}")

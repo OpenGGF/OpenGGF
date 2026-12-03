@@ -44,6 +44,13 @@ public final class LevelEntryInitialization {
         return level.getTransitions().isDeclaredReturnEntry();
     }
 
+    /** Runs the native checkpoint load using an authored post from the current act. */
+    public static void loadAuthoredCheckpoint(LevelManager level, int post) {
+        declareNextLoad(level, LevelEntryProvenance.RETURN_LEVEL_START);
+        level.loadCurrentLevel(true, com.openggf.game.LevelLoadMode.FULL, true, true, true,
+                com.openggf.game.LevelLoadCause.CHECKPOINT_RESTORE, post);
+    }
+
     public static void repositionSidekicks(LevelManager level, int xOffset, int yOffset,
                                           LevelEntryProvenance provenance) {
         level.repositionSidekicks(xOffset, yOffset, provenance);

@@ -14,6 +14,7 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.CollisionSystem;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.managers.PlayableMovementInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -270,7 +271,7 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
         player.setYSpeed((short) 0);
         player.setGSpeed(player.getXSpeed());
         int savedDoubleJumpFlag = player.getDoubleJumpFlag();
-        if (!player.getSpindash()) {
+        if (!SpinDashState.isCharging(player)) {
             int centreX = player.getCentreX();
             int centreY = player.getCentreY();
             int radiusDelta = player.getRolling()

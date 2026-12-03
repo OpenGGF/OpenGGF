@@ -1,5 +1,9 @@
 package com.openggf.game;
 
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.GameSound;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+
 /** Engine-only reads of the donation in force, deliberately outside the creator-facing Mod API. */
 public final class CrossGameFeatureInternalAccess {
     private CrossGameFeatureInternalAccess() { }
@@ -15,6 +19,16 @@ public final class CrossGameFeatureInternalAccess {
     /** Whether the donor owns this built-in sheet; otherwise native followers retain host art. */
     public static boolean suppliesCharacter(CrossGameFeatureProvider donation, CharacterKey character) {
         return donation.suppliesCharacter(character);
+    }
+
+    public static boolean playDonatedChargeSound(CrossGameFeatureProvider donation, AbstractPlayableSprite player,
+                                                  AudioManager audio, GameSound sound) {
+        return donation.playDonatedChargeSound(player, audio, sound);
+    }
+
+    /** Stock save-menu selections must be supplied by an active hosted donor. */
+    public static boolean allowsHostedDonorCharacter(CrossGameFeatureProvider donation, String code) {
+        return donation.allowsHostedDonorCharacter(code);
     }
 
     /**

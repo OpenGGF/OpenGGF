@@ -4,6 +4,15 @@ import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
+    /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
+    public static void lockControllerCopy(AbstractPlayableSprite player) {
+        player.writeControlLocked(true, true);
+    }
+
+    public static boolean retainsLockedControllerInput(AbstractPlayableSprite player) {
+        return player.controller.retainsLockedControllerInput();
+    }
+
     public static boolean isFlyingAfterIntroRelease(AbstractPlayableSprite player) {
         return player.getTailsCarryController().isFlyingAfterIntroRelease();
     }

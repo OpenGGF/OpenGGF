@@ -1,13 +1,46 @@
 package com.openggf.game.sonic2.objects.badniks;
 
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TestObjectServices;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestShellcrackerClawInstance {
+
+    @Test
+    void closerSidekickInFrontStartsClawAttack() {
+        var sonic = mock(AbstractPlayableSprite.class);
+        var tails = mock(AbstractPlayableSprite.class);
+        when(sonic.getCentreX()).thenReturn((short) 0x0480);
+        when(tails.getCentreX()).thenReturn((short) 0x03E0);
+        var services = new TestObjectServices() {
+            @Override
+            public ObjectPlayerQuery playerQuery() {
+                return new ObjectPlayerQuery(() -> sonic, () -> List.of(tails));
+            }
+        }.withIsolatedObjectManager();
+        var shellcracker = new ShellcrackerBadnikInstance(
+                new ObjectSpawn(0x0400, 0x0200, 0x9F, 0x24, 0, false, 0x0200));
+        shellcracker.setServices(services);
+        shellcracker.setSlotIndex(16);
+        services.objectManager().addDynamicObject(shellcracker);
+
+        for (int tick = 0; tick <= 9; tick++) {
+            shellcracker.updateMovement(tick, sonic);
+        }
+
+        assertEquals(8, services.objectManager().getActiveObjects().stream()
+                .filter(ShellcrackerClawInstance.class::isInstance).count());
+    }
 
     @Test
     void firstExecutionAfterSpawnRunsInitOnlyBeforeActiveDelayAndMovement() {

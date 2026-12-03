@@ -486,9 +486,8 @@ public final class TraceReplayBootstrap {
      *       skips every zone intro (sonic3k.asm:8147-8150).</li>
      *   <li>S2/KiS2 restore: {@code Obj79_LoadData} (s2.asm:44776-44812) also
      *       returns to the shared camera derivation, but the native-prelude
-     *       S2 boot replays its title card from a start-table production load,
-     *       and no published S2 fixture yet shows the recorded body is the
-     *       post-spawn origin. It keeps the unclassified setup.</li>
+     *       S2 boot selects the native checkpoint assembly by post ID, then
+     *       runs the production title owner before entering gameplay.</li>
      * </ul>
      */
     static com.openggf.game.session.LevelEntryProvenance recordedEntryPlacementProvenance(
@@ -505,7 +504,7 @@ public final class TraceReplayBootstrap {
         if (!source.isRestore()) {
             // First PreLevel observes the entry branch before loc_62FE clears Act3_flag.
             // Select only the titleless start type (loc_62B6, sonic3k.asm:7762-7783).
-            // The live predecessor remains the only owner of the continuation bank.
+            // The carried-state importer handles separately approved standalone rings.
             if (meta.observedTitlelessAct3Entry()) {
                 return com.openggf.game.session.LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
             }
@@ -513,9 +512,23 @@ public final class TraceReplayBootstrap {
                     ? com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
                     : com.openggf.game.session.LevelEntryProvenance.POSITIONED_FRESH_SPAWN;
         }
+        if (s2CheckpointEntryId(meta) != null) {
+            return com.openggf.game.session.LevelEntryProvenance.RETURN_LEVEL_START;
+        }
         return "s3k".equals(meta.game())
                 ? com.openggf.game.session.LevelEntryProvenance.POSITIONED_RETURN_SPAWN
                 : com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
+    }
+
+    /** The observed native branch and checkpoint identity are the only restart inputs. */
+    public static Integer s2CheckpointEntryId(TraceMetadata metadata) {
+        if (!"s2".equals(metadata.game())
+                || metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.STARPOST_RESTORE
+                || metadata.lastStarPostHit() == null) {
+            return null;
+        }
+        int post = metadata.lastStarPostHit() & 0x7F;
+        return post == 0 ? null : post;
     }
 
     /** A cold standalone S3K entry whose cartridge load reads the start table. */
@@ -743,10 +756,6 @@ public final class TraceReplayBootstrap {
         }
         TraceExecutionPhase counterPhase =
                 TraceExecutionModel.forGame(trace.metadata().game()).phaseFor(previous, current);
-        if (counterPhase == TraceExecutionPhase.FULL_LEVEL_FRAME
-                && isSidekickAnimationHeldAfterRawTransition(trace, previous, current)) {
-            return TraceExecutionPhase.FULL_LEVEL_FRAME_WITH_SIDEKICK_ANIMATION_HELD;
-        }
         if (counterPhase == TraceExecutionPhase.VBLANK_ONLY
                 && (hasSidekickCpuExecutionHookWithoutInputEdge(trace, previous, current)
                         || hasPlayableSlotHistoryAdvanceWithoutInputEdge(
@@ -777,65 +786,6 @@ public final class TraceReplayBootstrap {
             return TraceExecutionPhase.FULL_LEVEL_FRAME;
         }
         return counterPhase;
-    }
-
-    /**
-     * Detects a VBlank sample that lands after CPU-sidekick movement selected a
-     * new raw animation but before the following {@code Animate_Tails} call.
-     *
-     * <p>The normal-step hook or one {@code Pos_table_index} entry proves the
-     * playable prefix executed: {@code Tails_Control} runs CPU control and
-     * movement, then {@code Sonic_RecordPos}, then {@code Animate_Tails}
-     * (sonic3k.asm:26278-26324). The changed sidekick physics and three-row
-     * animation transition prove the first mapping remained visible when the
-     * sample interrupted that final animation dispatch. This is native
-     * execution scheduling; no recorded value is copied into engine state.
-     */
-    private static boolean isSidekickAnimationHeldAfterRawTransition(
-            TraceData trace, TraceFrame previous, TraceFrame current) {
-        if (trace == null || previous == null || current == null
-                || !"s3k".equals(trace.metadata().game())
-                || current.input() != previous.input()
-                || !(hasTailsCpuNormalStep(trace, current)
-                        || hasPlayableSlotHistoryAdvanceWithoutInputEdge(
-                                trace, previous, current))
-                || current.sidekick() == null || previous.sidekick() == null
-                || current.sidekick().physicsStateEquals(previous.sidekick())) {
-            return false;
-        }
-        int index = traceIndexForFrame(trace, current);
-        if (index < 2 || index + 1 >= trace.frameCount()) {
-            return false;
-        }
-        TraceCharacterState beforeTransition = trace.getFrame(index - 2).sidekick();
-        TraceCharacterState prior = previous.sidekick();
-        TraceCharacterState sampled = current.sidekick();
-        TraceCharacterState next = trace.getFrame(index + 1).sidekick();
-        return beforeTransition != null && next != null
-                && prior.present() && sampled.present() && next.present()
-                && prior.animationId() >= 0 && prior.mappingFrame() >= 0
-                // S3K raw anim 0 is the $FF Walk special handler. Unlike
-                // ordinary delayed scripts, a fresh Walk dispatch publishes
-                // its first mapping and advances anim_frame immediately.
-                && prior.animationId() == 0
-                // Duck ($08) is selected while the CPU sidekick is held down;
-                // its movement release writes Walk before the bisected
-                // Animate_Tails dispatch. Other object-owned exits can write
-                // both anim and mapping directly and must not be held.
-                && beforeTransition.animationId() == 0x08
-                && sampled.animationId() == prior.animationId()
-                && sampled.mappingFrame() == prior.mappingFrame()
-                && next.animationId() == sampled.animationId()
-                && next.mappingFrame() != sampled.mappingFrame();
-    }
-
-    private static boolean hasTailsCpuNormalStep(TraceData trace, TraceFrame frame) {
-        for (TraceEvent event : trace.getEventsForFrame(frame.frame())) {
-            if (event instanceof TraceEvent.TailsCpuNormalStep) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static boolean isSonic3kMissingCpuExecutionLagRow(

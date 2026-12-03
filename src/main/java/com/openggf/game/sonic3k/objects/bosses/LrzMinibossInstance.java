@@ -131,6 +131,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     private static final int CONTINUATION_786EA = 5;
     private static final int CONTINUATION_7873A = 6;
     private static final int CONTINUATION_787AE = 7;
+    private static final int CONTINUATION_787E0 = 8;
 
     /** {@code $38(a0)} bits the children read. */
     private static final int FLAG_ARMS_EXTENDED = 1 << 3;   // bset/bclr #3: the arms ride this
@@ -498,6 +499,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                     flags38 &= ~FLAG_HAND_RELOAD;
                 }
             }
+            case CONTINUATION_787E0 -> loc787E0();
             default -> { }
         }
     }
@@ -783,9 +785,9 @@ public final class LrzMinibossInstance extends AbstractBossInstance
      */
     private void slam() {
         sub78C14();
-        if (state.defeated) {
-            return;
-        }
+        // loc_7871A (sonic3k.asm:160258-160266) returns from the hit
+        // callback before its Obj_Wait tail, even when loc_78C60 has
+        // already replaced the routine and the wait continuation.
         objWait();
     }
 
@@ -876,6 +878,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         // the fade wait consumes whatever the interrupted phase had left in it, which is why the
         // pause before the drill breaks up is not a fixed length.
         defeatPhase = DEFEAT_WAIT_FADE;
+        continuation = CONTINUATION_787E0;
         // loc_78C60 creates Obj_CreateBossExplosion with cleared subtype 0.
         // CreateBossExp00 emits 31 randomized bursts, three frames apart, from its own
         // independent slot. It must outlive the drill's replacement with the signpost flow.

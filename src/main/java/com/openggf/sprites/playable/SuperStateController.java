@@ -5,6 +5,8 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.LevelState;
 import com.openggf.game.ModApi;
 import com.openggf.game.PhysicsProfile;
+import com.openggf.game.internal.NativeSuperReversionPolicy;
+import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
 import com.openggf.game.internal.OrdinarySuperControl;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Level;
@@ -68,7 +70,7 @@ public abstract class SuperStateController {
             if (controlAlreadyRan) {
                 updateSuperPalette();
             } else {
-                runSuperFrameWork(true);
+                runSuperFrameWork(true, false);
             }
         }
         updatePostRevertEffects();
@@ -80,7 +82,7 @@ public abstract class SuperStateController {
             return null;
         }
         player.tickInvincibilityDisplayTimer();
-        runSuperFrameWork(false);
+        runSuperFrameWork(false, false);
         return ordinary;
     }
 
@@ -289,6 +291,10 @@ public abstract class SuperStateController {
     protected abstract void updateSuperPalette();
     protected abstract void onRevertStarted();
 
+    private boolean preservesActiveObjectControlOnRevert() {
+        return this instanceof NativeSuperReversionPolicy policy && policy.preservesActiveObjectControl();
+    }
+
     /** S2 transforms automatically during a jump; S3K overrides for explicit re-press activation. */
     protected boolean usesAutomaticJumpTrigger() {
         return true;
@@ -299,7 +305,8 @@ public abstract class SuperStateController {
     }
 
     protected boolean hasTransformationEmeralds() {
-        return player.currentGameState().hasAllEmeralds();
+        var eligibility = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        return eligibility != null ? eligibility.canTransform(player) : player.currentGameState().hasAllEmeralds();
     }
 
     protected boolean passesGameSpecificTransformGates() {
@@ -391,7 +398,9 @@ public abstract class SuperStateController {
         if (player.getDead() || player.isHurt() || player.isDebugMode()) return false;
         if (player.isObjectControlled()) return false;
         LevelState levelState = player.currentLevelState();
-        if (levelState != null && levelState.isTimerPaused()) return false;
+        if (levelState != null && levelState.isTimerPaused()
+                && !(this instanceof NativeSuperStateBeforeAnimation nativeSuper
+                && nativeSuper.allowsTransformationWhileHudTimerStopped())) return false;
         if (!passesGameSpecificTransformGates()) return false;
         return true;
     }
@@ -443,7 +452,7 @@ public abstract class SuperStateController {
             ObjectControlState.nativeBit7FullControl().applyTo(player);
         }
         if (state == SuperState.TRANSFORMING || state == SuperState.SUPER) {
-            runSuperFrameWork(false);
+            runSuperFrameWork(false, state == SuperState.TRANSFORMING);
         }
     }
 
@@ -473,14 +482,14 @@ public abstract class SuperStateController {
      * The ROM's {@code Sonic_Super} (s2.asm:37505-37525), which runs on every
      * frame {@code Super_Sonic_flag} is set.
      */
-    private void runSuperFrameWork(boolean advancePalette) {
+    private void runSuperFrameWork(boolean advancePalette, boolean retainTransformationPoseOnRevert) {
         // ROM: Sonic_Super checks Update_HUD_timer == 0 every frame.
         // When the signpost/egg prison clears the timer, Super Sonic reverts.
         // Do NOT use player.isObjectControlled() - many objects (CPZ pipes, grabbers)
         // set that flag temporarily, causing false detransformation.
         LevelState levelState = player.currentLevelState();
         if (levelState != null && levelState.isTimerPaused()) {
-            revertToNormal();
+            revertToNormal(retainTransformationPoseOnRevert);
             return;
         }
         if (advancePalette) updateSuperPalette();
@@ -495,21 +504,34 @@ public abstract class SuperStateController {
             ringDrainCounter = getRingDrainInterval();
             player.addRings(-1);
             if (player.getRingCount() <= 0) {
-                revertToNormal();
+                revertToNormal(retainTransformationPoseOnRevert);
                 return;
             }
         }
     }
 
     private void revertToNormal() {
+        revertToNormal(false);
+    }
+
+    private void revertToNormal(boolean retainTransformationPose) {
         player.setSuperSonic(false);
-        // Clear transformation freeze in case revert happens during transformation
-        ObjectControlState.none().applyTo(player);
+        if (retainTransformationPose) {
+            // Sonic_RevertToNormal (s2.asm:37529-37545) leaves obj_control and anim
+            // live. Let the native script run from that byte and reach its $FD
+            // transition (SupSonAni_Transform, s2.asm:38819).
+            int animationId = player.getForcedAnimationId();
+            if (animationId >= 0) player.setAnimationId(animationId);
+        } else if (state != SuperState.SUPER || !preservesActiveObjectControlOnRevert()) {
+            ObjectControlState.none().applyTo(player);
+        }
         player.setForcedAnimationId(-1);
         PlayableSpriteInternalAccess.installSuperPhysicsProfile(player, this, getNormalProfile());
         restoreNormalAnimProfile();
         onRevertStarted();
         state = SuperState.NORMAL;
+        var host = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        if (host != null) host.afterRevert(player);
     }
 
     private void swapToSuperAnimProfile() {

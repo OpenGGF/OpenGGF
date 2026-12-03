@@ -10,6 +10,7 @@ import com.openggf.editor.EditorInputHandler;
 import com.openggf.game.*;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.RecordedInputOwnership;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.presentation.OuterFramePresentation;
@@ -34,6 +35,7 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.level.BigRingReturnState;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.sprites.managers.SpriteManager;
@@ -50,7 +52,6 @@ import com.openggf.data.RomManager;
 import com.openggf.data.Rom;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
-import com.openggf.game.SpecialStageReturnSpawn;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSessionPolicyAccess;
@@ -229,6 +230,7 @@ public class GameLoop {
     private final GameLoopSpecialStageLifecycle specialStageLifecycle;
 
     private final GameLoopBonusStageSession bonusSession;
+    private final GameLoopBonusFrameDriver bonusFrames;
 
     private final GameLoopEndingSession endingSession;
 
@@ -308,7 +310,9 @@ public class GameLoop {
         this.debugShortcuts = new GameLoopDebugShortcuts(
                 this::getCurrentGameMode, this::getActiveSpecialStageProvider,
                 specialStageLifecycle::enterResultsScreenWithDebugRings);
-        this.bonusSession = new GameLoopBonusStageSession(new BonusHost(), audioManager);
+        var bonusHost = new BonusHost();
+        this.bonusSession = new GameLoopBonusStageSession(bonusHost, audioManager);
+        this.bonusFrames = new GameLoopBonusFrameDriver(bonusHost, bonusSession);
         this.endingSession = new GameLoopEndingSession(new EndingHost(), audioManager);
         this.titleCardLifecycle = new GameLoopTitleCardLifecycle(new TitleCardHost());
         this.masterTitleExitCoordinator = new MasterTitleExitCoordinator(
@@ -795,7 +799,10 @@ public class GameLoop {
     }
 
     /** Interactive 60/50 Hz presentation entry; canonical {@link #step()} remains one tick. */
-    public void stepPresentationFrame() {
+    public void stepPresentationFrame() { stepPresentationFrameWithMotion(null); }
+
+    /** Interactive presentation with optional render-only observation of the native ticks. */
+    public void stepPresentationFrameWithMotion(LevelMotionAccess.Paced motion) {
         // Physical UI edges are handled once per presentation frame, before input advancement
         // and independently of fast-forward pumps or zero-simulation-frame pacing.
         TraceSessionLauncher traceDetails = TraceSessionLauncher.active();
@@ -818,7 +825,7 @@ public class GameLoop {
                     } finally {
                         runAfterStepMasterTitleLaunchCallbackIfPresent(); presenceManager.tick();
                     }
-                }, specialStagePacingInput, gameplayAudioRateOwned);
+                }, specialStagePacingInput, gameplayAudioRateOwned, motion);
         GameLoopWorldPolicyPresentation.publish(this, policyBefore, titleCardLifecycle.cachedProvider(), inputHandler, engineServices,
                 liveRewindManager::isRewindingOrReleasing, this::canUseGameplayPacing,
                 () -> resolveFadeManager().isActive());
@@ -896,6 +903,17 @@ public class GameLoop {
         }
         enterSpecialStage();
         return true;
+    }
+
+    /** Dispatches a recorded checkpoint invitation on this loop's bonus session. */
+    public boolean dispatchPendingRecordedBonusEntry() {
+        return bonusFrames.dispatchPendingEntry(true);
+    }
+
+    /** Drives a recorded bonus row, or returns null when the recorder owns the row. */
+    public LevelFrameResult stepRecordedBonusFrame(LogicalInputSnapshot input, boolean gameplayRow,
+            Runnable beforeGameplay, LevelFrameStep.StepWrapper stepWrapper) {
+        return bonusFrames.stepRecordedFrame(inputHandler, input, gameplayRow, beforeGameplay, stepWrapper);
     }
 
     /**
@@ -1705,7 +1723,8 @@ public class GameLoop {
             if (levelManager.consumeZoneActRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
                 startZoneActFade(levelManager.getRequestedZone(), levelManager.getRequestedAct(),
-                        levelManager.getRequestedMusicId());
+                        levelManager.getRequestedMusicId(),
+                        com.openggf.level.NativeLevelLoadAccess.isRequestedLevelAdvance(levelManager));
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -1844,10 +1863,7 @@ public class GameLoop {
             }
 
             // Check if a bonus star requested a bonus stage
-            BonusStageType bonusRequest = levelManager.consumeBonusStageRequest();
-            if (bonusRequest != null && attract == null) {
-                bonusSession.enterBonusStage(bonusRequest);
-            }
+            bonusFrames.dispatchPendingEntry(attract == null);
 
             // Drive the trace session completion-hold + auto-fade state.
             traceSession = TraceSessionLauncher.active();
@@ -2043,14 +2059,7 @@ public class GameLoop {
      * the shared post-update tail.
      */
     private void updateBonusStageMode(boolean doFrameStep) {
-        // Continue updating title card overlay during bonus stage
-        // (EXIT phase: elements slide off screen after exitTitleCard transitioned here)
-        com.openggf.game.internal.BonusStageFrameLifecycle.updateOverlay(
-                getTitleCardProviderLazy(), gameplayMode.getWorldSession());
-
-        com.openggf.game.internal.BonusStageFrameLifecycle.ensureBootstrapPresent(
-                bonusSession.provider(), levelManager.getObjectManager());
-
+        bonusFrames.prepareFrame();
         // Bonus stage runs the same level frame steps as LEVEL mode
         BonusStageProvider executedProvider = bonusSession.provider();
         boolean freezeForBonusExit = bonusSession.isTransitionPending();
@@ -2065,24 +2074,13 @@ public class GameLoop {
             // below. Mirrors updateLevelMode's skip gate.
             boolean skipGameplay = playbackDebugManager.shouldSkipCurrentGameplayTick();
             if (!skipGameplay) {
-                LevelFrameStep.execute(
-                        LevelFrameContext.from(gameplayMode),
-                        activePlcLifecycleFrame, PlcLifecyclePhase.ORDINARY_LEVEL,
-                        levelManager, camera, () -> {
-                    spriteManager.update(inputHandler);
-                }, (name, step) -> {
+                bonusFrames.executeFrame(activePlcLifecycleFrame, inputHandler, (name, step) -> {
                     profiler.beginSection(name);
                     step.run();
                     profiler.endSection(name);
                 });
                 playbackDebugManager.onCurrentGameplayTickExecuted();
-
-                // Restore priority only for stages using the ordinary bonus-player
-                // policy. This must follow physics because hurt-landing can clear it.
-                bonusSession.forcePlayerHighPriorityInBonusStage();
-
-                // Notify coordinator of frame tick
-                com.openggf.game.internal.BonusStageFrameLifecycle.updateProvider(executedProvider);
+                bonusFrames.finishFrame(executedProvider);
 
                 // Record a rewind keyframe/step for rewind-supported bonus stages
                 // whose providers capture their interior state. Placed before
@@ -2095,9 +2093,7 @@ public class GameLoop {
                 }
 
                 // Check bonus stage completion
-                if (bonusSession.provider() != null && bonusSession.provider().isStageComplete()) {
-                    bonusSession.exitBonusStage();
-                }
+                bonusFrames.completeIfRequested();
             } else if (levelManager.getObjectManager() != null) {
                 // ROM v_vbla_byte increments in VBlank even on rows where
                 // LevelLoop did not run; keep bonus lag rows in VBla-counter
@@ -2439,7 +2435,7 @@ public class GameLoop {
 
     private void restoreBigRingReturn(AbstractPlayableSprite playable) {
         SpecialStageTransitionSupport.restoreBigRingReturn(levelManager.getBigRingReturn(),
-                playable, camera, levelManager, waterSystem);
+                playable, camera, levelManager, waterSystem, configService);
     }
 
     /**
@@ -2541,6 +2537,13 @@ public class GameLoop {
         retireModScene();
         tearDownGameplayForReturn();
         masterTitleLaunchCoordinator.returnToMasterTitle();
+    }
+
+    void closeUserRecordingPlayback() {
+        if (userRecordingSessionLauncher.currentPlaybackState() != UserRecordingPlaybackState.STOPPED) {
+            userRecordingSessionLauncher.endPlaybackSession();
+            levelIterationAdmission.resetLastAppliedPlaybackFrame();
+        }
     }
 
     /** Gameplay teardown shared by the master-title return and a hosted run's scene return. */
@@ -2792,6 +2795,8 @@ public class GameLoop {
         camera.setY((short) 0);
         var dataSelect = getDataSelectProviderLazy();
         if (dataSelect != null) {
+            var hosted = GameServices.module().getGameService(com.openggf.game.internal.HostedDataSelect.class);
+            if (hosted != null) hosted.stopTitleMusic();
             dataSelect.initialize();
         }
         if (gameModeChangeListener != null) {
@@ -3084,6 +3089,10 @@ public class GameLoop {
      * Starts the fade-to-black transition for a specific zone/act.
      */
     private void startZoneActFade(int zone, int act, int postLoadMusicId) {
+        startZoneActFade(zone, act, postLoadMusicId, false);
+    }
+
+    private void startZoneActFade(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean white = GameLoopPlcLifecycle.usesWhiteLevelEntry(GameServices.module(), zone, act);
         LOGGER.info("Starting fade-to-" + (white ? "white" : "black") + " for zone " + zone + " act " + act);
 
@@ -3101,13 +3110,13 @@ public class GameLoop {
 
         com.openggf.level.LevelReloadPreparationAccess.prepareZoneEntry(levelManager, zone, act);
         GameLoopPlcLifecycle.startToLevelEntry(resolveGameplayModeContext(), fadeManager, white,
-                () -> doZoneAct(zone, act, postLoadMusicId));
+                () -> doZoneAct(zone, act, postLoadMusicId, levelAdvance));
     }
 
     /**
      * Actually loads the specified zone/act after fade-to-black completes.
      */
-    private void doZoneAct(int zone, int act, int postLoadMusicId) {
+    private void doZoneAct(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean restoreSanctuaryOrigin =
                 levelManager.isSanctuaryOriginRestorePending(zone, act);
         try (var caller = com.openggf.level.NativeLevelLoadAccess.beginModeSwitchLoad(levelManager, zone, act)) {
@@ -3129,7 +3138,10 @@ public class GameLoop {
             // Only a title owner that models the native fresh title/terrain loop
             // (S3K Level/loc_6310-loc_64DC) holds players behind the title card.
             // Other games place the destination players and reset counters now.
-            if (restoreSanctuaryOrigin
+            if (levelAdvance) {
+                TraceSessionLauncher.runLevelAdvanceLoad(
+                        () -> levelManager.loadZoneAndActWithTitleCard(zone, act));
+            } else if (restoreSanctuaryOrigin
                     || !(getTitleCardProviderLazy()
                             instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication)) {
                 levelManager.loadZoneAndAct(zone, act);
@@ -3147,7 +3159,11 @@ public class GameLoop {
         } catch (IOException e) {
             throw new RuntimeException("Failed to load zone " + zone + " act " + act, e);
         }
-        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, false);
+        if (levelAdvance) {
+            // Level_LoadPal uses PalLoad_Now before Level_TtlCard (s2.asm:4879-4924).
+            fadeManager.clearOverlayForImmediatePaletteLoad();
+        }
+        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, levelAdvance);
     }
 
     private void finishZoneActPublication(int zone, int act, int postLoadMusicId,
@@ -3304,7 +3320,12 @@ public class GameLoop {
     }
 
     /** Live cached-manager reads preserve callback rebinding; published and resolved contexts differ. */
-    private final class BonusHost implements GameLoopBonusStageSession.Host {
+    private final class BonusHost implements GameLoopBonusStageSession.Host, GameLoopBonusFrameDriver.Host {
+        @Override public GameplayModeContext boundGameplayContext() { return gameplayMode; }
+        @Override public boolean holdsSourceGameplayDuringFade() { return GameLoop.this.holdsSourceGameplayDuringFade(); }
+        @Override public void updateFade() { continueScreen.updateFade(); }
+        @Override public void bindFrame(PlcLifecycleFrame frame) { activePlcLifecycleFrame = frame; }
+        @Override public void updateTitle() { updateTitleCardMode(false); }
         @Override public LevelManager level() { return levelManager; }
         @Override public SpriteManager sprites() { return spriteManager; }
         @Override public Camera camera() { return camera; }

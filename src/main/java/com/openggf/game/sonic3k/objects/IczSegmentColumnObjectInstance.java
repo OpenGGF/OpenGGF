@@ -24,6 +24,7 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
@@ -291,8 +292,13 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
             if (result == null || !result.pushingNow()) {
                 return;
             }
-            int xSpeed = result.preContact().xSpeed();
-            if (Math.abs(xSpeed) < PUSH_BREAK_SPEED || result.preContact().animationId() != PUSH_ANIMATION_ID) {
+            var contact = result.preContact();
+            int xSpeed = contact.xSpeed();
+            boolean nativeBreak = Math.abs(xSpeed) >= PUSH_BREAK_SPEED && contact.animationId() == PUSH_ANIMATION_ID;
+            // A grounded roll provides the same side impact for a donor without a spin dash.
+            boolean noDashBreak = !SpinDashState.canCharge(player) && xSpeed != 0
+                    && contact.rolling() && !contact.air();
+            if (!nativeBreak && !noDashBreak) {
                 return;
             }
 

@@ -55,7 +55,9 @@ class TestLevelContinuationCarry {
         assertFalse(transitions.consumeZoneActRequest());
         assertFalse(LevelContinuationCarry.bypassesInitialPresentation(manager));
         verifyNoInteractions(level);
-        var adapter = new LevelTransitionRewindAdapter(transitions, new FreshLevelTransitionBoundaryController());
+        assertThrows(IllegalStateException.class,
+                () -> LevelContinuationCarry.installLoadedBank(manager, 127, ShieldType.LIGHTNING, null));
+        var adapter = new LevelTransitionRewindAdapter(transitions, new FreshLevelTransitionBoundaryController(), manager);
         var beforeEvent = adapter.capture();
         LevelContinuationCarry.restoreCounters(manager);
         var afterEvent = adapter.capture();
@@ -103,7 +105,7 @@ class TestLevelContinuationCarry {
 
     @Test void rewindRestoresRequestAndConsumedDestinationBank() {
         request(13, 42);
-        var adapter = new LevelTransitionRewindAdapter(transitions, new FreshLevelTransitionBoundaryController());
+        var adapter = new LevelTransitionRewindAdapter(transitions, new FreshLevelTransitionBoundaryController(), manager);
         var beforeFade = adapter.capture();
         transitions.consumeZoneActRequest();
         LevelContinuationCarry.beginLoad(transitions, 22, 0);

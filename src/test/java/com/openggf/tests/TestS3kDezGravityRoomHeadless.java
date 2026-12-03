@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import com.openggf.game.CrossGameFeatureProvider;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
@@ -412,13 +414,38 @@ class TestS3kDezGravityRoomHeadless {
 
     @Test
     void controllerInputPressesAllSixPanelsBeforePassingTheGate() {
+        driveSixPanelRoute("native");
+    }
+
+    @Test
+    void cdDonorClearsAllSixPanelsAndExits() throws Exception {
+        CdTestMedia.usaCue();
+        driveSixPanelRoute("scd");
+    }
+
+    @Test
+    void sonicOneDonorClearsAllSixPanelsAndExits() {
+        driveSixPanelRoute("s1");
+    }
+
+    private void driveSixPanelRoute(String donor) {
         configureWidth(320);
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, !"native".equals(donor));
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, donor);
         TestEnvironment.activeGameplayMode();
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_DEZ, 0)
                 .startPosition((short) 0x2500, (short) OBJECT_Y)
                 .startPositionIsCentre()
+                .withCrossGameDonation("native".equals(donor) ? null : donor)
                 .build();
+        assertEquals(!"native".equals(donor), CrossGameFeatureProvider.isActive());
+        var capability = fixture.sprite().getGameRules().playerCapability();
+        assertEquals("scd".equals(donor), capability.timedChargeMoves());
+        assertEquals("native".equals(donor), capability.spindashEnabled());
         assertEquals(320, GameServices.camera().getWidth(), "native controller route camera");
         boolean leftRoom = false;
         int seenPanels = 0;
@@ -440,6 +467,8 @@ class TestS3kDezGravityRoomHeadless {
         }
         assertEquals(0x3F, seenPanels, "both columns and all three rows reached by ordinary input");
         assertTrue(leftRoom, "controller route exits the turbine room");
+        fixture.stepIdleFrames(2);
+        assertFalse(fixture.sprite().isObjectControlled(), "exit gives control back to the player");
     }
 
     private void configureWidth(int width) {

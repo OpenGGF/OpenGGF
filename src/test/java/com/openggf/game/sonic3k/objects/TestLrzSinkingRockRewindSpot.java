@@ -7,9 +7,9 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
@@ -61,7 +61,7 @@ class TestLrzSinkingRockRewindSpot {
 
         CompositeSnapshot before = harness.capture();
 
-        stand(rock, player, 1, 20);
+        stand(harness, rock, player, 1, 20);
         assertEquals(20, rock.angle(), "the diverging timeline sank the block");
 
         harness.restore(before);
@@ -78,14 +78,14 @@ class TestLrzSinkingRockRewindSpot {
         LrzSinkingRockObjectInstance rock = harness.rock();
         TestablePlayableSprite player = player();
 
-        stand(rock, player, 1, 20);
+        stand(harness, rock, player, 1, 20);
         assertEquals(20, rock.angle(), "precondition: part-way down");
         int midwayY = rock.getCentreY();
         assertTrue(midwayY > BASE_Y && midwayY < BASE_Y + 32, "precondition: inside the travel");
 
         CompositeSnapshot midway = harness.capture();
 
-        stand(rock, player, 21, 100);
+        stand(harness, rock, player, 21, 100);
         int uninterruptedAngle = rock.angle();
         int uninterruptedY = rock.getCentreY();
         assertEquals(0x40, uninterruptedAngle, "precondition: the uninterrupted timeline clamped");
@@ -95,7 +95,7 @@ class TestLrzSinkingRockRewindSpot {
         assertEquals(20, restored.angle(), "the angle restores, not a value re-derived from y_pos");
         assertEquals(midwayY, restored.getCentreY(), "and the position with it");
 
-        stand(restored, player, 21, 100);
+        stand(harness, restored, player, 21, 100);
         assertEquals(uninterruptedAngle, restored.angle(), "forward replay lands on the same angle");
         assertEquals(uninterruptedY, restored.getCentreY(), "and the same position");
     }
@@ -107,8 +107,9 @@ class TestLrzSinkingRockRewindSpot {
         LrzSinkingRockObjectInstance rock = harness.rock();
         TestablePlayableSprite player = player();
 
-        stand(rock, player, 1, 0x40);
+        stand(harness, rock, player, 1, 0x40);
         assertEquals(0x40, rock.angle(), "precondition: fully sunk");
+        harness.objectManager().solidContacts().releaseObjectStandingLatchForAllPlayers(rock);
         for (int frame = 0x41; frame <= 0x41 + 0x40; frame++) {
             rock.update(frame, player);
         }
@@ -116,7 +117,7 @@ class TestLrzSinkingRockRewindSpot {
 
         CompositeSnapshot after = harness.capture();
 
-        stand(rock, player, 500, 530);
+        stand(harness, rock, player, 500, 530);
         assertTrue(rock.angle() > 0, "the diverging timeline sank it again");
 
         harness.restore(after);
@@ -128,20 +129,13 @@ class TestLrzSinkingRockRewindSpot {
     // ----- harness ------------------------------------------------------------------------------
 
     /**
-     * One standing frame is a solid contact followed by an update: the object reads the standing bit
-     * the previous frame's {@code SolidObjectFull} left, which is what the engine's solid checkpoint
-     * reproduces in production.
+     * Seed the standing bit left by the preceding solid pass, then advance the rock's routine.
      */
-    private static void stand(LrzSinkingRockObjectInstance rock, TestablePlayableSprite player,
+    private static void stand(Harness harness, LrzSinkingRockObjectInstance rock, TestablePlayableSprite player,
                               int firstFrame, int lastFrame) {
         for (int frame = firstFrame; frame <= lastFrame; frame++) {
-            rock.onSolidContact(player, standingContact(), frame);
-            rock.update(frame, player);
+            TestLrzSinkingRockObjectInstance.standAndUpdate(harness.objectManager(), rock, player, frame);
         }
-    }
-
-    private static SolidContact standingContact() {
-        return new SolidContact(true, false, false, true, false);
     }
 
     private static TestablePlayableSprite player() {
@@ -162,6 +156,8 @@ class TestLrzSinkingRockRewindSpot {
                 @Override public ObjectManager objectManager() { return holder[0]; }
                 @Override public Camera camera() { return camera; }
                 @Override public GraphicsManager graphicsManager() { return GraphicsManager.getInstance(); }
+                // The rock asks every participant for its standing bit; this harness has no other riders.
+                @Override public ObjectPlayerQuery playerQuery() { return new ObjectPlayerQuery(() -> null, List::of); }
             };
             ObjectManager objectManager = new ObjectManager(
                     List.of(),

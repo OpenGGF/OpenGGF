@@ -92,7 +92,21 @@ public class TestWFZBoss {
     }
 
     @Test
-    void loweringTheShooterEnablesCollisionAndAHitClosesIt() {
+    void caseEnablesCollisionAtTheEndOfDescentWithTwoHitPoints() {
+        boss.getState().hitCount = 2;
+        boss.getState().routine = 0x0E;
+        boss.update(0, null);
+        for (int frame = 1; frame < 14; frame++) {
+            boss.update(frame, null);
+            assertEquals(0, boss.getCollisionFlags());
+        }
+
+        boss.update(14, null);
+        assertEquals(0x06, boss.getCollisionFlags());
+    }
+
+    @Test
+    void hitFlashTemporarilyMasksCollisionWithinOpenPhase() {
         // Enter the shooter signal phase so the engine drives the lowering countdown.
         boss.getState().routine = 0x0E;
         boss.update(0, null);
@@ -106,5 +120,13 @@ public class TestWFZBoss {
         assertEquals(7, boss.getCollisionProperty());
         assertEquals(0x20, boss.getState().invulnerabilityTimer);
         assertEquals(0, boss.getCollisionFlags());
+        for (int frame = 15; frame < 14 + 0x20; frame++) {
+            boss.update(frame, null);
+            assertEquals(0, boss.getCollisionFlags());
+        }
+        boss.update(14 + 0x20, null);
+        assertEquals(0x06, boss.getCollisionFlags());
+        boss.onPlayerAttack(null, null);
+        assertEquals(6, boss.getCollisionProperty());
     }
 }

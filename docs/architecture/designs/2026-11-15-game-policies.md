@@ -79,9 +79,10 @@ public static GamePolicies donatePlayerCapabilities(
 
 It copies `host` and replaces only the `DonorCapabilities`-listed
 `PlayerCapabilityRules` fields (spindash and its table, elemental/lightning shields,
-insta-shield, Tails flight, Knuckles glide attacks), using the same field rules as the
-previous `CrossGameRuleComposer.compose`. Every other rule group (and, in slice 2,
-audio) stays the host's object. Null capabilities return `host`.
+insta-shield, Tails flight, Knuckles glide attacks, and timed charge moves). A timed
+donor contributes the timed charge routine. A timed host keeps its standing tail
+and peel-out with any donor. Every other rule group and the main audio source stay
+host-owned. Null capabilities return `host`.
 
 Invalid mixtures are unrepresentable through the public composer: it accepts only
 whole policies plus the donor's capability declaration, never a category record, and

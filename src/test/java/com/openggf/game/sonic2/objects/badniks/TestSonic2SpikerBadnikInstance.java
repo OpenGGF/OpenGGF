@@ -18,6 +18,24 @@ import static org.mockito.Mockito.when;
 class TestSonic2SpikerBadnikInstance {
 
     @Test
+    void initializationPublishesCollisionButLeavesTheFirstPatrolStepForTheNextPass() {
+        SpikerBadnikInstance spiker = new SpikerBadnikInstance(
+                new ObjectSpawn(0x0100, 0x0100, 0x92, 0xA, 0, false, 0));
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) 0x0180);
+        when(player.getCentreY()).thenReturn((short) 0x0100);
+
+        assertEquals(0, spiker.getCollisionFlags());
+        spiker.update(0, player);
+        assertEquals(0x12, spiker.getCollisionFlags());
+        assertEquals(0x0100, spiker.getX());
+        spiker.update(1, player);
+        assertEquals(0x0100, spiker.getX(), "only the first half-pixel patrol step has run");
+        spiker.update(2, player);
+        assertEquals(0x0101, spiker.getX());
+    }
+
+    @Test
     void throwCheckUsesClosestNativePlayer() throws Exception {
         SpikerBadnikInstance spiker = new SpikerBadnikInstance(
                 new ObjectSpawn(0x0100, 0x0100, 0x92, 0, 0, false, 0));
@@ -31,6 +49,8 @@ class TestSonic2SpikerBadnikInstance {
         spiker.setServices(new TestObjectServices().withSidekicks(List.of(sidekick)));
 
         spiker.update(0, main);
+        assertEquals("MOVE", stateName(spiker));
+        spiker.update(1, main);
 
         // Obj92 calls Obj_GetOrientationToPlayer, which selects the closer of
         // MainCharacter and Sidekick by X distance (docs/s2disasm/s2.asm:

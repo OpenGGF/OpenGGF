@@ -174,6 +174,10 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         @Override
         public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) {
             if (initialDispatchPending) {
+                // CreateChild6_Simple (sonic3k.asm:177210-177225) allocates after the tree.
+                // Process_Sprites (sonic3k.asm:36005-36034) reaches that slot on the birth pass.
+                // loc_75AD4 (sonic3k.asm:156456-156483) initializes and draws. The next
+                // dispatch moves the chip and publishes touch.
                 initialDispatchPending = false;
                 return;
             }
@@ -187,16 +191,6 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
             // MoveSprite2 pass. The allocation-frame loc_75AD4 dispatch used
             // Draw_Sprite and therefore did not publish this SST to the touch list.
             touchPublished = true;
-        }
-
-        @Override
-        protected boolean skipsSameFrameUpdateAfterSpawn() {
-            // CreateChild6_Simple allocates this SST after the tree. Its first
-            // dispatch runs loc_75AD4, which initializes and draws without
-            // falling through to loc_75B34's MoveSprite2 call
-            // (sonic3k.asm:156427-156503,177210-177230). The constructor
-            // represents that initialized state, so movement begins next frame.
-            return true;
         }
 
         private void updateBounceVelocity() {

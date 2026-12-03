@@ -372,7 +372,8 @@ class TestS3kIczFreezerGraphRewind {
 
     private static DebrisScenario debrisScenario(boolean extension) {
         var main = player("sonic", 0x2600, 0x0340);
-        var captive = player("captive", 0x2410, 0x0340);
+        // word_8AA30's capture window ends before cloud X + $10.
+        var captive = player("captive", 0x240F, 0x0340);
         captive.setCpuControlled(true);
         Harness harness = Harness.create(main, extension
                 ? List.of(player("native-p2", 0x2600, 0x0340), captive) : List.of(captive));

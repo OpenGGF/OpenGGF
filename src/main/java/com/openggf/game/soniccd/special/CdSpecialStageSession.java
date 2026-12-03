@@ -41,6 +41,7 @@ public final class CdSpecialStageSession {
     private int frame;
     private int phase;
     private int fadeFrames;
+    private boolean recordedFadeLagPending;
     private boolean ended;
     private final byte[] collected = new byte[CdStampFloor.IMAGE_WIDTH * CdStampFloor.IMAGE_HEIGHT];
     private final byte[][] buffers = new byte[2][CdStampFloor.IMAGE_WIDTH * CdStampFloor.IMAGE_HEIGHT];
@@ -120,6 +121,12 @@ public final class CdSpecialStageSession {
     void frame(int padHold, int logicalWidth) {
         if (ended) return;
         frame++;
+        if (recordedFadeLagPending) {
+            // VInt_Lag (Special Stage/Main.asm:999-1007) does not publish
+            // the palette, read the controller or finish the pending VSync.
+            recordedFadeLagPending = false;
+            return;
+        }
         if (fadeFrames > 0) {
             // PrepFadeFromWhite then a VSync, then FadeFromWhite's 24 steps (Main.asm:162-166, 2493-2565);
             // each step's V-blank runs routine 0 (vintRoutine is cleared, Main.asm:92-97).
@@ -131,13 +138,16 @@ public final class CdSpecialStageSession {
             screen.display = true; // bset #6,ipxVDPReg1+1 after the first VSync (Main.asm:163-165)
             if (--fadeFrames == 0) {
                 demoActive = demo != null; // Main.asm:168
-                passStart(logicalWidth);
             }
             return;
         }
         // A frame is one V-blank followed by the main-loop code that runs until the next VSync.
         switch (phase) {
             case 0 -> {
+                // MainLoop requests UpdateStage after the preceding VSync.
+                // SPSS publishes the new object state on the next physical row
+                // (Special Stage/Main.asm:166-189,196-210; Sub.asm:276-303).
+                passStart(logicalWidth);
                 vblankFirst((pass & 1) != 0 ? 1 : 0);    // routine 0/2 (Main.asm:921-944)
                 readController(padHold);
                 // The sub-CPU's end checks see this read; the main CPU acts after the pass's waits.
@@ -167,11 +177,27 @@ public final class CdSpecialStageSession {
                     return;
                 }
                 collect();                             // GetSubCPUData (Main.asm:196-201)
-                passStart(logicalWidth);
+                phase = 0;
                 return;
             }
         }
         phase++;
+    }
+
+    /** Run one physical frame with a qualified entry-fade VInt_Lag admission. */
+    public void serviceRecordedFadeLag(Runnable frameStep) {
+        if (!fadingIn() || frame == 0 || recordedFadeLagPending) {
+            throw new IllegalStateException("Special-stage entry fade cannot service recorded lag");
+        }
+        recordedFadeLagPending = true;
+        try {
+            frameStep.run();
+            if (recordedFadeLagPending) {
+                throw new IllegalStateException("Recorded special-stage fade lag was not serviced");
+            }
+        } finally {
+            recordedFadeLagPending = false;
+        }
     }
 
     /** {@code MainLoop}'s head (Main.asm:176-180): start the sub-CPU update, scroll section 1. */
@@ -180,7 +206,6 @@ public final class CdSpecialStageSession {
         projectedSides = CdSpecialStageFloorSides.project(stage, logicalWidth);
         screen.bgScroll(1, false);
         pass++;
-        phase = 0;
     }
 
     private boolean endAfterPass;
