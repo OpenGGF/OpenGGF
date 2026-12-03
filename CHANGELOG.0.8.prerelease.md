@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Solo Tails takes the cartridge's alternate route through Launch Base's
+  forward tube elevator.
+
+
 - Flying Battery's stationary wire cage preserves the rider's position when
   it releases the player and restores their standing size.
 
