@@ -16,6 +16,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
+  supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
+  fade in and out as their live streams appear or stop. Large rooms retain the
+  eight-stream forwarding limit per player.
+
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
   PSG volume and signed modulation envelopes follow the cartridge driver,

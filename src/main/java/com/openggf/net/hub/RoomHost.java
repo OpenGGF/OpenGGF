@@ -437,6 +437,13 @@ public final class RoomHost {
             }
             return;
         }
+        if (data != null && data.length > 0 && (data[0] & 0xFF) == GhostPackets.TYPE_GHOST_VIEWPORT) {
+            // The camera can keep moving after an attempt finishes.
+            if (round.phase() == HostRoundEngine.Phase.RUNNING && !round.competition()) {
+                hub.onViewport(member.slot, data);
+            }
+            return;
+        }
         if ((round.phase() != HostRoundEngine.Phase.RUNNING
                 && !(round.competition() && "ARENA".equals(roomTrackKind)
                 && round.phase() == HostRoundEngine.Phase.COUNTDOWN)) || member.activeAttemptId < 0) {
@@ -1124,6 +1131,10 @@ public final class RoomHost {
         member.connection.sendText(codec.encode(null,
                 new ControlMessage.JoinAccepted(member.token, slot, descriptor(),
                         snapshot)));
+        if (hooks.relevanceFiltering()) {
+            member.connection.sendBinary(GhostPackets.encodeAggregate(
+                    GhostPackets.VIEWPORT_CAPABILITY_TICK, List.of()));
+        }
         send(member, accessState());
         send(member, new ControlMessage.ChatModeState(chatMode.name()));
         round.sendVoteState(message -> send(member, message));
