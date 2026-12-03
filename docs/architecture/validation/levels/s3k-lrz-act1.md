@@ -2097,3 +2097,14 @@ tests the push bit in the same live object slot (sonic3k.asm:41557-41566).
 `TestLrzSmashingSpikePlatformRewindSpot#risingPlatformClearsTheSamePushLatchAfterThePlayerLeavesItsSide`
 establishes a side push, then steps outside the contact width as the
 platform moves up another pixel.
+
+## Fireworm waiting sprite
+
+`Obj_WaitOffscreen` publishes a placeholder with 32-pixel half-extents.
+`loc_85B02` restores the spawner routine and returns when the preceding
+render pass marks the placeholder visible (sonic3k.asm:180362-180393).
+The next dispatch initializes the spawner through `loc_8F770`
+(sonic3k.asm:196311-196313). `loc_8F77A` then checks player proximity
+(sonic3k.asm:196315-196320).
+`TestFirewormBadnikInstance#waitingSpriteReleasesFromItsWiderRenderBoundsBeforeSpawnerInitialization`
+checks those passes from outside the real spawner's smaller extent.

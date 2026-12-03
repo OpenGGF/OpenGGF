@@ -135062,3 +135062,37 @@ cases, including 14 focused spike-platform tests, 21 crusher tests,
 failures are strict trace assertions with zero execution errors,
 skips or comparison warnings. Reports are in
 `target/l1-dec03-platform-checkpoint`.
+
+## 2026-12-03 — Lava Reef Fireworm waiting sprite
+
+`Obj_WaitOffscreen` submits the placeholder with a `$20` half-width and
+half-height. Once the preceding sprite pass makes it visible,
+`loc_85B02` restores the spawner routine and returns
+(sonic3k.asm:180362-180393). The real initialization runs through
+`loc_8F770` on the next dispatch (sonic3k.asm:196311-196313). The head
+spawns when the subsequent `loc_8F77A` finds a player in range
+(sonic3k.asm:196315-196320).
+
+In the complete Lava Reef replay the camera's top is `$0383` at frame
+9852, while the spawner's Y is `$0368`. The placeholder is within range.
+The Fireworm now spawns at frame 9855, matching the cartridge. The older
+spawner waits until frame 9900, leaving its head and segments farther
+right on frame 9983 and causing a hurt response. The corrected head is at
+`($1568,$0360)` on that frame and Sonic keeps the native rolling jump.
+
+Against `97966efb07`, the full strict replay advances from frame 9983
+ground speed `$0030/$0000` to frame 15065 Tails X `$21FF/$2200`.
+Both runs compare 38,637 of 38,755 rows with the same field inventory.
+The change removes 158,652 field-row differences and adds 9,077
+starting at frame 15183, all on previously failing rows. The focused
+waiting-sprite test fails on the previous spawner and passes with the
+native dispatch sequence.
+
+The Java 25 Maven run compared all seven selected reports with the same
+row gates and field inventories. IceCap 2 remains green. The Sonic and
+Tails Lava Reef segment stays at frame 7033 and 9,250 error groups. It
+loses 42,951 field-row differences and gains 44,881 beginning at frame
+8811, all on previously failing rows. The other four reports match
+their prior results exactly. Of 132 tests, 126 passed and six reached
+their existing strict replay assertions. There were no skips or
+execution errors. Reports are in `target/l1-dec03-fireworm-checkpoint`.

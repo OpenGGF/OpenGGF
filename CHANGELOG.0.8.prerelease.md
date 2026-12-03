@@ -362,10 +362,11 @@ under the matching area heading; see the
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
   when its wider waiting sprite reaches the screen edge and gives its cloud a
   slot after its body. Fireball launchers can fire when their sprite still
-  crosses the screen edge. Fireworm heads start moving on the dispatch after
-  they set their initial direction. Iwamodoki keeps its surface solid for the
-  full cartridge fuse before releasing riders, and its fragments initialize
-  collision before their first movement dispatch.
+  crosses the screen edge. Fireworm spawners wait for their wider placeholder
+  to reach the screen before initializing. Their heads start moving on the
+  dispatch after setting their initial direction. Iwamodoki stays solid
+  for the full cartridge fuse before releasing riders, and its fragments
+  initialize collision before their first movement dispatch.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. Rising spike platforms clear the player's push state
   when the player leaves their side. The miniboss spends the active slam
