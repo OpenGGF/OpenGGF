@@ -1838,3 +1838,21 @@ In the qualified Mega route both display SSTs and all 19 smoke SSTs are
 present before the f1830 ring spill. Fan ring 28 uses native slot 69,
 matches the pre-pickup position ($423C,$0677), and is awarded at f1911.
 The first remaining physics mismatch is f2565.
+
+## Knuckles' floating capsule and fall — 2026-12-03
+
+`AIZEndBoss_StartCapsuleSequence` (`sonic3k.asm:138314-138325`) calls
+`Boss_LoadEggCapsuleAndAnimals` for every player. The character branch
+in `AIZEndBoss_StopPlayer` and `AIZEndBoss_KnucklesJump`
+(`sonic3k.asm:138361-138378`) comes after the capsule and results.
+`AIZEndBoss_KnucklesFallSetup` (`sonic3k.asm:138409-138423`) takes
+control at the apex and sets mapping `$CB`. `loc_16614`
+(`sonic3k.asm:30489-30498`) holds that mapping while object-control
+bit 1 is set. The focused boss check covers capsule allocation, the
+apex control change, fixed-point fall motion, and mapping-control release.
+
+Knuckles Super's standalone AIZ5 replay passes its full comparison gate.
+The Mega campaign matches the source comparisons through the native
+`StartNewLevel` dispatch. Replay stops at the subsequent Hydrocity
+display-clear boundary, before the destination becomes playable.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-03--angel-island-act-2s-floating-capsule-for-knuckles)

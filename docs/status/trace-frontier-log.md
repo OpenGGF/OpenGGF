@@ -137618,3 +137618,32 @@ and exact selectors passed all 154 tests, with zero errors, failures,
 or skips. The full AIZ slice, AIZ opening, AIZ1 skip, AIZ2 forest
 loop, Gumball replays, nested Knuckles Slots replay, and standard S3K
 controls passed.
+
+## 2026-12-03 — Angel Island Act 2's floating capsule for Knuckles
+
+`AIZEndBoss_StartCapsuleSequence` (`sonic3k.asm:138314-138325`) calls
+`Boss_LoadEggCapsuleAndAnimals` unconditionally. Using a signpost for
+Knuckles revealed a hidden monitor, which lifted him six pixels. Native
+floor probes return zero and the monitor stays hidden. The boss retains
+its slot through the results, then owns Knuckles' jump and fall.
+`AIZEndBoss_KnucklesFallSetup` (`sonic3k.asm:138409-138423`) sets the fall
+mapping. `loc_16614` (`sonic3k.asm:30489-30498`) preserves it under
+object-control bit 1.
+
+`TestS3kKnucklesSuperAiz5SegmentTraceReplay` goes from 72 error groups
+starting at f3021 (`x_speed` `$0217/$0000`) to zero, with 3,868 compared
+rows and the full 4,011-row gate. Mega AIZ5 goes from 4,967 errors,
+starting at f2564 (`y` `$067D/$0677`), to zero through the last source
+gameplay comparison at f3487. Its first eight segment reports and the
+eight standalone control reports are byte-identical to their baselines.
+
+The Mega campaign now stops at the Hydrocity load with
+`java.lang.IllegalStateException: unconsumed initialization timing before raw frame 27561`.
+L2 owns this exposed boundary. The recording starts the `DISPLAY_CLEAR`
+hold at BK2 27560. The campaign remains incomplete at that boundary.
+
+Java 25, `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<19 focused selectors>" test -B`,
+on `bfa8bae917` with this fix and the runtime patches from `31ee7a05da`
+and `d73399a3fc`, passes 175 of 176 checks. The Mega boundary is the sole
+execution error, with zero assertion failures or skips. Both Mega prefix
+checks, capsule and rewind checks, and the AIZ and bonus controls pass.

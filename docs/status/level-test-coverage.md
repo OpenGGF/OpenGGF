@@ -907,6 +907,11 @@ cover display-group origins, collapse slot reuse and the bomb's smoke
 allocation, timing and retirement. The Mega campaign matches the resulting
 live slot 69 pickup.
 
+The [Knuckles ending check](../architecture/validation/levels/s3k-aiz2.md#knuckles-floating-capsule-and-fall--2026-12-03)
+covers capsule allocation, the jump apex, mapping ownership and fall motion.
+The Knuckles Super AIZ5 standalone passes. Mega reaches the native
+Hydrocity transition, where display-clear admission remains open.
+
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual
 placed bridge and player centre coordinates. One signpost allocation-anchor

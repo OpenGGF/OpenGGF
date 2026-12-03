@@ -333,7 +333,9 @@ under the matching area heading; see the
   bomb smoke, and music objects in their own slots. Robotnik's ship owns
   the defeat explosions, leaving the music slot free and letting the
   capsule set Tails' ending pose after the bridge moves. The cutscene
-  also restores the invisible solid beside Knuckles.
+  also restores the invisible solid beside Knuckles. When Knuckles is
+  the player, the boss opens the same floating capsule and controls
+  his jump and fall into the Hydrocity transition.
 
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.

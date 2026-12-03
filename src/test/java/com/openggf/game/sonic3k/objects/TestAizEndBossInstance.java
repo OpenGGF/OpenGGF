@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.session.SessionManager;
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.game.GameRng;
@@ -26,6 +27,8 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +56,7 @@ class TestAizEndBossInstance {
 
     @AfterEach
     void tearDown() throws Exception {
-        AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(false);
+        Aiz2BossEndSequenceState.reset();
         constructionContext().remove();
         SessionManager.clear();
     }
@@ -702,6 +705,58 @@ class TestAizEndBossInstance {
     }
 
     @Test
+    void knucklesDefeatAllocatesTheFloatingEggCapsule() throws Exception {
+        var configuration = SonicConfigurationService.createStandalone();
+        configuration.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        RecordingServices services = new RecordingServices();
+        services.withConfiguration(configuration).withCamera(camera).withGameState(new GameStateManager());
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        AizEndBossInstance boss = buildBoss(services);
+        assertEquals(com.openggf.game.PlayerCharacter.KNUCKLES, boss.getPlayerCharacter());
+        manager.addDynamicObjectAtSlot(boss, 12);
+
+        invokeNoArg(boss, "spawnEggCapsuleAndFinish");
+
+        assertEquals(12, boss.getSlotIndex());
+        assertEquals(1, manager.getActiveObjects().stream()
+                .filter(Aiz2EndEggCapsuleInstance.class::isInstance).count());
+        assertTrue(manager.getActiveObjects().stream().noneMatch(S3kBossDefeatSignpostFlow.class::isInstance));
+
+        Aiz2BossEndSequenceController sequence = continuationController(boss);
+        sequence.configureArena(0x4160, 0x05DA);
+        var knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+        knuckles.setCentreX((short) 0x4358);
+        knuckles.setCentreY((short) 0x0700);
+        Aiz2BossEndSequenceState.releaseEggCapsule();
+        boss.update(1, knuckles);
+        boss.update(2, knuckles);
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP, knuckles.getForcedInputMask());
+        assertTrue(manager.getActiveObjects().stream().noneMatch(CutsceneKnucklesAiz2Instance.class::isInstance));
+
+        knuckles.setYSpeed((short) -0x18);
+        boss.update(3, knuckles);
+        assertFalse(knuckles.isObjectControlled());
+        knuckles.setYSpeed((short) 0x20);
+        boss.update(4, knuckles);
+        assertTrue(knuckles.isObjectControlled());
+        assertTrue(knuckles.isObjectMappingFrameControl());
+        assertEquals(0xCB, knuckles.getMappingFrame());
+        assertEquals(0x1000, camera.getMaxYTarget() & 0xFFFF);
+
+        knuckles.setSubpixelRaw(0, 0xF000);
+        boss.update(5, knuckles);
+        assertEquals(0x0701, knuckles.getCentreY() & 0xFFFF);
+        assertEquals(0x1000, knuckles.getYSubpixelRaw());
+        assertEquals(0x58, knuckles.getYSpeed());
+
+        boss.releasePlayersForVisualDirection();
+        assertFalse(knuckles.isObjectMappingFrameControl());
+    }
+
+    @Test
     void postDefeatContinuationRewindsIntoARecreatedBossAndReplaysForward() throws Exception {
         RecordingServices services = new RecordingServices();
         services.withCamera(camera);
@@ -713,7 +768,7 @@ class TestAizEndBossInstance {
         Aiz2BossEndSequenceController originalController = continuationController(original);
         var checkpoint = new Aiz2BossEndSequenceController.SequenceSnapshot(
                 0x4880, 0x015A, true, true, false, true, true, false,
-                false, true, 0x100, 0);
+                false, true, 0x100, 0, Aiz2BossEndSequenceController.KnucklesEndingPhase.NONE);
         originalController.restoreSequenceState(checkpoint);
         var context = com.openggf.game.rewind.schema.RewindCaptureContext.withIdentityTable(
                 new com.openggf.game.rewind.identity.RewindIdentityTable());
