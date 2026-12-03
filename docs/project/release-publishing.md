@@ -188,9 +188,9 @@ remain procedural: this local tool is not a GitHub status or publication gate.
 
 JVM and native distributions carry the first-party mods listed in the `openggf.bundled.mods`
 property of `pom.xml` (comma-separated project directories in the `examples/` layout;
-currently `racing/time-attack`). During `package`, `BundledModPackager` compiles each project against
-the engine build, packages it with `ggfmod package` treating validator warnings as
-errors, writes the jars to `target/bundled/`, and pins their id, version, file, size and
+currently `racing/time-attack` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
+the engine build, packages it with the `ggfmod` validator, and rejects warnings except internal API
+references in examples on the supported-consumption migration list. It writes the jars to `target/bundled/`, and pins their id, version, file, size and
 SHA-256 in `META-INF/openggf/bundled-mods.json` inside the engine classes. The
 `universal-jar` profile embeds the jars as `openggf-bundled/<file>`. The `native`
 profile embeds the manifest and packages the same jars in `bundled/` beside the
@@ -198,8 +198,13 @@ executable (inside `Contents/MacOS` on macOS). The
 [shared native recipe](../../tools/native-image/README.md) owns API/service retention,
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
+The release workflow also builds `OpenGGF-universal-all-mods.jar` with
+`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack and the top-level
+projects under `examples/`. Add new top-level mods to its project list. Time Attack
+starts enabled, and the other mods are available to enable in the Mod Manager.
+
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash, and nothing unlisted. The native packaging smoke check
+with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
 macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:

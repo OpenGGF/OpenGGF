@@ -7,12 +7,13 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PositionedEntryRetainedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import java.util.List;
 
 /** Native fresh Obj_TitleCard SST owner; visual presentation remains optional. */
 public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable {
+        implements SpawnRewindRecreatable, PositionedEntryRetainedObject {
     private boolean ownsRuntimeArtAdmission;
     private boolean levelLoopActive;
     private int wait2;

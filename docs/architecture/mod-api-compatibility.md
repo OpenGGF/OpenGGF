@@ -60,6 +60,14 @@ is appended to preserve existing enum ordinals. The mutable `0.7` signature pin
 candidate description include it; descriptor candidate `0.7.0` and the empty
 published-baseline set are unchanged.
 
+The mutable 0.7 candidate exposes the hosted run's drawn camera rectangle via
+`RunHandle.viewport()` and admits a bounded set of retiring ghost poses via
+`GhostPose.retiring()`. The existing `GhostPose` constructors still produce
+live poses. Time Attack hosts with relevance filtering advertise viewport
+reports with an empty protocol 9 ghost aggregate at tick −1. Peers that do
+not send a viewport retain player-centred relevance. Existing aggregate and
+frame batches keep their wire layouts.
+
 The appended `SonicConfiguration.LEVEL_DEBUG_MODE` key sets
 `debug.flags.levelDebugMode`. The `rom` default selects cartridge item
 placement when the game module supplies it. The `engine` value selects free-fly.

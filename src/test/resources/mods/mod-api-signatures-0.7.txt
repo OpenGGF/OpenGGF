@@ -981,6 +981,7 @@ CF-ANNOTATION TYPE com.openggf.mods.run.PlayerPose visible @com.openggf.game.Mod
 CF-ANNOTATION TYPE com.openggf.mods.run.RunArea visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunEndReason visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Viewport visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHost visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunInput visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunLevelStart visible @com.openggf.game.ModApi
@@ -1255,6 +1256,7 @@ CF-ANNOTATION TYPE com.openggf.net.protocol.GhostPackets$AggregateEntry visible 
 CF-ANNOTATION TYPE com.openggf.net.protocol.GhostPackets$FramesBatch visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.protocol.GhostPackets$RelayGuestBinary visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.protocol.GhostPackets$RosterEntry visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.net.protocol.GhostPackets$Viewport visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.protocol.Protocol visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.protocol.ProtocolViolationException visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.protocol.QuickChatPhrase visible @com.openggf.game.ModApi
@@ -2088,10 +2090,12 @@ CONSTRUCTOR com.openggf.mods.mutators.TransportPolicy public  <init>(com.openggf
 CONSTRUCTOR com.openggf.mods.objects.AuxiliaryObjectCollection public  <init>()
 CONSTRUCTOR com.openggf.mods.run.GhostPose public  <init>(java.lang.String,java.lang.String,com.openggf.mods.run.PlayerPose,java.lang.String,float)
 CONSTRUCTOR com.openggf.mods.run.GhostPose public  <init>(java.lang.String,java.lang.String,com.openggf.mods.run.PlayerPose,java.lang.String,float,com.openggf.net.identity.PlayerAppearance)
+CONSTRUCTOR com.openggf.mods.run.GhostPose public  <init>(java.lang.String,java.lang.String,com.openggf.mods.run.PlayerPose,java.lang.String,float,com.openggf.net.identity.PlayerAppearance,boolean)
 CONSTRUCTOR com.openggf.mods.run.PlayerPose public  <init>(int,int,int,boolean,boolean,int,boolean)
 CONSTRUCTOR com.openggf.mods.run.PlayerPose public  <init>(int,int,int,boolean,boolean,int,boolean,boolean)
 CONSTRUCTOR com.openggf.mods.run.PlayerPose public  <init>(int,int,int,boolean,boolean,int,boolean,boolean,boolean,int)
 CONSTRUCTOR com.openggf.mods.run.RunArea public  <init>(int,int,int,int,int,int)
+CONSTRUCTOR com.openggf.mods.run.RunHandle$Viewport public  <init>(int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunLevelStart public  <init>(com.openggf.mods.run.RunSpec,java.lang.String,boolean,int,int,boolean)
 CONSTRUCTOR com.openggf.mods.run.RunLevelStart public  <init>(com.openggf.mods.run.RunSpec,java.lang.String,boolean,int,int,com.openggf.mods.run.LevelStartCause,com.openggf.game.arena.TrackGeometry)
 CONSTRUCTOR com.openggf.mods.run.RunLevelStart public  <init>(com.openggf.mods.run.RunSpec,java.lang.String,boolean,int,int,com.openggf.mods.run.LevelStartCause,com.openggf.game.arena.TrackGeometry,int)
@@ -2323,6 +2327,7 @@ CONSTRUCTOR com.openggf.net.protocol.GhostPackets$AggregateEntry public  <init>(
 CONSTRUCTOR com.openggf.net.protocol.GhostPackets$FramesBatch public  <init>(int,int,int,byte[])
 CONSTRUCTOR com.openggf.net.protocol.GhostPackets$RelayGuestBinary public  <init>(int,byte[])
 CONSTRUCTOR com.openggf.net.protocol.GhostPackets$RosterEntry public  <init>(int,int,int,int)
+CONSTRUCTOR com.openggf.net.protocol.GhostPackets$Viewport public  <init>(int,int,int,int)
 CONSTRUCTOR com.openggf.net.protocol.ProtocolViolationException public  <init>(java.lang.String)
 CONSTRUCTOR com.openggf.net.protocol.ProtocolViolationException public  <init>(java.lang.String,java.lang.Throwable)
 CONSTRUCTOR com.openggf.net.protocol.RoomAccessPolicy public  <init>(com.openggf.net.protocol.RoomAccessPolicy$Mode,boolean)
@@ -4134,10 +4139,12 @@ FIELD com.openggf.net.protocol.GhostPackets public,static,final int ROSTER_STATU
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int ROSTER_STATUS_RUNNING
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_GHOST_AGGREGATE
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_GHOST_FRAMES
+FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_GHOST_VIEWPORT
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_LOBBY_AGGREGATE
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_LOBBY_FRAMES
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_RELAY_GUEST_BINARY
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int TYPE_ROSTER
+FIELD com.openggf.net.protocol.GhostPackets public,static,final int VIEWPORT_CAPABILITY_TICK
 FIELD com.openggf.net.protocol.Protocol public,static,final int MAX_BINARY_BYTES
 FIELD com.openggf.net.protocol.Protocol public,static,final int MAX_CHAT_CHARS
 FIELD com.openggf.net.protocol.Protocol public,static,final int MAX_CONTROL_BYTES
@@ -13440,6 +13447,7 @@ METHOD com.openggf.mods.objects.MarbleGardenFactory public,static  com.openggf.l
 METHOD com.openggf.mods.objects.MushroomHillFactory public,static  com.openggf.level.objects.AbstractBadnikInstance cluckoid(com.openggf.level.objects.ObjectSpawn,com.openggf.game.sonic3k.difficulty.MushroomHillWindRecipe)
 METHOD com.openggf.mods.run.CharacterLooks public,static  com.openggf.net.identity.PlayerAppearance withBaseColour(java.lang.String,java.lang.String,int)
 METHOD com.openggf.mods.run.CharacterLooks public,static  int[] bodyRamp(java.lang.String,java.lang.String)
+METHOD com.openggf.mods.run.GhostPose public  boolean retiring()
 METHOD com.openggf.mods.run.GhostPose public  com.openggf.mods.run.PlayerPose pose()
 METHOD com.openggf.mods.run.GhostPose public  com.openggf.net.identity.PlayerAppearance appearance()
 METHOD com.openggf.mods.run.GhostPose public  float opacity()
@@ -13477,6 +13485,7 @@ METHOD com.openggf.mods.run.RunArea public,final  int hashCode()
 METHOD com.openggf.mods.run.RunArea public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason valueOf(java.lang.String)
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason[] values()
+METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$Viewport viewport()
 METHOD com.openggf.mods.run.RunHandle public  void holdControls(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void queueRaceEvent(com.openggf.game.arena.RaceEvent)
 METHOD com.openggf.mods.run.RunHandle public  void setHudProfile(com.openggf.level.objects.HudProfile)
@@ -13488,6 +13497,13 @@ METHOD com.openggf.mods.run.RunHandle public,abstract  boolean isActive()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void leave()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void retry()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void spectate(boolean,int,int)
+METHOD com.openggf.mods.run.RunHandle$Viewport public  int height()
+METHOD com.openggf.mods.run.RunHandle$Viewport public  int left()
+METHOD com.openggf.mods.run.RunHandle$Viewport public  int top()
+METHOD com.openggf.mods.run.RunHandle$Viewport public  int width()
+METHOD com.openggf.mods.run.RunHandle$Viewport public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.mods.run.RunHandle$Viewport public,final  int hashCode()
+METHOD com.openggf.mods.run.RunHandle$Viewport public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunHost public  boolean admitStep(com.openggf.mods.run.RunInput)
 METHOD com.openggf.mods.run.RunHost public  boolean holdsPlayerInput()
 METHOD com.openggf.mods.run.RunHost public  boolean retryOnActCompletion()
@@ -14230,6 +14246,7 @@ METHOD com.openggf.net.client.RemoteGhostPlayback$RenderState public,final  int 
 METHOD com.openggf.net.client.RemoteGhostPlayback$RenderState public,final  java.lang.String toString()
 METHOD com.openggf.net.client.RemoteGhostRegistry public  java.util.List<com.openggf.net.client.RemoteGhostRegistry$FarPlayer> farPlayers(int)
 METHOD com.openggf.net.client.RemoteGhostRegistry public  java.util.List<com.openggf.net.client.RemoteGhostRegistry$RemoteGhost> advanceAll(int)
+METHOD com.openggf.net.client.RemoteGhostRegistry public  java.util.List<com.openggf.net.client.RemoteGhostRegistry$RemoteGhost> advanceStreaming(int)
 METHOD com.openggf.net.client.RemoteGhostRegistry public  void configureGeometry(int,int)
 METHOD com.openggf.net.client.RemoteGhostRegistry public  void onAggregate(com.openggf.net.protocol.GhostPackets$Aggregate)
 METHOD com.openggf.net.client.RemoteGhostRegistry public  void onPlayerLeft(int)
@@ -15149,11 +15166,13 @@ METHOD com.openggf.net.protocol.GhostPackets public,static  byte[] encodeLobbyAg
 METHOD com.openggf.net.protocol.GhostPackets public,static  byte[] encodeLobbyFrames(int,int,byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  byte[] encodeRelayGuestBinary(int,byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  byte[] encodeRoster(java.util.List<com.openggf.net.protocol.GhostPackets$RosterEntry>)
+METHOD com.openggf.net.protocol.GhostPackets public,static  byte[] encodeViewport(com.openggf.net.protocol.GhostPackets$Viewport)
 METHOD com.openggf.net.protocol.GhostPackets public,static  com.openggf.net.protocol.GhostPackets$Aggregate decodeAggregate(byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  com.openggf.net.protocol.GhostPackets$Aggregate decodeLobbyAggregate(byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  com.openggf.net.protocol.GhostPackets$FramesBatch decodeFrames(byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  com.openggf.net.protocol.GhostPackets$FramesBatch decodeLobbyFrames(byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  com.openggf.net.protocol.GhostPackets$RelayGuestBinary decodeRelayGuestBinary(byte[])
+METHOD com.openggf.net.protocol.GhostPackets public,static  com.openggf.net.protocol.GhostPackets$Viewport decodeViewport(byte[])
 METHOD com.openggf.net.protocol.GhostPackets public,static  java.util.List<com.openggf.net.protocol.GhostPackets$RosterEntry> decodeRoster(byte[])
 METHOD com.openggf.net.protocol.GhostPackets$Aggregate public  int hubTick()
 METHOD com.openggf.net.protocol.GhostPackets$Aggregate public  java.util.List<com.openggf.net.protocol.GhostPackets$AggregateEntry> entries()
@@ -15187,6 +15206,13 @@ METHOD com.openggf.net.protocol.GhostPackets$RosterEntry public  int status()
 METHOD com.openggf.net.protocol.GhostPackets$RosterEntry public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.net.protocol.GhostPackets$RosterEntry public,final  int hashCode()
 METHOD com.openggf.net.protocol.GhostPackets$RosterEntry public,final  java.lang.String toString()
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public  int height()
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public  int left()
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public  int top()
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public  int width()
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public,final  int hashCode()
+METHOD com.openggf.net.protocol.GhostPackets$Viewport public,final  java.lang.String toString()
 METHOD com.openggf.net.protocol.QuickChatPhrase public,static  com.openggf.net.protocol.QuickChatPhrase parse(java.lang.String)
 METHOD com.openggf.net.protocol.QuickChatPhrase public,static  com.openggf.net.protocol.QuickChatPhrase valueOf(java.lang.String)
 METHOD com.openggf.net.protocol.QuickChatPhrase public,static  com.openggf.net.protocol.QuickChatPhrase[] values()
@@ -17927,6 +17953,7 @@ NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.Tem
 NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.TemporaryMutators$ActiveActivation
 NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.TemporaryMutators$Availability
 NESTED com.openggf.mods.mutators.TransportPolicy com.openggf.mods.mutators.TransportPolicy$Kind
+NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Viewport
 NESTED com.openggf.mods.scene.RomSpriteRequest com.openggf.mods.scene.RomSpriteRequest$Compression
 NESTED com.openggf.mods.scene.RomSpriteRequest com.openggf.mods.scene.RomSpriteRequest$DplcLayout
 NESTED com.openggf.mods.scene.SceneBackdrop com.openggf.mods.scene.SceneBackdrop$Band
@@ -18082,6 +18109,7 @@ NESTED com.openggf.net.protocol.GhostPackets com.openggf.net.protocol.GhostPacke
 NESTED com.openggf.net.protocol.GhostPackets com.openggf.net.protocol.GhostPackets$FramesBatch
 NESTED com.openggf.net.protocol.GhostPackets com.openggf.net.protocol.GhostPackets$RelayGuestBinary
 NESTED com.openggf.net.protocol.GhostPackets com.openggf.net.protocol.GhostPackets$RosterEntry
+NESTED com.openggf.net.protocol.GhostPackets com.openggf.net.protocol.GhostPackets$Viewport
 NESTED com.openggf.net.protocol.RoomAccessPolicy com.openggf.net.protocol.RoomAccessPolicy$Mode
 NESTED com.openggf.physics.BackgroundPlaneCollisionProvider com.openggf.physics.BackgroundPlaneCollisionProvider$State
 NESTED com.openggf.physics.CollisionEvent com.openggf.physics.CollisionEvent$EventType
@@ -20371,6 +20399,7 @@ RECORD-COMPONENT com.openggf.mods.run.GhostPose characterCode java.lang.String
 RECORD-COMPONENT com.openggf.mods.run.GhostPose nameplate java.lang.String
 RECORD-COMPONENT com.openggf.mods.run.GhostPose opacity float
 RECORD-COMPONENT com.openggf.mods.run.GhostPose pose com.openggf.mods.run.PlayerPose
+RECORD-COMPONENT com.openggf.mods.run.GhostPose retiring boolean
 RECORD-COMPONENT com.openggf.mods.run.GhostPose slotId java.lang.String
 RECORD-COMPONENT com.openggf.mods.run.PlayerPose centreX int
 RECORD-COMPONENT com.openggf.mods.run.PlayerPose centreY int
@@ -20388,6 +20417,10 @@ RECORD-COMPONENT com.openggf.mods.run.RunArea minX int
 RECORD-COMPONENT com.openggf.mods.run.RunArea minY int
 RECORD-COMPONENT com.openggf.mods.run.RunArea spawnX int
 RECORD-COMPONENT com.openggf.mods.run.RunArea spawnY int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport height int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport left int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport top int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport width int
 RECORD-COMPONENT com.openggf.mods.run.RunLevelStart cause com.openggf.mods.run.LevelStartCause
 RECORD-COMPONENT com.openggf.mods.run.RunLevelStart debugAssisted boolean
 RECORD-COMPONENT com.openggf.mods.run.RunLevelStart determinismFingerprint java.lang.String
@@ -20946,6 +20979,10 @@ RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$RosterEntry cellX int
 RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$RosterEntry cellY int
 RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$RosterEntry playerSlot int
 RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$RosterEntry status int
+RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$Viewport height int
+RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$Viewport left int
+RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$Viewport top int
+RECORD-COMPONENT com.openggf.net.protocol.GhostPackets$Viewport width int
 RECORD-COMPONENT com.openggf.net.protocol.RoomAccessPolicy membersCanInvite boolean
 RECORD-COMPONENT com.openggf.net.protocol.RoomAccessPolicy mode com.openggf.net.protocol.RoomAccessPolicy$Mode
 RECORD-COMPONENT com.openggf.net.protocol.TrackKey act int
@@ -23020,6 +23057,7 @@ TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$Acti
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$ActivationResult SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$ActiveActivation SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$Availability SUPER java.lang.Record
+TYPE record public,static,final com.openggf.mods.run.RunHandle$Viewport SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.scene.SceneBackdrop$Band SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.scene.ScenePeer$Message SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.scene.art.AnimationSampling$Timing SUPER java.lang.Record
@@ -23146,6 +23184,7 @@ TYPE record public,static,final com.openggf.net.protocol.GhostPackets$AggregateE
 TYPE record public,static,final com.openggf.net.protocol.GhostPackets$FramesBatch SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.protocol.GhostPackets$RelayGuestBinary SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.protocol.GhostPackets$RosterEntry SUPER java.lang.Record
+TYPE record public,static,final com.openggf.net.protocol.GhostPackets$Viewport SUPER java.lang.Record
 TYPE record public,static,final com.openggf.physics.BackgroundPlaneCollisionProvider$State SUPER java.lang.Record
 TYPE record public,static,final com.openggf.sprites.managers.PlayableSpriteAnimation$RewindState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.sprites.managers.PlayableSpriteMovement$RewindState SUPER java.lang.Record
@@ -24217,6 +24256,7 @@ TYPE-ANNOTATION com.openggf.mods.run.PlayerPose @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunArea @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunEndReason @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Viewport @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHost @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunInput @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunLevelStart @com.openggf.game.ModApi
@@ -24491,6 +24531,7 @@ TYPE-ANNOTATION com.openggf.net.protocol.GhostPackets$AggregateEntry @com.opengg
 TYPE-ANNOTATION com.openggf.net.protocol.GhostPackets$FramesBatch @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.protocol.GhostPackets$RelayGuestBinary @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.protocol.GhostPackets$RosterEntry @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.net.protocol.GhostPackets$Viewport @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.protocol.Protocol @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.protocol.ProtocolViolationException @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.protocol.QuickChatPhrase @com.openggf.game.ModApi

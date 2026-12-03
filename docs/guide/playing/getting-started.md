@@ -87,6 +87,11 @@ Choose one option. Native release packages need no Java install.
    | macOS | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
    | Any, including macOS for 0.7 | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
+   When available, choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
+   in one download, including the Advent showcase mods. Use the same Java command with
+   the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
+   the Mod Manager and choose **Apply**.
+
    The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
 2. Extract the package to a folder.
 3. Place your ROM files next to the editable `config.yaml` included in the package.
@@ -110,6 +115,10 @@ python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
 
 The last command packages without running tests. For development validation,
 follow the [testing guide](../contributing/testing.md).
+
+To build the all-mods universal JAR from source, add
+`-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
+versioned filename shown below.
 
 Place your ROM files in the project root directory (next to `pom.xml`); any filename
 works. Then run:

@@ -54,6 +54,7 @@
              manifest. The universal-jar profile embeds the jars; native packages carry
              the same jars in bundled/ beside the executable. -->
         <openggf.bundled.mods>racing/time-attack,examples/mica-and-talon</openggf.bundled.mods>
+        <openggf.bundled.default.enabled>true</openggf.bundled.default.enabled>
         <bundled.python>python3</bundled.python>
         <!-- Multiplayer channel of player builds: selects this build's default master host
              from racing/deploy/master-channels.properties (master, develop or next) into the
@@ -950,6 +951,38 @@
             </build>
         </profile>
 
+        <!-- Combine with universal-jar to include the full first-party mod catalog. -->
+        <profile>
+            <id>all-builtin-mods</id>
+            <properties>
+                <openggf.bundled.mods>
+                    racing/time-attack,
+                    examples/act-practice,
+                    examples/eggmans-sky,
+                    examples/emerald-remix,
+                    examples/example-mutators,
+                    examples/flappy-tails,
+                    examples/hello-scene,
+                    examples/infinite-sonic,
+                    examples/mica-and-talon,
+                    examples/putt-putt-paradise,
+                    examples/robotnik-tower-defense,
+                    examples/second-strike,
+                    examples/sitar-hero,
+                    examples/slay-the-robotnik,
+                    examples/sonic-survivors,
+                    examples/sonic3k-chaos-mode,
+                    examples/stageplay-demo,
+                    examples/starfall-frontier,
+                    examples/starpost-valley,
+                    examples/super-sonic-bros,
+                    examples/three-islands,
+                    examples/typing-of-the-hedgehog
+                </openggf.bundled.mods>
+                <openggf.bundled.default.enabled>false</openggf.bundled.default.enabled>
+            </properties>
+        </profile>
+
         <!-- Release-only JVM distribution profile.
              Adds every supported LWJGL native classifier to the shaded jar so the
              GitHub release can publish one JVM artifact alongside native bundles. -->
@@ -1307,6 +1340,22 @@
                 </includes>
             </resource>
         </resources>
+        <pluginManagement>
+            <plugins>
+                <!-- Scripts such as racing/server/build.py invoke the short dependency:build-classpath
+                     goal. Declaring the plugin here lets Maven resolve the "dependency" prefix and its
+                     version from this POM instead of fetching the org.apache.maven.plugins group
+                     metadata and the plugin's latest-release metadata from Central on every run; a
+                     failed metadata fetch surfaces as "No plugin found for prefix 'dependency'".
+                     3.11.0 is the release the unpinned goal already resolved. The native profile keeps
+                     its own explicit version. -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <!-- Time Attack gameplay and racing server tools live outside the engine
@@ -1607,6 +1656,7 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                                 <argument>${project.build.directory}/bundled</argument>
                                 <argument>${project.build.outputDirectory}/META-INF/openggf/bundled-mods.json</argument>
                                 <argument>${openggf.bundled.mods}</argument>
+                                <argument>--default-enabled=${openggf.bundled.default.enabled}</argument>
                                 <argument>--overlay=${project.build.directory}/bundled-mod-overlay</argument>
                             </arguments>
                         </configuration>

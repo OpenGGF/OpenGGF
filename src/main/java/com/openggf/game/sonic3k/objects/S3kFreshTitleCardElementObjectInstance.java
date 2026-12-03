@@ -6,12 +6,13 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PositionedEntryRetainedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import java.util.List;
 
 /** Obj_TitleCardElement/RedBanner SST with captured native parent2 and screen state. */
 public final class S3kFreshTitleCardElementObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable {
+        implements SpawnRewindRecreatable, PositionedEntryRetainedObject {
     private S3kFreshTitleCardOwnerObjectInstance parent;
     private int x;
     private int y;

@@ -16,6 +16,16 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
+  supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
+  fade in and out as their live streams appear or stop. Large rooms retain the
+  eight-stream forwarding limit per player.
+
+- **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
+  after the track ends, and HOLD keeps the native note-fill countdown.
+  PSG volume and signed modulation envelopes follow the cartridge driver,
+  including its code-table operands and byte-wrapped durations.
+
 - **Death Egg's miniboss arms** use their native sprite width for edge
   balance. **Sky Sanctuary's carrier and solid clouds** expose their
   live object identities to Tails' off-screen recovery check.
@@ -374,6 +384,11 @@ under the matching area heading; see the
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
 
+- **Death Egg's act boss** reloads its defeat delay to $3F before the fall.
+- **Positioned S3K captures** retain the live native title-card graph while
+  resetting the previous screen's objects. Fixed-slot objects and authored
+  gizmos are reinstalled before placement. Deferred zones initialize their
+  screen before loading placements. The first poll uses the native button mask.
 - **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
   pose and keeps his slide animation on the frame he leaves the floor in Act 2.
 
@@ -452,6 +467,7 @@ under the matching area heading; see the
   and exit state. Sonic 1 and Sonic CD freeze the level timer while the cheat
   is armed. Engine free-fly remains available in the Level debug mode setting.
 
+- Rewinding across a seamless act handoff restores the act shown on title cards.
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
@@ -933,6 +949,8 @@ under the matching area heading; see the
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
 
+- S3K headless capture and route planning preserve the camera set by the
+  native level load before player placement.
 - **Sonic 3 & Knuckles** places solo Tails four pixels below the ROM
   entry position on level starts and saved-position returns, after native camera setup.
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
@@ -1680,6 +1698,8 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
+- Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
