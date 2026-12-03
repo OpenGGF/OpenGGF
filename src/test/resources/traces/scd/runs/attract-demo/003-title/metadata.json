@@ -1,0 +1,12 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "trace_profile": "scd_title",
+  "recording_date": "2026-12-02",
+  "source_bk2": "attract-demo.bk2",
+  "source_bk2_sha256": "70a4d33b594c14017574b28851f1fa767c36a614e0dc88e2d9afa6972c986daa",
+  "bk2_frame_offset": 13258,
+  "trace_frame_count": 842
+}

@@ -71,7 +71,7 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
     /** {@code cmpi.w #$40,d2 / bhs} (:188169). */
     private static final int FUSE_RANGE = 0x40;
     /**
-     * {@code byte_8FC30} (sonic3k.asm:188230-188274) as {@code (mapping_frame, delay)} pairs,
+     * {@code byte_8FC30} (sonic3k.asm:196727-196771) as {@code (mapping_frame, delay)} pairs,
      * ending in the {@code $F4} command that calls {@code $34(a0)}.
      */
     private static final int[][] FUSE_SCRIPT = {
@@ -81,6 +81,7 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
             {4, 0}, {3, 0}, {4, 0}, {3, 0}, {4, 0}, {3, 0}, {4, 0}, {3, 0},
             {4, 0}, {3, 0}, {4, 0}, {3, 0}, {4, 0}, {3, 0}, {4, 0}, {3, 0},
             {4, 0}, {3, 0}, {4, 0}, {3, 0}, {4, 0}, {3, 0}, {4, 0}, {3, 0},
+            {4, 0}, {3, 0}, {4, 0}, {3, 0},
             {5, 0x1F}};
     /** {@code ChildObjDat_8FBD6} (sonic3k.asm:188210-188228): offset X, Y, x_vel, y_vel. */
     private static final int[][] SHRAPNEL = {

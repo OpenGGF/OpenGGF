@@ -5,6 +5,7 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.internal.LevelDemoPlayback;
 import com.openggf.graphics.PaletteFadePresentation;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -42,8 +43,14 @@ class TestKis2AndSonic2TitleAttract {
         try (var capture = boot(kis2)) {
             launch(capture, kis2);
             int start = capture.player().getCentreX();
-            for (int i = 0; i < 400; i++) capture.step(null);
+            int cameraStart = GameServices.camera().getX();
+            for (int i = 0; i < 400; i++) {
+                // Sonic CD's end-of-tape exit before scroll (LevelFrameStep) is reachable only through this service.
+                assertNull(GameServices.module().getGameService(LevelDemoPlayback.class));
+                capture.step(null);
+            }
             assertNotEquals(start, capture.player().getCentreX(), "ROM input moves the demo player");
+            assertNotEquals(cameraStart, GameServices.camera().getX(), "Cartridge demo frames still scroll");
             for (int i = 400; i < 1900 && !closingFadeStarted(); i++) {
                 assertNotEquals(GameMode.TITLE_SCREEN, capture.loop().getCurrentGameMode());
                 capture.step(null);

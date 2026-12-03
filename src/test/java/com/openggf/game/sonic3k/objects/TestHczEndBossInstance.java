@@ -1,20 +1,26 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossInstance;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleInstance;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestHczEndBossInstance {
@@ -70,6 +76,36 @@ class TestHczEndBossInstance {
         assertEquals(0x1B, button.getSolidParams().halfWidth());
         assertEquals(4, button.getSolidParams().airHalfHeight());
         assertEquals(6, button.getSolidParams().groundHalfHeight());
+    }
+
+    @Test
+    void capsuleResultsKeepTheExistingBodyRideWithoutCarryingSonic() {
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var capsule = new HczEndBossEggCapsuleInstance(0x4250, 0x07E0);
+        capsule.setServices(services);
+        manager.addDynamicObject(capsule);
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        sonic.setGameRulesForTest(GameRules.SONIC_3K);
+        sonic.setCentreX((short) (capsule.getX() + 0x1A));
+        int landingY = capsule.getY() - 0x18 - sonic.getYRadius() - 1;
+        sonic.setCentreY((short) landingY);
+        sonic.setAir(false);
+        sonic.setOnObject(true);
+        manager.forceRidingObjectForBootstrap(sonic, capsule);
+
+        capsule.onPieceContact(1, sonic, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x42; dispatch++) {
+            capsule.update(dispatch, sonic);
+        }
+        assertTrue(sonic.isObjectControlled(), "Set_PlayerEndingPose has run");
+        manager.processImmediateInlineSolidCheckpoint(capsule, sonic, List.of());
+
+        assertSame(capsule, manager.getRidingObject(sonic));
+        assertTrue(manager.hasObjectStandingBit(sonic, capsule));
+        assertTrue(sonic.isOnObject());
+        assertFalse(sonic.getAir());
+        assertEquals(landingY, sonic.getCentreY(), "loc_1E1CA returns before writing the rider position");
     }
 
     @Test
@@ -174,6 +210,39 @@ class TestHczEndBossInstance {
         assertTrue(boss.isPersistent(),
                 "ROUTINE_FLEE must survive off-screen culling until loc_6B0E8 clears Boss_flag, "
                         + "widens the camera, and spawns the egg capsule");
+    }
+
+    @Test
+    void capsuleResultsClearTheBodyPushBeforeTheSignedSolidPass() throws Exception {
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        var objects = services.objectManager();
+        var capsule = new HczEndBossEggCapsuleInstance(0x4760, 0x0360);
+        capsule.setServices(services);
+        objects.addDynamicObject(capsule);
+        var knuckles = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        knuckles.setGameRulesForTest(GameRules.SONIC_3K);
+        knuckles.setCentreX((short) (capsule.getX() + 0x2B));
+        knuckles.setCentreY((short) (capsule.getY() + 0x0C));
+        knuckles.setAir(false);
+        knuckles.setPushing(true);
+        // Seed the previous dispatch's object-side push independently of its side geometry.
+        var contacts = objects.solidContacts();
+        Method setPushLatch = contacts.getClass().getDeclaredMethod("setPushLatch",
+                com.openggf.game.PlayableEntity.class, com.openggf.level.objects.ObjectInstance.class);
+        setPushLatch.setAccessible(true);
+        setPushLatch.invoke(contacts, knuckles, capsule);
+        assertTrue(objects.hasObjectPushingBit(knuckles), "the body must own the side push");
+
+        capsule.onPieceContact(1, knuckles, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x42; dispatch++) {
+            capsule.update(dispatch, knuckles);
+        }
+        assertTrue(knuckles.isObjectControlled(), "Set_PlayerEndingPose has run");
+        objects.processImmediateInlineSolidCheckpoint(capsule, knuckles, List.of());
+
+        assertEquals(Sonic3kAnimationIds.VICTORY.id(), knuckles.getAnimationId(),
+                "the signed solid tail must retain the native ending pose");
+        assertFalse(objects.hasObjectPushingBit(knuckles));
     }
 
     private static void setIntField(Object target, String name, int value) throws Exception {

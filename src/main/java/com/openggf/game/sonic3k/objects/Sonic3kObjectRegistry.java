@@ -192,6 +192,12 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         if (romZoneId == Sonic3kZoneIds.ZONE_MHZ) {
             slots.install(4, MhzPollenSpawnerInstance::new);
         }
+        if (romZoneId == Sonic3kZoneIds.ZONE_GLOWING_SPHERE && act == 0) {
+            // loc_6A8A (sonic3k.asm:8374-8379) reserves Dynamic_object_RAM+2
+            // before Load_Sprites can allocate from the ordinary pool.
+            slots.install(5, () -> new PachinkoEnergyTrapObjectInstance(
+                    PachinkoEnergyTrapObjectInstance.NATIVE_SPAWN));
+        }
     }
 
     @Override

@@ -192,12 +192,9 @@ public class SidekickCpuController {
     private int normalFrameCount;
     private int sidekickCount = 1;
     private int deadFallingRomCpuRoutine = -1;
-    // Set by updateDeadFallingDeferredS2 when running the per-frame Obj02_Dead
-    // ObjectMoveAndFall continuation (frame N+1+ of the deferred death-fall,
-    // before crossing Tails_Max_Y_pos + $100). ROM Obj02_Dead (s2.asm:41131-41137)
-    // runs ONLY ObjectMoveAndFall (no Tails_DoLevelCollision), so PlayableSpriteMovement
-    // skips its post-kill collision pass when this flag is set. Cleared at the start of
-    // every CPU update tick.
+    // The native dead-fall dispatch owns the whole tick, including the tick
+    // that writes the despawn marker and changes the object routine to control.
+    // Cleared at the start of the next CPU update.
     private boolean deferredDespawnDeadFallContinuingThisFrame;
     private boolean levelStartLeaderHistoryPrefillPending;
     private boolean bootstrapPreludePlacementApplied;
@@ -1282,10 +1279,8 @@ public class SidekickCpuController {
     }
 
     /**
-     * Returns true when {@link #updateDeadFallingDeferredS2()} ran the
-     * below-threshold Obj02_Dead continuation step this frame. The S2
-     * deferred-despawn flow keeps Tails in DEAD_FALLING for N+1..N+threshold
-     * frames; on each of those frames ROM {@code Obj02_Dead}
+     * Returns true during a deferred-despawn dead-fall dispatch, including
+     * the marker write on its final tick. The S2 {@code Obj02_Dead}
      * (docs/s2disasm/s2.asm:40736-40742) executes
      * {@code jsr (ObjectMoveAndFall).l} but does NOT call
      * {@code Tails_DoLevelCollision} — Tails simply falls without colliding
@@ -1300,7 +1295,11 @@ public class SidekickCpuController {
 
     public boolean deadFallBypassesScreenYWrapValue() {
         SidekickCpuRules rules = sidekickCpuRulesOrNull();
-        return rules != null && rules.sidekickDeathUsesDeferredDespawn();
+        // S3K loc_157C8 (sonic3k.asm:29323-29327) still runs after sub_123C2
+        // changes routine to $02. The mask belongs to the next Tails_Control
+        // dispatch, loc_1388C (sonic3k.asm:26272-26276).
+        return rules != null && rules.sidekickDeathUsesDeferredDespawn()
+                && (sidekick.getDead() || deferredDespawnDeadFallContinuingThisFrame);
     }
 
     /**
@@ -1321,6 +1320,7 @@ public class SidekickCpuController {
         if (killPlane == Integer.MIN_VALUE || sidekick.getCentreY() <= killPlane + 0x100) {
             return false;
         }
+        deferredDespawnDeadFallContinuingThisFrame = true;
         short oldXSpeed = sidekick.getXSpeed();
         short oldYSpeed = sidekick.getYSpeed();
         applyDespawnMarker();
@@ -1914,9 +1914,19 @@ public class SidekickCpuController {
         }
         diagnosticCtrl2HeldLatch = controller2Held & MANUAL_HELD_MASK;
         diagnosticCtrl2PressedLatch = controller2Logical & MANUAL_HELD_MASK;
-        refreshPanicDiagnosticInputBeforeDespawn();
+        boolean usesSpawningMarker = respawnStrategy instanceof TailsRespawnStrategy
+                && !usesS3kCatchUpMarker();
+        if (!usesSpawningMarker) {
+            refreshPanicDiagnosticInputBeforeDespawn();
+        }
         if (checkDespawn()) {
-            return;
+            if (!usesSpawningMarker) {
+                return;
+            }
+            // TailsCPU_Panic resumes after TailsCPU_CheckDespawn (s2.asm:39458-39482).
+            // TailsCPU_Despawn has already written the marker position and Fly
+            // animation (s2.asm:39397-39405), so use them for the panic input.
+            sidekick.setAnimationId(flyAnimId);
         }
         if (controlCounter != 0) {
             applyManualControl();
@@ -2445,7 +2455,7 @@ public class SidekickCpuController {
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
      * A/B/C/START press, or (b) a 64-frame gate firing while Sonic's
-     * object_control sign bit is clear and Sonic is not super. On trigger, teleports Tails to
+     * object_control sign bit and prevent-respawn status bit are clear. On trigger, teleports Tails to
      * (Sonic.x, Sonic.y - 0xC0), sets routine = 4, and enters flight AI.
      */
     private void updateCatchUpFlight() {
@@ -2464,11 +2474,11 @@ public class SidekickCpuController {
         if ((controller2Logical & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
             trigger = true;
         } else {
-            // ROM checks Sonic's object_control with `bmi`, so only bit 7 suppresses
-            // the 64-frame catch-up warp (sonic3k.asm:26518-26528).
+            // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
+            // of both object_control and the leader's status byte.
             if ((catchUpFrameCounter & 0x3F) == 0
                     && (!leader.isObjectControlled() || leader.isObjectControlAllowsCpu())
-                    && !leader.isSuperSonic()) {
+                    && !leader.isPreventTailsRespawn()) {
                 trigger = true;
             }
         }
@@ -3564,6 +3574,7 @@ public class SidekickCpuController {
         // ROM Obj02_CheckGameOver reads y_pos BEFORE ObjectMoveAndFall on
         // each frame (s2.asm:40747-40759). Use the current centre-Y, which
         // matches y_pos for a CPU sidekick.
+        deferredDespawnDeadFallContinuingThisFrame = true;
         int currentY = sidekick.getCentreY();
         int markerThreshold = resolveDeadFallMarkerThresholdY();
         if (markerThreshold != Integer.MIN_VALUE && currentY > markerThreshold) {
@@ -3606,13 +3617,6 @@ public class SidekickCpuController {
         // exactly once per dead-falling frame, matching ROM s2.asm:40738).
         // Do NOT apply gravity here — that would compound with the airborne
         // path's gravity step and double-count y_vel and y_pos per frame.
-        //
-        // Mark this frame as a deferred-fall continuation so
-        // PlayableSpriteMovement skips its post-kill Tails_DoLevelCollision
-        // pass: ROM Obj02_Dead (s2.asm:41131-41137) calls ObjectMoveAndFall
-        // but NOT Tails_DoLevelCollision; only the kill frame itself ran the
-        // level collision at the end of Obj02_MdAir (s2.asm:39616-39627).
-        deferredDespawnDeadFallContinuingThisFrame = true;
     }
 
     private int resolveDeadFallMarkerThresholdY() {

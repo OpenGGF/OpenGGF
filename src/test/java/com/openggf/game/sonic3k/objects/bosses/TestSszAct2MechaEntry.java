@@ -1,6 +1,9 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.level.objects.ObjectSpawn;
@@ -40,6 +43,35 @@ class TestSszAct2MechaEntry {
             state.setAct2EndingActive(true); emerald.update(2, fixture.sprite());
             assertFalse(com.openggf.game.sonic3k.render.SszMasterEmeraldPreview.shouldDraw(800, state, emerald.isDrawing()),
                     "the preview must not reappear after ending retirement");
+        }
+    }
+
+    @Test
+    void mechaInitQueuesTheTwoModuleExtraArtInBothActs() {
+        for (int act = 0; act <= 1; act++) {
+            var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, act).build();
+            var services = TestEnvironment.objectServices();
+            var manager = GameServices.level().getObjectManager();
+            var timing = services.hardwareTiming();
+            var queue = S3kRuntimeArtCoordinator.from(services).moduleQueue();
+            var before = timing.pendingHandles();
+            var boss = manager.createDynamicObject(() -> new SszMechaSonicObjectInstance(
+                    new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
+
+            boss.update(0, fixture.sprite());
+
+            var added = timing.pendingHandles().stream()
+                    .filter(h -> h.kind() == HardwareWorkKind.KOS_MODULE_QUEUE && !before.contains(h))
+                    .toList();
+            assertEquals(1, added.size());
+            var descriptor = queue.descriptor(added.getFirst());
+            assertEquals(Sonic3kConstants.ART_KOSM_MECHA_SONIC_EXTRA_ADDR, descriptor.sourceAddress());
+            assertEquals(0x041C * 32, descriptor.destinationAddress());
+            assertEquals(2, descriptor.moduleCount());
+            boss.update(1, fixture.sprite());
+            assertEquals(1, timing.pendingHandles().stream()
+                    .filter(h -> h.kind() == HardwareWorkKind.KOS_MODULE_QUEUE && !before.contains(h))
+                    .count());
         }
     }
 

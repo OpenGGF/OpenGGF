@@ -139,12 +139,20 @@ public class PachinkoItemOrbObjectInstance extends AbstractObjectInstance
         animationVIntRunCount = vIntRunCount;
         if (rewardItem != null) {
             rewardItem.update(vIntRunCount, playerEntity);
-            if (rewardItem.isDestroyed()) {
+            if (rewardItem.isDestroyedRespawnable()) {
+                setDestroyedByOffscreen();
+            } else if (rewardItem.isDestroyed()) {
                 setDestroyed(true);
             }
             return;
         }
 
+        updateUnconvertedOrb(vIntRunCount);
+        // loc_4A31A (sonic3k.asm:96890-96909) checks the band after the orb routine.
+        PachinkoVerticalBand.retireOutsideBand(this, tryServices());
+    }
+
+    private void updateUnconvertedOrb(int vIntRunCount) {
         // ROM sonic3k.asm:96836 (loc_4A238): tst.b collision_property(a0) / bne.s loc_4A274 —
         // conversion only proceeds once the touch signal reads clear (the player has broken
         // contact since arming). Consume the resolved signal now; onTouchResponse will set it

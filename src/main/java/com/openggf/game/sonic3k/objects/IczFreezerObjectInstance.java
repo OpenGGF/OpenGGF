@@ -359,10 +359,11 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         // loc_8A748 starts at $1F, then scans after the underflow.
         private static final int CAPTURE_DELAY_FRAMES = 0x1F;
         private static final int OFF_PHASE_DELETE_DELAY = 0x1F;
-        private static final int CAPTURE_MIN_X = -0x10;
-        private static final int CAPTURE_MAX_X = 0x20;
-        private static final int CAPTURE_MIN_Y = -0x28;
-        private static final int CAPTURE_MAX_Y = 0x50;
+        // word_8AA30 (sonic3k.asm:188663-188664) stores start offsets and extents.
+        private static final int CAPTURE_LEFT = -0x10;
+        private static final int CAPTURE_WIDTH = 0x20;
+        private static final int CAPTURE_TOP = -0x28;
+        private static final int CAPTURE_HEIGHT = 0x50;
 
         private final IczFreezerObjectInstance parent;
         private int x;
@@ -461,10 +462,15 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
                 return false;
             }
 
-            int dx = player.getCentreX() - x;
-            int dy = player.getCentreY() - y;
-            return dx >= CAPTURE_MIN_X && dx < CAPTURE_MAX_X
-                    && dy >= CAPTURE_MIN_Y && dy < CAPTURE_MAX_Y;
+            // Check_PlayerInRange (sonic3k.asm:180085-180117) computes
+            // both bounds as words and compares the centre coordinates unsigned.
+            int playerX = player.getCentreX() & 0xFFFF;
+            int playerY = player.getCentreY() & 0xFFFF;
+            int left = (x + CAPTURE_LEFT) & 0xFFFF;
+            int top = (y + CAPTURE_TOP) & 0xFFFF;
+            int right = (left + CAPTURE_WIDTH) & 0xFFFF;
+            int bottom = (top + CAPTURE_HEIGHT) & 0xFFFF;
+            return playerX >= left && playerX < right && playerY >= top && playerY < bottom;
         }
 
         private boolean capture(AbstractPlayableSprite player, boolean engineSidekickExtension) {
@@ -651,8 +657,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
                         || attacker.getYSpeed() < 0) {
                     continue;
                 }
-                int animation = attacker.getAnimationId();
-                if (animation != 2 && animation != 9) {
+                if (!Sonic3kSpinContact.isRollOrCharge(attacker)) {
                     continue;
                 }
                 int dx = (short) (attacker.getCentreX() - motion.x);

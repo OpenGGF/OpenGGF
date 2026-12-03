@@ -978,7 +978,10 @@ validate_file_size_policy() {
         fi
 
         case "$path" in
-            src/test/resources/traces/vint_service_timing.jsonl|src/test/resources/traces/*/vint_service_timing.jsonl)
+            src/test/resources/traces/vint_service_timing.jsonl|src/test/resources/traces/*/vint_service_timing.jsonl|\
+            src/test/resources/traces/special_stage_fade_timing.jsonl|src/test/resources/traces/*/special_stage_fade_timing.jsonl|\
+            src/test/resources/traces/special_results_setup_timing.jsonl|src/test/resources/traces/*/special_results_setup_timing.jsonl|\
+            src/test/resources/traces/title_lag_timing.jsonl|src/test/resources/traces/*/title_lag_timing.jsonl)
                 append_error "\`$path\` is an uncompressed trace payload (${size} bytes). Capture with TraceChaser's default compression and commit the \`.gz\` instead."
                 ;;
             aux_state*.jsonl|physics*.csv|*/aux_state*.jsonl|*/physics*.csv)

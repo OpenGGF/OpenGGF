@@ -172,7 +172,7 @@
   "@settings.key.display_interpolation.label": {
     "description": "Settings label for stable configuration key DISPLAY_INTERPOLATION (display.interpolation)."
   },
-  "settings.key.display_interpolation.help": "Smooths motion between game ticks. Works when pictures run faster than the region rate. Adds up to one tick of visual latency. Recordings and screenshots stay exact.",
+  "settings.key.display_interpolation.help": "Smooths motion above the region rate and at fractional Game Speed in levels. Adds up to one native tick of visual latency. Live recordings and screenshots stay exact.",
   "@settings.key.display_interpolation.help": {
     "description": "Settings help for stable configuration key DISPLAY_INTERPOLATION."
   },

@@ -59,13 +59,16 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
     }
 
     @Override
-    public void update(int vIntRunCount, PlayableEntity player) {
+    protected boolean retiredBeforeDispatch() {
         if (deleteOnNextDispatch) {
             ObjectLifetimeOps.deleteNoRespawn(this);
-            return;
+            return true;
         }
-        boolean wasPressed = pressed;
-        super.update(vIntRunCount, player);
+        return false;
+    }
+
+    @Override
+    protected void afterDispatch(boolean wasPressed) {
         if (!ObjectRangeOps.outOfRangeX(x, services().camera().getX())) {
             return;
         }

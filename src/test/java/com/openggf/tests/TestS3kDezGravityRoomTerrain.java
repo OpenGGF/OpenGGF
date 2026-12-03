@@ -7,12 +7,16 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GroundMode;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.objects.S3kDezGravityRoomObjectInstance;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -298,6 +302,51 @@ class TestS3kDezGravityRoomTerrain {
         player.getMovementManager().handleMovement(false, false, false, false, false, false, false, false);
         assertEquals(0x38, player.getYSpeed(), "released air dispatch uses ordinary gravity");
         return state(player);
+    }
+
+    @Test
+    void cdChargeRetainsRollingRadiiOnDirectFloorContact() throws Exception {
+        CdTestMedia.usaCue();
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, true);
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, "scd");
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_DEZ, 0)
+                .withCrossGameDonation("scd")
+                .build();
+        var player = fixture.sprite();
+
+        // Prepare the charge through the player pass at the real floor, before the
+        // corridor takes over movement. Then position at the documented direct-floor inlet.
+        position(player, 0x275B, 0x8C5 - player.getYRadius());
+        player.setAir(false);
+        player.setAngle((byte) 0);
+        player.setGroundMode(GroundMode.GROUND);
+        var movement = player.getMovementManager();
+        movement.handleMovement(false, true, false, false, false, false, false, false);
+        player.setJumpInputPressed(true, true);
+        movement.handleMovement(false, true, false, false, true, false, false, false);
+        assertTrue(SpinDashState.isCharging(player), "real CD charge at the room inlet");
+        assertFalse(player.getSpindash(), "the cartridge bit stays clear");
+        int rollRadius = player.getYRadius();
+
+        var room = new S3kDezGravityRoomObjectInstance(
+                new ObjectSpawn(0x2480, 0x840, 0x5F, 0, 0, false, 0x840, -1));
+        GameServices.level().getObjectManager().addDynamicObject(room);
+        position(player, 0x275B, 0x8C5 - rollRadius);
+        room.update(0, player);
+        player.setXSpeed((short) 0xF90);
+        player.setYSpeed((short) 0x61);
+        player.setDirectionalInputPressed(true, false, false, false);
+        room.update(1, player);
+
+        assertEquals(0, player.getYSpeed(), "the room reached the direct-floor tail");
+        assertEquals(0xFC8, player.getGSpeed() & 0xFFFF);
+        assertTrue(player.getRolling());
+        assertEquals(rollRadius, player.getYRadius());
+        assertTrue(SpinDashState.isCharging(player));
     }
 
     private HeadlessTestFixture fixture(int width) {

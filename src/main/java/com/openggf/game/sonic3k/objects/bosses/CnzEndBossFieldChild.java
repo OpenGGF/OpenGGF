@@ -8,7 +8,13 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.TouchActorContextPolicy;
+import com.openggf.level.objects.TouchAttackBouncePolicy;
+import com.openggf.level.objects.TouchCategoryDecodeMode;
+import com.openggf.level.objects.TouchOverlapStopPolicy;
+import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -16,6 +22,12 @@ import java.util.List;
 /** A ChildObjDat_6EDE4 parent lobe or ChildObjDat_6EDDC arm lobe. */
 final class CnzEndBossFieldChild extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
+    private static final TouchResponseProfile TOUCH_RESPONSE_PROFILE = new TouchResponseProfile(
+            TouchCategoryDecodeMode.NORMAL, false, true, true,
+            TouchShieldDeflectCapability.NONE, 0x20, TouchAttackBouncePolicy.STANDARD_ENEMY_KILL,
+            TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
+            TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_MAIN_ONLY);
+
     private enum Phase { SETUP, SETUP_DELAY, ACTIVE }
 
     private final CnzEndBossInstance boss;
@@ -121,7 +133,11 @@ final class CnzEndBossFieldChild extends AbstractObjectInstance
 
     @Override public int getCollisionFlags() { return phase == Phase.SETUP || isDestroyed() ? 0 : 0xAB; }
     @Override public int getCollisionProperty() { return 0; }
-    @Override public int getShieldReactionFlags() { return 0x20; }
+    @Override public int getShieldReactionFlags() { return TOUCH_RESPONSE_PROFILE.shieldReactionFlags(); }
+    @Override public TouchResponseProfile getTouchResponseProfile() { return TOUCH_RESPONSE_PROFILE; }
+    @Override public TouchResponseProfile getTouchResponseProfile(boolean multiRegionSource) {
+        return TOUCH_RESPONSE_PROFILE;
+    }
     @Override public boolean publishesTouchResponseListEntryThisFrame() { return touchPublished; }
     @Override public TouchRegion[] getMultiTouchRegions() {
         return new TouchRegion[] {new TouchRegion(centreX, centreY, getCollisionFlags(), getShieldReactionFlags())};

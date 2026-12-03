@@ -15,6 +15,7 @@ import com.openggf.game.sonic3k.events.AizObjectEventBridge;
 import com.openggf.game.sonic3k.events.AizPreparedTransitionArtBridge;
 import com.openggf.game.sonic3k.events.AizPreparedTransitionArtState;
 import com.openggf.game.sonic3k.events.CnzObjectEventBridge;
+import com.openggf.game.sonic3k.events.DezFinalScreenEvents;
 import com.openggf.game.sonic3k.events.IczObjectEventBridge;
 import com.openggf.game.sonic3k.events.HczObjectEventBridge;
 import com.openggf.game.sonic3k.events.FbzObjectEventBridge;
@@ -33,6 +34,7 @@ import com.openggf.game.sonic3k.events.Sonic3kMGZEvents;
 import com.openggf.game.sonic3k.events.S3kTransitionEventBridge;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HczZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.FbzZoneRuntimeState;
@@ -65,6 +67,7 @@ import com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance;
 import com.openggf.game.sonic3k.objects.Lbz1GroundLaunchIntroInstance;
 import com.openggf.game.sonic3k.objects.LevelIntroPlayerRunInstance;
 import com.openggf.game.sonic3k.objects.MgzDrillingRobotnikInstance;
+import com.openggf.game.sonic3k.objects.HczMinibossEndSignControl;
 import com.openggf.game.sonic3k.objects.S3kBossDefeatSignpostFlow;
 import com.openggf.game.sonic3k.objects.MhzPollenSpawnerInstance;
 import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2Instance;
@@ -631,6 +634,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                 instanceof Sonic3kTitleCardManager titleCard
                 && titleCard.hasPublishedInLevelRuntimeArtAdmission();
         if (hczPendingPostTransitionCutscene && hczEvents != null
+                && !hasNativeHczPostResultsOwner()
                 && !GameServices.gameState().isEndOfLevelActive()
                 && hczTitleCardProvider.ownsInLevelPlayerControlLock()
                 && (!hczTitleCardProvider.isOverlayActive()
@@ -734,6 +738,20 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             com.openggf.game.sonic3k.events.DezFinalScreenEvents.update(
                     GameServices.level().getObjectManager(), state, GameServices.level().getFrameCounter());
         }
+        // LevelLoop (sonic3k.asm:7916-7932) calls Handle_Onscreen_Water_Height
+        // after DeformBgLayer and ScreenEvents. The loc_6C9C tail
+        // (sonic3k.asm:8550-8552) publishes the ICZ slide step after the
+        // camera has already sampled ground_vel.
+        if (iczEvents != null && currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0) {
+            if (mainPlayer instanceof AbstractPlayableSprite playable) {
+                iczEvents.updateSlideTerrain(playable);
+            }
+            for (AbstractPlayableSprite sidekick : GameServices.sprites().getRegisteredSidekicks()) {
+                if (sidekick != mainPlayer) {
+                    iczEvents.updateSlideTerrain(sidekick);
+                }
+            }
+        }
         releasePendingMgzPostTransition();
         syncSidekickBoundsToCamera();
     }
@@ -777,6 +795,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     /** ScreenInit authority belonging to the fresh Level assembly, not ordinary positioned updates. */
     void prepareFreshScreenObjects() {
         prepareInitialScreenObjects();
+        prepareFreshDezFinalArena();
         initializeFreshHczBackground();
         if (lbzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LBZ
                 && GameServices.parallax().getHandler(currentZone) instanceof com.openggf.game.sonic3k.scroll.SwScrlLbz scroll) {
@@ -793,6 +812,18 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
     }
 
+    private void prepareFreshDezFinalArena() {
+        if (currentZone != Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA || currentAct != 0
+                || !(GameServices.zoneRuntimeState() instanceof DezFinalBossZoneRuntimeState state)
+                || state.screenInitApplied()) {
+            return;
+        }
+        var objects = GameServices.level().getObjectManager();
+        // DEZ3_ScreenInit (sonic3k.asm:120291-120338) allocates both supports and the
+        // boss before loc_6468 (sonic3k.asm:7881-7889) dispatches their first routines.
+        DezFinalScreenEvents.initializeObjectsAndCamera(objects, state);
+    }
+
     /** Idempotent fresh-Level owner; seamless event resets never call this. */
     void initializeFreshHczBackground() {
         if (hczEvents != null && currentZone == Sonic3kZoneIds.ZONE_HCZ && currentAct == 1) {
@@ -807,7 +838,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         var sprites = GameServices.spritesOrNull();
         if (sprites != null && sprites.getMainPlayable() instanceof com.openggf.sprites.playable.AbstractPlayableSprite main
                 && main.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
-            powered.advanceDoomsdayPaletteAtAnPal();
+            powered.advanceSuperPaletteAtAnPal();
         }
         // D01 Animate_Palette precedes SpecialEvents/Process_Sprites. The
         // ordinary animator's post-object tail retains only its late resolution.
@@ -816,11 +847,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         else if(GameServices.zoneRuntimeState() instanceof SszZoneRuntimeState ssz && ssz.ending().initialized()
                 && GameServices.level().getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation)
             animation.advanceEndingPoweredPaletteAtAnPal(GameServices.level().getObjectManager().getObjectServices());
+        // Keep ScreenInit available for positioned entries without fresh assembly.
         if (currentZone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && currentAct == 0
-                && GameServices.zoneRuntimeState() instanceof
-                com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state) {
-            com.openggf.game.sonic3k.events.DezFinalScreenEvents.initializeObjectsAndCamera(
-                    GameServices.level().getObjectManager(), state);
+                && GameServices.zoneRuntimeState() instanceof DezFinalBossZoneRuntimeState state) {
+            DezFinalScreenEvents.initializeObjectsAndCamera(GameServices.level().getObjectManager(), state);
         }
         if (lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && currentAct == 0) {
             lrzEvents.updateBossSpecialEvents();
@@ -865,6 +895,17 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     public void updateAfterCameraBoundaryEasing() {
         if (sszEvents != null && currentZone == Sonic3kZoneIds.ZONE_SSZ && currentAct == 0) {
             sszEvents.updateBoundsAfterCameraEasing();
+            // sub_575EA (sonic3k.asm:116244-116256) sets the arena target.
+            // After Do_ResizeEvents (sonic3k.asm:38806-38835) eases the live
+            // bound, Tails_Check_Screen_Boundaries reads it on the next pass.
+            syncSidekickBoundsToCamera();
+        }
+        if (dezEvents != null && currentZone == Sonic3kZoneIds.ZONE_DEZ) {
+            // Do_ResizeEvents eases the live bound after the object pass
+            // (sonic3k.asm:38806-38835). The next Tails_Check_Screen_Boundaries
+            // reads that word while the DEZ transport moves the camera
+            // (sonic3k.asm:28463-28473).
+            syncSidekickBoundsToCamera();
         }
         ZoneRuntimeRegistry registry = GameServices.zoneRuntimeRegistryOrNull();
         LbzZoneRuntimeState state = registry != null
@@ -1310,68 +1351,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         releaseCompleteRunSegmentStartupLatchesAfterTitleCard();
     }
 
-    /**
-     * Complete-run trace bootstrap entry point. Retained as the name the trace
-     * replay bootstrap calls; the body is the generalised placement-reset
-     * override so both paths restore the same event-owned objects.
-     */
-    public void restoreCompleteRunSegmentObjectsAfterPreludeReset() {
-        restoreEventOwnedObjectsAfterPlacementReset();
-    }
-
-    @Override
-    public void restoreEventOwnedObjectsAfterPlacementReset() {
-        // MHZ level setup installs Obj_MHZ_Pollen_Spawner in fixed dynamic
-        // object RAM (sonic3k.asm:7824). Trace/title-card prelude setup resets
-        // the engine placement manager after level initialization, which clears
-        // dynamic objects; rebuild this level-owned controller before executing
-        // those prelude object frames so its Random_Number cadence remains native.
-        installFixedDynamicObjects(currentZone);
-        if (currentZone == Sonic3kZoneIds.ZONE_SOZ && currentAct == 0
-                && !hasSavedPlayerReturnState() && !bootstrap.isSkipIntro()) spawnSozFallingIntro(true);
-        if (currentZone == Sonic3kZoneIds.ZONE_AIZ && currentAct == 0 && aizEvents != null) {
-            aizEvents.restoreIntroObjectAfterPreludeReset();
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0 && iczEvents != null) {
-            if (getPlayerCharacter() == PlayerCharacter.TAILS_ALONE) {
-                if (!hasSavedPlayerReturnState()) {
-                    iczEvents.restoreTailsIntroAfterPlacementReset();
-                }
-            } else {
-                iczEvents.restoreSnowboardIntroPostPreludeReset(GameServices.camera().getFocusedSprite());
-            }
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
-            spawnLbz1GroundLaunchIntroForSetupPrelude();
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_FBZ && fbzEvents != null) {
-            fbzEvents.restoreOutdoorMotionAfterPlacementReset();
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_DDZ) {
-            restoreDdzFlightControllerAfterPlacementReset();
-        }
-    }
-
-    /**
-     * A placement reset cleared the {@code DDZ_ScreenInit} allocation before its first dispatch:
-     * restart the Doomsday runtime words and allocate the flight controller again.
-     */
-    private void restoreDdzFlightControllerAfterPlacementReset() {
-        if (!GameServices.hasRuntime() || GameServices.levelOrNull() == null
-                || GameServices.levelOrNull().getObjectManager() == null) {
-            return;
-        }
-        boolean present = GameServices.level().getObjectManager().getActiveObjects().stream()
-                .anyMatch(object -> object instanceof com.openggf.game.sonic3k.objects.DdzFlightControllerObjectInstance
-                        && !object.isDestroyed());
-        if (present) {
-            return;
-        }
-        GameServices.zoneRuntimeRegistry().install(new com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState(
-                currentAct, getPlayerCharacter()));
-        allocateDdzFlightController();
-    }
-
     private void releaseIczStartupObjectControlAfterTitleCard() {
         AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
         if (player == null) {
@@ -1523,25 +1502,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
     }
 
-    private void spawnLbz1GroundLaunchIntroForSetupPrelude() {
-        ObjectManager objectManager = GameServices.level().getObjectManager();
-        if (objectManager == null) {
-            return;
-        }
-        for (ObjectInstance object : objectManager.getActiveObjects()) {
-            if (object instanceof Lbz1GroundLaunchIntroInstance intro && !intro.isDestroyed()) {
-                intro.applyInitialHoldForNativeSetupPass();
-                return;
-            }
-        }
-        ObjectSpawn spawn = new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
-        Lbz1GroundLaunchIntroInstance intro =
-                objectManager.createDynamicObject(() -> new Lbz1GroundLaunchIntroInstance(spawn));
-        if (intro != null) {
-            intro.applyInitialHoldForNativeSetupPass();
-        }
-    }
-
     /**
      * HCZ Act 1 intro: all characters start falling from near the top of the
      * level (Y=$0020). ROM: sonic3k.asm loc_6834–loc_6886.
@@ -1562,9 +1522,14 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         PlayerCharacter character = getPlayerCharacter();
 
         if (character == PlayerCharacter.KNUCKLES) {
-            // ROM: move.w #($21<<8)|$21,anim(a1)  — anim=$21, prev_anim=$21
-            //      move.b #1,anim_frame(a1)
-            player.setForcedAnimationId(Sonic3kAnimationIds.GLIDE_DROP);
+            // loc_6834 (sonic3k.asm:8164-8177) seeds both animation bytes and
+            // starts at the second mapping. Shipped FixBugs=0 clears the timer
+            // through a0, while FixBugs=1 clears the player's timer through a1.
+            int glideDrop = Sonic3kAnimationIds.GLIDE_DROP.id();
+            player.setAnimationId(glideDrop);
+            player.getAnimationManager().publishPreviousAnimationId(glideDrop);
+            player.setAnimationFrameIndex(1);
+            player.setForcedAnimationId(glideDrop);
         } else {
             // ROM: move.b #$1B,anim(a1)
             player.setForcedAnimationId(Sonic3kAnimationIds.HURT_FALL);
@@ -2128,8 +2093,8 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public boolean restorePendingPostResultsPlayerControl() {
-        boolean titleCardCompletionFlagStillOwned = hczPendingPostTransitionCutscene;
-        if (hczPendingPostTransitionCutscene && hczEvents != null) {
+        boolean eventOwnedHczHandoff = hczPendingPostTransitionCutscene && !hasNativeHczPostResultsOwner();
+        if (eventOwnedHczHandoff && hczEvents != null) {
             hczEvents.restorePostResultsPlayerControl();
         }
         if (mgzPendingPostTransitionRelease) {
@@ -2145,7 +2110,21 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // arrival from elapsed frames.
             releasePendingCnzPostTransition();
         }
-        return titleCardCompletionFlagStillOwned;
+        return eventOwnedHczHandoff;
+    }
+
+    private boolean hasNativeHczPostResultsOwner() {
+        var level = GameServices.levelOrNull();
+        var objects = level == null ? null : level.getObjectManager();
+        return HczMinibossEndSignControl.ownsPostResultsHandoff(objects);
+    }
+
+    /** loc_6A270 consumes the actual title-completion publication. */
+    public void startNativeHczPostTransitionCarriers() {
+        if (hczPendingPostTransitionCutscene && hczEvents != null) {
+            hczPendingPostTransitionCutscene = false;
+            hczEvents.startPostTransitionCarriers();
+        }
     }
 
     @Override
@@ -2238,7 +2217,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // seamless handlers; native MGZ1 results does not retain it after
             // Load_Level, so clear that consumed transition signal here.
             GameServices.gameState().setEndOfLevelFlag(false);
-            mgzEvents.armAct2LevelSizeChange();
         }
 
         // Obj_EndSignControlAwaitStart (sonic3k.asm:180502-180508) calls
@@ -2248,6 +2226,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         boolean nativeControlOwnsRestore = objectManager != null
                 && objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class).stream()
                         .anyMatch(flow -> !flow.isDestroyed());
+        if (mgzEvents != null && !nativeControlOwnsRestore) {
+            mgzEvents.armAct2LevelSizeChange();
+        }
         PlayableEntity nativeP2 = playerQueryFromGameServices().nativeP2OrNull();
         AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
         if (player != null && !nativeControlOwnsRestore) {

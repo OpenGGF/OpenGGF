@@ -1,6 +1,7 @@
 package com.openggf.sprites.playable;
 
 import com.openggf.audio.GameSound;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 
 /** Internal ability-sound routing for an explicitly owned native performer. Ordinary players keep their native route. */
 public interface PlayerAbilityAudio {
@@ -12,6 +13,9 @@ public interface PlayerAbilityAudio {
 
     static void play(AbstractPlayableSprite player, GameSound sound, com.openggf.audio.AudioManager ordinaryAudio) {
         if (player.getPowerUpSpawner() instanceof PlayerAbilityAudio owner) owner.playAbilitySound(sound);
-        else ordinaryAudio.playSfx(sound);
+        else if (!CrossGameFeatureInternalAccess.playDonatedChargeSound(
+                player.currentCrossGameFeatures(), player, ordinaryAudio, sound)) {
+            ordinaryAudio.playSfx(sound);
+        }
     }
 }

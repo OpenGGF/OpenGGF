@@ -10,6 +10,10 @@ final class PhysicalMovieRowDrive {
         int movieRow = playback.getCursorFrame();
         playback.prepareCurrentFrame();
         production.run();
+        advanceIfPending(playback, movieRow);
+    }
+
+    static void advanceIfPending(PlaybackDebugManager playback, int movieRow) {
         // Gameplay advances itself; represented fade/title loops do not.
         // Exceptions must leave the physical row unpublished.
         if (playback.getCursorFrame() == movieRow) {

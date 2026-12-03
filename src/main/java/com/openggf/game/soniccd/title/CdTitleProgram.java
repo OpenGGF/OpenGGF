@@ -752,6 +752,18 @@ public final class CdTitleProgram {
     public int halves() { return halves; }
     public int cloudRenders() { return clouds.renders(); }
     public long frames() { return frames; }
+
+    /** Prepare Start's first wait in a fresh title before replaying the first armed VSync. */
+    public void prepareFirstTitleVSync() {
+        if (phase != Phase.BOOT || frames != 0) {
+            throw new IllegalStateException("Title replay requires the fresh production title");
+        }
+        frame(0, 0);
+    }
+
+    /** The next ordinary service and its completed clock are observable without mutating the program. */
+    public int armedVIntRoutine() { return vintRoutine; }
+    public long servicedVInts() { return Math.max(0, frames - 1); }
     /** True once the menu object checks PRESS START and the cheats each frame. */
     public boolean acceptsMenuInput() {
         for (TitleObject object : slots) if (object instanceof Menu m) return m.state != MenuState.INIT;

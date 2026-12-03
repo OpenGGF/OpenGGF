@@ -208,9 +208,7 @@ class TestS3kSlotBonusStageRuntime {
 
         runtime.startGoalExitForTest();
 
-        for (int i = 0; i < 96; i++) {
-            coordinator.onFrameUpdate();
-        }
+        fixture.stepIdleFrames(96);
 
         // loc_4BC54 runs Pal_ToBlack on Normal_palette (sonic3k.asm:99027-99033); there is
         // no screen fade until Restart_level_flag reaches Level:'s Pal_FadeToBlack.

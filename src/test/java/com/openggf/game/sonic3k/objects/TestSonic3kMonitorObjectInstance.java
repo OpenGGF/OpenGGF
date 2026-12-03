@@ -52,6 +52,51 @@ class TestSonic3kMonitorObjectInstance {
     }
 
     @Test
+    void eggmanContentsBackOutTheFullYVelocityBeforeApplyingHurt() {
+        var monitor = new Sonic3kMonitorObjectInstance(
+                new ObjectSpawn(0x180, 0x240, 1, 2, 0, false, 0));
+        monitor.setServices(new TestObjectServices());
+        DummyPlayer player = new DummyPlayer();
+        player.setAnimationId(Sonic3kAnimationIds.ROLL);
+        player.setRingCount(1);
+        monitor.onTouchResponse(player, TOUCH_RESULT, 0);
+        for (int pass = 1; pass <= 32; pass++) monitor.update(pass, player);
+        assertFalse(player.isHurt());
+
+        player.setCentreX((short) 0x17F);
+        player.setCentreY((short) 0x220);
+        player.setSubpixelRaw(0x1500, 0x2000);
+        player.setYSpeed((short) 0x0338);
+        monitor.update(33, player);
+
+        assertTrue(player.isHurt());
+        assertEquals(0x021C, player.getCentreY());
+        assertEquals(0xE800, player.getYSubpixelRaw());
+        assertEquals(0x1500, player.getXSubpixelRaw());
+        assertEquals(-0x200, player.getXSpeed(), "knockback points away from the contents");
+    }
+
+    @Test
+    void eggmanContentsLeaveYUnchangedWhenTheNativeHurtGateRejectsTheHit() {
+        var monitor = new Sonic3kMonitorObjectInstance(
+                new ObjectSpawn(0x180, 0x240, 1, 0, 0, false, 0));
+        monitor.setServices(new TestObjectServices());
+        DummyPlayer player = new DummyPlayer();
+        player.setAnimationId(Sonic3kAnimationIds.ROLL);
+        monitor.onTouchResponse(player, TOUCH_RESULT, 0);
+        player.setCentreY((short) 0x220);
+        player.setSubpixelRaw(0, 0x2000);
+        player.setYSpeed((short) 0x0338);
+        player.setInvulnerableFrames(1);
+        for (int pass = 1; pass <= 33; pass++) monitor.update(pass, player);
+
+        assertFalse(player.isHurt());
+        assertEquals(0x0220, player.getCentreY());
+        assertEquals(0x2000, player.getYSubpixelRaw());
+        assertEquals(0x0338, player.getYSpeed());
+    }
+
+    @Test
     void upsideDownIconUsesNativeZeroVelocityTickAndReplaysItsApex() throws Exception {
         var monitor = new Sonic3kMonitorObjectInstance(
                 new ObjectSpawn(0x100, 0x200, 1, 3, 2, false, 0));

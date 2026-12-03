@@ -19,4 +19,9 @@ public final class FadeManagerInternalAccess {
     public static void startFadeFromWhite(FadeManager fade, Runnable onComplete, int terminalNoOpFrames) {
         java.util.Objects.requireNonNull(fade, "fade").startFadeFromWhite(onComplete, terminalNoOpFrames);
     }
+
+    public static void startFadeToWhite(FadeManager fade, Runnable onComplete, int passesPerChannel) {
+        if (passesPerChannel < 7) throw new IllegalArgumentException("Whiteout must reach white");
+        java.util.Objects.requireNonNull(fade, "fade").startFadeToWhite(onComplete, 0, passesPerChannel);
+    }
 }

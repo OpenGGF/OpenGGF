@@ -2,7 +2,9 @@ package com.openggf.game.soniccd.objects;
 
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.mutators.MonitorContent;
 import com.openggf.level.objects.AbstractObjectRegistry;
+import com.openggf.level.objects.MutatorPlacementClassifier;
 import com.openggf.level.objects.ObjectFactory;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
@@ -18,7 +20,7 @@ import java.util.Map;
  * stage-scoped: in the zone's stages its predicate rejects, the ID falls through to shared and common.
  * An ID without a factory spawns the shared placeholder, as in the other modules.
  */
-public final class SonicCdObjectRegistry extends AbstractObjectRegistry {
+public final class SonicCdObjectRegistry extends AbstractObjectRegistry implements MutatorPlacementClassifier {
     private final Map<Integer, ObjectFactory> common = new HashMap<>();
     private final Map<CdZone, Map<Integer, ObjectFactory>> zones = new EnumMap<>(CdZone.class);
     /** The stages a zone's stage-scoped registration applies in (absent: every stage of the zone). */
@@ -124,10 +126,41 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry {
     @Override
     public ObjectInstance create(ObjectSpawn spawn) {
         if (spawn.objectKey() != null) return super.create(spawn);
-        ensureLoaded();
-        ObjectFactory factory = currentLevel() instanceof CdLevel level ? stageFactory(level.payload(), spawn.objectId()) : null;
-        if (factory == null) factory = common.get(spawn.objectId());
+        ObjectFactory factory = nativeFactory(spawn.objectId());
         return (factory != null ? factory : defaultFactory).create(spawn, this);
+    }
+
+    private ObjectFactory nativeFactory(int objectId) {
+        ensureLoaded();
+        ObjectFactory factory = currentLevel() instanceof CdLevel level ? stageFactory(level.payload(), objectId) : null;
+        return factory != null ? factory : common.get(objectId);
+    }
+
+    @Override
+    public MonitorContent monitorContent(ObjectSpawn spawn) {
+        if (spawn.objectKey() != null || spawn.objectId() != 0x19
+                || nativeFactory(spawn.objectId()) != common.get(0x19)) return null;
+        // Subtypes 5 and 6 have CD-specific contents. Subtype 8 onwards is a time post.
+        return switch (spawn.subtype()) {
+            case 0 -> MonitorContent.LIFE;
+            case 1 -> MonitorContent.RINGS;
+            case 2 -> MonitorContent.BASIC_SHIELD;
+            case 3 -> MonitorContent.INVINCIBILITY;
+            case 4 -> MonitorContent.SPEED_SHOES;
+            case 7 -> MonitorContent.S_MONITOR;
+            default -> null;
+        };
+    }
+
+    @Override
+    public boolean isRingPlacement(ObjectSpawn spawn) {
+        return spawn.objectKey() == null && spawn.objectId() == 0x10
+                && nativeFactory(spawn.objectId()) == common.get(0x10);
+    }
+
+    @Override
+    public boolean isRingInstance(ObjectInstance object) {
+        return object instanceof com.openggf.game.soniccd.objects.common.CdRing;
     }
 
     /**

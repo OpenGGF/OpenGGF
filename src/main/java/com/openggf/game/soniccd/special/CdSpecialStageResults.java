@@ -50,6 +50,8 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
     private boolean tallied;
     private boolean complete;
     private final Header header;
+    private final CdSpecialStageResult result;
+    private int frames;
     private final List<CdSpecialSound> sounds = new ArrayList<>(2);
     private final CdSpecialStageResultsPicture picture;
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
@@ -68,6 +70,7 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
      */
     CdSpecialStageResults(CdSpecialStageResult result, int score, int nextLifeScore, int lives,
                           CdSpecialStageAssets assets, Consumer<Tally> onComplete) {
+        this.result = Objects.requireNonNull(result, "result");
         this.ringBonus = result.ringBonus();
         this.timeBonus = result.timeBonus();
         this.score = score;
@@ -87,19 +90,17 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
     /** One frame: a fade-in step, or one {@code Results_MainLoop} pass (scddisasm/src/Special Stage/Main.asm:360-391). */
     public void frame(boolean startTapped) {
         if (complete) return;
+        frames++;
         sounds.clear();
         if (fadeIn > 0) {
             int step = FADE_IN_FRAMES - fadeIn--;
             if (picture != null && step > 0) picture.fadeFromWhiteStep(step - 1);
             vint();
+            // FadeFromWhite returns to Results_MainLoop after this last VSync.
+            // The tally is calculated before the next results VSync publishes it
+            // (Special Stage/Main.asm:353-374).
+            if (fadeIn == 0) prepareTally();
             return;
-        }
-        if (ringBonus != 0) {
-            tally();
-            ringBonus -= 20;
-        } else if (timeBonus != 0) {
-            timeBonus -= 20;
-            tally();
         }
         vint();
         if (timer != 0) timer--; // VInt_Finish (scddisasm/src/Special Stage/Main.asm:984-989)
@@ -113,6 +114,18 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
             vint(); // FadeToWhite's first V-blank shows the final score
             complete = true;
             onComplete.accept(new Tally(score, nextLifeScore, lives));
+        } else {
+            prepareTally();
+        }
+    }
+
+    private void prepareTally() {
+        if (ringBonus != 0) {
+            tally();
+            ringBonus -= 20;
+        } else if (timeBonus != 0) {
+            timeBonus -= 20;
+            tally();
         }
     }
 
@@ -173,6 +186,8 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
     }
 
     CdSpecialStageResultsPicture picture() { return picture; }
+    public CdSpecialStageResult result() { return result; }
+    public int frameCount() { return frames; }
     public int score() { return score; }
     public int lives() { return lives; }
     public int extraLives() { return extraLives; }

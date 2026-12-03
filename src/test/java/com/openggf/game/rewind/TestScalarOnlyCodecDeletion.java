@@ -3372,7 +3372,7 @@ public class TestScalarOnlyCodecDeletion {
 
     private static final List<CodecDeletionCandidate> S3K_MHZ_END_BOSS_CONTROLLER_GRAPH_DELETED_CODECS = List.of(
             new CodecDeletionCandidate(
-                    "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossSidekickLockChild",
+                    "com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance",
                     GameId.S3K),
             new CodecDeletionCandidate(
                     "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossWalkoffPrepChild",

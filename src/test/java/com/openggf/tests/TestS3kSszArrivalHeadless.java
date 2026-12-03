@@ -7,9 +7,11 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesSszInstance;
 import com.openggf.game.sonic3k.objects.SszArrivalControllerObjectInstance;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
@@ -210,6 +212,41 @@ class TestS3kSszArrivalHeadless {
         fixture.stepIdleFrames(80);
         assertFalse(fixture.sprite().isObjectControlled(), "clr.b object_control(a1) at Obj_57D64");
         assertEquals(0, state().eventsBgByte(0x04), "clr.b (Events_bg+$04).w");
+    }
+
+    @Test
+    void beamReleaseQueuesTheSmallDeathEggArtBeforeTheFall() {
+        HeadlessTestFixture fixture = boot(320, "");
+        CutsceneKnucklesSszInstance knuckles = null;
+        for (int i = 0; i < 256 && knuckles == null; i++) {
+            fixture.stepIdleFrames(1);
+            knuckles = GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .filter(CutsceneKnucklesSszInstance.class::isInstance)
+                    .map(CutsceneKnucklesSszInstance.class::cast)
+                    .filter(actor -> actor.routineForTest() == 2)
+                    .findFirst().orElse(null);
+        }
+        assertNotNull(knuckles, "cutscene Knuckles enters the beam wait");
+        assertEquals(0, smallDeathEggArtRequests());
+        for (int i = 0; i < 128 && knuckles.routineForTest() == 2; i++) {
+            fixture.stepIdleFrames(1);
+        }
+        assertEquals(4, knuckles.routineForTest(), "the beam releases Knuckles into the fall");
+        assertEquals(1, smallDeathEggArtRequests(), "loc_6575E submits the ROM-backed archive");
+        assertTrue(fixture.gameplayMode().getKosinskiModuleQueue().queuedArchives().stream()
+                .anyMatch(archive -> archive.archiveAddress() == 0x17DBC2
+                        && archive.destinationVramBytes() == 0xA000),
+                "the paired physical FIFO holds the same archive and VRAM destination");
+        fixture.stepIdleFrames(1);
+        assertEquals(1, smallDeathEggArtRequests(), "the fall does not resubmit the archive");
+    }
+
+    private static long smallDeathEggArtRequests() {
+        return GameServices.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
+                .filter(job -> job.romSourceAddress() == 0x17DBC2)
+                .filter(job -> job.destinationAddress() == 0xA000)
+                .count();
     }
 
     /**

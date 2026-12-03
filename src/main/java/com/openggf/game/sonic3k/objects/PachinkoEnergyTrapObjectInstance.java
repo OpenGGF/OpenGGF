@@ -4,6 +4,7 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -47,6 +48,10 @@ public class PachinkoEnergyTrapObjectInstance extends AbstractObjectInstance
     }
 
     private static final Logger LOGGER = Logger.getLogger(PachinkoEnergyTrapObjectInstance.class.getName());
+
+    // SpawnLevelMainSprites_SpawnPlayers (sonic3k.asm:8374-8379) seeds these words.
+    public static final ObjectSpawn NATIVE_SPAWN =
+            new ObjectSpawn(0x78, 0x0F30, Sonic3kObjectIds.PACHINKO_ENERGY_TRAP, 0, 0, false, 0);
 
     private static final int COLUMN_SPACING = 0x190;
     private static final int BEAM_SPAWN_X_OFFSET = 0x80;

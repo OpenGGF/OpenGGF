@@ -139,6 +139,15 @@ public class Sonic3kInvisibleBlockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean groundedSquashEdgeSideContactSetsPush() {
+        // These blocks use SolidObjectFull2, including the hurt variants.
+        // loc_1E134 (sonic3k.asm:41637-41639) branches to the ordinary side
+        // path near the edge. loc_1E06E (41533-41545) sets the push bits for
+        // the grounded separation even when x_vel points away from the block.
+        return true;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         // loc_1EC6C (sonic3k.asm:42727-42728): the solid width starts at zero.
         if (tryServices() != null && services().objectManager() != null)

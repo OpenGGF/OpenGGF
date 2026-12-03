@@ -370,6 +370,13 @@ public class HCZSpinningColumnObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // HCZSpinningColumn_Display (sonic3k.asm:68201-68203) uses the
+        // saved $2E(a0) anchor for the off-screen check.
+        return baseX;
+    }
+
+    @Override
     public SolidObjectParams getSolidParams() {
         return SolidObjectParams.of(HALF_WIDTH + 0x0B, HALF_HEIGHT, HALF_HEIGHT + 1);
     }

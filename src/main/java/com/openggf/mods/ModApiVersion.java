@@ -236,6 +236,8 @@ public final class ModApiVersion {
      * PhysicsProvider.fixed drops its rules argument, StandaloneGameSpec gains policies(), and
      * CrossGameFeatureProvider exposes getHybridPolicies(). Compiled mods rebuild; the
      * candidate remains 0.7.0.
+     * LevelEventProvider no longer exposes the unused placement-reset restore callback.
+     * Initial object setup runs through the ordinary level load.
      */
     // CD host admission, file-addressed scene/program art, native run characters and explicit donor-host capability.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.

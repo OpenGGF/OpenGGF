@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.Camera;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
@@ -10,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestPachinkoItemOrbObjectInstance {
 
@@ -19,6 +23,28 @@ class TestPachinkoItemOrbObjectInstance {
             6, 4, 6, 4, 7, 3, 3, 5, 4, 3, 4, 6, 3, 4, 3, 7, 4, 3, 4, 3,
             4, 3, 4, 3
     };
+
+    @Test
+    void itemAndMagnetOrbsRetireOnlyPastTheInclusiveVerticalBand() {
+        var camera = mock(Camera.class);
+        var services = new TestObjectServices().withCamera(camera);
+        var orbs = java.util.List.<AbstractObjectInstance>of(
+                new PachinkoItemOrbObjectInstance(new ObjectSpawn(0x100, 0x650, 0xED, 0, 0, false, 0)),
+                new PachinkoMagnetOrbObjectInstance(new ObjectSpawn(0x100, 0x650, 0xEC, 0, 0, false, 0)));
+        for (var orb : orbs) {
+            orb.setServices(services);
+            // Camera trailing chunk $400 keeps the object chunk $600 alive.
+            when(camera.getY()).thenReturn((short) 0x480);
+            orb.update(0, null);
+            assertFalse(orb.isDestroyed());
+
+            // One pixel back crosses the camera chunk and makes $600 too far below.
+            when(camera.getY()).thenReturn((short) 0x47F);
+            orb.update(1, null);
+            assertTrue(orb.isDestroyed());
+            assertTrue(orb.isDestroyedRespawnable());
+        }
+    }
 
     @Test
     void rewardTableMatchesDisassemblyByte1E4484() {

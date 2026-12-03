@@ -34,9 +34,17 @@ class TestS3kPenguinatorBadnik {
     }
 
     @Test
-    void exposesRomCollisionFlagsAndPriority() {
+    void publishesCollisionOnlyWhenTheNativePatrolInitializes() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
         PenguinatorBadnikInstance penguinator = create(0);
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
 
+        penguinator.update(0, player);
+        assertEquals(0, penguinator.getCollisionFlags(),
+                "Obj_WaitOffscreen installs only the placeholder sprite");
+
+        AbstractObjectInstance.updateCameraBounds(0, 0, 1024, 1024, 0);
+        penguinator.update(1, player);
         assertEquals(0x1A, penguinator.getCollisionFlags());
         assertEquals(5, penguinator.getPriorityBucket());
     }

@@ -153,6 +153,72 @@ class TestS2OozBadnikParity {
     }
 
     @Test
+    void octusRiseUsesTheFractionLeftByTheIntegerFloorSnap() {
+        OctusBadnikInstance octus = spawnOctusWithFractionalFall();
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) 0x200);
+
+        octus.update(0, player);
+        for (int pass = 1; pass <= 38; pass++) {
+            octus.update(pass, player);
+        }
+
+        // Six rise moves subtract $0B10 in 8.8 units from the floor's $0190.50.
+        assertEquals(0x185, octus.getY());
+    }
+
+    @Test
+    void octusStartsDescentAfterSixtyOneHoverDispatches() throws Exception {
+        OctusBadnikInstance octus = spawnOctusWithFractionalFall();
+        octus.setServices(mock(ObjectServices.class));
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) 0x200);
+
+        octus.update(0, player);
+        for (int pass = 1; pass <= 65; pass++) {
+            octus.update(pass, player);
+        }
+        assertEquals(60, getInt(octus, "timer"));
+        assertEquals(0x16F, octus.getY());
+
+        for (int pass = 66; pass <= 126; pass++) {
+            octus.update(pass, player);
+        }
+        assertEquals(0, getInt(octus, "yVelocity"));
+
+        octus.update(127, player);
+        assertEquals(0x10, getInt(octus, "yVelocity"));
+    }
+
+    @Test
+    void octusDetectsTheMainCharacterAtEitherExactHorizontalEdge() throws Exception {
+        for (short playerX : new short[]{0x1C0, 0x2C0}) {
+            OctusBadnikInstance octus = spawnOctusWithFractionalFall();
+            AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+            when(player.getCentreX()).thenReturn(playerX);
+
+            octus.update(0, player);
+
+            assertEquals(0x20, getInt(octus, "timer"));
+        }
+    }
+
+    private static OctusBadnikInstance spawnOctusWithFractionalFall() {
+        try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(0x240, 0x190, 0x0B))
+                    .thenReturn(new TerrainCheckResult(0, (byte) 0, 0x123));
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(0x240, 0x191, 0x0B))
+                    .thenReturn(new TerrainCheckResult(-1, (byte) 0, 0x123));
+            OctusBadnikInstance octus = new OctusBadnikInstance(spawn(Sonic2ObjectIds.OCTUS, 0x240, 0x190));
+            for (int pass = 0; pass < 4; pass++) {
+                octus.testRunInitDispatch(null);
+            }
+            assertEquals(0x190, octus.getY());
+            return octus;
+        }
+    }
+
+    @Test
     void octusBulletUsesCoarseMarkObjGoneUnloadWindow() {
         AbstractObjectInstance.updateCameraBounds(0x0FFE, 0, 0x0FFE + 320, 224, 0);
         try {

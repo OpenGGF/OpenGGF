@@ -8,7 +8,8 @@ import com.openggf.game.rewind.schema.RewindCaptureContext;
 import java.util.List;
 import java.util.logging.Logger;
 
-public class ExplosionObjectInstance extends AbstractObjectInstance implements SpawnServicesRewindRecreatable, ObjectVisualFacing.Container {
+public class ExplosionObjectInstance extends AbstractObjectInstance implements SpawnServicesRewindRecreatable,
+        ObjectVisualFacing.Container, TouchResponseProvider, TouchResponseAttackable, PoweredScreenAttackable {
     // Obj27 owns a radial explosion; optional animal/points children retain independent facing groups and anchors.
 
     private static final Logger LOGGER = Logger.getLogger(ExplosionObjectInstance.class.getName());
@@ -16,6 +17,7 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
     private DestructionEffects.AnimalFactory animalFactory;
     private DestructionEffects.PointsFactory pointsFactory;
     private int pointsValue;
+    private int pendingEnemyCollisionFlags;
     private boolean pointsAllocatedBeforeAnimal;
     private int pendingSfxId = -1;
     private boolean firstUpdatePendingForPassedSlot;
@@ -131,6 +133,43 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
         this.pointsAllocatedBeforeAnimal = pointsAllocatedBeforeAnimal;
     }
 
+    void retainPendingEnemyContact(int collisionFlags) {
+        pendingEnemyCollisionFlags = collisionFlags;
+        snapshotTouchResponseState();
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return pendingEnemyCollisionFlags;
+    }
+
+    @Override
+    public int getCollisionProperty() {
+        return 0;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return false;
+    }
+
+    @Override
+    public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        if (pendingEnemyCollisionFlags != 0) {
+            // Touch_EnemyNormal (sonic3k.asm:20981-21026) scores and rebounds
+            // on the retained byte. The slot already owns the pending routine.
+            pointsValue = DestructionEffects.awardBadnikScore(player, services(), false);
+            EnemyDefeatBounce.apply(player, getY(), services().worldSession());
+        }
+    }
+
+    @Override
+    public void onPoweredScreenAttack(PlayableEntity player) {
+        if (pendingEnemyCollisionFlags != 0) {
+            pointsValue = DestructionEffects.awardBadnikScore(player, services(), true);
+        }
+    }
+
     /** Actual mapping index published by appendRenderCommands, not an animation cursor. */
     protected final int currentMappingFrame() { return animFrame; }
 
@@ -171,6 +210,7 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
             DestructionEffects.AnimalFactory animalFactory,
             DestructionEffects.PointsFactory pointsFactory,
             int pointsValue,
+            int pendingEnemyCollisionFlags,
             boolean pointsAllocatedBeforeAnimal,
             int pendingSfxId,
             boolean firstUpdatePendingForPassedSlot,
@@ -181,8 +221,8 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
     @Override
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
         return super.captureRewindState(context).withObjectSubclassExtra(new ExplosionRewindState(
-                animalFactory, pointsFactory, pointsValue, pointsAllocatedBeforeAnimal,
-                pendingSfxId, firstUpdatePendingForPassedSlot, animFrame,
+                animalFactory, pointsFactory, pointsValue, pendingEnemyCollisionFlags,
+                pointsAllocatedBeforeAnimal, pendingSfxId, firstUpdatePendingForPassedSlot, animFrame,
                 spawnedDestructionChildren, animFrameDuration));
     }
 
@@ -193,6 +233,7 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
             animalFactory = state.animalFactory();
             pointsFactory = state.pointsFactory();
             pointsValue = state.pointsValue();
+            pendingEnemyCollisionFlags = state.pendingEnemyCollisionFlags();
             pointsAllocatedBeforeAnimal = state.pointsAllocatedBeforeAnimal();
             pendingSfxId = state.pendingSfxId();
             firstUpdatePendingForPassedSlot = state.firstUpdatePendingForPassedSlot();
@@ -203,11 +244,21 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Obj27_Main (s2.asm:46737-46747), ExItem_Animate in Sonic 1
+        // and loc_1E66E (sonic3k.asm:42244-42253) draw or delete on
+        // the animation timer. The effect keeps its slot off screen.
+        return true;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (firstUpdatePendingForPassedSlot) {
             firstUpdatePendingForPassedSlot = false;
             return;
         }
+        // loc_1E626 (sonic3k.asm:42226-42237) clears the transferred collision byte.
+        pendingEnemyCollisionFlags = 0;
         // ROM Obj27_Init plays the explosion sound from the explosion's own
         // execution, not from whatever destroyed the object
         // (docs/s2disasm/s2.asm:46717-46734; docs/s1disasm/_incObj/24, 27 & 3F

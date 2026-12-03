@@ -233,7 +233,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private boolean defeatShellReleased;
     private boolean defeatHandoffComplete;
     private boolean lastSideToggle;
-    private int bottomChildWholePixelDelta;
     private int[] structuralChildSlots;
     private int pendingFrostCaptureMask;
     private int readyFrostCaptureMask;
@@ -335,7 +334,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         defeatShellReleased = false;
         defeatHandoffComplete = false;
         lastSideToggle = false;
-        bottomChildWholePixelDelta = 0;
         pendingFrostCaptureMask = 0;
         readyFrostCaptureMask = 0;
         pendingBeforeSolidFrostCaptureMask = 0;
@@ -394,19 +392,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
             readyFrostCaptureP2SourceSlot = pendingFrostCaptureP2SourceSlot;
         }
         pendingFrostCaptureMask = 0;
-        int promotedBeforeSolidMask = pendingBeforeSolidFrostCaptureMask;
-        readyBeforeSolidFrostCaptureMask |= promotedBeforeSolidMask;
-        if ((promotedBeforeSolidMask & 1) != 0) {
-            readyBeforeSolidFrostCaptureP1SourceX = pendingBeforeSolidFrostCaptureP1SourceX;
-            readyBeforeSolidFrostCaptureP1SourceSlot = pendingBeforeSolidFrostCaptureP1SourceSlot;
-        }
-        if ((promotedBeforeSolidMask & 2) != 0) {
-            readyBeforeSolidFrostCaptureP2SourceX = pendingBeforeSolidFrostCaptureP2SourceX;
-            readyBeforeSolidFrostCaptureP2SourceSlot = pendingBeforeSolidFrostCaptureP2SourceSlot;
-        }
-        pendingBeforeSolidFrostCaptureMask = 0;
         promoteExtendedFrostCaptures();
-        applyReadyBeforeSolidFrostCaptures(player);
+        applyPendingBeforeSolidFrostCaptures(player);
         updateHitFlash();
         if (!arenaGateComplete) {
             updateArenaGate();
@@ -448,6 +435,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 return;
             }
             initializeArenaGate();
+            // Obj_ICZEndBoss (sonic3k.asm:150646-150661) stores loc_71C08
+            // and returns. loc_85CA4 first runs on the following dispatch.
+            return;
         }
 
         arenaGateComplete = arenaCameraGate.update(
@@ -701,7 +691,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (structuralChildren == null) {
             return;
         }
-        int previousBottomY = structuralChildren[BOTTOM_CHILD_INDEX].y;
         boolean flipped = (state.renderFlags & 1) != 0;
         boolean sideToggle = (parentFlags & PARENT_FLAG_SIDE_TOGGLE) != 0;
         for (StructuralChildElement child : structuralChildren) {
@@ -724,8 +713,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
             structuralChildren[BOTTOM_CHILD_INDEX].startShift(velocity);
             lastSideToggle = sideToggle;
         }
-        int currentBottomY = structuralChildren[BOTTOM_CHILD_INDEX].y;
-        bottomChildWholePixelDelta = previousBottomY == 0 ? 0 : currentBottomY - previousBottomY;
         updateDamagedTopSteam();
         releaseDetachedStructuralChildSlots();
     }
@@ -767,13 +754,17 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 if (!effectUpdateMembers.contains(child)) {
                     continue;
                 }
+                if (child.isFinished()) {
+                    // loc_84600 (sonic3k.asm:177705-177710) calls the puff's
+                    // Go_Delete_Sprite callback. That installs Delete_Current_Sprite
+                    // for the next slot dispatch (sonic3k.asm:179227-179231).
+                    releaseEffectSlot(child);
+                    effectUpdateMembers.remove(child);
+                    continue;
+                }
                 AnchorPoint anchor = resolveEffectAnchor(child.anchor);
                 child.update(anchor);
                 capturePlayersInFrostPuff(child, player);
-                if (child.isFinished()) {
-                    releaseEffectSlot(child);
-                    effectUpdateMembers.remove(child);
-                }
             }
         } finally {
             // Stable compaction avoids repeated shifts when a puff group expires,
@@ -810,23 +801,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (!child.isCaptureActive()) {
             return;
         }
+        int bottomSlot = bottomStructuralChildSlot();
+        boolean beforeBottomSolid = child.nativeSlot >= 0 && child.nativeSlot < bottomSlot;
+        // loc_7205E / loc_72092 (sonic3k.asm:151054-151086) animate first
+        // and immediately run the capture check for the new raw offset.
+        boolean currentSolidCheckpoint = !beforeBottomSolid
+                && (bottomSlot < 0 || child.nativeSlot > bottomSlot || child.captureWasActiveBeforeUpdate);
         List<PlayableEntity> participants = frostCaptureParticipants(fallbackPlayer);
+        boolean foundCapture = false;
         for (int index = 0; index < participants.size(); index++) {
             PlayableEntity candidate = participants.get(index);
             if (candidate instanceof AbstractPlayableSprite sprite && canFrostCapture(sprite, child)) {
-                boolean beforeBottomSolid = child.nativeSlot >= 0
-                        && child.nativeSlot < bottomStructuralChildSlot();
-                // Native children at/after the bottom structural child run
-                // after its SolidObjectFull call, so their sub_8A9C6 capture
-                // belongs to this pass. The folded boss updates these children
-                // before the manager reaches their native slots, so a
-                // transition into the active animation range is still observed
-                // during the same native pass once the solid child has been
-                // culled. While that checkpoint is live, retain the native
-                // pre/post-solid promotion used by the earlier arena phase.
-                boolean currentSolidCheckpoint = bottomStructuralChildSlot() < 0
-                        ? !beforeBottomSolid
-                        : child.captureWasActiveBeforeUpdate && !beforeBottomSolid;
+                foundCapture = true;
                 if (index < 2) {
                     queueFrostCapture(index, sprite, child.x, child.nativeSlot,
                             beforeBottomSolid, currentSolidCheckpoint);
@@ -836,14 +822,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 }
             }
         }
+        if (beforeBottomSolid && foundCapture) {
+            // sub_8A9E0 (sonic3k.asm:188636-188656) writes object_control and
+            // allocates the block in the puff's slot pass. The later bottom
+            // loc_71F30 (sonic3k.asm:150943-150954) then sees the frozen rider.
+            applyPendingBeforeSolidFrostCaptures(fallbackPlayer);
+        }
     }
 
     private void promoteExtendedFrostCaptures() {
         for (int[] capture : extendedFrostCaptures.values()) {
             if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING) {
                 capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY;
-            } else if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING_BEFORE_SOLID) {
-                capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY_BEFORE_SOLID;
             }
         }
     }
@@ -903,6 +893,26 @@ public final class IczEndBossInstance extends AbstractBossInstance
             pendingFrostCaptureP2SourceX = sourceX;
             pendingFrostCaptureP2SourceSlot = sourceSlot;
         }
+    }
+
+    private void applyPendingBeforeSolidFrostCaptures(PlayableEntity fallbackPlayer) {
+        int promotedBeforeSolidMask = pendingBeforeSolidFrostCaptureMask;
+        readyBeforeSolidFrostCaptureMask |= promotedBeforeSolidMask;
+        if ((promotedBeforeSolidMask & 1) != 0) {
+            readyBeforeSolidFrostCaptureP1SourceX = pendingBeforeSolidFrostCaptureP1SourceX;
+            readyBeforeSolidFrostCaptureP1SourceSlot = pendingBeforeSolidFrostCaptureP1SourceSlot;
+        }
+        if ((promotedBeforeSolidMask & 2) != 0) {
+            readyBeforeSolidFrostCaptureP2SourceX = pendingBeforeSolidFrostCaptureP2SourceX;
+            readyBeforeSolidFrostCaptureP2SourceSlot = pendingBeforeSolidFrostCaptureP2SourceSlot;
+        }
+        pendingBeforeSolidFrostCaptureMask = 0;
+        for (int[] capture : extendedFrostCaptures.values()) {
+            if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING_BEFORE_SOLID) {
+                capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY_BEFORE_SOLID;
+            }
+        }
+        applyReadyBeforeSolidFrostCaptures(fallbackPlayer);
     }
 
     private void applyReadyBeforeSolidFrostCaptures(PlayableEntity fallbackPlayer) {
@@ -1520,6 +1530,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
         return 1;
     }
 
+    // loc_71F30 (sonic3k.asm:150943-150954) refreshes the child's X and Y
+    // before SolidObjectFull. The saved X supplies the d4 carry operand.
     @Override
     public int getPieceX(int pieceIndex) {
         return getSolidPlatformXForTesting();
@@ -1528,46 +1540,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
     @Override
     public int getPieceY(int pieceIndex) {
         return getSolidPlatformYForTesting();
-    }
-
-    @Override
-    public int getPieceFreshContactX(int pieceIndex, PlayableEntity player) {
-        // Parent slot 5 has already published its next X when the engine's
-        // folded solid pass runs. Native child slot 28 still uses the X saved
-        // at its own loc_71F30 entry for this contact window.
-        return getPreUpdateX();
-    }
-
-    @Override
-    public int getPieceFreshContactY(int pieceIndex, PlayableEntity player) {
-        StructuralChildElement bottom = structuralChildren[BOTTOM_CHILD_INDEX];
-        return getPreUpdateY() + bottom.baseDy + bottom.localYOffset;
-    }
-
-    @Override
-    public int getTopLandingSnapAdjustment(PlayableEntity player, int solidTopYRadius) {
-        // The engine folds loc_71F30's solid child into the parent. On a fresh
-        // contact the shared pre-object pass therefore sees the child's $43
-        // shift one pixel later than the ROM child SST does. Both the fresh
-        // Sonic's first contact reaches loc_71F30 curled; the later
-        // ResetOnFloor radius restoration exposes the folded child's one-pixel
-        // entry phase. Standing Tails lands directly on the ordinary surface.
-        StructuralChildElement bottom = structuralChildren == null
-                ? null
-                : structuralChildren[BOTTOM_CHILD_INDEX];
-        boolean childShiftRoutineActive = bottom != null
-                && bottom.shiftVelocity != 0
-                && bottom.shiftTimer >= 0;
-        return childShiftRoutineActive && solidTopYRadius - player.getYRadius() > 1 ? 1 : 0;
-    }
-
-    @Override
-    public int getContinuedRideSnapAdjustment(PlayableEntity player, int solidTopYRadius) {
-        // The engine publishes the folded child's new whole-pixel position
-        // before its shared rider pass. Native loc_71F30 instead consumes the
-        // prior child position and then publishes this displacement, so the
-        // exact signed child delta is the ride-phase correction.
-        return bottomChildWholePixelDelta;
     }
 
     @Override
@@ -1993,10 +1965,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
             return 0;
         }
         return structuralChildren[BOTTOM_CHILD_INDEX].shiftTimer;
-    }
-
-    public int getBottomChildWholePixelDeltaForTesting() {
-        return bottomChildWholePixelDelta;
     }
 
     public int getBottomChildXForTesting() {
