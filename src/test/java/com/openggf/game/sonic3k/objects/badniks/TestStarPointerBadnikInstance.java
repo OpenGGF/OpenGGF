@@ -90,11 +90,11 @@ class TestStarPointerBadnikInstance {
         when(player.getDead()).thenReturn(false);
 
         starPointer.update(0, player);
-        assertEquals(160, starPointer.getX(), "init frame should only set velocity and children");
+        assertEquals(160, starPointer.getX(), "the offscreen wait restores the initializer");
 
         starPointer.update(1, player);
         assertEquals(160, starPointer.getX(),
-                "Process_Sprites does not dispatch loc_8BE74 on the first active pass");
+                "the initialization dispatch does not move");
 
         starPointer.update(2, player);
         assertEquals(159, starPointer.getX(),
@@ -102,7 +102,7 @@ class TestStarPointerBadnikInstance {
     }
 
     @Test
-    void offscreenReentryInitializesOnceThenConsumesOneActiveRoutinePass() {
+    void offscreenReentryRestoresInitializerThenSubmitsOneChildSet() {
         AbstractObjectInstance.updateCameraBounds(0, 0, 319, 223, 0);
         StarPointerBadnikInstance starPointer = new StarPointerBadnikInstance(
                 new ObjectSpawn(400, 100, Sonic3kObjectIds.STAR_POINTER, 0x06, 0, false, 0));
@@ -123,12 +123,14 @@ class TestStarPointerBadnikInstance {
 
         AbstractObjectInstance.updateCameraBounds(100, 0, 419, 223, 0);
         starPointer.update(1, player);
-        verify(objectManager, times(4)).addDynamicObjectAfterCurrent(
+        verify(objectManager, never()).addDynamicObjectAfterCurrent(
                 org.mockito.ArgumentMatchers.any(StarPointerBadnikInstance.OrbitingPointInstance.class));
-        assertEquals(400, starPointer.getX(), "re-entry initializes without active movement");
+        assertEquals(400, starPointer.getX(), "re-entry only restores the initializer");
 
         starPointer.update(2, player);
-        assertEquals(400, starPointer.getX(), "first active dispatch only arms loc_8BE74");
+        verify(objectManager, times(4)).addDynamicObjectAfterCurrent(
+                org.mockito.ArgumentMatchers.any(StarPointerBadnikInstance.OrbitingPointInstance.class));
+        assertEquals(400, starPointer.getX(), "the initializer allocates points before active movement");
 
         starPointer.update(3, player);
         starPointer.update(4, player);
@@ -138,7 +140,7 @@ class TestStarPointerBadnikInstance {
     }
 
     @Test
-    void rewindBetweenInitializationAndActiveDispatchPreservesDelayAndReleaseState() {
+    void rewindBetweenWaitAndInitializationPreservesDelayAndReleaseState() {
         AbstractObjectInstance.updateCameraBounds(0, 0, 319, 223, 0);
         ObjectSpawn spawn = new ObjectSpawn(
                 160, 100, Sonic3kObjectIds.STAR_POINTER, 0x06, 0, false, 0);
@@ -149,15 +151,15 @@ class TestStarPointerBadnikInstance {
         StarPointerBadnikInstance source = new StarPointerBadnikInstance(spawn);
 
         source.update(0, player);
-        PerObjectRewindSnapshot initializedSnapshot = source.captureRewindState();
+        PerObjectRewindSnapshot waitingSnapshot = source.captureRewindState();
 
         StarPointerBadnikInstance restored = new StarPointerBadnikInstance(spawn);
-        restored.restoreRewindState(initializedSnapshot);
+        restored.restoreRewindState(waitingSnapshot);
         restored.update(1, player);
         assertEquals(160, restored.getX(),
-                "restored initialized object must still consume its pending active-routine pass");
+                "the restored object still has its initializer pending");
         assertFalse(restored.shouldReleaseChildren(),
-                "pending active-routine pass must not evaluate the release latch");
+                "initialization must not evaluate the release latch");
 
         restored.update(2, player);
         assertEquals(159, restored.getX(), "movement begins on the following restored dispatch");
@@ -216,6 +218,7 @@ class TestStarPointerBadnikInstance {
         starPointer.setServices(services);
 
         starPointer.update(0, player);
+        starPointer.update(1, player);
 
         verify(objectManager, times(4)).addDynamicObjectAfterCurrent(
                 org.mockito.ArgumentMatchers.any(StarPointerBadnikInstance.OrbitingPointInstance.class));

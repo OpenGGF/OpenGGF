@@ -13,6 +13,10 @@ public final class GameLoopRewindTestAccess {
         return loop.resolveGameplayModeContext();
     }
 
+    public static void observeBoundaries(GameLoop loop, Consumer<RewindBoundary> observer) {
+        loop.installLiveRewindBoundaryReporter(observer);
+    }
+
     public static void observeBoundaries(GameLoop loop, LiveRewindManager live,
                                          Consumer<RewindBoundary> observer) {
         loop.installLiveRewindBoundaryReporter(boundary -> {

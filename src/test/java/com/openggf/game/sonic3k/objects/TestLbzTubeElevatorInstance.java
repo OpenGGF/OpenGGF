@@ -241,6 +241,37 @@ class TestLbzTubeElevatorInstance {
     }
 
     @Test
+    void releaseDispatchKeepsNativeSeatWhenSolidEstablishesOrdinaryStanding() throws Exception {
+        var elevator = new LbzTubeElevatorInstance(new ObjectSpawn(0x1200, 0x0600, 0x10, 0, 0, false, 0));
+        var player = playerAt(0x1200, 0x0605);
+        player.setCentreX((short) 0x1200);
+        player.setCentreY((short) 0x0605);
+        player.setXSpeed((short) 0);
+        player.setYSpeed((short) 0);
+        player.setGSpeed((short) 0);
+        var camera = new com.openggf.camera.Camera();
+        camera.setX((short) 0x11C0);
+        camera.setY((short) 0x05C0);
+        var services = new TestObjectServices().withCamera(camera).withIsolatedObjectManager();
+        var manager = services.objectManager();
+        manager.reset(0);
+        manager.addDynamicObjectAtSlot(elevator, 5);
+        setField(elevator, "state", 8);
+        setField(field(elevator, "p1").get(elevator), "phase", 2);
+        player.setObjectControlled(true);
+        player.setOnObject(true);
+        player.setLatchedSolidObject(0x10, elevator);
+
+        manager.update(0x1200, player, List.of(), 1, false, true, true);
+
+        assertFalse(player.isObjectControlled());
+        assertTrue(player.isOnObject());
+        assertEquals(elevator, manager.getRidingObject(player));
+        assertEquals(elevator.getY() + 0x18 - player.getYRadius(), player.getCentreY(),
+                "loc_2A1B6 publishes the tube seat after Action, including on the release dispatch");
+    }
+
+    @Test
     void closedSubtypeDoesNotCapturePlayers() {
         ObjectInstance elevator = elevator(0x1200, 0x0600, 0x40);
         TestablePlayableSprite player = playerAt(0x1200, 0x0600);

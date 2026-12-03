@@ -285,6 +285,42 @@ class TestCollisionSystemAirLanding {
     }
 
     @Test
+    void kis2AngledLandingAppliesTheSignedRadiusDifferenceToY() throws Exception {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule() {
+            @Override
+            public com.openggf.game.PhysicsProvider getPhysicsProvider() {
+                return new com.openggf.game.sonic2.kis2.Kis2PhysicsProvider();
+            }
+        });
+        SessionManager.clear();
+        TestEnvironment.activeGameplayMode();
+        AbstractPlayableSprite sprite = new com.openggf.sprites.playable.Knuckles(
+                "knuckles", (short) 0, (short) 0) {
+            @Override
+            public com.openggf.game.rules.GameRules getGameRules() {
+                return com.openggf.game.sonic2.kis2.Kis2Rules.RULES;
+            }
+        };
+        sprite.applyExternalPhysicsProfile(com.openggf.game.sonic2.kis2.Kis2Physics.KNUCKLES);
+        sprite.setAir(true);
+        sprite.setGroundMode(GroundMode.RIGHTWALL);
+        sprite.setRolling(true);
+        sprite.setCentreXPreserveSubpixel((short) 0x100);
+        sprite.setCentreYPreserveSubpixel((short) 0x200);
+
+        CollisionSystem collision = new CollisionSystem(new TerrainCollisionManager());
+        Method reset = CollisionSystem.class.getDeclaredMethod(
+                "resetWallCeilingLandingState", AbstractPlayableSprite.class, int.class);
+        reset.setAccessible(true);
+        reset.invoke(collision, sprite, 0xB0);
+
+        assertEquals(0x100, sprite.getCentreX());
+        assertEquals(0x1FB, sprite.getCentreY());
+        assertEquals(19, sprite.getYRadius());
+        assertFalse(sprite.getRolling());
+    }
+
+    @Test
     void s3kObjectControlledAngledLandingPublishesWalkUnlessSpindashing() throws Exception {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         Sonic sprite = new Sonic("sonic", (short) 0, (short) 0);
@@ -334,6 +370,46 @@ class TestCollisionSystemAirLanding {
         assertFalse(sprite.getRolling(), "Player_TouchFloor clears Status_Roll");
         assertEquals(0, sprite.getAnimationId(),
                 "Player_TouchFloor_Check_Spindash and the rolling Player_TouchFloor path both publish Walk");
+    }
+
+    @Test
+    void s3kLeftwardDeepCeilingChecksRightWallWithoutSeparatingY() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        SessionManager.clear();
+        TestEnvironment.activeGameplayMode();
+        Sonic sprite = new Sonic("sonic", (short) 0, (short) 0);
+        sprite.setAir(true);
+        sprite.setCentreX((short) 100);
+        sprite.setCentreY((short) 100);
+        sprite.setXSpeed((short) -0x300);
+        sprite.setYSpeed((short) 0x38);
+        sprite.setGSpeed((short) -0x300);
+        var right = wallSensor(sprite, Direction.RIGHT, -3);
+        right.setActive(false);
+        sprite.setPushSensors(new Sensor[] {wallSensor(sprite, Direction.LEFT, -2), right});
+
+        var ceiling = new SensorResult((byte) 0, (byte) -0x14, 14, Direction.UP);
+        var collision = new CollisionSystem(new StubTerrainCollisionManager(ceiling, null));
+        var landed = new AtomicBoolean();
+        collision.resolveAirCollision(FrameCollisionPlan.terrainOnly(), sprite, landingHandler(landed));
+
+        assertEquals(100, sprite.getCentreY(), "loc_12054 checks the right wall at the $14 boundary");
+        assertEquals(99, sprite.getCentreX(), "Both ordered wall separations write X");
+        assertFalse(right.isActive(), "The opposite scan does not change the quadrant sensor mask");
+        assertEquals(0, sprite.getXSpeed());
+        assertEquals(0x38, sprite.getYSpeed());
+        assertEquals(0x38, sprite.getGSpeed(), "Ground speed comes from the first left-wall hit");
+        assertFalse(landed.get());
+        assertTrue(sprite.getAir());
+    }
+
+    private static Sensor wallSensor(AbstractPlayableSprite sprite, Direction direction, int distance) {
+        return new Sensor(sprite, direction, (byte) 0, (byte) 0, true) {
+            @Override
+            protected SensorResult doScan(short dx, short dy) {
+                return isActive() ? new SensorResult((byte) 0, (byte) distance, 14, direction) : null;
+            }
+        };
     }
 
     @Test

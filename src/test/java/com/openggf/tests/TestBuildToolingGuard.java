@@ -4333,7 +4333,7 @@ class TestBuildToolingGuard {
         assertTrue(modules.contains("url = https://github.com/OpenGGF/TraceChaser.git"));
         assertFalse(modules.substring(modules.indexOf("[submodule \"tools/tracechaser\"]"))
                 .contains("branch ="), "TraceChaser must never float on a branch");
-        assertEquals("160000 bc8944adc401a3b528191eb597e4e78f47713725 0\ttools/tracechaser",
+        assertEquals("160000 6200afe74d0e14fb1a783f47abf528fb6a9df6bc 0\ttools/tracechaser",
                 gitOutput(Path.of("."), "ls-files", "-s", "--", "tools/tracechaser").strip());
 
         String pom = Files.readString(Path.of("pom.xml"));
@@ -5434,7 +5434,7 @@ class TestBuildToolingGuard {
         String stripped = stripComments(source);
         int methodStart = stripped.indexOf("public static TraceExecutionPhase phaseForReplay(");
         int methodEnd = stripped.indexOf(
-                "private static boolean isSidekickAnimationHeldAfterRawTransition(",
+                "private static boolean isSonic3kMissingCpuExecutionLagRow(",
                 methodStart);
         if (methodStart < 0 || methodEnd < 0) {
             return List.of(relative + " - could not locate phaseForReplay");

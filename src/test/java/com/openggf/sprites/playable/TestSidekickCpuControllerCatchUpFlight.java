@@ -228,6 +228,29 @@ class TestSidekickCpuControllerCatchUpFlight {
     }
 
     @Test
+    void periodicCatchUpReadsPreventRespawnStatusIndependentlyOfSuperForm() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.setGameRulesForTest(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        sonic.setCentreX((short) 0x1000);
+        sonic.setCentreY((short) 0x0400);
+        sonic.setPreventTailsRespawn(true);
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
+
+        controller.update(64);
+        assertSame(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+
+        sonic.setPreventTailsRespawn(false);
+        sonic.setSuperSonic(true);
+        controller.update(128);
+        assertSame(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, controller.getState());
+        assertEquals(0x1000, controller.targetX());
+        assertEquals(0x0400, controller.targetY());
+    }
+
+    @Test
     void catchUp64FrameGateSuppressedWhenSonicIsObjectControlled() {
         TestableSprite sonic = new TestableSprite("sonic");
         TestableSprite tails = new TestableSprite("tails_p2");

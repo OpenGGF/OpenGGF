@@ -469,7 +469,9 @@ class TestS3kSlotBonusStageRuntime {
         runtime.bootstrap();
         runtime.startGoalExitForTest();
 
+        AbstractPlayableSprite slotPlayer = GameServices.camera().getFocusedSprite();
         for (int frame = 0; frame < 155; frame++) {
+            runtime.slotPlayerRuntimeForTest().tick(slotPlayer, false, false, false, false, false, frame);
             runtime.update(frame);
         }
 

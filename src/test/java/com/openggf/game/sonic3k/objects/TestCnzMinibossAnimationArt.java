@@ -125,9 +125,14 @@ class TestCnzMinibossAnimationArt {
         spark.update(0, null);
         spark.appendRenderCommands(new ArrayList<>());
 
-        verify(harness.renderer()).drawFrameIndex(0x0A, 0x323C, 0x02E0, false, false);
+        assertFalse(spark.publishesTouchResponseListEntryThisFrame());
+        org.mockito.Mockito.verifyNoInteractions(harness.renderer());
 
-        for (int i = 1; i <= 9; i++) {
+        spark.update(1, null);
+        spark.appendRenderCommands(new ArrayList<>());
+        verify(harness.renderer()).drawFrameIndex(0x11, 0x323C, 0x02E0, false, false);
+
+        for (int i = 2; i <= 9; i++) {
             clearInvocations(harness.renderer(), harness.renderManager());
             spark.update(i, null);
             spark.appendRenderCommands(new ArrayList<>());

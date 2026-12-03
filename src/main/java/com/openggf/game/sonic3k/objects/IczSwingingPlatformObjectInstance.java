@@ -144,44 +144,45 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
     }
 
     private void updateSwing() {
-        if (xFlip) {
-            swingVelocity = sign16(swingVelocity + SWING_ACCEL);
-            angleAccumulator = sign16(angleAccumulator + swingVelocity);
-            // loc_8ADE6 uses unsigned word comparisons, including on the
-            // negative velocity: bhs does not compare its absolute magnitude.
-            if (releaseOnSwing && (angleAccumulator & 0xFFFF) <= (-RELEASE_LIMIT & 0xFFFF)
-                    && (swingVelocity & 0xFFFF) >= RELEASE_MIN_SPEED) {
-                releaseFromChain();
-                return;
-            }
-            if (angleAccumulator <= -SWING_LIMIT) {
-                return;
-            }
-            if (angleAccumulator < 0 || swingVelocity < 0) {
-                moveCircular();
-                return;
-            }
+        swingVelocity = sign16(swingVelocity + (xFlip ? SWING_ACCEL : -SWING_ACCEL));
+        int sum = (angleAccumulator & 0xFFFF) + (swingVelocity & 0xFFFF);
+        boolean carry = sum > 0xFFFF;
+        // loc_8AD40 (sonic3k.asm:188995-189014) and loc_8ADCA
+        // (sonic3k.asm:189050-189069) test the word addition's carry before
+        // committing the angle or checking detachment. On a rightward swing
+        // a negative return velocity without carry has crossed below zero.
+        // The mirrored swing returns when its nonnegative velocity carries.
+        if (xFlip ? swingVelocity >= 0 && carry : swingVelocity < 0 && !carry) {
             resetSwing();
             return;
         }
 
-        swingVelocity = sign16(swingVelocity - SWING_ACCEL);
-        angleAccumulator = sign16(angleAccumulator + swingVelocity);
+        angleAccumulator = sign16(sum);
+        int angleWord = angleAccumulator & 0xFFFF;
+        if (xFlip) {
+            // loc_8ADE6 uses unsigned word comparisons, including on the
+            // negative velocity: bhs does not compare its absolute magnitude.
+            if (releaseOnSwing && angleWord <= (-RELEASE_LIMIT & 0xFFFF)
+                    && (swingVelocity & 0xFFFF) >= RELEASE_MIN_SPEED) {
+                releaseFromChain();
+                return;
+            }
+            if (angleWord > (-SWING_LIMIT & 0xFFFF)) {
+                moveCircular();
+            }
+            return;
+        }
+
         // loc_8AD5C has the same unsigned velocity test. A positive low-speed
         // outbound swing can detach when its velocity first turns negative.
-        if (releaseOnSwing && (angleAccumulator & 0xFFFF) >= RELEASE_LIMIT
+        if (releaseOnSwing && angleWord >= RELEASE_LIMIT
                 && (swingVelocity & 0xFFFF) >= RELEASE_MIN_SPEED) {
             releaseFromChain();
             return;
         }
-        if (angleAccumulator >= SWING_LIMIT) {
-            return;
-        }
-        if (angleAccumulator > 0 || swingVelocity > 0) {
+        if (angleWord < SWING_LIMIT) {
             moveCircular();
-            return;
         }
-        resetSwing();
     }
 
     private void moveCircular() {
@@ -256,7 +257,10 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
 
     private void updateSliding() {
         int nextVel = sign16(xVel + slideAcceleration);
-        if (((xVel ^ nextVel) & 0x8000) != 0 || nextVel == 0) {
+        // loc_8AE62 (sonic3k.asm:189115-189137) changes dispatch on a
+        // sign change. A positive velocity may reach zero and still take
+        // the movement path once before its next sum turns negative.
+        if (((xVel ^ nextVel) & 0x8000) != 0) {
             xVel = 0;
             phase = Phase.STOPPED;
             return;
@@ -310,13 +314,13 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public int getPieceLandingHalfWidth(int pieceIndex) {
         // SolidObjectFull's loc_1E154 re-reads each child SST's width_pixels:
-        // word_8B158 publishes $20 for the lower trigger, while word_8B15E
-        // publishes $30 for the adjusted upper solid. These are independent of
+        // word_8B158 (sonic3k.asm:189497-189499) publishes $20 for the lower trigger.
+        // word_8B15E publishes $30 for the adjusted upper solid. Both differ from
         // the broad d1 values ($2B/$0F) passed into the initial overlap check.
         if (pieceIndex == PIECE_UPPER) {
             return 0x30;
         }
-        return phase == Phase.IDLE ? 0x20 : LOWER_PARAMS.halfWidth();
+        return 0x20;
     }
 
     @Override
@@ -352,7 +356,9 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return !isDestroyed() && phase != Phase.STOPPED;
+        // loc_8AEA0 (sonic3k.asm:189140-189161) keeps the halted body
+        // and its child slots alive. Their SolidObjectFull calls continue.
+        return !isDestroyed();
     }
 
     @Override

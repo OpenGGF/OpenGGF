@@ -9,8 +9,36 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class TestFanObjectInstance {
+
+    @Test
+    void verticalLockOnFanReleasesGlideWithoutReplacingThePublishedMapping() {
+        FanObjectInstance fan = new FanObjectInstance(
+                new ObjectSpawn(0x1000, 0x1060, 0x3F, 0x82, 0, false, 0),
+                "OOZFan", true);
+        TestablePlayableSprite player = playerAtFanCentre("knuckles");
+        fan.setServices(new TestObjectServices());
+        player.setCentreY((short) 0x1040);
+        player.setAir(true);
+        player.setDoubleJumpFlag(1);
+        player.setDoubleJumpProperty((byte) 0x22);
+        player.setAnimationId(0x20);
+        player.setForcedAnimationId(0x20);
+        player.setMappingFrame(0xC0);
+        player.setAbilityMappingFrameControl(true);
+
+        fan.update(0, player);
+
+        assertEquals(0, player.getDoubleJumpFlag());
+        assertEquals(0x22, player.getDoubleJumpProperty());
+        assertEquals(-1, player.getForcedAnimationId());
+        assertFalse(player.isObjectMappingFrameControl());
+        assertEquals(0, player.getAnimationId());
+        assertEquals(0xC0, player.getMappingFrame());
+        assertEquals(1, player.getFlipAngle());
+    }
 
     @Test
     void horizontalFanPushesUniqueEngineParticipantsOnce() {

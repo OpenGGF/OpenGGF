@@ -735,9 +735,30 @@ class TestTraceChaserV5ConsumerContract {
         assertDiscWorkRejected(manifest, path, edge, "missing disc program entry");
 
         String read = edge.replace("disc_program_entry", "disc_data_ready");
+        String count = """
+                {"event":"stage_load_interrupt_count","raw_frame":84,"ordinal":0,"load_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","routine_zero_count":0}
+                """;
         Files.writeString(path, read + edge.replace("ordinal\":0", "ordinal\":1")
-                + returning.replace("ordinal\":1", "ordinal\":2"));
-        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).edges().size());
+                + returning.replace("ordinal\":1", "ordinal\":2") + count);
+        assertEquals(0, HardwareTimingStreamLoader.loadDiscWork(root, manifest)
+                .stageLoadCounts().getFirst().routineZeroCount());
+        assertDiscWorkRejected(manifest, path, edge + returning, "expected 1 stage-load counts, found 0");
+        assertDiscWorkRejected(manifest, path, edge + count + returning, "events must use canonical ordering");
+        assertDiscWorkRejected(manifest, path, edge + returning + count.replace("ordinal\":0", "ordinal\":1"),
+                "invalid ordinal, row or load window");
+        assertDiscWorkRejected(manifest, path, edge + count.replace("84", "83") + returning,
+                "invalid ordinal, row or load window");
+        assertDiscWorkRejected(manifest, path, edge + returning + count.replace("count\":0", "count\":13"),
+                "invalid ordinal, row or load window");
+        assertDiscWorkRejected(manifest, path, edge + returning + count.replace("count\":0", "count\":2147483648"),
+                "invalid routine_zero_count");
+        assertDiscWorkRejected(manifest, path, edge + returning + count.replace("count\":0", "count\":0,\"clock\":42"),
+                "unknown or missing field clock");
+        assertDiscWorkRejected(manifest, path, edge + returning + count.replace("count\":0", "count\":0,\"ordinal\":0"),
+                "duplicate JSON field");
+        Files.writeString(path, read + edge.replace("ordinal\":0", "ordinal\":1")
+                + returning.replace("ordinal\":1", "ordinal\":2") + count);
+        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).readiness().edges().size());
     }
 
     @Test
@@ -766,7 +787,7 @@ class TestTraceChaserV5ConsumerContract {
         String bank = line.formatted(20, "disc_data_ready", 1);
         String returning = line.formatted(30, "disc_program_entry", 2);
         Files.writeString(timing, opening + bank + returning);
-        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).edges().size());
+        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).readiness().edges().size());
         String diagnostic = "opening run requires OPEN_M, first OPN.STM bank and returning TITLEM services in order";
         assertDiscWorkRejected(manifest, timing, opening.replace("15", "13") + bank + returning, diagnostic);
         assertDiscWorkRejected(manifest, timing, opening + bank.replace("disc_data_ready", "disc_program_entry")
@@ -812,7 +833,7 @@ class TestTraceChaserV5ConsumerContract {
                 }
                 var setup = SpecialResultsSetupTimingPort.load(root,
                         List.of(new SpecialResultsSetupTimingPort.Gap(44, 71)), true).setups().getFirst();
-                yield new CdTimingObservations(schedule.edges(), lagRows,
+                yield new CdTimingObservations(schedule.readiness().edges(), schedule.stageLoadCounts(), lagRows,
                         List.of(setup.lagRows(), setup.endRow(), setup.fingerprint()));
             }
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
@@ -829,7 +850,7 @@ class TestTraceChaserV5ConsumerContract {
         };
     }
 
-    private record CdTimingObservations(List<?> edges, List<Integer> lagRows, List<?> resultsSetup) {}
+    private record CdTimingObservations(List<?> edges, List<?> stageLoadCounts, List<Integer> lagRows, List<?> resultsSetup) {}
 
     @Test
     void rejectsInvalidResultsSetupBeforeReplay() throws IOException {

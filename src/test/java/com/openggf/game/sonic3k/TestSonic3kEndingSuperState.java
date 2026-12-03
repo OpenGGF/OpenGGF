@@ -177,11 +177,13 @@ class TestSonic3kEndingSuperState {
         var controller = bind(player);
         player.setRingCount(80);
         player.setObjectMappingFrameControl(true);
+        player.currentLevelState().pauseTimer();
         LevelRingDisplay.publish(player.currentLevelState());
         int lives = player.currentGameState().getLives();
         controller.startEndingReunionTransformation();
         assertEquals(130, player.getRingCount(), "Ending_Give_SuperSonic silently adds50");
         assertEquals(80, LevelRingDisplay.value(player.currentLevelState()), "no HUD-ring refresh write");
+        assertFalse(player.currentLevelState().isTimerPaused(), "loc_5E39E enables the native countdown");
         assertEquals(lives, player.currentGameState().getLives(), "no ring-mutator life award at100");
         assertFalse(player.isObjectMappingFrameControl(), "object_control=$81 clears the former $83 pose gate");
         assertEquals(S3kFormTier.HYPER, controller.getActiveFormTier(), "FixBugs0 forcesHyper regardless of emeralds");
@@ -197,8 +199,17 @@ class TestSonic3kEndingSuperState {
         assertFalse(player.isObjectControlled());
         assertFalse(player.isObjectMappingFrameControl(), "palette release writes the entire control byte to zero");
         assertEquals(1, controller.captureRewindState().paletteTimer(), "native fade leaves its reload1");
-        for (int tick = 0; tick < 100; tick++) controller.update();
-        assertEquals(130, player.getRingCount(), "the ending owner does not execute ordinary drain");
+        for (int tick = 26; tick < 60; tick++) controller.update();
+        assertEquals(130, player.getRingCount(), "the 60th tick leaves the signed counter at zero");
+        assertEquals(0, controller.captureRewindState().ringDrainCounter());
+        controller.update();
+        assertEquals(129, player.getRingCount(), "the 61st tick drains one ring");
+        LevelRingDisplay.publish(player.currentLevelState());
+        assertEquals(129, LevelRingDisplay.value(player.currentLevelState()));
+        for (int tick = 0; tick < 60; tick++) controller.update();
+        assertEquals(129, player.getRingCount());
+        controller.update();
+        assertEquals(128, player.getRingCount(), "the next drain is 61 ticks later");
     }
 
     @Test void endingRevertPaletteKeepsShippedSonicUnderflowAndNonSonicPop() throws Exception {

@@ -26,6 +26,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -211,6 +212,24 @@ class TestLbzEndBossInstance {
     }
 
     @Test
+    void parentDrivenPlatformKeepsPreMoveXForSolidContact() {
+        LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(cameraAt(0x3A20, 0x05A0)));
+        enterFireCycle(boss);
+        var follower = boss.getPlatformChildrenForTests().getLast();
+        int previousX = follower.getX();
+        int vIntRunCount = 0x1000;
+        while (vIntRunCount < 0x1100 && follower.getX() == previousX) {
+            boss.update(vIntRunCount++, null);
+        }
+        assertNotEquals(previousX, follower.getX(), "the boss dispatch moved the follower");
+
+        follower.update(vIntRunCount - 1, null);
+
+        assertEquals(previousX, follower.tailCallD4(follower.getX()),
+                "the follower's solid call carries from the X saved before its move");
+    }
+
+    @Test
     void hitReactionDisablesCollisionForTwentyHexFramesThenRestores() {
         LbzEndBossInstance boss = constructBoss(new TestObjectServices());
 
@@ -297,6 +316,25 @@ class TestLbzEndBossInstance {
 
         assertTrue(boss.getSharedExplosionEmissionCountForTests() > 0,
                 "defeat controller must drain S3kBossExplosionController pending emissions");
+    }
+
+    @Test
+    void firstSpikeBallDispatchInitializesBeforeItsSixteenStepLaunch() {
+        LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(cameraAt(0x3A20, 0x05A0)));
+        LbzEndBossInstance.LbzEndBossSpikeBallChild ball = launchFirstSpikeBall(boss);
+        int launchX = boss.getX() - 0x10;
+        int launchY = boss.getY() + 0x60;
+
+        assertEquals(launchX, ball.getX(), "loc_73ACC does not call MoveSprite2");
+        assertEquals(launchY, ball.getY());
+        for (int step = 1; step <= 16; step++) {
+            ball.update(0x4E00 + step, null);
+            assertEquals(launchX - 6 * step, ball.getX());
+            assertEquals(launchY - 2 * step, ball.getY());
+            assertEquals(-0x200, ball.getYVelForTests(), "launch velocity holds through the wait");
+        }
+        ball.update(0x4E11, null);
+        assertEquals(-0x1E0, ball.getYVelForTests(), "gravity begins after the launch wait");
     }
 
     @Test

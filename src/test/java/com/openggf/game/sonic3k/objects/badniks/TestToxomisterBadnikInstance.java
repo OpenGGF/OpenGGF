@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -21,6 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -82,12 +84,33 @@ class TestToxomisterBadnikInstance {
         assertEquals(null, body.cloud(), "sub_8FF72 never ran");
     }
 
+    @Test
+    void placeholderAtScreenEdgeRestoresBeforeFirstBreath() {
+        AbstractObjectInstance.updateCameraBounds(BASE_X - 340, BASE_Y - 112,
+                BASE_X - 20, BASE_Y + 112, 0);
+        ToxomisterBadnikInstance body = body(0);
+        body.setServices(services());
+
+        body.refreshPostCameraRenderState();
+        body.update(1, null);
+        assertNull(body.cloud(), "An unsubmitted placeholder cannot wake the body");
+        body.refreshPostCameraRenderState();
+
+        body.update(2, null);
+        assertFalse(body.awake(), "loc_85B02 only restores the saved code pointer");
+        assertNull(body.cloud());
+
+        body.update(3, null);
+        assertTrue(body.awake(), "The $20 placeholder extends into the viewport");
+        assertNotNull(body.cloud());
+    }
+
     /** {@code sub_8FF72} + {@code ChildObjDat_90040}: one cloud at {@code (-$C, 8)}. */
     @Test
     void theBodyBreathesOneCloudAtTheRomOffset() {
         ToxomisterBadnikInstance body = body(0);
         body.setServices(services());
-        body.update(1, null);
+        wakeToxomister(body, null);
 
         ToxomisterCloudInstance cloud = body.cloud();
         assertNotNull(cloud, "$44(a0)");
@@ -97,13 +120,30 @@ class TestToxomisterBadnikInstance {
         assertEquals(0xD8, cloud.getCollisionFlags(), "move.b #$D8,collision_flags(a0)");
     }
 
+    @Test
+    void theCloudAllocatesAfterTheBodyEvenWithAnEarlierFreeSlot() {
+        TestObjectServices services = services();
+        var manager = services.objectManager();
+        ToxomisterBadnikInstance filler = manager.createDynamicObject(() -> body(0));
+        ToxomisterBadnikInstance body = manager.createDynamicObject(() -> body(0));
+        int earlier = filler.getSlotIndex();
+        assertTrue(earlier < body.getSlotIndex());
+        manager.removeDynamicObject(filler);
+        assertEquals(earlier, manager.firstFreeDynamicSlot());
+
+        wakeToxomister(body, null);
+
+        assertNotNull(body.cloud());
+        assertEquals(body.getSlotIndex() + 1, body.cloud().getSlotIndex());
+    }
+
     /** {@code ChildObjDat_90048} makes seven, and {@code loc_8FE8E} inverts each index. */
     @Test
     void theCloudOpensSevenPuffsWithInvertedIndicesAndStaggeredDelays() {
         TestObjectServices services = services();
         ToxomisterBadnikInstance body = body(0);
         body.setServices(services);
-        body.update(1, null);
+        wakeToxomister(body, null);
 
         List<ToxomisterPuffInstance> puffs = services.objectManager().getActiveObjects().stream()
                 .filter(o -> o instanceof ToxomisterPuffInstance)
@@ -328,10 +368,17 @@ class TestToxomisterBadnikInstance {
 
     // ----- harness ------------------------------------------------------------------------------
 
+    static void wakeToxomister(ToxomisterBadnikInstance body, PlayableEntity player) {
+        body.update(1, player);
+        body.refreshPostCameraRenderState();
+        body.update(2, player);
+        body.update(3, player);
+    }
+
     private static ToxomisterCloudInstance cloud() {
         ToxomisterBadnikInstance body = body(0);
         body.setServices(services());
-        body.update(1, null);
+        wakeToxomister(body, null);
         return body.cloud();
     }
 

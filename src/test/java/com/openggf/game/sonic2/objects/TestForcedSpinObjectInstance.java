@@ -10,6 +10,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,33 @@ class TestForcedSpinObjectInstance {
 
         assertEquals(Sonic2AnimationIds.ROLL.id(), resolvedAnimation,
                 "Obj84's mirrored spindash byte must not make the animation resolver choose AniIDSonAni_Spindash");
+    }
+
+    @Test
+    void forcedSpinPublishesRollOverTheRetainedGlidePose() {
+        var player = new TestablePlayableSprite("knuckles", (short) 0, (short) 0) {
+            @Override public SecondaryAbility getSecondaryAbility() { return SecondaryAbility.GLIDE; }
+        };
+        player.setGameRulesForTest(GameRules.SONIC_2);
+        player.setAnimationProfile(s2AnimationProfile());
+        player.setCentreX((short) 0x0100);
+        player.setCentreY((short) 0x0120);
+        player.setAir(true);
+        player.setDoubleJumpFlag(1);
+        player.setAnimationId(0x20);
+        player.setForcedAnimationId(0x20);
+        player.setAbilityMappingFrameControl(true);
+        var trigger = new ForcedSpinObjectInstance(
+                new ObjectSpawn(0x0100, 0x0120, Sonic2ObjectIds.FORCED_SPIN, 0, 0, false, 0x0120),
+                "ForcedSpin");
+        trigger.setServices(new QueryOnlyPlayerServices(player, List.of()));
+
+        trigger.update(0, player);
+
+        assertEquals(Sonic2AnimationIds.ROLL.id(), player.getAnimationId());
+        assertEquals(1, player.getDoubleJumpFlag());
+        assertEquals(-1, player.getForcedAnimationId());
+        assertFalse(player.isObjectMappingFrameControl());
     }
 
     @Test

@@ -826,6 +826,7 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         copy.roll2AnimId = this.roll2AnimId;
         copy.pushAnimId = this.pushAnimId;
         copy.pushUsesWalkSpecialHandler = this.pushUsesWalkSpecialHandler;
+        copy.pushDelayShift = this.pushDelayShift;
         copy.duckReleasePublishesWalk = this.duckReleasePublishesWalk;
         copy.airborneSlidePreservesPublishedAnimation = this.airborneSlidePreservesPublishedAnimation;
         copy.duckAnimId = this.duckAnimId;

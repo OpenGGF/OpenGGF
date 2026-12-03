@@ -11,6 +11,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectSlotLayout;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.tests.HeadlessTestFixture;
@@ -255,6 +256,50 @@ class TestCnz2CutsceneButtonInstance {
     }
 
     @Test
+    void unpressedButtonFreesItsSlotAndReloadsWhenCameraReturns() {
+        Camera camera = new Camera();
+        camera.setX((short) 0x1DC0);
+        camera.setY((short) 0x0280);
+        ObjectSpawn spawn = new ObjectSpawn(
+                0x1E00, 0x0338, Sonic3kObjectIds.CUTSCENE_BUTTON, 4, 0, false, 0x0338, 0);
+        TrackingButtonRegistry registry = new TrackingButtonRegistry() {
+            @Override public ObjectSlotLayout objectSlotLayout() { return ObjectSlotLayout.SONIC_3K; }
+        };
+        ObjectManager manager = new ObjectManager(
+                List.of(spawn), registry, -1, null, null, null, camera, new StubObjectServices() {
+                    @Override public Camera camera() { return camera; }
+                });
+        manager.enableExecThenLoadPlacement();
+        manager.enablePermanentDestroyLatch();
+
+        manager.reset(0x1DC0);
+        manager.update(0x1DC0, null, List.of(), 0);
+        Cnz2CutsceneButtonInstance initial = manager.getActiveObjects().stream()
+                .filter(Cnz2CutsceneButtonInstance.class::isInstance)
+                .map(Cnz2CutsceneButtonInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertFalse(initial.isPressedForTest());
+
+        camera.setX((short) 0x1E80);
+        manager.update(0x1E80, null, List.of(), 1);
+        assertTrue(manager.getActiveObjects().contains(initial), "the coarse rear bucket is inclusive");
+
+        camera.setX((short) 0x1F00);
+        manager.update(0x1F00, null, List.of(), 2);
+        assertFalse(manager.getActiveObjects().contains(initial),
+                "loc_65C3A frees the slot on the first out-of-range dispatch");
+        assertEquals(0, manager.getAllocatedSlotCount());
+
+        camera.setX((short) 0x2200);
+        manager.update(0x2200, null, List.of(), 3);
+        camera.setX((short) 0x1DC0);
+        manager.update(0x1DC0, null, List.of(), 4);
+        manager.update(0x1DC0, null, List.of(), 5);
+        assertEquals(2, registry.createCount, "Sprite_OnScreen_Test clears the live respawn bit");
+        assertTrue(manager.getActiveObjects().stream().anyMatch(Cnz2CutsceneButtonInstance.class::isInstance));
+    }
+
+    @Test
     void pressedButtonUnloadsOffscreenAndNeverRespawnsUnpressed() {
         Camera camera = new Camera();
         camera.setX((short) 0x4780);
@@ -284,12 +329,15 @@ class TestCnz2CutsceneButtonInstance {
 
         camera.setX((short) 0);
         manager.update(0, null, List.of(), 1);
-        assertFalse(manager.getActiveObjects().contains(pressed),
-                "pressed button must unload once its native X range is offscreen");
-
+        assertTrue(manager.getActiveObjects().contains(pressed),
+                "Sprite_CheckDelete schedules the deletion and preserves the slot for this pass");
         camera.setX((short) 0x4780);
         manager.update(0x4780, null, List.of(), 2);
+        assertFalse(manager.getActiveObjects().contains(pressed),
+                "Delete_Current_Sprite still runs if the camera returns before the next dispatch");
+
         manager.update(0x4780, null, List.of(), 3);
+        manager.update(0x4780, null, List.of(), 4);
 
         assertEquals(1, registry.createCount,
                 "cleared respawn_addr keeps the pressed layout entry permanently latched");
@@ -297,7 +345,7 @@ class TestCnz2CutsceneButtonInstance {
                 .noneMatch(Cnz2CutsceneButtonInstance.class::isInstance));
     }
 
-    private static final class TrackingButtonRegistry implements ObjectRegistry {
+    private static class TrackingButtonRegistry implements ObjectRegistry {
         private int createCount;
 
         @Override
