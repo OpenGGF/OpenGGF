@@ -19,6 +19,10 @@ under the matching area heading; see the
 - Ordinary Sonic 3 & Knuckles Super transformations suppress touch and ring
   attraction in the same player update.
 
+- Solo Tails takes the cartridge's alternate route through Launch Base's
+  forward tube elevator.
+
+
 - Flying Battery's stationary wire cage preserves the rider's position when
   it releases the player and restores their standing size.
 

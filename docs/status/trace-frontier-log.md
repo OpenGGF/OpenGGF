@@ -135227,3 +135227,15 @@ and launch velocities.
 f216 y 0x0586/0x0587 to f1165 y_sub 0x1A00/0x4A00 with error groups falling from 991 to 989 across 10652 compared rows.
 Java 25 `-Ptrace-replay-r7` compared against the merged lane at
 `d7ada89d8b` with all four S3K keep-green selections present.
+
+## 2026-12-03 — Solo Tails elevator path in Launch Base
+
+The elevator enters `AutoTunnel_GetPath` from `loc_29F1C` with its raw
+subtype (sonic3k.asm:58060-58066,57389-57427). Only the exact forward
+byte `$10` selects path zero in solo Tails mode. The object test
+covers Sonic and both flagged and reverse controls.
+
+`TestS3kTailsFullChainLbzSegmentTraceReplay` advanced from
+f1966 y 0x0571/0x0591 to f2205 x 0x0F60/0x0F5D with error groups falling from 1736 to 1213 across 42161 compared rows.
+Java 25 `-Ptrace-replay-r7` compared against the merged lane at
+`d7ada89d8b` with all four S3K keep-green selections present.
