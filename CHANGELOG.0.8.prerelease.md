@@ -367,8 +367,10 @@ under the matching area heading; see the
   full cartridge fuse before releasing riders, and its fragments initialize
   collision before their first movement dispatch.
   Sinking rocks start rising as soon as their last rider transfers to
-  another object. The miniboss spends the active slam countdown on its
-  fatal dispatch, preserving the timing of the signpost that follows.
+  another object. Rising spike platforms clear the player's push state
+  when the player leaves their side. The miniboss spends the active slam
+  countdown on its fatal dispatch, preserving the timing of the signpost
+  that follows.
   Breaking a rock from the side ends Knuckles' active glide on that dispatch.
 
 - **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in
