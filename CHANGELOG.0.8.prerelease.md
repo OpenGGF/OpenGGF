@@ -1453,6 +1453,9 @@ under the matching area heading; see the
 - **Carnival Night lightning hazards:** The Lightning Shield protects the
   player from the miniboss's coil sparks and Sparkle's electric attacks.
 
+- **Sonic 3 & Knuckles Lightning Shield:** ring attraction uses the
+  cartridge's unsigned overlap at coordinate boundaries.
+
 - **Keyboard in the Create Room form:** the room-access form claimed the
   keyboard for typing whenever it was open, which hid the arrow keys from its
   own rows, so a keyboard player could not reach CREATE ROOM. It now takes

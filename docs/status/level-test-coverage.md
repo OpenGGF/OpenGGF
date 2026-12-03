@@ -408,6 +408,11 @@ or the broader configuration matrix; see the
 
 MGZ swinging-platform arithmetic (2026-11-03): the [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#swinging-platform-fractional-input--2026-11-03) records native fractional input ownership, spring timer/read and rewind bindings, and the unchanged wider route/configuration/presentation obligations.
 
+MGZ Lightning Shield attraction (2026-12-03): the [MGZ1 edge and replay checks](../architecture/validation/levels/s3k-mgz-act1.md#lightning-shield-attraction-across-coordinate-boundaries)
+cover admission on either side of the unsigned coordinate edge and
+the original Knuckles movie's ring order. The matrix retains its wider
+route and configuration obligations.
+
 HCZ water walls: the [HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
 cover placement deletion and readmission, render-bit transitions, cleanup
 art and spray admission through rewind. The dispatch tests cover the native

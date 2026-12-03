@@ -135155,3 +135155,36 @@ unchanged, with zero errors or skips. The target removes 47,032 field/row
 pairs and adds none. Its cleared pending-submission diagnostic accounts
 for the only removed report field. All other 31 replay reports are
 byte-identical.
+
+## 2026-12-03 — Marble Garden Lightning ring admission
+
+In the original Knuckles movie, BizHawk 2.11 input 108370 (f1129)
+finds Knuckles at Y `$0033`. The player edge becomes `$FFF3` in
+`Test_Ring_Collisions` (sonic3k.asm:18488-18498).
+`Test_Ring_Collisions_NextRing` (sonic3k.asm:18514-18542) rejects all
+three candidates when their Y subtraction borrows and adding back
+the ring diameter produces no carry. The same three placements
+reach `AllocateObject` at inputs 108371 through 108373. The third
+awards the fiftieth ring at input 108374 (f1133). The parent awards
+that ring at f1131.
+
+The [MGZ1 coverage matrix](../architecture/validation/levels/s3k-mgz-act1.md#lightning-shield-attraction-across-coordinate-boundaries)
+records the focused witness at each side of the wrapped edge.
+The paired Java 25 run uses parent `01a477e963` and the
+[same 32 replay and component selectors](#2026-12-03--carnival-night-balloon-contact-in-object-order),
+adding `TestRingNativeSlotDispatch`, `TestRingManager`,
+`TestRingManagerActiveIndices`, `TestRingManagerRewindSnapshot`,
+`TestS3kAttractedRingAwardPhase`, and `TestS3kAttractedRingNativeSlotBinding`.
+The Maven profile and flags are unchanged.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Comparison keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperMgzSegmentTraceReplay` | f1131 rings `49/50` | f1458 ground speed `$0000/$034C` | 1,365 → 1,376 | 8,832 / 8,833 |
+
+The candidate removes 5,613 frame-and-field mismatches and adds none.
+The group count rises because shorter surviving intervals split
+previously contiguous groups. The other 31 reports are byte-identical.
+
+The candidate passes 305 of 325 cases, including all 91 added ring
+checks and the 61 keep-green checks. The same 20 strict replay
+assertions remain, with zero execution errors or skips.
