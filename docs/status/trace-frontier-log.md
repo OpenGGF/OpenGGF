@@ -135199,3 +135199,39 @@ replay assertions as the parent. All nine AIZ/HCZ reports, the LBZ
 segment and the green LBZ slice were byte-identical to the parent.
 The FBZ plane, capsule, transition and rewind checks and all 61 required
 S3K cases passed. The run had zero execution errors and zero skips.
+
+## 2026-12-03 S3K IceCap in-level title HUD reset
+
+Matched parent `7bbea91445` and the IceCap title routing fix.
+`loc_2DD06` (sonic3k.asm:62753-62765) replaces the results
+object's routine and updates Apparent_act. In the original movie,
+slot 4 ($FFB128) becomes the title at f12930 (one-based input 181,446)
+while rings remain $00A9. The same slot writes Timer and Ring_count
+at f12969 (input 181,485), through `loc_2D810`
+(sonic3k.asm:62267-62281). The writes follow the child-movement poll
+at `Obj_TitleCardWait` (sonic3k.asm:62260-62265).
+
+IceCap now uses the existing retained-results title request at that
+gate. The initial request variant cleared the ring span but restarted
+the title hold and moved camera release. The retained-results request
+preserves the running hold. Matched replays remove exactly the 39
+ring differences at f12930–f12968. The next first error is f15412
+`x` ($23AE/$23B5), and groups decrease from 652 to 651. There are no
+added differences. The full segment still compares 17,947 of 18,043
+planned rows, with identical field and auxiliary coverage.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kResultsScreenObjectInstance,TestS3kHeadlessInLevelTitleCardProgression,TestS3kIczAct1TransitionHeadless,TestSonic1ResultsNativeWaitBoundary,TestActTransitionHeadless,TestTitleCardManagerNativeExitTiming" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round14 \
+  -Dopenggf.trace.reports=target/trace-l11-round14 "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The queued Java 25 run confirmed the matched result. Of 188 tests,
+182 passed, five had unchanged replay assertions, and the ICZ
+segment failed at its later frontier. No test had an execution
+error or skip. All 11 Sonic 1 results controls, 26 Sonic 2 title
+and act-transition controls, 61 required S3K cases and the focused
+ICZ checks passed. The other 13 reports were byte-identical,
+including the green ICZ and LBZ slices and the green FBZ segment.

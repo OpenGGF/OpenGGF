@@ -6,10 +6,12 @@ import com.openggf.game.LevelState;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.TitleCardProvider;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.game.ZoneRegistry;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.events.S3kTransitionEventBridge;
+import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.camera.Camera;
 import com.openggf.level.CarriedTitlePublicationTiming;
 import com.openggf.level.Level;
@@ -30,9 +32,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TestS3kResultsScreenObjectInstance {
@@ -315,6 +321,31 @@ class TestS3kResultsScreenObjectInstance {
         assertEquals(1, services.apparentAct,
                 "Act 1 results exit must update Apparent_act to Act 2 before title-card handoff "
                         + "(docs/skdisasm/sonic3k.asm:62708-62720)");
+    }
+
+    @Test
+    void iceCapActOneResultsDeferHudResetToTheTitleWaitGate() throws Exception {
+        var services = spy(new ActTransitionRecordingServices(0x05, Sonic3kMusic.ICZ2.id));
+        var title = mock(Sonic3kTitleCardManager.class);
+        doReturn(title).when(services).titleCardProvider();
+        var results = transitionShell(services, PlayerCharacter.SONIC_AND_TAILS, 0);
+        results.setServices(services);
+
+        Method onExitReady = S3kResultsScreenObjectInstance.class.getDeclaredMethod("onExitReady");
+        onExitReady.setAccessible(true);
+        onExitReady.invoke(results);
+
+        assertEquals(1, services.apparentAct);
+        verify(services.levelManager, never()).resetLevelGamestate(org.mockito.ArgumentMatchers.any());
+        verifyNoInteractions(title);
+
+        onExitReady.invoke(results);
+
+        var publication = inOrder(title);
+        publication.verify(title).initializeInLevel(0x05, 1);
+        publication.verify(title).requestLevelGamestateResetAfterCreateDispatches(
+                TitleCardResetGates.NATIVE_WAIT_GATE);
+        verify(services.levelManager, never()).resetLevelGamestate(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

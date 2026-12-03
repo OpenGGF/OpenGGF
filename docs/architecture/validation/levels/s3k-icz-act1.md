@@ -932,3 +932,14 @@ limit after the object pass. `Tails_Check_Screen_Boundaries`
 (sonic3k.asm:28447-28474) reads that limit on the following pass. The
 zone slice checks Tails' death and marker warp near the upper arena as
 the limit closes in.
+
+## Act 2 title card HUD reset (2026-12-03)
+
+The results handoff updates the apparent act and replaces its slot with
+`Obj_TitleCard` at `loc_2DD06` (sonic3k.asm:62753-62765).
+`Obj_TitleCardWait` and `loc_2D810` (sonic3k.asm:62260-62281) clear live
+rings and the timer after the last child movement. The original Sonic and
+Tails movie retains 169 rings at f12930 and clears them at f12969. The
+focused results test verifies that the handoff preserves the counters and
+arms the native title gate on its next dispatch. The standalone segment
+checks the full window through camera release.
