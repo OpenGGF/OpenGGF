@@ -81,6 +81,8 @@ under the matching area heading; see the
 
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
+- Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
+  terrain before gameplay. IceCap wraps at the cartridge boundary.
 
 - Terrain attachment uses the wall or floor orientation selected by the
   current terrain probe. This keeps Sonic attached after the vertical

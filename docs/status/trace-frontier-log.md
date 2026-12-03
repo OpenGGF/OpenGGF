@@ -137943,3 +137943,29 @@ rows and reach the complete 605-input gate. The queued Java 25
 three assertions are the retained Knuckles MHZ and HCZ transitions and
 the solo Tails MHZ transition. ZoneSlice, Sonic/Tails MHZ5 and MHZ9
 remain green. All five control report payloads match their parents.
+### 2026-12-03 — Decoded layout owns vertical wrap
+
+`loc_6310` (sonic3k.asm:7788-7797) runs `Get_LevelSizeStart` before
+terrain decode and calls `j_LevelSetup` afterwards. `Get_LevelSizeStart`
+(sonic3k.asm:38108-38147) sets the initial bounds and resets the wrap values.
+IceCap's `loc_53648` (sonic3k.asm:110114-110119) installs `$07FF` during
+ScreenInit. Sonic's `loc_10C26` (sonic3k.asm:22024-22028) uses that mask when
+the minimum camera Y is `-$100`.
+
+The resumable loader had taken the camera wrap range from the 32-row
+placeholder. It now reapplies the existing rule from the decoded foreground
+in `LEVEL_SETUP`, before player and object assembly. Camera bounds and position
+retain their normal owners. The bounded continuous witness at IceCap f224
+(BK2 168739) moves from Sonic `($0535,$0800)` to the native `($052D,$0000)`.
+
+Matched Java 25 Maven runs used `tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay,trace-segments` on `9af6652db0` with and without the
+production change. The fresh-load witness fails at `$0FFF` on the parent and
+passes at `$07FF` with the fix. The IceCap zone slice stays green at
+25,226 of 25,393 rows. The IceCap segment keeps its f11259 camera Y mismatch
+(`$030E` versus `$030A`, 175 error groups) at the same 17,935 of 18,043 rows.
+Both full comparison gates and all ten replay reports are byte-identical.
+The candidate passes 85 of 86 cases, including all S3K keep-greens, the eight
+stock S1 and S2 traces, the Labyrinth wrap checks, and the local Sonic CD terrain
+checks. The inherited IceCap assertion is the sole failure. Zero execution
+errors or skips.

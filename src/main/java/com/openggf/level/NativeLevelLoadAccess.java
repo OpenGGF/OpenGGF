@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.game.GameServices;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 
@@ -258,6 +259,9 @@ public final class NativeLevelLoadAccess {
         state(manager).installPrefix(manager, level);
     }
     public static void terrainMaterialized(LevelManager manager) { manager.rebuildLevelDerivedState(); }
+    public static void applyDecodedVerticalWrap(LevelManager manager) {
+        manager.applyLevelVerticalWrap(manager.getCurrentLevel(), GameServices.camera());
+    }
     /** Clear inherited body geometry before writing native centre coordinates. */
     public static void preparePlayerStart(LevelManager manager) { manager.resetPlayerState(); }
     public static void initializeObjectArt(LevelManager manager) { manager.initObjectArt(); }

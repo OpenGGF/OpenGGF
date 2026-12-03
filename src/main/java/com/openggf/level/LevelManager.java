@@ -3279,21 +3279,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             camera.setMaxY((short) (savedCameraMaxY != null
                     ? savedCameraMaxY
                     : currentLevel.getMaxY()));
-            // Vertical wrapping: enabled when minY < 0. The wrap range differs per game:
-            // S1 (UNIFIED): 0x800 (DeformLayers.asm LZ3/SBZ2 loop sections)
-            // S3K (DUAL_PATH): level height in pixels (e.g. 0x1000 for MGZ1's 32-row map).
-            //   The S3K block lookup masks the row index (Layout_row_index_mask=$7C),
-            //   so Y coordinates wrap at the map height — rows above the level (negative Y)
-            //   map to the bottom rows of the layout.
-            if (currentLevel.getMinY() < 0) {
-                int wrapRange = isUnifiedCollisionModel()
-                        ? Camera.VERTICAL_WRAP_RANGE  // S1: 0x800
-                        : cachedFgHeightPx;            // S3K: level height
-                camera.setVerticalWrapEnabled(true, wrapRange);
-            } else {
-                camera.setVerticalWrapEnabled(false);
-            }
-            verticalWrapEnabled = com.openggf.game.internal.VerticalScrollWrapAtTop.apply(currentLevel, camera);
+            applyLevelVerticalWrap(currentLevel, camera);
             camera.updatePosition(true);
             if (initializeLoadRegisters && getZoneFeatureProvider() instanceof
                     com.openggf.game.internal.LevelStartCameraPosition initialCamera) {
@@ -4193,6 +4179,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         cam.setMaxX((short) currentLevel.getMaxX());
         cam.setMinY((short) currentLevel.getMinY());
         cam.setMaxY((short) currentLevel.getMaxY());
+        applyLevelVerticalWrap(currentLevel, cam);
+    }
+
+    void applyLevelVerticalWrap(Level currentLevel, Camera cam) {
+        // Negative minY enables wrap. Unified collision uses the S1 $800 range.
+        // Dual-path collision wraps at the foreground layout height, matching
+        // the mask set by ScreenInit (e.g. loc_53648, sonic3k.asm:110114-110119).
         if (currentLevel.getMinY() < 0) {
             int wrapRange = isUnifiedCollisionModel()
                     ? Camera.VERTICAL_WRAP_RANGE

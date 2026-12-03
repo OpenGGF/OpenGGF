@@ -165,7 +165,9 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
             sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.LEVEL_SETUP,
                     selected::setupInputs, () -> true,
-                    List.of(step.apply("InitZoneFeatures"), step.apply("InitLevelEvents"), step.apply("InitBackgroundRenderer")),
+                    List.of(new InitStep("ApplyDecodedVerticalWrap", "ScreenInit sets the wrap masks after layout decode", () ->
+                                    com.openggf.level.NativeLevelLoadAccess.applyDecodedVerticalWrap(manager)),
+                            step.apply("InitZoneFeatures"), step.apply("InitLevelEvents"), step.apply("InitBackgroundRenderer")),
                     List.of(new InitStep("InstallPostTitleFixedObjects", "loc_638E..63A4: fixed water/pollen before SpawnLevelMainSprites", () ->
                             com.openggf.level.objects.ObjectManagerInternalAccess.installDeferredFixedLevelObjects(manager.getObjectManager())))));
             var assembly = new java.util.ArrayList<InitStep>();
