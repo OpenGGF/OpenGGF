@@ -1680,6 +1680,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
