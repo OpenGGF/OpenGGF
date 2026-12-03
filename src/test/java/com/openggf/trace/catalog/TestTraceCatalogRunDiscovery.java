@@ -89,6 +89,21 @@ class TestTraceCatalogRunDiscovery {
     }
 
     @Test
+    void discoversCanonicalEndingReturnWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/metallic-ending");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertTrue(run.runManifest().isCdEndingReturn());
+        assertEquals(directory.resolve("metallic-ending-legal.bk2"), run.bk2Path());
+    }
+
+    @Test
     void discoversCanonicalBossClearWithItsLocalMovie() {
         Path traces = Path.of("src/test/resources/traces");
         Path directory = traces.resolve("scd/runs/boss-to-next-round");

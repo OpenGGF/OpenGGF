@@ -1702,7 +1702,9 @@ under the matching area heading; see the
   Ending-return traces continue a Metallic Madness act 3 clear through the
   natural ending film into the returning title. Replay releases ENDING.MMD at
   its Start, holds the ending stream's first bank for its recorded row and
-  returns to the title when the film ends naturally.
+  returns to the title when the film ends naturally. The canonical suite
+  includes a native USA movie from an earned Metallic Madness save through
+  the bad ending into the returning title.
 
 - Sonic CD campaign traces can begin with a verified internal backup-RAM
   image in the BK2. Replay lets Continue select the stage and keeps save

@@ -134937,3 +134937,48 @@ position and subtype, uses its `$10` render width and clears its respawn bit on
 leaving the window. The miniboss vortex child `loc_6A65C` (sonic3k.asm:139958-139978)
 makes one draw each. The slice passes, with the engine's generator matching the
 recording to f14209.
+
+## 2026-12-03 — Sonic CD Metallic Madness ending return
+
+The canonical `scd/runs/metallic-ending` run starts from the earned
+Metallic Madness save and replays R81A, R82A and R83D. It then follows the
+bad ending into the returning title. The 42,407-row movie ends inside that
+title.
+
+R83D's level rows match with the riding-spring fix from #684. Without it the
+first mismatch is at row 19864.
+
+The R8 programs are built from common/main.asm, not Level/Main.asm. Act 3
+ends when the post-boss Amy Rose object sets the warp bit and
+`restart_stage` (`loc_20D13C`, objects/r8/amy_rose.asm:114-117).
+`StageMainLoop` then re-enters `InitStage` in BK2 row 26008, the first row
+outside the R83D member. The recorder observes the following rows:
+
+| BK2 row | Observation |
+| --- | --- |
+| 26030 | `InitStageClearWarp` returns from act 3 (common/main.asm:67-77) |
+| 26030 | `RunMMD` stores the return code (IPX.asm:1372-1373) |
+| 26031 | `RunR8` continues with lives left (IPX.asm:283-297) |
+| 26066 | `GameDone` selects the bad ending (IPX.asm:301-326) |
+| 26162 | ENDING.MMD Start |
+| 26321 | First `Ending_WaitWordRamSwap` return |
+| 41240 | Image program installs its V-INT |
+| 41917 | Return to IPX |
+| 42047 | TITLEM's first armed service |
+
+An independent probe agrees with the recorder on every row it observes. The
+probe also puts TITLEM Start at row 41978.
+
+TraceChaser `89f9216` (merged as `db90d13c`) captured the movie twice.
+Both captures are identical, and a recapture from a clean build of the
+pinned recorder matches them byte for byte. The owner approved the 18 files.
+
+Headless replay compares the three level members and the returning title
+with no divergence. Each of the following fails the replay:
+- the GOODEND.STM identity in place of the bad ending's stream;
+- an altered returning-title counter;
+- the title edge moved one row either way.
+
+Moving the ENDING.MMD or first-bank edge by one row is absorbed by the
+held production step before the title. The contract therefore binds those
+two edges by identity, boundary and order instead.

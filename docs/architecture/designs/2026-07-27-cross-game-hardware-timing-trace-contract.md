@@ -436,6 +436,10 @@ fingerprint against its verified ISO file and owner before replay. A late
 preparation, wrong identity, wrong boundary, or unused completion fails
 the run. The title hold has no authority over the preceding film.
 
+Lead-in BIOS and boot screens, media transport and later banks, CDDA,
+manually skipped or Visual Mode films and ordinary demo playback are outside
+this proof. The natural ending has its own proof below.
+
 #### Sonic CD natural ending and returning title
 
 An `ending_return` transition joins the final qualified `scd_stage` member
@@ -538,10 +542,14 @@ Comparison resumes on the title member with the existing title rules.
 - A movie that ends before the title's first armed service.
 
 **Controls.**
-- Shifting any of the three edges by one row fails the run.
+- Shifting the returning-title edge by one row fails the run. The ENDING.MMD and stream edges are bound by identity, boundary and order; a one-row shift of either is absorbed before the title and is not a control.
 - Swapping BADEND.STM and GOODEND.STM identities fails the run.
 - Deleting the StreamStart edge fails the run.
 - A copy of the witness truncated inside the film fails structural validation.
+  The recorder enforces it: `ScdEndingRunTail` refuses to finish a run
+  that ends before the returning title. TraceChaser's recorder test
+  "ScdEndingRunTail rejects a movie truncated inside the ending film"
+  (`bizhawk-headless/tests/ScdTraceRecorderTests.cs`) covers it.
 - A run that ends at act 3 without `ending_return` stays valid, with unchanged
   level-ending rules.
 
@@ -549,10 +557,6 @@ Lead-in BIOS and boot screens, media transport and later banks, CDDA,
 manually skipped films, Visual Mode films, replayed endings, ordinary demo
 playback, the good-ending route and act 3 entries other than `RunR8`'s are
 outside this proof.
-
-Lead-in BIOS and boot screens, media transport and later banks, CDDA,
-manually skipped or Visual Mode films and ordinary demo playback are outside
-this proof. The natural ending has its own proof below.
 
 | Disc work | Boundary and ownership |
 | --- | --- |
