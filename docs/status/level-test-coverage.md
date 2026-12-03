@@ -3583,3 +3583,9 @@ The Sonic+Tails segment checks also cover the
 [FBZ1 airborne cage capture](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-airborne-capture-2026-12-02)
 and [ICZ1 stopped swinging platform](../architecture/validation/levels/s3k-icz-act1.md#detached-swinging-platform-stops-sliding-2026-12-02).
 The matrices retain their existing route and configuration gaps.
+
+Lava Reef's third act (2026-12-03). The
+[solo Tails HPZ22 segment](trace-frontier-log.md#2026-12-03--super-tails-flicky-art-in-lava-reefs-third-act)
+now reaches its full comparison gate across the restart. A focused test
+covers the single first-dispatch Flicky art request and the initialization
+wait. Strict restart physics remain open from row 7682.
