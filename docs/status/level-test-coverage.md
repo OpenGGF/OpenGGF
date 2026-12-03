@@ -492,7 +492,9 @@ side contact in the Knuckles replay.
 
 The [MGZ1 Push-release checks](../architecture/validation/levels/s3k-mgz-act1.md#trigger-platform-push-release)
 cover contact and a bounds miss while the platform moves, with the
-following walk animation checked in the Knuckles replay.
+following walk animation checked in the Knuckles replay. The
+[dash-trigger checks](../architecture/validation/levels/s3k-mgz-act1.md#dash-trigger-and-slow-platform-contact)
+cover the slow platform's first step and the ensuing Mega side contact.
 
 HCZ water walls: the [HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
 cover placement deletion and readmission, render-bit transitions, cleanup

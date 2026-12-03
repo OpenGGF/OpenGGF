@@ -137777,3 +137777,44 @@ The other 32 replay reports are byte-identical. The run passes 372 of 393
 cases, including all keep-green checks and the new focused witness.
 The same 21 strict replay assertions remain, with zero execution errors
 or skips.
+
+## 2026-12-03 — Marble Garden dash trigger before the slow platform
+
+In the original Mega movie at BK2 input 90185 (f5944), the dash trigger
+in slot 5 writes `$01` in `loc_25E4A` (sonic3k.asm:51571-51589).
+The platform in slot 18 reads it in `loc_3466E` and moves from Y
+`$0278` to `$0277` before its solid call (sonic3k.asm:71034-71071).
+Java had the same slot order and live byte but deferred the platform's
+first step by one pass because it moved at one pixel per frame.
+
+At BK2 90247 (f6006), the native platform reaches Y `$0239` with
+vertical overlap `$0005` in `loc_1E034`. The side branch clears X and
+ground speed in `loc_1E056`, then moves Knuckles from X `$0FB6` to
+`$0FB5` in `loc_1E06E` (sonic3k.asm:41507-41537). The late Java
+platform reached Y `$023A`, below the side-contact overlap threshold.
+The slow and fast platforms now consume a matching live dash trigger's
+visible byte on the same pass, before solid contact.
+
+The [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#dash-trigger-and-slow-platform-contact)
+records the new focused witness. The Java 25 Maven pair starts at
+`dc6c39a4d3` with L10's published `f3c58392e7` source and focused
+witness composed in both arms. It uses the
+[same selectors](#2026-12-03--marble-garden-tunnelbot-trigger-before-platform-contact),
+adding `TestPlayableSpriteMovement#tailsPublishesWalkOnThePassSlopeRepelArmsMoveLock`,
+via `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments`
+with `-Dopenggf.headless.gl=surfaceless-egl` and `test -B`.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Compared keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kMegaMgzSegmentTraceReplay` | f6006 X `$0FB5/$0FB6` | f8593 `queue.s3k_kos_direct.busy` `false/true` | 42 → 12 | 8,572 / 8,721 |
+
+The candidate clears 1,103 frame-and-field mismatches and adds zero.
+The other 32 reports are byte-identical. Knuckles Super MGZ stays green.
+Separate paired JVM controls `TestS3kMgzTraceReplay` and
+`TestS3kMgzZoneSliceTraceReplay` remain green with byte-identical reports.
+The lane's Sonic+Tails MGZ report retains f29755. L2's published
+`91c695b9a7` closes that frontier in the bundle composition.
+
+The ordinary run passes 375 of 395 cases, including all
+keep-green checks and the new focused witness. The same 20
+strict replay assertions remain, with zero execution errors or skips.

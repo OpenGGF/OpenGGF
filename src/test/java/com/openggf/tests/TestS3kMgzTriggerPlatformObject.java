@@ -162,6 +162,31 @@ class TestS3kMgzTriggerPlatformObject {
     }
 
     @Test
+    void slowVerticalSubtypeConsumesEarlierDashTriggerWriteImmediately() {
+        Sonic3kLevelTriggerManager.reset();
+        MGZTriggerPlatformObjectInstance platform = new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x34A0, 0x0694, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
+                        0x1A, 0x01, false, 0));
+        MGZDashTriggerObjectInstance dash = new MGZDashTriggerObjectInstance(
+                new ObjectSpawn(0x34D0, 0x0700, Sonic3kObjectIds.MGZ_DASH_TRIGGER,
+                        0x0A, 0x00, false, 0));
+        platform.setSlotIndex(12);
+        dash.setSlotIndex(11);
+        ObjectServices services = mock(ObjectServices.class);
+        ObjectManager objectManager = mock(ObjectManager.class);
+        when(services.objectManager()).thenReturn(objectManager);
+        when(objectManager.activeObjectsOfType(MGZDashTriggerObjectInstance.class))
+                .thenReturn(List.of(dash));
+        platform.setServices(services);
+
+        Sonic3kLevelTriggerManager.setBit(0x0A, 0);
+        platform.update(0, null);
+
+        assertEquals(0x0693, platform.getY(),
+                "The slow platform consumes the earlier dash slot write before moving");
+    }
+
+    @Test
     void slowVerticalSubtypeConsumesPriorPassWriteFromLaterDashTriggerSlot() {
         Sonic3kLevelTriggerManager.reset();
         MGZTriggerPlatformObjectInstance platform = new MGZTriggerPlatformObjectInstance(

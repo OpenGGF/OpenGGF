@@ -1111,8 +1111,8 @@ under the matching area heading; see the
   the wall and the resolved velocity. Knuckles can still break a
   standard wall with an airborne side hit.
 
-- **Marble Garden Act 1 platforms:** the vertical pair starts moving
-  as soon as Tunnelbot releases it, so its first solid checks use
+- Vertical platforms in **Marble Garden Act 1** move on the pass that
+  sees the dash trigger or Tunnelbot release. Their solid checks use
   the updated positions.
 
 - Moving trigger platforms in **Marble Garden** clear the player's Push
