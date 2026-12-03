@@ -61,7 +61,8 @@ under the matching area heading; see the
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
   Mecha Sonic's entrance queues its extra art through the level's deferred
-  art loader.
+  art loader. During the launch cutscene, Tails follows its scripted pad
+  instead of applying his usual steering.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.

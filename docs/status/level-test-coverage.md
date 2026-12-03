@@ -3573,6 +3573,7 @@ The matrices retain their existing route and configuration gaps.
 
 The December 3 focused replay checks cover the
 [Sky Sanctuary results release and carrier knockback](../architecture/validation/levels/s3k-ssz-act1.md#results-release-and-carrier-knockback-2026-12-03)
+the [scripted launch pad](../architecture/validation/levels/s3k-ssz-act1.md#native-logical-pad-during-the-launch-2026-12-03),
 and the
 [Death Egg inverted energy-bridge transfer](../architecture/validation/levels/s3k-dez-act2.md#grounded-transfer-onto-an-inverted-energy-bridge-2026-12-03).
 The replay frontier log records the remaining standalone mismatches.
