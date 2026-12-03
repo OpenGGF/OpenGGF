@@ -710,6 +710,31 @@ class TestBuildToolingGuard {
     }
 
     @Test
+    void shortDependencyGoalMustResolveFromTheDefaultBuild() throws Exception {
+        // The multiplayer distribution keeps the literal short goal: maven_queue.py
+        // recognizes it as build-only. Without a default-build declaration Maven
+        // resolves the "dependency" prefix and the plugin version from Central
+        // metadata on every run, and a failed fetch aborts packaging with
+        // "No plugin found for prefix 'dependency'" (CI runs 46971958322, 47011968057).
+        assertTrue(Files.readString(Path.of("racing/server/build.py"), StandardCharsets.UTF_8)
+                        .contains("\"dependency:build-classpath\""),
+                "the multiplayer distribution must keep the queue's build-only classpath goal");
+        Document pom = parsePom("pom.xml");
+        Element build = directChild(pom.getDocumentElement(), "build");
+        Element management = directChild(build, "pluginManagement");
+        assertNotNull(management, "the default build must manage plugins invoked by prefix");
+        Element dependencyPlugin = directChildWithText(directChild(management, "plugins"), "plugin",
+                "artifactId", "maven-dependency-plugin");
+        assertNotNull(dependencyPlugin,
+                "maven-dependency-plugin must be declared outside the native profile");
+        assertEquals("org.apache.maven.plugins", directChildText(dependencyPlugin, "groupId"));
+        String version = directChildText(dependencyPlugin, "version");
+        assertTrue(version != null && version.matches("\\d+(\\.\\d+)+"),
+                "maven-dependency-plugin needs a literal release version, not latest-release metadata: "
+                        + version);
+    }
+
+    @Test
     void defaultSuiteMustLeaveStructuralGuardsToTheFreshGuardsSession() throws Exception {
         Document pom = parsePom("pom.xml");
         Element build = directChild(pom.getDocumentElement(), "build");
