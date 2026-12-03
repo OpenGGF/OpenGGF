@@ -629,6 +629,19 @@ class TestS3kSszMechaSpawnHeadless {
         for (int frame = 0; frame < 5; frame++) handover.update(frame, fixture.sprite());
         assertTrue(manager.activeObjectsOfType(SszMechaSonicActEndObjectInstance.Results.class).isEmpty(),
                 "the advanced routine never retries allocation");
+        assertFalse(handover.isDestroyed(), "loc_7D078 holds while results are active");
+        var player = fixture.sprite();
+        player.setAnimationFrameIndex(2);
+        player.setAnimationTick(7);
+        int mapping = player.getMappingFrame();
+        GameServices.gameState().setEndOfLevelActive(false);
+        handover.update(125, player);
+        assertTrue(handover.isDestroyed(), "loc_2DCF8 releases the handover on its next dispatch");
+        assertFalse(player.isObjectControlled());
+        assertEquals(5, player.getAnimationId());
+        assertEquals(0, player.getAnimationFrameIndex());
+        assertEquals(0, player.getAnimationTick());
+        assertEquals(mapping, player.getMappingFrame());
     }
 
     @Test

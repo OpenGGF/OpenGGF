@@ -24,6 +24,7 @@ import com.openggf.game.sonic3k.objects.SszSwingingCarrierArcObjectInstance;
 import com.openggf.game.sonic3k.objects.SszSwingingCarrierBarObjectInstance;
 import com.openggf.game.sonic3k.objects.SszSwingingCarrierObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.rules.RequiresRom;
@@ -506,6 +507,33 @@ class TestS3kSszCarriersAndSprings {
         assertTrue(sprite.isObjectControlled());
         assertTrue(sprite.isOnObject(), "SolidObjectFull_1P keeps the seated rider on the bar");
         assertFalse(sprite.getAir());
+    }
+
+    @Test
+    void swingingCarrierHurtsAnAirborneSidekickOnSideContact() {
+        SonicConfigurationService.getInstance().setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        SonicConfigurationService.getInstance().setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        TestEnvironment.activeGameplayMode();
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 0).build();
+        var sonic = fixture.sprite();
+        var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
+        int barX = sonic.getCentreX() + 96;
+        int barY = sonic.getCentreY();
+        var objects = GameServices.level().getObjectManager();
+        objects.addDynamicObject(new SszSwingingCarrierBarObjectInstance(
+                new ObjectSpawn(barX, barY, 0x75, 0, 0, false, 0)));
+        NativePositionOps.writeXPosResetSubpixel(tails, barX - 34);
+        NativePositionOps.writeYPosResetSubpixel(tails, barY - 2);
+        tails.setAir(true);
+        tails.setYSpeed((short) 0x228);
+        tails.setSubpixelRaw(0, 0x7500);
+
+        objects.update(fixture.camera().getX(), sonic, List.of(tails), 0, false, true, true);
+
+        assertTrue(tails.isHurt(), "sub_46324 uses the side contact bit for an airborne player");
+        assertEquals(-0x400, tails.getYSpeed());
+        assertEquals(barY - 4, tails.getCentreY());
+        assertEquals(0x4D00, tails.getYSubpixelRaw());
     }
 
     @Test

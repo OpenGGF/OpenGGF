@@ -7,6 +7,8 @@ import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.solid.ContactKind;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -155,14 +157,14 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
         }
         // loc_462C2 (sonic3k.asm:92230-92246) supplies the updated bar position in d4.
         var batch = checkpointAll(x);
-        servicePlayer(0, player, batch);
+        servicePlayer(0, player, batch, vIntRunCount);
         // lea (Player_2).w,a1: the routine's second pass is the native Player 2 slot.
-        servicePlayer(1, services().playerQuery().nativeP2OrNull(), batch);
+        servicePlayer(1, services().playerQuery().nativeP2OrNull(), batch, vIntRunCount);
     }
 
     /** One {@code sub_46324} call. */
     private void servicePlayer(int slot, PlayableEntity entity,
-            com.openggf.game.solid.SolidCheckpointBatch batch) {
+            SolidCheckpointBatch batch, int vIntRunCount) {
         if (!(entity instanceof AbstractPlayableSprite sprite)) {
             return;
         }
@@ -173,16 +175,36 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             var contact = batch.perPlayer().get(entity);
             if (contact != null && contact.standingNow()) {
                 catchPlayer(slot, sprite);
-            } else if (contact != null && contact.pushingNow()) {
-                // andi.w #5,d6 / jsr sub_24280: side and bottom contacts hurt.
-                boolean hadRings = sprite.getRingCount() > 0;
-                sprite.applyHurtOrDeath(x, DamageCause.NORMAL, hadRings);
+            } else if (contact != null
+                    && (contact.kind() == ContactKind.SIDE || contact.kind() == ContactKind.BOTTOM)) {
+                hurtPlayer(slot, sprite, vIntRunCount);
                 return;
             } else {
                 return;
             }
         }
         carry(slot, sprite);
+    }
+
+    private void hurtPlayer(int slot, AbstractPlayableSprite sprite, int vIntRunCount) {
+        // sub_46324 masks the side/bottom bits (sonic3k.asm:92272-92279).
+        // sub_24280 (sonic3k.asm:49245-49261) checks immunity before subtracting
+        // the live velocity from the full native Y coordinate.
+        if (sprite.getInvulnerable()) {
+            return;
+        }
+        NativePositionOps.addYPos16_16(sprite, -(sprite.getYSpeed() << 8));
+        // HurtCharacter (sonic3k.asm:21103-21126) gives ordinary P2 the
+        // knockback directly. P1 follows the shield, ring spill and death path.
+        if (slot == 1) {
+            sprite.applyHurt(x);
+            return;
+        }
+        boolean hadRings = sprite.getRingCount() > 0;
+        if (hadRings && !sprite.hasShield()) {
+            services().spawnLostRings(sprite, vIntRunCount);
+        }
+        sprite.applyHurtOrDeath(x, DamageCause.NORMAL, hadRings);
     }
 
     /** {@code loc_4634A}. */

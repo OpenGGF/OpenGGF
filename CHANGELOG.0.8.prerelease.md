@@ -391,15 +391,20 @@ under the matching area heading; see the
   moves them.
 
 - **Death Egg's transport** gives Tails the eased lower boundary before his
-  next movement pass.
+  next movement pass. Inverted riders seat flush against the energy bridge
+  as they transfer onto it.
 
 - **Sky Sanctuary's swinging carriers** use the cartridge's arm position
   and keep a caught rider standing while the bar controls their movement.
+  Side and underside hits rewind the player's vertical movement before
+  applying knockback.
 
 - **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
   without carrying them horizontally.
 
 - **Mecha Sonic** uses the full V-blank counter to seed his attack choices.
+  His Act 1 handover resets both players' idle animation timers when the
+  results finish.
 
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.

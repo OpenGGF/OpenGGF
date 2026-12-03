@@ -1080,7 +1080,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             return;
         }
         super.state.routine = 4;
-        // st (_unkFAA8).w: Check_TailsEndPose reads it, and loc_7D078 waits for it to clear.
+        // loc_7B888 marks the defeat landing, before the handover starts the results.
         SszZoneRuntimeState ssz = sszState();
         if (ssz != null) {
             ssz.setMechaSonicBeaten(true);

@@ -3567,3 +3567,9 @@ The Sonic+Tails segment checks also cover the
 [FBZ1 airborne cage capture](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-airborne-capture-2026-12-02)
 and [ICZ1 stopped swinging platform](../architecture/validation/levels/s3k-icz-act1.md#detached-swinging-platform-stops-sliding-2026-12-02).
 The matrices retain their existing route and configuration gaps.
+
+The December 3 focused replay checks cover the
+[Sky Sanctuary results release and carrier knockback](../architecture/validation/levels/s3k-ssz-act1.md#results-release-and-carrier-knockback-2026-12-03)
+and the
+[Death Egg inverted energy-bridge transfer](../architecture/validation/levels/s3k-dez-act2.md#grounded-transfer-onto-an-inverted-energy-bridge-2026-12-03).
+The replay frontier log records the remaining standalone mismatches.

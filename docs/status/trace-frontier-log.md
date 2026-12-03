@@ -135056,3 +135056,36 @@ its two saved bytes are both `$21`. The primary byte supplies Lightning
 before the ROM reads Saved2. Its existing f122 frontier is outside this
 amendment. The saved-byte tests cover both Pachinko branches and check
 that a prepared run-chain destination keeps its live shield.
+### Sky Sanctuary results, carrier contact and Death Egg bridge seating, 2026-12-03
+
+The Sky Sanctuary results object clears the active results flag at
+`loc_2DCF8` (sonic3k.asm:62747-62751). On its next object dispatch
+`loc_7D078` (sonic3k.asm:166779-166788) clears player control and
+resets the Wait animation's cursor and timer before deleting itself.
+On the original power-on movie, Tails publishes Wait's first frame at
+f2214 before the handover clears those words. He consumes Wait's first
+entry again at f2215, so the first blink is f2295.
+
+The Sky Sanctuary swinging carrier checks side and underside contact at
+`sub_46324` (sonic3k.asm:92264-92279). Its hurt helper subtracts the
+live Y velocity before applying knockback at `sub_24280`
+(sonic3k.asm:49245-49261). At f2727, Tails enters the hurt helper with
+Y `$0EBC.6500` and Y speed `+$0228`. The frame ends at
+`$0EB9.3D00` after the rewind and the hurt pose's radius adjustment.
+
+The Death Egg energy bridge runs flat `SolidObjectTop` against the
+inverted player at f21124. `loc_1E4D6` (sonic3k.asm:42093-42114)
+subtracts the same four pixels that the contact probe added. The new
+seat uses the bridge's lower face plus the player's live radius.
+The original ROM writes `$0384.6C68` from `$0383.6C68`.
+
+| Standalone replay | Compared / planned | Former mismatch → next mismatch | Error groups |
+| --- | --- | --- | --- |
+| HPZ3 | 3774 / 3937 | f2294 Tails map `$AD/$AF` → f2331 Tails logical press `$10/$00` | 15 → 12 |
+| HPZ2 | 4208 / 4352 | f2727 Tails Y speed `−$0400/+$0228` → f2903 Tails X speed `$0000/$000C` | 203 → 208 |
+| SSZ | 39988 / 40049 | f21124 Sonic Y `$0384/$0385` → f21187 Tails Y `$0491/$0311` | 3561 → 3559 |
+
+The HPZ2 trace's earlier ring mismatch and partial-dispatch rows remain.
+The carrier correction removes 2,980 field/row mismatches and introduces
+355, beginning at the later f2903 sidekick recovery divergence.
+The two other replays gain no field/row mismatches.
