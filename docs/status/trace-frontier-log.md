@@ -138300,3 +138300,57 @@ byte-identical. All 61 S3K keep-green cases and all 26 rolling-drum
 and rewind cases pass. Of 182 cases, 176 pass with zero execution
 errors or skips. Maven exits 1 on the standalone LBZ, ICZ and four
 AIZ strict replay assertions.
+
+## 2026-12-03 — S3K Sonic repeat transformation in Launch Base
+
+On L11 parent `0fa753491a`, the isolated exact movement blob from L3
+`0b82ecbc0f` (bundle 4 `be609d405a`) reproduces the f16010
+`y_speed` frontier ($0038/$0000). The original BK2 and supported ROM
+show Sonic's first fade-out underflowing to $FFFA at f11888 and
+retaining $00FA after a high-byte clear. `SuperHyper_PalCycle_Revert`
+(sonic3k.asm:4697-4722) performs this write in the shipped branch.
+`Sonic_Transform` (sonic3k.asm:23521-23539) writes the new timer
+and retains the cursor at f15994. `SuperHyper_PalCycle_FadeIn`
+(sonic3k.asm:4665-4692) reaches $0100 at f16010 and releases P1 before
+its movement writes Y speed $0038. The first active cycle wraps the
+cursor to $24 at f16012.
+
+Java cleared the whole cursor at reversion and started the next fade
+from zero. It now retains the cursor, reads the original ROM colors
+addressed by it, and carries the fade result into the first active
+cycle. The focused witness fails on the parent at the fade-out cursor
+assertion. It passes on the candidate for fresh and repeat control
+release and for rewind through the repeat release.
+
+With the same L3 composition, the standalone advances to f25143
+`camera_y` ($05B7/$05B2), from 3,129 to 1,082 groups. It removes
+272,405 field/row differences and adds 21,726, all on previously
+divergent rows. Both runs compare all 32,562 gameplay rows over the
+same 32,740-row full gate with identical recorded fields. The report
+total decreases from 32,581 to 32,580 because f25144 is
+`VBLANK_ONLY` and its KOS queue completion #489 no longer emits a
+structural comparison entry. The green LBZ slice is byte-identical
+across 46,057 compared rows of 46,244 planned.
+
+The ordinary lane check uses its own Maven build, with L3 confined to
+the local composition above.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzSpinLauncherObjectInstance,TestLbzRollingDrumInstance,TestLbzRollingDrumDeletion,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestSonic3kSuperUnderwaterPaletteData,TestSonic3kSuperTransformationEligibility,TestSonic3kModSuperFormGate,TestSonic3kFormPresentation,TestS3kSuperPaletteOwnershipMigrationGuard" -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-round19 \
+  -Dopenggf.trace.reports=target/trace-l11-round19 \
+  "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The Java 25 lane run finds the locked-on ROM and passes 243 of 249
+cases, with six strict replay assertions, no execution errors and no
+skips. The lane's LBZ standalone keeps its earlier f14827 mapping
+assertion and improves from 3,130 to 1,083 groups with the same
+field/row delta as the L3 composition. All 13 sibling reports are
+byte-identical, including the green LBZ and ICZ slices, green FBZ, and
+the AIZ/HCZ controls. All 61 required S3K cases and 67 powered-form,
+palette and rewind cases pass. The five non-LBZ assertions match the
+parent by test and message. Maven reports 4m26s of build and test
+time after shared machine and Maven queue admission.

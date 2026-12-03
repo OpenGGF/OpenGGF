@@ -167,6 +167,8 @@ under the matching area heading; see the
   landing animation can replace his Super transformation pose on the same frame.
   Super Sonic's palette fade releases movement before the next object pass,
   keeping late solid contacts out of the transformation frame.
+  A repeat transformation also retains the previous fade-out's palette
+  cursor, so Sonic can regain movement on the cartridge's first fade step.
 
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
 

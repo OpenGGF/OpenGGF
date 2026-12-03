@@ -30,6 +30,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -196,6 +197,50 @@ class TestSonic3kSuperStateRewind {
         assertEquals(SuperState.TRANSFORMING, controller.getState());
         assertEquals(ringsAtSnapshot, sonic.getRingCount(),
                 "restore must preserve the captured ring drain without replaying it");
+    }
+
+    @Test
+    void sonicRetransformsWithTheRevertedPaletteCursor() {
+        assertTrue(controller.activateFromAirAbility());
+        for (int pass = 0; pass < 25; pass++) {
+            controller.update();
+        }
+        assertTrue(sonic.isObjectControlled());
+        controller.update();
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(0x24, controller.captureRewindState().paletteFrame());
+
+        controller.debugDeactivate();
+        for (int pass = 0; pass < 24; pass++) {
+            controller.update();
+        }
+        assertEquals(0, controller.captureRewindState().paletteState());
+        assertEquals(0xFA, controller.captureRewindState().paletteFrame(),
+                "Shipped fade-out retains the low byte of the underflowed cursor");
+
+        sonic.setInvincibleFrames(0);
+        assertTrue(controller.activateFromAirAbility());
+        for (int pass = 0; pass < 15; pass++) {
+            controller.update();
+        }
+        var beforeRelease = sonic.captureRewindState();
+        assertTrue(sonic.isObjectControlled());
+
+        controller.update();
+        assertFalse(sonic.isObjectControlled());
+        var released = controller.captureRewindState();
+        assertEquals(SuperState.SUPER, released.state());
+        assertEquals(0x100, released.paletteFrame());
+        assertEquals(1, released.paletteTimer());
+        controller.update();
+        controller.update();
+        assertEquals(0x24, controller.captureRewindState().paletteFrame());
+
+        sonic.restoreRewindState(beforeRelease);
+        assertTrue(sonic.isObjectControlled());
+        controller.update();
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(released, controller.captureRewindState());
     }
 
     @Test

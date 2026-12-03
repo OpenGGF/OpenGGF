@@ -368,3 +368,15 @@ the incoming radius for the Y adjustment when clearing the rolling bit.
 The witness checks the adjustment, standing radii, and position fractions.
 The Sonic+Tails segment reaches the standing-radius case when Sonic jumps
 between drums. Wider route, presentation, and donor obligations remain open.
+
+## Super Sonic's second transformation (2026-12-03)
+
+`TestSonic3kSuperStateRewind#sonicRetransformsWithTheRevertedPaletteCursor`
+checks control release on pass 26 of a fresh transformation and pass 16
+after reversion, then rewinds through the second release. The shipped
+`SuperHyper_PalCycle_Revert` (sonic3k.asm:4697-4722) leaves the palette
+cursor at `$00FA`. `Sonic_Transform` (sonic3k.asm:23521-23539) sets the
+timer and keeps the cursor. `SuperHyper_PalCycle_FadeIn`
+(sonic3k.asm:4665-4692) writes `$0100` and releases control before player
+movement. The standalone Sonic+Tails replay observes this release in Act 2
+after Sonic's earlier reversion in Act 1.
