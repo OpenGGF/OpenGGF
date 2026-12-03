@@ -2,6 +2,9 @@ package com.openggf;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.control.RecordedInputOwnership;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -11,6 +14,7 @@ import com.openggf.game.LevelInputOverlay;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeLevelInputOwner;
+import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.presentation.TransportHud;
@@ -132,7 +136,42 @@ final class GameLoopPauseInput {
         return paused;
     }
 
-    /** Only recorded controller edges reach ROM pause; live Start owns host pause. */
+
+    private static boolean campaignInputAvailable(PlaybackDebugManager playback, HostedRunController hostedRuns) {
+        return TraceSessionLauncher.active() == null && !playback.hasActiveOrScheduledSession()
+                && !hostedRuns.isActive();
+    }
+
+    static boolean campaignOwnsStart(GameMode mode, GameplayModeContext context, boolean hostPaused,
+                                     PlaybackDebugManager playback, HostedRunController hostedRuns) {
+        return mode == GameMode.LEVEL && !hostPaused && campaignInputAvailable(playback, hostedRuns)
+                && GameLoopCampaignPause.ownsStart(context);
+    }
+
+    static LogicalInputSnapshot campaignSample(InputHandler input, SonicConfigurationService config,
+                                               PlaybackDebugManager playback, HostedRunController hostedRuns,
+                                               boolean claimed) {
+        if (claimed || !campaignInputAvailable(playback, hostedRuns)) return null;
+        var sample = input.logical();
+        if (sample == null || RecordedInputOwnership.active(input) || !input.isKeyPressed(config.getInt(SonicConfiguration.PAUSE_KEY))) {
+            return sample;
+        }
+        var p1 = sample.player1();
+        return LogicalInputSnapshot.ofPlayers(com.openggf.control.PlayerInputState.of(
+                p1.heldMask(), p1.pressedMask(), p1.actionHeldMask(), p1.actionPressedMask(), true, true),
+                sample.player2());
+    }
+
+    static boolean discardsGameplayInput(GameStateManager state) {
+        return state != null && (state.isGamePaused() || NativeGameStateOps.hasCampaignPauseContinuation(state));
+    }
+
+    static boolean acceptsRecordingControls(GameMode mode, boolean claimed, GameStateManager state) {
+        return mode == GameMode.LEVEL && !claimed
+                && (state == null || !NativeGameStateOps.hasCampaignPauseContinuation(state));
+    }
+
+    /** The original Start path supplies recorded edges independently of campaign cheats. */
     static boolean nativeStartEdge(InputHandler input, PlaybackDebugManager playback) {
         return playback.isCurrentForcedStartPress()
                 || (RecordedInputOwnership.active(input) && input.logical().player1().startPressed());

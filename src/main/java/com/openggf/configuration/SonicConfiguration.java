@@ -97,6 +97,7 @@ public enum SonicConfiguration {
 	/**
 	 * Player 1 Start (Enter by default). During live gameplay it toggles the
 	 * same visible pause as {@link #PAUSE_KEY}; menus retain Start semantics.
+	 * With cartridge slow motion unlocked, live Start enters the campaign pause loop.
 	 * Recorded controller input retains the ROM-native pause behavior.
 	 */
 	START,

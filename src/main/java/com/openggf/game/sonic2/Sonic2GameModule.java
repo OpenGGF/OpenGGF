@@ -125,6 +125,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private final TitleScreenManager titleScreenProvider = new TitleScreenManager();
     private final com.openggf.game.sonic2.options.Sonic2NativeModeProvider nativeModes =
             new com.openggf.game.sonic2.options.Sonic2NativeModeProvider();
+    private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls =
+            new com.openggf.game.internal.CampaignPauseControls(nativeModes.optionsState()::isSlowMotionUnlocked, true);
     private final Sonic2LevelSelect levelSelectProvider = new Sonic2LevelSelect();
     private final Sonic2LevelDebugPlacement levelDebugPlacement = new Sonic2LevelDebugPlacement();
     private final S2DataSelectProfile dataSelectHostProfile = new S2DataSelectProfile(this::getZoneRegistry);
@@ -383,6 +385,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.CampaignPauseControls.class) {
+            // PauseGame (s2.asm:1571-1617) uses Slow_motion_flag and Start from either pad.
+            return type.cast(campaignPauseControls);
+        }
         if (type == com.openggf.game.internal.StageRingTouchOrder.class) {
             // TouchResponse (s2.asm:85174-85185) and the lock-on TouchResponse
             // (docs/kis2disasm/s2.asm:88424-88434) call Touch_Rings first.

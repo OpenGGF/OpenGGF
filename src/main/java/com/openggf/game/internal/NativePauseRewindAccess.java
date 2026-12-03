@@ -1,6 +1,8 @@
 package com.openggf.game.internal;
 
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshottable;
 
@@ -25,6 +27,16 @@ public final class NativePauseRewindAccess {
                 // Older keyframes did not retain Game_paused. Their ordinary
                 // gameplay inlet must not inherit the current world's pause.
                 state.setGamePaused(false);
+            }
+        });
+        registry.register(new RewindSnapshottable<Continuation>() {
+            @Override public String key() { return "campaign-pause-continuation"; }
+            @Override public Continuation capture() { return NativeGameStateOps.campaignPauseContinuation(state); }
+            @Override public void restore(Continuation snapshot) {
+                NativeGameStateOps.setCampaignPauseContinuation(state, Objects.requireNonNull(snapshot, "snapshot"));
+            }
+            @Override public void resetForMissingSnapshot() {
+                NativeGameStateOps.setCampaignPauseContinuation(state, Continuation.NONE);
             }
         });
     }

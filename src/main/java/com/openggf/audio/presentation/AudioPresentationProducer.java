@@ -1261,7 +1261,9 @@ public final class AudioPresentationProducer {
             if (forwardBoundary != null && forwardBoundary.nativePauseRequest() != null) {
                 applyResolvedSessionCommand(forwardBoundary.nativePauseRequest());
             }
-            if (!loadBlocked) {
+            if (!loadBlocked && !(forwardService instanceof com.openggf.audio.AudioNativePauseAccess.Mailbox
+                    && !(forwardService instanceof AudioRequestService)
+                    && smpsSession.nativePauseBlocksDirectRequests())) {
                 commandBatch = commands.capturePendingBatch();
                 commands.applyPendingBatch(commandBatch,
                         this::applyResolvedSessionCommand);

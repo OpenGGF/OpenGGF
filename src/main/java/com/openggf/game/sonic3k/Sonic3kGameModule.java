@@ -182,6 +182,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();
     private final Sonic3kLevelSelectManager levelSelectProvider = new Sonic3kLevelSelectManager();
     private final Sonic3kCheatFlags cheatFlags = new Sonic3kCheatFlags();
+    private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls =
+            new com.openggf.game.internal.CampaignPauseControls(cheatFlags::isSlowMotionEnabled, false);
     private final Sonic3kLevelDebugPlacement levelDebugPlacement = new Sonic3kLevelDebugPlacement(cheatFlags);
     private boolean lockedOnDebugCatalogue;
     private final com.openggf.game.nativemenu.NativeTitleModeProvider nativeTitleModes =
@@ -646,6 +648,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.CampaignPauseControls.class) {
+            // Pause_Loop (sonic3k.asm:1572-1606) uses Slow_motion_flag and P1 Start.
+            return type.cast(campaignPauseControls);
+        }
         if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == com.openggf.game.internal.LeftwardAirCeilingPolicy.class)

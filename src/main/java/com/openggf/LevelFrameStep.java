@@ -73,11 +73,18 @@ public final class LevelFrameStep {
     public static FrameAdmission admit(
             LevelFrameContext context, LevelManager levelManager,
             boolean startEdgePressed) {
+        return admit(levelManager, () -> {
+            GameStateManager gameState = context.gameStateManager();
+            return gameState != null && gameState.applyPauseToggle(startEdgePressed);
+        }, context);
+    }
+
+    static FrameAdmission admit(LevelManager levelManager, java.util.function.BooleanSupplier holdsPause,
+                                LevelFrameContext context) {
         if (StagePaletteWait.pending(levelManager) != null) {
             return new FrameAdmission(LevelFrameResult.HELD);
         }
-        GameStateManager gameState = context.gameStateManager();
-        if (gameState != null && gameState.applyPauseToggle(startEdgePressed)) {
+        if (holdsPause.getAsBoolean()) {
             return new FrameAdmission(LevelFrameResult.PAUSED);
         }
         if (levelManager.consumePendingInitialProcessSpritesPass()) {

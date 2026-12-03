@@ -1,6 +1,8 @@
 package com.openggf.level;
 
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.StageRingTouchOrder;
@@ -14,9 +16,28 @@ import com.openggf.level.rings.RingManagerInternalAccess;
  */
 final class LevelFrameRuntimeUpdater {
     private final LevelManager levelManager;
+    int frozenWaterSurfaceFrames;
+    boolean waterSurfaceFrozen;
 
     LevelFrameRuntimeUpdater(LevelManager levelManager) {
         this.levelManager = levelManager;
+    }
+
+    void resetWaterSurfaceClock() {
+        frozenWaterSurfaceFrames = 0;
+        waterSurfaceFrozen = false;
+    }
+
+    void advanceWaterSurfaceClock() {
+        var state = levelManager.boundaryGameState();
+        var phase = state == null ? Continuation.NONE
+                : NativeGameStateOps.campaignPauseContinuation(state);
+        // Surf_Action (1B LZ Water Surface.asm:41-60) and loc_1F296
+        // (sonic3k.asm:43249-43256) hold the continuous mapping until the next
+        // ordinary body sees pause clear. The initial Start row selects it.
+        waterSurfaceFrozen = phase == Continuation.ENTER
+                || phase != Continuation.NONE && state.isGamePaused();
+        if (waterSurfaceFrozen) frozenWaterSurfaceFrames++;
     }
 
     void applyTouchResponses(PlayableEntity player) {
@@ -79,7 +100,11 @@ final class LevelFrameRuntimeUpdater {
         if (levelManager.levelGamestate != null) {
             var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
             if (roster == null) {
-                if (LevelDebugPlacement.freezesLevelTimer(levelManager, levelManager.boundaryGameState())) return;
+                var game = levelManager.boundaryGameState();
+                // The ordinary body can run with pause set. HUD_Update .chktime
+                // (_inc/HUD Update.asm:33-37), Hud_ChkTime (s2.asm:87894-87898),
+                // and loc_DD64 (sonic3k.asm:17742-17745) hold the timer and Time Over.
+                if (game != null && game.isGamePaused() || LevelDebugPlacement.freezesLevelTimer(levelManager, game)) return;
                 var state = levelManager.levelGamestate;
                 if (!levelManager.isHudSuppressed()) state.update();
                 if (state.isTimeOver() && playable != null) {

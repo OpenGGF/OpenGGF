@@ -99,6 +99,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private static final Sonic1ObjectPlacementEncoding OBJECT_PLACEMENT_ENCODING =
             new Sonic1ObjectPlacementEncoding();
     private final boolean overseasConsole;
+    private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls;
 
     public Sonic1GameModule() {
         this(true);
@@ -110,6 +111,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         this.overseasConsole = overseasConsole;
         this.titleScreenProvider = new Sonic1TitleScreenManager(
                 overseasConsole, () -> retailRomRevision.isRev00());
+        campaignPauseControls = new com.openggf.game.internal.CampaignPauseControls(
+                titleScreenProvider::isSlowMotionUnlocked, false);
     }
 
     private final Sonic1AudioProfile audioProfile = new Sonic1AudioProfile();
@@ -415,6 +418,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.CampaignPauseControls.class) {
+            // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.
+            return type.cast(campaignPauseControls);
+        }
         if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);

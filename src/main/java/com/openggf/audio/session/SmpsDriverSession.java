@@ -764,11 +764,29 @@ public final class SmpsDriverSession implements AutoCloseable {
     public void replayNativePause(boolean paused) {
         requireNativePauseSupported();
         SmpsNativePausePolicy pausePolicy = configuration.statefulCommandPolicy().nativePausePolicy();
-        SmpsWriteProgram writes = paused
-                ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
-                : pausePolicy.resume(driver.captureSnapshot());
-        withPort(driverIdentity, port -> { applyProgram(port, writes); return null; });
+        applyNativePause(paused, pausePolicy);
+    }
+
+    private boolean applyNativePause(boolean paused, SmpsNativePausePolicy pausePolicy) {
+        SmpsDriverSnapshot logical = paused ? null : driver.captureSnapshot();
+        boolean stopped = !paused && pausePolicy.resumeStopsAllSound(logical);
+        if (stopped) {
+            applyGlobalStopNow();
+        } else {
+            SmpsWriteProgram writes = paused
+                    ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
+                    : pausePolicy.resume(logical);
+            withPort(driverIdentity, port -> { applyProgram(port, writes); return null; });
+        }
         nativePause = new SmpsNativePauseState(paused, null);
+        return stopped;
+    }
+
+    /** Whether the native pause flag prevents direct requests at this invocation. */
+    public boolean nativePauseBlocksDirectRequests() {
+        Boolean request = nativePause.request();
+        if (request == null) return nativePause.paused();
+        return request || !configuration.statefulCommandPolicy().nativePausePolicy().resumeContinuesService();
     }
 
     /** Captures one lock-held host-owned stateful-command input. */
@@ -802,15 +820,9 @@ public final class SmpsDriverSession implements AutoCloseable {
         if (nativePause.request() != null) {
             SmpsNativePausePolicy pausePolicy = configuration.statefulCommandPolicy().nativePausePolicy();
             boolean pause = nativePause.request();
-            SmpsWriteProgram writes = pause
-                    ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
-                    : pausePolicy.resume(driver.captureSnapshot());
-            withPort(driverIdentity, port -> {
-                applyProgram(port, writes);
-                return null;
-            });
-            nativePause = new SmpsNativePauseState(pause, null);
+            boolean stopped = applyNativePause(pause, pausePolicy);
             nativePauseConsumed = pause;
+            if (stopped) return SmpsServiceOutcome.GLOBAL_STOP_CONSUMED;
             if (pause || !pausePolicy.resumeContinuesService()) {
                 return SmpsServiceOutcome.ORDINARY;
             }

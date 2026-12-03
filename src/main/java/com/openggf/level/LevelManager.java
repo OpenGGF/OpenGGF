@@ -1615,7 +1615,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * {@code ExecuteObjects} / {@code RunObjects} / {@code Process_Sprites}.
      */
     public void advanceLevelFrameCounter() {
-        frameCounter++;
+        LevelFrameRuntimeAccess.advanceLevelFrameCounter(this);
     }
 
     public void update() {
@@ -3748,7 +3748,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 objectManager.initVIntRunCounterPhaseOffset(inheritedVIntRunCounterPhaseOffset);
             }
 
-            frameCounter = com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule);
+            LevelFrameRuntimeAccess.resetLevelFrameCounter(this, com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule));
             seamlessTransitionExecutor.resetFrameCounterBridge();
             activateScheduledPlaybackForLoadedLevel();
             // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_SUCCESS
@@ -4696,7 +4696,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         currentZone = 0;
         currentAct = 0;
         apparentAct = 0;
-        frameCounter = 0;
+        LevelFrameRuntimeAccess.resetLevelFrameCounter(this, 0);
         seamlessTransitionExecutor.resetFrameCounterBridge();
         seamlessTransitionExecutor.resetFrameMarkers();
         transitions.resetState();
@@ -4727,7 +4727,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * are in a consistent state between reference generation and test runs.
      */
     public void resetFrameCounter() {
-        this.frameCounter = 0;
+        LevelFrameRuntimeAccess.resetLevelFrameCounter(this, 0);
         seamlessTransitionExecutor.resetFrameCounterBridge();
         seamlessTransitionExecutor.resetFrameMarkers();
     }

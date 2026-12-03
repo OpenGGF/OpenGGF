@@ -7,6 +7,8 @@ deliberate bug-fixes of ROM data), see
 [S3K known discrepancies](../S3K_KNOWN_DISCREPANCIES.md).
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
+The [campaign pause cheats playback limitation](known-bugs.md#campaign-pause-cheats-in-recordings-and-playback)
+also applies to movies that unlock the cheat with the Angel Island vine.
 
 ## Hidden Palace is missing from S3K object discovery
 
@@ -6561,8 +6563,8 @@ the events to native object lifetimes.
   item placement. Level select reads the debug flag for its character-denial
   bypass and its A-held Blue Spheres override. The level-start sound-test
   extra (`loc_663A`), the Blue Spheres override from ordinary stage entry,
-  single-player slow motion, reverse gravity and the animation debugger
-  remain unimplemented. The placement timer lacks the 10:00-to-9:00 wrap.
+  reverse gravity and the animation debugger remain unimplemented.
+  The placement timer lacks the 10:00-to-9:00 wrap.
   The Pachinko catalogue retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9)
   without a placement factory.
 - **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)
