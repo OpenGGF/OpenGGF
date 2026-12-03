@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's Spikebonker keeps its mace pivot and head in separate
+  slots, preserving the execution order of nearby gravity tubes.
+
 - Death Egg's gravity-tube riders continue tumbling in the cartridge's
   direction when they leave a tube while moving left.
 
