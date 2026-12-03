@@ -45,6 +45,15 @@ final class Kis2Game extends Sonic2 {
     }
 
     @Override
+    protected com.openggf.game.sonic2.Sonic2NativeLevelProgram nativeLevelProgram() {
+        if (kis2Image == null) return null;
+        // Level_TtlCard, Level_FromCheckpoint and RunObject in the lock-on
+        // disassembly (kis2disasm/s2.asm:5248-5254, 5327-5333, 31317-31324).
+        return com.openggf.game.sonic2.Sonic2NativeLevelProgram.read(kis2Image,
+                0x303C16, 0x303D0E, 0x3128C6, 0x303D26);
+    }
+
+    @Override
     public String getIdentifier() {
         return "Sonic2";
     }

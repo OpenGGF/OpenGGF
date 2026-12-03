@@ -283,6 +283,21 @@ public final class ObjectManagerInternalAccess {
         return failure instanceof SupersededInitialDispatch;
     }
 
+    public interface NativeTitleObjectPass extends AutoCloseable {
+        NativeTitleCallback prepareNextCallback();
+        void complete();
+        @Override void close();
+    }
+
+    /** Only the selected live object's callback ID and execution lease leave its slot owner. */
+    public record NativeTitleCallback(int objectId, Runnable execute) { }
+
+    public static NativeTitleObjectPass prepareNativeTitleObjectPass(ObjectManager manager,
+            int cameraX, com.openggf.game.PlayableEntity player,
+            java.util.List<? extends com.openggf.game.PlayableEntity> sidekicks) {
+        return manager.initialDispatch().prepareNativeTitleObjectPass(cameraX, player, sidekicks);
+    }
+
     /** S2's locked title leave runs RunObjects without another placement pass. */
     public static void runNativeCompetitionTitleObjectPass(ObjectManager manager) {
         manager.runNativeCompetitionTitleObjectPass();

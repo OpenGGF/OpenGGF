@@ -157,7 +157,9 @@ public final class NativeLevelLoadAccess {
     public static TitleScan beginTitleScan(LevelManager level) {
         boolean wasPending = isPending(level);
         var phaseAtEntry = pendingPhase(level);
+        boolean consumesCompletionRow = wasPending && consumesTitleCompletionRow(level);
         resume(level);
+        if (consumesCompletionRow && !isPending(level)) return new TitleScan(true, false, false);
         // Returning from the display-clear interrupt only arms Wait_VSync;
         // it cannot spend the next title-loop interrupt on this same row.
         if (pendingPhase(level) != null || (phaseAtEntry != null && isPending(level)))
@@ -169,8 +171,14 @@ public final class NativeLevelLoadAccess {
         return new TitleScan(false, completed, !completed && isPending(level));
     }
     public static boolean finishTitleScan(LevelManager level) {
+        boolean consumesCompletionRow = isPending(level) && consumesTitleCompletionRow(level);
         resume(level);
-        return pendingPhase(level) != null;
+        return (consumesCompletionRow && !isPending(level)) || pendingPhase(level) != null;
+    }
+
+    private static boolean consumesTitleCompletionRow(LevelManager level) {
+        return profile(level) instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner
+                && owner.nativeCompletionConsumesTitleRow();
     }
     /** A caller-owned title binds only after this load prepared its art lease. */
     public static void afterTitlePrefix(LevelManager level, Runnable action) {

@@ -144,7 +144,25 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
         return level;
     }
 
+    protected Sonic2NativeLevelProgram nativeLevelProgram() throws IOException {
+        var reader = RomByteReader.fromRom(rom);
+        if (com.openggf.data.RetailRomRevision.detect(reader) != com.openggf.data.RetailRomRevision.S2_REV01) return null;
+        // Level_TtlCard (s2.asm:4914-4945) calls the map loader at 4939.
+        // Level_FromCheckpoint (s2.asm:4980-5008) calls ObjectsManager at 5004 and BuildSprites at 5008.
+        // RunObject (s2.asm:29833-29845) dispatches the live slot indirectly.
+        return Sonic2NativeLevelProgram.read(reader, 0x4144, 0x4234, 0x15FD8, 0x424C);
+    }
+
+    /** Reads the title's ROM palette, tiles and camera limits before the terrain banks. */
+    Sonic2Level loadFreshLevelPrefix(int levelIndex) throws IOException {
+        return buildLevel(levelIndex, true, true);
+    }
+
     private Sonic2Level buildLevel(int levelIdx, boolean publishGraphics) throws IOException {
+        return buildLevel(levelIdx, publishGraphics, false);
+    }
+
+    private Sonic2Level buildLevel(int levelIdx, boolean publishGraphics, boolean deferTerrain) throws IOException {
         ZoneAct zoneAct = getZoneAct(levelIdx);
         ensurePlacementHelpers();
         int characterPaletteAddr = getCharacterPaletteAddr();
@@ -174,7 +192,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
             return new Sonic2Level(rom, zoneAct.zone(), characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
                     resourcePlan, mapAddr, solidTileHeightsAddr, solidTileWidthsAddr,
                     solidTileAngleAddr, objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr,
-                    characterPaletteOverride);
+                    characterPaletteOverride, deferTerrain);
         }
 
         // Standard loading via ROM directory tables
@@ -194,7 +212,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
             return new Sonic2Level(rom, zoneAct.zone(), characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
                     wfzPlan, mapAddr, solidTileHeightsAddr, solidTileWidthsAddr,
                     solidTileAngleAddr, objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr,
-                    characterPaletteOverride);
+                    characterPaletteOverride, deferTerrain);
         }
 
         return new Sonic2Level(rom, zoneAct.zone(), characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
@@ -202,7 +220,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
                 chunksAddr,
                 blocksAddr, mapAddr, collisionAddr, altCollisionAddr, solidTileHeightsAddr, solidTileWidthsAddr,
                 solidTileAngleAddr, objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr,
-                characterPaletteOverride, publishGraphics);
+                characterPaletteOverride, publishGraphics, deferTerrain);
     }
 
     /**

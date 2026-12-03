@@ -6,6 +6,8 @@ import com.openggf.game.LevelLoadContext;
 public interface NativeFreshLevelLoadProfile {
     NativeLevelLoadPlan freshLevelLoadPlan(LevelLoadContext context);
     void serviceLoadZeroRoutineVInt();
+    /** This continuation has just returned to a counted title wait, after running its leading pass. */
+    default boolean nativeCompletionConsumesTitleRow() { return false; }
     /** Whether the ordinary host iteration resumes this pending load before dispatching gameplay. */
     default boolean resumesPendingLoadBeforeGameplay() { return false; }
     /** Whether this continuation resumes Level on the row of its final results fade wait. */
