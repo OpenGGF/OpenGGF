@@ -2528,7 +2528,7 @@ public final class TraceSessionLauncher {
         ingestRunUndisplayedComparison(
                 TraceRunBoundaryComparator.compare(
                         interior.exitBoundary().modeChangeBk2Frame(),
-                        expected, actual),
+                        expected, actual, interior),
                 destinationComparator);
     }
 
