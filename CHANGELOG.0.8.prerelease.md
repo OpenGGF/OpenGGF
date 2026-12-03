@@ -1476,6 +1476,11 @@ under the matching area heading; see the
   the floor snap and uses the native hover timer and activation range.
   It rises and collides at the original positions in both games.
 
+- **Oil Ocean Aquis slots:** S2 and Knuckles in Sonic 2 use the original
+  unsigned Y-word check for Aquis shots. An Aquis wing keeps its object slot
+  until it observes its parent's retirement in its own update, including when
+  rewinding to the frame between those updates.
+
 - In **S2 Oil Ocean**, launcher balls can catch a player moved into range
   earlier in the same object pass. The same slot rule applies in Knuckles
   in Sonic 2.
