@@ -665,11 +665,12 @@ public final class HeadlessGameBoot implements AutoCloseable {
         GameServices.level().loadZoneAndAct(zone, act);
 
         var camera = GameServices.camera();
-        // S3K sets its camera before SpawnLevelMainSprites
-        // (sonic3k.asm:7791-7795, 7879-7885). A pending native sprite pass
-        // with the production focus already bound still owns that camera.
-        boolean nativeCameraBound = module.getGameId() == com.openggf.game.GameId.S3K
-                && GameServices.level().hasPendingInitialProcessSpritesPass()
+        // A load that runs its own first sprite pass has already set the
+        // camera before placing the player, so it owns that camera while the
+        // pass is pending and the production focus is bound. S3K is the case
+        // today: Get_LevelSizeStart then SpawnLevelMainSprites
+        // (sonic3k.asm:7791-7795, 7879-7885).
+        boolean nativeCameraBound = GameServices.level().hasPendingInitialProcessSpritesPass()
                 && camera.getFocusedSprite() == team.mainSprite();
         // ScreenInit can also own both camera words under Scroll_lock.
         if (!camera.getFrozen() && !nativeCameraBound) {
