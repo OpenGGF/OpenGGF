@@ -137,7 +137,7 @@ public record DynamicArtDiagnosticsSnapshot(
                 throw new IllegalArgumentException(
                         "dynamic-art edge numeric fields must be nonnegative");
             }
-            if (!"submitted".equals(phase) && !"completed".equals(phase) && !"discarded".equals(phase)) {
+            if (!"submitted".equals(phase) && !"completed".equals(phase)) {
                 throw new IllegalArgumentException("unknown phase: " + phase);
             }
             owner = Objects.requireNonNull(owner, "owner");

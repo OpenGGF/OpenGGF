@@ -30,14 +30,6 @@ public final class PlayerResidentBanks {
         renderer.setResidentBankExternal(true);
     }
 
-    public static boolean claimQueuedBank(PlayerSpriteRenderer renderer) {
-        return renderer.claimQueuedBank();
-    }
-
-    public static void applyQueuedFrame(PlayerSpriteRenderer renderer, int frame) {
-        renderer.applyQueuedFrame(frame);
-    }
-
     /** Submits one frame's cues from {@code source} into the resident bank. */
     public static void load(PlayerSpriteRenderer renderer, SpriteDplcFrame cues, Pattern[] source) {
         if (cues != null && !cues.requests().isEmpty()) {

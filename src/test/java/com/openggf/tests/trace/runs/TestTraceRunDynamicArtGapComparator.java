@@ -49,22 +49,6 @@ class TestTraceRunDynamicArtGapComparator {
     }
 
     @Test
-    void rejectsCompletionForTheSameTransferWhenTheNativeQueueDiscardedIt() {
-        var pending = descriptor(7, "sonic", 4, "segment", request(0x50000, 4));
-        var manifest = manifest(List.of(expectedGap(10, pending, "discarded", 111, 0,
-                List.of(pending), List.of())), null);
-        var correct = runtimeGap(List.of(pending), List.of(actualGap(10, pending,
-                "discarded", 111, 0, List.of(7L), List.of())));
-        var completed = runtimeGap(List.of(pending), List.of(actualGap(10, pending,
-                "completed", 111, 0, List.of(7L), List.of())));
-
-        assertFalse(TraceRunDynamicArtGapComparator.compare(120, manifest, 0, correct).hasError());
-        var wrong = TraceRunDynamicArtGapComparator.compare(120, manifest, 0, completed);
-        assertTrue(wrong.hasErrorInField("run_gap.edge[0].phase"));
-        assertFalse(wrong.hasErrorInField("run_gap.edge[0].transfer_id"));
-    }
-
-    @Test
     void reportsWrongEdgeOrdinalAndAfterLedgerFingerprint() {
         DynamicArtTransfer.Descriptor expectedDescriptor = descriptor(
                 8, "tails", 9, "run_gap", request(0x64000, 9));

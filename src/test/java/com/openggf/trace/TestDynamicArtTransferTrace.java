@@ -51,26 +51,6 @@ class TestDynamicArtTransferTrace {
             """.replaceAll("\\s+", "");
 
     @Test
-    void discardsS2TransferAtPinnedClearAndRejectsFalseDrainCallback() {
-        var requests = List.of(new DynamicArtTransfer.Request(0x50000, 0, -1, 0xF000, 0x20));
-        var pending = new DynamicArtTransfer.Descriptor(5, "sonic", 4, "segment", requests, null);
-        var opening = List.of(pending);
-        for (int resetSite : List.of(0x4030, 0x14AC)) {
-            var edge = new DynamicArtTransfer.GapEdge(8, 5, "discarded", "sonic",
-                    "segment", 4, 10, 0, resetSite, requests);
-            var gap = new DynamicArtTransfer.GapTransition(edge,
-                    DynamicArtTransfer.ledgerHash(opening), List.of());
-            if (resetSite == 0x4030) {
-                assertTrue(DynamicArtTransfer.validateGaps(List.of(gap), opening, "s2",
-                        new DynamicArtTransfer.LifecycleIdentity()).isEmpty());
-            } else {
-                assertThrows(IllegalArgumentException.class, () -> DynamicArtTransfer.validateGaps(
-                        List.of(gap), opening, "s2", new DynamicArtTransfer.LifecycleIdentity()));
-            }
-        }
-    }
-
-    @Test
     void carriesKis2RamSubmissionAcrossRunGapIntoSegmentCompletion() {
         var requests = List.of(new DynamicArtTransfer.Request(-1, -1, 0xFFF100, 0xF000, 96));
         var submission = new DynamicArtTransfer.GapEdge(0, 1, "submitted", "knuckles",
