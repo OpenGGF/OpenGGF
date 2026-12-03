@@ -3578,3 +3578,7 @@ Lava Reef's third act (2026-12-03). The
 now reaches its full comparison gate across the restart. A focused test
 covers the single first-dispatch Flicky art request and the initialization
 wait. Strict restart physics remain open from row 7682.
+
+The [canonical HPZ boss replay](trace-frontier-log.md#2026-12-03--powered-sonic-touch-bounds-in-canonical-hpz)
+and its focused test cover powered Sonic's ordinary touch bounds. The
+next strict mismatch is Tails's vertical speed at row 6410.
