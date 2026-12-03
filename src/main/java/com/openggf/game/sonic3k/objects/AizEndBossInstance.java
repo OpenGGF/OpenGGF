@@ -908,22 +908,13 @@ public class AizEndBossInstance extends AbstractBossInstance
         // ROM: AfterBoss_AIZ2 — load fire palette.
         loadAfterBossArt();
 
-        if (getPlayerCharacter() != PlayerCharacter.KNUCKLES) {
-            // Boss_LoadEggCapsuleAndAnimals uses CreateChild6_Simple, while
-            // AIZEndBoss_StartCapsuleSequence retains this boss's SST for
-            // AIZEndBoss_StartPostDefeatCutscene (sonic3k.asm:138312-138341).
-            // Keep Obj_Load's button and drawbridge rather than replacing
-            // their native allocation/execution order with synthetic owners.
-            spawnChild(() -> Aiz2EndEggCapsuleInstance.createForCamera(
-                    services().camera().getX(), services().camera().getY()));
-            postDefeatSequence.configureArena(targetMaxX, yBase);
-            postDefeatSequenceActive = true;
-        } else {
-            int newMaxX = targetMaxX + 0x158;
-            services().camera().setMaxX((short) newMaxX);
-            spawnFreeChild(() -> new S3kBossDefeatSignpostFlow(
-                    state.x, 1, S3kBossDefeatSignpostFlow.CleanupAction.NONE));
-        }
+        // AIZEndBoss_StartCapsuleSequence falls through to the floating capsule for
+        // all characters and keeps the boss slot for the continuation
+        // (sonic3k.asm:138314-138325). Obj_Load still owns the button and bridge.
+        spawnChild(() -> Aiz2EndEggCapsuleInstance.createForCamera(
+                services().camera().getX(), services().camera().getY()));
+        postDefeatSequence.configureArena(targetMaxX, yBase);
+        postDefeatSequenceActive = true;
 
         // Mark render as complete since boss is now hidden
         defeatRenderComplete = true;
