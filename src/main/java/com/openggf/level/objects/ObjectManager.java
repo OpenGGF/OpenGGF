@@ -1185,6 +1185,7 @@ public class ObjectManager {
         private final InitialObjectDispatchController.Reservation original;
         private final boolean resumable;
         private int nextIndex;
+        private PreparedObjectSlot pendingCallback;
         private boolean objectsRemoved;
         private boolean closed;
 
@@ -1233,27 +1234,111 @@ public class ObjectManager {
         }
 
         private boolean dispatchNextSlot() {
+            if (!beginNextSlot()) return false;
+            if (prepareSlotBody()) executeSlotBody(population.executionOrder[currentExecSlot]);
+            requirePassStillOwned();
+            return true;
+        }
+
+        private boolean beginNextSlot() {
             if (nextIndex >= population.executionOrder.length
                     || objectLoopBudget.walkEndedBefore(slotIndexForExec(nextIndex))) {
                 return false;
             }
             currentExecSlot = nextIndex++;
             updating = true;
-            if (!displaysSlotWithoutExecuting(slotIndexForExec(currentExecSlot))) {
-                objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
-                ObjectInstance instance = population.executionOrder[currentExecSlot];
-                if (instance == null) {
-                    dispatchExternalSpriteSlot(cameraX, player);
-                } else if (!ObjectDirectionAccess.suspended(ObjectManager.this, instance)) {
-                    objectsRemoved |= executeNonCounterSlot(
-                            instance, player, sidekicks, inlineSolidResolution, solidPostMovement, unloadCameraX);
+            return true;
+        }
+
+        private boolean prepareSlotBody() {
+            if (displaysSlotWithoutExecuting(slotIndexForExec(currentExecSlot))) return false;
+            objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
+            return true;
+        }
+
+        private void executeSlotBody(ObjectInstance instance) {
+            if (instance == null) {
+                dispatchExternalSpriteSlot(cameraX, player);
+            } else if (!ObjectDirectionAccess.suspended(ObjectManager.this, instance)) {
+                objectsRemoved |= executeNonCounterSlot(instance, player, sidekicks, inlineSolidResolution,
+                        solidPostMovement, unloadCameraX);
+            }
+        }
+
+        /**
+         * Selects the next independently ready ROM callback. Empty/skipped
+         * slots never acquire a timing phase, and a later allocation remains
+         * visible until the cursor reaches it.
+         */
+        PreparedObjectSlot prepareNextNativeCallback() {
+            requireCurrent();
+            if (!resumable) throw new IllegalStateException("Cannot park an immediate object pass");
+            try {
+                while (beginNextSlot()) {
+                    if (prepareSlotBody()) {
+                        ObjectInstance instance = population.executionOrder[currentExecSlot];
+                        if (instance instanceof AbstractObjectInstance actor
+                                && !ObjectDirectionAccess.suspended(ObjectManager.this, actor)) {
+                            int objectId = objectCallbacks.call(actor, actor::getLiveObjectId);
+                            if (objectId > 0) {
+                                requirePassStillOwned();
+                                pendingCallback = new PreparedObjectSlot(currentExecSlot, actor, objectId);
+                                return pendingCallback;
+                            }
+                        }
+                        executeSlotBody(instance);
+                    }
+                    requirePassStillOwned();
+                }
+                return null;
+            } catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            } finally {
+                updating = false;
+                currentExecSlot = -1;
+            }
+        }
+
+        final class PreparedObjectSlot {
+            private final int index;
+            private final ObjectInstance instance;
+            private final int objectId;
+
+            private PreparedObjectSlot(int index, ObjectInstance instance, int objectId) {
+                this.index = index;
+                this.instance = instance;
+                this.objectId = objectId;
+            }
+
+            int objectId() { return objectId; }
+
+            void execute() {
+                requireAvailable();
+                if (pendingCallback != this || population.executionOrder[index] != instance) {
+                    throw ObjectManagerInternalAccess.supersededInitialDispatch();
+                }
+                pendingCallback = null;
+                currentExecSlot = index;
+                updating = true;
+                try {
+                    executeSlotBody(instance);
+                    requirePassStillOwned();
+                } catch (RuntimeException | Error failure) {
+                    close();
+                    throw failure;
+                } finally {
+                    updating = false;
+                    currentExecSlot = -1;
                 }
             }
+        }
+
+        private void requirePassStillOwned() {
             InitialObjectDispatchController.requireCurrent(original);
             if (resumable && activeObjectSlotWalk != this) {
                 throw ObjectManagerInternalAccess.supersededInitialDispatch();
             }
-            return true;
         }
 
         void finish() {
@@ -1289,6 +1374,11 @@ public class ObjectManager {
         }
 
         private void requireCurrent() {
+            requireAvailable();
+            if (pendingCallback != null) throw new IllegalStateException("A selected object callback is pending");
+        }
+
+        private void requireAvailable() {
             if (closed || activeObjectSlotWalk != this || updating) {
                 throw new IllegalStateException("Object slot walk is not available for dispatch");
             }

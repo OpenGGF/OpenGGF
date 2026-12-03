@@ -268,6 +268,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
      * leave loop at docs/s2disasm/s2.asm:5060-5066.
      */
     private int leavePass;
+    // Owned only by the pending native load, whose phase owner rejects rewind.
+    private boolean deferredInitialSetup;
 
     /** Whether the gameplay-phase Obj34_WaitAndGoAway tail is running. */
     private boolean exitTailActive;
@@ -748,7 +750,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         if (zoneTileUploadFramesLeft > 0) {
             zoneTileUploadFramesLeft--;
         }
-        if (zoneTileUploadFramesLeft <= 0) {
+        if (zoneTileUploadFramesLeft <= 0 && !deferredInitialSetup) {
             var level = GameServices.levelOrNull();
             if (level != null && level.getRomZoneId() == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
                 // Level_TtlCard (s2.asm:4914-4932) calls DeformBgLayer after
@@ -758,6 +760,28 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             }
             beginLeadingObjectPass();
         }
+    }
+
+    /** The real native caller prepares this before driving its title prefix. */
+    public void deferInitialSetup() {
+        if (deferredInitialSetup) throw new IllegalStateException("Initial title setup already deferred");
+        deferredInitialSetup = true;
+    }
+
+    public boolean finalTileUploadReturned() {
+        return deferredInitialSetup && state == TitleCardState.ZONE_TILE_UPLOAD && zoneTileUploadFramesLeft == 0;
+    }
+
+    /** Invoke the Obj34 slots after players and before the dynamic slot walk. */
+    public void dispatchDeferredInitialTitleObjects() {
+        if (!finalTileUploadReturned()) throw new IllegalStateException("Title tile upload has not returned");
+        deferredInitialSetup = false;
+        beginLeadingObjectPass();
+    }
+
+    /** Retire a failed or superseded load's title wait. */
+    public void cancelDeferredInitialSetup() {
+        deferredInitialSetup = false;
     }
 
     private void beginLeadingObjectPass() {
@@ -1035,6 +1059,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
      * Resets the manager state.
      */
     public void reset() {
+        deferredInitialSetup = false;
         state = TitleCardState.COMPLETE;
         stateTimer = 0;
         frameCounter = 0;
@@ -1095,7 +1120,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         // which already advances the clock for that wait.
         return switch (state) {
             case SLIDE_IN, DISPLAY -> true;
-            case ZONE_TILE_UPLOAD -> zoneTileUploadFramesLeft > 1;
+            case ZONE_TILE_UPLOAD -> zoneTileUploadFramesLeft > (deferredInitialSetup ? 0 : 1);
             default -> false;
         };
     }
