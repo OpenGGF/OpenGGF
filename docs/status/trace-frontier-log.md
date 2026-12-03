@@ -137923,3 +137923,23 @@ unmatched completion errors on VBlank-only rows of the Flying
 Battery load. The correct exit at f27991 reaches those completions
 with their production work prepared. AIZ, MHZ5, and MHZ9 stay green
 with byte-identical reports.
+
+### 2026-12-03 — Knuckles enters Mushroom Hill falling
+
+At completed movie row 229223, `loc_693E` (sonic3k.asm:8255-8261)
+writes animation $1B and the airborne bit before the initial sprite
+dispatch. `Knuckles_Init` (sonic3k.asm:30389-30425) sets routine $02
+with Y velocity zero. `Knux_Stand_Freespace` (sonic3k.asm:30698-30712)
+applies gravity on f0. The native fall lands at f83. Fresh Knuckles
+entry now publishes the same animation and airborne status to Player 1.
+
+On `304532d0b8` with the `d001ceef59` clock prerequisite, the
+Knuckles Super Emeralds MHZ replay advances from f0 Y speed to the
+inherited f544 Hidden Palace routine mismatch. Mismatch groups fall
+from 25 to 14. The correction removes 492 field differences and
+introduces zero newly divergent rows. Both arms retain 533 comparison
+rows and reach the complete 605-input gate. The queued Java 25
+`-Dmse=off -Ptrace-replay-r7` check passes 265 of 268 cases. The
+three assertions are the retained Knuckles MHZ and HCZ transitions and
+the solo Tails MHZ transition. ZoneSlice, Sonic/Tails MHZ5 and MHZ9
+remain green. All five control report payloads match their parents.

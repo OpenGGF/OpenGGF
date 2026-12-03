@@ -45,6 +45,9 @@ has a focused defeat-to-results witness covering the landed countdown and
 the grounded victory pose on allocation. ZoneSlice covers the signed Tails
 lock and results art on the following object passes.
 
+The Mushroom Hill [Knuckles entry check](../architecture/validation/levels/s3k-mhz-act1.md#knuckles-falling-intro--2026-12-03)
+covers the falling pose during setup and gravity on the first gameplay pass.
+
 The Mushroom Hill Act 2 [slope-repel check](../architecture/validation/levels/s3k-mhz-act2.md#walking-pose-at-slope-repel--2026-12-03)
 covers the directional pose on the first locked pass and its animation
 through the lock in ZoneSlice.
