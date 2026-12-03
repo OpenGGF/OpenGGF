@@ -833,3 +833,17 @@ moving platform. The
 covers the resulting Push clear and following animation. Other
 rosters and the broader rewind and configuration obligations remain
 open.
+
+## Dash trigger and slow platform contact
+
+`Obj_MGZDashTrigger` publishes the byte in `loc_25E4A`
+(sonic3k.asm:51571-51589). Each vertical speed reads it in
+`loc_3466E`, moves in `loc_346A2`, and resolves solid contact
+at the updated height through `loc_346BE` (sonic3k.asm:71034-71071).
+
+`TestS3kMgzTriggerPlatformObject#slowVerticalSubtypeConsumesEarlierDashTriggerWriteImmediately`
+checks the first one-pixel step after an earlier dash slot's write.
+The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-dash-trigger-before-the-slow-platform)
+checks the subsequent airborne side contact in the Mega movie.
+Both maintained MGZ replays stay green. Wider route, donor, viewport,
+roster and rewind-configuration obligations remain open.
