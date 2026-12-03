@@ -532,3 +532,13 @@ first unlocked side contact occurs on the next pass. The capsule,
 Knuckles handoff, art admission, graph rewind and completion cases pass.
 The [standalone comparison](../../../status/trace-frontier-log.md#2026-12-03--cnz2-allocates-the-capsule-before-the-camera-child)
 reaches f35911 at its first remaining camera difference.
+
+## Camera minimum after capsule release — 2026-12-03
+
+The defeat handoff in `TestS3kCnzTeleporterRouteHeadless` exercises boundary
+easing on the results release pass and during the walk to the cannon. It
+checks that moving the camera leaves the live minimum at the release
+position and that the stored event minimum retains its own value.
+The standalone Sonic and Tails replay passes all 36,495 comparisons.
+The [native comparison](../../../status/trace-frontier-log.md#2026-12-03--cnz2-retains-the-released-camera-minimum)
+records which routines own the bound and the next scroll.

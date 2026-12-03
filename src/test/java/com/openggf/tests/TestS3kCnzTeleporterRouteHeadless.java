@@ -273,6 +273,8 @@ class TestS3kCnzTeleporterRouteHeadless {
                 "The bounded Task 8 defeat handoff should spawn the CNZ-local egg capsule wrapper");
 
         GameServices.gameState().setEndOfLevelFlag(true);
+        fixture.camera().setMinXTarget((short) 0x4760);
+        events.setCameraStoredMinXPos((short) 0x4760);
         fixture.camera().setX((short) 0x47C0);
         fixture.sprite().setCentreX((short) 0x4A30);
         boss.update(1, fixture.sprite());
@@ -280,6 +282,11 @@ class TestS3kCnzTeleporterRouteHeadless {
                 "loc_6E724 returns after installing the walk-to-cannon callback");
         assertEquals(0x47C0, fixture.camera().getMinX(),
                 "the wait callback pins the minimum on its release pass");
+        fixture.camera().updateBoundaryEasing();
+        assertEquals(0x47C0, fixture.camera().getMinX(),
+                "CNZ2_Resize leaves the released live minimum in place");
+        assertEquals(0x4760, events.getCameraStoredMinXPos(),
+                "the release does not overwrite the event's stored minimum");
         assertEquals(1, boss.getPostCapsuleReleaseCountForTest(),
                 "loc_6E724 should consume the results owner's global completion publication directly");
 
@@ -287,6 +294,7 @@ class TestS3kCnzTeleporterRouteHeadless {
         fixture.sprite().setCentreX((short) 0x4A20);
         for (int i = 0; i < 4; i++) {
             boss.update(2 + i, fixture.sprite());
+            fixture.camera().updateBoundaryEasing();
         }
         assertEquals(0x47C0, fixture.camera().getMinX(),
                 "loc_6E778 walks toward the cannon without pinning the minimum again");
