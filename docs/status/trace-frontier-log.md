@@ -136636,3 +136636,36 @@ The paired launch witness catches the live lock and the C publication.
 The HPZ3 standalone replay clears f2331, the steering conflict at
 f2357, and all 12 remaining groups. All 3,774 comparisons pass at the
 same 3,937-row gate, with 5,900 removed field/row differences.
+
+## 2026-12-03 — Hidden Palace Master Emerald glow rewind
+
+The ship clears the Master Emerald at `loc_65000`
+(sonic3k.asm:132913-132921). The glow still runs `loc_90744`
+(sonic3k.asm:197642-197650) in its own slot. In the solo Tails HPZ222
+capture, the master leaves slot 15 at f3143 while the glow remains
+in slot 18 until the level exits. The rewind adapter now carries the
+live parent's identity when present and restores an absent parent
+after the deletion. A detached glow retains its slot and stops drawing.
+
+The witness in `TestS3kHpzGraphRewind` snapshots both sides of the
+deletion and restores them in sequence. The old implementation fails
+the live reference validation immediately after the parent retires.
+
+With the broader standalone primary-shield trial, HPZ222 previously
+aborted at f3143 with 3,142 comparisons. The adapter completes all
+4,457 comparisons. The remaining 17 groups begin at f193, Tails at
+73 rings instead of 72. The trial restores the native entry shield in
+all 33 observed cases, but adds earlier ring mismatches in Knuckles
+AIZ4 and HCZ2. The broader primary restore remains unqualified and
+separate from this rewind correction.
+
+### DEZ238 escape-camera carry at f3966
+
+The fresh standalone measurement clears the old shield mismatch and
+reaches f3966 with 185 groups across 5,105 of 5,181 rows. Sonic's motion
+matches. The first mismatch is camera X `$0822/$0821`.
+`sub_80F0E` (sonic3k.asm:172681-172695) begins its 16.16 increments at
+f3965. The Java observer sees `$08211000` after adding `$1000`, then
+`$08213000` after adding `$2000`. The recorded entry word has low half
+`$E700`, which produces the native high-word carry on the latter pass.
+The standalone camera fraction is outside the carry approval.
