@@ -508,7 +508,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             updateAct2Routine4CameraBounds();
             updateAct2SeasonTriggers();
         } else if (eventRoutine == ACT2_SHIP_START_ROUTINE) {
-            completeAct2ShipSetup();
+            advanceAct2ShipRedraw();
         } else if (eventRoutine == ACT2_SHIP_ACTIVE_ROUTINE) {
             updateAct2ShipActiveScrollState();
         }
@@ -1243,7 +1243,21 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipRedrawPosition = ACT2_SHIP_REDRAW_POSITION;
         shipRedrawRowCount = ACT2_SHIP_REDRAW_ROWCOUNT;
         eventRoutine = ACT2_SHIP_START_ROUTINE;
-        completeAct2ShipSetup();
+        advanceAct2ShipRedraw();
+    }
+
+    private void advanceAct2ShipRedraw() {
+        // loc_54E9C (sonic3k.asm:112597-112606) waits for the signed row count.
+        // Draw_PlaneVertBottomUp (:103475-103503) advances its second row only
+        // if the first did not underflow. The event owns both rewindable words.
+        shipRedrawPosition -= 0x10;
+        if (--shipRedrawRowCount >= 0) {
+            shipRedrawPosition -= 0x10;
+            --shipRedrawRowCount;
+        }
+        if (shipRedrawRowCount < 0) {
+            completeAct2ShipSetup();
+        }
     }
 
     private void completeAct2ShipSetup() {
@@ -1268,6 +1282,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipSecondaryBgCameraXFixed -= motionAccumulator;
         shipEffectiveBgY = (ACT2_SHIP_SECONDARY_BG_Y + swingOffset + 5) & 0xFFFF;
         int highWord = (short) (shipSecondaryBgCameraXFixed >> 16);
+        // loc_55888 (sonic3k.asm:113545-113555) raises _unkFAA9 at the
+        // signed background threshold. loc_763D8 (:157304-157314) waits on it.
         if (!shipScrollLockSet && highWord <= ACT2_SHIP_SCROLL_LOCK_BG_X_HIGH_WORD) {
             shipScrollLockSet = true;
             shipControllerSignalFlag = true;

@@ -136243,3 +136243,29 @@ S3K keep-green set, architecture and object-physics guards, and nearby
 cutscene, boss and art-queue tests. It passes 526 of 529 cases. The
 three remaining strict assertions above are the only failures, with
 zero execution errors, skips or comparator warnings. MHZ5 stays green.
+
+### 2026-12-03 — MHZ9 ship redraw and launch
+
+`loc_54DBE` (sonic3k.asm:112516-112524) seeds the position `$0320` and
+row count `$000A` before entering the redraw on the same pass.
+`Draw_PlaneVertBottomUp` (sonic3k.asm:103475-103503) runs one row and
+runs a second only if the count is still nonnegative. `loc_54E9C`
+(sonic3k.asm:112597-112627) starts the ship after underflow on the sixth
+pass. The ship controller's `loc_55888` (sonic3k.asm:113545-113555)
+signals the signed background threshold, and `loc_763D8`
+(sonic3k.asm:157304-157314) reads that flag before launching Sonic.
+
+On `28ed74bbec` with the published `d001ceef59` clock composition,
+the strict MHZ9 replay advances from f6896 premature X velocity to
+f7052 unmatched Kosinski completion. Both arms compare 7,033 of 7,192
+rows and reach the same gate. The change removes 782 field/row
+differences and adds zero. ZoneSlice comparison rows and differences
+are identical. The focused test checks the six transitions, the state
+restored at the third pass, and the launch threshold.
+
+The focused Maven gate passes 588 of 591 checks. The three strict
+assertions are the advanced MHZ9 frontier and the unchanged ZoneSlice
+and MHZ6 frontiers. MHZ5 remains green. Redraw controls in AIZ, HCZ,
+FBZ, ICZ, LBZ, SOZ, LRZ, SSZ, DEZ, DDZ and the ending, both guards, and
+all four S3K keep-green classes pass. There are zero execution errors,
+skips or comparator warnings.

@@ -192,7 +192,8 @@ under the matching area heading; see the
   Starpost art through the results screen. The boss restores the scripted Up
   input when results end and switches Tails to the native positive lock
   during the ship escape. The escaping ship turns the lead player and
-  the visible sidekick toward itself before moving.
+  the visible sidekick toward itself before moving. The foreground redraw
+  completes in its original sequence before the ship starts moving.
 
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.
