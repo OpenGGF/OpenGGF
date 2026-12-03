@@ -3804,3 +3804,4 @@ The Launch Base Sonic+Tails segment checks the
 [Act 1 miniboss tracking step on a hit](../architecture/validation/levels/s3k-lbz-act1.md#miniboss-tracking-on-the-hit-frame-2026-12-03)
 and the following contact at the lower edge of the body hitbox.
 In Act 2 it checks the [offscreen spin launcher contact](../architecture/validation/levels/s3k-lbz-act2.md#offscreen-spin-launcher-contact-2026-12-03).
+The same replay covers a [rolling drum catch with standing radii](../architecture/validation/levels/s3k-lbz-act2.md#rolling-drum-catch-with-standing-radii-2026-12-03).

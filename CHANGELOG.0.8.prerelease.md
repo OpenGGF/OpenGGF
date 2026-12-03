@@ -873,6 +873,10 @@ under the matching area heading; see the
 - **Launch Base Act 2 spin launchers** can launch Tails while the launcher is
   outside the camera.
 
+- **Launch Base rolling drums** use the rider's current collision radius when
+  catching them in midair, preserving their height if the radius is already
+  at its standing value.
+
 - **Sonic 1 special-stage results** now advance the object V-int clock on each
   native finish, tally and exit wait, preserving its phase through the level
   reload. Results setup and straight-line return code add no tick.

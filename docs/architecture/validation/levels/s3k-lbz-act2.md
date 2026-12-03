@@ -357,3 +357,14 @@ regardless of visibility. `sub_28E76` (sonic3k.asm:56583-56604) then
 launches Tails from the exit, preserving the position fractions.
 The regression checks the exit position, both fractions, speeds, and
 rolling state. Route, presentation, and donor obligations remain open.
+
+## Rolling drum catch with standing radii (2026-12-03)
+
+`TestLbzRollingDrumInstance#airborneRollingLandingRunsPlayerTouchFloorBeforeRide`
+covers airborne rolling captures with either rolling or standing radii.
+`RideObject_SetRide` (sonic3k.asm:42067-42088) zeroes the player's angle
+and calls `Player_TouchFloor` (sonic3k.asm:24375-24403). The reset uses
+the incoming radius for the Y adjustment when clearing the rolling bit.
+The witness checks the adjustment, standing radii, and position fractions.
+The Sonic+Tails segment reaches the standing-radius case when Sonic jumps
+between drums. Wider route, presentation, and donor obligations remain open.
