@@ -1175,3 +1175,11 @@ named `ssz` in the Sonic+Tails complete-emerald fixture.
 checks that a new action press can start flight while a separate action
 button stays held. The solo Tails standalone replay now matches the
 unroll and camera follow in this sequence and first differs at f15004.
+
+## Chainspike child lifetime and Tails' Flickies (2026-12-03)
+
+`TestChainspikeBadnikInstance#childOutsideItsOwnRangeKeepsItsSlotUntilTheParentRetires`
+uses a managed child across the coarse unload boundary and verifies its
+collision-list registration through parent retirement. The solo Tails SSZ
+standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
+DEZ2 movement at f17056.

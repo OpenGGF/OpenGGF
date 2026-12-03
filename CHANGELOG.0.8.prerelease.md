@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg Chainspike children keep their collision slots until the parent
+  retires. Super Tails' Flickies keep their target position through the pass
+  that releases it and use the native monitor and bonus-star response lists.
+
 - Sonic 3 & Knuckles Tails can start flying with a fresh action-button
   press while another action button stays held.
 

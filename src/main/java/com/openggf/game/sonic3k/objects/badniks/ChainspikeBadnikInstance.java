@@ -560,6 +560,13 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         @Override
+        public boolean usesCustomOutOfRangeCheck() {
+            // Child_DrawTouch_Sprite and Child_AddToTouchList
+            // (sonic3k.asm:178144-178163) retire the child through its parent.
+            return true;
+        }
+
+        @Override
         public int getCollisionFlags() {
             return body == null || body.isDestroyed() ? 0 : collisionFlags;
         }
