@@ -852,6 +852,10 @@ under the matching area heading; see the
 
 - **Sky Sanctuary teleporters:** Riders balance at the cartridge's edge.
 
+- **Sky Sanctuary boss art:** The Green Hill and Metropolis recreations
+  queue their art and the Mecha Sonic head on their original dispatches,
+  preserving later art loads.
+
 - **Super Tails:** The attack Flickies queue their cartridge art before they
   become active, preserving later art loads across a level restart.
 

@@ -135180,3 +135180,32 @@ still completes, with 12,729 rows compared out of 12,956 planned
 versus 12,747 on the parent. The change removes 16,955 mismatched
 frame-and-field pairs and adds 2,570 on rows that already failed.
 The remaining pairs form 480 groups versus 353 on the parent.
+
+## 2026-12-03 — Sky Sanctuary boss art through the native queue
+
+The native HPZ recording includes the Green Hill and Metropolis
+recreations. `loc_7A244` queues the Green Hill misc archive at $8D00
+(sonic3k.asm:162666-162678), `Obj_MechaSonicHead` queues the head archive
+at $A5C0 (136320-136326), and `loc_7A6DC` queues the Metropolis orbs at
+$83E0 (163113-163119). These first-dispatch requests match native module
+completion ordinals 757, 758 and 763 at rows 3796, 3828 and 6165.
+The existing sprite sheets provide the artwork for drawing. The
+production requests also preserve the FIFO order for later loads.
+
+On `d8b0e3ced9`, the blocked queue presents the Hyper stars archive at
+ordinal 757 while the recording expects it at 759. Restoring the first
+two submissions exposes the missing orb archive. Restoring all three
+clears the five unmatched-completion groups and the pending-submissions
+group, all starting at row 7512 or later. The canonical HPZ comparison
+reaches its full gate at 7,462 compared rows out of 7,638 planned.
+The 12 remaining groups start at row 7252 and belong to native partial
+object-pass sampling.
+
+The Java 25 run used `maven_queue.py -Dmse=off -Ptrace-replay-r7
+-Dtest=… test -B` with the canonical HPZ replay, both SSZ and both
+HPZ22 controls, the Green Hill and Metropolis arena and recipe tests,
+and the four S3K keep-green classes. Of 127 tests, 123 passed and four
+existing replay assertions remained. There were zero skips or execution
+errors. Both arena witnesses failed on the parent and passed with the
+three requests. The replay removes 13 mismatched frame-and-field pairs
+and adds zero. All four control reports retain their parent outcomes.

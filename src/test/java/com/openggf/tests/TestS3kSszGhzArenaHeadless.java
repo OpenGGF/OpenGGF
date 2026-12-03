@@ -10,8 +10,10 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.GameServices;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic3k.objects.bosses.SszGhzBossChainLinkChild;
@@ -173,6 +175,11 @@ class TestS3kSszGhzArenaHeadless {
             fixture.stepIdleFrames(1);
         }
         assertTrue(boss.initExecutedForTest(), "Obj_SSZGHZBoss's own body ran");
+        assertEquals(1, GameServices.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE
+                        && job.romSourceAddress() == Sonic3kConstants.ART_KOSM_SSZ_GHZ_MISC_ADDR
+                        && job.destinationAddress() == 0x8D00)
+                .count(), "Obj_SSZGHZBoss submits its misc art once in Init");
         assertTrue(S3kRuntimeStates.currentSsz(GameServices.zoneRuntimeRegistry()).orElseThrow()
                 .bossFlag(), "move.b #1,(Boss_flag).w in the init");
         assertEquals(0x1F, boss.waitTimerForTest(),

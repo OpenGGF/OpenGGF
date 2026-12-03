@@ -3582,6 +3582,8 @@ wait. Strict restart physics remain open from row 7682.
 The [canonical HPZ boss replay](trace-frontier-log.md#2026-12-03--powered-sonic-touch-bounds-in-canonical-hpz)
 covers powered Sonic's ordinary touch bounds and the
 [Hyper screen attack visibility check](trace-frontier-log.md#2026-12-03--hyper-screen-attack-visibility-in-canonical-hpz).
+The [Sky Sanctuary boss art checks](trace-frontier-log.md#2026-12-03--sky-sanctuary-boss-art-through-the-native-queue)
+cover all three submissions in the Green Hill and Metropolis recreations.
 The next strict mismatch is Sonic's Y position at row 7252.
 
 The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
