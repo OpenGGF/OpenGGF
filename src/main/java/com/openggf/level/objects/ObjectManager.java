@@ -628,6 +628,12 @@ public class ObjectManager {
         // Prefix-only construction had no layout; size state before restoring it.
         placement.setTwoAxisCursorPlacement(population.slots.twoAxisCursorPlacement());
         placement.reset(cameraX, respawn, competitionStreaming.upfrontActive());
+        // ObjectsManager_Init falls through to ObjectsManager_Main, publishing
+        // Camera_X_pos_coarse before Level_FromCheckpoint's first RunObjects
+        // (s2.asm:33027-33036, 5003-5008). The empty prefix held the old camera.
+        if (allocationLayout == ObjectSlotLayout.SONIC_2) {
+            s2LatchedObjectManagerCameraX = cameraX;
+        }
         twoAxisCameraYCoarse = Integer.MIN_VALUE;
         syncActiveSpawnsLoad(skipVerticalSpawnLoadFilterForGame);
     }
