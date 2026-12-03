@@ -13,15 +13,19 @@ public final class LevelFrameRuntimeAccess {
         level.updateAfterObjects(false);
     }
 
-    public static boolean waterSurfaceFrozen(LevelManager level) {
-        var state = level == null ? null : level.boundaryGameState();
-        if (state == null) return false;
+    static void advanceWaterSurfaceClock(LevelManager level) {
+        var state = level.boundaryGameState();
+        var phase = state == null ? Continuation.NONE : NativeGameStateOps.campaignPauseContinuation(state);
         // Surf_Action (1B LZ Water Surface.asm:41-60) and loc_1F28A /
         // loc_1F296 (sonic3k.asm:43243-43256): select the continuous
         // mapping on the Start row, then hold its animation until resume.
-        var phase = NativeGameStateOps.campaignPauseContinuation(state);
-        return phase == Continuation.ENTER
-                || state.isGamePaused() && phase != Continuation.NONE;
+        level.waterSurfaceFrozen = phase == Continuation.ENTER
+                || phase != Continuation.NONE && state.isGamePaused();
+        if (level.waterSurfaceFrozen) level.frozenWaterSurfaceFrames++;
+    }
+
+    public static boolean waterSurfaceFrozen(LevelManager level) {
+        return level != null && level.waterSurfaceFrozen;
     }
 
     public static int waterSurfaceAnimationFrame(LevelManager level, int frameCounter) {
@@ -30,11 +34,18 @@ public final class LevelFrameRuntimeAccess {
 
     public static void registerWaterSurfaceRewind(LevelManager level, com.openggf.game.rewind.RewindRegistry registry) {
         registry.deregister("water-surface-pause-clock");
-        registry.register(new RewindSnapshottable<Integer>() {
+        registry.register(new RewindSnapshottable<WaterSurfaceClock>() {
             @Override public String key() { return "water-surface-pause-clock"; }
-            @Override public Integer capture() { return level.frozenWaterSurfaceFrames; }
-            @Override public void restore(Integer snapshot) { level.frozenWaterSurfaceFrames = snapshot; }
-            @Override public void resetForMissingSnapshot() { level.frozenWaterSurfaceFrames = 0; }
+            @Override public WaterSurfaceClock capture() {
+                return new WaterSurfaceClock(level.frozenWaterSurfaceFrames, level.waterSurfaceFrozen);
+            }
+            @Override public void restore(WaterSurfaceClock snapshot) {
+                level.frozenWaterSurfaceFrames = snapshot.frozenFrames();
+                level.waterSurfaceFrozen = snapshot.frozen();
+            }
+            @Override public void resetForMissingSnapshot() { level.resetWaterSurfaceClock(); }
         });
     }
+
+    private record WaterSurfaceClock(int frozenFrames, boolean frozen) { }
 }

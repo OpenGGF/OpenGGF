@@ -285,6 +285,8 @@ class TestCampaignPauseCheats {
                     () -> {
                         session.step(null);
                         step(session, ACTION_A, false);
+                        assertTrue(com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceFrozen(level),
+                                "the A wait still displays the paused water mapping");
                         session.step(null);
                         assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode(), "A returns to title");
                         assertFalse(GameServices.gameState().isGamePaused(), "A clears native pause");
