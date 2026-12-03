@@ -1399,10 +1399,10 @@ public class AudioManager implements MusicRestoreSink {
         BaseAudioSource source = sourcePublication.base();
         if (source.profile() != null) {
             presentationBinding.ensureShadowPresentation();
-            if (presentationBinding.shadowMusicRequestService != null) {
+            if (presentationBinding.shadowRequestService instanceof AudioRequestService requests) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(nativeRequestId),
                         nativeRequestId);
-                presentationBinding.shadowMusicRequestService.submitMusic(nativeRequestId,
+                requests.submitMusic(nativeRequestId,
                         commandForNativeRequest(source, nativeRequestId));
                 return;
             }
@@ -1454,11 +1454,11 @@ public class AudioManager implements MusicRestoreSink {
         }
         if (profile != null) {
             presentationBinding.ensureShadowPresentation();
-            if (presentationBinding.shadowMusicRequestService != null) {
+            if (presentationBinding.shadowRequestService instanceof AudioRequestService requests) {
                 // Observers retain the public caller operand; only the ROM mailbox is translated.
                 int nativeRequestId = profile instanceof NativeMailboxMusicRoutes routes
                         ? routes.nativeRequestForMusic(musicId) : musicId;
-                presentationBinding.shadowMusicRequestService.submitMusic(
+                requests.submitMusic(
                         nativeRequestId, commandForNativeMusicRequest(source, musicId));
                 return;
             }
@@ -1723,9 +1723,9 @@ public class AudioManager implements MusicRestoreSink {
         if (profile != null) {
             presentationBinding.ensureShadowPresentation();
             command = commandForNativeRequest(source, nativeId);
-            if (presentationBinding.shadowMusicRequestService != null) {
+            if (presentationBinding.shadowRequestService instanceof AudioRequestService requests) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(nativeId), nativeId);
-                presentationBinding.shadowMusicRequestService.submitSecondarySound(nativeId, command);
+                requests.submitSecondarySound(nativeId, command);
                 return;
             }
         }
@@ -1765,13 +1765,13 @@ public class AudioManager implements MusicRestoreSink {
         if (rawSoundId != null) {
             diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(rawSoundId), rawSoundId);
             presentationBinding.ensureShadowPresentation();
-            if (presentationBinding.shadowMusicRequestService != null) {
+            if (presentationBinding.shadowRequestService instanceof AudioRequestService requests) {
                 AudioCommand command = commandForNativeRequest(
                         sourcePublication.base(), rawSoundId);
                 if (secondaryRequest) {
-                    presentationBinding.shadowMusicRequestService.submitSecondarySound(rawSoundId, command);
+                    requests.submitSecondarySound(rawSoundId, command);
                 } else {
-                    presentationBinding.shadowMusicRequestService.submitSound(rawSoundId, command);
+                    requests.submitSound(rawSoundId, command);
                 }
                 return;
             }
@@ -1917,11 +1917,11 @@ public class AudioManager implements MusicRestoreSink {
         GameAudioProfile profile = source.profile();
         if (profile != null) {
             presentationBinding.ensureShadowPresentation();
-            if (presentationBinding.shadowMusicRequestService != null) {
+            if (presentationBinding.shadowRequestService instanceof AudioRequestService requests) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(sfxId), sfxId);
                 var command = commandForNativeRequest(source, sfxId, pitch);
                 if (LevelMusicAccess.allowsEntryRequest(this, command))
-                    presentationBinding.shadowMusicRequestService.submitSound(sfxId, command);
+                    requests.submitSound(sfxId, command);
                 return true;
             }
         }
@@ -3075,7 +3075,6 @@ public class AudioManager implements MusicRestoreSink {
         private AudioVoiceRegistry shadowRegistry;
         private AudioPresentationProducer shadowProducer;
         private SmpsDriverSession shadowSmpsSession;
-        private AudioRequestService shadowMusicRequestService;
         private AudioPresentationForwardService shadowRequestService;
         private int shadowFrameRate;
         private AudioPresentationParityProbe shadowParity;
@@ -3338,9 +3337,8 @@ public class AudioManager implements MusicRestoreSink {
                     shadowFactory, new ShadowSources(maxFrames),
                     warning -> LOGGER.warning("Presentation shadow: " + warning),
                     () -> true, AudioManager.this::drainShadowCommandsAtOwnerBoundary);
-            shadowMusicRequestService = base.profile() != null
+            shadowRequestService = base.profile() != null
                     ? base.profile().createAudioRequestService() : null;
-            shadowRequestService = shadowMusicRequestService;
             if (shadowRequestService == null && base.profile() != null
                     && base.profile().smpsStatefulCommandPolicy().nativePausePolicy()
                     != com.openggf.audio.session.SmpsNativePausePolicy.NONE) {
@@ -3366,7 +3364,7 @@ public class AudioManager implements MusicRestoreSink {
                     shadowRegistry, shadowCommands, mixer,
                     sink, smpsSession, shadowRequestService,
                     shadowResolver, commandTimeline, shadowParity);
-            if (shadowMusicRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
+            if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.bindOutputRate(sampleRate);
                 shadowProducer.addPcmOverlay(contributor::render);
             }
@@ -3403,7 +3401,7 @@ public class AudioManager implements MusicRestoreSink {
             int sfx = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
             shadowProducer.setMixGains(volumeGain(music), volumeGain(sfx));
             // A game's own sample sources mix outside the producer's voices and SMPS chips.
-            if (shadowMusicRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
+            if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.setMixGains(volumeGain(music), volumeGain(sfx));
             }
         }
@@ -3429,7 +3427,6 @@ public class AudioManager implements MusicRestoreSink {
             shadowResolver = null;
             shadowRegistry = null;
             shadowSmpsSession = null;
-            shadowMusicRequestService = null;
             shadowRequestService = null;
             shadowCommands = null;
             shadowFactory = null;
@@ -4117,8 +4114,8 @@ public class AudioManager implements MusicRestoreSink {
          * ringLeft} stays the sole source of truth for them.
          */
         private boolean currentRingLeft() {
-            if (presentationBinding.shadowMusicRequestService != null) {
-                Boolean serviceRingLeft = presentationBinding.shadowMusicRequestService.ringLeft();
+            if (presentationBinding.shadowRequestService instanceof AudioRequestService requests) {
+                Boolean serviceRingLeft = requests.ringLeft();
                 if (serviceRingLeft != null) {
                     return serviceRingLeft;
                 }
