@@ -186,6 +186,8 @@ under the matching area heading; see the
 
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
+  Rewind also preserves the Master Emerald glow's slot after the ship
+  removes the emerald.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
   Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
