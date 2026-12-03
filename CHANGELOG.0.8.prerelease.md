@@ -89,6 +89,8 @@ under the matching area heading; see the
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
 
 - Launch Base Act 2's linked boss platforms carry riders as they swing.
+  On the launcher's defeat, they carry riders through the last swing step
+  before letting them fall and turning into debris.
   The spike-ball launcher begins its camera lock on the dispatch after setup,
   letting Sonic and Tails finish the setup pass within the existing bounds.
   Robotnik's runner moves on the pass after it is created, preserving the

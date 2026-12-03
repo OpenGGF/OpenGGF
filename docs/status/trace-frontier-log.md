@@ -135573,3 +135573,57 @@ parent by case and message. All 13 sibling reports are
 byte-identical, including the green LBZ and ICZ slices, green
 FBZ, and the AIZ/HCZ comparisons. Maven build and tests take 3m37s
 after shared machine and Maven admission.
+
+## 2026-12-03 — Launch Base launcher platform release
+
+L11 parent `6c64301018`, with the exact movement blob from L3
+`0b82ecbc0f` (bundle 4 `be609d405a`) in an isolated class directory,
+reproduces the standalone f25909 `tails_y` frontier ($062A/$062B).
+BizHawk 2.11 replays the original BK2 from power-on through input
+219625. At input 219610, the launcher's last hit is followed by
+slot 13 moving from Y $0641.3000 to $0640.E000 through `loc_73D56`
+(sonic3k.asm:153838-153848). The `sub_73FCE` solid tail
+(sonic3k.asm:154075-154083) reaches `loc_1E1CA` (sonic3k.asm:41712-41724),
+which writes Tails' integer Y at $FFB05E. The write changes his
+position from $062B.4B00 to $062A.4B00. Slot 13 then changes its
+routine to $0856D0 (`MoveChkDel`) at `loc_740AA` (sonic3k.asm:154153-154167).
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159) clears
+Tails' support and sets him airborne. He keeps his interact slot,
+and the ROM also clears his roll-jump flag. The debris first moves
+on the next dispatch.
+
+The parent retired the platform before its last solid call. The
+focused rider witness fails at the carry height on the parent and
+passes with the final carry, release and same-slot conversion. The
+full L3-composed replays use `TestS3kSonicTailsLbzSegmentTraceReplay`
+and `TestS3kLbzZoneSliceTraceReplay` in the same scratch runner.
+The standalone is green, down from 157 groups. It removes 19,304
+field/row pairs without additions. Both arms compare all 32,562
+gameplay rows through the 32,740-row gate and report no unmatched
+hardware-completion entries. The slice stays green and byte-identical
+at 46,057 compared rows of 46,244 planned.
+
+The first lane check exposed three direct-construction boss tests
+whose platform children receive services only through the parent.
+The platform now uses the boss's injected services for defeat, and
+the follow-up qualification builds without the L3 overlay.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzSpinLauncherObjectInstance,TestLbzRollingDrumInstance,TestLbzRollingDrumDeletion,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestSonic3kSuperUnderwaterPaletteData,TestSonic3kSuperTransformationEligibility,TestSonic3kModSuperFormGate,TestSonic3kFormPresentation,TestS3kSuperPaletteOwnershipMigrationGuard,TestLbzEndBossInstance,TestLbzEndBossKosOwnerRewind,TestLbzEndBossLaunchRewind,TestS3kLbzEndBossChildLinksRewind,TestS3kSharedBossCameraGate,TestLbz2EndSequenceRegistry" -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-round21-final \
+  -Dopenggf.trace.reports=target/trace-l11-round21-final \
+  "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The final Java 25 lane qualification finds the locked-on ROM and
+passes 286 of 292 cases. It has the same six strict replay failures
+as the parent, zero execution errors, and zero skips. All 61
+required S3K checks and 43 launcher, camera, and rewind checks pass.
+The lane's LBZ standalone improves from 158 to one group at the
+existing f14827 `player_mapping_frame` discrepancy. The other 13
+reports are byte-identical, including the AIZ/HCZ controls, FBZ and
+both zone slices. The final L3-composed recheck reproduces both of
+its green reports byte for byte. Maven takes 3m25s to build and test
+after machine and Maven admission.
