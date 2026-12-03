@@ -4972,3 +4972,12 @@ moving carrier bar. `sub_46324` (sonic3k.asm:92264-92279) tests side
 and bottom contacts. `sub_24280` (sonic3k.asm:49245-49261) rewinds
 the signed Y movement before hurt. The HPZ2 segment records the same
 fraction and impulse at f2727.
+
+### Native logical pad during the launch (2026-12-03)
+
+The paired `TestS3kSszMechaSpawnHeadless` route checks the lock written
+by `loc_57308` (sonic3k.asm:115994-116006) and the C word written by
+`sub_58002` (sonic3k.asm:117154-117183). It still verifies real
+results, the rewindable launch graph, and the Death Egg handoff.
+The HPZ3 standalone replay completes 3,774 comparisons with zero
+mismatches. HPZ2 retains its predecessor ring-table gap at f119.

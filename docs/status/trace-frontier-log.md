@@ -136622,3 +136622,17 @@ The broader primary trial also cleared Tails HCZ3, but exposed a
 rewind-reference failure in solo Tails HPZ222 at f3143. The live
 Master Emerald glow referred to an unregistered parent. The primary
 carry in this change covers the requested bonus entries.
+
+## 2026-12-03 — Sky Sanctuary launch takes over Tails' logical controller
+
+`loc_57308` (sonic3k.asm:115994-116006) clears the logical controller
+words and sets both signed locks. `loc_13830` (sonic3k.asm:26235-26245)
+then bypasses Tails' input copy and CPU dispatcher. The later launch
+object writes the C press, followed by held steering at `sub_58002`
+(sonic3k.asm:117154-117183). The prior engine input path kept running
+the CPU and combined its direction with the scripted input.
+
+The paired launch witness catches the live lock and the C publication.
+The HPZ3 standalone replay clears f2331, the steering conflict at
+f2357, and all 12 remaining groups. All 3,774 comparisons pass at the
+same 3,937-row gate, with 5,900 removed field/row differences.
