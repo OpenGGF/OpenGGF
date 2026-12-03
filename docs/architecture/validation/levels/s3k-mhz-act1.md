@@ -854,3 +854,12 @@ segment observes Mushmeanie's launch at f1471 and matches the native jump
 through the former f1483 hit. The next reported disagreement is a
 miniboss flame touch at f3246. The cold-route and other configuration
 obligations remain open.
+
+### Miniboss interrupt seed — 2026-12-03
+
+`loc_75220` (sonic3k.asm:155713-155725) copies the full interrupt count
+into the RNG before allocating flames. `TestS3kKosPatternPublication`
+checks that the first dispatch samples the full unsigned clock and later
+dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
+qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
+slice qualification uses L12's published clock change `d001ceef59`.

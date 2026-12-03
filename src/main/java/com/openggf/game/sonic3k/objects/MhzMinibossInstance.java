@@ -205,7 +205,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
             updateDefeatHandoff();
             return;
         }
-        boolean appliedCameraInit = applyPendingCameraInit();
+        boolean appliedCameraInit = applyPendingCameraInit(vIntRunCount);
         if (!appliedCameraInit) {
             updateEncounterRoutine();
         }
@@ -397,7 +397,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         return mappingFrame;
     }
 
-    private boolean applyPendingCameraInit() {
+    private boolean applyPendingCameraInit(int vIntRunCount) {
         if (!cameraInitPending) {
             return false;
         }
@@ -416,6 +416,9 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         state.yVel = INIT_Y_VELOCITY;
         setCustomFlag(SCRATCH_2E, INIT_TIMER);
         setCustomFlag(SCRATCH_42, 5);
+        // loc_75220 copies the full V_int_run_count long before creating its flames
+        // (sonic3k.asm:155713-155725).
+        svc.rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
         if (svc.levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
             manager.setBossFlag(true);
         }

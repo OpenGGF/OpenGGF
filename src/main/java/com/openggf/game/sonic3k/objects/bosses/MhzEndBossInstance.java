@@ -762,13 +762,18 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             } else {
                 PlayableSpriteInternalAccess.writeScriptedLogicalInput(sprite, up, false);
             }
-            // sub_8638A/sub_8639C faces each visible native player toward
-            // the ship without changing the existing vertical flip.
-            if (!nativeSidekick || sprite.isRenderFlagOnScreen()) {
-                boolean left = state.x < (sprite.getCentreX() & 0xFFFF);
-                sprite.setDirection(left ? Direction.LEFT : Direction.RIGHT);
-                sprite.setRenderFlips(left, sprite.getRenderVFlip());
-            }
+            facePlayerTowardShip(sprite, nativeSidekick);
+        }
+    }
+
+    private void facePlayerTowardShip(PlayableEntity player, boolean nativeSidekick) {
+        // sub_8638A / sub_8639C (sonic3k.asm:181418-181437) always
+        // face P1 toward the ship, and face P2 only with render bit 7 set.
+        if (player instanceof AbstractPlayableSprite sprite
+                && (!nativeSidekick || sprite.isRenderFlagOnScreen())) {
+            boolean left = state.x < (sprite.getCentreX() & 0xFFFF);
+            sprite.setDirection(left ? Direction.LEFT : Direction.RIGHT);
+            sprite.setRenderFlips(left, sprite.getRenderVFlip());
         }
     }
 
@@ -791,6 +796,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
 
     private void updateRobotnikShipEscape() {
         services().playSfx(Sonic3kSfx.ROBOTNIK_SIREN.id);
+        // loc_76356 (sonic3k.asm:157261-157273) faces the players before moving.
+        var players = services().playerQuery();
+        facePlayerTowardShip(players.mainPlayerOrNull(), false);
+        facePlayerTowardShip(players.nativeP2OrNull(), true);
         moveSpriteCustomGravity(resolveRobotnikShipEscapeGravity());
         int levelRepeatOffset = mhzLevelRepeatOffset();
         var services = tryServices();

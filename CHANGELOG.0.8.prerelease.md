@@ -164,6 +164,7 @@ under the matching area heading; see the
   Sonic 3 & Knuckles.
 
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
+  The miniboss seeds its random sequence from the interrupt clock.
   Tree chips initialize on their birth pass and can hit players after their
   first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
@@ -181,14 +182,17 @@ under the matching area heading; see the
   emit the original drifting leaves. The leaves occupy object slots during the
   fight, preserving the order of the miniboss camera release.
 
-- **Mushroom Hill's Act 2 press and switch** retire on their own object passes
-  while the player carriers finish their lifts independently.
+- **Mushroom Hill's Act 2 leaf blower** submits its Switch art on the
+  switch's first dispatch. Each carrier sets the lift pose on its own first
+  dispatch and starts moving the player on its next. The press and
+  switch retire on their own object passes.
 
 - **Mushroom Hill Act 2** submits the end-boss terrain, body, pillar and spike
   art through the runtime decompression queues, preserving the order from
   Starpost art through the results screen. The boss restores the scripted Up
   input when results end and switches Tails to the native positive lock
-  during the ship escape.
+  during the ship escape. The escaping ship turns the lead player and
+  the visible sidekick toward itself before moving.
 
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.

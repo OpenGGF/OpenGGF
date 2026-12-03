@@ -1657,3 +1657,23 @@ f1752 and f1763. The encounter matches through the former f1795 attack,
 and the next reported mismatch is the f2696 routine at the `$1701`
 handoff. See the [focused jump and shell checks](s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
 for the shared object. Inherited route and display obligations remain open.
+
+### Leaf-blower Switch and lift dispatch — 2026-12-03
+
+Both route variants reach `loc_632F8` (sonic3k.asm:130502-130516) on
+the switch object's initial dispatch. The child submits the Switch
+archive at `$16A072` to VRAM `$A500` and returns. The carrier allocation
+at `loc_63280` (sonic3k.asm:130477-130488) leaves the pose to the carrier's
+first dispatch at `loc_6338E` (sonic3k.asm:130565-130582). Its next pass
+at `loc_633D6` (sonic3k.asm:130585-130594) moves the player.
+`TestMhz1CutsceneObjects` checks both Switch paths and the carrier's
+first-pose and restart effects. `TestS3kMhzCutsceneGraphRewind` checks
+the first-motion boundary and restored player identity.
+
+### Ship escape facing — 2026-12-03
+
+`loc_76356` (sonic3k.asm:157261-157273) runs the native facing helper
+before applying ship motion. `TestMhzBossObjects` exercises the
+ship crossing Player 2's X and changing the facing on the subsequent
+pass while preserving vertical flip. The strict MHZ9 replay covers
+the same dispatch through the ship escape.

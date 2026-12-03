@@ -136209,3 +136209,37 @@ The lane changes and L1's published capsule source and test companions
 run together for this gate. The six replay reports match the isolated
 checks. Of 693 selected cases, 688 pass and five reach their known or
 advanced strict assertions. There are zero execution errors or skips.
+
+### 2026-12-03 — MHZ Switch queue, carrier dispatch and ship facing
+
+The Act 1 miniboss copies the full interrupt count to RNG on entry at
+`loc_75220` (sonic3k.asm:155713-155725). In the paired ZoneSlice replay,
+the corrected object order admits the switch in a later slot on f13649.
+`loc_632F8` (sonic3k.asm:130513-130516) then submits the Switch archive
+to VRAM `$A500` on that child's first pass. The independent lift carriers
+publish their pose at `loc_6338E` (sonic3k.asm:130565-130582) and first
+move at `loc_633D6` (sonic3k.asm:130585-130594). In the earlier seed/lift probe, the missing Switch shifted the later
+Badnik Explosion ordinal so the reservation never completed and the
+physical FIFO exhausted. The paired fix matches
+the Switch's native work identity and restores comparison through the
+full zone. L12's published `d001ceef59` supplies the approved full-width
+initial clock for the standalone slice.
+
+The matched Java 25 comparison uses the lane merge `349f8814f1`.
+ZoneSlice advances from f12114 camera X to f12846 Tails held input,
+with 28,004 of 28,156 rows compared in both runs. The candidate removes
+308,173 field/row differences and adds 4,412 on 1,350 already-divergent
+rows from f16759. There are zero newly divergent rows. MHZ6 compares
+the same 4,442 of 4,516 rows, removes one difference with zero additions,
+and retains the f4454 routine frontier at the Hidden Palace handoff.
+
+The Ship escape repeats the facing helper before motion at `loc_76356`
+(sonic3k.asm:157261-157273). The MHZ9 replay compares the same 7,033 of
+7,192 rows and advances from f6620 Tails facing to f6896 early X velocity.
+The facing change removes 147 field/row differences and adds zero.
+
+The focused Maven gate compares all four MHZ selectors and runs the
+S3K keep-green set, architecture and object-physics guards, and nearby
+cutscene, boss and art-queue tests. It passes 526 of 529 cases. The
+three remaining strict assertions above are the only failures, with
+zero execution errors, skips or comparator warnings. MHZ5 stays green.
