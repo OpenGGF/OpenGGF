@@ -856,7 +856,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         // via Child6_CreateBossExplosion subtype 4 at loc_460DC. In the engine we keep
         // this on the boss for simplicity — subtype 0 produces the same visual effect.
         defeatExplosionController = new S3kBossExplosionController(state.x, state.y, 0, services().rng());
-        services().fadeOutMusic();
         if (services().objectManager() != null) {
             spawnDebris();
         }
@@ -865,12 +864,16 @@ public class AizEndBossInstance extends AbstractBossInstance
     /**
      * ROM {@code loc_85674} into {@code AIZEndBoss_StartDefeat}: when
      * {@code Wait_FadeToLevelMusic} expires it installs the fixed
-     * {@code (2*60)-1} delay, starts the music fade, and tail-jumps through
+     * {@code (2*60)-1} delay, allocates the music owner, and tail-jumps through
      * {@code $34} in the same frame, switching the boss to {@code Obj_Wait}
      * with the capsule sequence as its callback
      * (sonic3k.asm:179752-179760, 138305-138312).
      */
     private void startDefeat() {
+        // loc_85674 (sonic3k.asm:179753-179762) uses AllocateObject for
+        // Obj_Song_Fade_ToLevelMusic. Its own countdown can keep a later SST
+        // occupied when this boss allocates the floating capsule.
+        spawnFreeChild(SongFadeTransitionInstance::toCurrentLevelMusic);
         // AIZEndBoss_StartDefeat writes _unkFAA3 before entering the capsule
         // wait (sonic3k.asm:138305-138310). The ROM-loaded bridge owns its
         // opening motion; capsule creation must not restart this flag.
@@ -915,17 +918,6 @@ public class AizEndBossInstance extends AbstractBossInstance
 
         // ROM: AfterBoss_AIZ2 — load fire palette.
         loadAfterBossArt();
-
-        // ROM: loc_694D4 calls Restore_LevelMusic — play zone music while
-        // the egg capsule floats down.
-        try {
-            int levelMusic = services().getCurrentLevelMusicId();
-            if (levelMusic > 0) {
-                services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), levelMusic));
-            }
-        } catch (Exception e) {
-            // Ignore audio errors
-        }
 
         if (getPlayerCharacter() != PlayerCharacter.KNUCKLES) {
             // Boss_LoadEggCapsuleAndAnimals uses CreateChild6_Simple, while

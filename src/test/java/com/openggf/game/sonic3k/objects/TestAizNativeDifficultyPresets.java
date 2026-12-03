@@ -313,6 +313,57 @@ class TestAizNativeDifficultyPresets {
         assertEquals(-1, field(boss, "difficultyFollowupTimer"));
     }
 
+    @Test
+    void stockBombRetainsItsSlotOutsideTheCameraUntilItsNativeTimerUnderflows() throws Exception {
+        var h = new Harness("knuckles");
+        var boss = h.bossWithArms();
+        boss.getState().routine = 8;
+        setField(boss, "waitTimer", 1000);
+        setField(boss, "bossArtLoaded", true);
+        h.camera.setX((short) 0x500);
+        var bomb = h.objects.createDynamicObject(() -> new AizEndBossBombChild(boss, 0x120, 0x120, 4));
+
+        for (int tick = 1; tick <= 160; tick++) {
+            h.objects.update(0x500, null, List.of(), tick, false);
+            assertTrue(h.live(AizEndBossBombChild.class).contains(bomb), "bomb still owns its slot at " + tick);
+        }
+        h.objects.update(0x500, null, List.of(), 161, false);
+        assertFalse(h.live(AizEndBossBombChild.class).contains(bomb), "native timer underflow deletes the bomb");
+    }
+
+    @Test
+    void stockBombSmokeUsesVintAndKeepsItsSlotThroughTheDeleteMarker() throws Exception {
+        var h = new Harness("knuckles");
+        var boss = h.bossWithArms();
+        boss.getState().routine = 8;
+        setField(boss, "waitTimer", 1000);
+        setField(boss, "bossArtLoaded", true);
+
+        var lowSlot = h.objects.createDynamicObject(Filler::new);
+        var bomb = h.objects.createDynamicObject(() -> new AizEndBossBombChild(boss, 0x120, 0x120, 4));
+        assertTrue(lowSlot.getSlotIndex() < bomb.getSlotIndex());
+        h.objects.removeDynamicObject(lowSlot);
+
+        h.objects.initVblaCounter(22);
+        h.objects.update(0, null, List.of(), 1, false);
+        assertTrue(h.live(AizEndBossSmokeChild.class).isEmpty(), "bomb initialization at V-int 23");
+        h.objects.update(0, null, List.of(), 2, false);
+        var smoke = assertDoesNotThrow(() -> h.live(AizEndBossSmokeChild.class).getFirst(),
+                "V-int 24 admits smoke even though only two bomb passes have run");
+        assertTrue(smoke.getSlotIndex() > bomb.getSlotIndex(), "CreateChild1_Normal skips the free lower slot");
+        smoke.appendRenderCommands(new ArrayList<>());
+        verify(h.renderer, never()).drawFrameIndex(anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean());
+
+        for (int tick = 3; tick <= 19; tick++) {
+            h.objects.update(0, null, List.of(), tick, false);
+            assertTrue(h.live(AizEndBossSmokeChild.class).contains(smoke), "retained through V-int " + (tick + 22));
+        }
+        smoke.appendRenderCommands(new ArrayList<>());
+        verify(h.renderer).drawFrameIndex(eq(0x1A), anyInt(), anyInt(), eq(false), eq(false));
+        h.objects.update(0, null, List.of(), 20, false);
+        assertFalse(h.live(AizEndBossSmokeChild.class).contains(smoke), "next slot dispatch executes deletion");
+    }
+
     private static final class Filler extends AbstractObjectInstance {
         Filler() { super(new ObjectSpawn(0x100, 0x100, 0x7F, 0, 0, false, 0), "Filler"); }
         @Override public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) { }
