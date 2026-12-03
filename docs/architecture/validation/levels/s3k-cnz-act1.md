@@ -369,3 +369,18 @@ release also closes the first-poll error in Knuckles Hidden Palace
 and solo Tails' Death Egg entry. The resulting Hidden Palace replay
 passes the complete comparison. Wider donor products and the CNZ
 replay after the new frontier retain their existing obligations.
+
+## Balloon contact after the hover fan
+
+`loc_103FA` (sonic3k.asm:21222-21230) publishes a balloon contact in
+`collision_property`. The balloon's own `loc_31754` dispatch
+(sonic3k.asm:66809-66824) consumes it before animation and
+`sub_317AE` (sonic3k.asm:66849-66870) writes the launch.
+An earlier hover fan can still clear Y speed through `loc_31EDE`
+(sonic3k.asm:67441-67450), so the object order decides the final velocity.
+
+The original Knuckles replay exercises the earlier fan and later balloon
+on the same pass. `TestCnzBalloonInstance` checks the deferred launch, the
+underwater child path, and the queued player reference through rewind.
+Wider roster, donor and viewport coverage retain their existing
+obligations. See the [paired replay](../../../status/trace-frontier-log.md#2026-12-03--carnival-night-balloon-contact-in-object-order).

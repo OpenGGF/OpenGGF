@@ -143,7 +143,7 @@ class TestCnzBalloonInstance {
     }
 
     @Test
-    void touchResponseLaunchesAndPopsBalloon() {
+    void touchResponseIsConsumedOnlyWhenTheBalloonSlotRuns() {
         CnzBalloonInstance balloon =
                 new CnzBalloonInstance(new ObjectSpawn(0, 0, 0x41, 0, 0, false, 0));
         balloon.setServices(new TestObjectServices());
@@ -154,12 +154,49 @@ class TestCnzBalloonInstance {
         player.setYSpeed((short) 0x370);
 
         balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 0);
+        assertEquals((short) 0x370, player.getYSpeed(), "Touch_Process only publishes the contact");
+        assertFalse(balloon.isPoppedForTest());
+
+        // The earlier hover fan's loc_31EDE can still clear velocity this pass.
+        player.setYSpeed((short) 0);
+        balloon.update(0, player);
 
         assertTrue(balloon.isPoppedForTest());
         assertEquals((short) -0x700, player.getYSpeed());
         assertTrue(player.getAir());
         assertEquals(0xD7, balloon.getCollisionFlags(),
                 "ROM Obj_CNZBalloon leaves collision_flags set after bset #0,anim(a0)");
+    }
+
+    @Test
+    void rewindRestoresTheContactBeforeTheBalloonDispatch() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        var manager = fixture.gameplayMode().getLevelManager().getObjectManager();
+        var spawn = new ObjectSpawn(0x180, 0x140, 0x41, 0, 0, false, 0);
+        var balloon = manager.createDynamicObject(() -> new CnzBalloonInstance(spawn));
+        int slot = balloon.getSlotIndex();
+        var player = fixture.sprite();
+        player.setYSpeed((short) 0x370);
+        balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 0);
+
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var pending = rewind.capture();
+        balloon.update(0, player);
+        assertEquals((short) -0x700, player.getYSpeed());
+
+        rewind.restore(pending);
+        assertEquals((short) 0x370, player.getYSpeed());
+        var restored = manager.getActiveObjects().stream()
+                .filter(CnzBalloonInstance.class::isInstance)
+                .map(CnzBalloonInstance.class::cast)
+                .filter(instance -> instance.getSlotIndex() == slot)
+                .findFirst().orElseThrow();
+        assertFalse(restored.isPoppedForTest());
+        restored.update(0, player);
+        assertEquals((short) -0x700, player.getYSpeed());
+        assertTrue(restored.isPoppedForTest());
     }
 
     @Test
@@ -173,8 +210,10 @@ class TestCnzBalloonInstance {
                 .sprite();
 
         balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 0);
+        balloon.update(0, player);
         player.setYSpeed((short) -0x6C8);
         balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 1);
+        balloon.update(1, player);
 
         assertTrue(balloon.isPoppedForTest());
         assertEquals((short) -0x700, player.getYSpeed(),
@@ -196,7 +235,8 @@ class TestCnzBalloonInstance {
         player.setCentreY((short) 0x0B6C);
 
         balloon.update(0, null);
-        balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 0);
+        balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 1);
+        balloon.update(1, player);
 
         assertEquals(0x15B5, player.getCentreX(),
                 "sub_317AE's four sub_3181E calls clobber a1 with Obj_Bubbler before the later x_pos write");
@@ -207,7 +247,8 @@ class TestCnzBalloonInstance {
         player.setCentreX((short) 0x15B5);
         player.setCentreY((short) 0x0B6C);
         player.setYSpeed((short) 0);
-        balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 1);
+        balloon.onTouchResponse(player, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 2);
+        balloon.update(2, player);
 
         assertEquals(0x15B5, player.getCentreX(),
                 "sub_317AE repeats y_vel while $34 suppresses effects, still without a player position snap");

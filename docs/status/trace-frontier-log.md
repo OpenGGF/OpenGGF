@@ -135121,3 +135121,37 @@ The Java 25 run passes 185 of 206 cases. Its 21 failures are unchanged
 strict replay assertions. All 61 keep-green checks and 25 additional
 component and rewind checks pass, with zero execution errors or skips.
 The target removes 58,204 field/row pairs and adds none.
+
+## 2026-12-03 — Carnival Night balloon contact in object order
+
+On the original Knuckles movie, BizHawk 2.11 input 156075 executes
+`loc_31EDE` in hover fan slot 5 and clears Knuckles' Y speed to zero
+(sonic3k.asm:67441-67450). Balloon slot 6 then consumes the contact in
+`loc_31754` (sonic3k.asm:66809-66824) and reaches `sub_317AE`
+(sonic3k.asm:66849-66870). The write changes Y speed to `$F900`,
+matching the strict f1389 row.
+
+The balloon owns that launch and its animation in the same dispatch.
+The focused witness holds velocity after the touch callback and observes
+the launch on the balloon's turn. A second witness restores the pending
+contact and reproduces the launch through rewind.
+
+Paired Java 25 verification uses parent `7ddb20ecf7` and the
+[same r7 comparison selection](#2026-12-03--hydrocity-platform-wait-and-rider-release),
+with the added `TestCnzBalloonInstance`,
+`TestS3kCnzLocalTraversalHeadless`, and `TestS3kCnzLocalMechanicsRewind`
+selectors. The profile and test command are unchanged.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Comparison keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperCnzSegmentTraceReplay` | f1389 Y speed `-$0700/$0000` | Green | 466 → 0 | 4,362 / 4,362 |
+
+The [CNZ1 coverage matrix](../architecture/validation/levels/s3k-cnz-act1.md#balloon-contact-after-the-hover-fan)
+records the tested contact, rewind, and local traversal scope.
+
+The candidate passes 214 of 234 cases, including all 61 keep-green checks
+and 28 additional CNZ controls. The 20 inherited strict assertions are
+unchanged, with zero errors or skips. The target removes 47,032 field/row
+pairs and adds none. Its cleared pending-submission diagnostic accounts
+for the only removed report field. All other 31 replay reports are
+byte-identical.
