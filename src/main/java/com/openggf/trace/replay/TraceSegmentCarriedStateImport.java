@@ -91,7 +91,7 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     static TraceSegmentCarriedState importAtSegmentEntry(TraceData trace,
-            AbstractPlayableSprite player, boolean saved2ShieldRestored) {
+            AbstractPlayableSprite player, boolean savedShieldRestored) {
         Objects.requireNonNull(trace, "trace");
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
@@ -109,7 +109,7 @@ public final class TraceSegmentCarriedStateImport {
         }
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
-        applyRunState(carried, player, saved2ShieldRestored);
+        applyRunState(carried, player, savedShieldRestored);
         return carried;
     }
 
@@ -213,7 +213,7 @@ public final class TraceSegmentCarriedStateImport {
         if (!"s3k".equals(metadata.game()) || ram == null || level == null) {
             return false;
         }
-        ShieldType shield = saved2ShieldForLoad(level.getRomZoneId(), level.getRomActId(), ram);
+        ShieldType shield = savedShieldForLoad(level.getRomZoneId(), level.getRomActId(), ram);
         int flag = ram.getOrDefault("act3_flag", 0);
         Integer rings = ram.get("act3_ring_count");
         if (flag > 0 && flag <= 0xFF && rings != null && rings >= 0 && rings <= 0xFFFF) {
@@ -226,22 +226,28 @@ public final class TraceSegmentCarriedStateImport {
 
     /**
      * SpawnLevelMainSprites_SpawnPowerup skips the ending scene, the competition
-     * zones and Slot Machine (sonic3k.asm:8299-8310). loc_69E0 takes Saved2 only
-     * when the primary saved byte has no elemental shield (sonic3k.asm:8311-8322).
+     * zones and Slot Machine (sonic3k.asm:8299-8310). At loc_69E0
+     * (sonic3k.asm:8311-8322) the primary saved byte wins if it holds an
+     * elemental shield. The second byte is read only if the first has none.
+     * The standalone primary carry covers the native bonus-entry branch.
      */
-    static ShieldType saved2ShieldForLoad(int zone, int act, Map<String, Integer> ram) {
+    static ShieldType savedShieldForLoad(int zone, int act, Map<String, Integer> ram) {
+        boolean bonusPowerupLoad =
+                zone == Sonic3kZoneIds.ZONE_GUMBALL || zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
         if (zone < 0 || (zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1)
                 || (zone >= Sonic3kZoneIds.ZONE_ALZ && zone < Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
-                && zone != Sonic3kZoneIds.ZONE_GUMBALL && zone != Sonic3kZoneIds.ZONE_GLOWING_SPHERE)) {
+                && !bonusPowerupLoad)) {
             return null;
         }
         Integer primary = ram.get("saved_status_secondary");
-        Integer saved2 = ram.get("saved2_status_secondary");
-        if (primary == null || primary < 0 || primary > 0xFF || (primary & SAVED_SHIELD_MASK) != 0
-                || saved2 == null || saved2 < 0 || saved2 > 0xFF) {
+        if (primary == null || primary < 0 || primary > 0xFF) {
             return null;
         }
-        return savedShield(saved2);
+        if ((primary & SAVED_SHIELD_MASK) != 0) {
+            return bonusPowerupLoad ? savedShield(primary) : null;
+        }
+        Integer saved2 = ram.get("saved2_status_secondary");
+        return saved2 != null && saved2 >= 0 && saved2 <= 0xFF ? savedShield(saved2) : null;
     }
 
     /** loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning, then bubble. */
@@ -894,7 +900,7 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     private static void applyRunState(TraceSegmentCarriedState carried,
-            AbstractPlayableSprite player, boolean saved2ShieldRestored) {
+            AbstractPlayableSprite player, boolean savedShieldRestored) {
         var level = GameServices.levelOrNull();
         if (carried.ringCount() != null && level != null) {
             level.getLevelGamestate().setRings(carried.ringCount());
@@ -928,7 +934,7 @@ public final class TraceSegmentCarriedStateImport {
             applyLastStarPostHit(carried);
         }
         Integer shield = carried.player1ShieldStatus();
-        if (!saved2ShieldRestored && player != null && shield != null && shield != 0) {
+        if (!savedShieldRestored && player != null && shield != null && shield != 0) {
             player.giveShield(savedShield(shield));
         }
     }

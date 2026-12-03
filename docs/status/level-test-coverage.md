@@ -772,6 +772,9 @@ triangle checks](../architecture/validation/levels/s3k-bonus-stage-transitions.m
 cover offscreen catch-up, the delayed launch press and offscreen bumper contact.
 The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
 clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
+The [standalone primary shield carry](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-primary-shield-at-standalone-entry--2026-12-03)
+restores Lightning on the first Sonic and Tails visit after the
+carried-state update. It clears f122 across the same replay gate.
 
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual

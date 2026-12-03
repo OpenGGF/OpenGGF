@@ -1394,7 +1394,7 @@ public final class TraceReplaySessionBootstrap {
     static TraceSegmentCarriedState applyStartPositionAndGroundSnap(TraceData trace,
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
-        boolean saved2ShieldRestored = TraceSegmentCarriedStateImport.importS3kAtStandaloneLevelEntry(
+        boolean savedShieldRestored = TraceSegmentCarriedStateImport.importS3kAtStandaloneLevelEntry(
                 trace.metadata(), fixture.sprite());
         if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
             // Keep the cartridge team, camera and event objects for their first dispatch.
@@ -1435,7 +1435,7 @@ public final class TraceReplaySessionBootstrap {
         // giant-ring memory, shield, path bits). It runs here, once, on the
         // cold declared-position entry only; nothing re-reads the trace later.
         TraceSegmentCarriedState carried =
-                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, sprite, saved2ShieldRestored);
+                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, sprite, savedShieldRestored);
         var level = GameServices.levelOrNull();
         if (level != null) {
             GameplayTeamBootstrap.repositionRegisteredSidekicks(
