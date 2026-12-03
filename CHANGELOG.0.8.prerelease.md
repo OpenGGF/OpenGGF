@@ -508,6 +508,10 @@ under the matching area heading; see the
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
 
+- **IceCap sinking platforms** retain their fractional height between
+  rebounds. Later path-platform slots can also clear an earlier platform's
+  fast vertical camera request.
+
 - **Super Tails** uses his cartridge spindash release speeds. Super Tails and
   powered Knuckles keep their native run animation thresholds on transformation
   and rewind. Knuckles uses his native balance script in both forms and
