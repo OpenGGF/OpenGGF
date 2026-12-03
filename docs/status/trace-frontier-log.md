@@ -134984,3 +134984,106 @@ with no divergence. Each of the following fails the replay:
 Moving the ENDING.MMD or first-bank edge by one row is absorbed by the
 held production step before the title. The contract therefore binds those
 two edges by identity, boundary and order instead.
+
+
+## 2026-12-03 — KiS2 has its own NTSC replay clock budget
+
+Stock S2's budget in `f8f338b1a7` was re-derived as physical movie rows
+minus native V-int retirements between comparison anchors. The campaign and
+independent stock level-select captures both measured nine for OOZ2. The
+stock special-stage budget in `62b0e57ac9` composes the destination load mask
+with one additional masked startup row. `TestTraceRunVblankClockAuthorityGuard`
+limits the shared clock inputs to the profile, structural segment identity and
+observed engine counters. The KiS2 chip profile uses that existing budget. The
+stock profile and the tier-one fallback retain the stock values.
+
+The verified NTSC KiS2 ROM (SHA-1
+`6cd0537a3aee0e012bb86d5837ddff9342595004`) ran the original
+`kis2-full-run-all-emeralds.bk2` (SHA-256
+`36a0353b249edcf7a229b8682cb93f8563c383fe5a65e92030be2e5acf2c20c0`)
+from power-on through BK2 244408 in BizHawk 2.11/Genplus-gx. The first
+pass read the low word of `Vint_runcount` before and after each physical
+input row. A second pass instrumented `V_Int` and `VintRet` (KiS2
+`c336fede`, docs/kis2disasm/s2.asm:581-615, PCs `$300106/$30015E`)
+and checked the same counter boundaries around each zero-retirement span.
+Rows below are BK2 input ordinals. The independent `kis2-ehz1.bk2` also
+lost ten at EHZ1, over BK2 563–572 before gameplay began at 714.
+
+`Level` (docs/kis2disasm/s2.asm:5084-5091, `$3039C2/$3039D0`) raises
+IPL across `ClearScreen` and `LoadTitleCard`. The nested letter upload
+in `loc_157EC` and `loc_1581A` (30695-30720, `$31239C/$3123CA`)
+belongs to that same span. After `ClearPLC` the fade finishes on a V-int
+wait, giving the load a reproducible entry phase. All 29 level entries
+lost ten retirements there, including both restarts and the seven returns.
+OOZ2 is the only change from the stock table. The lock-on count is observed
+once at that destination on this route. A later visit from a different
+predecessor can test the count independently.
+
+`SpecialStage` (docs/kis2disasm/s2.asm:6924-6980, `$304A42/$304B98`)
+masks the initial VRAM/RAM clears. The shipped `fixBugs=0` branch uses the
+original clear ranges. The single lost startup retirement on each visit
+occurs later in `SSPlaneB_Background` (9526-9554, `$306800/$306884`),
+which masks two Enigma decompressions and the plane B tilemap upload.
+The earlier VRAM/RAM clear retires one interrupt on both its mask and
+release rows. Results preparation (7115-7128, `$304DA6/$304DD6`) also
+retires an interrupt on both its mask and release rows. The return budget is eleven on all seven
+measured round trips. Unmeasured level destinations use the stock default of
+ten. The special-stage startup contribution stays at the stock value of one.
+An OOZ2 special-stage return is a prediction of that composition. The campaign
+enters OOZ2 by act advance. Two live gameplay interrupts at BK2 117570 and
+238843 enter on one input row and retire on the next, for two retirements
+across each row pair.
+
+| Gameplay entry | First play BK2 | Level-mask input rows | Special-stage startup row |
+| --- | ---: | --- | ---: |
+| `seg1_ehz1` | 742 | 591–600 | — |
+| `seg2_ehz1` | 9366 | 9215–9224 | 3992 |
+| `seg3_ehz1` | 16782 | 16631–16640 | 10752 |
+| `seg4_ehz1` | 26145 | 25994–26003 | 19377 |
+| `seg5_ehz2` | 28709 | 28560–28569 | — |
+| `seg6_ehz2` | 39106 | 38956–38965 | 32340 |
+| `seg7_ehz2` | 46666 | 46516–46525 | 40353 |
+| `seg8_ehz2` | 56759 | 56609–56618 | 48951 |
+| `seg9_cpz1` | 60160 | 60004–60013 | — |
+| `seg10_cpz2` | 65912 | 65757–65766 | — |
+| `seg11_cpz2` | 80608 | 80449–80458 | 72392 |
+| `seg12_arz1` | 86288 | 86141–86150 | — |
+| `seg13_arz2` | 91052 | 90902–90911 | — |
+| `seg14_arz2` | 93227 | 93073–93082 | — |
+| `seg15_cnz1` | 98589 | 98433–98442 | — |
+| `seg16_cnz2` | 107060 | 106906–106915 | — |
+| `seg17_htz1` | 118821 | 118647–118656 | — |
+| `seg18_htz2` | 127932 | 127755–127764 | — |
+| `seg19_mcz1` | 136475 | 136328–136337 | — |
+| `seg20_mcz2` | 143656 | 143507–143516 | — |
+| `seg21_ooz1` | 154845 | 154693–154702 | — |
+| `seg22_ooz2` | 167352 | 167200–167209 | — |
+| `seg23_mtz1` | 182678 | 182516–182525 | — |
+| `seg24_mtz2` | 194222 | 194059–194068 | — |
+| `seg25_mtz3` | 206299 | 206138–206147 | — |
+| `seg26_scz1` | 220261 | 220126–220135 | — |
+| `seg27_scz1` | 222063 | 221928–221937 | — |
+| `seg28_wfz1` | 229901 | 229724–229733 | — |
+| `seg29_dez1` | 244405 | 244271–244280 | — |
+
+Both verification arms ran on the L4 merge `73d8c5b070`, with the tree of
+`origin/develop` at `44f242db52`, including the Bundle 3 KiS2 ring carry
+and `aec2a97165`. The command was
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS2Ooz2LevelSelectTraceReplay,TestS2CompleteEmeraldRunChain,TestS3kAizTraceReplay,TestS3kSonicTailsCompleteEmeraldRunChain,TestTracePlaybackProfile,TestTraceRunVblankClock,TestTraceRunVblankClockAuthorityGuard,TestKis2GamePatchResolution,TestKis2CompleteEmeraldRunChain" test -B`.
+The baseline profile witness failed with 10 expected and 9 actual. The
+candidate profile witness and both clock-authority guard tests pass. There
+were 45 tests in each arm, with four baseline assertions and three candidate
+assertions. Both had zero execution errors or skips. All 50 selected stock
+S2 and S3K report payloads were byte-identical, including 36 and 12 chain
+reports and two standalone reports, respectively.
+
+The KiS2 chain reached Death Egg in both arms and compared all 29 gameplay
+segments and 201,507 rows. OOZ2 f14646 (results PLC, 124 errors), MTZ1 f2518
+(rings, 8,836 errors), and MTZ3 f13348 (results PLC, 100 errors) all clear.
+Death Egg's 9,331 rows match. The assertion drops from 17 axes to 11, all
+dynamic art. SCZ Seg26, SCZ Seg27 and WFZ Seg28 first differ at f2 because
+the recorder omits the Tails pilot upload. The eight remaining gap assertions
+are SS4 to EHZ2, SS7 to CPZ2, the ARZ2 restart, CNZ2 to HTZ1, MTZ3 to SCZ1,
+the SCZ1 restart, SCZ1 to WFZ1 and WFZ1 to DEZ1. The initial EHZ1 report
+continues to record 26 position-history bootstrap observations outside the
+strict chain assertion.
