@@ -135649,9 +135649,9 @@ current position (`Obj_SuperTailsBirds_Init`, sonic3k.asm:35060-35080).
 On merged parent `678fcb4531`, the replay compared 7,676 of 12,956 planned
 rows without a difference, then exhausted the FIFO on a level restart.
 The missing flock request had left the later boss archive at the Flicky
-art's timing ordinal. The flock now submits its archive on its first
-object dispatch and waits for the physical module queue before it
-initializes. Its renderer uses the existing ROM-backed sheet.
+art's timing ordinal. The standalone candidate submits the archive on
+first object dispatch and waits for the physical module queue before
+initializing. Its renderer uses the existing ROM-backed sheet.
 
 The paired Java 25 probe reaches the full comparison gate at 12,747 of
 12,956 rows. The first mismatch is now row 7682, where the ROM is grounded
@@ -135659,6 +135659,12 @@ and the engine is airborne after the restart. The comparison reports 367
 groups and zero warnings. The focused regression verifies one submission
 on first dispatch, initialization after the queue drains, and subsequent
 updates independent of unrelated queue work.
+
+Bundle 4 defers the art startup change. A matched replay restoring only
+the previous flock class removes the new solo Tails LRZ2 push at row 1746
+and its downstream differences. The native Flicky contact order needs to
+land with the startup change. The standalone HPZ22 replay still stops at
+the inherited FIFO boundary.
 
 ## 2026-12-03 — Powered Sonic touch bounds in canonical HPZ
 
@@ -135698,9 +135704,9 @@ this already-grounded rider and set the airborne flag. The flat lava
 surface now retains an in-bounds, bit-7-controlled rider and leaves
 positioning with the controlling routine.
 
-The solo Tails HPZ22 replay keeps the full comparison gate at 12,747 of
-12,956 raw rows. Its first mismatch moves from row 7682, the airborne
-bit, to row 8249, Tails's animation $05/$13. Groups fall from 367 to
+With the deferred Flicky art change, the solo Tails HPZ22 replay keeps the
+full comparison gate at 12,747 of 12,956 raw rows. Its first mismatch moves
+from row 7682, the airborne bit, to row 8249, Tails's animation $05/$13. Groups fall from 367 to
 353. The paired control run retains all three neighboring HPZ22 and
 HPZ222 comparison reports and all 61 S3K keep-green tests. The focused
 witness exercises an established flat-lava ride at the start of the

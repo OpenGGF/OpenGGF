@@ -3638,9 +3638,8 @@ The matrices retain their existing route and configuration gaps.
 
 Lava Reef's third act (2026-12-03). The
 [solo Tails HPZ22 segment](trace-frontier-log.md#2026-12-03--super-tails-flicky-art-in-lava-reefs-third-act)
-now reaches its full comparison gate across the restart. A focused test
-covers the single first-dispatch Flicky art request and the initialization
-wait. Strict restart physics remain open from row 7682.
+stops at the restart module FIFO. The candidate that reaches the full
+comparison gate still needs the native Flicky contact-order change.
 
 The [canonical HPZ boss replay](trace-frontier-log.md#2026-12-03--powered-sonic-touch-bounds-in-canonical-hpz)
 covers powered Sonic's ordinary touch bounds and the
@@ -3648,8 +3647,9 @@ covers powered Sonic's ordinary touch bounds and the
 The next strict mismatch is Sonic's Y position at row 7252.
 
 The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
-covers the flat lava surface's retained ride. The next strict
-difference occurs in Tails's animation at row 8249.
+covers the flat lava surface's retained ride. With the deferred art startup
+change, the replay's next strict difference occurs in Tails's animation at
+row 8249.
 
 The later standalone checks cover the
 [ICZ1 miniboss vertical camera target](../architecture/validation/levels/s3k-icz-act1.md#miniboss-camera-target-timing-2026-12-02),
