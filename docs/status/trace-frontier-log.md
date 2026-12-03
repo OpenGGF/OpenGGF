@@ -138201,3 +138201,50 @@ platform object and rewind cases, the camera controls, and the Mod API
 signature check pass. Of 210 cases, 204 pass with zero execution errors
 or skips. Maven exits 1 for the same six strict replay assertions on
 the four AIZ segments, standalone ICZ, and standalone LBZ.
+
+## 2026-12-03 — S3K Launch Base spin launcher offscreen contact
+
+On `cbc7aedfcf`, the Sonic+Tails segment first diverges at f14568.
+In the original BK2 (SHA-256
+`ad40fb0b0a74fa12b08ab71b2e48a7455b388d14f43f4cded502ac4a15d1b3c0`),
+BizHawk 2.11/GPGX reaches one-based input 208269 with slot 11 at
+($1320,$05A0), code pointer `loc_28DE4` and render flags $04.
+Tails likewise has render flags $04 and integrates to
+($1335.EE00,$05A7.4F00). The slot reaches the P2
+`loc_28E28` call (sonic3k.asm:56549-56556).
+
+`sub_1DD24` (sonic3k.asm:41157-41169) takes the sloped fresh-contact
+path `loc_1DECE` (sonic3k.asm:41360-41394). The bottom response at
+`loc_1E104` (sonic3k.asm:41613-41627) first moves Tails to
+$05AF.4F00 and returns $FFFE in d4. Then `sub_28E76`
+(sonic3k.asm:56583-56604) writes ($1330.EE00,$05A0.4F00), Y speed
+-$0A00, ground speed $0800, and P2 cooldown $10. The prior engine
+applied its general offscreen-object guard before the sloped call.
+The launcher now declares that this callback runs with the render bit
+clear. It still uses its original slope, contact and launch rules.
+
+The focused regression fails on the parent at the five-pixel X correction
+and passes with the change. The full standalone replay advances from
+f14568 `tails_x` ($1330/$1335) to f14827 `player_mapping_frame`
+($35/$36). Error groups fall from 3,381 to 3,131 across the same 32,581
+compared rows of 32,740 planned. The candidate removes 7,635 field/row
+mismatches and adds 287, all on rows that already diverged. The recorded
+fields are identical. The LBZ zone slice remains green and byte-identical
+across 46,057 compared rows of 46,244 planned.
+
+The ordinary lane check uses the same source with separate Maven outputs.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzSpinLauncherObjectInstance,TestSolidObjectManager#offscreenLbzSpinLauncherStillLaunchesCpuSidekick" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round17 \
+  -Dopenggf.trace.reports=target/trace-l11-round17 "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The Java 25 run reproduces the isolated LBZ result. All 13 sibling reports
+are byte-identical to the parent, including the AIZ/HCZ controls and both
+green zone slices. The 61 S3K keep-green cases and all 15 launcher and
+solid-dispatch cases pass. Of 157 cases, 151 pass with zero execution
+errors or skips. Maven exits 1 on the advanced standalone LBZ assertion
+and five unchanged strict assertions in AIZ2–5 and standalone ICZ.
