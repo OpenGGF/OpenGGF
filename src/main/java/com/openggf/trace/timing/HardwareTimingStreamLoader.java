@@ -34,6 +34,8 @@ public final class HardwareTimingStreamLoader {
     private static final Set<String> EVENT_FIELDS = Set.of(
             "event", "raw_frame", "boundary", "kind", "ordinal", "submission_fingerprint");
     private static final String COUNT_EVENT = "stage_load_interrupt_count";
+    private static final String MODULE_HOLD_EVENT = "s3k_level_loop_module_hold";
+    private static final Set<String> MODULE_HOLD_FIELDS = Set.of("event", "raw_frame", "vint_return_pc");
     private static final Set<String> COUNT_FIELDS = Set.of(
             "event", "raw_frame", "ordinal", "load_fingerprint", "routine_zero_count");
     private static final Pattern FINGERPRINT = Pattern.compile("sha256:[0-9a-f]{64}");
@@ -59,7 +61,10 @@ public final class HardwareTimingStreamLoader {
                 && Files.size(timingPath) == 0) {
             return HardwareTimingSchedule.recordedEmpty();
         }
-        return loadVersion(timingPath, metadata.traceFrameCount(), false).readiness();
+        boolean s3kOrdinaryLevel = "s3k".equals(metadata.game())
+                && Integer.valueOf(5).equals(metadata.traceSchema())
+                && "complete_run".equals(metadata.traceProfile()) && metadata.bonusStageType() == null;
+        return loadVersion(timingPath, metadata.traceFrameCount(), false, s3kOrdinaryLevel).readiness();
     }
 
     public record StageLoadInterruptCount(int rawFrame, int ordinal, String loadFingerprint, int routineZeroCount) { }
@@ -83,7 +88,7 @@ public final class HardwareTimingStreamLoader {
             throw rejected(path, "disc work requires a Sonic CD run manifest");
         }
         var last = manifest.segments().getLast();
-        var timing = loadVersion(path, Math.addExact(last.bk2FrameOffset(), last.traceFrameCount()), true);
+        var timing = loadVersion(path, Math.addExact(last.bk2FrameOffset(), last.traceFrameCount()), true, false);
         var schedule = timing.readiness();
         int first = manifest.segments().getFirst().bk2FrameOffset();
         for (int i = 0; i < schedule.edges().size(); i++) {
@@ -194,7 +199,7 @@ public final class HardwareTimingStreamLoader {
     private record StageLoadWindow(int start, int firstService) { }
 
     private static CdRunTiming loadVersion(
-            Path timingPath, int traceFrameCount, boolean discRun)
+            Path timingPath, int traceFrameCount, boolean discRun, boolean s3kOrdinaryLevel)
             throws IOException {
         if (traceFrameCount < 0) {
             throw rejected(timingPath, "trace_frame_count must not be negative");
@@ -206,6 +211,7 @@ public final class HardwareTimingStreamLoader {
 
         List<HardwareCompletionEdge> edges = new ArrayList<>();
         List<StageLoadInterruptCount> counts = new ArrayList<>();
+        Set<Integer> moduleHoldRows = new HashSet<>();
         int lastPhysicalRow = -1;
         boolean countAtLastRow = false;
         Map<HardwareWorkKind, Long> lastOrdinalByKind = new HashMap<>();
@@ -219,6 +225,20 @@ public final class HardwareTimingStreamLoader {
             int lineNumber = index + 1;
             JsonNode node = parseObject(timingPath, lineNumber, line);
             boolean countEvent = COUNT_EVENT.equals(node.path("event").textValue());
+            if (MODULE_HOLD_EVENT.equals(node.path("event").textValue())) {
+                requireFields(timingPath, lineNumber, node, MODULE_HOLD_FIELDS);
+                int row = requireInt(timingPath, lineNumber, node, "raw_frame");
+                int pc = requireInt(timingPath, lineNumber, node, "vint_return_pc");
+                // Audited object-scan return loc_1AB04 (sonic3k.asm:36024-36034)
+                // and palette-scan return loc_5502C (sonic3k.asm:112726-112748).
+                if (!s3kOrdinaryLevel || row < 2 || row >= traceFrameCount
+                        || row <= lastPhysicalRow || (pc != 0x1AB04 && pc != 0x5502C)) {
+                    throw rejected(timingPath, "line " + lineNumber + " has invalid LevelLoop module-hold evidence");
+                }
+                moduleHoldRows.add(row);
+                lastPhysicalRow = row;
+                continue;
+            }
             if (countEvent && !discRun) {
                 throw rejected(timingPath, "line " + lineNumber + " stage-load count requires a Sonic CD run root");
             }
@@ -235,6 +255,12 @@ public final class HardwareTimingStreamLoader {
                 }
             }
             HardwareCompletionEdge edge = parseEdge(timingPath, lineNumber, node, discRun);
+            if (!discRun) {
+                if (edge.rawFrame() < lastPhysicalRow) {
+                    throw rejected(timingPath, "events must use canonical ordering");
+                }
+                lastPhysicalRow = edge.rawFrame();
+            }
             boolean discKind = edge.kind() == HardwareWorkKind.DISC_WORK;
             boolean discBoundary = edge.boundary().isDiscWork();
             if (discRun != discKind || discKind != discBoundary) {
@@ -267,7 +293,7 @@ public final class HardwareTimingStreamLoader {
                 throw rejected(timingPath, "events must use canonical ordering");
             }
         }
-        if (!discRun) return new CdRunTiming(new HardwareTimingSchedule(edges), List.of());
+        if (!discRun) return new CdRunTiming(new HardwareTimingSchedule(edges, moduleHoldRows), List.of());
         var readiness = HardwareTimingSchedule.withAdmissionPolicies(edges, Map.of(
                 HardwareWorkKind.DISC_WORK, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED,
                 HardwareWorkKind.KOS_MODULE_QUEUE, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE,

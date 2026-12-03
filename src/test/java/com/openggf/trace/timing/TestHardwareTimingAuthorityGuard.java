@@ -643,6 +643,30 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     @Test
+    void ordinaryLevelModuleHoldStaysInTheTimingPortAndProductionTail() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            String path = source.relativePath();
+            String code = stripCommentsAndStrings(source.content());
+            if (!Set.of("com/openggf/trace/TraceData.java",
+                    "com/openggf/trace/timing/HardwareTimingReplayPort.java").contains(path)) {
+                violations.addAll(scanAccess(path, code, Pattern.compile("\\.levelLoopModuleHoldRows\\s*\\("),
+                        " accesses the held module schedule outside validation and the replay port"));
+            }
+            if (!Set.of("com/openggf/game/HardwareBoundaryDispatch.java",
+                    "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java").contains(path)) {
+                violations.addAll(scanAccess(path, code, Pattern.compile("\\.holdsOrdinaryLevelModuleStep\\s*\\("),
+                        " queries the held module step outside the boundary observer and production dispatch"));
+            }
+            if (!path.equals("com/openggf/LevelFrameStep.java")) {
+                violations.addAll(scanAccess(path, code, Pattern.compile("\\.serviceOrdinaryLevelPostObjects\\s*\\("),
+                        " services the ordinary module tail outside the ordinary level loop"));
+            }
+        }
+        assertNoViolations("ordinary module holds are only scheduling input for the production tail", violations);
+    }
+
+    @Test
     void cdDiscWorkStaysInTheRunCoordinatorAndPreparedWorkBoundary() throws IOException {
         var violations = new ArrayList<String>();
         for (var source : productionSources()) {

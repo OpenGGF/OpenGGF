@@ -125,6 +125,9 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
    resumable load. For a matching phase, it may hold or resume an independently
    prepared ROM-backed production continuation and admit observed zero-routine
    interrupt service. It cannot move interrupts across an unproven clock/RNG read.
+   The ordinary S3K LevelLoop module-hold kind may defer only the pending
+   production module-queue step across a verified zero-routine interrupt.
+   The recorded structural phase carries no queue identity or readiness.
    Timing input supplies no gameplay values, counters or decoder progress.
    The one exception is the Sonic CD stage-load initial-base extension, which
    permits only the observed count of routine-zero interrupts for one matching

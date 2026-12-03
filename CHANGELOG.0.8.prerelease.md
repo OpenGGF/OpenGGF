@@ -159,6 +159,8 @@ under the matching area heading; see the
   the visible sidekick toward itself before moving. The foreground redraw
   completes in its original sequence before the ship starts moving. The
   propeller art enters the native decompression queue on that last pass.
+  Timing-aware replays keep the module step pending when the original
+  level-loop interrupt preceded its submission.
 
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.

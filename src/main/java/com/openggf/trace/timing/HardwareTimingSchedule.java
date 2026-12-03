@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** Immutable indexed timing input compiled from a fixture's dedicated stream. */
 public final class HardwareTimingSchedule {
@@ -27,6 +28,7 @@ public final class HardwareTimingSchedule {
     private final boolean recordedInput;
     private final Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> admissionPolicies;
     private final List<HardwareCompletionEdge> edges;
+    private final Set<Integer> levelLoopModuleHoldRows;
     private final Map<FrameBoundary, List<HardwareCompletionEdge>> edgesByFrameAndBoundary;
 
     public HardwareTimingSchedule(List<HardwareCompletionEdge> edges) {
@@ -34,23 +36,29 @@ public final class HardwareTimingSchedule {
     }
 
     private HardwareTimingSchedule(boolean recordedInput, List<HardwareCompletionEdge> edges) {
-        this(recordedInput, edges, recordedAdmissionPolicies());
+        this(recordedInput, edges, recordedAdmissionPolicies(), Set.of());
+    }
+
+    HardwareTimingSchedule(List<HardwareCompletionEdge> edges, Set<Integer> levelLoopModuleHoldRows) {
+        this(true, edges, recordedAdmissionPolicies(), levelLoopModuleHoldRows);
     }
 
     /** Explicit policy seam for the run-root disc work stream and mixed-policy tests. */
     static HardwareTimingSchedule withAdmissionPolicies(
             List<HardwareCompletionEdge> edges,
             Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies) {
-        return new HardwareTimingSchedule(true, edges, Map.copyOf(policies));
+        return new HardwareTimingSchedule(true, edges, Map.copyOf(policies), Set.of());
     }
 
     private HardwareTimingSchedule(
             boolean recordedInput,
             List<HardwareCompletionEdge> edges,
-            Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies) {
+            Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies,
+            Set<Integer> levelLoopModuleHoldRows) {
         this.recordedInput = recordedInput;
         this.admissionPolicies = Map.copyOf(policies);
         this.edges = List.copyOf(edges);
+        this.levelLoopModuleHoldRows = Set.copyOf(levelLoopModuleHoldRows);
         for (HardwareCompletionEdge edge : this.edges) {
             Objects.requireNonNull(edge, "hardware completion edge");
             if (edge.kind() == HardwareWorkKind.KOS_DECOMPRESSION_QUEUE
@@ -80,6 +88,11 @@ public final class HardwareTimingSchedule {
 
     public List<HardwareCompletionEdge> edges() {
         return edges;
+    }
+
+    /** Held physical rows whose interrupt precedes the native module-queue step. */
+    public Set<Integer> levelLoopModuleHoldRows() {
+        return levelLoopModuleHoldRows;
     }
 
     /** Whether a v5 hardware_timing.jsonl stream was present. */
