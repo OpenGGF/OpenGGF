@@ -1,6 +1,8 @@
 package com.openggf.trace;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomIdentityTable;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -323,6 +325,17 @@ public final class DynamicArtTransfer {
             String game,
             LifecycleIdentity identity,
             List<Descriptor> openingLedger) {
+        return validateSegment(envelopes, domain, game, null, identity, openingLedger);
+    }
+
+    static List<Descriptor> validateSegment(
+            List<TraceEvent.DynamicArtTransferState> envelopes,
+            StoredPhysicsFrameDomain domain,
+            String game,
+            String romChecksum,
+            LifecycleIdentity identity,
+            List<Descriptor> openingLedger) {
+        boolean kis2 = isKis2Profile(game, romChecksum);
         if (envelopes.size() != domain.frames().size()) {
             throw new IllegalArgumentException(
                     "incomplete dynamic-art state: expected "
@@ -352,7 +365,7 @@ public final class DynamicArtTransfer {
                     throw new IllegalArgumentException(
                             "terminal_forwarded edge is not on the final stored row");
                 }
-                validateCallback(game, edge.owner(), edge.phase(), edge.romCallbackPc());
+                validateCallback(game, kis2, edge.owner(), edge.phase(), edge.romCallbackPc());
                 identity.observeEdgeOrdinal(edge.edgeOrdinal());
                 if (edge.logicalFrame() != previousLogicalFrame) {
                     if (edge.logicalFrame() <= previousLogicalFrame) {
@@ -381,6 +394,16 @@ public final class DynamicArtTransfer {
             List<Descriptor> openingLedger,
             String game,
             LifecycleIdentity identity) {
+        return validateGaps(transitions, openingLedger, game, null, identity);
+    }
+
+    static List<Descriptor> validateGaps(
+            List<GapTransition> transitions,
+            List<Descriptor> openingLedger,
+            String game,
+            String romChecksum,
+            LifecycleIdentity identity) {
+        boolean kis2 = isKis2Profile(game, romChecksum);
         List<Descriptor> ledger = new ArrayList<>(openingLedger);
         openingLedger.forEach(descriptor ->
                 identity.rememberExistingSubmission(descriptor.transferId()));
@@ -388,7 +411,7 @@ public final class DynamicArtTransfer {
         int nextGapIndex = 0;
         for (GapTransition transition : transitions) {
             GapEdge edge = transition.dynamicArtGapEdge();
-            validateCallback(game, edge.owner(), edge.phase(), edge.romCallbackPc());
+            validateCallback(game, kis2, edge.owner(), edge.phase(), edge.romCallbackPc());
             identity.observeEdgeOrdinal(edge.edgeOrdinal());
             if (edge.movieLogicalFrame() != previousMovieFrame) {
                 if (edge.movieLogicalFrame() <= previousMovieFrame) {
@@ -582,7 +605,23 @@ public final class DynamicArtTransfer {
         return "s1".equals(game) || "s2".equals(game);
     }
 
-    private static void validateCallback(String game, String owner, String phase, int pc) {
+    private static boolean isKis2Profile(String game, String romChecksum) {
+        return "s2".equals(game) && RomIdentityTable.knownImages(RomIdentity.KIS2).stream()
+                .anyMatch(known -> known.sha1Hex().equalsIgnoreCase(romChecksum));
+    }
+
+    private static void validateCallback(String game, boolean kis2, String owner, String phase, int pc) {
+        if (kis2 && "tails".equals(owner)) {
+            // ObjB2_Animate_Pilot enters LoadTailsDynPLC_Part2, whose RTS
+            // return_1D1FE is $31768C in KiS2 (docs/kis2disasm/s2.asm:82918-82945,44803-44832).
+            // ProcessDMAQueue publishes completion at $3011B6.
+            int expected = "submitted".equals(phase) ? 0x31768C : 0x3011B6;
+            if (pc != expected) {
+                throw new IllegalArgumentException(
+                        "rom_callback_pc is not permitted by the pinned KiS2 Tails profile");
+            }
+            return;
+        }
         if ("knuckles".equals(owner) || "ss-knuckles".equals(owner)) {
             // KiS2 fixBugs=0: normal LoadKnucklesDynPLC tail-calls the DMA
             // queue; SS publishes at its shared DPLC return. Both complete
