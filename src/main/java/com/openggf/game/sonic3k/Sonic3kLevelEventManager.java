@@ -1119,15 +1119,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * </ul>
      */
     public void applyZonePlayerState() {
-        applyZonePlayerStateInternal();
+        applyZonePlayerStateInternal(false);
     }
 
-    public void applyZonePlayerStateForLoad(boolean checkpointReload) {
+    public void applyZonePlayerStateForLoad(boolean checkpointReload, boolean nativeInitialDispatch) {
         skipSimpleFallingIntroForLoad = checkpointReload || bootstrap.isSkipIntro();
-        applyZonePlayerStateInternal();
+        applyZonePlayerStateInternal(nativeInitialDispatch);
     }
 
-    private void applyZonePlayerStateInternal() {
+    private void applyZonePlayerStateInternal(boolean nativeInitialDispatch) {
         // ROM Level_FromSavedGame leaves Last_star_post_hit-owned player state
         // intact on checkpoint/special-stage/bonus returns. This is runtime
         // saved-state, distinct from the user-facing skip-intros bootstrap
@@ -1179,7 +1179,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             spawnLbz1GroundLaunchIntro(false);
         }
         if (usesLevelIntroPlayerRun()) {
-            spawnLevelIntroPlayerRun();
+            spawnLevelIntroPlayerRun(nativeInitialDispatch);
         }
         // ROM SpawnLevelMainSprites loc_68D8 (sonic3k.asm:8219-8229): at CNZ Act 1
         // a throwaway Player_2 Tails is spawned to carry solo Sonic in. This runs
@@ -1340,7 +1340,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (hasSavedPlayerReturnState()) {
             return;
         }
-        applyZonePlayerStateInternal();
+        applyZonePlayerStateInternal(false);
         if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
             spawnLbz1GroundLaunchIntro(true);
         }
@@ -1466,9 +1466,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     /**
-     * {@code Sonic_Start_Locations} / {@code Knux_Start_Locations} for the current act. The ROM only
-     * spawns {@code Obj_LevelIntro_PlayerRun} with Player_1 on that point (loc_1BE7A), so the stored
-     * target does not follow a positioned harness start.
+     * ROM start coordinates for a positioned entry that bypasses the native initial object walk.
      */
     private int[] romPlayerStartLocation() {
         var level = GameServices.levelOrNull();
@@ -1486,7 +1484,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         return leader == null ? null : new int[]{leader.getCentreX() & 0xFFFF, leader.getCentreY() & 0xFFFF};
     }
 
-    private void spawnLevelIntroPlayerRun() {
+    private void spawnLevelIntroPlayerRun(boolean nativeInitialDispatch) {
         ObjectManager objectManager = GameServices.level().getObjectManager();
         if (objectManager == null || objectManager.getActiveObjects().stream()
                 .anyMatch(o -> o instanceof LevelIntroPlayerRunInstance intro && !intro.isDestroyed())) {
@@ -1494,7 +1492,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
         LevelIntroPlayerRunInstance intro = objectManager.createDynamicObject(() -> new LevelIntroPlayerRunInstance(
                 new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
-        if (intro != null) {
+        // Obj_LevelIntro_PlayerRun (sonic3k.asm:89986-89992) captures
+        // Player_1 after assembly, including solo Tails' later Y offset.
+        if (intro != null && !nativeInitialDispatch) {
             int[] start = romPlayerStartLocation();
             if (start != null) {
                 intro.captureStartTarget(start[0], start[1]);

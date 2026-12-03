@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's run-in camera follows the assembled player position, including
+  the solo Tails spawn offset.
+
 - Sky Sanctuary's crane flips the grabbed player's sprite while preserving
   their facing direction.
 

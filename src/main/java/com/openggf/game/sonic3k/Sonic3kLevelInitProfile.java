@@ -500,7 +500,8 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     var tails = GameServices.sprites().getMainPlayable();
                     if (tails != null) NativePositionOps.writeYPosPreserveSubpixel(tails, tails.getCentreY() + 4);
                 }
-                levelEventManager.applyZonePlayerStateForLoad(savedEntry);
+                levelEventManager.applyZonePlayerStateForLoad(savedEntry,
+                        ctx.permitsInitialProcessSpritesRequest());
             });
     }
 

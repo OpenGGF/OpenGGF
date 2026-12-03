@@ -135458,3 +135458,17 @@ All 161 component checks pass, including 61 required S3K tests, 74
 canonical entry checks, and the 26 miniboss checks. No test was skipped
 and no execution error or strict comparison warning remained. All four
 replay reports match their paired comparison arms.
+
+## 2026-12-03 — Death Egg run-in camera target
+
+`Obj_LevelIntro_PlayerRun` (sonic3k.asm:89986-89992) reads Player 1's Y
+after `loc_6B42` assembles solo Tails (sonic3k.asm:8415-8422). Fresh
+entry now leaves target capture to that first object dispatch. The
+positioned entry keeps the existing start-table fallback.
+
+The solo Tails SSZ-labelled replay advances on its native DEZ1 entry.
+f0 camera_y 0x0950/0x094C -> f5424 player_mapping_frame 0x0039/0x0038
+Error groups 885 -> 884 across 23127 compared rows. The first-frame
+camera witness runs the fresh ROM lifecycle. The matched composition
+includes the L6 initial input unlock and DEZ arm lifetime and #672's
+headless camera change.

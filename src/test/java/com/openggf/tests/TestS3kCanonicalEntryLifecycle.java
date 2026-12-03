@@ -304,6 +304,18 @@ class TestS3kCanonicalEntryLifecycle {
         assertEquals(1292, fixture.sprite().getCentreY());
     }
 
+    @Test
+    void dezSoloTailsRunTracksTheAssembledBody() {
+        var row = new Entry(new Act("DEZ1", 11, 0), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertEquals(0x09B0, fixture.sprite().getCentreY(), "loc_6B42 applies the solo Tails offset");
+
+        fixture.stepIdleFrames(1);
+        assertEquals(0x0950, GameServices.camera().getY(),
+                "Obj_LevelIntro_PlayerRun tracks the post-SpawnPlayers body");
+    }
+
     private HeadlessTestFixture boot(Entry row) {
         config.clearSessionOverrides();
         // Apply the actual supported menu profile. No raw width, position, counters,
