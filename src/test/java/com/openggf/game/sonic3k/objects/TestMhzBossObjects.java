@@ -3140,10 +3140,23 @@ class TestMhzBossObjects {
         endBoss.update(5, null);
         endBoss.setCustomFlag(0x2E, 0);
         endBoss.update(6, null);
-        camera.setY((short) 0x0200);
+        sidekick.setCentreX((short) 0x4562);
+        sidekick.setDirection(Direction.LEFT);
+        sidekick.setRenderFlips(true, true);
+        sidekick.setRenderFlagOnScreen(true);
+        camera.setY((short) 0x01FF);
         endBoss.update(7, null);
+        assertEquals(0x4564, endBoss.getX());
+        assertEquals(Direction.LEFT, sidekick.getDirection(),
+                "loc_76356 faces Player 2 before moving the ship across him");
+        camera.setY((short) 0x0200);
+        endBoss.update(8, null);
 
-        assertEquals(0x4564, endBoss.getX(),
+        assertEquals(Direction.RIGHT, sidekick.getDirection(),
+                "the next loc_76356 pass faces Player 2 toward the ship's new side");
+        assertFalse(sidekick.getRenderHFlip());
+        assertTrue(sidekick.getRenderVFlip(), "sub_8639C preserves the vertical render bit");
+        assertEquals(0x4568, endBoss.getX(),
                 "loc_76356 applies MoveSprite_CustomGravity after loc_76318 seeds x_vel=$400");
         assertEquals(0x01C0, endBoss.getY(),
                 "loc_76356 uses the old y_vel before custom gravity; y_vel=0 keeps y_pos stable");
@@ -3163,7 +3176,7 @@ class TestMhzBossObjects {
         sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
         sidekick.setLogicalInputState(false, false, false, true, true, true);
         cpu.setController2SignedLocked(true);
-        sidekickLock.update(8, null);
+        sidekickLock.update(9, null);
         assertFalse(cpu.isController2SignedLocked(),
                 "loc_863C0 replaces Ctrl_2_locked=$FF with the positive lock value 1");
 
@@ -3179,7 +3192,7 @@ class TestMhzBossObjects {
         // never touches the engine forced-input mask, so assert on Ctrl_2 itself.
         cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT);
         sidekick.setControlLocked(false);
-        sidekickLock.update(9, null);
+        sidekickLock.update(10, null);
         assertFalse(cpu.isRawController2InputHeld(AbstractPlayableSprite.INPUT_LEFT),
                 "loc_863E2 clears Ctrl_2 when the P2 lock is released");
         assertEquals(true, sidekickLock.isDestroyed(),

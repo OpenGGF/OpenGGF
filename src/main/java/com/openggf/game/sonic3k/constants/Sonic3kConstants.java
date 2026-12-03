@@ -1217,6 +1217,7 @@ public class Sonic3kConstants {
     public static final int ART_UNC_MHZ_KNUX_PRESS_ADDR = 0x169812;
     public static final int ART_UNC_MHZ_KNUX_PRESS_SIZE = 0x0860;
     public static final int ART_KOSM_MHZ_KNUX_SWITCH_ADDR = 0x16A072;
+    public static final int ART_TILE_MHZ_KNUX_SWITCH = 0x0528;
     public static final int ART_KOSM_MHZ_END_BOSS_ADDR = 0x16A104;
     public static final int ART_TILE_MHZ_END_BOSS = 0x03EC;
     public static final int ART_UNC_KNUX_INTRO_LAYING_ADDR = 0x1649A0;
