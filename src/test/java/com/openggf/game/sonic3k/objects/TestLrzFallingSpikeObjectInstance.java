@@ -89,6 +89,14 @@ class TestLrzFallingSpikeObjectInstance {
         assertEquals(0x11, spike.getSolidParams().groundHalfHeight(), "d3");
     }
 
+    @Test
+    void landedSpikeUsesItsSpriteWidthForNewLandings() {
+        LrzFallingSpikeObjectInstance spike = spike(2);
+
+        assertEquals(0x10, spike.getTopLandingHalfWidth(null, spike.getSolidParams().halfWidth()),
+                "loc_1E154 reads width_pixels independently of SolidObjectFull d1");
+    }
+
     /**
      * {@code jsr (MoveSprite)} (:88032) with both velocities starting at zero: the first falling
      * frame moves nothing and leaves {@code y_vel} at one gravity step, exactly as the level-start

@@ -348,6 +348,9 @@ The [LRZ1 powered-form record](../architecture/validation/levels/s3k-lrz-act1.md
 covers the Super Tails release and powered Knuckles landing route comparisons,
 including the component movement and rewind witnesses.
 
+The [Lava Reef falling spike record](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-landing-width)
+covers the separate solid and landing widths and the Sonic + Tails edge landing.
+
 LRZ1 slab and crusher maintenance (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
 records the collapse-pass rider, final release and crusher art submission

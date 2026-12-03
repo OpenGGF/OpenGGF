@@ -136666,3 +136666,67 @@ schema and replay gates with zero warnings.
 
 Complete LRZ retains clean rows f6799, f7734 and f7751. The three
 comparisons contain no newly failing rows.
+
+## 2026-12-03 — Super Tails Flicky art in Lava Reef's third act
+
+The original Tails power-on movie reaches `Queue_Kos_Module` from
+`Obj_SuperTailsBirds` (sonic3k.asm:35045-35059) at completed input 407109
+(raw HPZ22 row 2183). It submits `ArtKosM_SuperTailsBirds` at ROM `$14C7D4`
+to `ArtTile_Player_1` at VRAM `$D000`. That archive matches direct job
+1073 at raw row 2183 and module job 710 at raw row 2184. The flock waits
+for `Kos_modules_left` to clear before initializing from player one's
+current position (`Obj_SuperTailsBirds_Init`, sonic3k.asm:35060-35080).
+
+On merged parent `678fcb4531`, the replay compared 7,676 of 12,956 planned
+rows without a difference, then exhausted the FIFO on a level restart.
+The missing flock request had left the later boss archive at the Flicky
+art's timing ordinal. The flock now submits its archive on its first
+object dispatch and waits for the physical module queue before it
+initializes. Its renderer uses the existing ROM-backed sheet.
+
+The paired Java 25 probe reaches the full comparison gate at 12,747 of
+12,956 rows. The first mismatch is now row 7682, where the ROM is grounded
+and the engine is airborne after the restart. The comparison reports 367
+groups and zero warnings. The focused regression verifies one submission
+on first dispatch, initialization after the queue drains, and subsequent
+updates independent of unrelated queue work.
+
+## 2026-12-03 — Lava Reef falling spike landing width
+
+The Sonic + Tails LRZ replay on `93e227db82` first differs at f7033.
+The landed spike at `($11FE,$07B4)` already has the same position and
+routine in both runs. Tails reaches `$11EE` and native seats him at
+`$0794` on this dispatch. The engine previously seated him at f7035,
+when he first reached `$11F6`. `Obj_LRZFallingSpike` sets its sprite
+half-width to `$10` (sonic3k.asm:87992-87998), and `loc_42904` passes
+`$13` to the general solid routine (sonic3k.asm:88049-88054).
+`loc_1E154` rereads the sprite width for the unsigned landing check
+(sonic3k.asm:41651-41661). The provider now supplies that stored width.
+The focused witness checks the sprite width separately from the
+collision arguments.
+
+In the strict comparison, the first Sonic + Tails mismatch moves to
+f12000, Tails X `$1CCC/$1CCD`. Error groups drop from 9,250 to 5,907
+over the same 38,813 of 38,885 planned rows. The fix clears 4,966 rows.
+It removes 103,656 wrong frame-field pairs and adds 118,500 from f12000
+onward on rows that already failed. The final unmatched-art-submission
+error disappears. `TraceBinder.comparePendingRecordedHardwareSubmissions`
+emits that field only when the run ends with pending work. The
+comparison gate, bootstrap, and available auxiliary fields are unchanged.
+
+Complete LRZ retains f15065 and drops from 4,032 to 3,944 groups across
+38,637 of 38,755 rows. It removes 111,726 wrong pairs and adds 34,022 on
+already failing rows from f15546. Solo Tails LRZ2 and HPZ22 keep identical
+comparison results. None of the four replays adds a newly failing row.
+
+The queued Java 25 run passed 91 of 95 tests with four strict replay
+assertions at the frontiers above and zero execution errors or skips.
+It ran the focused selection with `-Dopenggf.headless.gl=surfaceless-egl`.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzFallingSpikeObjectInstance,TestLrzFallingSpikeRewindSpot,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```

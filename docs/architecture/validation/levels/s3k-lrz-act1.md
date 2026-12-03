@@ -2108,3 +2108,13 @@ The next dispatch initializes the spawner through `loc_8F770`
 (sonic3k.asm:196315-196320).
 `TestFirewormBadnikInstance#waitingSpriteReleasesFromItsWiderRenderBoundsBeforeSpawnerInitialization`
 checks those passes from outside the real spawner's smaller extent.
+
+## Falling spike landing width
+
+`Obj_LRZFallingSpike` sets `width_pixels` to `$10` (sonic3k.asm:87992-87998).
+The landed routine `loc_42904` passes `$13` to `SolidObjectFull`
+(sonic3k.asm:88049-88054). A new landing reads the stored width again in
+`loc_1E154` (sonic3k.asm:41651-41661). The object test checks both widths.
+The Sonic + Tails route checks the inclusive left edge when Tails lands at
+`$11EE` on the spike centred at `$11FE`. The existing route rewind spot
+covers the spike's transition from falling to solid.
