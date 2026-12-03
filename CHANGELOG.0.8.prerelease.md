@@ -104,7 +104,8 @@ under the matching area heading; see the
   preserving the cartridge's rolling-drum handoff order. Tube elevators keep
   riders at the original height on the frame they regain control. Cup elevators
   release their standing contact as the rider jumps. A coasting rider keeps
-  the Duck pose while Down stays held, allowing the next spindash.
+  the Duck pose while Down stays held, allowing the next spindash. Robotnik's
+  camera helper keeps opening the arena after his ship rises.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
@@ -116,6 +117,7 @@ under the matching area heading; see the
   The upright spikes can still hurt a standing Tails below the viewport.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
+  The final capsule becomes solid as its body enters the camera's view.
 
 - IceCap's triggered collapsing bridges stay retired when the camera returns,
   preserving the original order of the path platform and its breakable walls.

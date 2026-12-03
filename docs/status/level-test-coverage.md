@@ -3578,3 +3578,7 @@ The 2026-12-03 Sonic+Tails segment checks cover
 [FBZ2 subboss touch retirement](../architecture/validation/levels/s3k-fbz-act2.md#subboss-body-touch-ends-at-the-draw-wait-dispatch-2026-12-03)
 and [ICZ2 monitor support during results](../architecture/validation/levels/s3k-icz-act2.md#results-control-while-standing-on-a-monitor-2026-12-03).
 The matrices retain the remaining route, configuration and presentation obligations.
+
+The 2026-12-03 follow-up covers
+[LBZ1's post-collapse camera worker](../architecture/validation/levels/s3k-lbz-act1.md#robotniks-post-collapse-camera-worker-2026-12-03)
+and the [FBZ2 capsule's first edge contact](../architecture/validation/levels/s3k-fbz-act2.md#final-capsules-first-edge-contact-2026-12-03).

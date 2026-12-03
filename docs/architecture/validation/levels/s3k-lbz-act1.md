@@ -226,3 +226,13 @@ Y writes on input row 203,445 (one-based), which matches trace f9744.
 After player movement reaches $00F0.9D00, cup slot 29 subtracts one
 and then adds two. The player finishes at $00F1.9D00 with Y velocity
 -$0058 and the standing bit clear.
+
+### Robotnik's post-collapse camera worker (2026-12-03)
+
+`loc_8CC8C` (sonic3k.asm:192362-192369) queues the miniboss-box art
+and allocates a camera worker after Robotnik's slot. The
+`Obj_IncLevEndXGradual` callback (sonic3k.asm:178250-178267)
+continues independently through Robotnik's second rise, reaches
+the $3EA0 limit, and deletes itself. The focused witness removes
+Robotnik and confirms the admitted worker still advances the limit
+with its own $4000 accumulator.
