@@ -1934,3 +1934,15 @@ covers the shared Toxomister, fireball launcher and Fireworm implementations.
 The focused selection exercises their dispatch or contact through the nearby
 object, route and rewind tests. The R7 route witnesses start in Act 1.
 Act 2 cold-route breadth, viewport coverage and native visuals remain open.
+
+## Crusher-piece rebound and collision list order — 2026-12-03
+
+The Super Tails solo route exercises the late Flicky slots, the same-slot
+Iwamodoki explosion, the fixed swing anchor and the live crusher-piece contact.
+The retained list serves the earlier player touch pass. A Flicky searches the
+entries published since `Obj_ResetCollisionResponseList` (sonic3k.asm:8499-8501,
+35333-35360) and resolves contact before moving (sonic3k.asm:35182-35198).
+The focused checks cover the two read phases, contact before movement and the
+stationary left turn. The [replay evidence](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-crusher-rebound-with-flicky-art)
+includes the paired complete, solo Tails and Sonic+Tails comparisons. Act 2
+cold-route breadth, viewport coverage and native visuals remain open.

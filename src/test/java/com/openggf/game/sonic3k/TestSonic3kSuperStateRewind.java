@@ -549,6 +549,7 @@ class TestSonic3kSuperStateRewind {
         var second = tailsController.ensureSuperTailsFlickies(objects);
 
         assertSame(first, second);
+        assertEquals(102, first.getSlotIndex(), "Tails_Transform writes the fixed Invincibility_stars slot");
         verify(objects, times(1)).createDynamicObject(any());
     }
 

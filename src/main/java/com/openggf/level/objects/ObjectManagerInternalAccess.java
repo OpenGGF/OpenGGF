@@ -23,6 +23,11 @@ public final class ObjectManagerInternalAccess {
     public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
         return manager != null && manager.touchUsesPreviousCollisionResponseList();
     }
+    /** Responses already published by earlier slots in the current object pass. */
+    public static List<ObjectInstance> currentCollisionResponses(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildView();
+    }
+
     /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
     public static boolean isDispatchingObjectSlots(ObjectManager manager) {
         return manager.isDispatchingObjectSlots();

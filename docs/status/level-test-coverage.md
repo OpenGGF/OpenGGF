@@ -3567,3 +3567,7 @@ The Sonic+Tails segment checks also cover the
 [FBZ1 airborne cage capture](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-airborne-capture-2026-12-02)
 and [ICZ1 stopped swinging platform](../architecture/validation/levels/s3k-icz-act1.md#detached-swinging-platform-stops-sliding-2026-12-02).
 The matrices retain their existing route and configuration gaps.
+
+The [Lava Reef crusher rebound record](../architecture/validation/levels/s3k-lrz-act2.md#crusher-piece-rebound-and-collision-list-order--2026-12-03)
+covers the solo Tails incoming route and the complete and Sonic+Tails controls,
+with component checks for early and late collision-list readers.
