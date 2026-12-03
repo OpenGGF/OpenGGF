@@ -399,3 +399,19 @@ and moves on the next dispatch. `CreateChild1_Normal`
 same `sub_1AAFC` sweep (sonic3k.asm:36024-36032) reaches its setup
 routine. Both the standalone and the slice record this order before
 the pan toward the launcher begins.
+
+## Spike-ball launcher platform release (2026-12-03)
+
+`TestLbzEndBossInstance#defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot`
+checks the final solid pass with Tails riding a follower platform. The
+pass seats Tails at the platform's final surface with his Y fraction
+intact, releases his support, clears his roll-jump flag, and leaves
+debris at the platform's position in the same slot.
+
+`loc_73D56` (sonic3k.asm:153838-153848) moves the follower through
+`sub_73FCE` (sonic3k.asm:154075-154083), which calls `SolidObjectTop`
+with the X from before movement. `loc_74098` and `loc_740AA`
+(sonic3k.asm:154146-154167) then convert the platform to `MoveChkDel`
+and call `Displace_PlayerOffObject` (sonic3k.asm:180142-180159)
+to release its riders. The Sonic+Tails segment observes this order
+when the launcher takes its last hit.

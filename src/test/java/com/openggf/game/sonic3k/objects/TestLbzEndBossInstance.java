@@ -5,12 +5,15 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance;
+import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.data.Rom;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -18,6 +21,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -250,6 +254,55 @@ class TestLbzEndBossInstance {
 
         assertEquals(previousX, follower.tailCallD4(follower.getX()),
                 "the follower's solid call carries from the X saved before its move");
+    }
+
+    @Test
+    void defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot() {
+        int cameraX = 0x3A20;
+        Camera camera = cameraAt(cameraX, 0x05A0);
+        var sonic = new TestablePlayableSprite("sonic", (short) 0x3930, (short) 0x0580);
+        var tails = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        sonic.setGameRulesForTest(GameRules.SONIC_3K);
+        tails.setGameRulesForTest(GameRules.SONIC_3K);
+        var services = new TestObjectServices().withCamera(camera).withSidekicks(List.of(tails))
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(),
+                0, null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(cameraX);
+        LbzEndBossInstance boss = constructBoss(services);
+        manager.addDynamicObject(boss);
+        enterFireCycle(boss);
+        triggerDefeat(boss);
+
+        var platform = boss.getPlatformChildrenForTests().get(1);
+        int slot = platform.getSlotIndex();
+        tails.setCentreX((short) platform.getX());
+        tails.setCentreY((short) (platform.getY() - tails.getYRadius() - 7 + 2));
+        tails.setSubpixelRaw(0, 0x4B00);
+        manager.forceRidingObjectForBootstrap(tails, platform);
+        tails.setRollingJump(true);
+        assertTrue(manager.hasObjectStandingBit(tails, platform));
+
+        manager.update(cameraX, sonic, List.of(tails), 1, false, true, false);
+
+        assertEquals(platform.getY() - tails.getYRadius() - 7, tails.getCentreY());
+        assertEquals(0x4B00, tails.getYSubpixelRaw() & 0xFFFF);
+        assertTrue(tails.getAir());
+        assertFalse(tails.isOnObject());
+        assertFalse(tails.getRollingJump());
+        assertFalse(manager.hasObjectStandingBit(tails, platform));
+        assertEquals(slot, tails.getInteractSlotIndex());
+        var debris = manager.getActiveObjects().stream()
+                .filter(AbstractObjectInstance.class::isInstance)
+                .map(AbstractObjectInstance.class::cast)
+                .filter(object -> object.getSlotIndex() == slot)
+                .findFirst().orElseThrow();
+        assertEquals("LBZEndBossDebris", debris.getName());
+        assertEquals(platform.getX(), debris.getX());
+        assertEquals(platform.getY(), debris.getY());
+        assertFalse(boss.getChildComponents().contains(platform));
+        assertTrue(boss.getChildComponents().contains(debris));
     }
 
     @Test
