@@ -136600,3 +136600,25 @@ The HPZ2 trace's earlier ring mismatch and partial-dispatch rows remain.
 The carrier correction removes 2,980 field/row mismatches and introduces
 355, beginning at the later f2903 sidekick recovery divergence.
 The two other replays gain no field/row mismatches.
+
+## 2026-12-03 — Standalone Pachinko primary shield restore
+
+`SpawnLevelMainSprites_SpawnPowerup` (sonic3k.asm:8299-8310) sends
+Gumball and Pachinko to `loc_69E0` (sonic3k.asm:8311-8322). That routine
+reads `Saved_status_secondary` first. It reaches Saved2 only if the
+primary byte has no elemental bits. The Sonic and Tails Pachinko
+recording has primary `$21`, which selects Lightning at `loc_6A28`
+(sonic3k.asm:8337-8345). The native ring appears at f109 and awards
+ring 262 at f122.
+
+The standalone primary shield restores once, before gameplay begins.
+The Sonic and Tails replay passes all 2,907 comparisons, clearing
+11 groups and 439 field/row differences at the same gate. The ordinary
+load and prepared run-chain tests exercise the same recording with
+different shields supplied by each entry owner. All previously green
+controls keep their comparison results.
+
+The broader primary trial also cleared Tails HCZ3, but exposed a
+rewind-reference failure in solo Tails HPZ222 at f3143. The live
+Master Emerald glow referred to an unregistered parent. The primary
+carry in this change covers the requested bonus entries.

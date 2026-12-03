@@ -143,21 +143,28 @@ class TestStandaloneSegmentCarries {
     }
 
     @ParameterizedTest
-    @CsvSource({"13,0,true", "13,1,false", "14,0,false", "18,1,false",
-            "19,0,true", "20,0,true", "21,0,false", "22,1,true", "23,1,true"})
-    void saved2ShieldUsesTheNativePowerupLoadGate(int zone, int act, boolean restore) {
-        assertEquals(restore ? ShieldType.FIRE : null,
-                TraceSegmentCarriedStateImport.saved2ShieldForLoad(zone, act,
+    @CsvSource({"13,0,true,false", "13,1,false,false", "14,0,false,false", "18,1,false,false",
+            "19,0,true,true", "20,0,true,true", "21,0,false,false", "22,1,true,false", "23,1,true,false"})
+    void savedShieldUsesTheNativePowerupLoadGate(int zone, int act, boolean fallback, boolean primary) {
+        assertEquals(fallback ? ShieldType.FIRE : null,
+                TraceSegmentCarriedStateImport.savedShieldForLoad(zone, act,
                         Map.of("saved_status_secondary", 0, "saved2_status_secondary", 0x13)));
+        assertEquals(primary ? ShieldType.LIGHTNING : null,
+                TraceSegmentCarriedStateImport.savedShieldForLoad(zone, act,
+                        Map.of("saved_status_secondary", 0x21)));
     }
 
     @Test
-    void saved2ShieldRequiresAnObservedLoadAndNoPrimaryElementalShield() {
-        assertNull(TraceSegmentCarriedStateImport.saved2ShieldForLoad(11, 1,
+    void onlyTheNativeWinningSavedByteSuppliesAnElementalShield() {
+        assertNull(TraceSegmentCarriedStateImport.savedShieldForLoad(11, 1,
                 Map.of("saved_status_secondary", 0x21, "saved2_status_secondary", 0x13)));
-        assertNull(TraceSegmentCarriedStateImport.saved2ShieldForLoad(11, 1,
+        assertEquals(ShieldType.LIGHTNING, TraceSegmentCarriedStateImport.savedShieldForLoad(0x14, 0,
+                Map.of("saved_status_secondary", 0x21, "saved2_status_secondary", 0x13)));
+        assertEquals(ShieldType.LIGHTNING, TraceSegmentCarriedStateImport.savedShieldForLoad(0x14, 0,
+                Map.of("saved_status_secondary", 0x21, "saved2_status_secondary", 0x113)));
+        assertNull(TraceSegmentCarriedStateImport.savedShieldForLoad(11, 1,
                 Map.of("saved2_status_secondary", 0x13)));
-        assertEquals(ShieldType.FIRE, TraceSegmentCarriedStateImport.saved2ShieldForLoad(11, 1,
+        assertEquals(ShieldType.FIRE, TraceSegmentCarriedStateImport.savedShieldForLoad(11, 1,
                 Map.of("saved_status_secondary", 1, "saved2_status_secondary", 0x13)));
     }
 
@@ -193,7 +200,33 @@ class TestStandaloneSegmentCarries {
         var ram = trace.metadata().levelEntryRam();
         assertEquals(0x21, ram.get("saved_status_secondary"));
         assertEquals(0x21, ram.get("saved2_status_secondary"));
-        assertNull(TraceSegmentCarriedStateImport.saved2ShieldForLoad(0x14, 0, ram));
+        assertEquals(ShieldType.LIGHTNING, TraceSegmentCarriedStateImport.savedShieldForLoad(0x14, 0, ram));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void pachinkoRestoresItsPrimaryLightningShieldOnce() throws Exception {
+        var trace = boot(S3K + "pachinko", 0x14, 0);
+
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
+        assertEquals(ShieldType.LIGHTNING, fixture.sprite().getShieldType());
+
+        fixture.sprite().removeShield();
+        TraceReplaySessionBootstrap.applyBootstrap(withoutHardwareTiming(trace), fixture, -1);
+        assertNull(fixture.sprite().getShieldType(), "bootstrap does not restore it a second time");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void runChainPachinkoKeepsTheShieldItsPredecessorSupplied() throws Exception {
+        var trace = boot(S3K + "pachinko", 0x14, 0);
+        fixture.sprite().giveShield(ShieldType.BUBBLE);
+
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(withoutHardwareTiming(trace), fixture, false);
+        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
+
+        assertEquals(ShieldType.BUBBLE, fixture.sprite().getShieldType());
     }
 
     private static TraceData withoutHardwareTiming(TraceData trace) {

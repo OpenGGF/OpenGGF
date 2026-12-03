@@ -824,6 +824,9 @@ covers the final touch of an already-paid orb and its removal on its own
 next dispatch.
 The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
 clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
+The [standalone primary shield carry](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-primary-shield-at-standalone-entry--2026-12-03)
+restores Lightning on the first Sonic and Tails visit after the
+carried-state update. It clears f122 across the same replay gate.
 
 Breakable-rock special-stage return (2026-12-02): the
 [AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
