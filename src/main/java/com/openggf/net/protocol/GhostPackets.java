@@ -26,6 +26,10 @@ public final class GhostPackets {
     /** Host to clients between rounds: nearby players' lobby poses, in the aggregate layout. */
     public static final int TYPE_LOBBY_AGGREGATE = 0x06;
 
+    public static final int TYPE_GHOST_VIEWPORT = 0x07;
+    /** A legal empty aggregate on older clients, advertising viewport support to newer ones. */
+    public static final int VIEWPORT_CAPABILITY_TICK = -1;
+
     public static final int ROSTER_STATUS_IDLE = 0;
     public static final int ROSTER_STATUS_RUNNING = 1;
     public static final int ROSTER_STATUS_FINISHED = 2;
@@ -95,6 +99,30 @@ public final class GhostPackets {
         public byte[] payload() {
             return payload.clone();
         }
+    }
+
+    /** Camera rectangle in logical world pixels, including any widescreen presentation inset. */
+    @com.openggf.game.ModApi
+    public record Viewport(int left, int top, int width, int height) {
+        public Viewport {
+            if (left < Short.MIN_VALUE || left > 0xFFFF || top < Short.MIN_VALUE || top > 0xFFFF
+                    || width < 1 || height < 1) {
+                throw new ProtocolViolationException("ghost viewport bounds");
+            }
+            width = Math.min(width, 800);
+            height = Math.min(height, 224);
+        }
+    }
+
+    public static byte[] encodeViewport(Viewport viewport) {
+        return ByteBuffer.allocate(13).put((byte) TYPE_GHOST_VIEWPORT)
+                .putInt(viewport.left()).putInt(viewport.top())
+                .putShort((short) viewport.width()).putShort((short) viewport.height()).array();
+    }
+
+    public static Viewport decodeViewport(byte[] packet) {
+        ByteBuffer in = checked(packet, TYPE_GHOST_VIEWPORT, 13, 13);
+        return new Viewport(in.getInt(), in.getInt(), in.getShort() & 0xFFFF, in.getShort() & 0xFFFF);
     }
 
     private GhostPackets() {

@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.game.GameServices;
 import com.openggf.ghost.GhostFrame;
@@ -125,7 +126,8 @@ public final class GhostRenderer {
             if (artSource != null) {
                 queueNameplateAt(ghost, artSource.screenX(frame.x()), artSource.screenY(frame.y()), alpha);
             } else if (camera != null) {
-                queueNameplate(ghost, camera.getXWithShake(), camera.getYWithShake(), alpha);
+                queueNameplate(ghost, CameraPresentationAccess.leftWithShake(camera),
+                        camera.getYWithShake(), alpha);
             }
         }
     }

@@ -126,6 +126,8 @@ public final class ModApiVersion {
      * metadata, standings boards and bounded teleport event contracts. Remote ghost registries
      * accept explicit local-track wrap geometry for playback and extrapolation; room hosts
      * accept initial track kind/mode without changing legacy constructor defaults.
+     * Time Attack viewport reports extend protocol 9 through an optional binary capability.
+     * Run handles expose the drawn camera rectangle and ghost poses support bounded fade tails.
      * Protocol 8 adds broker-bound listed joins, explicit listener admission states,
      * complete direct registration ownership, acknowledged route retirement,
      * local broker-granted owner self-join, committed round revisions and
