@@ -251,6 +251,20 @@ public final class CdRunReplaySession {
         }
         for (var transition : manifest.transitions()) {
             if ("special_results".equals(transition.entryKind())) continue;
+            if ("ending_return".equals(transition.entryKind())) {
+                // HardwareTimingStreamLoader admitted exactly three ordered edges here. GameDone's ending
+                // selects the stream; the production submission must name the same one, so either verified
+                // stream identity is admitted here and a swapped identity fails at the readiness port.
+                requireDiscIdentity(ordinal++, disc.programEntryFingerprint(CdNativeFile.ENDMAIN));
+                String stream = readiness.edges().get(ordinal).submissionFingerprint();
+                if (!stream.equals(streamFingerprint(disc, CdNativeFile.BADENDSTM))
+                        && !stream.equals(streamFingerprint(disc, CdNativeFile.GOODENDSTM))) {
+                    throw new IOException("Disc work does not match a verified ending stream at ordinal " + ordinal);
+                }
+                ordinal++;
+                requireDiscIdentity(ordinal++, disc.programEntryFingerprint(CdNativeFile.TITLEMAIN));
+                continue;
+            }
             if (ordinal >= readiness.edges().size()) {
                 throw new IOException("Missing disc work for verified destination " + transition.toSegment());
             }
@@ -296,10 +310,14 @@ public final class CdRunReplaySession {
         stageLoadCounts.beginStageLoadCountRow(physicalRow);
     }
 
+    private static String streamFingerprint(CdDiscDataSource disc, CdNativeFile stream) throws IOException {
+        return CdDiscWork.resolve(disc.assets().entry(stream), DiscWorkRole.STREAM_START).fingerprint();
+    }
+
     private void requireDiscIdentity(int ordinal, String fingerprint) throws IOException {
         if (!fingerprint.equals(readiness.edges().get(ordinal).submissionFingerprint())) {
             throw new IOException("Disc work does not match the verified "
-                    + (manifest.isCdAttractDemo() && ordinal >= 3 ? "attract" : "opening")
+                    + (manifest.isCdEndingReturn() ? "ending" : manifest.isCdAttractDemo() && ordinal >= 3 ? "attract" : "opening")
                     + " service at ordinal " + ordinal);
         }
     }
@@ -353,6 +371,7 @@ public final class CdRunReplaySession {
     public boolean startsAtTitle() { return programs.getFirst().title() != null; }
     public boolean isOpeningReturn() { return manifest.isCdOpeningReturn(); }
     public boolean isAttractDemo() { return manifest.isCdAttractDemo(); }
+    public boolean isEndingReturn() { return manifest.isCdEndingReturn(); }
     public boolean isTransitionToTitle() { return nextProgram().title() != null; }
     public Bk2Movie movie() { return movie; }
     private boolean inTitle() { return programs.get(segment).title() != null; }

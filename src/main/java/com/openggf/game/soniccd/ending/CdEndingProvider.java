@@ -5,6 +5,10 @@ import com.openggf.game.EndingPhase;
 import com.openggf.game.EndingProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.EndingEntryPresentation;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import com.openggf.game.soniccd.fmv.CdFmvAssets;
@@ -12,6 +16,11 @@ import com.openggf.game.soniccd.program.CdProgramRequest;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.title.CdTitleScreen;
+import com.openggf.game.timing.DiscWorkRole;
+import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
+import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareWorkHandle;
+import com.openggf.game.timing.HardwareWorkKind;
 
 import java.util.Objects;
 
@@ -30,6 +39,10 @@ public final class CdEndingProvider implements EndingProvider, EndingEntryPresen
     private CdSubCpuAudio audio;
     private boolean complete;
     private int pad;
+    private boolean good;
+    private GameplayModeContext recordedRuntime;
+    private HardwareWorkHandle entry;
+    private HardwareWorkHandle streamStart;
 
     public CdEndingProvider(CdSceneCoordinator coordinator) {
         this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
@@ -40,30 +53,87 @@ public final class CdEndingProvider implements EndingProvider, EndingEntryPresen
     @Override
     public void initialize() {
         CdProgramRequest.Ending step = coordinator.pendingEnding();
-        boolean good = step != null ? step.good() : coordinator.flow().endingId() == 0x7F;
+        good = step != null ? step.good() : coordinator.flow().endingId() == 0x7F;
         var manager = GameServices.audio();
         audio = manager != null && manager.getAudioProfile() instanceof SonicCdAudioProfile cd ? cd.subCpuAudio() : null;
-        start(good);
+        program = null;
+        entry = null;
+        streamStart = null;
+        complete = false;
+        var runtime = SessionManager.getCurrentGameplayMode();
+        recordedRuntime = runtime != null && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
+                == HardwareReadinessAdmissionPolicy.RECORDED ? runtime : null;
+        if (recordedRuntime == null) {
+            start();
+            return;
+        }
+        // SPCmd_LoadBadEnd / SPCmd_LoadGoodEnd load ENDING.MMD and the stream's sub file (CD System
+        // Program/SPX.asm:1418-1462). GameDone (IPX.asm:301-326) then invokes the prepared program through
+        // RunMMD (IPX.asm:1307-1390).
+        entry = submitPrepared(CdNativeFile.ENDMAIN, DiscWorkRole.RUN_MMD);
+        serviceEntry();
     }
 
-    private void start(boolean good) {
+    private void serviceEntry() {
+        recordedRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
+        var timing = recordedRuntime.hardwareTiming();
+        if (!timing.isReady(entry)) return;
+        timing.claim(entry);
+        entry = null;
+        start();
+    }
+
+    private boolean admitStreamStart() {
+        // Start's first Ending_WaitWordRamSwap return has a whole bank of the selected stream resident.
+        if (streamStart == null) streamStart = submitPrepared(CdEndings.stream(good), DiscWorkRole.STREAM_START);
+        recordedRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY);
+        var timing = recordedRuntime.hardwareTiming();
+        if (!timing.isReady(streamStart)) return false;
+        timing.claim(streamStart);
+        streamStart = null;
+        return true;
+    }
+
+    private HardwareWorkHandle submitPrepared(CdNativeFile file, DiscWorkRole role) {
+        var work = CdDiscWork.resolve(com.openggf.game.soniccd.fmv.CdFmvScreen.entry(coordinator.disc().assets(), file), role);
+        return recordedRuntime.hardwareTiming().submit(work.preparedDiscWorkSubmission());
+    }
+
+    private void start() {
+        if (program != null && recordedRuntime != null) {
+            // A replayed ending (mmdReturnCode negative) is outside the recorded proof.
+            throw new IllegalStateException("A replayed Sonic CD ending has no recorded disc work");
+        }
         CdSubCpuAudio.ProgramPcm pcm = audio != null ? audio.beginProgramPcm() : CdSubCpuAudio.ProgramPcm.detached();
         program = CdEndings.program(new CdFmvAssets(coordinator.data()), coordinator.disc().assets(), good, pcm,
-                com.openggf.game.soniccd.CdLoadTiming.programTiming());
+                com.openggf.game.soniccd.CdLoadTiming.programTiming(),
+                recordedRuntime == null ? () -> true : this::admitStreamStart);
         renderer.reset();
         complete = false;
     }
 
     @Override
     public void update() {
+        if (entry != null) {
+            serviceEntry();
+            return;
+        }
         if (program == null || complete) return;
         program.frame(pad);
         if (!program.done()) return;
         if (audio != null) audio.endProgramPcm();
         if (coordinator.pendingEnding() == null) { complete = true; return; }
         CdProgramRequest next = coordinator.endingReturned(program.returnCode());
-        if (next instanceof CdProgramRequest.Ending again) start(again.good());
-        else complete = true;
+        if (next instanceof CdProgramRequest.Ending again) {
+            good = again.good();
+            start();
+        } else {
+            complete = true;
+            // Natural retirement returns through RunMMD's outgoing wait (IPX.asm:1307-1390), then .GameLoop
+            // (IPX.asm:50-66) runs a fresh TITLEM.
+            if (recordedRuntime != null) coordinator.programReturnedNaturally();
+            recordedRuntime = null;
+        }
     }
 
     @Override

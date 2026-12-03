@@ -309,6 +309,79 @@ class TestSonicCdRunChain {
     }
 
     @Test
+    void endingMovieReturnsNaturallyToTitle() throws Exception {
+        replayCampaign(endingRun(), CdTestMedia.usaCue());
+    }
+
+    @Test
+    void endingMovieRejectsTheOtherEndingsStream() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("ending-swapped-stream");
+        copyRun(endingRun(), altered);
+        String good;
+        String bad;
+        try (var source = CdDiscDataSource.open(disc)) {
+            good = streamFingerprint(source, com.openggf.game.soniccd.CdNativeFile.GOODENDSTM);
+            bad = streamFingerprint(source, com.openggf.game.soniccd.CdNativeFile.BADENDSTM);
+        }
+        // The bad ending's production submission names BADEND.STM, so the recorded GOODEND.STM completion mismatches.
+        alterTiming(altered.resolve("hardware_timing.jsonl.gz"), rows -> {
+            int stream = rows.size() - 2;
+            var edge = (ObjectNode) new ObjectMapper().readTree(rows.get(stream));
+            edge.put("submission_fingerprint", good);
+            rows.set(stream, edge.toString());
+        });
+        var failure = assertThrows(com.openggf.game.timing.UnmatchedRecordedCompletionException.class,
+                () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("expected completion: DISC_WORK#4 " + good
+                + "; engine pending: DISC_WORK#4 " + bad), failure::getMessage);
+    }
+
+    @Test
+    void endingMovieComparesTheReturningTitle() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("ending-altered-title");
+        copyRun(endingRun(), altered);
+        alterTiming(altered.resolve("003-title/physics.csv.gz"), TestSonicCdRunChain::incrementFirstTitleCounter);
+        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("TITLEM at BK2 row"), failure::getMessage);
+    }
+
+    /** The returning title edge is the destination's first comparable row; one row either way fails the run. */
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 1})
+    void endingMovieRejectsAShiftedTitleEdge(int shift) throws Exception {
+        int ordinal = 5;
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("ending-shift-" + ordinal + "-" + shift);
+        copyRun(endingRun(), altered);
+        alterTiming(altered.resolve("hardware_timing.jsonl.gz"), rows -> {
+            for (int index = 0; index < rows.size(); index++) {
+                var edge = (ObjectNode) new ObjectMapper().readTree(rows.get(index));
+                if (edge.path("event").asText().equals("hardware_work_completed")
+                        && edge.path("ordinal").asInt() == ordinal) {
+                    edge.put("raw_frame", edge.path("raw_frame").asInt() + shift);
+                    rows.set(index, edge.toString());
+                }
+            }
+        });
+        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("ending run requires ENDING.MMD, its first stream bank and returning "
+                + "TITLEM services in order"), failure::getMessage);
+    }
+
+    private static String streamFingerprint(CdDiscDataSource source, com.openggf.game.soniccd.CdNativeFile file)
+            throws IOException {
+        return com.openggf.game.soniccd.CdDiscWork.resolve(source.assets().entry(file),
+                com.openggf.game.timing.DiscWorkRole.STREAM_START).fingerprint();
+    }
+
+    private static Path endingRun() {
+        String directory = System.getProperty("soniccd.ending.run.directory");
+        return directory == null ? runRoot().resolve("metallic-ending") : Path.of(directory);
+    }
+
+    @Test
     void savedCampaignMovieRejectsAlteredStageLoadCount() throws Exception {
         Path disc = CdTestMedia.usaCue();
         Path altered = temporaryDirectory.resolve("saved-altered-count");
@@ -507,7 +580,7 @@ class TestSonicCdRunChain {
                         assertNull(mismatch, "Sonic CD title mismatch");
                         continue;
                     }
-                    if (replay.segmentComplete() && attract && replay.isTransitionToTitle()) {
+                    if (replay.segmentComplete() && (attract || replay.isEndingReturn()) && replay.isTransitionToTitle()) {
                         var screen = (CdTitleScreen) activeModule.getTitleScreenProvider();
                         var prior = previous;
                         assertNull(replay.stepTitleTransitionRow(screen, () -> stepProgram(loop, input, prior)),
