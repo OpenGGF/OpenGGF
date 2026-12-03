@@ -224,8 +224,9 @@ under the matching area heading; see the
   own update, preserving Super Sonic's final powered movement after the
   finishing hit. The boss holds the camera's left edge during the capsule
   results and starts the walk-to-cannon callback on the next update after
-  restoring player control. The capsule takes the first free object slot,
-  preserving the order of its solid check and the boss's control release.
+  restoring player control. The last left bound stays in place during the
+  walk to the cannon. The capsule takes the first free object slot, preserving
+  the order of its solid check and the boss's control release.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

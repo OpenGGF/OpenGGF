@@ -136087,3 +136087,35 @@ with exact CNZ replay, completion, capsule, teleporter, rewind and four
 S3K keep-green selectors. It passed 136 of 137 cases with zero skips or
 execution errors. The sole assertion is the standalone f35911 mismatch.
 The strict release and slice reports are byte-identical to the parent.
+
+## 2026-12-03 — CNZ2 retains the released camera minimum
+
+At BK2 input 167780, f35910 and level clock `$8C45`, BizHawk 2.11
+records `loc_6E724` (sonic3k.asm:146102-146118) writing the live minimum
+X `$48ED` on the last results pass. On input 167781, `loc_6E778`
+(sonic3k.asm:146121-146136) leaves that bound in place, so `loc_1C0F2`
+(sonic3k.asm:38448-38453) clamps the `-$18` scroll request to `$48ED`.
+`CNZ2_Resize` (sonic3k.asm:39454-39458) returns immediately, and
+`Do_ResizeEvents` (sonic3k.asm:38806-38842) eases only the vertical
+maximum after the act handler.
+
+On `1e622fdf28`, the engine's generic easing moves the minimum from
+`$48ED` to `$48EB` on the release pass because its old arena target is
+`$4760`. The next scroll clamps against `$48EB`. The retained boss now
+settles the easing target at its final live minimum on release. The
+CNZ2 event keeps its separate stored minimum. The teleporter witness
+exercises easing on the release pass and during later cannon checks. It
+fails on the parent at minimum `$47C0/$47BE` and passes with the change.
+
+The standalone Sonic and Tails replay clears the final group,
+removing all 128 camera X differences at f35911–f36038 and adding zero.
+Both arms reach the complete all-field gate at 36,495 compared rows of
+36,644 planned, with zero comparator warnings.
+
+The Java 25 qualification ran
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the same fifteen exact CNZ replay, completion, capsule, teleporter,
+rewind and S3K keep-green selectors as the parent. All 137 tests pass
+with zero skips. The standalone test is the only changed case outcome.
+The strict release and slice reports remain byte-identical at 42,242
+and 39,878 compared rows respectively.

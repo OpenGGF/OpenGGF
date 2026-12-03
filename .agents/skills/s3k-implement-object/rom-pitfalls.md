@@ -833,6 +833,11 @@ minimum before reading `_unkFAA8`. When `Obj_LevelResultsWait2` clears
 the flag, the boss restores both players and installs `loc_6E778`
 for its next dispatch. Keep the current minimum separate from the
 stored bound and preserve the return after installing the callback.
+When the callback leaves a live bound set by its predecessor, check for any
+engine easing still targeting the previous value. Settle that easing at the
+last native write and retain the event's stored bound for its own consumers.
+In CNZ2, `loc_6E778` (sonic3k.asm:146121-146136) leaves the horizontal
+minimum alone, as does `CNZ2_Resize` (sonic3k.asm:39454-39458).
 
 **Originating commit.** `fix(s3k): consume CNZ results publication in boss slot`.
 

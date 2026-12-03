@@ -650,6 +650,9 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             camera.setMinXCurrent(camera.getX());
             if (capsuleResultsComplete || services().gameState().isEndOfLevelFlag()) {
                 capsuleResultsComplete = true;
+                // CNZ2_Resize (sonic3k.asm:39454-39458) leaves the last
+                // pin in place. Stop easing toward the old arena minimum.
+                camera.setMinX(camera.getMinX());
                 releasePostCapsuleState();
             }
             return;

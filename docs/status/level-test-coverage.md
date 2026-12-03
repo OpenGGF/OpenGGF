@@ -494,6 +494,11 @@ The [capsule allocation follow-up](../architecture/validation/levels/s3k-cnz-act
 verifies the lower slot and the solid check before player release. The
 standalone comparison clears f35910 and first differs at f35911.
 
+The [post-release camera check](../architecture/validation/levels/s3k-cnz-act2.md#camera-minimum-after-capsule-release--2026-12-03)
+verifies that the live minimum holds through the walk to the cannon.
+The standalone Sonic and Tails replay clears its final camera differences
+and passes at the complete all-field gate.
+
 The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dying-full-bounds-and-spindash-release-2026-12-02)
 cover the affected object and animation passes in the standalone movies.
 
