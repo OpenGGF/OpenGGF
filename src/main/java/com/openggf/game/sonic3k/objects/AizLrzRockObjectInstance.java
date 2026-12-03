@@ -209,7 +209,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 if (!breaking
                         && (behaviorBits & BIT_BREAK_SIDE) != 0
                         && isSideBreakCandidate(result)
-                        && canSideBreak(participantSprite, result.pushingNow())) {
+                        && canSideBreak(participantSprite, participantSprite == player, result.pushingNow())) {
                     breakFromSide(participantSprite, batch);
                     return;
                 }
@@ -295,14 +295,17 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 && (result.kind() == ContactKind.SIDE || result.pushingNow());
     }
 
-    private boolean canSideBreak(AbstractPlayableSprite player, boolean pushingNow) {
+    private boolean canSideBreak(AbstractPlayableSprite player, boolean primary, boolean pushingNow) {
         if (knucklesOnly) {
             return isKnuckles();
         }
         if (isKnuckles()) {
             return true;
         }
-        if (player.isSuperSonic()) {
+        // AIZLRZEMZRock_CheckP1PushConditions (sonic3k.asm:44207-44215)
+        // reads Super_Sonic_Knux_flag. Knuckles already qualifies above, and
+        // Tails_Transform (sonic3k.asm:28712-28722) sets the separate Super_Tails_flag.
+        if (primary && CharacterKey.SONIC.equals(player.characterKey()) && player.isSuperSonic()) {
             return true;
         }
         // Obj_AIZLRZEMZRock_PushBreakMain gates side breaks on anim(a1)==2

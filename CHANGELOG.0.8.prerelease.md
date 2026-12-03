@@ -489,6 +489,7 @@ under the matching area heading; see the
   fixed anchor.
   Falling spikes start solid contact on the dispatch after touchdown and
   accept riders across the cartridge's full top surface.
+  Super Tails still needs a fast rolling push to break the large rocks.
   Lava Reef's solid rocks retain Tails's push state while his offscreen
   collision pass is skipped. A rock's next active miss can restart Tails's
   Walk animation after he leaves the rock.

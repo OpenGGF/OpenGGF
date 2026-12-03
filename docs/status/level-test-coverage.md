@@ -381,6 +381,10 @@ covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.
 The [miniboss drop and slam checks](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-drop-and-slam-contact)
 cover collision-list publication and the first solid dispatch. The complete
 Lava Reef replay retains its earlier ring mismatch.
+The [powered rock contact checks](../architecture/validation/levels/s3k-lrz-act1.md#super-tails-rock-side-contact)
+cover the shared Angel Island and Lava Reef rock's side-break speed for
+Super Tails and the powered Sonic shortcut. Broader cold-route, viewport
+and donor checks remain open.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
