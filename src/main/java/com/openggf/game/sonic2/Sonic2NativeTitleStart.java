@@ -13,6 +13,7 @@ import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.sprites.managers.PlayableAnimationInternalAccess;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -28,6 +29,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
     private Sonic2Level prefix;
     private Runnable preparedArt;
     private boolean titleObjectsDispatched;
+    private boolean preTitleDisplayPending;
 
     Sonic2NativeTitleStart(LevelManager level, LevelLoadContext entry,
                            Sonic2NativeLevelProgram program, TitleCardManager title) {
@@ -38,21 +40,46 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
         objects = new Sonic2InitialTitleObjects(program.callbacks());
     }
 
-    NativeLevelLoadPlan plan(List<InitStep> standardSteps, Runnable completed) {
+    NativeLevelLoadPlan plan(List<InitStep> standardSteps, Runnable completed) throws IOException {
         var steps = new LinkedHashMap<String, InitStep>();
         for (var step : standardSteps) steps.put(step.name(), step);
-        List<Section> leading = List.of(
-                Section.steps(List.of(steps.get("InitGameModule"), steps.get("ConfigureAudio"),
-                        steps.get("QueueLevelEntryFadeOut"), steps.get("ScheduleLevelMusic"),
-                        new InitStep("InstallNativeTitlePrefix",
+        Runnable selectedTitleRequest = NativeLevelLoadAccess.selectTitleRequest(level, entry);
+        boolean callerOwnsTitle = level.getTransitions().isResultsReturnCardOwnedByCaller();
+        List<Section> leading = new ArrayList<>();
+        leading.add(Section.steps(List.of(steps.get("InitGameModule"), steps.get("ConfigureAudio"),
+                steps.get("QueueLevelEntryFadeOut"), steps.get("ScheduleLevelMusic"))));
+        var display = program.display();
+        if (display != null) {
+            var inputs = display.selectZone(((Sonic2) level.getGame()).nativeTitleZone(entry.getLevelIndex()));
+            leading.add(new Section(Phase.DISPLAY_CLEAR, () -> inputs, () -> true,
+                    List.of(new InitStep("ClearLevelDisplaySprites",
+                            "ClearScreen (kis2disasm/s2.asm:1563-1589) clears the display's sprite table", () -> {
+                                preTitleDisplayPending = true;
+                                NativeLevelLoadAccess.clearLevelDisplaySprites(level);
+                            })),
+                    List.of(new InitStep("PrepareLevelTitleArt",
+                            "LoadTitleCard (kis2disasm/s2.asm:30667-30720) decodes the selected title art",
+                            () -> title.prepareLevelDisplayArt(level.getCurrentZone())))));
+        }
+        leading.addAll(List.of(
+                Section.steps(List.of(new InitStep("InstallNativeTitlePrefix",
                                 "Level_TtlCard (s2.asm:4914-4945) uploads ROM patterns before the map load",
                                 this::loadPrefix),
                         steps.get("QueueInitialPlcs"), steps.get("ResetRng"),
-                        steps.get("AssembleNativeSidekickRoster"), steps.get("InitObjectSystem"),
+                        steps.get("AssembleNativeSidekickRoster"), new InitStep("InitObjectSystem",
+                                steps.get("InitObjectSystem").romRoutine(),
+                                () -> initializeTitleObjectSystem(steps.get("InitObjectSystem"))),
                         new InitStep("StartNativeTitleWait",
-                                "LoadZoneTiles owns the counted uploads (s2.asm:6471-6524)",
-                                NativeLevelLoadAccess.selectTitleRequest(level, entry)))),
-                Section.waitFor(title::finalTileUploadReturned),
+                                "Level_TtlCard (s2.asm:4913-4915) arms the native title loop", () -> {
+                                    selectedTitleRequest.run();
+                                    preTitleDisplayPending = false;
+                                    if (display != null) {
+                                        if (callerOwnsTitle) level.consumeTitleCardRequest();
+                                        NativeLevelLoadAccess.titlePrefixPrepared(level);
+                                    }
+                                })))));
+        program.tileDecode().appendSections(leading, () -> prefix, title);
+        leading.addAll(List.of(
                 phase(Phase.LEVEL_SETUP, program.setup(), List.of(
                         new InitStep("LoadNativeTerrain",
                                 "LoadZoneTiles return, maps and collision (s2.asm:4937-4945)",
@@ -72,7 +99,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                 phase(Phase.INITIAL_OBJECTS, program.callbacks().inputs(MAIN_PLAYER_ID, Sonic2InitialObjectInputs.Cut.DISPATCH),
                         List.of(new InitStep("DispatchInitialMainPlayer",
                                 "RunObjects reaches the main player first (s2.asm:29805-29819)",
-                                this::dispatchMainPlayer))));
+                                this::dispatchMainPlayer)))));
         List<Section> tail = List.of(phase(Phase.INITIAL_PRESENTATION, program.presentation(),
                 List.of(new InitStep("BuildInitialSpriteTable",
                                 "Level_FromCheckpoint (s2.asm:4980-5009) builds sprites after RunObjects", () -> {
@@ -82,6 +109,24 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                             completed.run();
                         }))));
         return new NativeLevelLoadPlan(leading, this::nextCallback, tail);
+    }
+
+    private void initializeTitleObjectSystem(InitStep step) {
+        if (program.display() == null) {
+            step.execute();
+            return;
+        }
+        var from = level.getObjectManager();
+        int clock = from.getVblaCounter();
+        int phase = from.getVIntRunCounterPhaseOffset();
+        step.execute();
+        var to = level.getObjectManager();
+        to.initVblaCounter(clock);
+        to.initVIntRunCounterPhaseOffset(phase);
+    }
+
+    boolean preTitleDisplayPending() {
+        return preTitleDisplayPending;
     }
 
     private void loadPrefix() {
