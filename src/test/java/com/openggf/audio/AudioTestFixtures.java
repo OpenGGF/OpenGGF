@@ -82,17 +82,15 @@ public final class AudioTestFixtures {
         private final SmpsLoader loader;
         private final int speedOn;
         private final int speedOff;
-        private final SpeedMode speedMode;
 
         public StubAudioProfile(SmpsLoader loader) {
-            this(loader, -1, -1, SpeedMode.TEMPO_SWAP);
+            this(loader, -1, -1);
         }
 
-        public StubAudioProfile(SmpsLoader loader, int speedOn, int speedOff, SpeedMode speedMode) {
+        public StubAudioProfile(SmpsLoader loader, int speedOn, int speedOff) {
             this.loader = loader;
             this.speedOn = speedOn;
             this.speedOff = speedOff;
-            this.speedMode = speedMode;
         }
 
         @Override public SmpsLoader createSmpsLoader(Rom rom) { return loader; }
@@ -102,7 +100,6 @@ public final class AudioTestFixtures {
         @Override public int getInvincibilityMusicId() { return -1; }
         @Override public int getExtraLifeMusicId() { return -1; }
         @Override public int getDrowningMusicId() { return -1; }
-        @Override public SpeedMode getSpeedMode() { return speedMode; }
         @Override public Map<GameSound, Integer> getSoundMap() { return Map.of(); }
     }
 }

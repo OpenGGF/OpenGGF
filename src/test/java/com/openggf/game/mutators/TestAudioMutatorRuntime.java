@@ -20,6 +20,7 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.*;
 import java.util.*;
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
@@ -28,7 +29,7 @@ class TestAudioMutatorRuntime {
     private Fixture fixture;
     @BeforeEach void setup() {
         audio = AudioManager.getInstance();
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         audio.setRom(TestEnvironment.currentRom());
         fixture = new Fixture();
         fixture.runtime.beforeAssembly(LevelLoadCause.FULL_LEVEL_ASSEMBLY);

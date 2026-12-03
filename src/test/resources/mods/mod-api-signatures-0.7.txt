@@ -18,6 +18,7 @@ CF-ANNOTATION TYPE com.openggf.architecture.CompositionRoot visible @java.lang.a
 CF-ANNOTATION TYPE com.openggf.audio.AudioManager visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.audio.AudioManager$SceneAudioSamples visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.audio.AudioReplay visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.audio.AudioRules visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.audio.ChannelType visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.audio.GameAudioProfile visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy visible @com.openggf.game.ModApi
@@ -1452,6 +1453,7 @@ CF-ANNOTATION TYPE com.openggf.trace.TraceEvent$VelocityWrite$Hit visible @com.o
 CF-ANNOTATION TYPE com.openggf.trace.TraceEvent$ZoneActState visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.IntIndexedView visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.ShortIndexedView visible @com.openggf.game.ModApi
+CONSTRUCTOR com.openggf.audio.AudioRules public  <init>(com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy,com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy,com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy,com.openggf.audio.GameAudioProfile$OrdinaryMusicSfxPolicy,com.openggf.audio.GameAudioProfile$SegaPcmPlaybackPolicy,boolean,com.openggf.audio.GameAudioProfile$SpeedMode,int,int,int)
 CONSTRUCTOR com.openggf.audio.SegaPcmSpec public  <init>(int,int,int)
 CONSTRUCTOR com.openggf.audio.StreamedMusicPort$FadeState public  <init>(float,int,int,int,float)
 CONSTRUCTOR com.openggf.audio.StreamedMusicPort$SfxPcm public  <init>(int,int,short[],float)
@@ -1773,7 +1775,7 @@ CONSTRUCTOR com.openggf.game.rules.CollisionRules public  <init>(com.openggf.gam
 CONSTRUCTOR com.openggf.game.rules.CollisionRules public  <init>(com.openggf.game.CollisionModel,boolean,boolean,boolean,boolean,com.openggf.game.rules.AirCollisionRules,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,int,boolean)
 CONSTRUCTOR com.openggf.game.rules.DrowningBubbleRules public  <init>(int,int,boolean,int)
 CONSTRUCTOR com.openggf.game.rules.DrowningBubbleRules public  <init>(int,int,boolean,int,boolean)
-CONSTRUCTOR com.openggf.game.rules.GamePolicies public  <init>(com.openggf.game.rules.GameRules)
+CONSTRUCTOR com.openggf.game.rules.GamePolicies public  <init>(com.openggf.game.rules.GameRules,com.openggf.audio.AudioRules)
 CONSTRUCTOR com.openggf.game.rules.GameRules public  <init>(com.openggf.game.rules.PlayerMovementRules,com.openggf.game.rules.PlayerCapabilityRules,com.openggf.game.rules.CollisionRules,com.openggf.game.rules.PlayerAnimationRules,com.openggf.game.rules.CameraRules,com.openggf.game.rules.RingRules,com.openggf.game.rules.ObjectInteractionRules,com.openggf.game.rules.SidekickCpuRules,com.openggf.game.rules.PowerUpRules,com.openggf.game.rules.DrowningBubbleRules)
 CONSTRUCTOR com.openggf.game.rules.GameRules public  <init>(com.openggf.game.rules.PlayerMovementRules,com.openggf.game.rules.PlayerCapabilityRules,com.openggf.game.rules.CollisionRules,com.openggf.game.rules.PlayerAnimationRules,com.openggf.game.rules.CameraRules,com.openggf.game.rules.RingRules,com.openggf.game.rules.ObjectInteractionRules,com.openggf.game.rules.SidekickCpuRules,com.openggf.game.rules.PowerUpRules,com.openggf.game.rules.DrowningBubbleRules,com.openggf.game.rules.DynamicArtDmaServiceModel)
 CONSTRUCTOR com.openggf.game.rules.GameRules public  <init>(com.openggf.game.rules.PlayerMovementRules,com.openggf.game.rules.PlayerCapabilityRules,com.openggf.game.rules.CollisionRules,com.openggf.game.rules.PlayerAnimationRules,com.openggf.game.rules.CameraRules,com.openggf.game.rules.RingRules,com.openggf.game.rules.ObjectInteractionRules,com.openggf.game.rules.SidekickCpuRules,com.openggf.game.rules.PowerUpRules,com.openggf.game.rules.DrowningBubbleRules,com.openggf.game.rules.DynamicArtDmaServiceModel,com.openggf.game.rules.PaletteWhiteFadeModel)
@@ -2501,6 +2503,7 @@ CONSTRUCTOR com.openggf.trace.TraceEvent$VOscillate public  <init>(int,byte[])
 CONSTRUCTOR com.openggf.trace.TraceEvent$VelocityWrite public  <init>(int,java.lang.String,java.util.List<com.openggf.trace.TraceEvent$VelocityWrite$Hit>,java.util.List<com.openggf.trace.TraceEvent$VelocityWrite$Hit>)
 CONSTRUCTOR com.openggf.trace.TraceEvent$VelocityWrite$Hit public  <init>(int,int)
 CONSTRUCTOR com.openggf.trace.TraceEvent$ZoneActState public  <init>(int,java.lang.Integer,java.lang.Integer,java.lang.Integer,java.lang.Integer)
+FIELD com.openggf.audio.AudioRules public,static,final com.openggf.audio.AudioRules DEFAULT
 FIELD com.openggf.audio.ChannelType public,static,final com.openggf.audio.ChannelType DAC
 FIELD com.openggf.audio.ChannelType public,static,final com.openggf.audio.ChannelType FM
 FIELD com.openggf.audio.ChannelType public,static,final com.openggf.audio.ChannelType PSG
@@ -4847,6 +4850,7 @@ METHOD com.openggf.audio.AudioManager public  boolean preparePostBoundaryReverse
 METHOD com.openggf.audio.AudioManager public  com.openggf.audio.AudioBackend getBackend()
 METHOD com.openggf.audio.AudioManager public  com.openggf.audio.AudioManager$SceneAudioSamples prepareSceneSamples(java.util.Map<java.lang.String,com.openggf.audio.StreamedMusicPort$SfxPcm>)
 METHOD com.openggf.audio.AudioManager public  com.openggf.audio.AudioReplay recordPresentationAudio(int)
+METHOD com.openggf.audio.AudioManager public  com.openggf.audio.AudioRules getAudioRules()
 METHOD com.openggf.audio.AudioManager public  com.openggf.audio.GameAudioProfile getAudioProfile()
 METHOD com.openggf.audio.AudioManager public  com.openggf.audio.rewind.AudioCommandTimeline commandTimeline()
 METHOD com.openggf.audio.AudioManager public  com.openggf.audio.rewind.AudioLogicalSnapshot captureLogicalSnapshot()
@@ -4917,7 +4921,7 @@ METHOD com.openggf.audio.AudioManager public  void toggleSolo(com.openggf.audio.
 METHOD com.openggf.audio.AudioManager public  void update()
 METHOD com.openggf.audio.AudioManager public  void updateLegacyDevice()
 METHOD com.openggf.audio.AudioManager public,static  com.openggf.audio.AudioManager createSilent()
-METHOD com.openggf.audio.AudioManager public,static  com.openggf.audio.AudioManager createStandalonePresentation(java.lang.String,com.openggf.audio.GameAudioProfile,com.openggf.configuration.SonicConfigurationService,com.openggf.debug.PerformanceProfiler,com.openggf.audio.output.AudioPresentationSink,com.openggf.audio.smps.SmpsCoordFlagHandlerOwner)
+METHOD com.openggf.audio.AudioManager public,static  com.openggf.audio.AudioManager createStandalonePresentation(java.lang.String,com.openggf.audio.GameAudioProfile,com.openggf.audio.AudioRules,com.openggf.configuration.SonicConfigurationService,com.openggf.debug.PerformanceProfiler,com.openggf.audio.output.AudioPresentationSink,com.openggf.audio.smps.SmpsCoordFlagHandlerOwner)
 METHOD com.openggf.audio.AudioManager public,static,synchronized  com.openggf.audio.AudioManager presentationOwner()
 METHOD com.openggf.audio.AudioManager public,synchronized  boolean hasInstalledBackend(com.openggf.audio.AudioBackend)
 METHOD com.openggf.audio.AudioManager public,synchronized  com.openggf.audio.AudioManager$DiagnosticObserverHandle acquireDiagnosticObservers(com.openggf.audio.AudioManager$DiagnosticObserverSet)
@@ -4928,11 +4932,11 @@ METHOD com.openggf.audio.AudioManager public,synchronized  void beginCaptureMode
 METHOD com.openggf.audio.AudioManager public,synchronized  void clearDonorAudio()
 METHOD com.openggf.audio.AudioManager public,synchronized  void endCaptureMode()
 METHOD com.openggf.audio.AudioManager public,synchronized  void installStreamedMusicPort(com.openggf.audio.StreamedMusicPort)
-METHOD com.openggf.audio.AudioManager public,synchronized  void registerDonorLoader(java.lang.String,com.openggf.audio.smps.SmpsLoader,com.openggf.audio.smps.DacData,com.openggf.audio.smps.SmpsSequencerConfig,com.openggf.audio.GameAudioProfile)
+METHOD com.openggf.audio.AudioManager public,synchronized  void registerDonorLoader(java.lang.String,com.openggf.audio.smps.SmpsLoader,com.openggf.audio.smps.DacData,com.openggf.audio.smps.SmpsSequencerConfig,com.openggf.audio.GameAudioProfile,com.openggf.audio.AudioRules)
 METHOD com.openggf.audio.AudioManager public,synchronized  void resetState()
 METHOD com.openggf.audio.AudioManager public,synchronized  void resetStreamedMusicPort()
 METHOD com.openggf.audio.AudioManager public,synchronized  void setAdmissionObserver(com.openggf.audio.AudioAdmissionObserver)
-METHOD com.openggf.audio.AudioManager public,synchronized  void setAudioProfile(com.openggf.audio.GameAudioProfile)
+METHOD com.openggf.audio.AudioManager public,synchronized  void setAudio(com.openggf.audio.GameAudioProfile,com.openggf.audio.AudioRules)
 METHOD com.openggf.audio.AudioManager public,synchronized  void setBackend(com.openggf.audio.AudioBackend)
 METHOD com.openggf.audio.AudioManager public,synchronized  void setChipWriteObserver(com.openggf.audio.synth.ChipWriteObserver)
 METHOD com.openggf.audio.AudioManager public,synchronized  void setDriverServiceObserver(com.openggf.audio.driver.SmpsDriverServiceObserver)
@@ -4948,21 +4952,27 @@ METHOD com.openggf.audio.AudioReplay public  void beginReverse(double)
 METHOD com.openggf.audio.AudioReplay public  void close()
 METHOD com.openggf.audio.AudioReplay public  void setRate(double)
 METHOD com.openggf.audio.AudioReplay public  void stop()
+METHOD com.openggf.audio.AudioRules public  boolean sfxBlockedDuringRestoreFadeIn()
+METHOD com.openggf.audio.AudioRules public  com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy musicDuringOverride()
+METHOD com.openggf.audio.AudioRules public  com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy musicOverrideRetrigger()
+METHOD com.openggf.audio.AudioRules public  com.openggf.audio.GameAudioProfile$OrdinaryMusicSfxPolicy ordinaryMusicSfx()
+METHOD com.openggf.audio.AudioRules public  com.openggf.audio.GameAudioProfile$SegaPcmPlaybackPolicy segaPcmPlayback()
+METHOD com.openggf.audio.AudioRules public  com.openggf.audio.GameAudioProfile$SpeedMode speedShoesMode()
+METHOD com.openggf.audio.AudioRules public  com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy systemCommandDuringOverride()
+METHOD com.openggf.audio.AudioRules public  int fadeOutDelay()
+METHOD com.openggf.audio.AudioRules public  int fadeOutSteps()
+METHOD com.openggf.audio.AudioRules public  int speedShoesMultiplier()
+METHOD com.openggf.audio.AudioRules public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.audio.AudioRules public,final  int hashCode()
+METHOD com.openggf.audio.AudioRules public,final  java.lang.String toString()
 METHOD com.openggf.audio.ChannelType public,static  com.openggf.audio.ChannelType valueOf(java.lang.String)
 METHOD com.openggf.audio.ChannelType public,static  com.openggf.audio.ChannelType[] values()
-METHOD com.openggf.audio.GameAudioProfile public  boolean blocksSfxDuringMusicRestoreFadeIn()
 METHOD com.openggf.audio.GameAudioProfile public  boolean handleSystemCommand(int,com.openggf.audio.AudioManager)
 METHOD com.openggf.audio.GameAudioProfile public  boolean isContinuousSfx(int)
 METHOD com.openggf.audio.GameAudioProfile public  boolean isMusicOverride(int)
 METHOD com.openggf.audio.GameAudioProfile public  boolean isSfxBlockingMusic(int)
 METHOD com.openggf.audio.GameAudioProfile public  boolean isSpecialSfx(int)
 METHOD com.openggf.audio.GameAudioProfile public  byte[] loadSegaPcm(java.lang.Object) THROWS java.io.IOException
-METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy getMusicDuringOverridePolicy()
-METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy getMusicOverrideRetriggerPolicy()
-METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.GameAudioProfile$OrdinaryMusicSfxPolicy getOrdinaryMusicSfxPolicy()
-METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.GameAudioProfile$SegaPcmPlaybackPolicy getSegaPcmPlaybackPolicy()
-METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.GameAudioProfile$SpeedMode getSpeedMode()
-METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy getSystemCommandDuringOverridePolicy()
 METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.SegaPcmSpec getSegaPcmSpec()
 METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.driver.SmpsRequestAdmissionPolicy getSfxAdmissionPolicy()
 METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.presentation.AudioRequestService createAudioRequestService()
@@ -4971,13 +4981,11 @@ METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.session.Smps
 METHOD com.openggf.audio.GameAudioProfile public  com.openggf.audio.smps.SmpsLoader createSmpsLoader(com.openggf.data.Rom)
 METHOD com.openggf.audio.GameAudioProfile public  float adjustSfxPitch(com.openggf.audio.GameSound,float)
 METHOD com.openggf.audio.GameAudioProfile public  int getSfxPriority(int)
-METHOD com.openggf.audio.GameAudioProfile public  int getSpeedMultiplierValue()
 METHOD com.openggf.audio.GameAudioProfile public  int getSuperSonicMusicId()
 METHOD com.openggf.audio.GameAudioProfile public  int resolveAirResetMusic(int,boolean,boolean,boolean)
 METHOD com.openggf.audio.GameAudioProfile public  java.lang.String presentationGameId()
 METHOD com.openggf.audio.GameAudioProfile public  java.util.Map<com.openggf.audio.GameMusic,java.lang.Integer> getMusicMap()
 METHOD com.openggf.audio.GameAudioProfile public  void configurePresentationCoordFlagHandlers(com.openggf.audio.smps.SmpsCoordFlagHandlerOwner)
-METHOD com.openggf.audio.GameAudioProfile public  void fadeOutMusic(com.openggf.audio.AudioManager)
 METHOD com.openggf.audio.GameAudioProfile public,abstract  com.openggf.audio.smps.SmpsSequencerConfig getSequencerConfig()
 METHOD com.openggf.audio.GameAudioProfile public,abstract  int getDrowningMusicId()
 METHOD com.openggf.audio.GameAudioProfile public,abstract  int getExtraLifeMusicId()
@@ -4986,7 +4994,6 @@ METHOD com.openggf.audio.GameAudioProfile public,abstract  int getSpeedShoesOffC
 METHOD com.openggf.audio.GameAudioProfile public,abstract  int getSpeedShoesOnCommandId()
 METHOD com.openggf.audio.GameAudioProfile public,abstract  java.util.Map<com.openggf.audio.GameSound,java.lang.Integer> getSoundMap()
 METHOD com.openggf.audio.GameAudioProfile public,static  com.openggf.audio.GameAudioProfile silentNative()
-METHOD com.openggf.audio.GameAudioProfile public,static  void fadeOut(com.openggf.audio.GameAudioProfile,com.openggf.audio.AudioManager)
 METHOD com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy public,static  com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy valueOf(java.lang.String)
 METHOD com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy public,static  com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy[] values()
 METHOD com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy public,static  com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy valueOf(java.lang.String)
@@ -8964,6 +8971,7 @@ METHOD com.openggf.game.rules.DrowningBubbleRules public  int mouthBubbleTimerBi
 METHOD com.openggf.game.rules.DrowningBubbleRules public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.rules.DrowningBubbleRules public,final  int hashCode()
 METHOD com.openggf.game.rules.DrowningBubbleRules public,final  java.lang.String toString()
+METHOD com.openggf.game.rules.GamePolicies public  com.openggf.audio.AudioRules audio()
 METHOD com.openggf.game.rules.GamePolicies public  com.openggf.game.rules.GameRules rules()
 METHOD com.openggf.game.rules.GamePolicies public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.rules.GamePolicies public,final  int hashCode()
@@ -18469,6 +18477,16 @@ PERMITS com.openggf.trace.TraceEvent com.openggf.trace.TraceEvent$VObjState
 PERMITS com.openggf.trace.TraceEvent com.openggf.trace.TraceEvent$VOscillate
 PERMITS com.openggf.trace.TraceEvent com.openggf.trace.TraceEvent$VelocityWrite
 PERMITS com.openggf.trace.TraceEvent com.openggf.trace.TraceEvent$ZoneActState
+RECORD-COMPONENT com.openggf.audio.AudioRules fadeOutDelay int
+RECORD-COMPONENT com.openggf.audio.AudioRules fadeOutSteps int
+RECORD-COMPONENT com.openggf.audio.AudioRules musicDuringOverride com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy
+RECORD-COMPONENT com.openggf.audio.AudioRules musicOverrideRetrigger com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy
+RECORD-COMPONENT com.openggf.audio.AudioRules ordinaryMusicSfx com.openggf.audio.GameAudioProfile$OrdinaryMusicSfxPolicy
+RECORD-COMPONENT com.openggf.audio.AudioRules segaPcmPlayback com.openggf.audio.GameAudioProfile$SegaPcmPlaybackPolicy
+RECORD-COMPONENT com.openggf.audio.AudioRules sfxBlockedDuringRestoreFadeIn boolean
+RECORD-COMPONENT com.openggf.audio.AudioRules speedShoesMode com.openggf.audio.GameAudioProfile$SpeedMode
+RECORD-COMPONENT com.openggf.audio.AudioRules speedShoesMultiplier int
+RECORD-COMPONENT com.openggf.audio.AudioRules systemCommandDuringOverride com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy
 RECORD-COMPONENT com.openggf.audio.SegaPcmSpec address int
 RECORD-COMPONENT com.openggf.audio.SegaPcmSpec length int
 RECORD-COMPONENT com.openggf.audio.SegaPcmSpec sampleRate int
@@ -19369,6 +19387,7 @@ RECORD-COMPONENT com.openggf.game.rules.DrowningBubbleRules drownInstallsDedicat
 RECORD-COMPONENT com.openggf.game.rules.DrowningBubbleRules initialDrowningCountdownFrameTimer int
 RECORD-COMPONENT com.openggf.game.rules.DrowningBubbleRules mouthBubbleRiseVelocity int
 RECORD-COMPONENT com.openggf.game.rules.DrowningBubbleRules mouthBubbleTimerBias int
+RECORD-COMPONENT com.openggf.game.rules.GamePolicies audio com.openggf.audio.AudioRules
 RECORD-COMPONENT com.openggf.game.rules.GamePolicies rules com.openggf.game.rules.GameRules
 RECORD-COMPONENT com.openggf.game.rules.GameRules camera com.openggf.game.rules.CameraRules
 RECORD-COMPONENT com.openggf.game.rules.GameRules collision com.openggf.game.rules.CollisionRules
@@ -22673,6 +22692,7 @@ TYPE interface public,abstract,static,sealed com.openggf.mods.code.ModLevelDefin
 TYPE interface public,abstract,static,sealed com.openggf.mods.code.ModLevelDefinition$ObjectEntry SUPER <none>
 TYPE interface public,abstract,static,sealed com.openggf.net.client.RaceClient$InboundEvent SUPER <none>
 TYPE record protected,static,final com.openggf.sprites.playable.SuperStateController$PaletteTarget SUPER java.lang.Record
+TYPE record public,final com.openggf.audio.AudioRules SUPER java.lang.Record
 TYPE record public,final com.openggf.audio.SegaPcmSpec SUPER java.lang.Record
 TYPE record public,final com.openggf.audio.rewind.AudioLogicalSnapshot SUPER java.lang.Record
 TYPE record public,final com.openggf.audio.rewind.AudioTimelineEntry SUPER java.lang.Record
@@ -23293,6 +23313,7 @@ TYPE-ANNOTATION com.openggf.architecture.CompositionRoot @java.lang.annotation.T
 TYPE-ANNOTATION com.openggf.audio.AudioManager @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.audio.AudioManager$SceneAudioSamples @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.audio.AudioReplay @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.audio.AudioRules @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.audio.ChannelType @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.audio.GameAudioProfile @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy @com.openggf.game.ModApi

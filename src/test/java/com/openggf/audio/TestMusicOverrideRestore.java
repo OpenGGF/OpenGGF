@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -51,7 +52,7 @@ class TestMusicOverrideRestore {
         audio.resetState();
         SonicConfigurationService.getInstance().resetToDefaults();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new OverrideProfile());
+        installAudio(audio, new OverrideProfile());
         // Fallback-WAV music: a durable looping sample voice, so a restored
         // song is still a live voice rather than one swept as complete.
         for (int musicId : new int[] {LEVEL_MUSIC, SUPER_MUSIC,
@@ -246,7 +247,7 @@ class TestMusicOverrideRestore {
 
     private void installMixedProfile(
             AudioTestFixtures.StubSmpsLoader loader) {
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader) {
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader) {
             @Override
             public SmpsSequencerConfig getSequencerConfig() {
                 return new SmpsSequencerConfig.Builder().build();

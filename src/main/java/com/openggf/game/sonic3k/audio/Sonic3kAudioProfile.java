@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.audio;
 
 import com.openggf.audio.AbstractAudioProfile;
-import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.SegaPcmSpec;
@@ -212,11 +211,6 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     }
 
     @Override
-    public boolean blocksSfxDuringMusicRestoreFadeIn() {
-        return false;
-    }
-
-    @Override
     public int getSuperSonicMusicId() {
         return resources.musicId(Sonic3kMusic.INVINCIBILITY.id);
     }
@@ -279,17 +273,6 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     }
 
     /**
-     * {@code zFadeOutMusic} sets {@code zFadeOutTimeout} to 28h and both
-     * {@code zFadeDelayTimeout} and {@code zFadeDelay} to 6
-     * (Sound/Z80 Sound Driver.asm:2306-2311), so S3K takes 240 frames to
-     * silence where S1 and S2 take 120.
-     */
-    @Override
-    public void fadeOutMusic(AudioManager manager) {
-        manager.fadeOutMusic(0x28, 6);
-    }
-
-    /**
      * {@code Player_ResetAirTimer} (sonic3k.asm:33703-33726) loads
      * {@code Current_music}, then overrides it in three tests taken in order:
      * {@code Status_Invincible} and {@code Super_Sonic_Knux_flag} both select
@@ -315,13 +298,4 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
         return sfxId >= Sonic3kSfx.SLIDE_SKID_LOUD.id;
     }
 
-    @Override
-    public SpeedMode getSpeedMode() {
-        return SpeedMode.FRAME_MULTIPLY;
-    }
-
-    @Override
-    public int getSpeedMultiplierValue() {
-        return Sonic3kSmpsConstants.SPEED_MULTIPLIER_ON;
-    }
 }

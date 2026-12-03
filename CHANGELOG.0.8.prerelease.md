@@ -1892,8 +1892,10 @@ under the matching area heading; see the
   so only the listed player abilities can come from the donor. Gameplay is
   unchanged. Compiled mods need rebuilding against the 0.7.0 candidate; see the
   [migration note](docs/architecture/mod-api-compatibility.md#game-policy-ownership-candidate-migration).
-  The [design record](docs/architecture/designs/2026-11-15-game-policies.md) plans
-  the audio-rules half as a follow-up.
+  The same record now holds `AudioRules` for playback modes and SMPS fade timing.
+  Audio profiles keep the ROM catalogue and driver services. Patches that change
+  game rules carry the base audio rules forward, and standalone games can use
+  `AudioRules.DEFAULT`.
 
 - **Debug labels on widescreen:** with a display aspect wider than 4:3, debug
   text tied to a place in the level (sensor, object and plane labels, the

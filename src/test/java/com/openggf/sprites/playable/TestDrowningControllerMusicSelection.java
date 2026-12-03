@@ -31,6 +31,7 @@ import com.openggf.game.rules.GameRules;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.stream.Stream;
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -88,7 +89,7 @@ class TestDrowningControllerMusicSelection {
     void drowningMusicMatchesProfile(GameAudioProfile profile, int expectedMusicId, String label) {
         AudioManager audioManager = AudioManager.getInstance();
         installRomIfRequired(profile, audioManager);
-        audioManager.setAudioProfile(profile);
+        installAudio(audioManager, profile);
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         TestEnvironment.activeGameplayMode();
         LevelManager levelManager = GameServices.level();
@@ -149,7 +150,7 @@ class TestDrowningControllerMusicSelection {
     @Test
     void secondaryPlayerKeepsCountdownEffectsWithoutSharedMusicOrRestore() throws Exception {
         AudioManager audio = AudioManager.getInstance();
-        audio.setAudioProfile(new Sonic1AudioProfile());
+        installAudio(audio, new Sonic1AudioProfile());
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         TestEnvironment.activeGameplayMode();
         GameServices.level().resetState();
@@ -187,7 +188,7 @@ class TestDrowningControllerMusicSelection {
     @Test
     void fixedSecondaryCountdownDoesNotPublishMusic() {
         AudioManager audio = AudioManager.getInstance();
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         TestEnvironment.activeGameplayMode();
         GameServices.level().resetState();
@@ -206,7 +207,7 @@ class TestDrowningControllerMusicSelection {
     @Test
     void s3kFixedCountdownAirEventTriggersDrowningMusicWithoutGenericBubbleUpdate() {
         AudioManager audioManager = AudioManager.getInstance();
-        audioManager.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audioManager, new Sonic3kAudioProfile());
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         TestEnvironment.activeGameplayMode();
         GameServices.level().resetState();

@@ -1687,7 +1687,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				var gameplay = SessionManager.openGameplaySession(
 						module, module, StockGameDataSources.pinned(rom, module), null);
 				initializeGameplayRuntime(gameplay, false);
-				AudioManagerInternalAccess.installMatchedSource(audioManager, rom, module.getAudioProfile());
+				AudioManagerInternalAccess.installMatchedSource(
+						audioManager, rom, module.getAudioProfile(), module.getPolicies().audio());
 				gameLoop.openNativeExtra(extra);
 				return;
 			}
