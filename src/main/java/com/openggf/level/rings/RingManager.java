@@ -299,6 +299,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         RingRules ringRules = playerRingRules(player);
         int pcx = player.getCentreX();
         int pcy = player.getCentreY();
+        int ringHalf = ringRules != null ? ringRules.ringCollisionWidth() : RING_COLLISION_HALF;
+        int effectiveHalf = ATTRACT_BOX_HALF + ringHalf;
         int activeCount = placement.activeIndexCount();
         for (int i = 0; i < activeCount; i++) {
             int index = placement.activeIndexAt(i);
@@ -306,11 +308,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 continue;
             }
             RingSpawn ring = placement.getSpawn(index);
-            int dx = pcx - ring.x();
-            int dy = pcy - ring.y();
-            int ringHalf = ringRules != null ? ringRules.ringCollisionWidth() : RING_COLLISION_HALF;
-            int effectiveHalf = ATTRACT_BOX_HALF + ringHalf;
-            if (Math.abs(dx) <= effectiveHalf && Math.abs(dy) <= effectiveHalf) {
+            boolean overlaps = fieldMode == null
+                    ? nativeAttractionAxisOverlaps(pcx, ring.x(), ringHalf)
+                        && nativeAttractionAxisOverlaps(pcy, ring.y(), ringHalf)
+                    : Math.abs(pcx - ring.x()) <= effectiveHalf && Math.abs(pcy - ring.y()) <= effectiveHalf;
+            if (overlaps) {
                 if (!addAttractedRing(index, ring.x(), ring.y())) {
                     // Test_Ring_Collisions_AttractRing loc_EB16 rejoins
                     // loc_EAC6 when AllocateObject fails: give this ring
@@ -325,6 +327,18 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 return;
             }
         }
+    }
+
+    private static boolean nativeAttractionAxisOverlaps(int playerCentre, int ringCentre, int ringHalf) {
+        // Test_Ring_Collisions (sonic3k.asm:18488-18498) forms unsigned
+        // edges, then Test_Ring_Collisions_NextRing (18514-18542) tests
+        // the borrow from the second subtraction and the carry on add-back.
+        int playerEdge = (playerCentre - ATTRACT_BOX_HALF) & 0xFFFF;
+        int ringEdge = (ringCentre - ringHalf) & 0xFFFF;
+        int distance = ringEdge - playerEdge;
+        return distance < 0
+                ? (distance & 0xFFFF) + 2 * ringHalf > 0xFFFF
+                : distance <= 2 * ATTRACT_BOX_HALF;
     }
 
     /**

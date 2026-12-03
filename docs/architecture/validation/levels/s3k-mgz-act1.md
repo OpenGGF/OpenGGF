@@ -771,3 +771,19 @@ first Act 2 camera movement at frame 13848 and first differs at frame
 Garden comparison and Carnival Night admission failure. Wider route,
 roster and presentation obligations remain open.
 [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).
+
+## Lightning Shield attraction across coordinate boundaries
+
+`Test_Ring_Collisions` (sonic3k.asm:18488-18498) builds a 128-pixel
+attraction box using word coordinates.
+`Test_Ring_Collisions_NextRing` (sonic3k.asm:18514-18542) tests the
+unsigned borrow before it checks overlap. At the top of the Marble
+Garden wrap, the resulting edge initially excludes rings at low
+positive Y coordinates.
+
+`TestRingNativeSlotDispatch#lightningPlacementScanTreatsThePlayerEdgeAsAnUnsignedWord`
+checks admission on both sides of that edge. The original Knuckles
+Marble Garden replay covers the order of allocation and pickup with an
+earned Lightning Shield. The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-lightning-ring-admission)
+records the remaining divergence. Other rosters, viewports and donor
+configurations retain their existing coverage obligations.
