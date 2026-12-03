@@ -135917,6 +135917,28 @@ It passed 566 of 567 tests with zero execution errors or skips. The sole
 assertion is the standalone f35112 mismatch above. The strict release
 and slice compare 42,242 and 39,878 rows and retain byte-identical reports.
 
+## 2026-12-03 — Carnival Night coil hits during closing
+
+In the original solo Tails CNZ recording, the body has entered Closing
+at row 9366. A subsequent coil hit leaves that routine active through
+the closing animation. The body returns to routine `$06` at row 9391
+and its coil is at `($32D8,$02B6)` at row 9414. Tails keeps his Bubble
+Shield and his recorded roll.
+
+`CNZMiniboss_CheckPlayerHit` (sonic3k.asm:145474-145490) sets bit 3 of
+`$38` when a body hit starts Opening. `Obj_CNZMinibossCoilClose`
+(sonic3k.asm:145302-145326) relays a later hit to the parent.
+`Obj_CNZMinibossCloseGo` (sonic3k.asm:144992-144995) clears the opening
+latch. The composed coil relay exposed a missing latch on the engine's
+direct body attack. That omission reopened the boss at row 9387 and
+caused a false hit at row 9414.
+
+The targeted test covers a body hit, a top hit, and a coil hit during
+Closing. The integrated r7 replay removes the new hurt and returns to
+the inherited cylinder mismatch at row 13088, with the same 40,090
+comparisons of 40,223 planned as the frozen develop run. All 14 maintained
+CNZ completion and rewind cases pass.
+
 ## 2026-12-03 — CNZ2 capsule results hold the live camera minimum
 
 BizHawk 2.11 replays the original Sonic and Tails movie to BK2 input
