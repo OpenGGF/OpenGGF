@@ -3657,3 +3657,8 @@ The next strict mismatch is Sonic's Y position at row 7252.
 The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
 covers the flat lava surface's retained ride. The next strict
 difference occurs in Tails's animation at row 8249.
+
+The later standalone checks cover the
+[ICZ1 miniboss vertical camera target](../architecture/validation/levels/s3k-icz-act1.md#miniboss-camera-target-timing-2026-12-02),
+[LBZ1 coasting rider with Down held](../architecture/validation/levels/s3k-lbz-act1.md#coasting-on-a-platform-with-down-held-2026-12-02),
+and [FBZ1 wall contact after Tails despawns](../architecture/validation/levels/s3k-fbz-act1.md#wall-checks-after-tails-despawns-from-a-cage-2026-12-02).

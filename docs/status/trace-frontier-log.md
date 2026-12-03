@@ -136312,3 +136312,69 @@ mismatch groups down from 894. It removes 30,583 field/row pairs and
 adds 1,773 pairs on rows already red against the pre-propeller
 commit. No newly failing rows or queue differences are added.
 The first remaining difference is Tails' signed input at f12846.
+
+## 2026-12-03 — L11 miniboss camera, coasting Duck, and Tails' wall checks
+
+The IceCap miniboss stores its requested bounds in `sub_85D6A`
+(sonic3k.asm:180647-180664). `loc_85CF2` (sonic3k.asm:180603-180607)
+publishes the live target on the first eligible gate pass. The camera
+reaches $030E on f11259 while the live limit begins easing toward $02B8.
+The zone slice distinguishes the live limit from Tails' previous copy.
+With the target write corrected in isolation, the f12699 camera phase
+ends at maximum Y $02F2 while Tails' boundary mirror still reads $0B20.
+Publishing after `Do_ResizeEvents` (sonic3k.asm:38806-38835) restores the
+f12700 boundary death and f12701 despawn. `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28474) reads the live word on its next pass.
+
+The Launch Base segment's Tails coasts on a moving platform with Down
+held. `Tails_Roll` (sonic3k.asm:28498-28525) preserves the previous Duck
+while the standing bit skips the new Duck write. Holding Down through
+f8400 allows Down+B to start the native spindash on f8401.
+
+Flying Battery's vertical cage sets the wall-check gate during Tails'
+f24330 capture. `sub_13ECA` (sonic3k.asm:26840-26849) overwrites the
+object-control byte on the next pass. When Tails returns to normal
+movement, `loc_14C00` (sonic3k.asm:28052-28058) admits the floor-wall
+probe. The f24549 contact leaves Tails at X $258A with X speed -$0338,
+zero ground speed and the push bit set.
+
+| Replay | Parent first error | Candidate first error | Groups | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| ICZ Sonic+Tails segment | f11259 `camera_y` ($030E/$030A) | f12285 `air` (0/1) | 657 → 656 | 17,947 / 18,043 |
+| LBZ Sonic+Tails segment | f8400 `tails_animation_id` ($08/$00) | f9744 `y` ($00F1/$00F0) | 3,366 → 3,237 | 32,581 / 32,740 |
+| FBZ Sonic+Tails segment | f24549 `tails_x` ($258A/$2589) | f27584 `g_speed` (-$0078/$0078) | 1,277 → 940 | 33,712 / 33,834 |
+| ICZ slice | Green | Green | 0 → 0 | 25,226 / 25,393 |
+| LBZ slice | Green | Green | 0 → 0 | 46,057 / 46,244 |
+
+Both slices are byte-identical to their merged-base reports. The
+standalone comparisons complete with identical fields and row coverage.
+ICZ removes 43 changed field/row pairs. LBZ removes 5,809 and adds 87
+from f11093. FBZ removes 9,038 and adds 69 from f27618. All additions
+are on previously divergent rows.
+
+The Java 25 qualification uses lane merge `2f679f93dc`, which has the
+same tree as `44f242db52`. It passes 214 of 221 checks, including all
+61 required S3K cases. The remaining seven assertions are the three
+listed frontiers and four inherited AIZ comparisons. All nine AIZ and
+HCZ reports are byte-identical to the bundle 3 reports from
+`26dc9adafea`. The reports show zero execution errors, comparison
+warnings or skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsIczSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kIczMinibossObject,TestS3kSharedBossCameraGate,TestIczMinibossRenderBuckets,TestIczMinibossFieldDisposition,TestScriptedVelocityAnimationProfile,TestSidekickCpuDespawnParity,TestSidekickCpuControllerCatchUpFlight,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round10 \
+  -Dopenggf.trace.reports=target/trace-l11-round10 test -B
+```
+
+A separate continuous pair uses the same frozen Java class outputs for
+its respective parent and candidate and the same unpublished four-file
+CNZ runtime prerequisite. Both arms enter IceCap at BK2 168515. The
+refreshed parent already lands the first hit at BK2 180030, defeats the
+miniboss at 180370 and survives the old orb-death row at 184426. The
+candidate preserves those milestones and corrects the same 43 camera
+comparisons. The preceding 11 segment reports are byte-identical.
+The run still misses the star-post bonus boundary at BK2 186559.
+The next post-results spatial divergence is the wall attachment at
+f15412. Its correction belongs to L2, and the f12285 monitor support
+comparison belongs to L10.
