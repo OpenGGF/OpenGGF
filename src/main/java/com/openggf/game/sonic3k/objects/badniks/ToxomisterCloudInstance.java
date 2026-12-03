@@ -132,17 +132,22 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
                 () -> new ToxomisterCloudInstance(ctx.spawn().x(), ctx.spawn().y()));
     }
 
-    /** {@code CreateChild1_Normal(ChildObjDat_90048)} at the end of {@code loc_8FDD8}. */
+    /**
+     * {@code loc_8FDD8} (sonic3k.asm:196841-196849) sends {@code ChildObjDat_90048}
+     * to {@code CreateChild1_Normal} (sonic3k.asm:177015-177044), which allocates
+     * after the cloud and stops at the first failed allocation.
+     */
     void createPuffs() {
         for (int i = 0; i < PUFFS.length; i++) {
             final int index = i * 2;
             final int dx = PUFFS[i][0];
             final int dy = PUFFS[i][1];
             ToxomisterPuffInstance puff =
-                    spawnFreeChild(() -> new ToxomisterPuffInstance(index, dx, dy));
-            if (puff != null) {
-                puff.attachTo(this);
+                    spawnChild(() -> new ToxomisterPuffInstance(index, dx, dy));
+            if (puff.getSlotIndex() < 0) {
+                return;
             }
+            puff.attachTo(this);
         }
     }
 

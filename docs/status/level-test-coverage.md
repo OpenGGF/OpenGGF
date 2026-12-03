@@ -351,7 +351,9 @@ obligations remain open.
 
 The [Lava Reef Act 1 dispatch record](../architecture/validation/levels/s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
 covers Toxomister cloud allocation, fireball launcher visibility and
-Fireworm initialization. The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-hazard-dispatch-2026-12-02)
+Fireworm initialization. The [puff-slot witness](../architecture/validation/levels/s3k-lrz-act1.md#toxomister-puff-slots)
+checks that the cloud leaves lower slots free for later allocations.
+The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-hazard-dispatch-2026-12-02)
 records the coverage and remaining breadth for the shared implementations.
 The [sinking-rock transfer record](../architecture/validation/levels/s3k-lrz-act1.md#sinking-rock-rider-transfer-2026-12-02)
 covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.

@@ -135402,3 +135402,46 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Lava Reef Toxomister puff slots and the spilled ring
+
+On `10b1f5f98f`, Complete LRZ first differs at f18604, rings 5/6.
+The cartridge's `loc_8FDD8` (sonic3k.asm:196841-196849) uses
+`CreateChild1_Normal` (sonic3k.asm:177015-177044) to allocate after
+its cloud. At f17455, the cloud is in slot 40 and the puffs take
+slots 41–47. Java put a puff in slot 4, pushing a returning fireball
+launcher to slot 5. The launcher, still sprite, starpost and hidden
+monitor then occupy different slots on the same route. Sonic's f18338
+spill puts the relevant ring in native slot 4 and Java slot 5. The
+bounce probe in `loc_1A75C` (sonic3k.asm:35664-35673) depends on the
+slot. The cartridge ring crosses the arena's lower bound and retires
+at f18546. Java's extra bounce leaves it available for Tails to collect
+at f18604. The object test reproduces the earlier slot being taken and
+verifies that the corrected allocation leaves it free.
+
+The Complete LRZ replay advances to f18782, Tails X speed
+`$0000/-$0200`, which is L7's miniboss drill contact. The 38,637 of
+38,755 all-fields comparisons, bootstrap and auxiliary inventory are
+unchanged. Error groups drop from 2,800 to 2,799. The fix removes 485
+wrong frame-field pairs, clears 403 formerly divergent rows and adds
+no divergent pairs or rows. The Sonic + Tails replay is byte-identical
+at f23830 when both arms include L7's cloud-retirement `ad72845b8a`.
+That commit must precede the puff allocation change. Without it, Sonic
++ Tails retains its f19060 frontier and gains 3,355 wrong field pairs
+on already divergent rows, so that composition fails the replay gate.
+
+Queued Java 25 Maven passed 251 of 258 tests. The seven strict replay
+assertions account for all failures, with zero execution errors or skips.
+The five other replay reports match their exact parents byte-for-byte.
+The Toxomister unit, art, presentation and rebound tests, boss and solid
+contact tests, rewind guards and S3K keep-greens passed.
+
+```bash
+tests=TestS3kLrzCompleteRunTraceReplay,TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestS3kTailsFullChainLrzSegmentTraceReplay,TestS3kKnucklesSuperLrzSegmentTraceReplay,TestS3kKnucklesSuperLrz2SegmentTraceReplay
+tests=$tests,TestToxomisterBadnikInstance,TestToxomisterPresentation,TestToxomisterArt,TestS3kLrzToxomisterReboundHeadless
+tests=$tests,TestLrzMinibossInstance,TestS3kNativeP2TouchHurtEligibility,TestSolidObjectManager,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```

@@ -135,6 +135,8 @@ class TestToxomisterBadnikInstance {
 
         assertNotNull(body.cloud());
         assertEquals(body.getSlotIndex() + 1, body.cloud().getSlotIndex());
+        assertEquals(earlier, manager.firstFreeDynamicSlot(),
+                "CreateChild1_Normal leaves the free slot below the cloud untouched");
     }
 
     /** {@code ChildObjDat_90048} makes seven, and {@code loc_8FE8E} inverts each index. */

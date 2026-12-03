@@ -355,9 +355,10 @@ under the matching area heading; see the
   Iwamodoki art when it retires.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
-  when its wider waiting sprite reaches the screen edge and gives its cloud a
-  slot after its body. Fireball launchers can fire when their sprite still
-  crosses the screen edge. Fireworm spawners wait for their wider placeholder
+  when its wider waiting sprite reaches the screen edge. The cloud takes a
+  slot after the body, and its puffs take slots after the cloud. Fireball
+  launchers can fire when their sprite still crosses the screen edge.
+  Fireworm spawners wait for their wider placeholder
   to reach the screen before initializing. Their heads start moving on the
   dispatch after setting their initial direction. Iwamodoki stays solid
   for the full cartridge fuse before releasing riders. Its explosion keeps

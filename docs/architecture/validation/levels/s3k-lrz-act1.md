@@ -117,6 +117,16 @@ The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-
 cover the corresponding character contacts and record the later frontiers.
 Broader cold routes, viewports, donors and native presentation remain open.
 
+### Toxomister puff slots
+
+The child-slot witness checks that spawning the puffs leaves a vacant slot
+below their cloud untouched. `loc_8FDD8` (sonic3k.asm:196841-196849) calls
+`CreateChild1_Normal` (sonic3k.asm:177015-177044), which allocates only after
+the cloud and stops if that part of the object table is full. Leaving the
+lower slot available preserves the launcher, still sprite and hidden monitor
+allocation order on the complete route. The resulting spilled ring checks the
+floor one dispatch earlier and retires before Tails can collect it.
+
 ## Sinking-rock rider transfer (2026-12-02)
 
 The sinking rock reads the same standing bit that the solid helpers write.
