@@ -21,6 +21,8 @@ import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -122,12 +124,17 @@ class TestLbzRollingDrumInstance {
                 "The next frame should enter loc_2C4BA and rotate Sonic around the drum");
     }
 
-    @Test
-    void airborneRollingLandingRunsPlayerTouchFloorBeforeRide() {
+    @ParameterizedTest
+    @ValueSource(ints = {14, 19})
+    void airborneRollingLandingRunsPlayerTouchFloorBeforeRide(int incomingYRadius) {
         LbzRollingDrumInstance drum = drum(0x1800, 0x0600, 0x40);
         TestablePlayableSprite player = groundedPlayer(0x1800, 0x05AD);
         player.setAirForTest(true);
         player.setRolling(true);
+        player.applyCustomRadii(player.getXRadius(), incomingYRadius);
+        player.setCentreX((short) 0x1800);
+        player.setCentreY((short) 0x05B0);
+        player.setSubpixelRaw(0x5600, 0x4000);
         player.setYSpeed((short) 0x0200);
 
         drum.update(0, player);
@@ -135,6 +142,11 @@ class TestLbzRollingDrumInstance {
         assertFalse(player.getRolling(), "RideObject_SetRide calls Player_TouchFloor, which clears Status_Roll");
         assertEquals(player.getStandYRadius(), player.getYRadius(),
                 "Player_TouchFloor restores default y_radius before the drum's sine path consumes it");
+        assertEquals(0x1800, player.getCentreX());
+        assertEquals(0x05B0 + incomingYRadius - player.getStandYRadius(), player.getCentreY(),
+                "Player_TouchFloor corrects Y by the change in live radii");
+        assertEquals(0x5600, player.getXSubpixelRaw());
+        assertEquals(0x4000, player.getYSubpixelRaw());
         assertEquals(Sonic3kAnimationIds.WALK.id(), player.getAnimationId(),
                 "Player_TouchFloor plus loc_2C44E leave the player in the walk/tumble animation slot");
     }

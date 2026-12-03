@@ -135407,3 +135407,55 @@ green zone slices. The 61 S3K keep-green cases and all 15 launcher and
 solid-dispatch cases pass. Of 157 cases, 151 pass with zero execution
 errors or skips. Maven exits 1 on the advanced standalone LBZ assertion
 and five unchanged strict assertions in AIZ2–5 and standalone ICZ.
+
+## 2026-12-03 — S3K Launch Base rolling drum jump and catch
+
+The standalone Sonic+Tails replay on `17f5dba979` starts at f14827
+`player_mapping_frame` ($35/$36). The original BK2 (SHA-256
+`ad40fb0b0a74fa12b08ab71b2e48a7455b388d14f43f4cded502ac4a15d1b3c0`)
+shows Sonic leaving slot 5's drum on one-based input 208527. On the
+next input, `Player_JumpLeftFlip` (sonic3k.asm:24049-24058) reads
+signed flip type $80 and advances the angle from $25 to $29 at speed
+$04 despite negative ground velocity $F3BE. `Anim_Tumble` and
+`loc_1280A` (sonic3k.asm:24968-24998) publish $35.
+L3's `0b82ecbc0f` already implements this branch. Its exact movement
+blob was composed in separate local class output. It removes 44
+mapping mismatches with zero additions and advances the first
+divergence to f14870 Y ($03EE/$03E9).
+
+At f14870 (input 208571), player movement writes $03EE.4000 and
+slot 13's drum calls `RideObject_SetRide` (sonic3k.asm:42067-42088).
+`Player_TouchFloor` (sonic3k.asm:24375-24403) reads live and default
+Y radii of $13. Its word write at PC $121D8 leaves $03EE.4000
+intact while clearing the rolling state. The engine had always
+subtracted the five-pixel change from rolling to standing dimensions.
+The drum now applies the live radius delta to the previous centre.
+
+The focused standing-radius case fails on the parent. Both the
+standing-radius and ordinary rolling-radius cases pass with the fix.
+With the L3 blob still composed, the independent drum change moves
+the replay from f14870 to f16010 `y_speed` ($0038/$0000), removing
+one field/row mismatch with zero additions. The three reports have
+3,131, 3,130, and 3,129 groups over the same 32,581 compared rows of
+32,740 planned with identical recorded fields. The green LBZ slice
+is byte-identical in all three runs across 46,057 compared rows of
+46,244 planned.
+
+The ordinary lane check uses the independent drum change and its own
+Maven output. The published L3 dependency remains in the local
+composition above.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzSpinLauncherObjectInstance,TestLbzRollingDrumInstance,TestLbzRollingDrumDeletion" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round18 \
+  -Dopenggf.trace.reports=target/trace-l11-round18 "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The Java 25 lane check removes exactly f14870 Y, with f14827 still
+the first error on the lane by itself. All 13 sibling reports are
+byte-identical. All 61 S3K keep-green cases and all 26 rolling-drum
+and rewind cases pass. Of 182 cases, 176 pass with zero execution
+errors or skips. Maven exits 1 on the standalone LBZ, ICZ and four
+AIZ strict replay assertions.

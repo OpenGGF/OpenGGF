@@ -14,6 +14,7 @@ import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.physics.ReverseGravity;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -333,7 +334,7 @@ public final class LbzRollingDrumInstance extends AbstractObjectInstance
         int savedDoubleJumpFlag = player.getDoubleJumpFlag();
         // RideObject_SetRide tests and clears the live Status_InAir bit after
         // installing the new ride, then calls Player_TouchFloor only when that
-        // bit was set (sonic3k.asm:42092-42110). An earlier drum can release the
+        // bit was set (sonic3k.asm:42067-42088). An earlier drum can release the
         // player in this same object pass, so the frame-start ride latch is not
         // authoritative here.
         boolean shouldTouchFloor = player.getAir();
@@ -358,8 +359,18 @@ public final class LbzRollingDrumInstance extends AbstractObjectInstance
         player.setAir(false);
         if (!player.getPinballMode()) {
             if (player.getRolling()) {
+                // Player_TouchFloor (sonic3k.asm:24375-24403) uses the live
+                // radius before restoring it. RideObject_SetRide has already
+                // zeroed angle, so only reverse gravity can negate the delta.
+                int centreX = player.getCentreX();
+                int centreY = player.getCentreY();
+                int radiusDelta = (byte) (player.getYRadius() - player.getStandYRadius());
+                var gameState = player.currentGameStateOrNull();
+                boolean inverted = gameState != null && gameState.isReverseGravityActive();
                 player.setRolling(false);
-                player.setY((short) (player.getY() - player.getRollHeightAdjustment()));
+                NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+                NativePositionOps.writeYPosPreserveSubpixel(player, centreY
+                        + ReverseGravity.mirrorYDelta(inverted, radiusDelta));
             } else if (player.getYRadius() != player.getStandYRadius()
                     || player.getXRadius() != player.getStandXRadius()) {
                 player.restoreDefaultRadii();
