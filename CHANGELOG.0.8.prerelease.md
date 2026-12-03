@@ -182,6 +182,8 @@ under the matching area heading; see the
 
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
+  Its trace replay compares the finished sprite and camera state when the
+  native capture observes an interrupt midway through the object pass.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
   Palmtree Panic run. It exposes ordinary-level pacing, player presentation,

@@ -1050,6 +1050,42 @@ broader partial-CPU-prefix replay contract requires its own design and review.
 Neither outcome authorizes timing authority to run `Process_Kos_Module_Queue`,
 backdate an edge ad hoc, or prepare the parent.
 
+### 2026-12-03 finished gameplay comparisons after a partial object pass
+
+The S3K `LevelLoop` increments `Level_frame_counter` before
+`Process_Sprites` and continues through camera deformation, screen events
+and rendering before it loops (sonic3k.asm:7916-7953). An interrupt inside
+`sub_246DA` may leave a physical sample with only the first part of that
+object pass visible. `VInt_0_Main` advances `Lag_frame_count` and returns
+to the saved PC to resume that iteration
+(sonic3k.asm:588-604). On the canonical HPZ capture, the next physical
+row resumes inside the sprite scaler at $24760 or $24984, advances the
+lag counter, and retains gameplay clock $1C3B or $1C3C respectively.
+The remaining sprites and camera then publish their finished positions.
+The scaler and its inner copy routine are part of the interrupted
+sprite dispatch (`sub_246DA`, sonic3k.asm:49570-49595,49626-49630,49801-49811).
+
+V5 level metadata advertises `partial_object_pass` in
+`aux_schema_extras` when the recorder emits a
+`partial_object_pass` auxiliary event on the completed row. The event
+identifies its `frame`, the immediately preceding `partial_frame`, and
+the `vint_return_pc` saved by the zero-routine interrupt. Capture requires a
+live `Process_Sprites` dispatch, a saved PC in the audited scaler
+block, a single lag-counter advance with the level counter held, and
+return to `LevelLoop` before the second sample. The three event values are
+integers. The paired rows must be adjacent and distinct within a single
+S3K complete-run level segment. The first row owns a new level iteration.
+The second advances V-int and lag once while holding the level clock.
+An unadvertised event, missing advertised observations, or overlapping
+pairs fail validation.
+
+The comparator validates the event against both rows and uses the
+completed-row gameplay fields, including sidekick state, at the first
+row's comparison position. Unflagged rows use the existing comparison.
+The event's authority ends at gameplay comparison. The raw rows, movie
+inputs, loop admission, and hardware timing edges retain their original
+indices and values.
+
 ## Goals
 
 - Reproduce hardware-dependent scheduling without copying gameplay state from

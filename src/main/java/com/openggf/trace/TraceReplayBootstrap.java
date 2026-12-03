@@ -1070,6 +1070,8 @@ public final class TraceReplayBootstrap {
      * diagnostics belong to the following VBlank row in that case, while ring
      * counts remain strict to the current gameplay row so a collection-timing
      * mismatch cannot be hidden by expected-value normalization.
+     * A recorder-observed partial object pass uses the gameplay fields from
+     * its validated completion of the same iteration.
      */
     public static TraceFrame s3kFrameForGameplayComparison(TraceData trace,
                                                             int currentIndex,
@@ -1080,6 +1082,11 @@ public final class TraceReplayBootstrap {
                 || currentPhase != TraceExecutionPhase.FULL_LEVEL_FRAME
                 || currentIndex + 1 >= trace.frameCount()) {
             return current;
+        }
+
+        TraceFrame completed = trace.completedObjectPassFrame(current.frame());
+        if (completed != null) {
+            return current.withCompletedObjectPassFrom(completed);
         }
 
         TraceFrame next = trace.getFrame(currentIndex + 1);

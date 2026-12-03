@@ -135199,3 +135199,37 @@ on `bfa8bae917` with this fix and the runtime patches from `31ee7a05da`
 and `d73399a3fc`, passes 175 of 176 checks. The Mega boundary is the sole
 execution error, with zero assertion failures or skips. Both Mega prefix
 checks, capsule and rewind checks, and the AIZ and bonus controls pass.
+
+## 2026-12-03 — Hidden Palace compares completed object passes
+
+Canonical Sonic and Tails HPZ clears all twelve physics groups on f7252
+and f7254. The replay reports six groups, down from eighteen, with the
+same 7,474 compared rows and full 7,638-row gate. The first error moves
+from Sonic Y ($005B/$005A) to the existing unmatched Kosinski completion
+at f7512. All six remaining timing groups retain their frames and values.
+
+`VInt_0_Main` (`sonic3k.asm:591-604`) interrupts `sub_246DA`
+(`sonic3k.asm:49570-49811`) during `LevelLoop`'s sprite pass
+(`sonic3k.asm:7916-7953`). BizHawk 2.11 records the saved return PCs
+$24760 and $24984, lag advancing once, and the level clock held at
+$1C3B and $1C3C. The full original movie produces ten native pairs in
+HPZ. The first eight differ only in the camera fields. All physics,
+hardware timing, and pre-existing auxiliary data match the previous
+recording. The two updated files carry the exact native observations
+and the V5 capability. The original unflagged replay still exposes
+the physics errors. The comparison guards also reject flags on complete
+rows and verify that inputs and raw clocks stay on their original rows.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=<22 exact class and method selectors>" test -B`
+on `ffadd1b630` with this change and the matched L7
+`da75b58ce8`, `c2e342951f`, `343869ff7c` and L12
+`31ee7a05da`, `d73399a3fc` runtime patches passed 192 of 194 checks.
+HPZ and SSZ account for the two pre-existing assertions, with zero
+execution errors and skips. All nine other replay reports are
+byte-identical, including the S1, S2, KiS2, and S3K controls.
+The AIZ1 skip, AIZ2 forest loop, and S3K load and decoding checks pass.
+The final source represents the auxiliary observation with the existing
+`TraceEvent.StateSnapshot` type to preserve the public Mod API. Queued
+Java 25 verification recompiled the three affected files over the same
+Maven build and repeated all 194 checks. All ten replay reports matched
+the Maven reports byte for byte.
