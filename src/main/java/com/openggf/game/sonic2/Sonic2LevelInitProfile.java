@@ -102,8 +102,8 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
         var manager = GameServices.level();
         if (!NativeLevelLoadAccess.hasPhaseAdmission(manager) || !context.permitsInitialProcessSpritesRequest()
                 || !context.isShowTitleCard() || !(manager.getGame() instanceof Sonic2 game)
-                || !(GameServices.module().getTitleCardProvider() instanceof TitleCardManager title)
                 || !GameServices.sprites().getSidekicks().isEmpty()
+                || !(GameServices.module().getTitleCardProvider() instanceof TitleCardManager title)
                 || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(context.getLevelIndex()) != null) {
             return freshDisplayOnlyPlan(context);
         }

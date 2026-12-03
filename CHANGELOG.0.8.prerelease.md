@@ -814,7 +814,8 @@ under the matching area heading; see the
 - **Sonic 2 and Knuckles in Sonic 2 player art** updates ordinary level sprite
   tiles when the DMA queue drains. The title-card load and half-pipe entry
   discard outgoing pending writes, and rewind restores both the visible tiles
-  and any transfers still queued.
+  and any transfers still queued. Stock Sonic 2 run replay admits the masked
+  title-art load and its DMA clear through the native initialization stream.
 
 - **Launch Base Act 1 miniboss:** retiring box panels now submit the cartridge's
   art restore requests in order. Knuckles queues bubbles for each lingering

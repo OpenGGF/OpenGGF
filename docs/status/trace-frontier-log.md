@@ -137251,3 +137251,30 @@ versus 3,790 on the parent because matching rows split existing groups.
 The first other error remains player Y at frame 412.
 `TestLevelEntryProvenance`, `TestLevelEntryRamMetadata` and
 `TestTraceSegmentCarriedStateResolution` pass all 39 selected cases.
+### Stock Sonic 2 display-load phase
+
+The same stock power-on movie recorded in BizHawk 2.11 with TraceChaser
+`7f901d668c` produces 352 initialization events across 27 Level loads.
+The manifest and logical comparison payloads match the previous capture.
+Only the compressed run-root timing companion is installed.
+
+The prepared `display_clear` prefix covers the masked title-art work
+in `Level` (s2.asm:4766-4771). Its native resume reaches the DMA clear
+in `Level` (s2.asm:4857-4858). The closed-source gap driver publishes
+its current movie row before the fade callback enters the load. The
+engine retains its title decision across the hold, including when a
+death-restart caller returns, and binds the card before its next V-int.
+
+All 13 Level discard stamps match the native rows, including the
+MCZ2 to OOZ1 transfer at BK2 170292 and the two routine-zero entries
+before the OOZ2 clear at 182025. The Java 25 `-Dmse=off -Ptrace-replay`
+gate compared all 28 gameplay segments and seven special stages with
+byte-identical comparison reports. It checked all 34 gaps. Strict gap
+failures fell from 17 to the existing ten, with no new failing windows.
+The gate passed 82 of 83 tests with zero errors or skips. Its sole failure
+is the ten inherited timing comparisons in the continuous replay.
+
+Moving only the production queue clear back before the hold in a scratch
+build restores all 13 early stamps and all 17 failing windows. That replay
+still compares the same gameplay and special-stage reports. The focused
+hold test also fails because the submitted DMA retires before resume.
