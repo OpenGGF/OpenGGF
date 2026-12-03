@@ -622,6 +622,15 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     }
 
     @Override
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // Monitor_ChkOverEdge (sonic3k.asm:40640-40660) keeps a grounded
+        // rider inside the span. loc_1E1CA (sonic3k.asm:41712-41726) then
+        // skips position writes while the rider has signed object control.
+        return !broken && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (broken) {
