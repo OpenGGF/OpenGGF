@@ -2457,6 +2457,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			tickDisplayPhaseTimers(playable);
 		}
+		if (!hurtAtTickStart && !deadAtTickStart) {
+			com.openggf.sprites.playable.SuperStateInternalAccess.publishTransformationLockBeforeAnimation(
+					playable.getSuperStateController());
+		}
 		// ROM Obj01_Control: movement runs first, then Sonic_Animate, then
 		// TouchResponse. Special objects like monitors gate on anim(a0), so
 		// ReactToItem must observe the post-movement animation state from the

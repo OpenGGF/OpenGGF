@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Ordinary Sonic 3 & Knuckles Super transformations suppress touch and ring
+  attraction in the same player update.
+
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
 
