@@ -555,12 +555,8 @@ final class HostedRunController {
             applyLevelCover();
             // Covered by the host's menu: the nameplate clock still runs, but nothing is drawn.
             if (canvas != null) {
-                var camera = GameServices.cameraOrNull();
-                int pictureWidth = camera == null ? canvas.width() : CameraPresentationAccess.width(camera);
-                var nameplates = levelCovered ? new HiddenCanvas(pictureWidth, canvas.height())
-                        : pictureWidth == canvas.width() ? canvas
-                        : new LevelOverlayCanvas(GameServices.graphics(), pictureWidth, canvas.height());
-                ghostRenderer.drawNameplates(nameplates);
+                var nameplates = levelCovered ? new HiddenCanvas(canvas.width(), canvas.height()) : canvas;
+                ghostRenderer.drawNameplates(nameplates, canvas.hudOriginX());
             }
             guarded(() -> host.drawOverlay(canvas));
             if (overlay != null && leaveReason == null) {
