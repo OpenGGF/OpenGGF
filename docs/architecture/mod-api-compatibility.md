@@ -684,12 +684,12 @@ No factory, registry, callback, facade or model replacement is introduced.
 The reviewed unpublished 0.7 candidate moves game-wide behavioural rules from the
 physics provider to the module ([design](designs/2026-11-15-game-policies.md),
 0.8 roadmap Milestone 1). `GameModule.getPolicies()` is a new abstract method
-returning the immutable `com.openggf.game.rules.GamePolicies` record, whose only
-component in this slice is `GameRules rules`. `GameModule.getRules()`,
+returning the immutable `com.openggf.game.rules.GamePolicies` record.
+Slice 1 introduced `GameRules rules`. `GameModule.getRules()`,
 `DelegatingGameModule.getRules()` and the abstract `PhysicsProvider.getRules()` are
 removed, `PhysicsProvider.fixed` drops its `GameRules` parameter, and
 `StandaloneGameSpec` gains `policies()` and `Builder.policies(GamePolicies)`
-(default `new GamePolicies(GameRules.SONIC_2)`, the previous `fixed(...)` default).
+(defaults to Sonic 2-compatible game and audio rules).
 `CrossGameFeatureProvider.getHybridRules()` becomes `getHybridPolicies()`.
 `GameRules` and its narrow records are unchanged.
 
@@ -700,12 +700,15 @@ methods and changed `fixed` descriptor are binary-incompatible, and an unchanged
 standalone samples, the `infinite-sonic` and `sonic-survivors` examples and the
 creator guides change in the same commit.
 
-This is an intentional incompatible candidate-pin rewrite: 5 rows removed and 16
-added (the new record's type, annotation, constructor, component and accessors, and
-the replacement module/spec/provider methods). `ModApiVersion.CURRENT` remains
-`0.7.0`; the release descriptor stays byte-identical with candidate status and no
-published baseline. The donation composer `CrossGamePolicyComposer` is
-engine-owned and outside the creator surface.
+Slice 2 adds the required `AudioRules audio` component. Supply the base value when
+a patch changes only `GameRules`. Standalone games can use `AudioRules.DEFAULT`.
+Move playback-mode overrides and the SMPS fade timing from `GameAudioProfile` to
+the module's `AudioRules`. The profile still supplies ROM catalogues, loaders and
+driver services. Direct users of `AudioManager.setAudioProfile(profile)` move to
+`setAudio(profile, rules)`. The record constructor, removed profile methods and
+changed installation method require recompilation against the regenerated
+candidate pin. The release descriptor and `ModApiVersion.CURRENT` remain
+at unpublished candidate 0.7.0. The donation composer is engine-owned.
 
 ## 0.7 reset inventory
 

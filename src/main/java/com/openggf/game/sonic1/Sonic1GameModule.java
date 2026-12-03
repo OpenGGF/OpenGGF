@@ -553,7 +553,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_1);
+            new com.openggf.game.rules.GamePolicies(
+                    com.openggf.game.rules.GameRules.SONIC_1, com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES);
 
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {

@@ -2910,7 +2910,7 @@ public class GameLoop {
             var gameModule = GameServices.module();
 
             // Initialize audio system with game module's audio profile
-            audioManager.setAudioProfile(gameModule.getAudioProfile());
+            audioManager.setAudio(gameModule.getAudioProfile(), gameModule.getPolicies().audio());
             audioManager.setRom(gameModule.getAudioProfile() instanceof com.openggf.audio.RomlessSmpsSource ? null : rom);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load ROM for level select", e);

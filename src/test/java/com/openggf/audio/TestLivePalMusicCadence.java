@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -99,7 +100,7 @@ class TestLivePalMusicCadence {
         config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, true);
         config.setSessionOverride(SonicConfiguration.AUDIO_MUSIC_VOLUME, 100);
         audio.setBackend(new HeadlessSmpsAudioBackend(config, GameServices.profiler(), audio, audio));
-        audio.installMatchedSource(rom, profile);
+        audio.installMatchedSource(rom, profile, rulesFor(profile));
         audio.setSoundMap(profile.getSoundMap());
         audio.setDriverServiceObserver(observer);
         audio.playMusic(song);

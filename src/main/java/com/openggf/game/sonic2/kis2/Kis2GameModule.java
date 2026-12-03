@@ -146,7 +146,8 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES);
+            new com.openggf.game.rules.GamePolicies(
+                    Kis2Rules.RULES, com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES);
 
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {

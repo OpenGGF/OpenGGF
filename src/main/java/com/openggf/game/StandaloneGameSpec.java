@@ -105,7 +105,8 @@ public final class StandaloneGameSpec {
         private PhysicsProvider physics=PhysicsProvider.fixed(PhysicsProfile.SONIC_2_SONIC,
                 PhysicsModifiers.STANDARD);
         private com.openggf.game.rules.GamePolicies policies=
-                new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2);
+                new com.openggf.game.rules.GamePolicies(
+                        com.openggf.game.rules.GameRules.SONIC_2, com.openggf.audio.AudioRules.DEFAULT);
         private GameAudioProfile audio=GameAudioProfile.silentNative();
         private ObjectPlacementEncoding placements=(x,y,id,subtype,flags,tracked,index) -> new ObjectSpawn(x,y,id,subtype,flags,tracked,y,index);
         private LevelInitProfile init=new CoreInit();

@@ -671,7 +671,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     public void configureAudio() throws IOException {
         var rom = worldSession.getDataSource().rom().orElse(null);
         com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(
-                audioManager, rom, gameModule.getAudioProfile());
+                audioManager, rom, gameModule.getAudioProfile(), gameModule.getPolicies().audio());
         audioManager.setSoundMap(game.getSoundMap());
         audioManager.resetRingSound();
     }

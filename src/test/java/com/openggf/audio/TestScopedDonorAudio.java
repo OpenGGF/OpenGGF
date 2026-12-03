@@ -3,6 +3,7 @@ package com.openggf.audio;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +14,7 @@ import java.lang.reflect.RecordComponent;
 import java.util.EnumMap;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
@@ -32,7 +34,7 @@ class TestScopedDonorAudio {
         SmpsLoader prior = mock(SmpsLoader.class);
         SmpsLoader scene = mock(SmpsLoader.class);
         // Stands in for CrossGameFeatureProvider's donor, its music map and its sound bindings.
-        audio.registerDonorLoader("s1", prior, new DacData(Map.of(), Map.of()), profile.getSequencerConfig(), profile);
+        audio.registerDonorLoader("s1", prior, new DacData(Map.of(), Map.of()), profile.getSequencerConfig(), profile, rulesFor(profile));
         audio.registerDonorMusicMap("s1", Map.of(GameMusic.INVINCIBILITY, 0x87));
         audio.registerDonorSound(GameSound.RING_SPILL, "s1", 0xC6);
         audio.registerDonorSound(GameSound.JUMP, "s3k", 0x62);
@@ -41,7 +43,8 @@ class TestScopedDonorAudio {
         Object priorMusic = music(audio).get("s1");
 
         ScopedDonorAudio scope = ScopedDonorAudio.register(audio, "s1", scene, new DacData(Map.of(), Map.of()),
-                profile.getSequencerConfig(), profile);
+                profile.getSequencerConfig(), profile, Sonic3kAudioRules.RULES);
+        assertSame(Sonic3kAudioRules.RULES, component(sources(audio).get("s1"), "rules"));
         audio.playDonorMusic("s1", 0x81);
         verify(scene).loadMusic(0x81);
         verify(prior, never()).loadMusic(anyInt());
@@ -59,7 +62,7 @@ class TestScopedDonorAudio {
         assertFalse(audio.playDonorMusic("s1", GameMusic.SUPER), "the scope's music map is gone");
 
         Object restored = sources(audio).get("s1");
-        for (String component : new String[] {"loader", "dac", "config", "profile", "sfxPolicyProfile"}) {
+        for (String component : new String[] {"loader", "dac", "config", "profile", "rules", "sfxPolicyProfile"}) {
             assertSame(component(priorSource, component), component(restored, component),
                     "restored donor " + component);
         }
@@ -75,7 +78,7 @@ class TestScopedDonorAudio {
         Sonic1AudioProfile profile = new Sonic1AudioProfile();
         SmpsLoader scene = mock(SmpsLoader.class);
         ScopedDonorAudio scope = ScopedDonorAudio.register(audio, "s1", scene, new DacData(Map.of(), Map.of()),
-                profile.getSequencerConfig(), profile);
+                profile.getSequencerConfig(), profile, rulesFor(profile));
         audio.playDonorMusic("s1", 0x81);
         verify(scene).loadMusic(0x81);
         scope.close();
@@ -92,7 +95,7 @@ class TestScopedDonorAudio {
         var prior = mock(SmpsLoader.class);
         var scene = mock(SmpsLoader.class);
         var dac = new DacData(Map.of(), Map.of());
-        audio.registerDonorLoader("s1", prior, dac, priorProfile.getSequencerConfig(), priorProfile);
+        audio.registerDonorLoader("s1", prior, dac, priorProfile.getSequencerConfig(), priorProfile, rulesFor(priorProfile));
         audio.registerDonorMusicMap("s1", Map.of(GameMusic.INVINCIBILITY, 0x87));
         audio.registerDonorSound(GameSound.JUMP, "s1", 0xA0);
         audio.registerDonorSound(GameSound.ROLLING, "unrelated", 0xA3);
@@ -100,7 +103,7 @@ class TestScopedDonorAudio {
         Map<GameSound, Object> oldSounds = Map.copyOf(sounds(audio));
         Object oldMusic = music(audio).get("s1");
         var scope = ScopedDonorAudio.register(audio, "s1", scene, dac,
-                priorProfile.getSequencerConfig(), priorProfile);
+                priorProfile.getSequencerConfig(), priorProfile, rulesFor(priorProfile));
         audio.registerDonorSound(GameSound.JUMP, "s1", 0xA1);
         audio.registerDonorSound(GameSound.RING_SPILL, "s1", 0xA2);
         audio.registerDonorMusicMap("s1", Map.of(GameMusic.SUPER, 0x8C));
@@ -154,7 +157,7 @@ class TestScopedDonorAudio {
         audio.registerDonorLoader("s1", prior, dac, config);
         audio.registerDonorSound(GameSound.JUMP, "s1", 0xA0);
         try {
-            var scope = ScopedDonorAudio.register(audio, "s1", scene, dac, config, null);
+            var scope = ScopedDonorAudio.register(audio, "s1", scene, dac, config, null, AudioRules.DEFAULT);
             audio.registerDonorLoader("s1", later, dac, config);
             audio.registerDonorSound(GameSound.JUMP, "s1", 0xA1);
             scope.close();
@@ -182,9 +185,9 @@ class TestScopedDonorAudio {
             assertTrue(Thread.holdsLock(audio), "the synchronized registration wrapper holds the manager monitor at its virtual callback");
             audio.registerDonorSound(GameSound.JUMP, "s1", 0xA1);
             return invocation.callRealMethod();
-        }).when(audio).registerDonorLoader("s1", scene, dac, config, null);
+        }).when(audio).registerDonorLoader("s1", scene, dac, config, null, AudioRules.DEFAULT);
         try {
-            var scope = ScopedDonorAudio.register(audio, "s1", scene, dac, config, null);
+            var scope = ScopedDonorAudio.register(audio, "s1", scene, dac, config, null, AudioRules.DEFAULT);
             assertEquals(0xA1, component(sounds(audio).get(GameSound.JUMP), "sfxId"));
             scope.close();
             assertSame(prior, component(sources(audio).get("s1"), "loader"));

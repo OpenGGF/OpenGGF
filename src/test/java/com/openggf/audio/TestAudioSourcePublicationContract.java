@@ -85,26 +85,26 @@ class TestAudioSourcePublicationContract {
             assertTrue(guard());
             effects.add("callback");
             audio.setRom(rom);
-            audio.setAudioProfile(installed);
+            audio.setAudio(installed, AudioRules.DEFAULT);
             assertSame(prior, base(), "the bypass must publish nothing");
             IllegalStateException changedRom = assertThrows(IllegalStateException.class,
                     () -> audio.setRom(new Rom()));
             IllegalStateException changedProfile = assertThrows(IllegalStateException.class,
-                    () -> audio.setAudioProfile(new Profile("changed")));
+                    () -> audio.setAudio(new Profile("changed"), AudioRules.DEFAULT));
             assertEquals("Audio source mutation must not be re-entered", changedRom.getMessage());
             assertEquals(changedRom.getMessage(), changedProfile.getMessage());
             assertTrue(guard(), "rejected nested admissions must not release the outer guard");
             effects.add("returned");
         };
 
-        audio.registerDonorLoader("donor", donor.loader, EMPTY_DAC, null, donor);
+        audio.registerDonorLoader("donor", donor.loader, EMPTY_DAC, null, donor, AudioRules.DEFAULT);
 
         assertEquals(List.of("callback", "returned"), effects);
         assertSame(prior, base());
         assertEquals(1L, generations().get("donor"));
         assertFalse(guard());
         verify(audio, times(2)).setRom(rom);
-        verify(audio, times(2)).setAudioProfile(installed);
+        verify(audio, times(2)).setAudio(installed, AudioRules.DEFAULT);
     }
 
     @ParameterizedTest
@@ -129,7 +129,7 @@ class TestAudioSourcePublicationContract {
                 return Profile.CONFIG;
             }
         };
-        audio.setAudioProfile(installed);
+        audio.setAudio(installed, AudioRules.DEFAULT);
         audio.setRom(rom);
         Object prior = base();
         assertSame(installed, component(prior, "profile"));
@@ -139,7 +139,7 @@ class TestAudioSourcePublicationContract {
         assertEquals(1, configCallbacks[0]);
         Runnable sameIdentityRetry = () -> {
             if (changeRom) audio.setRom(rom);
-            else audio.setAudioProfile(installed);
+            else audio.setAudio(installed, AudioRules.DEFAULT);
         };
         int[] donorCallbacks = {0};
         Profile donor = new Profile("donor");
@@ -156,7 +156,7 @@ class TestAudioSourcePublicationContract {
             assertTrue(guard(), "nested rejection must preserve the outer admission");
         };
 
-        audio.registerDonorLoader("donor", donor.loader, EMPTY_DAC, null, donor);
+        audio.registerDonorLoader("donor", donor.loader, EMPTY_DAC, null, donor, AudioRules.DEFAULT);
 
         assertEquals(1, donorCallbacks[0], "the nested attempt must actually execute");
         assertSame(prior, base());
@@ -186,8 +186,8 @@ class TestAudioSourcePublicationContract {
         SmpsLoader loader = new AudioTestFixtures.StubSmpsLoader();
         audio.registerDonorLoader("three", loader, EMPTY_DAC);
         audio.registerDonorLoader("four", loader, EMPTY_DAC, Profile.CONFIG);
-        verify(audio).registerDonorLoader("three", loader, EMPTY_DAC, null, null);
-        verify(audio).registerDonorLoader("four", loader, EMPTY_DAC, Profile.CONFIG, null);
+        verify(audio).registerDonorLoader("three", loader, EMPTY_DAC, null, null, AudioRules.DEFAULT);
+        verify(audio).registerDonorLoader("four", loader, EMPTY_DAC, Profile.CONFIG, null, AudioRules.DEFAULT);
         assertEquals(Map.of("three", 1L, "four", 1L), generations());
     }
 
@@ -206,7 +206,7 @@ class TestAudioSourcePublicationContract {
 
         assertThrows(ArithmeticException.class, () -> {
             if (changeRom) audio.setRom(new Rom());
-            else audio.setAudioProfile(candidate);
+            else audio.setAudio(candidate, AudioRules.DEFAULT);
         });
 
         assertSame(prior, base());
@@ -217,7 +217,7 @@ class TestAudioSourcePublicationContract {
     @Test
     void donorConfigCallbackPrecedesOverflowAndBindingSettersRemainUnguarded() {
         Profile prior = new Profile("prior");
-        audio.registerDonorLoader("donor", prior.loader, EMPTY_DAC, Profile.CONFIG, prior);
+        audio.registerDonorLoader("donor", prior.loader, EMPTY_DAC, Profile.CONFIG, prior, AudioRules.DEFAULT);
         Object route = donors().get("donor");
         write(audio, "donorGenerationCounters", Map.of("donor", Long.MAX_VALUE));
         Profile candidate = new Profile("candidate");
@@ -231,7 +231,7 @@ class TestAudioSourcePublicationContract {
         int attempts = backend.donors.size();
 
         assertThrows(ArithmeticException.class, () -> audio.registerDonorLoader(
-                "donor", candidate.loader, EMPTY_DAC, null, candidate));
+                "donor", candidate.loader, EMPTY_DAC, null, candidate, AudioRules.DEFAULT));
 
         assertEquals(List.of("config-before-overflow"), effects);
         assertSame(route, donors().get("donor"));
@@ -245,7 +245,7 @@ class TestAudioSourcePublicationContract {
     @Test
     void donorConfigFailureWinsOverOverflowAndLeavesTheOldRoute() {
         Profile prior = new Profile("prior");
-        audio.registerDonorLoader("donor", prior.loader, EMPTY_DAC, Profile.CONFIG, prior);
+        audio.registerDonorLoader("donor", prior.loader, EMPTY_DAC, Profile.CONFIG, prior, AudioRules.DEFAULT);
         Object route = donors().get("donor");
         write(audio, "donorGenerationCounters", Map.of("donor", Long.MAX_VALUE));
         AssertionError failure = new AssertionError("config callback identity");
@@ -254,7 +254,7 @@ class TestAudioSourcePublicationContract {
         int attempts = backend.donors.size();
 
         assertSame(failure, assertThrows(AssertionError.class, () -> audio.registerDonorLoader(
-                "donor", candidate.loader, EMPTY_DAC, null, candidate)));
+                "donor", candidate.loader, EMPTY_DAC, null, candidate, AudioRules.DEFAULT)));
         assertSame(route, donors().get("donor"));
         assertEquals(Long.MAX_VALUE, generations().get("donor"));
         assertEquals(attempts, backend.donors.size());
@@ -283,7 +283,7 @@ class TestAudioSourcePublicationContract {
 
         assertSame(failure, assertThrows(AssertionError.class, () -> {
             if (changeRom) audio.setRom(nextRom);
-            else audio.setAudioProfile(nextProfile);
+            else audio.setAudio(nextProfile, AudioRules.DEFAULT);
         }));
 
         Object published = base();
@@ -294,7 +294,7 @@ class TestAudioSourcePublicationContract {
         assertFalse(guard());
         binding.close();
         if (changeRom) audio.setRom(nextRom);
-        else audio.setAudioProfile(nextProfile);
+        else audio.setAudio(nextProfile, AudioRules.DEFAULT);
         assertSame(published, base(), "same-identity retry is a bypass, not a repair");
     }
 
@@ -310,7 +310,7 @@ class TestAudioSourcePublicationContract {
         int attempts = backend.profiles.size();
 
         assertSame(failure, assertThrows(IllegalArgumentException.class,
-                () -> audio.setAudioProfile(candidate)));
+                () -> audio.setAudio(candidate, AudioRules.DEFAULT)));
 
         assertSame(before, base());
         assertEquals(attempts, backend.profiles.size());
@@ -327,7 +327,7 @@ class TestAudioSourcePublicationContract {
         candidate.onConfig = () -> audio.setBackend(replacement);
         backend.profiles.clear();
 
-        audio.setAudioProfile(candidate);
+        audio.setAudio(candidate, AudioRules.DEFAULT);
 
         assertTrue(backend.profiles.isEmpty(), "the entry-time backend must not receive candidate configuration");
         assertEquals(List.of(prior, candidate), replacement.profiles);
@@ -357,7 +357,7 @@ class TestAudioSourcePublicationContract {
             throw original;
         };
 
-        assertSame(original, assertThrows(AssertionError.class, () -> audio.setAudioProfile(candidate)));
+        assertSame(original, assertThrows(AssertionError.class, () -> audio.setAudio(candidate, AudioRules.DEFAULT)));
 
         assertSame(route, base());
         assertSame(replacement, audio.getBackend());
@@ -383,7 +383,7 @@ class TestAudioSourcePublicationContract {
             assertNull(read(audio, "shadowFactory"));
         });
 
-        audio.setAudioProfile(candidate);
+        audio.setAudio(candidate, AudioRules.DEFAULT);
 
         assertTrue(retired.isClosed());
         assertSame(retiredAdmissionPolicy, read(retiredFactory, "sfxAdmissionPolicy"),
@@ -460,7 +460,7 @@ class TestAudioSourcePublicationContract {
             assertTrue(guard(), "nested failure cannot release outer admission");
         };
 
-        audio.setAudioProfile(candidate);
+        audio.setAudio(candidate, AudioRules.DEFAULT);
 
         assertEquals(List.of("creator-stop", "invalidate", "stream-reset", "port-close"), effects);
         assertFalse(binding.active());
@@ -563,7 +563,7 @@ class TestAudioSourcePublicationContract {
     @ValueSource(booleans = {false, true})
     void donorRollbackUsesTheBackendInstalledDuringTheFailedCallback(boolean rollbackFails) {
         Profile prior = new Profile("prior");
-        audio.registerDonorLoader("donor", prior.loader, EMPTY_DAC, Profile.CONFIG, prior);
+        audio.registerDonorLoader("donor", prior.loader, EMPTY_DAC, Profile.CONFIG, prior, AudioRules.DEFAULT);
         Object route = donors().get("donor");
         Profile candidate = new Profile("candidate");
         ObservingBackend replacement = new ObservingBackend();
@@ -581,7 +581,7 @@ class TestAudioSourcePublicationContract {
         };
 
         assertSame(original, assertThrows(IllegalStateException.class, () -> audio.registerDonorLoader(
-                "donor", candidate.loader, EMPTY_DAC, Profile.CONFIG, candidate)));
+                "donor", candidate.loader, EMPTY_DAC, Profile.CONFIG, candidate, AudioRules.DEFAULT)));
 
         assertSame(replacement, audio.getBackend());
         assertEquals(List.of(prior), replacement.donors);
@@ -619,7 +619,7 @@ class TestAudioSourcePublicationContract {
             assertTrue(guard());
         };
 
-        audio.registerDonorLoader("trigger", trigger.loader, EMPTY_DAC, null, trigger);
+        audio.registerDonorLoader("trigger", trigger.loader, EMPTY_DAC, null, trigger, AudioRules.DEFAULT);
 
         assertSame(Profile.CONFIG, component(donors().get("legacy"), "config"));
         assertEquals(1L, generations().get("legacy"));
@@ -764,30 +764,81 @@ class TestAudioSourcePublicationContract {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    void sameProfileWithChangedRulesReinstallsAndRollsBackAsOneSource(boolean matchedIngress) {
+        Profile profile = new Profile("base");
+        Rom rom = install(profile);
+        Object before = base();
+        AudioRules changed = withOverridePolicy(GameAudioProfile.MusicDuringOverridePolicy.DEFER_UNTIL_RESTORE);
+        AssertionError failure = new AssertionError("candidate rules rejected");
+        backend.onRules = rules -> {
+            assertSame(before, base(), "backend configuration precedes source publication");
+            if (rules.equals(changed)) {
+                throw failure;
+            }
+        };
+        backend.rules.clear();
+
+        assertSame(failure, assertThrows(AssertionError.class,
+                () -> reinstall(rom, profile, changed, matchedIngress)));
+        assertSame(before, base());
+        assertSame(AudioRules.DEFAULT, audio.getAudioRules());
+        assertEquals(List.of(changed, AudioRules.DEFAULT), backend.rules);
+        assertFalse(guard());
+
+        backend.onRules = rules -> { };
+        reinstall(rom, profile, changed, matchedIngress);
+        Object installed = base();
+        assertSame(profile, audio.getAudioProfile());
+        assertSame(changed, audio.getAudioRules());
+        assertEquals(generation(before) + 1, generation(installed));
+        AudioRules equalRules = withOverridePolicy(changed.musicDuringOverride());
+        assertNotSame(changed, equalRules);
+        reinstall(rom, profile, equalRules, matchedIngress);
+        assertSame(installed, base(), "equal rule values are an identical reinstall");
+    }
+
+    private void reinstall(Rom rom, GameAudioProfile profile, AudioRules rules, boolean matchedIngress) {
+        if (matchedIngress) {
+            audio.installMatchedSource(rom, profile, rules);
+        } else {
+            audio.setAudio(profile, rules);
+        }
+    }
+
+    private static AudioRules withOverridePolicy(GameAudioProfile.MusicDuringOverridePolicy policy) {
+        AudioRules defaults = AudioRules.DEFAULT;
+        return new AudioRules(policy, defaults.musicOverrideRetrigger(), defaults.systemCommandDuringOverride(),
+                defaults.ordinaryMusicSfx(), defaults.segaPcmPlayback(), defaults.sfxBlockedDuringRestoreFadeIn(),
+                defaults.speedShoesMode(), defaults.speedShoesMultiplier(), defaults.fadeOutSteps(),
+                defaults.fadeOutDelay());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     void donorMusicTimelineUsesBaseOverridePolicy(boolean baseDefers) {
         var defer = GameAudioProfile.MusicDuringOverridePolicy.DEFER_UNTIL_RESTORE;
         var replace = GameAudioProfile.MusicDuringOverridePolicy.REPLACE_IMMEDIATELY;
         Profile host = new Profile("host");
-        host.musicDuringOverride = baseDefers ? defer : replace;
-        install(host);
+        var hostPolicy = baseDefers ? defer : replace;
+        audio.installMatchedSource(new Rom(), host, withOverridePolicy(hostPolicy));
         Profile donor = new Profile("donor");
-        donor.musicDuringOverride = baseDefers ? replace : defer;
         var loader = new AudioTestFixtures.StubSmpsLoader();
         loader.musicResults.put(0x81, new AudioTestFixtures.StubSmpsData("donor song"));
-        audio.registerDonorLoader("donor", loader, EMPTY_DAC, Profile.CONFIG, donor);
+        audio.registerDonorLoader("donor", loader, EMPTY_DAC, Profile.CONFIG, donor,
+                withOverridePolicy(baseDefers ? replace : defer));
 
         audio.beginCommandTimelineFrame(12);
         audio.playDonorMusic("donor", 0x81);
 
         assertEquals(new AudioCommand.PlayMusic(0x81, AudioCommand.MusicRoute.DONOR_SMPS,
-                false, "donor", host.musicDuringOverride),
+                false, "donor", hostPolicy),
                 audio.commandTimeline().entries().getLast().command());
     }
 
     @Test
     void standaloneConstructionPublishesGenerationOneWithoutRomOrLoader() {
         Profile profile = new Profile("standalone");
-        AudioManager standalone = AudioManager.createStandalonePresentation("standalone", profile,
+        AudioManager standalone = AudioManager.createStandalonePresentation("standalone", profile, AudioRules.DEFAULT,
                 SonicConfigurationService.getInstance(), PerformanceProfiler.getInstance(),
                 new NoDeviceAudioSink(48_000), new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         try {
@@ -806,7 +857,7 @@ class TestAudioSourcePublicationContract {
 
     private Rom install(Profile profile) {
         Rom rom = new Rom();
-        audio.setAudioProfile(profile);
+        audio.setAudio(profile, AudioRules.DEFAULT);
         audio.setRom(rom);
         return rom;
     }
@@ -899,25 +950,30 @@ class TestAudioSourcePublicationContract {
         static final SmpsSequencerConfig CONFIG = new SmpsSequencerConfig.Builder().build();
         final SmpsLoader loader = new AudioTestFixtures.StubSmpsLoader();
         final String game;
-        MusicDuringOverridePolicy musicDuringOverride = MusicDuringOverridePolicy.REPLACE_IMMEDIATELY;
         Runnable onCreate = () -> { };
         Runnable onConfig = () -> { };
         Profile(String game) { super(null); this.game = game; }
         @Override public String presentationGameId() { return game; }
-        @Override public MusicDuringOverridePolicy getMusicDuringOverridePolicy() { return musicDuringOverride; }
         @Override public SmpsLoader createSmpsLoader(Rom rom) { onCreate.run(); return loader; }
         @Override public SmpsSequencerConfig getSequencerConfig() { onConfig.run(); return CONFIG; }
     }
 
     private final class ObservingBackend extends NullAudioBackend {
         final List<GameAudioProfile> profiles = new ArrayList<>();
+        final List<AudioRules> rules = new ArrayList<>();
         final List<GameAudioProfile> donors = new ArrayList<>();
         final ObservingSink sink = new ObservingSink();
         Consumer<GameAudioProfile> onProfile = profile -> { };
+        Consumer<AudioRules> onRules = rules -> { };
         Consumer<GameAudioProfile> onDonor = profile -> { };
         Runnable onStop = () -> { };
         Runnable onStreamReset = () -> { };
-        @Override public void setAudioProfile(GameAudioProfile profile) { profiles.add(profile); onProfile.accept(profile); }
+        @Override public void setAudio(GameAudioProfile profile, AudioRules rules) {
+            profiles.add(profile);
+            this.rules.add(rules);
+            onProfile.accept(profile);
+            onRules.accept(rules);
+        }
         @Override public void registerAudioProfileCoordHandlers(GameAudioProfile profile) { donors.add(profile); onDonor.accept(profile); }
         @Override public void stopPlayback() { onStop.run(); }
         @Override public void resetStreamedMusicPort() { onStreamReset.run(); }
