@@ -192,6 +192,13 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Obj_LRZFallingSpike writes $10 to width_pixels (sonic3k.asm:87997).
+        // loc_1E154 reads that byte for landing (sonic3k.asm:41651-41661).
+        return WIDTH_PIXELS;
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity player) {
         // Only loc_42904 calls SolidObjectFull; the waiting and falling routines never do.
         return phase == Phase.LANDED;

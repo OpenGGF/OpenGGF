@@ -135158,3 +135158,43 @@ and the engine is airborne after the restart. The comparison reports 367
 groups and zero warnings. The focused regression verifies one submission
 on first dispatch, initialization after the queue drains, and subsequent
 updates independent of unrelated queue work.
+
+## 2026-12-03 — Lava Reef falling spike landing width
+
+The Sonic + Tails LRZ replay on `93e227db82` first differs at f7033.
+The landed spike at `($11FE,$07B4)` already has the same position and
+routine in both runs. Tails reaches `$11EE` and native seats him at
+`$0794` on this dispatch. The engine previously seated him at f7035,
+when he first reached `$11F6`. `Obj_LRZFallingSpike` sets its sprite
+half-width to `$10` (sonic3k.asm:87992-87998), and `loc_42904` passes
+`$13` to the general solid routine (sonic3k.asm:88049-88054).
+`loc_1E154` rereads the sprite width for the unsigned landing check
+(sonic3k.asm:41651-41661). The provider now supplies that stored width.
+The focused witness checks the sprite width separately from the
+collision arguments.
+
+In the strict comparison, the first Sonic + Tails mismatch moves to
+f12000, Tails X `$1CCC/$1CCD`. Error groups drop from 9,250 to 5,907
+over the same 38,813 of 38,885 planned rows. The fix clears 4,966 rows.
+It removes 103,656 wrong frame-field pairs and adds 118,500 from f12000
+onward on rows that already failed. The final unmatched-art-submission
+error disappears. `TraceBinder.comparePendingRecordedHardwareSubmissions`
+emits that field only when the run ends with pending work. The
+comparison gate, bootstrap, and available auxiliary fields are unchanged.
+
+Complete LRZ retains f15065 and drops from 4,032 to 3,944 groups across
+38,637 of 38,755 rows. It removes 111,726 wrong pairs and adds 34,022 on
+already failing rows from f15546. Solo Tails LRZ2 and HPZ22 keep identical
+comparison results. None of the four replays adds a newly failing row.
+
+The queued Java 25 run passed 91 of 95 tests with four strict replay
+assertions at the frontiers above and zero execution errors or skips.
+It ran the focused selection with `-Dopenggf.headless.gl=surfaceless-egl`.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzFallingSpikeObjectInstance,TestLrzFallingSpikeRewindSpot,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```

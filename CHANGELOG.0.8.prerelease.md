@@ -364,6 +364,7 @@ under the matching area heading; see the
   the original slot, and its fragments keep theirs through their final
   collision pass. The swinging ball keeps its chain in a separate slot at the
   fixed anchor.
+  Landed falling spikes accept riders across the cartridge's full top surface.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. Rising spike platforms clear the player's push state
   when the player leaves their side. The miniboss spends the active slam
