@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -155,6 +156,8 @@ class TestLrzSinkingRockRewindSpot {
                 @Override public ObjectManager objectManager() { return holder[0]; }
                 @Override public Camera camera() { return camera; }
                 @Override public GraphicsManager graphicsManager() { return GraphicsManager.getInstance(); }
+                // The rock asks every participant for its standing bit; this harness has no other riders.
+                @Override public ObjectPlayerQuery playerQuery() { return new ObjectPlayerQuery(() -> null, List::of); }
             };
             ObjectManager objectManager = new ObjectManager(
                     List.of(),

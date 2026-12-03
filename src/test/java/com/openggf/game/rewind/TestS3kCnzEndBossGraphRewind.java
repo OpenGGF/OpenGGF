@@ -297,6 +297,8 @@ class TestS3kCnzEndBossGraphRewind {
     }
 
     @Test
+    // The final hit spawns S3kBossExplosionChild, whose frames are ROM AniRaw data.
+    @RequiresRom(SonicGame.SONIC_3K)
     void activeArmFieldsRetireOnArmScatterAfterBossFields() throws Exception {
         Harness harness = Harness.create();
         ObjectManager objectManager = harness.objectManager();
