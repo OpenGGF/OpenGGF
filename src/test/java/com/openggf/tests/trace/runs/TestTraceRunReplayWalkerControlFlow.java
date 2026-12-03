@@ -470,6 +470,35 @@ class TestTraceRunReplayWalkerControlFlow {
     }
 
     @Test
+    void preparedLevelLoadCanFinishAfterTheBoundaryObservationWindow() {
+        var hooks = new StubHooks();
+        var probe = new TraceRunReplayWalker.BoundaryProbe(hooks);
+        hooks.installedProbe = probe;
+        int entry = 500;
+        int completion = entry + TraceRunReplayWalker.LATE_BOUNDARY_GRACE_FRAMES + 15;
+        int destinationStart = completion + 25;
+        var boundary = boundaryOfKind("level_advance", entry);
+        var destination = new RunPlaybackObservation.LevelIdentity(2, 1, 1, 0);
+        var observation = TraceRunReplayWalker.awaitBoundary(probe, boundary, NO_CAP, () -> {
+            hooks.step();
+            if (hooks.frame == completion) {
+                probe.observeSignal(new RunBoundarySignal.LevelLoaded(
+                        entry, RunLevelLoadCause.LEVEL_ADVANCE, destination));
+            }
+        }, frame -> frame >= entry && frame < destinationStart);
+
+        assertTrue(observation.observed());
+        assertEquals(entry, observation.observedBk2Frame());
+        assertEquals(completion, hooks.frame);
+
+        hooks.frame = 0;
+        var unfinished = TraceRunReplayWalker.awaitBoundary(probe, boundary, NO_CAP, hooks::step,
+                frame -> frame >= entry && frame < destinationStart);
+        assertFalse(unfinished.observed());
+        assertEquals(destinationStart, hooks.frame);
+    }
+
+    @Test
     void stageExitObservedByPersistentModePoll() {
         var hooks = new StubHooks();
         hooks.modeBecomesLevelAtFrame = 2850;      // persistent condition; NO observer callback
