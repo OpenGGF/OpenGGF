@@ -135044,6 +135044,155 @@ The native callback reads `$00060E2E`. An isolated manifest-backed probe using
 existing clock reconstruction moves the mismatch past the collapsing-column
 landing to row 4618 and reduces error groups from 3,485 to 2,013. The checked-in
 legacy fixture retains its original layout and clock rules.
+## 2026-12-02 — S3K upright capsule keeps the lead player's pad live
+
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182082) holds the player in place
+through object control. The upright capsule leaves the separate controller
+lock byte to its native owner. `loc_10BF0` (sonic3k.asm:22003-22006) still
+copies the unlocked pad before movement is suppressed. `Sonic_RecordPos`
+(sonic3k.asm:22155-22170) stores that logical word.
+
+The native IceCap 2 tape records Sonic's Right and jump press at frame 5921
+and Tails' corresponding delayed jump at frame 5937. The paired engine
+observer confirms both publications at the same rows. The capsule regression
+test checks that the held input and jump edge reach the history while
+the ending pose still suppresses movement.
+
+`TestS3kSonicTailsIcz2SegmentTraceReplay` advances from frame 5937 Tails X
+fraction (`$C600/$0E00`) to green. Both runs compare 6,263 of 6,401 rows.
+The fix removes all 80 groups and 1,675 field-row differences, with zero
+additions. Java 25 `-Ptrace-segments` passes 491 focused checks and ICZ2.
+The four existing CNZ, HCZ2, MHZ9 and SOZ2 assertion reports are byte-identical.
+All replay gates complete with zero skips, execution errors or comparison
+warnings. The matched source is `67af9fc7ce` with L2 `dd1322c027`, L7
+`be901d89cc` and `f810587b13`, L12 `553046da74` and the capsule changes
+`fc095571e1`, `85a700517a` and `363963f955`. A separate MHZ9 control that
+reaches the capsule on L10 `ba30252d91` also reports identical results.
+Reports are in `target/l1-icz-history`.
+
+## 2026-12-03 — Lava Reef crusher sprite mask slot
+
+`loc_90154` calls `CreateChild6_Simple` for the crusher's mask
+(sonic3k.asm:197125-197137). The helper starts at the first free slot
+after the crusher (sonic3k.asm:177210-177220). This leaves earlier
+slots available for the encounter's later actors.
+
+On the branch merged with develop `44f242db52`, the complete LRZ replay
+advances from frame 6804 Camera X `$0EA0/$0E9F` to frame 8507 Tails
+status `$0001/$0021`. Both gates compare 38,637 of 38,755 rows. The mask
+allocation removes five field-row differences and adds zero. Sonic still
+lands on the invisible block at frame 7734 and Tails' delayed history
+samples that landing at frame 7751. The wider draft that also changes
+the crusher pieces allocates the block ahead of the rock. The rock then
+reclaims Sonic from the block on frame 7734 and leaves three errors on
+two formerly clean rows.
+
+## 2026-12-03 — Lava Reef smashing spike platform push release
+
+`loc_431E0` calls `SolidObjectFull` after publishing the platform's new
+Y position (sonic3k.asm:88656-88674). At frame 8507 the platform moves from
+`$0651` to `$0650` while Tails steps one pixel outside its side. The
+bounds-miss branch at `loc_1E0A2` tests the platform's own push bit
+(sonic3k.asm:41557-41566), and `sub_1E0C2` clears it and Tails' push bit
+(sonic3k.asm:41573-41577). The moving platform now keeps its solid latch
+on the live instance across changes to its position. The focused regression
+exercises the side contact and the next bounds miss while the platform
+is rising.
+
+Against `e51aa1d1dd`, `TestS3kLrzCompleteRunTraceReplay` advances from
+frame 8507 Tails status `$0001/$0021` to frame 9983 ground speed
+`$0030/$0000`. Both runs compare 38,637 of 38,755 rows. The fix removes
+225,789 field-row differences and adds 31,940 on previously failing
+rows starting at frame 10021. The handoff at frame 7734 and the
+history read at frame 7751 remain clean. The terminal pending-submission
+diagnostic disappears because the candidate has no pending recorded
+submissions at the comparison boundary.
+
+The six sibling replay gates retain their compared rows and first-error
+frames. ICZ2 stays green. Four sibling reports are identical including
+ICZ2. The Sonic and Tails LRZ segment removes 13 field-row differences
+and adds 21 on previously failing rows from frame 15144. Solo Tails
+LRZ2 removes 15 mapping differences and adds one on the already failing
+frame 3329. No replay gains a newly failing row.
+
+Java 25 `-Ptrace-replay-r7,trace-segments` passes 111 of 117 selected
+cases, including 14 focused spike-platform tests, 21 crusher tests,
+61 S3K keep-green checks and 10 rewind guards. The six remaining
+failures are strict trace assertions with zero execution errors,
+skips or comparison warnings. Reports are in
+`target/l1-dec03-platform-checkpoint`.
+
+## 2026-12-03 — Lava Reef Fireworm waiting sprite
+
+`Obj_WaitOffscreen` submits the placeholder with a `$20` half-width and
+half-height. Once the preceding sprite pass makes it visible,
+`loc_85B02` restores the spawner routine and returns
+(sonic3k.asm:180362-180393). The real initialization runs through
+`loc_8F770` on the next dispatch (sonic3k.asm:196311-196313). The head
+spawns when the subsequent `loc_8F77A` finds a player in range
+(sonic3k.asm:196315-196320).
+
+In the complete Lava Reef replay the camera's top is `$0383` at frame
+9852, while the spawner's Y is `$0368`. The placeholder is within range.
+The Fireworm now spawns at frame 9855, matching the cartridge. The older
+spawner waits until frame 9900, leaving its head and segments farther
+right on frame 9983 and causing a hurt response. The corrected head is at
+`($1568,$0360)` on that frame and Sonic keeps the native rolling jump.
+
+Against `97966efb07`, the full strict replay advances from frame 9983
+ground speed `$0030/$0000` to frame 15065 Tails X `$21FF/$2200`.
+Both runs compare 38,637 of 38,755 rows with the same field inventory.
+The change removes 158,652 field-row differences and adds 9,077
+starting at frame 15183, all on previously failing rows. The focused
+waiting-sprite test fails on the previous spawner and passes with the
+native dispatch sequence.
+
+The Java 25 Maven run compared all seven selected reports with the same
+row gates and field inventories. IceCap 2 remains green. The Sonic and
+Tails Lava Reef segment stays at frame 7033 and 9,250 error groups. It
+loses 42,951 field-row differences and gains 44,881 beginning at frame
+8811, all on previously failing rows. The other four reports match
+their prior results exactly. Of 132 tests, 126 passed and six reached
+their existing strict replay assertions. There were no skips or
+execution errors. Reports are in `target/l1-dec03-fireworm-checkpoint`.
+
+## 2026-12-03 — Lava Reef crusher rebound with Flicky art
+
+Pinned comparison parent `beb1d1a1d8`. Qualification includes the exact code
+and focused art test from L7's `97172c74324cd4e2ebaabacf6cc4929cdf9d85c5`.
+
+Native Iwamodoki fragments switch to `Go_Delete_Sprite` after their final
+visible update, then release their slots on the following dispatch
+(`Sprite_CheckDeleteTouchXY`, sonic3k.asm:179123-179135,179227-179231).
+In the complete run this keeps slot 8 occupied through crusher admission.
+The crusher takes slot 43, which preserves the f6799 bridge and rider order.
+On the solo Tails route, the swing's fixed chain display and Iwamodoki's
+same-slot explosion leave the animal and score display in slots 5 and 6.
+The crusher takes slot 7 (f1110).
+
+The L7 art gate matches native initialization at f58–64. At f90,
+`Obj_SuperTailsBirds_Move` (sonic3k.asm:35259-35281) accelerates a stationary
+leftward bird by `-$80`, where the engine used `-$20`. Restoring that turn
+repairs the early Fireworm defeat and slot cascade. A later difference comes
+from the Flicky target reader. `Obj_SuperTailsBirds_FindTarget`
+(sonic3k.asm:35333-35360) reads the list built since the reserved reset slot
+(`Obj_ResetCollisionResponseList`, sonic3k.asm:8499-8501). Reading the previous
+list sent a bird into crusher piece 19 at f1276. The current-pass reader puts
+the earlier bird hit at f1147, as in the original movie. At f1277 the piece
+still publishes collision byte `$12` and Tails rebounds from `+$0110` to
+`-$0110`. The native s21 f1746–1747 ride and pushing bit also match.
+
+The strict Java 25 composed comparison retains the same field, auxiliary
+schema and replay gates with zero warnings.
+
+| Replay | First strict mismatch | Groups | Compared/planned | Frame-field pair change |
+| --- | --- | ---: | ---: | ---: |
+| Solo Tails LRZ2 | f1004 status `$28/$08` → f2452 X `$137D/$1379` | 847 → 814 | 9405/9552 | −124, +0 |
+| Complete LRZ | f15065 Tails X `$21FF/$2200` | 4032 | 38637/38755 | 0 |
+| Sonic+Tails LRZ | f7033 Tails Y `$0794/$0795` | 9250 | 38813/38885 | 0 |
+
+Complete LRZ retains clean rows f6799, f7734 and f7751. The three
+comparisons contain no newly failing rows.
 
 ## 2026-12-03 — Super Tails Flicky art in Lava Reef's third act
 
@@ -135209,3 +135358,138 @@ existing replay assertions remained. There were zero skips or execution
 errors. Both arena witnesses failed on the parent and passed with the
 three requests. The replay removes 13 mismatched frame-and-field pairs
 and adds zero. All four control reports retain their parent outcomes.
+## 2026-12-03 — Lava Reef falling spike landing width
+
+The Sonic + Tails LRZ replay on `93e227db82` first differs at f7033.
+The landed spike at `($11FE,$07B4)` already has the same position and
+routine in both runs. Tails reaches `$11EE` and native seats him at
+`$0794` on this dispatch. The engine previously seated him at f7035,
+when he first reached `$11F6`. `Obj_LRZFallingSpike` sets its sprite
+half-width to `$10` (sonic3k.asm:87992-87998), and `loc_42904` passes
+`$13` to the general solid routine (sonic3k.asm:88049-88054).
+`loc_1E154` rereads the sprite width for the unsigned landing check
+(sonic3k.asm:41651-41661). The provider now supplies that stored width.
+The focused witness checks the sprite width separately from the
+collision arguments.
+
+In the strict comparison, the first Sonic + Tails mismatch moves to
+f12000, Tails X `$1CCC/$1CCD`. Error groups drop from 9,250 to 5,907
+over the same 38,813 of 38,885 planned rows. The fix clears 4,966 rows.
+It removes 103,656 wrong frame-field pairs and adds 118,500 from f12000
+onward on rows that already failed. The final unmatched-art-submission
+error disappears. `TraceBinder.comparePendingRecordedHardwareSubmissions`
+emits that field only when the run ends with pending work. The
+comparison gate, bootstrap, and available auxiliary fields are unchanged.
+
+Complete LRZ retains f15065 and drops from 4,032 to 3,944 groups across
+38,637 of 38,755 rows. It removes 111,726 wrong pairs and adds 34,022 on
+already failing rows from f15546. Solo Tails LRZ2 and HPZ22 keep identical
+comparison results. None of the four replays adds a newly failing row.
+
+The queued Java 25 run passed 91 of 95 tests with four strict replay
+assertions at the frontiers above and zero execution errors or skips.
+It ran the focused selection with `-Dopenggf.headless.gl=surfaceless-egl`.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzFallingSpikeObjectInstance,TestLrzFallingSpikeRewindSpot,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```
+
+## 2026-12-03 — Lava Reef rock push across an offscreen solid pass
+
+Two strict LRZ replays on `79f2316518` show Tails losing his push state one
+dispatch before the first X difference. The recorded Sonic + Tails segment
+has subtype `$40` rock slot 19 at `($1CE7,$04C3)`. At f11999 the rock's
+status is `$40` and Tails's is `$20`; both runs are still at X `$1CCC`.
+The complete replay shows the same states at f15064 with rock slot 5
+at `($2219,$0192)` and both runs at Tails X `$21FF`. On the following
+row, the engine moves Tails one pixel to the right, with equal velocity
+and X subpixel in both replays.
+
+The engine's contact checkpoint returns `NONE` on both offscreen
+passes. Inspection immediately after the checkpoint shows Tails still
+pushing. The next rock-local callback clears the player and solid latches
+on the same dispatch, at engine slot 19 in the segment and slot 7 in the
+complete replay. Native observations from both original movies show that
+the skipped rock calls see Player 2 render flags `$04` and that the next
+player dispatch takes the push shortcut to `loc_13E9C`.
+
+`AIZLRZEMZRock_MainSolid` (sonic3k.asm:43961-43978) calls the general
+solid routine. `SolidObjectFull` skips the offscreen Player 2 pass
+(sonic3k.asm:41045-41054).
+The rock used the absence of a current contact to repeat the release
+handled by `loc_1E0A2` and `sub_1E0C2` on a real solid miss
+(sonic3k.asm:41557-41577). Keeping release in the solid routine preserves
+both push bits across the skip. The CPU's `loc_13DD0` uses the retained
+player bit to bypass the steering step when the history entry allows it
+(sonic3k.asm:26734-26745). The focused test establishes the push in the
+usual object pass, then checks the skip and a subsequent visible miss.
+
+| Strict replay | First mismatch on `79f2316518` | First mismatch after the fix | Error groups | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| Sonic + Tails LRZ | f12000 Tails X `$1CCC/$1CCD` | f13107 Sonic rolling `0/1` | 5,907 → 5,904 | 38,813 / 38,885 |
+| Complete LRZ | f15065 Tails X `$21FF/$2200` | f15124 Tails mapping `$07/$08` | 3,944 → 3,609 | 38,637 / 38,755 |
+
+The Sonic + Tails segment clears 1,107 rows and removes 25,649 wrong
+frame-field pairs. Its 1,273 added pairs start at f13482. Complete LRZ
+clears 3,222 rows and removes 58,979 wrong pairs. Its 4,777 added pairs
+start at f18352. Every added pair is on a previously failing row. The
+two comparisons keep their gates, compared fields, bootstrap and
+advertised auxiliary inventory. Solo Tails LRZ2 and HPZ22 keep identical
+reports. The Sonic + Tails AIZ2 control keeps f93, all 1,204 error groups
+and every failing frame-field pair across 4,015 of 4,023 rows.
+
+The focused Java 25 Maven run passed 201 of 206 tests. It reached all
+five strict replay assertions with zero execution errors or skips. All
+four keep-green selectors and the rewind, broad-catch and solid-contact
+checks passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay
+tests=$tests,TestAizLrzRockPlayerParticipation,TestSolidObjectManager,TestLrzFallingSpikeObjectInstance,TestLrzFallingSpikeRewindSpot,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```
+
+## 2026-12-03 — Lava Reef wall-ride capture and release
+
+The Sonic + Tails LRZ segment on `6c8f3de241` first differs at f13107.
+Native slot 14 takes control of rolling Sonic at `($1E87,$05F2)`.
+The original movie's dispatch enters `sub_42636` (sonic3k.asm:87833-87858)
+with status `$04`, angle `$06` and look delay `$0F`. It publishes `$0A`,
+`$00` and `$00` without touching either position or fraction. The engine
+previously entered the ride with status `$0E` and the old slope angle.
+The retained roll bit also affected the camera's vertical follow.
+
+The native release at f13156 leaves mapping `$E3` and writes raw animation
+`$00` with previous `$01`. `loc_426DA` (sonic3k.asm:87876-87881) writes
+that word after the earlier playable slot skipped `Animate_Sonic` under
+object control `$43`. The following player dispatch begins Walk at
+mapping `$21`. The wall ride now owns the pose throughout that interval
+and publishes the release word through the existing animation API.
+
+The strict Sonic + Tails comparison advances from f13107, Sonic rolling
+`0/1`, to f19060, Tails X velocity `-$0033/-$002C`. Error groups fall from
+5,904 to 3,320 across the same 38,813 of 38,885 rows. It clears 5,953 rows
+and removes 161,596 wrong frame-field pairs. The 8,447 added pairs start
+at f19116 on rows that already failed. The gate, bootstrap, compared
+fields and advertised auxiliary inventory match the parent. Complete LRZ
+at f15124, solo Tails LRZ2 and HPZ22 have identical comparison reports.
+
+The queued Java 25 Maven run passed 129 of 133 tests. The four strict
+replay assertions reached their full gates, with zero execution errors
+or skips. The wall-ride tests cover capture and release in both normal
+and rewind runs. The S3K keep-greens and the route, Stageplay, rewind
+architecture and broad-catch checks passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzWallRideObjectInstance,TestLrzWallRideRewindSpot,TestStageplayLateHolderRelease,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```

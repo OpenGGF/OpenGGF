@@ -90,6 +90,15 @@ public class TestObjectServices implements ObjectServices {
         return this;
     }
 
+    /** Supplies the response entries already published when a mocked manager dispatches an object. */
+    public static void stubCurrentCollisionResponses(ObjectManager manager, List<ObjectInstance> targets) {
+        ObjectCollisionResponseList responses = new ObjectCollisionResponseList();
+        for (ObjectInstance target : targets) {
+            responses.addToCurrentBuild(target);
+        }
+        org.mockito.Mockito.when(manager.initialCollisionResponseList()).thenReturn(responses);
+    }
+
     /** Installs the real manager owned by a direct {@link ObjectManager} test. */
     public TestObjectServices withDirectObjectManager(ObjectManager objectManager) {
         this.isolatedObjectManager = Objects.requireNonNull(objectManager, "objectManager");

@@ -182,6 +182,45 @@ class TestSuperTailsFlickyFlockRuntime {
     }
 
     @Test
+    void stationaryBirdAcceleratesLeftWithTheNativeTurnSpeed() {
+        ObjectInstance target = target(0x01, 0, PoweredScreenAttackable.class);
+        Fixture fixture = new Fixture(List.of(target), null);
+        int startX = fixture.flock.birdRuntimeState(0).x();
+        when(target.getX()).thenReturn(startX - 32);
+        when(target.getY()).thenReturn(fixture.flock.birdRuntimeState(0).y());
+
+        fixture.flock.update(1, fixture.owner);
+
+        assertEquals(-0x80, fixture.flock.birdRuntimeState(0).xVelocity(),
+                "Obj_SuperTailsBirds_Move uses the left turnaround for zero velocity");
+    }
+
+    @Test
+    void aBirdChecksItsTargetBeforeMovingIntoContact() throws Exception {
+        ObjectInstance target = target(0x01, 0, PoweredScreenAttackable.class);
+        Fixture fixture = new Fixture(List.of(target), null);
+        int startX = fixture.flock.birdRuntimeState(0).x();
+        int startY = fixture.flock.birdRuntimeState(0).y();
+        when(target.getX()).thenReturn(startX + 13);
+        when(target.getY()).thenReturn(startY);
+        fixture.setField("xv0", 0x100);
+        for (int bird = 1; bird < 4; bird++) {
+            fixture.setField("delay" + bird, 10);
+        }
+
+        fixture.flock.update(1, fixture.owner);
+
+        assertEquals(startX + 1, fixture.flock.birdRuntimeState(0).x());
+        verify((PoweredScreenAttackable) target, never()).onPoweredScreenAttack(any());
+
+        fixture.flock.update(2, fixture.owner);
+
+        verify((PoweredScreenAttackable) target).onPoweredScreenAttack(fixture.p2);
+        assertEquals(startX + 1, fixture.p2.getCentreX(),
+                "The contact uses the bird's position before its next move");
+    }
+
+    @Test
     void bossDispatchesTargetOwnedHitAndSpecialOrsPropertyTwo() {
         ObjectInstance boss = target(0x01, 3, TouchResponseAttackable.class);
         AtomicInteger bossFlags = new AtomicInteger(0x01);
@@ -334,6 +373,7 @@ class TestSuperTailsFlickyFlockRuntime {
         ObjectInstance target = mock(ObjectInstance.class,
                 withSettings().extraInterfaces(TouchResponseProvider.class, response));
         when(target.isDestroyed()).thenReturn(false);
+        when(target.publishesTouchResponseListEntryThisFrame()).thenReturn(true);
         when(target.getX()).thenReturn(0x100);
         when(target.getY()).thenReturn(0x100 - 0xC0);
         TouchResponseProvider provider = (TouchResponseProvider) target;
@@ -380,10 +420,7 @@ class TestSuperTailsFlickyFlockRuntime {
             identities.registerPlayer(owner, PlayerRefId.mainPlayer());
             identities.registerPlayer(p2, PlayerRefId.sidekick(0));
             when(manager.captureIdentityContext()).thenReturn(context);
-            com.openggf.level.objects.PoweredAttackSurface poweredAttacks =
-                    mock(com.openggf.level.objects.PoweredAttackSurface.class);
-            when(manager.poweredAttacks()).thenReturn(poweredAttacks);
-            when(poweredAttacks.targetReadView()).thenReturn(targets);
+            TestObjectServices.stubCurrentCollisionResponses(manager, targets);
             for (int i = 0; i < targets.size(); i++) {
                 when(targets.get(i).getX()).thenReturn((int) owner.getCentreX());
                 when(targets.get(i).getY()).thenReturn(

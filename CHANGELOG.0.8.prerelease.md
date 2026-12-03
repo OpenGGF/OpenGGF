@@ -342,7 +342,8 @@ under the matching area heading; see the
 
 - **Upright end capsules** apply Tails' victory pose during the capsule's own
   update and clear the body's push before the solid pass. The button keeps its
-  own contact state.
+  own contact state. The lead player's pad remains live for Tails' delayed
+  follow input while the ending pose holds the lead player in place.
 
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
@@ -351,23 +352,39 @@ under the matching area heading; see the
   powered Knuckles keep their native run animation thresholds on transformation
   and rewind. Knuckles uses his native balance script in both forms and
   resumes at the correct frame when turning toward an edge.
+  Super Tails' Flickies use their reserved slots and select targets from the
+  current object pass before moving.
+
+- **Super Tails:** The attack Flickies queue their cartridge art before they
+  become active, preserving later art loads across a level restart.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound
   once. They resume catching players on the following pass. The rock crusher
-  starts moving the left camera bound on its second dispatch and restores
-  Fireworm and Iwamodoki art when it retires.
+  starts moving the left camera bound on its second dispatch, allocates its
+  sprite mask after the crusher's own slot, and restores Fireworm and
+  Iwamodoki art when it retires.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
   when its wider waiting sprite reaches the screen edge and gives its cloud a
   slot after its body. Fireball launchers can fire when their sprite still
-  crosses the screen edge. Fireworm heads start moving on the dispatch after
-  they set their initial direction. Iwamodoki keeps its surface solid for the
-  full cartridge fuse before releasing riders, and its fragments initialize
-  collision before their first movement dispatch.
+  crosses the screen edge. Fireworm spawners wait for their wider placeholder
+  to reach the screen before initializing. Their heads start moving on the
+  dispatch after setting their initial direction. Iwamodoki stays solid
+  for the full cartridge fuse before releasing riders. Its explosion keeps
+  the original slot, and its fragments keep theirs through their final
+  collision pass. The swinging ball keeps its chain in a separate slot at the
+  fixed anchor.
+  Landed falling spikes accept riders across the cartridge's full top surface.
+  Lava Reef's solid rocks retain Tails's push state while his offscreen
+  collision pass is skipped.
+  The wall ride clears the rider's roll and approach angle when it takes
+  control and holds its last pose through release.
   Sinking rocks start rising as soon as their last rider transfers to
-  another object. The miniboss spends the active slam countdown on its
-  fatal dispatch, preserving the timing of the signpost that follows.
+  another object. Rising spike platforms clear the player's push state
+  when the player leaves their side. The miniboss spends the active slam
+  countdown on its fatal dispatch, preserving the timing of the signpost
+  that follows.
   Breaking a rock from the side ends Knuckles' active glide on that dispatch.
 
 - **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in

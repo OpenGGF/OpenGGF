@@ -183,7 +183,7 @@ public class ObjectManager {
             if (replacement == null) {
                 collisionResponseList.addAttractedRingToCurrentBuild(slot);
             } else {
-                publishInitialCollisionResponse(replacement);
+                publishCollisionResponseAfterDispatch(replacement);
             }
         } else if (touchUsesPreviousCollisionResponseList() && currentNativeSstOwner(slot) == null) {
             attractedRingTouchSlotsThisPass.add(slot);
@@ -1062,10 +1062,10 @@ public class ObjectManager {
                 instance, player, sidekicks, solidPostMovement, registers);
     }
 
-    // Initial dispatch callers publish only after their native delete/range tail.
+    // Publish after the native delete/range tail.
     // Sprite_CheckDeleteTouch3 (loc_1B666) rejects range before Add_SpriteToCollisionResponseList.
-    void publishInitialCollisionResponse(ObjectInstance instance) {
-        if (initialDispatch.isActive()) {
+    void publishCollisionResponseAfterDispatch(ObjectInstance instance) {
+        if (initialDispatch.isActive() || touchUsesPreviousCollisionResponseList()) {
             // Touch publication records the physical SST, even if its routine
             // replaced the Java code owner during this dispatch.
             if (NativeCompetitionRoster.from(objectServices.worldSession()) != null && instance instanceof AbstractObjectInstance object) {
@@ -1161,6 +1161,12 @@ public class ObjectManager {
             List<? extends PlayableEntity> sidekicks,
             boolean inlineSolidResolution, boolean solidPostMovement) {
         var originalDispatch = initialDispatch.currentReservation();
+        if (originalDispatch == null && touchUsesPreviousCollisionResponseList()) {
+            // Reserved_object_3 runs after the player slots and before dynamic SSTs:
+            // SpawnLevelMainSprites (sonic3k.asm:8144) and Obj_ResetCollisionResponseList
+            // (sonic3k.asm:8499-8501).
+            collisionResponseList.resetCurrentBuild();
+        }
         int unloadCameraX = objectUnloadCameraX(cameraX);
         prepareExecutionOrder();
         updating = true;
@@ -1319,7 +1325,7 @@ public class ObjectManager {
             finishDestroyedExecutionSlot(instance, spawn, removalCallback);
             return true;
         }
-        publishInitialCollisionResponse(instance);
+        publishCollisionResponseAfterDispatch(instance);
         return false;
     }
 
@@ -1340,7 +1346,7 @@ public class ObjectManager {
             finishDestroyedExecutionSlot(instance, population.spawnByInstance.get(instance), removalCallback);
             return true;
         }
-        publishInitialCollisionResponse(instance);
+        publishCollisionResponseAfterDispatch(instance);
         return false;
     }
 
@@ -1394,7 +1400,7 @@ public class ObjectManager {
             retireDestroyedFallbackObject(instance, spawn);
             return true;
         }
-        publishInitialCollisionResponse(instance);
+        publishCollisionResponseAfterDispatch(instance);
         return false;
     }
 

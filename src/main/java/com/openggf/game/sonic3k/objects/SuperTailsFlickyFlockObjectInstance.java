@@ -11,6 +11,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PoweredScreenAttackSpecial;
@@ -107,7 +108,9 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         ensureRomArtLoaded();
         ObjectManager manager = services().objectManager();
         var identities = manager.captureIdentityContext().requireIdentityTable();
-        List<ObjectInstance> frozen = manager.poweredAttacks().targetReadView();
+        // FindTarget reads the list being built after the fixed reset slot
+        // (sonic3k.asm:35333-35360), ahead of the Flickies' late slots.
+        List<ObjectInstance> responders = ObjectManagerInternalAccess.currentCollisionResponses(manager);
         boolean reverseGravity = services().gameState() != null
                 && services().gameState().isReverseGravityActive();
 
@@ -123,7 +126,7 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             }
             if (!flyingAway && target == null && !releasedMissingTarget
                     && decrementSearchDelay(bird)) {
-                target = reserveNextTarget(bird, frozen, identities);
+                target = reserveNextTarget(bird, responders, identities);
             }
 
             int destinationX;
@@ -141,15 +144,16 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
                         owner.getCentreY(), angle, reverseGravity);
             }
 
-            moveToward(bird, destinationX, destinationY);
-            setAngle(bird, (angle(bird) + 2) & 0xFF);
-            tickAnimation(bird);
-
+            // GetDestination checks contact before Obj_SuperTailsBirds_Move
+            // (sonic3k.asm:35100-35105,35182-35198).
             if (!flyingAway && target != null && targetIsOnScreen(target)
                     && overlapsTarget(bird, target)) {
                 hitTarget(bird, target);
                 releaseTarget(bird);
             }
+            moveToward(bird, destinationX, destinationY);
+            setAngle(bird, (angle(bird) + 2) & 0xFF);
+            tickAnimation(bird);
             anyOnScreen |= birdIsOnScreen(bird);
         }
         if (flyingAway && !anyOnScreen) {
@@ -194,15 +198,15 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
                 && owner.getSuperStateController().isSuperTailsFormActive();
     }
 
-    private ObjectInstance reserveNextTarget(int bird, List<ObjectInstance> frozen,
+    private ObjectInstance reserveNextTarget(int bird, List<ObjectInstance> responders,
             com.openggf.game.rewind.identity.RewindIdentityTable identities) {
-        if (frozen == null || frozen.isEmpty()) return null;
+        if (responders == null || responders.isEmpty()) return null;
         targetCursor++;
-        if (targetCursor >= frozen.size()) {
+        if (targetCursor >= responders.size()) {
             targetCursor = 0;
         }
-        for (int index = targetCursor; index < frozen.size(); index++) {
-            ObjectInstance candidate = frozen.get(index);
+        for (int index = targetCursor; index < responders.size(); index++) {
+            ObjectInstance candidate = responders.get(index);
             ObjectRefId id = identities.encodeObject(candidate);
             if (id != null && isTargetEligible(candidate) && !isReserved(id)) {
                 setTarget(bird, id);
@@ -275,7 +279,11 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         int xVelocity = xv(bird);
         int dx = destinationX - x(bird);
         int xAcceleration = dx < 0 ? -0x20 : 0x20;
-        if ((dx < 0 && xVelocity > 0) || (dx >= 0 && xVelocity < 0)) xAcceleration *= 4;
+        // Obj_SuperTailsBirds_Move (sonic3k.asm:35259-35281) also takes the
+        // faster leftward turn from rest.
+        if ((dx < 0 && xVelocity >= 0) || (dx >= 0 && xVelocity < 0)) {
+            xAcceleration *= 4;
+        }
         xVelocity += xAcceleration;
 
         int yVelocity = yv(bird);

@@ -327,6 +327,16 @@ The [LRZ1 powered-form record](../architecture/validation/levels/s3k-lrz-act1.md
 covers the Super Tails release and powered Knuckles landing route comparisons,
 including the component movement and rewind witnesses.
 
+The [Lava Reef falling spike record](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-landing-width)
+covers the separate solid and landing widths and the Sonic + Tails edge landing.
+
+The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-act1.md#offscreen-sidekick-rock-contact)
+covers Tails's retained push during an offscreen skip and its release on a
+visible solid miss.
+
+The [Lava Reef wall ride record](../architecture/validation/levels/s3k-lrz-act1.md#wall-ride-capture-state)
+covers the rolling approach, capture state and unchanged rider position.
+
 LRZ1 slab and crusher maintenance (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
 records the collapse-pass rider, final release and crusher art submission
@@ -3572,6 +3582,10 @@ The Sonic+Tails segment checks also cover the
 [FBZ1 airborne cage capture](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-airborne-capture-2026-12-02)
 and [ICZ1 stopped swinging platform](../architecture/validation/levels/s3k-icz-act1.md#detached-swinging-platform-stops-sliding-2026-12-02).
 The matrices retain their existing route and configuration gaps.
+
+The [Lava Reef crusher rebound record](../architecture/validation/levels/s3k-lrz-act2.md#crusher-piece-rebound-and-collision-list-order--2026-12-03)
+covers the solo Tails incoming route and the complete and Sonic+Tails controls,
+with component checks for early and late collision-list readers.
 
 Lava Reef's third act (2026-12-03). The
 [solo Tails HPZ22 segment](trace-frontier-log.md#2026-12-03--super-tails-flicky-art-in-lava-reefs-third-act)

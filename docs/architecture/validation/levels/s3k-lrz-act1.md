@@ -2073,3 +2073,79 @@ checks that the contact owner clears the push and publishes the native
 animation word at the vertical miss. The Sonic+Tails segment matches past
 the previous door mismatch. Other configuration and route obligations
 remain open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-01--lrz-door-push-release)
+
+
+## Crusher sprite-mask allocation
+
+`TestLrzRockCrusher#initializationAllocatesTheMaskAfterTheCrusher` gives
+the crusher an occupied slot with lower holes available. It checks that
+the mask goes into the next free slot after the crusher. The parent calls
+its mask allocator from `loc_90154` (sonic3k.asm:197125-197137).
+`CreateChild6_Simple` scans forward from the parent (sonic3k.asm:177210-177220).
+The complete Sonic and Tails replay verifies the later camera easing and
+the rock-to-block standing transfer in the same run.
+[Replay evidence](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-crusher-sprite-mask-slot)
+
+
+## Smashing spike platform push release
+
+The rising platform updates its vertical offset in `loc_431AA`
+(sonic3k.asm:88637-88649). It then moves and calls the solid helper at
+`loc_431E0` (sonic3k.asm:88656-88674). On an X bounds miss, `loc_1E0A2`
+tests the push bit in the same live object slot (sonic3k.asm:41557-41566).
+`sub_1E0C2` clears it and the player's push bit (sonic3k.asm:41573-41577).
+`TestLrzSmashingSpikePlatformRewindSpot#risingPlatformClearsTheSamePushLatchAfterThePlayerLeavesItsSide`
+establishes a side push, then steps outside the contact width as the
+platform moves up another pixel.
+
+## Fireworm waiting sprite
+
+`Obj_WaitOffscreen` publishes a placeholder with 32-pixel half-extents.
+`loc_85B02` restores the spawner routine and returns when the preceding
+render pass marks the placeholder visible (sonic3k.asm:180362-180393).
+The next dispatch initializes the spawner through `loc_8F770`
+(sonic3k.asm:196311-196313). `loc_8F77A` then checks player proximity
+(sonic3k.asm:196315-196320).
+`TestFirewormBadnikInstance#waitingSpriteReleasesFromItsWiderRenderBoundsBeforeSpawnerInitialization`
+checks those passes from outside the real spawner's smaller extent.
+
+## Falling spike landing width
+
+`Obj_LRZFallingSpike` sets `width_pixels` to `$10` (sonic3k.asm:87992-87998).
+The landed routine `loc_42904` passes `$13` to `SolidObjectFull`
+(sonic3k.asm:88049-88054). A new landing reads the stored width again in
+`loc_1E154` (sonic3k.asm:41651-41661). The object test checks both widths.
+The Sonic + Tails route checks the inclusive left edge when Tails lands at
+`$11EE` on the spike centred at `$11FE`. The existing route rewind spot
+covers the spike's transition from falling to solid.
+
+## Offscreen sidekick rock contact
+
+`AIZLRZEMZRock_MainSolid` runs `SolidObjectFull` for the intact rock
+(sonic3k.asm:43961-43978). The `SolidObjectFull` render-flag branch returns
+before Player 2's pass (sonic3k.asm:41045-41054). A dispatched miss can reach
+`loc_1E0A2` and `sub_1E0C2` to clear the rock's per-player push latch and
+`Status_Push` (sonic3k.asm:41557-41577). The rock leaves these writes to
+the solid pass so a skipped pass preserves Tails's push state. His CPU's
+`loc_13DD0` reads that state before steering (sonic3k.asm:26734-26745).
+
+`TestSolidObjectManager#rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss`
+establishes contact with the intact rock, skips an offscreen Player 2 pass
+with Tails clear of the rock, then runs the same miss while he is visible.
+It checks the rock latch, player status and animation on both passes.
+
+## Wall-ride capture state
+
+`sub_42636` (sonic3k.asm:87833-87858) is the wall ride's capture routine.
+It restores standing radii, clears the prior roll and slope angle, and
+sets the rider airborne and on the object. It leaves both position words
+and their fractions alone. `TestLrzWallRideObjectInstance` checks the
+transition from a rolling approach with a nonzero angle and confirms the
+capture leaves the rider's centre and subpixels intact.
+
+`loc_425CE` and `loc_42610` supply object control `$43`
+(sonic3k.asm:87796-87825). The player's bit-1 check skips ordinary
+animation, leaving the wall controller to publish its mappings.
+`loc_426DA` (sonic3k.asm:87876-87881) releases control and writes Walk
+and previous Run as one word. The last ride mapping stays visible through
+that dispatch. The next player animation dispatch restarts Walk.

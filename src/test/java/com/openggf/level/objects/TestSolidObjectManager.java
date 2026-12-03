@@ -14,6 +14,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic1.Sonic1GameModule;
@@ -26,6 +27,9 @@ import com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.AizLrzRockObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
@@ -358,6 +362,50 @@ public class TestSolidObjectManager {
                 "Skipping the inline offscreen Player_2 pass preserves Status_InAir");
         assertTrue(manager.isRidingObject(sidekick),
                 "Inline processing keeps the ride latched when ROM skips the offscreen Player_2 solid pass");
+    }
+
+    @Test
+    void rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss() {
+        var module = new Sonic3kGameModule();
+        var rock = new AizLrzRockObjectInstance(new ObjectSpawn(
+                100, 100, Sonic3kObjectIds.AIZLRZ_ROCK, 0x40, 0, false, 0));
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = new TestObjectServices().withGameModule(module)
+                .withCamera(camera)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(sidekick));
+        ObjectManager manager = buildManager(rock, services);
+        services.withDirectObjectManager(manager);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setWidth(20);
+        sidekick.setHeight(38);
+        sidekick.setCentreX((short) (100 - rock.getSolidParams().halfWidth() + 1));
+        sidekick.setCentreY((short) 100);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) 0x100);
+        sidekick.setAnimationId(Sonic3kAnimationIds.PUSH.id());
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(sidekick.getPushing());
+        assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+
+        sidekick.setCentreX((short) 60);
+        sidekick.setRenderFlagOnScreen(false);
+        manager.update(0, main, List.of(sidekick), 1, false, true, false);
+        assertTrue(sidekick.getPushing(), "offscreen Player_2 skips SolidObjectFull_1P");
+        assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+        assertEquals(Sonic3kAnimationIds.PUSH.id(), sidekick.getAnimationId());
+
+        sidekick.setRenderFlagOnScreen(true);
+        manager.update(0, main, List.of(sidekick), 2, false, true, false);
+        assertFalse(sidekick.getPushing(), "an active solid miss clears Status_Push");
+        assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+        assertEquals(Sonic3kAnimationIds.WALK.id(), sidekick.getAnimationId());
+        assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId());
     }
 
     @Test
