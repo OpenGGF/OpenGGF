@@ -731,12 +731,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (services == null) {
             return;
         }
-        try {
-            lockPostCapsulePlayerUp(services.playerQuery().mainPlayerOrNull(), false);
-            lockPostCapsulePlayerUp(services.playerQuery().nativeP2OrNull(), true);
-        } catch (RuntimeException ignored) {
-            // Partial object-unit harnesses may not provide player-query services.
-        }
+        var players = services.playerQuery();
+        lockPostCapsulePlayerUp(players.mainPlayerOrNull(), false);
+        lockPostCapsulePlayerUp(players.nativeP2OrNull(), true);
     }
 
     private void lockPostCapsulePlayerUp(PlayableEntity player, boolean nativeSidekick) {

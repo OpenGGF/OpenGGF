@@ -14,6 +14,7 @@ import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
 import java.io.IOException;
 import java.io.BufferedReader;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -382,7 +383,7 @@ public final class TraceCatalog {
         Path source;
         try {
             source = Path.of(sourceName);
-        } catch (RuntimeException e) {
+        } catch (InvalidPathException e) {
             return null;
         }
         if (source.isAbsolute() || containsParentTraversal(source)) {
