@@ -148,6 +148,10 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (dispersing) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         // sub_8FF8C may change routine, but the already-dispatched routine still runs
         // its tail: Obj_Wait decrements the new timer, or falling still moves/lands.
         switch (routine) {
@@ -165,15 +169,19 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
             }
             default -> stayAttached(playerEntity);
         }
-        // Child_AddToTouchList (sonic3k.asm:85003-85007) runs after loc_8FDBA's own dispatch:
-        // when the body raised status bit 7 the cloud takes Go_Delete_Sprite instead of joining
-        // the collision response list. Go_Delete_Sprite (sonic3k.asm) itself does
-        // bset #7,status(a0), which is the bit the puffs read in loc_8FEDC -- so the cloud's
-        // own children disperse through loc_8FF12 exactly as they do on its other endings.
-        if (body != null && body.isDestroyed() && !dispersing) {
-            expire();
+        // loc_8FDBA dispatches its current routine before Child_AddToTouchList
+        // (sonic3k.asm:196826-196831,178159-178163). Go_Delete_Sprite raises
+        // the bit read by loc_8FEDC and retires the cloud on its next dispatch
+        // (179227-179231,196925-196954).
+        if (body != null && body.retirementVisibleToCloud()) {
+            dispersing = true;
         }
         updateDynamicSpawn(motion.x, motion.y);
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !dispersing;
     }
 
     /** Routine 2, {@code loc_8FE06} into {@code loc_8FE10}. */
