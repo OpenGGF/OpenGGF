@@ -75,6 +75,8 @@ class TestKis2GamePatchResolution {
         Kis2GameModule patched = (Kis2GameModule) patch.apply(base, context);
 
         assertEquals(Kis2GameModule.Fidelity.TIER_ONE, patched.fidelity());
+        assertSame(base.getTracePlaybackProfile(), patched.getTracePlaybackProfile(),
+                "tier one retains the stock replay clock");
         assertNotSame(base.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         assertSame(patched.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         assertInstanceOf(Sonic2WaterDataProvider.class, patched.getWaterDataProvider());
@@ -98,6 +100,14 @@ class TestKis2GamePatchResolution {
         Kis2GameModule patched = (Kis2GameModule) patch.apply(base, context);
 
         assertEquals(Kis2GameModule.Fidelity.TIER_TWO, patched.fidelity());
+        var playback = patched.getTracePlaybackProfile();
+        assertEquals(10, playback.interLevelNonAdvancingMovieRows(6, 2),
+                "the lock-on OOZ2 title load masks ten NTSC rows");
+        assertEquals(11, playback.specialStageReturnNonAdvancingMovieRows(0, 1));
+        assertEquals(11, playback.specialStageReturnNonAdvancingMovieRows(0, 2));
+        assertEquals(11, playback.specialStageReturnNonAdvancingMovieRows(1, 2));
+        assertEquals(9, base.getTracePlaybackProfile().interLevelNonAdvancingMovieRows(6, 2),
+                "stock OOZ2 retains its independent measurement");
         assertEquals(new com.openggf.game.resources.PlayerArtBank(-1, 0xF000, -1, 0, 0xFFF100),
                 patched.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class).bank("knuckles"));
         assertEquals(base.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class).bank("sonic"),

@@ -292,8 +292,9 @@ under the matching area heading; see the
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
   passes, preserving the original clock when gameplay begins or resumes.
-- Knuckles in Sonic 2 uses the original name-card slide in act results,
-  preserving the timing of the next act's title card.
+- Knuckles in Sonic 2 uses the original name-card slide in act results.
+  Full-campaign replay uses the lock-on cartridge's own title-load clock
+  budget, preserving the V-int phase carried into gameplay.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD

@@ -19,6 +19,7 @@ import com.openggf.game.sonic2.debug.Sonic2LevelDebugPlacement;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
+import com.openggf.game.profiles.trace.TracePlaybackProfile;
 import com.openggf.game.sonic2.Sonic2ArtOverlays;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
@@ -70,6 +71,12 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     // Obj3A_SubObjectMetadata (docs/kis2disasm/s2.asm:29499-29505) places
     // the master name at screen X -88 and moves it to the centre plus 24.
     private static final NativeNameSlide RESULTS_NAME_SLIDE = new NativeNameSlide(-88, 160 + 24);
+
+    // Level (docs/kis2disasm/s2.asm:5084-5091) masks ClearScreen and LoadTitleCard.
+    // The lock-on OOZ2 load follows the ten-row NTSC default. SSPlaneB_Background
+    // (docs/kis2disasm/s2.asm:9526-9554) contributes one masked startup row.
+    private static final TracePlaybackProfile TRACE_PLAYBACK = new TracePlaybackProfile(
+            10, List.of(), -1, 1, true, false, TracePlaybackProfile.RecordedLevelIdentityProfile.DIRECT);
 
     /** Which lock-on windows the module reads. */
     enum Fidelity {
@@ -151,6 +158,11 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {
         return POLICIES;
+    }
+
+    @Override
+    public TracePlaybackProfile getTracePlaybackProfile() {
+        return kis2Image().isPresent() ? TRACE_PLAYBACK : super.getTracePlaybackProfile();
     }
 
     @Override
