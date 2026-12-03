@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's conveyor pads preserve the running animation when a
+  grounded player slides out from under the edge of a pad.
+
 - Death Egg's Spikebonker keeps its mace pivot and head in separate
   slots, preserving the execution order of nearby gravity tubes.
 
