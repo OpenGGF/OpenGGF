@@ -471,6 +471,11 @@ The [HCZ2 solid contacts](../architecture/validation/levels/s3k-hcz2.md#dying-pl
 and [MGZ2 collapse-carrier edge pose](../architecture/validation/levels/s3k-mgz-act2.md#collapse-carrier-edge-pose-2026-12-02)
 have focused object tests and standalone Sonic+Tails replay comparisons.
 
+The [CNZ1 completion matrix](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
+records both seeded 320 px BizHawk replays and all five engine products
+through the Act 2 control handoff. All 14 completion and rewind cases pass
+with the replacement inputs.
+
 The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dying-full-bounds-and-spindash-release-2026-12-02)
 cover the affected object and animation passes in the standalone movies.
 
