@@ -61,6 +61,13 @@ timing registry. The loader prefers a plain sibling when both exist and applies
 the same strict UTF-8 and event validation after decompression. Every run
 manifest has `dynamic_art_gap_transitions`, including an empty array.
 
+Sonic 2 player DMA observations may contain a `discarded` lifecycle phase in
+segment auxiliary data or run gaps. It retires the original pending transfer at
+the ROM queue-clear callback and preserves its identity, owner, origin, mapping
+and request descriptors. The engine compares `discarded` and `completed` as
+distinct outcomes. Both live within trace schema 5 and use the same ordered
+outstanding ledger.
+
 <details>
 <summary>S3K initialization timing streams</summary>
 

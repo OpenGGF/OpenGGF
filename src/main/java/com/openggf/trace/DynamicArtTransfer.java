@@ -163,11 +163,9 @@ public final class DynamicArtTransfer {
             requireNonnegative(logicalFrame, "logical_frame");
             requireNonnegative(logicalEdgeIndex, "logical_edge_index");
             requireNonnegative(publicationFrame, "publication_frame");
-            if (!"segment".equals(submissionOrigin)
-                    && !("completed".equals(phase)
-                    && "run_gap".equals(submissionOrigin))) {
+            if ("run_gap".equals(submissionOrigin) && "submitted".equals(phase)) {
                 throw new IllegalArgumentException(
-                        "segment edge must be segment-owned or complete inherited run-gap work");
+                        "segment edge must be segment-owned or retire inherited run-gap work");
             }
             requests = validateRequests(requests, "submitted".equals(phase));
         }
@@ -507,16 +505,21 @@ public final class DynamicArtTransfer {
             ledger.add(submission);
             return;
         }
+        boolean discarded = "discarded".equals(phase);
+        String retirement = discarded ? "discard" : "completion";
         for (int index = 0; index < ledger.size(); index++) {
             Descriptor descriptor = ledger.get(index);
             if (descriptor.transferId() != transferId) {
                 continue;
             }
+            if (discarded && index != 0) {
+                throw new IllegalArgumentException("DMA discards must retire transfers in FIFO order");
+            }
             if (!descriptor.owner().equals(owner)
                     || descriptor.mappingFrame() != mappingFrame
                     || !descriptor.submissionOrigin().equals(origin)) {
                 throw new IllegalArgumentException(
-                        "completion does not match submission descriptor");
+                        retirement + " does not match submission descriptor");
             }
             if ("s1".equals(game)) {
                 Request request = requests.getFirst();
@@ -530,13 +533,13 @@ public final class DynamicArtTransfer {
                 }
             } else if (!descriptor.requests().equals(requests)) {
                 throw new IllegalArgumentException(
-                        "completion requests do not match submitted batch");
+                        retirement + " requests do not match submitted batch");
             }
             ledger.remove(index);
             return;
         }
         throw new IllegalArgumentException(
-                "completion without submission " + transferId);
+                retirement + " without submission " + transferId);
     }
 
     private static boolean descriptorsMatch(
@@ -573,7 +576,7 @@ public final class DynamicArtTransfer {
             int callbackPc, List<Request> requests) {
         requireNonnegative(edgeOrdinal, "edge_ordinal");
         requireNonnegative(transferId, "transfer_id");
-        if (!"submitted".equals(phase) && !"completed".equals(phase)) {
+        if (!"submitted".equals(phase) && !"completed".equals(phase) && !"discarded".equals(phase)) {
             throw new IllegalArgumentException("unknown lifecycle phase");
         }
         validateOwner(owner);
@@ -611,6 +614,18 @@ public final class DynamicArtTransfer {
     }
 
     private static void validateCallback(String game, boolean kis2, String owner, String phase, int pc) {
+        if ("discarded".equals(phase)) {
+            boolean lockOnOwner = "knuckles".equals(owner) || "ss-knuckles".equals(owner);
+            boolean supportedOwner = !kis2 || lockOnOwner || "tails".equals(owner);
+            Set<Integer> discardSites = kis2 || lockOnOwner
+                    ? Set.of(0x303B00, 0x304B78, 0x304DCA, 0x30771E)
+                    : Set.of(0x4030, 0x50D2, 0x5322, 0x7E36, 0x8C30);
+            if (!"s2".equals(game) || !supportedOwner || !discardSites.contains(pc)) {
+                throw new IllegalArgumentException(
+                        "rom_callback_pc is not permitted for a native DMA discard");
+            }
+            return;
+        }
         if (kis2 && "tails".equals(owner)) {
             // ObjB2_Animate_Pilot enters LoadTailsDynPLC_Part2, whose RTS
             // return_1D1FE is $31768C in KiS2 (docs/kis2disasm/s2.asm:82918-82945,44803-44832).

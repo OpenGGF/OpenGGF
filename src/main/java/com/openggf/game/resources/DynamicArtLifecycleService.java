@@ -37,6 +37,7 @@ public final class DynamicArtLifecycleService
             "ss-sonic", "ss-knuckles", "ss-tails", "ss-tails-tails");
     private final PlayerArtTransferPlan plan;
     private final PlayerBankDmaQueue residentPlayerArt = new PlayerBankDmaQueue();
+    private boolean discardPlayerDmaOnNextIteration;
 
     void queueResidentPlayerArt(PlayerSpriteRenderer renderer, int frame) {
         residentPlayerArt.submit(renderer, frame);
@@ -47,11 +48,25 @@ public final class DynamicArtLifecycleService
     }
 
     public void discardResidentPlayerArtForLevelLoad() {
+        discardPlayerDmaOnNextIteration = false;
         residentPlayerArt.resetForLevelLoad();
+        discardSubmittedTransfers();
     }
 
     public void discardPendingResidentPlayerArt() {
+        discardPlayerDmaOnNextIteration = false;
         residentPlayerArt.discardPending();
+        discardSubmittedTransfers();
+    }
+
+    public void schedulePlayerDmaDiscardForNextIteration() {
+        discardPlayerDmaOnNextIteration = true;
+    }
+
+    void beginProductionIteration() {
+        if (discardPlayerDmaOnNextIteration) {
+            discardPendingResidentPlayerArt();
+        }
     }
 
     /** The module resolves source banks once; rewind never switches ROM ownership. */
@@ -271,6 +286,7 @@ public final class DynamicArtLifecycleService
 
     public record RewindState(
             PlayerBankDmaQueue.State residentPlayerArt,
+            boolean discardPlayerDmaOnNextIteration,
             Map<String, Integer> lastMappingFrames,
             List<Descriptor> ledger,
             List<BufferedEdge> bufferedEdges,
@@ -1098,9 +1114,14 @@ public final class DynamicArtLifecycleService
         List<DynamicArtDiagnosticsSnapshot.Request> requests =
                 List.copyOf(Objects.requireNonNull(
                         completionRequests, "completionRequests"));
+        retireTransfer(descriptor, "completed", requests);
+    }
+
+    private void retireTransfer(Descriptor descriptor, String phase,
+                                List<DynamicArtDiagnosticsSnapshot.Request> requests) {
         List<Long> before = List.copyOf(ledger.keySet());
-        ledger.remove(update.transferId());
-        buffer(update.transferId(), "completed", descriptor.owner(),
+        ledger.remove(descriptor.transferId());
+        buffer(descriptor.transferId(), phase, descriptor.owner(),
                 descriptor.mappingFrame(), requests, before,
                 descriptor.submissionOrigin());
     }
@@ -1134,7 +1155,7 @@ public final class DynamicArtLifecycleService
         // its own row: whatever is still pending belongs to this V-blank.
         preMainLoopTailRows = -1;
         flushStagedPreparationIfPending(movieLogicalFrame);
-        retireSubmittedTransfers();
+        retireSubmittedTransfers("completed");
     }
 
     /**
@@ -1272,7 +1293,7 @@ public final class DynamicArtLifecycleService
      */
     public void serviceTerminalProductionVBlank() {
         requireRunActive();
-        retireSubmittedTransfers();
+        retireSubmittedTransfers("completed");
     }
 
     /**
@@ -1288,16 +1309,21 @@ public final class DynamicArtLifecycleService
      */
     public void serviceVblankBeforeBoundObservation() {
         requireRunActive();
-        retireSubmittedTransfers();
+        retireSubmittedTransfers("completed");
     }
 
-    private void retireSubmittedTransfers() {
+    private void discardSubmittedTransfers() {
+        if (runActive) {
+            retireSubmittedTransfers("discarded");
+        }
+    }
+
+    private void retireSubmittedTransfers(String phase) {
         List<Long> retiring = List.copyOf(vblankQueuedTransferIds);
         vblankQueuedTransferIds.clear();
         for (long transferId : retiring) {
             Descriptor descriptor = requirePending(transferId);
-            completeApplied(new ArtUpdate(
-                    true, transferId, List.of()), descriptor.requests());
+            retireTransfer(descriptor, phase, descriptor.requests());
         }
     }
 
@@ -1399,7 +1425,7 @@ public final class DynamicArtLifecycleService
 
     @Override
     public RewindState capture() {
-        return new RewindState(residentPlayerArt.capture(), lastMappingFrames,
+        return new RewindState(residentPlayerArt.capture(), discardPlayerDmaOnNextIteration, lastMappingFrames,
                 List.copyOf(ledger.values()), bufferedEdges,
                 vblankQueuedTransferIds, gapTransitions,
                 publishedOutstanding, latest.frame(), latest.edges(),
@@ -1425,6 +1451,7 @@ public final class DynamicArtLifecycleService
     public void restore(RewindState snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
         residentPlayerArt.restore(snapshot.residentPlayerArt());
+        discardPlayerDmaOnNextIteration = snapshot.discardPlayerDmaOnNextIteration();
         lastMappingFrames.clear();
         lastMappingFrames.putAll(snapshot.lastMappingFrames());
         ledger.clear();
@@ -1483,6 +1510,7 @@ public final class DynamicArtLifecycleService
 
     @Override
     public void resetForMissingSnapshot() {
+        discardPlayerDmaOnNextIteration = false;
         residentPlayerArt.resetForLevelLoad();
         resetState();
     }
