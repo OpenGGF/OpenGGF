@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Guards the optional, immutable TraceChaser consumer boundary. */
 class TestTraceChaserBoundaryGuard {
-    private static final String PIN = "db90d13c6abe7fe5ddb1625e8916835ab03eaed2";
+    private static final String PIN = "6200afe74d0e14fb1a783f47abf528fb6a9df6bc";
     private static final String LUA_BIN = System.getenv().getOrDefault("LUA_BIN", "lua");
 
     @Test

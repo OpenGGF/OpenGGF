@@ -134970,6 +134970,8 @@ An independent probe agrees with the recorder on every row it observes. The
 probe also puts TITLEM Start at row 41978.
 
 TraceChaser `89f9216` (merged as `db90d13c`) captured the movie twice.
+OpenGGF pins TraceChaser `6200afe7`, which adds only the recorder's
+exit-row and truncation tests to that recorder.
 Both captures are identical, and a recapture from a clean build of the
 pinned recorder matches them byte for byte. The owner approved the 18 files.
 
