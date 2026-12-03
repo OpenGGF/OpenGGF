@@ -478,7 +478,9 @@ public class ObjectManager {
                 .filter(PositionedEntryRetainedObject.class::isInstance)
                 .filter(object -> !object.isDestroyed())
                 .toList();
-        reset(cameraX, deferPlacement ? null : respawnState, !deferPlacement, false, retained);
+        // Reinstall configured occupants before Load_Sprites, as on an ordinary
+        // reset. The title graph is already live; its load-only installer has finished.
+        reset(cameraX, deferPlacement ? null : respawnState, !deferPlacement, true, retained);
     }
 
     private void reset(int cameraX, PersistentRespawnState persistentRespawnState,
@@ -525,9 +527,9 @@ public class ObjectManager {
         if (touchResponses != null) {
             touchResponses.reset();
         }
+        retained.forEach(this::addDynamicObject);
         if (installFixedObjects)
             ConfiguredObjectInstaller.install(fixedSstObjects, placement, this::addRewindableAuxiliaryDynamicObject);
-        retained.forEach(this::addDynamicObject);
         // Materialize the current ObjectPlacementController window immediately after reset.
         // S1 needs this for ROM parity at level start; for S2/S3K it keeps
         // manual camera resets and headless probes from sitting on an empty
