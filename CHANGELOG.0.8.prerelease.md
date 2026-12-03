@@ -1005,6 +1005,8 @@ under the matching area heading; see the
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
+  Routine-zero interrupts during wet title loads publish the selected palette
+  while retaining the previous sprite table.
 
 - **Sonic 2 Chemical Plant:** blue balls use the previous sprite pass to decide
   which gloop sounds to queue, matching the cartridge at screen edges and
