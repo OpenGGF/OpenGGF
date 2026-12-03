@@ -135003,3 +135003,16 @@ mismatches. A separate comparison attributed the 20 donor ring-count assertions 
 the native reunion countdown introduced by `747fb6a5d0`. Plain develop
 passed all 48 donor cases at `98be8e47c0`. Bundle 3 reconciled the donor
 witness in `b72862a4a6`.
+
+## 2026-12-03 — Launch Base Flybot art slots
+
+The Flybot setup at `loc_8C994` (sonic3k.asm:192098-192104) calls
+`SetUp_ObjAttributesSlotted` (sonic3k.asm:178941-178974). `ObjSlot_Flybot767`
+(sonic3k.asm:192222-192228) admits three bodies in slot-dispatch order.
+The focused witness tests rejection before publication, restoration of
+waiting bodies, and admission after an occupied slot retires.
+
+`TestS3kKnucklesSuperLbzSegmentTraceReplay` advanced from
+f1201 y_speed 0x0010/-00F0 to f10308 y_speed 0x0690/-0690 with error groups falling from 1600 to 1008 across 24832 compared rows.
+Java 25 `-Ptrace-replay-r7` compared against the merged lane at
+`d7ada89d8b` with all four S3K keep-green selections present.

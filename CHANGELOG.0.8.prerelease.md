@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
+  retires before publishing collision, and retirement frees its slot.
+
+
 - Tails retains the cartridge movement lock when his ending reunion
   returns from the powered transformation to the hidden pose.
 
