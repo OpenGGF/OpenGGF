@@ -21,6 +21,40 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_2)
 class TestSonic2NativeTitleStart {
     @Test
+    void chemicalPlantPylonOccupiesItsReservedSlotDuringTitleStart() throws Exception {
+        var path = RomTestUtils.ensureSonic2RomAvailable().toPath();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var config = GameServices.configuration();
+            var oldMain = config.getString(SonicConfiguration.MAIN_CHARACTER_CODE);
+            var oldSidekick = config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
+            var oldCrossGame = config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED);
+            try {
+                config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+                config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+                config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+                var loop = boot.boot(path, 0, 0);
+                var level = GameServices.level();
+                NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> Decision.RESUME);
+
+                level.loadZoneAndAct(1, 0);
+                assertTrue(NativeLevelLoadAccess.isPending(level));
+                for (int row = 0; row < 300 && NativeLevelLoadAccess.isPending(level); row++) {
+                    loop.step();
+                }
+
+                assertFalse(NativeLevelLoadAccess.isPending(level));
+                var objects = level.getObjectManager();
+                assertEquals(0x7C, objects.objectIdInSlot(13), "CPZPylon at $FFFFB340");
+                assertEquals(0x19, objects.objectIdInSlot(16), "First layout object at $FFFFB400");
+            } finally {
+                config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldMain);
+                config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, oldSidekick);
+                config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, oldCrossGame);
+            }
+        }
+    }
+
+    @Test
     void countedUploadHandsOffToThePreparedTitlePassBeforeLeaveIsArmed() throws Exception {
         var path = RomTestUtils.ensureSonic2RomAvailable().toPath();
         try (var boot = new HeadlessGameBoot(320, 224)) {
