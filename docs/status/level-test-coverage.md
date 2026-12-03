@@ -3581,3 +3581,5 @@ The replay frontier log records the remaining standalone mismatches.
 The [Lava Reef boss stream platform witness](../architecture/validation/levels/s3k-lrz-boss.md#stream-platform-standing-ownership-2026-12-03)
 covers the rider on a separate slot while another platform from the same
 spawn breaks against the boss.
+The [arena wall witness](../architecture/validation/levels/s3k-lrz-boss.md#hurt-recovery-at-the-arena-wall-2026-12-03)
+covers the boundary check after hurt recovery on a solid support.

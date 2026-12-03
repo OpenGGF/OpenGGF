@@ -135183,3 +135183,24 @@ It passed 171 of 173 cases with zero execution errors or skips. Both
 assertions are strict HPZ222 replay comparisons. Solo Tails HPZ222 is
 byte-identical to its parent report, as are the green Sonic+Tails
 HPZ22, HPZ3, DDZ, and DEZ236 controls.
+
+## 2026-12-03 — Hurt recovery still checks the arena wall
+
+At f2764 of Sonic+Tails HPZ222 (BK2 436834), the lava supports Tails at
+X `$0A0E.8000` while his hurt routine is still active. The native
+`loc_15700` (sonic3k.asm:29247-29251) calls the boundary helper after
+`sub_15716` clears recoil. `loc_14F5C` (sonic3k.asm:28486-28490)
+sets X to `$0A10.0000`. The lava samples the slope there at
+`loc_1E260` (sonic3k.asm:41784-41794), seats Tails at Y
+`$05FD.3800`, then adds `−$00018000` to X at
+`loc_5A0FC` (sonic3k.asm:120027-120029).
+
+The engine now runs the existing boundary check after grounded hurt
+recovery. The focused `maven_queue.py -Dmse=off
+-Ptrace-segments,trace-replay-r7` run advances parent `c4ae9778ad`
+from f2764 Tails X `$0A0E/$0A0D` to f4032 Tails animation
+`$06/$05`. The comparison gate stays at 14,592 of 14,850 rows.
+Mismatch groups fall from 1,037 to 1,029, with eight field/row pairs
+removed and zero added. The run passes 123 of 125 cases with zero
+execution errors or skips. The two strict HPZ222 assertions remain.
+Solo Tails HPZ222 and the four green replay controls are byte-identical.
