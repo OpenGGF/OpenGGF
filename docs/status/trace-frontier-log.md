@@ -135189,3 +135189,16 @@ On the same frozen bundle-3 composition, the strict Tails DDZ replay
 matches all 15,531 rows, removing 28 groups and 11,645 row-and-field
 mismatches. The paired donor control retains the same 20 pre-existing
 ring-count assertions in both arms, with expected 50 and actual 49.
+
+## 2026-12-03 — Launch Base Flybot art slots
+
+The Flybot setup at `loc_8C994` (sonic3k.asm:192098-192104) calls
+`SetUp_ObjAttributesSlotted` (sonic3k.asm:178941-178974). `ObjSlot_Flybot767`
+(sonic3k.asm:192222-192228) admits three bodies in slot-dispatch order.
+The focused witness tests rejection before publication, restoration of
+waiting bodies, and admission after an occupied slot retires.
+
+`TestS3kKnucklesSuperLbzSegmentTraceReplay` advanced from
+f1201 y_speed 0x0010/-00F0 to f10308 y_speed 0x0690/-0690 with error groups falling from 1600 to 1008 across 24832 compared rows.
+Java 25 `-Ptrace-replay-r7` compared against the merged lane at
+`d7ada89d8b` with all four S3K keep-green selections present.
