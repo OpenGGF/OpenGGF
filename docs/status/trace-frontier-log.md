@@ -135010,3 +135010,20 @@ warnings. The matched source is `67af9fc7ce` with L2 `dd1322c027`, L7
 `fc095571e1`, `85a700517a` and `363963f955`. A separate MHZ9 control that
 reaches the capsule on L10 `ba30252d91` also reports identical results.
 Reports are in `target/l1-icz-history`.
+
+## 2026-12-03 — Lava Reef crusher sprite mask slot
+
+`loc_90154` calls `CreateChild6_Simple` for the crusher's mask
+(sonic3k.asm:197125-197137). The helper starts at the first free slot
+after the crusher (sonic3k.asm:177210-177220). This leaves earlier
+slots available for the encounter's later actors.
+
+On the branch merged with develop `44f242db52`, the complete LRZ replay
+advances from frame 6804 Camera X `$0EA0/$0E9F` to frame 8507 Tails
+status `$0001/$0021`. Both gates compare 38,637 of 38,755 rows. The mask
+allocation removes five field-row differences and adds zero. Sonic still
+lands on the invisible block at frame 7734 and Tails' delayed history
+samples that landing at frame 7751. The wider draft that also changes
+the crusher pieces allocates the block ahead of the rock. The rock then
+reclaims Sonic from the block on frame 7734 and leaves three errors on
+two formerly clean rows.
