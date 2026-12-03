@@ -65,6 +65,9 @@ import java.util.Set;
  */
 public final class TraceSegmentCarriedStateImport {
 
+    // V5 S2 state_snapshot stores this wire tag for MainCharacter regardless of its occupant.
+    private static final String S2_PRIMARY_SLOT_SNAPSHOT_TAG = "sonic";
+
     private static final String NO_CD_CARRY = "Sonic CD standalone carried state has no approved fields";
 
     // status_secondary bits: Status_FireShield 4, Status_LtngShield 5,
@@ -95,13 +98,14 @@ public final class TraceSegmentCarriedStateImport {
             applyS2EmeraldCount(carried);
             applyRetainedCheckpointRings(carried);
             if (isStageExitReturn(trace)) {
-                // Obj79_LoadData (s2.asm:44788) reloads Saved_Solid_bits, and
-                // Obj02_Init (s2.asm:38929) copies them to the sidekick.
-                applyRecordedSolidBits(trace, player);
+                // Obj79_LoadData restores Saved_Solid_bits to MainCharacter
+                // (s2.asm:44788; kis2disasm/s2.asm:47990). Obj02_Init then
+                // copies the path to the sidekick (s2.asm:38929).
+                applyRecordedPlayerPaths(trace, player, S2_PRIMARY_SLOT_SNAPSHOT_TAG);
             }
             return carried;
         }
-        applyRecordedSolidBits(trace, player);
+        applyRecordedPlayerPaths(trace, player, trace.metadata().mainCharacter());
         applyRecordedCameraXFraction(trace);
         applyRunState(carried, player);
         return carried;
@@ -820,11 +824,12 @@ public final class TraceSegmentCarriedStateImport {
      * row 0). Only the ROM's two legal pairs ($C/$D, $E/$F; s2.constants.asm:70-71)
      * are accepted; anything else leaves the engine default.
      */
-    private static void applyRecordedSolidBits(TraceData trace, AbstractPlayableSprite player) {
+    private static void applyRecordedPlayerPaths(TraceData trace, AbstractPlayableSprite player,
+                                                 String primarySnapshotTag) {
         if (trace.frameCount() == 0) {
             return;
         }
-        applyRecordedSolidBits(trace, player, trace.metadata().mainCharacter());
+        applyRecordedSolidBits(trace, player, primarySnapshotTag);
         var sprites = GameServices.spritesOrNull();
         if (sprites == null) {
             return;

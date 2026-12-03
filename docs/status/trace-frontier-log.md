@@ -135091,3 +135091,30 @@ Moving only the production queue clear back before the hold in a scratch
 build restores all 13 early stamps and all 17 failing windows. That replay
 still compares the same gameplay and special-stage reports. The focused
 hold test also fails because the submitted DMA retires before resume.
+
+## 2026-12-03 — KiS2 CPZ2 reads the native P1 checkpoint path
+
+`Obj79_SaveData` saves `MainCharacter`'s path and `Obj79_LoadData` restores it
+(kis2disasm/s2.asm:47939,47990). The V5 S2 recorder labels that physical slot
+`sonic` regardless of the playable occupying it. The standalone special-stage
+return importer now uses the slot tag. The CPZ2 entry records `$0E/$0F`; the
+previous roster-name lookup missed the observation and kept `$0C/$0D`.
+
+On `53a8d8cf96` and the candidate, Java 25 queued Maven `-Dmse=off -Ptrace-replay`
+compared the same four KiS2 cold leaves with `all` verification and unchanged
+row counts. The focused resolution witness failed on the parent at the absent
+`setTopSolidBit($0E)` call and passed on the candidate. The death-restart witness
+preserved the existing path import gate.
+
+| KiS2 leaf | Before | After | Compared rows |
+| --- | --- | --- | --- |
+| Seg11 CPZ2 | f595 Y `$05DC/$05DA`, 2,275 groups | Green, 28,983 field/row pairs removed | 5,510 |
+| Seg14 ARZ2 | f0 rings `7/0`, 12 groups | Identical | 5,183 |
+| Seg4 EHZ1b | f155 `dynamic_art.frame` `155/154`, 431 groups | Identical | 2,392 |
+| Seg8 EHZ2b | f600 compared Y `$0426/$0425`, 1,726 groups | Identical | 3,222 |
+
+The candidate also passed the stock S2 and KiS2 Seg12 ARZ1 controls, all 17
+carried-state resolutions, nine standalone-carry controls and 11 replay
+invariant checks. The only three assertions in the 43-test selection were the
+unchanged cold-leaf comparisons. There were no execution errors, skips, or
+newly divergent rows.
