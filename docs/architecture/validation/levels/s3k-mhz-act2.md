@@ -1744,3 +1744,25 @@ before terrain attachment and slope repel. `loc_14CD4`
 `TestPlayableSpriteMovement` exercises the first lock pass through
 ordinary movement. ZoneSlice covers the animation byte and mappings
 through the lock. Cold-route and native presentation coverage remain open.
+
+### Mushroom cap phase at the Act 2 handoff — 2026-12-03
+
+`MHZ1_BackgroundEvent` (sonic3k.asm:112320-112336) calls `Clear_Switches`
+(sonic3k.asm:104330-104338). Its `$20`-byte clear spans the `$10`-byte
+trigger array and the adjacent animation counters
+(sonic3k.constants.asm:718-719). The normal `LevelLoop` tail
+(sonic3k.asm:7937-7941) advances the newly cleared mushroom cap counter
+through `loc_28180` (sonic3k.asm:54944-54954).
+
+`TestSonic3kMHZEvents` exercises the real Act 2 resource handoff and
+checks the counter before and after that first animation pass.
+ZoneSlice covers the resulting mushroom cap motion and rider height.
+
+### Arena helper positions before player contact — 2026-12-03
+
+`loc_555D2` (sonic3k.asm:113293-113306) writes the scroll ramp's X
+positions directly into the tall support and spike objects during
+`ScreenEvents`. The next player touch scan uses those live positions
+before the helpers dispatch. `TestSonic3kMHZEvents` checks the tall
+support immediately after the event pass. ZoneSlice covers Tails missing
+the tier-one spike at f25171 and f25811 and taking the hit at f25172.

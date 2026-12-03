@@ -1157,6 +1157,9 @@ class TestSonic3kMHZEvents {
         assertNotNull(request);
         assertNotNull(request.resourceHandoffId(), "production request carries MhzActTransitionHandoff");
         assertEquals(1, level.getCurrentAct());
+        var runtime = assertInstanceOf(MhzZoneRuntimeState.class, GameServices.zoneRuntimeState());
+        assertEquals(0, runtime.mushroomCapPositionCounter(),
+                "Clear_Switches clears the cap counter before the old loop's Animate_Tiles tail");
         var incoming = getMhzEvents();
         assertNotSame(outgoing, incoming);
         assertEquals(logical, incoming.loopAdjustedCameraX());
@@ -1170,6 +1173,9 @@ class TestSonic3kMHZEvents {
         level.recomputeParallaxOnlyForCurrentFrame();
         level.recomputeParallaxOnlyForCurrentFrame();
         assertArrayEquals(saved, incoming.captureMhzState(), "rebuild cannot consume the carried history");
+        level.getAnimatedPatternManager().update();
+        assertEquals(2, runtime.mushroomCapPositionCounter(),
+                "the first ordinary AnimateTiles_MHZ pass advances from zero");
     }
 
     private SeamlessLevelTransitionRequest captureSynchronousAct2Reload(
@@ -2400,15 +2406,11 @@ class TestSonic3kMHZEvents {
                 .filter(helper -> helper.getRole() == MhzEndBossArenaHelperInstance.Role.TALL_SUPPORT)
                 .findFirst()
                 .orElseThrow();
-        int[] hScroll = new int[M68KMath.VISIBLE_LINES];
-
         camera.setX((short) 0x4080);
         events.update(1, 8);
-        new SwScrlMhz().update(hScroll, 0x4080, 0x0500, 1, 1);
-        tallSupport.update(1, fixture.sprite());
 
         assertEquals(expectedMhzEndBossArenaHelperX(0x4080, 47), tallSupport.getX(),
-                "sub_5550C loc_555D2 should derive the tall support x_pos from H_scroll_buffer+$BE");
+                "loc_555D2 should publish the tall support X from H_scroll_buffer+$BE before object dispatch");
     }
 
     @Test
