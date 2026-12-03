@@ -1307,6 +1307,22 @@
                 </includes>
             </resource>
         </resources>
+        <pluginManagement>
+            <plugins>
+                <!-- Scripts such as racing/server/build.py invoke the short dependency:build-classpath
+                     goal. Declaring the plugin here lets Maven resolve the "dependency" prefix and its
+                     version from this POM instead of fetching the org.apache.maven.plugins group
+                     metadata and the plugin's latest-release metadata from Central on every run; a
+                     failed metadata fetch surfaces as "No plugin found for prefix 'dependency'".
+                     3.11.0 is the release the unpinned goal already resolved. The native profile keeps
+                     its own explicit version. -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <!-- Time Attack gameplay and racing server tools live outside the engine
