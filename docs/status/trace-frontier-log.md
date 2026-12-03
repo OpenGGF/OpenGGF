@@ -135221,3 +135221,24 @@ The exact Java 25 gate used the same `d001ceef59` clock prerequisite
 as the parent. It passed 287 of 288 checks. The only assertion is the
 remaining ZoneSlice frontier. The timing guard exercises both the
 missing observation and AIZ's post-step return.
+
+### 2026-12-03 — MHZ post-ship capsule jump
+
+On ZoneSlice f27719 (completed movie row 237476), the capsule contact
+sets Sonic's pushing bit before the boss dispatch. `loc_763B2`
+(sonic3k.asm:157290-157294) calls `loc_86334` (sonic3k.asm:181382-181397),
+which reloads its timer from $FFBD to $001F and writes $4848 into the
+locked logical pad. Sonic consumes that press on f27720. The boss uses
+the existing controller-copy lock to retain held A between passes and
+ends the walkoff by clearing the word at $4778.
+
+The Java 25 queued `-Dmse=off -Ptrace-segments` gate on parent
+`6394b80bfd` and the same `d001ceef59` clock prerequisite passes all
+404 selected checks. ZoneSlice advances from f27720 Sonic X speed to
+green, removing 5,519 field differences in 156 groups. No rows newly
+diverge. Both arms visit all 28,156 rows and compare the same 27,989
+gameplay rows. The parent's fifteen extra report entries are
+unmatched completion errors on VBlank-only rows of the Flying
+Battery load. The correct exit at f27991 reaches those completions
+with their production work prepared. AIZ, MHZ5, and MHZ9 stay green
+with byte-identical reports.

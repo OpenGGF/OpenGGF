@@ -258,6 +258,13 @@ public final class PlayableSpriteInternalAccess {
         sprite.logicalInputStateForScript(heldMask, jumpPress);
     }
 
+    /** Publishes a logical word that the next ordinary player pass reads under the copy lock. */
+    public static void writeRetainedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
+        lockControllerCopy(sprite);
+        sprite.setForcedInputMask(0);
+        sprite.logicalInputStateForScript(heldMask, jumpPress);
+    }
+
     /** Writes a level object's signed P2 lock and its separate logical held and press bytes. */
     public static void lockController2WithScriptedLogicalInput(
             AbstractPlayableSprite sidekick, int heldMask, int pressedMask) {

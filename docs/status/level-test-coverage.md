@@ -51,6 +51,8 @@ covers the Act 2 counter reset, its first ordinary animation tick,
 and the rider height on the resulting cap motion in ZoneSlice.
 The [arena helper check](../architecture/validation/levels/s3k-mhz-act2.md#arena-helper-positions-before-player-contact--2026-12-03)
 covers live X publication before the next player touch scan.
+The [post-ship walkoff check](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-during-post-ship-walkoff--2026-12-03)
+covers the scripted jump press when Sonic pushes against the capsule.
 
 The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
 cover the two camera-gated KosM submissions for each native player mode and

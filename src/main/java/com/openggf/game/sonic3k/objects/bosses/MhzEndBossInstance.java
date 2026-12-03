@@ -824,26 +824,42 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             return;
         }
         if (Integer.compareUnsigned(Short.toUnsignedInt(player.getCentreX()), 0x4778) < 0) {
-            forceWalkoffRight(player);
+            publishPostShipWalkoffInput(player);
             return;
         }
         finalDefeatPhase = FINAL_PHASE_PLAYER_STOPPED_FOR_WALKOFF;
         stopPlayerForWalkoff(player);
     }
 
-    private void forceWalkoffRight(PlayableEntity player) {
+    private void publishPostShipWalkoffInput(PlayableEntity player) {
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+            // loc_86334 (sonic3k.asm:181382-181397) tests the whole timer word.
+            // Negative values from the ship timer still hold A. Only pushing supplies its press bit.
+            int timer = getCustomFlag(TIMER_OFFSET) & 0xFFFF;
+            boolean jumpPress = sprite.getPushing();
+            int heldMask = AbstractPlayableSprite.INPUT_RIGHT;
+            if (timer != 0 || jumpPress) {
+                heldMask |= AbstractPlayableSprite.INPUT_JUMP;
+            }
+            if (jumpPress) {
+                setCustomFlag(TIMER_OFFSET, 0x1F);
+            } else if (timer != 0) {
+                setCustomFlag(TIMER_OFFSET, timer - 1);
+            }
+            PlayableSpriteInternalAccess.writeRetainedLogicalInput(
+                    visualControlOwners.acquire(sprite), heldMask, jumpPress);
         }
     }
 
     private void stopPlayerForWalkoff(PlayableEntity player) {
+        if (player instanceof AbstractPlayableSprite sprite) {
+            sprite.setForcedInputMask(0);
+            // loc_763C4 (sonic3k.asm:157297-157301) clears the retained word before Stop_Object.
+            sprite.clearLogicalInputState();
+        }
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
-        if (player instanceof AbstractPlayableSprite sprite) {
-            sprite.setForcedInputMask(0);
-        }
     }
 
     private void updatePlayerStoppedForWalkoff(PlayableEntity player) {
