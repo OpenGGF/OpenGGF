@@ -130,9 +130,10 @@ final class GameLoopPlcLifecycle {
         completeMenu.run();
     }
 
-    static boolean resumeNativeInitialization(LevelManager level,
+    static boolean resumeNativeInitialization(LevelManager level, boolean beforeTitleMode,
             Supplier<GameplayModeContext> context, PlcLifecycleFrame frame) {
         return level != null && (com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)
+                || (beforeTitleMode && com.openggf.level.NativeLevelLoadAccess.resumeFreshTitleDisplayClear(level))
                 || com.openggf.level.NativeLevelLoadAccess.resumeBeforeGameplay(level)
                 || com.openggf.level.NativeLevelLoadAccess.resumeTitleless(level, context.get(), frame));
     }
