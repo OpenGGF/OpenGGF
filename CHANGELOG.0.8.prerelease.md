@@ -257,8 +257,10 @@ under the matching area heading; see the
   in which the board allocates objects and attracted rings.
 
 - **Angel Island Act 2's boss and ending** retain the native drawbridge,
-  bomb smoke, and music objects in their own slots. The cutscene also
-  restores the invisible solid beside Knuckles.
+  bomb smoke, and music objects in their own slots. Robotnik's ship owns
+  the defeat explosions, leaving the music slot free and letting the
+  capsule set Tails' ending pose after the bridge moves. The cutscene
+  also restores the invisible solid beside Knuckles.
 
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
