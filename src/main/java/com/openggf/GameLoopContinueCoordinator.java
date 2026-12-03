@@ -7,6 +7,7 @@ import com.openggf.game.mode.MenuScreenModeController;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.save.SaveReason;
+import com.openggf.level.NativeLevelLoadAccess;
 
 /** Owns the Continue mode's provider, fade transitions and return to the level. */
 final class GameLoopContinueCoordinator {
@@ -85,9 +86,22 @@ final class GameLoopContinueCoordinator {
     /** Continue and ordinary death share the existing full restart/title-card load boundary. */
     void respawn() {
         TraceSessionLauncher.runDeathRestartLoad(loop.levelManager);
+        if (NativeLevelLoadAccess.isPreTitleDisplayPending(loop.levelManager)) {
+            NativeLevelLoadAccess.afterCompletion(loop.levelManager, () -> finishRespawn(true));
+        } else {
+            finishRespawn(false);
+        }
+    }
+
+    private void finishRespawn(boolean ownsImmediatePaletteLoad) {
         loop.activateScheduledPlaybackForLoadedLevel();
-        GameLoopPlcLifecycle.revealLevelRoutineEntry(
-                loop.resolveGameplayModeContext(), loop.fadeManager, loop.getTitleCardProvider());
+        if (ownsImmediatePaletteLoad) {
+            // Level_LoadPal (s2.asm:4879-4881) installs the active palette before the title wait.
+            loop.fadeManager.clearOverlayForImmediatePaletteLoad();
+        } else {
+            GameLoopPlcLifecycle.revealLevelRoutineEntry(
+                    loop.resolveGameplayModeContext(), loop.fadeManager, loop.getTitleCardProvider());
+        }
         java.util.logging.Logger.getLogger(GameLoop.class.getName())
                 .info("Respawned player, entering title card");
     }

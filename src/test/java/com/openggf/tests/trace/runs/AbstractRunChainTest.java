@@ -1919,6 +1919,13 @@ abstract class AbstractRunChainTest {
                                     GameServices.level().getObjectManager();
                             int fadeVblank = fadeObjects.getVblaCounter();
                             boolean loadOwnedRow = com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level());
+                            boolean timedGapRow = sourceArtWindowClosed[0]
+                                    && activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming();
+                            if (timedGapRow) {
+                                // The closed source no longer latches input through its comparator.
+                                // The fade return can prepare a load on this very physical row.
+                                activeHardwareTiming.beginGapFrame(rowBeingPlayed);
+                            }
                             stepEngineFrame(loop);
                             if (fadeVblankRow) {
                                 // Every one of Pal_FadeToBlack's passes is a
@@ -1926,6 +1933,8 @@ abstract class AbstractRunChainTest {
                                 // serviceSuppressedRowVint.
                                 serviceSuppressedRowVint(
                                         fadeObjects, fadeVblank, loadOwnedRow);
+                            }
+                            if (fadeVblankRow || (timedGapRow && loadOwnedRow)) {
                                 PhysicalMovieRowDrive.advanceIfPending(playback, rowBeingPlayed);
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);

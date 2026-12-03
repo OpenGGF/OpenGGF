@@ -69,9 +69,9 @@ distinct outcomes. Both live within trace schema 5 and use the same ordered
 outstanding ledger.
 
 <details>
-<summary>S3K initialization timing streams</summary>
+<summary>Initialization timing streams</summary>
 
-S3K complete-run capture can opt into a run-root `initialization_timing.jsonl`
+Complete-run capture can opt into a run-root `initialization_timing.jsonl`
 stream. Its absolute BK2 row namespace, independently selected ROM-backed phase
 identity and fail-closed service windows are distinct from comparison payloads.
 Freeze its exact native logical bytes and deterministic gzip bytes with the
@@ -79,7 +79,14 @@ candidate inventory; installation requires the same explicit approval as other
 canonical payload changes. It supplies scheduling outcomes, never clock values
 or gameplay state. The [timing contract](../../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#2026-11-03-approved-extension-synchronous-initialization-phases)
 owns its bounded authority and current implementation limits.
-Its paired `initialization_hardware_timing.jsonl.gz` carries actual queue
+
+Stock S2 REV01 supports `--initialization-timing` on full named captures.
+It records the `display_clear` phase from the masked title-art start through
+Level's native DMA queue clear. Its run-root stream can be installed by itself
+when the capture proves the existing manifest and logical segment payloads
+are identical.
+
+S3K's paired `initialization_hardware_timing.jsonl.gz` carries actual queue
 readiness during matching represented loads outside structural segments.
 `load_ordinal` binds each seven-field completion to that load; `raw_frame` uses
 the phase stream's absolute zero-based movie namespace. Existing interstitial

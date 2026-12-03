@@ -42,6 +42,12 @@ public final class NativeLevelLoadAccess {
     public static NativeLevelLoadPhaseAdmission.PreparedPhase pendingPhase(LevelManager level) {
         return state(level).preparedPhase();
     }
+    public static boolean isPreTitleDisplayPending(LevelManager level) {
+        var phase = pendingPhase(level);
+        return phase != null && phase.phase() == NativeLevelLoadPhaseAdmission.Phase.DISPLAY_CLEAR
+                && profile(level) instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner
+                && owner.resumesPendingLoadBeforeGameplay();
+    }
     public static boolean isPending(LevelManager level) { return state(level).pending != null || state(level).initialization != null; }
     public static void resume(LevelManager level) { state(level).resume(level); }
     /** Starts independently selected production work; the timing port cannot call this method. */
@@ -63,11 +69,16 @@ public final class NativeLevelLoadAccess {
         return true;
     }
 
-    /** Zero-routine interrupt semantics shared by actual S1 initialization owners. */
+    /** Advance the production clock for a represented routine-zero interrupt. */
     public static void serviceZeroRoutineInitializationVInt(LevelManager level) {
         var objects = level.getObjectManager();
         if (objects != null) objects.advanceVblaCounter();
         else com.openggf.game.session.EngineTiming.vIntRunCounter().serviceRepresentedVBlank();
+    }
+
+    /** Clear the retained CPU/published sprite tables before the title display. */
+    public static void clearLevelDisplaySprites(LevelManager level) {
+        level.resetNativePrefixSpriteTable();
     }
     private static com.openggf.game.LevelInitProfile profile(LevelManager level) {
         var module = level.activeGameModule();

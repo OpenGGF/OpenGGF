@@ -409,6 +409,13 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             return;
         }
 
+        prepareLevelDisplayArt(zoneIndex);
+        presentationOmitted = false;
+        createElements();
+    }
+
+    /** LoadTitleCard prepares ROM art before Level_TtlCard constructs the title objects. */
+    public void prepareLevelDisplayArt(int zoneIndex) {
         // Load base art if needed
         if (!artLoaded) {
             loadArt();
@@ -425,8 +432,6 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         // Reset art cache to ensure fresh GPU upload
         artCached = false;
 
-        presentationOmitted = false;
-        createElements();
     }
 
     private void createElements() {
