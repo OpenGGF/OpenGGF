@@ -672,3 +672,16 @@ write and the next airborne player update. The existing tests still check
 startup, falling pose persistence and ordinary terrain landing. The solo-Tails
 campaign exercises the native spring placement before the usual terrain landing.
 The other configuration and native-pixel obligations in this matrix remain open.
+## Falling signpost terrain rebound
+
+After gravity and movement, `EndSign_CheckWall` tests the camera
+edge and then terrain on the side the signpost is moving toward
+(sonic3k.asm:176507-176533). A hit reverses X velocity and retains
+the position and its fraction.
+
+`TestS3kSignpostInstance#fallingSignpostReflectsFromTerrainBeforeTheCameraEdge`
+checks both travel directions inside the camera bounds. The
+[paired Knuckles HCZ4 replay](../../../status/trace-frontier-log.md#2026-12-03--falling-signpost-terrain-rebound-in-hydrocity)
+checks the later landing and results timing. Sonic+Tails HCZ2 retains
+its existing complete gate. Wider route, donor, roster, viewport and
+rewind-configuration obligations remain open.

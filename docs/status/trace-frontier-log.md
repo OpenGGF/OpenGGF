@@ -137818,3 +137818,43 @@ The lane's Sonic+Tails MGZ report retains f29755. L2's published
 The ordinary run passes 375 of 395 cases, including all
 keep-green checks and the new focused witness. The same 20
 strict replay assertions remain, with zero execution errors or skips.
+
+## 2026-12-03 — Falling signpost terrain rebound in Hydrocity
+
+Knuckles Super HCZ4 matches the signpost's coordinates, fractions, and
+incoming velocity at BK2 input 66548 (f2085). The native signpost in slot
+15 has moved to `$36BF.D000,$067E.8800`. Its left terrain probe returns
+`D1=$FFFF` and `loc_83AFE` reverses X velocity from `$FE50` to
+`$01B0`. At BK2 input 66675 (f2212) its right probe returns `$FFFE`
+and reverses `$0170` to `$FE90`. These are velocity writes after
+movement, following `EndSign_CheckWall` (sonic3k.asm:176507-176533).
+The native branch retains the position and its fraction.
+
+The premature Java landing at f2104 led to a results pose at f2176.
+Both directional probes now run after falling movement, with the native
+camera-edge test first. The original sign lands at f2233 through
+`loc_838AA` (sonic3k.asm:176282-176285).
+
+The [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#falling-signpost-terrain-rebound)
+records the focused witness. Java 25 compared the source on
+`170e3102bd` with L10's `f3c58392e7` composed in both arms. The
+ordinary gate uses the
+[same selectors](#2026-12-03--marble-garden-dash-trigger-before-the-slow-platform)
+with `TestS3kSignpostInstance`, `TestS3kSignpostStubGraphRewind`,
+`TestS3kBossDefeatSignpostFlow`, `TestS3kSignpostNativeControlSst`, and
+`TestTasS3kSignpostRng`. The Maven wrapper uses `-Dmse=off`,
+`-Ptrace-replay-r7,trace-segments`, and `test -B`.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Compared keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperHcz4SegmentTraceReplay` | f2176 X speed `$044C/$0000` | f3505 X speed `$0000/-$0103` | 529 → 510 | 11,055 / 11,056 |
+
+The candidate clears 11,563 frame-and-field mismatches and adds 512 on
+277 already divergent rows, starting at the new frontier. There are
+zero newly divergent rows. The other 32 ordinary replay reports are byte-identical.
+Separate paired JVM checks retain byte-identical reports for Sonic+Tails
+HCZ2 and the MHZ zone slice.
+
+The ordinary selection passes 407 of 427 cases, including the
+focused signpost tests and four S3K keep-green classes. 20 inherited
+strict replay assertions remain, with zero execution errors or skips.

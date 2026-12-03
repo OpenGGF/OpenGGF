@@ -496,6 +496,9 @@ following walk animation checked in the Knuckles replay. The
 [dash-trigger checks](../architecture/validation/levels/s3k-mgz-act1.md#dash-trigger-and-slow-platform-contact)
 cover the slow platform's first step and the ensuing Mega side contact.
 
+The [HCZ1 signpost rebound checks](../architecture/validation/levels/s3k-hcz1-sonic.md#falling-signpost-terrain-rebound)
+cover both directions and the original Knuckles replay's landing timing.
+
 HCZ water walls: the [HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
 cover placement deletion and readmission, render-bit transitions, cleanup
 art and spray admission through rewind. The dispatch tests cover the native

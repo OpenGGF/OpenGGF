@@ -131,6 +131,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     // Wall bounce margins relative to camera
     private static final int WALL_RIGHT_MARGIN = 0x128;
     private static final int WALL_LEFT_MARGIN = 0x18;
+    private static final int WALL_PROBE_OFFSET = 0x20;
 
     // Landing Y threshold relative to camera
     private static final int LAND_Y_THRESHOLD = 0x50;
@@ -342,14 +343,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         worldY += subY >> 8;
         subY &= 0xFF;
 
-        // Wall bounce
         var camera = services().camera();
-        int camX = camera.getX();
-        if (worldX > camX + WALL_RIGHT_MARGIN) {
-            xVel = -Math.abs(xVel);
-        } else if (worldX < camX + WALL_LEFT_MARGIN) {
-            xVel = Math.abs(xVel);
-        }
+        bounceFromWall(camera.getX());
 
         // Animate spin
         advanceAnimation();
@@ -386,6 +381,25 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             landingSparklePending = preservesPostLandingSparkleGate
                     && isRomSparkleFrame(vIntRunCount + 1);
             LOG.fine("S3K Signpost FALLING -> LANDED at Y=" + worldY);
+        }
+    }
+
+    private void bounceFromWall(int cameraX) {
+        // EndSign_CheckWall (sonic3k.asm:176507-176533) tests the camera edge
+        // in the direction of travel, then probes the wall from the new position.
+        boolean movingLeft = xVel < 0;
+        int x = worldX & 0xFFFF;
+        int cameraEdge = (cameraX + (movingLeft ? WALL_LEFT_MARGIN : WALL_RIGHT_MARGIN)) & 0xFFFF;
+        boolean hitWall = movingLeft ? x < cameraEdge : x > cameraEdge;
+        var level = services().levelManager();
+        if (!hitWall && level != null) {
+            var probe = movingLeft
+                    ? ObjectTerrainUtils.checkLeftWallDist(level, x - WALL_PROBE_OFFSET, worldY)
+                    : ObjectTerrainUtils.checkRightWallDist(level, x + WALL_PROBE_OFFSET, worldY);
+            hitWall = probe.distance() < 0;
+        }
+        if (hitWall) {
+            xVel = (short) -xVel;
         }
     }
 

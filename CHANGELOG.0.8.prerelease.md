@@ -1103,6 +1103,9 @@ under the matching area heading; see the
   controller locks input before the restore and starts the underwater
   carriers when the title finishes.
 
+- Falling signposts in **Sonic 3 & Knuckles** rebound from terrain walls
+  before landing.
+
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
   expansion.

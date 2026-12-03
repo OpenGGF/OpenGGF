@@ -8,6 +8,9 @@ import com.openggf.game.sonic3k.events.Sonic3kCNZEvents;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
 import com.openggf.game.rules.GameRules;
+import com.openggf.level.ChunkDesc;
+import com.openggf.level.LevelManager;
+import com.openggf.level.SolidTile;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
@@ -25,6 +28,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,6 +39,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @FullReset
 @ExtendWith(SingletonResetExtension.class)
@@ -286,6 +291,36 @@ class TestS3kSignpostInstance {
         assertEquals(-0x1F4, privateInt(readySignpost, "yVel"),
                 "Obj_EndSignFall applies the player bump before its signed-word $0C gravity "
                         + "(docs/skdisasm/sonic3k.asm:176149-176160,176347-176405)");
+    }
+
+    @Test
+    void fallingSignpostReflectsFromTerrainBeforeTheCameraEdge() throws Exception {
+        for (int direction : new int[]{-1, 1}) {
+            var player = eligibleBumpPlayer("sonic", 0, 0);
+            var services = new FallingDispatchServices(player);
+            services.camera().setX((short) 0x180);
+            var level = mock(LevelManager.class);
+            services.withLevelManager(level);
+
+            int startX = direction < 0 ? 0x206 : 0x208;
+            int movedX = startX + direction;
+            int probeX = movedX + direction * 0x20;
+            int horizontalFlip = direction < 0 ? 0x0400 : 0;
+            var wallBlock = new ChunkDesc(7 | 0x2000 | horizontalFlip);
+            byte[] widths = new byte[SolidTile.TILE_SIZE_IN_ROM];
+            Arrays.fill(widths, (byte) 12);
+            var wall = new SolidTile(7, new byte[widths.length], widths, (byte) 0);
+            when(level.getChunkDescAt((byte) 0, probeX, 0x100)).thenReturn(wallBlock);
+            when(level.getSolidTileForChunkDesc(wallBlock, 0x0D, false)).thenReturn(wall);
+
+            var signpost = fallingSignpost(services, 1);
+            setPrivateField(signpost, "worldX", startX);
+            setPrivateField(signpost, "xVel", 0x100 * direction);
+            signpost.update(1, player);
+
+            assertEquals(movedX, signpost.getWorldX());
+            assertEquals(-0x100 * direction, privateInt(signpost, "xVel"));
+        }
     }
 
     @Test
