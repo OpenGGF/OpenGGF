@@ -39,7 +39,10 @@ remain open.
 
 The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
 cover the two camera-gated KosM submissions for each native player mode and
-the resident Pillar pattern upload.
+the resident Pillar pattern upload. The
+[arena layout and pollen check](../architecture/validation/levels/s3k-mhz-act2.md#arena-layout-and-pollen-retirement--2026-12-03)
+covers the removed foreground row, layout rewind, and the results slot after
+pollen retirement.
 
 The Mushroom Hill [Act 1 jump](../architecture/validation/levels/s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
 and [Act 2 relaunch](../architecture/validation/levels/s3k-mhz-act2.md#mushmeanie-relaunch--2026-12-02)

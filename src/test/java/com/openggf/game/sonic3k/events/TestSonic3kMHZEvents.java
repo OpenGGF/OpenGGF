@@ -8,6 +8,7 @@ import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.snapshot.LevelEventSnapshot;
+import com.openggf.game.sonic3k.S3kCollisionLayoutRewindAdapter;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -968,16 +969,43 @@ class TestSonic3kMHZEvents {
         events.setAct2BackgroundRoutineForTest(0x08);
         GameServices.camera().setX((short) 0x3E00);
 
-        com.openggf.level.Map map = GameServices.level().getCurrentLevel().getMap();
-        int[] changedCell = firstCustomLayoutDifference(map);
+        LevelManager manager = GameServices.level();
+        Level level = manager.getCurrentLevel();
+        int[] changedCell = firstCustomLayoutDifference(level.getMap());
         assertTrue(changedCell[3] != changedCell[4],
                 "test fixture must choose a cell where MHZ2 normal layout differs from MHZ_Custom_Layout");
+        int probeX = 0x37C5;
+        int probeY = 0x06C6;
+        int stockDescriptor = manager.getChunkDescAt((byte) 0, probeX, probeY).get();
+        int emptyDescriptor = level.getBlock(0).getChunkDesc(4, 4).get();
+        assertTrue(stockDescriptor != emptyDescriptor,
+                "the stock foreground floor still occupies the omitted custom row");
+        var layoutRewind = new S3kCollisionLayoutRewindAdapter();
+        var stockLayout = layoutRewind.capture();
 
         events.update(1, 1);
-        GameServices.level().flushQueuedLayoutMutations();
+        manager.flushQueuedLayoutMutations();
 
-        assertEquals(changedCell[4], map.getValue(changedCell[0], changedCell[1], changedCell[2]) & 0xFF,
+        assertEquals(changedCell[4], level.getMap().getValue(changedCell[0], changedCell[1], changedCell[2]) & 0xFF,
                 "MHZ2 loc_5528A copies MHZ_Custom_Layout into Level_layout_header before the end-boss arena setup");
+        assertEquals(emptyDescriptor, manager.getChunkDescAt((byte) 0, probeX, probeY).get(),
+                "the omitted foreground row must resolve through the replacement layout's zero pointer");
+
+        var arenaLayout = layoutRewind.capture();
+        layoutRewind.restore(stockLayout);
+        assertEquals(stockDescriptor, manager.getChunkDescAt((byte) 0, probeX, probeY).get());
+        layoutRewind.restore(arenaLayout);
+        assertEquals(emptyDescriptor, manager.getChunkDescAt((byte) 0, probeX, probeY).get());
+    }
+
+    @Test
+    void unregisteredPollenRetirementWrapsPastTheSpawnGate() {
+        var state = new MhzZoneRuntimeState(1, PlayerCharacter.SONIC_AND_TAILS);
+
+        state.releasePollenParticle();
+
+        assertEquals(0xFF, state.pollenParticleCount());
+        assertFalse(state.tryReservePollenParticle());
     }
 
     @Test

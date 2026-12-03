@@ -5,6 +5,7 @@ import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
@@ -28,6 +29,7 @@ import com.openggf.level.Chunk;
 import com.openggf.level.Level;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelTilemapRewindAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.game.RuntimeArtAdmissionPolicy;
@@ -589,11 +591,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             return;
         }
 
-        byte[] customLayout;
         try {
             var rom = rom();
-            customLayout = rom.readBytes(Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR,
-                    Sonic3kConstants.LEVEL_LAYOUT_TOTAL_SIZE);
             // loc_5528A copies the layout and submits chunks, blocks, then tile
             // patterns to their native owners (sonic3k.asm:112987-113005).
             var direct = directKosQueue();
@@ -621,12 +620,19 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         }
 
         zoneLayoutMutationPipeline().queue(context -> {
-            int fgCols = readWord(customLayout, 0);
-            int bgCols = readWord(customLayout, 2);
-            int fgRows = readWord(customLayout, 4);
-            int bgRows = readWord(customLayout, 6);
-            copyCustomLayoutLayer(context.surface(), customLayout, 0, 8, fgCols, fgRows);
-            copyCustomLayoutLayer(context.surface(), customLayout, 1, 10, bgCols, bgRows);
+            LevelManager manager = levelManager();
+            if (!(manager.getCurrentLevel() instanceof Sonic3kLevel level)) {
+                throw new IllegalStateException("MHZ custom terrain requires the active S3K level");
+            }
+            try {
+                // loc_5528A (sonic3k.asm:112987-112995) replaces the full
+                // layout workspace, including zero row pointers. Find_Tile_FG
+                // (sonic3k.asm:19177-19196) resolves those pointers as written.
+                level.applySceneLayout(rom(), Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Unable to install the MHZ end-boss custom layout", ex);
+            }
+            LevelTilemapRewindAccess.rebindCurrentLevelGeometryAfterLayoutChange(manager);
             return MutationEffects.redrawAllTilemaps();
         });
     }
@@ -695,45 +701,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             effects = mergeEffects(effects, surface.restoreBlockState(blockIndex, state));
         }
         return effects;
-    }
-
-    private void copyCustomLayoutLayer(LevelMutationSurface surface, byte[] layoutData, int layer, int rowPtrOffset,
-                                       int cols, int rows) {
-        LevelManager manager = levelManager();
-        if (manager == null || manager.getCurrentLevel() == null || manager.getCurrentLevel().getMap() == null) {
-            return;
-        }
-        com.openggf.level.Map map = manager.getCurrentLevel().getMap();
-        int maxRows = Math.min(rows, map.getHeight());
-        int maxCols = Math.min(cols, map.getWidth());
-        for (int row = 0; row < maxRows; row++) {
-            int ptrPos = rowPtrOffset + row * 4;
-            if (ptrPos + 1 >= layoutData.length) {
-                break;
-            }
-            int rowDataAddr = decodeLayoutRowOffset(readWord(layoutData, ptrPos));
-            if (rowDataAddr < 0 || rowDataAddr >= layoutData.length) {
-                continue;
-            }
-            for (int col = 0; col < maxCols; col++) {
-                int srcIdx = rowDataAddr + col;
-                if (srcIdx >= layoutData.length) {
-                    break;
-                }
-                surface.setBlockInMapWithoutRedraw(layer, col, row, layoutData[srcIdx] & 0xFF);
-            }
-        }
-    }
-
-    private static int decodeLayoutRowOffset(int rowPointerWord) {
-        int pointer = rowPointerWord & Sonic3kConstants.LEVEL_LAYOUT_ROW_POINTER_MASK;
-        if (pointer == 0) {
-            return -1;
-        }
-        if (pointer >= Sonic3kConstants.LEVEL_LAYOUT_RAM_BASE) {
-            return pointer - Sonic3kConstants.LEVEL_LAYOUT_RAM_BASE;
-        }
-        return pointer;
     }
 
     private static int readWord(byte[] data, int offset) {

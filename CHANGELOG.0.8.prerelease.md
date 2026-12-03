@@ -143,7 +143,9 @@ under the matching area heading; see the
 
 - **Mushroom Hill Act 2** submits the end-boss terrain, body, pillar and spike
   art through the runtime decompression queues, preserving the order from
-  Starpost art through the results screen. The boss restores the scripted Up
+  Starpost art through the results screen. The arena replaces the full layout,
+  including rows removed by the cartridge, and pollen retirement preserves the
+  byte counter that governs the next landing burst. The boss restores the scripted Up
   input when results end and switches Tails to the native positive lock
   during the ship escape. The escaping ship turns the lead player and
   the visible sidekick toward itself before moving. The foreground redraw

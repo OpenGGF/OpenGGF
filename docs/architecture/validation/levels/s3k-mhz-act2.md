@@ -1705,3 +1705,32 @@ physical and logical queue admission on the last redraw pass and its
 one-shot lifetime. The strict MHZ9 replay verifies the recorded work
 identity through the Flying Battery handoff. Native presentation
 and broader route coverage remain open.
+
+### Arena layout and pollen retirement — 2026-12-03
+
+`loc_5528A` (sonic3k.asm:112987-113005) copies the complete layout
+workspace before submitting the terrain jobs. `Find_Tile_FG`
+(sonic3k.asm:19177-19198) uses the installed row pointer for collision.
+The original foreground row 13 points to `$87D8` and has block `$68`
+at column `$6F`. In the replacement layout, the pointer is zero. The
+cartridge reads block zero from ROM `$006F` and both Tails floor probes
+return `+$19` on ZoneSlice f23231. The full layout swap restores Tails'
+descent and the ring pickup at `($3834,$028C)` on f23835. The additional
+ring keeps the results tally running through f26982.
+
+Cluckoid breath debris can enter the shared pollen retirement without a
+spawner increment at `loc_8E294` (sonic3k.asm:194272-194285).
+`loc_3DBE0` (sonic3k.asm:81828-81843) decrements the byte, so retirement
+at zero produces `$FF`. The cartridge's unsigned gate in
+`Obj_MHZ_Pollen_Spawner` (sonic3k.asm:81657-81667) observes that value at
+f26501 and skips the landing burst. The freed slot 6 receives results
+before the boss in slot 14. Results first dispatches at f26502 and
+publishes completion before the boss on f27090.
+
+The propeller archive enters the module queue on redraw pass six, f27095
+in ZoneSlice and f6131 in MHZ9. `LevelLoop` (sonic3k.asm:7917-7941)
+runs the object pass before ScreenEvents and admits module work in the
+same loop tail. `Process_Kos_Module_Queue` (sonic3k.asm:2758-2772)
+prepares the direct request there. `TestSonic3kMHZEvents` checks
+the omitted row across the swap and rewind, and verifies that pollen
+retirement at zero closes the spawn gate.
