@@ -2118,3 +2118,18 @@ The landed routine `loc_42904` passes `$13` to `SolidObjectFull`
 The Sonic + Tails route checks the inclusive left edge when Tails lands at
 `$11EE` on the spike centred at `$11FE`. The existing route rewind spot
 covers the spike's transition from falling to solid.
+
+## Offscreen sidekick rock contact
+
+`AIZLRZEMZRock_MainSolid` runs `SolidObjectFull` for the intact rock
+(sonic3k.asm:43961-43978). The `SolidObjectFull` render-flag branch returns
+before Player 2's pass (sonic3k.asm:41045-41054). A dispatched miss can reach
+`loc_1E0A2` and `sub_1E0C2` to clear the rock's per-player push latch and
+`Status_Push` (sonic3k.asm:41557-41577). The rock leaves these writes to
+the solid pass so a skipped pass preserves Tails's push state. His CPU's
+`loc_13DD0` reads that state before steering (sonic3k.asm:26734-26745).
+
+`TestSolidObjectManager#rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss`
+establishes contact with the intact rock, skips an offscreen Player 2 pass
+with Tails clear of the rock, then runs the same miss while he is visible.
+It checks the rock latch, player status and animation on both passes.

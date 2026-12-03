@@ -132,7 +132,7 @@ class TestAizLrzRockPlayerParticipation {
         TestableAizLrzRockObjectInstance rock = new TestableAizLrzRockObjectInstance(
                 new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0x02, 0, false, 0));
         rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
-                sonic, noContact(false),
+                sonic, noContact(),
                 tails, pushContact(true, false, false, Sonic3kAnimationIds.PUSH.id())
         )));
         rock.setServices(queryOnlyServices(sonic, List.of(tails)));
@@ -154,7 +154,7 @@ class TestAizLrzRockPlayerParticipation {
         TestableAizLrzRockObjectInstance rock = new TestableAizLrzRockObjectInstance(
                 new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0x02, 0, false, 0));
         rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
-                sonic, noContact(false),
+                sonic, noContact(),
                 tails, pushContact(true, true, true, Sonic3kAnimationIds.PUSH.id())
         )));
         rock.setServices(queryOnlyServices(sonic, List.of(tails)));
@@ -176,7 +176,7 @@ class TestAizLrzRockPlayerParticipation {
         TestableAizLrzRockObjectInstance rock = new TestableAizLrzRockObjectInstance(
                 new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0x02, 0, false, 0));
         rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
-                sonic, noContact(false),
+                sonic, noContact(),
                 tails, pushContact(true, true, false, Sonic3kAnimationIds.PUSH.id())
         )));
         rock.setServices(queryOnlyServices(sonic, List.of(tails)));
@@ -186,23 +186,6 @@ class TestAizLrzRockPlayerParticipation {
         assertEquals(0x1000, rock.getX(),
                 "sub_200A2 must stop when the concrete player's saved pre-helper Status_Push is clear");
         assertEquals(0x1100, tails.getCentreX() & 0xFFFF);
-    }
-
-    @Test
-    void releasedRockPushClearsPlayerStatusPush() {
-        TestablePlayableSprite sonic = player("sonic", 0x1100, 0x1000);
-        sonic.setPushing(true);
-        TestableAizLrzRockObjectInstance rock = new TestableAizLrzRockObjectInstance(
-                new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0x02, 0, false, 0));
-        rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
-                sonic, noContact(true)
-        )));
-        rock.setServices(queryOnlyServices(sonic, List.of()));
-
-        rock.update(1, sonic);
-
-        assertFalse(sonic.getPushing(),
-                "SolidObject_TestClearPush clears a saved pushing bit when the current contact is gone");
     }
 
     @Test
@@ -304,9 +287,9 @@ class TestAizLrzRockPlayerParticipation {
                         animationId, preContactPushing), null, 0);
     }
 
-    private static PlayerSolidContactResult noContact(boolean pushingLastFrame) {
+    private static PlayerSolidContactResult noContact() {
         return new PlayerSolidContactResult(ContactKind.NONE, false, false,
-                false, pushingLastFrame, PreContactState.ZERO, null, 0);
+                false, false, PreContactState.ZERO, null, 0);
     }
 
     private static TestObjectServices queryOnlyServices(

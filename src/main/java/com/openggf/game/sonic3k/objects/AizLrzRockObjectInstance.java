@@ -256,26 +256,9 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         if (player == null || result == null || breaking) {
             return;
         }
-        if (!result.pushingNow() && result.pushingLastFrame()) {
-            // SolidObject_TestClearPush clears Status_Push when this rock's
-            // per-player pushing bit was set at entry but SolidObjectFull no
-            // longer reports a side push (sonic3k.asm:41543-41572). Manual
-            // checkpoint batching retains that previous bit in the result.
-            // ROM AIZLRZEMZRock clears this character's own pushing bit on
-            // the rock -- p1 in the Player_1 leg, p2 in the Player_2 leg
-            // (docs/skdisasm/sonic3k.asm:44229, :44242, :44273).
-            services().objectManager().solidContacts().releaseObjectPushLatch(player, this);
-            player.setPushing(false);
-            if (player.getAnimationId() != Sonic3kAnimationIds.ROLL.id()
-                    && player.getAnimationId() != Sonic3kAnimationIds.SPINDASH.id()) {
-                // SolidObjectFull_Offset_1P publishes the paired
-                // anim=Walk/prev_anim=Run word before clearing Status_Push;
-                // Roll and Spindash branch directly to the clear helper
-                // (sonic3k.asm:41543-41572).
-                player.setAnimationId(Sonic3kAnimationIds.WALK.id());
-                player.publishRunAsPreviousAnimation();
-            }
-        }
+        // SolidObjectFull skips offscreen Player_2 before the per-player pass
+        // (sonic3k.asm:41045-41054). A dispatched miss can consume the push
+        // latch through loc_1E0A2 / sub_1E0C2 (sonic3k.asm:41557-41577).
         if (result.kind() == ContactKind.NONE) {
             return;
         }

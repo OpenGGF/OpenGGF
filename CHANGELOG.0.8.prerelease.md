@@ -480,6 +480,8 @@ under the matching area heading; see the
   collision pass. The swinging ball keeps its chain in a separate slot at the
   fixed anchor.
   Landed falling spikes accept riders across the cartridge's full top surface.
+  Lava Reef's solid rocks retain Tails's push state while his offscreen
+  collision pass is skipped.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. The miniboss spends the active slam
   another object. Rising spike platforms clear the player's push state

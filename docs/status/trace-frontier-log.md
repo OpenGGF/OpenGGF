@@ -136730,3 +136730,60 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Lava Reef rock push across an offscreen solid pass
+
+Two strict LRZ replays on `79f2316518` show Tails losing his push state one
+dispatch before the first X difference. The recorded Sonic + Tails segment
+has subtype `$40` rock slot 19 at `($1CE7,$04C3)`. At f11999 the rock's
+status is `$40` and Tails's is `$20`; both runs are still at X `$1CCC`.
+The complete replay shows the same states at f15064 with rock slot 5
+at `($2219,$0192)` and both runs at Tails X `$21FF`. On the following
+row, the engine moves Tails one pixel to the right, with equal velocity
+and X subpixel in both replays.
+
+The engine's contact checkpoint returns `NONE` on both offscreen
+passes. Inspection immediately after the checkpoint shows Tails still
+pushing. The next rock-local callback clears the player and solid latches
+on the same dispatch, at engine slot 19 in the segment and slot 7 in the
+complete replay. Native observations from both original movies show that
+the skipped rock calls see Player 2 render flags `$04` and that the next
+player dispatch takes the push shortcut to `loc_13E9C`.
+
+`AIZLRZEMZRock_MainSolid` (sonic3k.asm:43961-43978) calls the general
+solid routine. `SolidObjectFull` skips the offscreen Player 2 pass
+(sonic3k.asm:41045-41054).
+The rock used the absence of a current contact to repeat the release
+handled by `loc_1E0A2` and `sub_1E0C2` on a real solid miss
+(sonic3k.asm:41557-41577). Keeping release in the solid routine preserves
+both push bits across the skip. The CPU's `loc_13DD0` uses the retained
+player bit to bypass the steering step when the history entry allows it
+(sonic3k.asm:26734-26745). The focused test establishes the push in the
+usual object pass, then checks the skip and a subsequent visible miss.
+
+| Strict replay | First mismatch on `79f2316518` | First mismatch after the fix | Error groups | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| Sonic + Tails LRZ | f12000 Tails X `$1CCC/$1CCD` | f13107 Sonic rolling `0/1` | 5,907 → 5,904 | 38,813 / 38,885 |
+| Complete LRZ | f15065 Tails X `$21FF/$2200` | f15124 Tails mapping `$07/$08` | 3,944 → 3,609 | 38,637 / 38,755 |
+
+The Sonic + Tails segment clears 1,107 rows and removes 25,649 wrong
+frame-field pairs. Its 1,273 added pairs start at f13482. Complete LRZ
+clears 3,222 rows and removes 58,979 wrong pairs. Its 4,777 added pairs
+start at f18352. Every added pair is on a previously failing row. The
+two comparisons keep their gates, compared fields, bootstrap and
+advertised auxiliary inventory. Solo Tails LRZ2 and HPZ22 keep identical
+reports. The Sonic + Tails AIZ2 control keeps f93, all 1,204 error groups
+and every failing frame-field pair across 4,015 of 4,023 rows.
+
+The focused Java 25 Maven run passed 201 of 206 tests. It reached all
+five strict replay assertions with zero execution errors or skips. All
+four keep-green selectors and the rewind, broad-catch and solid-contact
+checks passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay
+tests=$tests,TestAizLrzRockPlayerParticipation,TestSolidObjectManager,TestLrzFallingSpikeObjectInstance,TestLrzFallingSpikeRewindSpot,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```
