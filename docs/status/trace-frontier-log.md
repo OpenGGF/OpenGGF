@@ -136433,3 +136433,54 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 
   -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round11 \
   -Dopenggf.trace.reports=target/trace-l11-round11 "-Dopenggf.test.tmpdir=$scratch" test -B
 ```
+
+## 2026-12-03 S3K final FBZ capsule and LBZ1 camera worker
+
+Baseline `28a0f06be2` on the bundle 3 develop composition.
+
+At FBZ f32447 the original cartridge's capsule in slot 8 remains
+visible at camera X $2F25. Its `ObjDat_EggCapsule`
+(sonic3k.asm:182246-182250) gives the body $20-pixel half-extents.
+`loc_1E056` (sonic3k.asm:41526-41534) clears Tails' X and ground
+speeds, then subtracts $B from X while preserving the $F500 fraction
+and upward velocity. The native read-only watcher sees all three
+writes from slot 8 on input row 335,102 (one-based).
+The prior 16-pixel render fallback missed this solid pass.
+
+In LBZ, `loc_8CC8C` (sonic3k.asm:192362-192369) installs a separate
+camera worker in an after-current slot. Its
+`Obj_IncLevEndXGradual` dispatch (sonic3k.asm:178250-178267) continues
+through the ship's second rise. The native watcher records slot 36
+advancing live max X from $3E1F to $3E32 at f10943 and reaching
+$3EA0 before deleting itself at f10949. The live camera moves to
+$3E20 at f10952. The folded engine counter stopped at $3E1F with
+its parent.
+
+| Replay | Parent frontier | Candidate frontier | Groups | Gameplay / planned rows |
+| --- | --- | --- | --- | --- |
+| FBZ Sonic+Tails segment | f32447 `tails_x_speed` ($0000/$04A1) | f32631 `tails_air` (0/1) | 182 → 4 | 33,694 / 33,834 |
+| LBZ Sonic+Tails segment | f10952 `camera_x` ($3E20/$3E1F) | f11483 `y_speed` ($0358/-$0358) | 3,234 → 2,864 | 32,581 / 32,740 |
+| LBZ slice | Green | Green | 0 → 0 | 46,057 / 46,244 |
+
+The focused preflight removed 14,272 FBZ field/row pairs and added
+722. LBZ removed 29,020 and added 37,943. All added differences
+are on previously divergent rows. The FBZ report drops 18
+unmatched hardware-completion entries on `VBLANK_ONLY` rows,
+including the closing row with the old pending-submission complaint.
+Both arms compare the same 33,694 FBZ gameplay rows.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestLbz1RobotnikKosOwnerRewind,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kLbzMinibossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round12 \
+  -Dopenggf.trace.reports=target/trace-l11-round12 "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The queued Java 25 run with the verified locked-on ROM reproduced the
+table and the field/row deltas above. It ran 135 tests with 129 passes,
+six strict replay assertions, zero execution errors and zero skips.
+The assertions were the four unchanged AIZ failures and the two
+advanced frontiers. All nine AIZ/HCZ reports and the green LBZ slice
+matched the parent reports. Both focused regressions, their adjacent
+rewind checks and all 61 required S3K keep-green cases passed.

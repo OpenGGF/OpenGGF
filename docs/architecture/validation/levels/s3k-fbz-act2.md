@@ -483,3 +483,14 @@ installs `Wait_Draw` (sonic3k.asm:179742-179744). The active
 The focused regression starts defeat with an active hit flash and
 checks that draw-wait passes leave its timer frozen and publish no
 body collision.
+
+### Final capsule's first edge contact (2026-12-03)
+
+`ObjDat_EggCapsule` (sonic3k.asm:182246-182250) gives the body
+$20-pixel render half-extents. The preceding sprite pass can
+publish the visible bit while the body is still partly offscreen.
+`Obj_EggCapsule` (sonic3k.asm:181592-181603) uses a separate
+$2B-wide solid check, which stops an airborne Tails moving into
+its left side. The focused regression checks the horizontal stop,
+unchanged vertical speed and preserved airborne status at the
+right edge of a 320-pixel view.
