@@ -1690,6 +1690,14 @@ under the matching area heading; see the
 
 - Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
 
+- Narrowed the unpublished 0.7 Mod API before its first baseline. The pin went
+  from 24,750 to 21,256 lines. Pinned members declined in `AbstractPlayableSprite` (595 to 154),
+  `LevelManager` (300 to 48), `ObjectManager` (181 to 15), `AudioManager` (113 to 56)
+  and `PlayableSpriteMovement` (21 to 0). Trace lines fell from 1,452 to 0, and
+  protocol lines fell from 1,924 to 1,562. Character hooks, the creator
+  facades and typed multiplayer messages remain supported. See the
+  [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
+
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.

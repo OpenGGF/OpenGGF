@@ -9,6 +9,8 @@ import java.util.List;
 public final class ModApiSurfaceInventory {
     private static final List<String> TYPE_NAMES = List.of(
             "com.openggf.mods.assets.PresentationImages",
+            // Character and scene code names the enclosing type of namespaced playback references.
+            "com.openggf.audio.StreamedMusicPort",
             "com.openggf.sprites.playable.HomingAttack",
             "com.openggf.net.protocol.TrackKey",
             "com.openggf.level.objects.authored.AuthoredObjectProperties",
@@ -83,6 +85,10 @@ public final class ModApiSurfaceInventory {
             "com.openggf.game.sonic3k.difficulty.GumballSpringPolicy",
             "com.openggf.level.DelegatingLevel",
             "com.openggf.level.LevelPatch",
+            // The Typing of the Hedgehog art loader uses these ROM compression identifiers.
+            "com.openggf.level.resources.CompressionType",
+            // Creator rewind fields use this annotation directly.
+            "com.openggf.game.rewind.RewindTransient",
             "com.openggf.mods.state.SnapshotRandom",
             "com.openggf.mods.state.CapturedPool",
             "com.openggf.mods.state.VersionedSettings",
@@ -116,9 +122,6 @@ public final class ModApiSurfaceInventory {
             "com.openggf.level.objects.RewindRecreatable",
             "com.openggf.level.objects.ModRewindRecreatable",
             "com.openggf.level.spawn.SpawnPoint",
-            // Deliberate creator diagnostics, independent of engine orchestration exposure.
-            "com.openggf.trace.TraceEvent$CnzSlotMachineState",
-            "com.openggf.trace.TraceEvent$S2TornadoState",
             // Scene constant holders: mods use their constants, which no signature names.
             "com.openggf.mods.scene.SceneButtons",
             "com.openggf.mods.scene.SceneKeys",
@@ -175,11 +178,9 @@ public final class ModApiSurfaceInventory {
             "com.openggf.net.hub.ViolationSink",
             "com.openggf.net.identity.PlayerIdentity",
             "com.openggf.net.identity.DisplayNames",
-            "com.openggf.net.protocol.ControlJsonCodec",
             "com.openggf.net.protocol.ControlMessage",
             "com.openggf.net.protocol.GhostPackets",
             "com.openggf.net.protocol.Protocol",
-            "com.openggf.net.protocol.ProtocolViolationException",
             "com.openggf.net.protocol.ReadyRules",
             "com.openggf.net.protocol.RoomInviteCode",
             // ROM-qualified art recipes and optional scene utilities.

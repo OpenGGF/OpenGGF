@@ -8,7 +8,6 @@ package com.openggf.level;
  * throwaway manager (see {@link LevelTilemapPrebuilder}) and adopted by the
  * live manager through {@link LevelTilemapManager#adoptPrebuiltTilemaps}.
  */
-@com.openggf.game.ModApi
 public record PrebuiltTilemaps(
         byte[] foreground, int foregroundWidthTiles, int foregroundHeightTiles,
         byte[] background, int backgroundWidthTiles, int backgroundHeightTiles) {

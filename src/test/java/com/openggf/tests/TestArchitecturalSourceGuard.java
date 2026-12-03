@@ -2322,11 +2322,14 @@ class TestArchitecturalSourceGuard {
     }
 
     @Test
-    void sampleSourceBudgetIgnoresCommentsAndBlankLines() {
+    void sampleSourceBudgetIgnoresCommentsBlankLinesAndModApiMarkers() {
         SourceFile source = SourceFile.fromText("""
+                @com.openggf.game.ModApi
                 class Budgeted {
                     // This comment documents a non-obvious invariant.
 
+                    @EngineOnly
+                    @Deprecated
                     void work() {
                         run();
                     }
@@ -2334,13 +2337,14 @@ class TestArchitecturalSourceGuard {
                     /*
                      * Multi-line explanations should not consume architecture budget.
                      */
+                    @com.openggf.game.EngineOnly
                     void moreWork() {
                         runAgain();
                     }
                 }
                 """);
 
-        assertEquals(8, source.effectiveSourceLineCount());
+        assertEquals(9, source.effectiveSourceLineCount());
     }
 
     @Test
@@ -2739,7 +2743,7 @@ class TestArchitecturalSourceGuard {
             return (int) stripComments(text).lines()
                     .filter(line -> !line.isBlank())
                     // Compatibility metadata does not grow runtime implementation complexity.
-                    .filter(line -> !line.trim().matches("@(?:com\\.openggf\\.game\\.)?ModApi"))
+                    .filter(line -> !line.trim().matches("@(?:com\\.openggf\\.game\\.)?(?:ModApi|EngineOnly)"))
                     .count();
         }
 
