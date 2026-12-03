@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Flying Battery's rotating platforms keep idle riders from playing the
+  edge-balance pose.
+
+
 - Ordinary Sonic 3 & Knuckles Super transformations suppress touch and ring
   attraction in the same player update.
 
