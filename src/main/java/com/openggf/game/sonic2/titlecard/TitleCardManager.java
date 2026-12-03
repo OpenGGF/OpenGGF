@@ -48,6 +48,7 @@ import java.util.logging.Logger;
 public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         com.openggf.game.internal.LockedTitleCardLevelStepGate,
         com.openggf.game.internal.NativeTitleOnlyVBlankWait,
+        com.openggf.game.internal.TitleCardVintPublication,
         RewindSnapshottable<TitleCardManager.Snapshot> {
     private static final Logger LOGGER = Logger.getLogger(TitleCardManager.class.getName());
     public static final String REWIND_KEY = "s2-title-card";
@@ -766,7 +767,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         // (s2.asm:5003-5007) before Level_StartGame arms the leave flags.
         leavePass = LEAVE_PRELOOP_PASSES;
         if (obj34 == null) { createElements(); obj34.settle(); }
-        obj34.tick();
+        obj34.runObjectPass();
     }
 
     /** Models {@code tst.l (Plc_Buffer).w} (docs/s2disasm/s2.asm:4923). */
@@ -795,6 +796,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         if (leavePass == LEAVE_PRELOOP_PASSES && obj34 != null && !obj34.leave) {
             // RunObjects and BuildSprites precede the leave writes
             // (s2.asm:5003-5007, 5056-5060). Leave is armed before the next wait.
+            prepareTitleCardPresentation();
             obj34.armLeave();
         }
         // Level's leave loop tests TitleCard_Background after RunObjects and
@@ -819,6 +821,16 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         obj34.settle();
         beginLeadingObjectPass();
         completeLockedIteration();
+    }
+
+    @Override
+    public void prepareTitleCardPresentation() {
+        if (obj34 != null) obj34.buildSpriteTable();
+    }
+
+    @Override
+    public void publishTitleCardPresentation() {
+        if (obj34 != null) obj34.publishSpriteTable();
     }
 
     /** Competition owns Level_TtlCard's waits; the campaign state machine is unchanged.
