@@ -1518,6 +1518,13 @@ replace spawn keys with instance keys: placed-object latches intentionally use
 stable spawn identity across unload/reload, while a live moving SST slot owns
 its transient status locally.
 
+Use the same opt-in for dynamic solids that can share equal spawn records.
+Lava Reef's stream platforms repeat their initial X in separate slots.
+`sub_79FFE` (sonic3k.asm:162424-162438) calls
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159), which checks
+the breaking slot's standing bits. A regression should seat the player on
+one platform and break the other to verify the rider retains that support.
+
 **ROM citation.** FBZ Obj71 updates `x_pos`/`y_pos` through its movement
 callbacks and then calls `SolidObjectFull_Offset`
 (`docs/skdisasm/sonic3k.asm:78205-78340`); its standing bits remain in that

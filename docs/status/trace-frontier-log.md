@@ -138468,3 +138468,27 @@ reports are byte-identical, including the AIZ/HCZ controls, FBZ and
 both zone slices. The final L3-composed recheck reproduces both of
 its green reports byte for byte. Maven takes 3m25s to build and test
 after machine and Maven admission.
+## 2026-12-03 — Lava Reef stream platform standing ownership
+
+`RideObject_SetRide` (sonic3k.asm:42067-42080) clears the prior live
+slot's standing bit and sets the selected slot's bit. When a platform
+hits the boss, `sub_79FFE` (sonic3k.asm:162424-162438) calls
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159), which detaches
+the players indicated by that slot's own status. Two stream platforms
+can share the same initial spawn record. Their standing bits now follow
+their live object instances.
+
+On f2043 of the Sonic+Tails HPZ222 recording, the first platform breaks
+and the second carries Tails from X `$0A73.E000` to `$0A75.E000` at
+`loc_1E2F4` (sonic3k.asm:41860-41864). The matched replay on parent
+`dc1cbe07c3` first differs there at Tails X `$0A75/$0A73`. The
+instance-owned contact advances to f2764 at Tails X `$0A0E/$0A0D`,
+from 1,768 to 1,037 groups at the same 14,592 of 14,850 comparison gate.
+The change removes 21,927 field/row pairs and adds 581 starting at f7186.
+
+The focused `maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7`
+run used the verified locked-on ROM and selected 15 test classes.
+It passed 171 of 173 cases with zero execution errors or skips. Both
+assertions are strict HPZ222 replay comparisons. Solo Tails HPZ222 is
+byte-identical to its parent report, as are the green Sonic+Tails
+HPZ22, HPZ3, DDZ, and DEZ236 controls.

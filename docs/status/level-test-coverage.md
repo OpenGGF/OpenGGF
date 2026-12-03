@@ -3808,3 +3808,7 @@ The same replay covers a [rolling drum catch with standing radii](../architectur
 It also observes [Super Sonic regaining control after a second transformation](../architecture/validation/levels/s3k-lbz-act2.md#super-sonics-second-transformation-2026-12-03).
 At the launcher arena it checks [the first camera gate dispatch](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launchers-first-camera-gate-2026-12-03).
 The launcher defeat checks [the final platform carry and release](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launcher-platform-release-2026-12-03).
+
+The [Lava Reef boss stream platform witness](../architecture/validation/levels/s3k-lrz-boss.md#stream-platform-standing-ownership-2026-12-03)
+covers the rider on a separate slot while another platform from the same
+spawn breaks against the boss.
