@@ -3671,4 +3671,5 @@ The matrices retain the remaining route, configuration and presentation obligati
 
 The 2026-12-03 follow-up covers
 [LBZ1's post-collapse camera worker](../architecture/validation/levels/s3k-lbz-act1.md#robotniks-post-collapse-camera-worker-2026-12-03)
-and the [FBZ2 capsule's first edge contact](../architecture/validation/levels/s3k-fbz-act2.md#final-capsules-first-edge-contact-2026-12-03).
+and the FBZ2 capsule's [first edge contact](../architecture/validation/levels/s3k-fbz-act2.md#final-capsules-first-edge-contact-2026-12-03)
+and [boss platform support during the victory pose](../architecture/validation/levels/s3k-fbz-act2.md#boss-platform-support-during-the-victory-pose-2026-12-03).
