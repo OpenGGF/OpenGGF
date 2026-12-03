@@ -137192,3 +137192,30 @@ $AD/$B1 to f17056 Y $0380/$0381. The all-fields gate is 23,249 recorded
 rows. The earlier 16 structural unmatched-completion entries occur during
 the Slot Machine load and clear as the engine enters the correct load.
 The gameplay comparison coverage is unchanged.
+## 2026-12-03 — Legacy HPZ22 Act 3 ring observation
+
+The original `s3k-complete-sonic-tails.bk2` was re-recorded from power-on
+with BizHawk 2.11 and TraceChaser `6200afe74d` in complete-run mode with
+`--load-queue-state`. The `hpz22` leaf begins at BK2 380459 and retains
+all 16,260 trace rows. The decoded physics, auxiliary and hardware-timing
+streams are byte-for-byte identical to the legacy leaf.
+
+The V5 level-entry recorder samples the Act 3 flag and ring word during
+PreLevel at BK2 380390. It observes flag $FF and ring word $0090, which
+`loc_59B1C` (sonic3k.asm:119410-119424) consumes during the first screen
+event at BK2 380459. The published metadata includes the observed
+start-table entry, flag and ring word. The existing standalone import
+uses the recorded bank once at entry.
+
+Paired Java 25 runs on `1f493642b4` used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.trace.fixtureRoot=<paired-fixtures> -Dtest=TestS3kHpz22CompleteRunTraceReplay test -B`.
+The parent used L7's native start-table and flag declaration from
+`dc95640445`. The candidate added the recorded ring word. Both reached
+the full gate with 15,960 comparisons, zero warnings and zero skips.
+The first divergence moves from frame 0 (144 versus 0 rings) to
+frame 111 (146 versus 145 rings). The candidate removes 228 ring
+field/row pairs and adds zero. The strict report has 3,791 groups
+versus 3,790 on the parent because matching rows split existing groups.
+The first other error remains player Y at frame 412.
+`TestLevelEntryProvenance`, `TestLevelEntryRamMetadata` and
+`TestTraceSegmentCarriedStateResolution` pass all 39 selected cases.
