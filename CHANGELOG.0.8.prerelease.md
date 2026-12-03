@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's gravity-tube riders continue tumbling in the cartridge's
+  direction when they leave a tube while moving left.
+
 - Death Egg's run-in camera follows the assembled player position, including
   the solo Tails spawn offset.
 

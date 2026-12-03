@@ -135091,3 +135091,14 @@ Error groups 885 -> 884 across 23127 compared rows. The first-frame
 camera witness runs the fresh ROM lifecycle. The matched composition
 includes the L6 initial input unlock and DEZ arm lifetime and #672's
 headless camera change.
+
+## 2026-12-03 — Death Egg gravity-tube release tumble
+
+`loc_48FBA` (sonic3k.asm:95318-95337) sets the flip speed when the
+player exits a horizontal tube. `Player_JumpLeftFlip`
+(sonic3k.asm:24049-24058) advances the angle for the retained negative
+flip type. The native mapping crosses from $38 to $39 on the second
+airborne pass after release.
+
+f5424 player_mapping_frame 0x0039/0x0038 -> f7566 player_mapping_frame 0x0032/0x0031
+Error groups 884 -> 883 across 23127 compared rows.
