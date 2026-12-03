@@ -501,11 +501,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         releaseStandingParticipants(batch);
 
         if (wasVisible) {
-            try {
-                services().playSfx(Sonic3kSfx.COLLAPSE.id);
-            } catch (Exception e) {
-                // Ignore audio failures.
-            }
+            services().playSfx(Sonic3kSfx.COLLAPSE.id);
         }
         if (variant.artKey == null) {
             ObjectLifetimeOps.deleteNoRespawn(this);

@@ -242,8 +242,9 @@ under the matching area heading; see the
   The miniboss's open-coil sparks start drawing and hurting on their first
   active update. Its separate timed sparks follow the palette rotation
   script. Top-hit stun leaves the body rebound available, and the top and
-  closed coil resolve contacts in native object order. The post-defeat
-  scroll starts slowing on the pass that reaches alignment and hands off
+  closed coil resolve contacts in native object order. A coil rebound during
+  closing preserves the closing animation. The post-defeat scroll starts
+  slowing on the pass that reaches alignment and hands off
   on the pass after reaching its final offset. The Act 2 boss's four arms
   carry their own magnetic hazards
   alongside the two fixed fields. Rewind preserves each field's parent,

@@ -314,6 +314,8 @@ final class DefaultObjectRewindPolicies {
             // HPZ controller/master child links and Hyper stars use typed
             // ObjectRefId/PlayerRefId sidecars and are relinked through the
             // restore identity table.
+            // The glow sidecar owns its optional parent after native slot retirement.
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldGlowObjectInstance", "parentRef"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance", "parentRef"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance", "paletteScript"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance", "progression"), RewindFieldPolicy.DEFERRED),

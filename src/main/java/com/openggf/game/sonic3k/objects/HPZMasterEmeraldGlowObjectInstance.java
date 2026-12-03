@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -18,7 +17,6 @@ import java.util.List;
 /** ROM {@code loc_90734}: completed Master Emerald glow child. */
 public final class HPZMasterEmeraldGlowObjectInstance
         extends AbstractObjectInstance implements RewindRecreatable {
-    @RewindTransient(reason = "RewindExtra owns the optional parent identity after the native parent slot clears")
     private HPZMasterEmeraldObjectInstance parentRef;
 
     private record RewindExtra(ObjectRefId parentId)
