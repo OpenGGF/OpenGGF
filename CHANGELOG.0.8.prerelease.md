@@ -16,6 +16,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
+  explosions and clips the escaping exhaust at the original object boundary.
+  Sonic's roll holds its facing until the next animation frame, and the end-of-act
+  capsule follows the original switch flash and fiery explosion timing.
+
 - **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
   supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
   fade in and out as their live streams appear or stop. The race HUD follows the
