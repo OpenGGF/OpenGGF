@@ -557,6 +557,9 @@ under the matching area heading; see the
   resetting the previous screen's objects. Fixed-slot objects and authored
   gizmos are reinstalled before placement. Deferred zones initialize their
   screen before loading placements. The first poll uses the native button mask.
+- **Hydrocity's upward springs** replace the falling intro pose with the
+  cartridge's launch animation while the player is still airborne.
+
 - **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
   pose and keeps his slide animation on the frame he leaves the floor in Act 2.
 

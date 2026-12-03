@@ -245,6 +245,11 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
 
         player.recordMgzTopPlatformSpringHandoff(player.getXSpeed(), player.getYSpeed());
         player.setSpringing(SpringBounceHelper.CONTROL_LOCK_FRAMES);
+        // sub_22F98 replaces the falling anim with Spring or the subtype's
+        // Walk/flip (sonic3k.asm:47759-47794) even while InAir remains set.
+        if (player.getForcedAnimationId() == Sonic3kAnimationIds.HURT_FALL.id()) {
+            player.setForcedAnimationId(-1);
+        }
         trigger(player);
     }
 

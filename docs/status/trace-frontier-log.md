@@ -137681,3 +137681,36 @@ The final source represents the auxiliary observation with the existing
 Java 25 verification recompiled the three affected files over the same
 Maven build and repeated all 194 checks. All ten replay reports matched
 the Maven reports byte for byte.
+
+## 2026-12-03 — Hydrocity intro hands animation to the spring
+
+In the solo-Tails campaign, HCZ1 segment 9 f137 records the upward spring
+in slot 6, subtype `$01`, launching Tails at Y speed `$F000`. The raw
+animation changes to Walk `$00` and the mapping remains `$8A` until the
+next player dispatch. `Obj_Spring_Up` calls `sub_22F98`, whose `loc_22FE0`
+writes Walk and the flip (sonic3k.asm:47701-47721,47759-47794).
+`loc_6834` and `loc_685C` seed the falling animation on entry
+(sonic3k.asm:8164-8190). Title-card staging clears the intro manager's landing flag while holding
+the destination. Restoring the assembled player brings back the `$1B`
+override. The upward spring now clears that stale override before its
+own animation write. The existing mapping survives until the next player
+pass, when the native spring flip selects `$37`.
+
+The focused spring witness fails before the fix because forced `$1B`
+survives the launch. With the fix, Walk survives the next player update
+while the player is still airborne. All four standalone HCZ1 replay
+reports are identical across the pair.
+
+HCZ1 segment 9 now completes with 263 → 0 animation mismatches and
+zero physics mismatches in both builds. The solo-Tails campaign still
+stops at the shared SS5 return check with five recorded emeralds and
+four in the engine.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<49 exact class selectors>" test -B`
+tested this patch on `9670a21c62` with the authored runtime patches
+from `31ee7a05da`, `d73399a3fc`, `ae7f56a1a6` and `9af6652db0`.
+147 of 168 checks passed. The same 20 assertion failures and one
+execution error remain, with zero skips. The other 67 replay reports
+are byte-identical. All 12 Pachinko replays, the Sonic and Tails AIZ
+opening, AIZ zone slice, AIZ1 skip, AIZ2 forest loops and the focused
+HCZ1 and spring checks pass.

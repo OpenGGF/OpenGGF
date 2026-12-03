@@ -20,6 +20,9 @@ cover the opening and slide passages in the Mega and Knuckles Super Emerald
 routes. Full campaign playback, native pixels and other team configurations
 remain open.
 
+Hydrocity Act 1's [intro spring handoff](../architecture/validation/levels/s3k-hcz1-sonic.md#intro-spring-animation-handoff-2026-12-03)
+has a focused contact and animation witness and strict solo-Tails campaign coverage.
+
 Mushroom Hill miniboss and press lifecycles (2026-12-02): the
 [Act 1](../architecture/validation/levels/s3k-mhz-act1.md) and
 [Act 2](../architecture/validation/levels/s3k-mhz-act2.md) matrices track
