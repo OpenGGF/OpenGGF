@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Sonic 3 & Knuckles Tails can start flying with a fresh action-button
+  press while another action button stays held.
+
 - Death Egg's conveyor pads preserve the running animation when a
   grounded player slides out from under the edge of a pad.
 

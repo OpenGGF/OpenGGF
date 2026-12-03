@@ -1168,3 +1168,10 @@ checks that the Sonic+Tails start-table entry retains
 the uncounted assembly pass. The DEZ1 comparison is the segment
 named `ssz` in the Sonic+Tails complete-emerald fixture.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Tails flight input follow-up (2026-12-03)
+
+`TestPlayableSpriteMovementTailsFlight#nativeTailsFlightAcceptsAnActionPressWhileAnotherActionIsHeld`
+checks that a new action press can start flight while a separate action
+button stays held. The solo Tails standalone replay now matches the
+unroll and camera follow in this sequence and first differs at f15004.
