@@ -29,6 +29,26 @@ import java.util.RandomAccess;
 public final class AndroidCompat {
     private AndroidCompat() {}
 
+    public static int clamp(long value, int min, int max) {
+        if (min > max) throw new IllegalArgumentException("inverted clamp bounds");
+        return (int) Math.min(Math.max(value, min), max);
+    }
+
+    public static long clamp(long value, long min, long max) {
+        if (min > max) throw new IllegalArgumentException("inverted clamp bounds");
+        return Math.min(Math.max(value, min), max);
+    }
+
+    public static double clamp(double value, double min, double max) {
+        if (Double.isNaN(min) || Double.isNaN(max) || Double.compare(min, max) > 0)
+            throw new IllegalArgumentException("invalid clamp bounds");
+        return Math.min(Math.max(value, min), max);
+    }
+
+    public static float clamp(float value, float min, float max) {
+        return (float) clamp((double) value, min, max);
+    }
+
     public static Object getFirst(List<?> list) {
         requireElement(list);
         return list.get(0);

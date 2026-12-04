@@ -75,7 +75,8 @@ public final class NativePhysicalLevelLoad {
                 || scope.world == null || scope.thread != Thread.currentThread()
                 || scope.context != context || !context.permitsInitialProcessSpritesRequest()
                 || lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
-                || caller.getNestHost() != profile.getClass() || !Modifier.isPrivate(caller.getModifiers())
+                || caller.getClassLoader() != NativePhysicalLevelLoad.class.getClassLoader()
+                || caller.getDeclaringClass() != profile.getClass() || !Modifier.isPrivate(caller.getModifiers())
                 || action == null || action.getClass() != caller
                 || scope.step == null || scope.step.action() != action || scope.used || scope.cleared)
             throw new SecurityException("No actual selected private fresh-Level clear action");

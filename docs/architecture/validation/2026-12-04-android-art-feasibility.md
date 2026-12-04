@@ -216,3 +216,39 @@ or requiring Gradle.
    after a local memory adapter. The merged engine ran without those adapters
    or a lookup-privilege bypass. The workload does not exercise every optional
    subsystem covered by that lane.
+
+## Production packaging follow-up
+
+The runtime JAR now backports inherited list and deque calls using class
+hierarchy metadata. It also rewrites `Math.clamp` before D8 so the result
+does not depend on the consumer's SDK library stubs. The app's Gradle daemon
+enables DEX record metadata. AGP's default debug D8 merge dropped those
+annotations after creating them in the intermediate DEX. Debug builds with
+the engine therefore use a single R8 conversion from classfiles, with
+shrinking, optimization and obfuscation disabled. The optional desktop
+references remain tracked by the API 34 portability check. Shared native
+load, rewind and provider gates
+use their actual declaring class or exact owner class alongside the existing
+authority checks, which keeps the original ownership contract after dexing.
+The probe consumes the JAR directly without its local bytecode rewriter,
+nest table, clamp shim or GLFW key stub. The packager also excludes the
+desktop javac plugin registration from the app's compile classpath.
+
+Verification used the original API 36 AVD, fast FM with ten seconds of
+rewind, and one 3,600-frame run each of GHZ1, EHZ1 and AIZ1. All 10,800 rows
+matched the same desktop settings. Jackson YAML and JSON, record reflection,
+and the AIZ1 and EHZ1 restore checks passed. The normal
+`cd android && ./gradlew --offline assembleDebug` build on JDK 21 contained
+`dalvik.annotation.Record` in its DEX. The six tests in
+`python3 -m unittest discover -s tools/android` passed.
+
+The queued focused authority and S3K regression selection ran with 57 passes
+and 29 media-dependent skips. The main checkout's S3K image used by the
+probe does not meet the canonical ROM identity required by the tests.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestOwnerBoundGamePatch,TestNativeRewindAdapterPublication,TestS3kPhysicalDisplayWorld,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' test
+ART_PROBE_REWIND=true android/art-feasibility/run.sh desktop "$s1" "$s2" "$s3k" fast
+ART_PROBE_REWIND=true android/art-feasibility/run.sh emulator-5566 "$s1" "$s2" "$s3k" fast
+```
