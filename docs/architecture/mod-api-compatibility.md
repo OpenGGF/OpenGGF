@@ -1400,6 +1400,45 @@ terminal-bearing default bridge is allowed; calling, referencing or overriding i
 is unsupported. Creator annotations and the legacy validator allowlist grant no
 supported access. The SDK's `OpenGGFSupported` javac plugin checks attributed source
 before constant folding; `ModValidator.SUPPORTED_ONLY` checks compiled payloads.
+The class-size ratchet excludes standalone Mod API markers and counts their
+declarations in the effective source budget.
+
+The 0.7 candidate audit uses the bundled mod declarations in `pom.xml`,
+maintained example projects, SDK starters and the creator handbook as the evidence
+for supported consumption. The
+[maintained-project guard](../../src/test/java/com/openggf/mods/TestOfficialModsSupportedSurface.java)
+recompiles those projects and checks source and bytecode admission. The
+[pending migration list](../../tools/modding/supported-consumption-pending.txt)
+tracks the existing expert-legacy examples.
+
+The sprite's raw protected state, per-frame manager dispatch and movement
+controller plumbing are engine-only. Character authors retain the construction,
+drawing, ability and subclass rewind hooks. Objects and scenes retain their
+`PlayableEntity`, `ObjectServices`, `LevelPatch` and `SceneAudio` contracts.
+`RewindTransient` remains a direct creator contract for fields that deliberately
+do not participate in rewind.
+
+The two trace event roots pulled in their sealed parent and sibling records.
+The candidate drops that hierarchy. Multiplayer keeps the typed control-message
+hierarchy and Time Attack's ghost and room APIs. JSON codecs, authentication and
+relay records, and route-maintenance helpers are internal. The sealed declaration
+still names those variants so clients can receive typed messages through the
+existing peer APIs.
+
+The table counts declared fields, constructors and methods for each of the five
+classes. Package rows count lines owned by types in that package, including
+annotations and record components.
+
+| Pin scope | Before | After |
+| --- | ---: | ---: |
+| All pin lines | 24,750 | 21,256 |
+| AbstractPlayableSprite | 595 | 154 |
+| LevelManager | 300 | 48 |
+| ObjectManager | 181 | 15 |
+| AudioManager | 113 | 56 |
+| PlayableSpriteMovement | 21 | 0 |
+| trace | 1,452 | 0 |
+| net.protocol | 1,924 | 1,562 |
 
 The unpublished playable-sheet v2 animation record now carries canonical timing,
 end-action, next-animation and slope-set metadata. The 0.7 candidate signature

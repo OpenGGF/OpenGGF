@@ -1,5 +1,6 @@
 package com.openggf.net.hub;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.flow.WorkBudget;
 import com.openggf.net.protocol.ControlJsonCodec;
@@ -194,6 +195,7 @@ public final class RoomHost {
     }
 
     /** Lets a process hosting many rooms share one thread-safe control codec. */
+    @EngineOnly
     public RoomHost(RoomHostConfig config, PlayerIdentity hostIdentity,
                     LongSupplier wallClockMillis,
                     TrackValidationProfileSource profiles,

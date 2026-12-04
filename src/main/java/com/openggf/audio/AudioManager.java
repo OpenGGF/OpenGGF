@@ -1,5 +1,6 @@
 package com.openggf.audio;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.audio.driver.SfxContentionObserver;
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
@@ -241,6 +242,7 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Creates an isolated, device-free audio sink for native simulation. */
+    @EngineOnly
     public static AudioManager createSilent() {
         AudioManager manager = new AudioManager();
         manager.silentSimulation = true;
@@ -256,6 +258,7 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Transitional dependency hook for presentation factories pending cutover. */
+    @EngineOnly
     public static synchronized AudioManager presentationOwner() {
         if (instance == null) {
             instance = new AudioManager();
@@ -263,6 +266,7 @@ public class AudioManager implements MusicRestoreSink {
         return instance;
     }
 
+    @EngineOnly
     public static AudioManager createStandalonePresentation(
             String gameId,
             GameAudioProfile profile,
@@ -285,11 +289,13 @@ public class AudioManager implements MusicRestoreSink {
         return manager;
     }
 
+    @EngineOnly
     public AudioBackend getBackend() {
         return backend;
     }
 
     /** Transfers a launch-scoped prepared streamed-music lease to presentation. */
+    @EngineOnly
     public synchronized void installStreamedMusicPort(StreamedMusicPort port) {
         StreamedMusicPort replacement = java.util.Objects.requireNonNull(port, "port");
         int expectedRate = outputSampleRate();
@@ -318,6 +324,7 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Clears launch-scoped streamed presentation state from both owners. */
+    @EngineOnly
     public synchronized void resetStreamedMusicPort() {
         releaseStreamedMusicPort();
     }
@@ -377,11 +384,13 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Composition-root hook keeping the external-content view aligned with backend lifetime. */
+    @EngineOnly
     public void setStreamedMusicSessionInvalidator(Runnable invalidator) {
         streamedMusicSessionInvalidator = java.util.Objects.requireNonNull(invalidator, "invalidator");
     }
 
     /** Tests whether the exact expected backend remains installed. */
+    @EngineOnly
     public synchronized boolean hasInstalledBackend(AudioBackend expected) {
         return backend == java.util.Objects.requireNonNull(expected, "expected");
     }
@@ -404,6 +413,7 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Host-owned finite scene music routed through the existing capture/speaker producer. */
+    @EngineOnly
     public void setScenePcmSource(com.openggf.audio.presentation.ScenePcmSource source) {
         presentationBinding.setScenePcmSource(source);
     }
@@ -512,6 +522,7 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Speaker starvation transitions in the current flushed source coordinate. */
+    @EngineOnly
     public long presentationUnderrunCount() {
         return presentationBinding.presentationUnderrunCount();
     }
@@ -571,6 +582,7 @@ public class AudioManager implements MusicRestoreSink {
      * drive exactly one {@link #presentFrame(PresentationMode)} per presented
      * outer frame, then {@link #drainCaptureFrame} that packet once.
      */
+    @EngineOnly
     public synchronized void beginCaptureMode(int sampleRate, int frameRate) {
         captureLeases.beginCaptureMode(sampleRate, frameRate);
     }
@@ -592,6 +604,7 @@ public class AudioManager implements MusicRestoreSink {
      * boundaries; unavailable frames are filled with silence. This lease does
      * not consume the speaker stream or any live-recording lease.
      */
+    @EngineOnly
     public synchronized int drainCaptureFrame(short[] target) {
         return captureLeases.drainCaptureFrame(target);
     }
@@ -609,6 +622,7 @@ public class AudioManager implements MusicRestoreSink {
      * the next {@code beginCaptureMode} attach a second lease instead of
      * rejecting it.
      */
+    @EngineOnly
     public synchronized void endCaptureMode() {
         captureLeases.endCaptureMode();
     }
@@ -701,10 +715,12 @@ public class AudioManager implements MusicRestoreSink {
      * retaining the backend instance; the next title/game mode must ask the
      * backend for a fresh sink before the producer is rebuilt.
      */
+    @EngineOnly
     public void ensurePresentationSink() {
         presentationBinding.ensurePresentationSink();
     }
 
+    @EngineOnly
     public void replaceFailedPresentationSink(Throwable failure) {
         presentationBinding.handlePresentationSinkFailure(failure);
     }
@@ -752,10 +768,12 @@ public class AudioManager implements MusicRestoreSink {
         recordTimelineCommand(new AudioCommand.ResetRingAlternation(true));
     }
 
+    @EngineOnly
     public AudioCommandTimeline commandTimeline() {
         return commandTimeline;
     }
 
+    @EngineOnly
     public void beginCommandTimelineFrame(long frame) {
         commandTimeline.beginFrame(frame);
         heldReverseRestore.refreshDeferredReverseLogicalSnapshot();
@@ -763,6 +781,7 @@ public class AudioManager implements MusicRestoreSink {
         audioFrameAdvanced = false;
     }
 
+    @EngineOnly
     public void beginGameplayAudioFrame(long frame) {
         // Clamp forward-only. The GameLoop's gameplayAudioFrame counter only
         // increments while shouldAdvanceGameplayAudioForCurrentMode() is true
@@ -785,6 +804,7 @@ public class AudioManager implements MusicRestoreSink {
         beginCommandTimelineFrame(monotonic);
     }
 
+    @EngineOnly
     public void discardAudioCommandsAfter(long frame) {
         commandTimeline.discardAfter(frame);
     }
@@ -796,14 +816,17 @@ public class AudioManager implements MusicRestoreSink {
      * retained keyframe keeps a valid replay range while the timeline stays
      * bounded.
      */
+    @EngineOnly
     public void pruneAudioCommandsBefore(int entryIndex) {
         commandTimeline.pruneBefore(entryIndex);
     }
 
+    @EngineOnly
     public AudioLogicalSnapshot captureLogicalSnapshot() {
         return logicalPublication.captureLogicalSnapshot();
     }
 
+    @EngineOnly
     public void restoreLogicalSnapshot(AudioLogicalSnapshot snapshot) {
         heldReverseRestore.restoreLogicalSnapshot(snapshot);
     }
@@ -888,6 +911,7 @@ public class AudioManager implements MusicRestoreSink {
         recordTimelineCommand(new AudioCommand.SilencePsg(sourceCommandId));
     }
 
+    @EngineOnly
     public void recordReferenceLimitation(
             int sourceCommandId, String reason) {
         if (suppressingRewindReplay()) {
@@ -897,6 +921,7 @@ public class AudioManager implements MusicRestoreSink {
                 sourceCommandId, reason));
     }
 
+    @EngineOnly
     public void playStandaloneMusic(
             AbstractSmpsData data, DacData dac) {
         ensureStandalonePresentation();
@@ -918,6 +943,7 @@ public class AudioManager implements MusicRestoreSink {
         return presentationBinding.shadowSmpsSession != null && presentationBinding.shadowSmpsSession.musicComplete();
     }
 
+    @EngineOnly
     public void playStandaloneSfx(
             AbstractSmpsData data, DacData dac, float pitch) {
         ensureStandalonePresentation();
@@ -948,6 +974,7 @@ public class AudioManager implements MusicRestoreSink {
                 () -> true, this::drainShadowCommandsAtOwnerBoundary);
     }
 
+    @EngineOnly
     public void stopStandalonePlayback() {
         ensureStandalonePresentation();
         presentationBinding.shadowCommands.submit(new AudioPresentationCommand.StopMusic(),
@@ -976,6 +1003,7 @@ public class AudioManager implements MusicRestoreSink {
         presentationBinding.ensureShadowPresentation();
     }
 
+    @EngineOnly
     public AudioReplayScope beginRewindReplay(int fromFrame, int targetFrame, AudioReplayReason reason) {
         if (rewindReplaySuppressionDepth == 0 && backend != null) {
             backend.beginStreamedOverrideReplayBypass();
@@ -1000,6 +1028,7 @@ public class AudioManager implements MusicRestoreSink {
         };
     }
 
+    @EngineOnly
     public boolean isRewindReplaySuppressed() {
         return silentSimulation || rewindReplaySuppressionDepth > 0;
     }
@@ -1138,27 +1167,32 @@ public class AudioManager implements MusicRestoreSink {
         return silentSimulation || rewindReplaySuppressionDepth > 0;
     }
 
+    @EngineOnly
     public boolean afterRewindRestore(
             int frame, AudioPresentationPolicy policy) {
         return heldReverseRestore.afterRewindRestore(frame, policy);
     }
 
+    @EngineOnly
     public void beginReverseAudioPresentation() {
         heldReverseRestore.beginReverseAudioPresentation();
     }
 
+    @EngineOnly
     public boolean isReverseAudioPresentationActive() {
         return heldReverseRestore.isReverseAudioPresentationActive();
     }
 
     /** Audible reverse ownership, including a scoped captured presentation.
      * Logical rewind restore decisions must keep using {@link #isReverseAudioPresentationActive()}. */
+    @EngineOnly
     public boolean isReverseAudioOutputActive() {
         return heldReverseRestore.isReverseAudioOutputActive();
     }
 
     /** Records actual final forward PCM without changing developer rewind history.
      * Session-owned public replay capabilities retain and close this exact producer handle. */
+    @EngineOnly
     public AudioReplay recordPresentationAudio(int maxSeconds) {
         presentationBinding.ensureShadowPresentation();
         return new AudioReplay(presentationBinding.shadowProducer.recordReplay(maxSeconds));
@@ -1173,6 +1207,7 @@ public class AudioManager implements MusicRestoreSink {
      * restoration or cursor consumption; ledger publication can also fail after
      * its counter/ring writes. These existing partial effects are preserved.
      */
+    @EngineOnly
     public boolean endReverseAudioPresentation() {
         return heldReverseRestore.endReverseAudioPresentation();
     }
@@ -1198,6 +1233,7 @@ public class AudioManager implements MusicRestoreSink {
      * retries: they retain the exact fresh prepared token after a failed
      * publication instead of recapturing or rebuilding it.
      */
+    @EngineOnly
     public boolean preparePostBoundaryReverseRelease() {
         return heldReverseRestore.preparePostBoundaryReverseRelease();
     }
@@ -1206,10 +1242,12 @@ public class AudioManager implements MusicRestoreSink {
      * Prepares the one manager-owned logical restore at a held-rewind commit
      * boundary without consuming the reverse PCM cursor.
      */
+    @EngineOnly
     public boolean commitDeferredReverseLogicalRestore() {
         return heldReverseRestore.commitDeferredReverseLogicalRestore();
     }
 
+    @EngineOnly
     public void setReversePlaybackRate(double rate) {
         presentationBinding.ensureShadowPresentation();
         presentationBinding.shadowProducer.setReverseRate(rate);
@@ -1222,6 +1260,7 @@ public class AudioManager implements MusicRestoreSink {
      * together; every such owner must restore 1.0 when it stops, since the
      * rate outlives the consumer that set it.
      */
+    @EngineOnly
     public void setForwardPlaybackRate(double rate) {
         presentationBinding.ensureShadowPresentation();
         presentationBinding.shadowProducer.setForwardRate(rate);
@@ -1235,6 +1274,7 @@ public class AudioManager implements MusicRestoreSink {
      * keyframe/frame-counter reset, so it survives that reset unless cleared
      * explicitly.
      */
+    @EngineOnly
     public void clearPcmHistory() {
         presentationBinding.ensureShadowPresentation();
         presentationBinding.shadowProducer.clearHistory();
@@ -1251,11 +1291,13 @@ public class AudioManager implements MusicRestoreSink {
      * sessions that can never rewind, and leaves history around to leak across
      * a later boundary.
      */
+    @EngineOnly
     public void setRewindHistoryArmed(boolean armed) {
         presentationBinding.ensureShadowPresentation();
         presentationBinding.shadowProducer.setHistoryArmed(armed);
     }
 
+    @EngineOnly
     public void presentFrame(PresentationMode mode) {
         presentationBinding.ensureShadowPresentation();
         presentationBinding.applyMixVolumes();
@@ -2102,28 +2144,34 @@ public class AudioManager implements MusicRestoreSink {
         return false;
     }
 
+    @EngineOnly
     public synchronized DiagnosticObserverHandle acquireDiagnosticObservers(
             DiagnosticObserverSet observers) {
         return diagnosticInstallation.acquireDiagnosticObservers(observers);
     }
 
+    @EngineOnly
     public synchronized void setRequestObserver(AudioRequestObserver observer) {
         diagnosticInstallation.setRequestObserver(observer);
     }
 
+    @EngineOnly
     public synchronized void setAdmissionObserver(AudioAdmissionObserver observer) {
         diagnosticInstallation.setAdmissionObserver(observer);
     }
 
+    @EngineOnly
     public synchronized void setDriverServiceObserver(
             SmpsDriverServiceObserver observer) {
         diagnosticInstallation.setDriverServiceObserver(observer);
     }
 
+    @EngineOnly
     public synchronized void setChipWriteObserver(ChipWriteObserver observer) {
         diagnosticInstallation.setChipWriteObserver(observer);
     }
 
+    @EngineOnly
     public synchronized void setSfxContentionObserver(
             SfxContentionObserver observer) {
         diagnosticInstallation.setSfxContentionObserver(observer);
@@ -2526,6 +2574,7 @@ public class AudioManager implements MusicRestoreSink {
                 playback.config(), playback.policy());
     }
 
+    @EngineOnly
     public void update() {
         servicePresentationDevice();
         finishOuterAudioFrame();
@@ -2560,6 +2609,7 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     /** Transitional delegate retained until Task 10 removes simulation pumps. */
+    @EngineOnly
     public void updateLegacyDevice() {
         finishOuterAudioFrame();
     }
@@ -2769,6 +2819,7 @@ public class AudioManager implements MusicRestoreSink {
     private long fadeOutMusicCount;
 
     /** @return the monotonic {@link #fadeOutMusic(int, int)} request count. */
+    @EngineOnly
     public long musicFadeOutCount() {
         return fadeOutMusicCount;
     }
@@ -2973,23 +3024,27 @@ public class AudioManager implements MusicRestoreSink {
         return false;
     }
 
+    @EngineOnly
     public void toggleMute(ChannelType type, int channel) {
         mirrorShadowCommand(() -> presentationBinding.shadowCommands.submit(
                 new AudioPresentationCommand.ToggleMute(type, channel),
                 () -> true, this::drainShadowCommandsAtOwnerBoundary));
     }
 
+    @EngineOnly
     public void toggleSolo(ChannelType type, int channel) {
         mirrorShadowCommand(() -> presentationBinding.shadowCommands.submit(
                 new AudioPresentationCommand.ToggleSolo(type, channel),
                 () -> true, this::drainShadowCommandsAtOwnerBoundary));
     }
 
+    @EngineOnly
     public boolean isMuted(ChannelType type, int channel) {
         presentationBinding.ensureShadowPresentation();
         return presentationBinding.shadowRegistry.isMuted(type, channel);
     }
 
+    @EngineOnly
     public boolean isSoloed(ChannelType type, int channel) {
         presentationBinding.ensureShadowPresentation();
         return presentationBinding.shadowRegistry.isSoloed(type, channel);
@@ -5050,6 +5105,7 @@ public class AudioManager implements MusicRestoreSink {
         }
     }
 
+    @EngineOnly
     public void destroy() {
         invalidateAndReleaseStreamedMusicSession();
         heldReverseRestore.invalidatePreparation();
@@ -5062,6 +5118,7 @@ public class AudioManager implements MusicRestoreSink {
     /**
      * Pauses audio playback. Called when the game window is minimized or loses focus.
      */
+    @EngineOnly
     public void pause() {
         presentationBinding.pause();
         AudioDiagnosticObserverException.invoke(() ->
@@ -5073,6 +5130,7 @@ public class AudioManager implements MusicRestoreSink {
     /**
      * Resumes audio playback after being paused.
      */
+    @EngineOnly
     public void resume() {
         presentationBinding.resume();
         AudioDiagnosticObserverException.invoke(() ->
