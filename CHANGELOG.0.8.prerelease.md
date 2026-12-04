@@ -703,7 +703,8 @@ under the matching area heading; see the
   once. They resume catching players on the following pass. The rock crusher
   starts moving the left camera bound on its second dispatch, allocates its
   sprite mask after the crusher's own slot, and restores Fireworm and
-  Iwamodoki art when it retires.
+  Iwamodoki art when it retires. Its pieces break away as harmless debris
+  when the fallen crusher starts flickering, not when it is deleted.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
   when its wider waiting sprite reaches the screen edge and gives its cloud a

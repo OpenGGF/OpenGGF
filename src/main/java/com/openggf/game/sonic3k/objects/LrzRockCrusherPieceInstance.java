@@ -154,11 +154,11 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
             if (hitFlashTimer == 0) hitCollisionDisabled = false;
         }
         // loc_903BA tails Child_DrawTouch_Sprite_FlickerMove after the routine
-        // and hit flash. Go_Delete_Sprite marks the parent's status bit7;
+        // and hit flash; it tests the parent's status bit 7 (sonic3k.asm:178227-178232).
+        // loc_90338 sets that bit when the falling crusher's $2E reaches $40
+        // (sonic3k.asm:197279-197283), long before Go_Delete_Sprite also sets it.
         // loc_849D8 then clears this child's touch and installs Obj_FlickerMove.
-        // The old engine kept following the retired parent forever, eventually
-        // carrying stale pieces into the seamless Act2 world-offset scan.
-        if (parent != null && parent.isDestroyed()) {
+        if (parent != null && (parent.flickering() || parent.isDestroyed())) {
             detachedHighPriority = parent.isHighPriority();
             detached = true;
             parent = null; // Obj_FlickerMove no longer reads parent3; retain only copied art priority.
