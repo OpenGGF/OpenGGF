@@ -1009,6 +1009,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			dispatchTouchCommand(context);
 		} else if (context == TouchControlContext.ENGINE) {
 			InputHandlerInternalAccess.backPointerPress(inputHandler);
+		} else if (context == TouchControlContext.TRANSITION
+				&& GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
+			openTouchPause();
 		} else {
 			gameLoop.backFromTouchScreen();
 		}
@@ -1016,16 +1019,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void dispatchTouchCommand(TouchControlContext context) {
 		switch (context.secondary) {
-			case PAUSE -> {
-				if (gameLoop.resolveFadeManager().isActive()) return;
-				if (!gameLoop.isUserPaused()) gameLoop.toggleUserPause();
-				touchPause = new TouchPauseMenu();
-				syncTouchContext();
-			}
+			case PAUSE -> openTouchPause();
 			case BACK -> gameLoop.backFromTouchScreen();
 			case SKIP -> gameLoop.skipTouchSequence(touchControls::tapStart);
 			default -> { }
 		}
+	}
+
+	private void openTouchPause() {
+		if (gameLoop.resolveFadeManager().isActive()) return;
+		if (!gameLoop.isUserPaused()) gameLoop.toggleUserPause();
+		touchPause = new TouchPauseMenu();
+		syncTouchContext();
 	}
 
 	private void updateTouchPause() {

@@ -7,6 +7,7 @@ public enum TouchControlContext {
     ENGINE(false, Action.NONE, Action.NONE, false),
     TITLE(false, Action.NONE, Action.NONE, false),
     TRANSITION(false, Action.NONE, Action.NONE, false),
+    CINEMATIC(false, Action.NONE, Action.PAUSE, false),
     MENU(true, Action.OK, Action.BACK, false),
     CONFIRM(false, Action.OK, Action.NONE, false),
     GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
@@ -45,10 +46,10 @@ public enum TouchControlContext {
             case COMPETITION -> COMPETITION;
             case SPECIAL_STAGE -> SPECIAL;
             case BONUS_STAGE -> BONUS;
-            case TITLE_CARD -> TRANSITION;
+            case TITLE_CARD, SPECIAL_STAGE_RESULTS -> TRANSITION;
             case TITLE_SCREEN -> titleMenu ? MENU : TITLE;
             case DATA_SELECT, LEVEL_SELECT, OPTIONS, COMPETITION_MENU, BLUE_SPHERES -> MENU;
-            case CONTINUE_SCREEN, SPECIAL_STAGE_RESULTS, COMPETITION_RESULTS -> CONFIRM;
+            case CONTINUE_SCREEN, COMPETITION_RESULTS -> CONFIRM;
             case CREDITS_TEXT, CREDITS_DEMO, TRY_AGAIN_END, ENDING_CUTSCENE -> SKIP;
             case LEGAL_DISCLAIMER, MASTER_TITLE_SCREEN, NATIVE_MOD_NOTICE, MOD_SCENE, EDITOR -> ENGINE;
         };
