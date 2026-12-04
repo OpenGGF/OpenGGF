@@ -6,13 +6,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.NativeSstSlotAccess;
-import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.RomObjectCodePointerProvider;
-import com.openggf.level.objects.SolidExecutionMode;
-import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -101,9 +95,6 @@ public class CutsceneKnucklesAiz2Instance extends AbstractObjectInstance
             spawnFreeChild(() -> SongFadeTransitionInstance.transitionTo(Sonic3kMusic.KNUCKLES.id));
             Aiz2BossEndSequenceState.armCutsceneKnucklesSlot(getSlotIndex());
             Aiz2BossEndSequenceState.setActiveKnuckles(this);
-            // loc_61FC2 (sonic3k.asm:128854-128870) allocates ChildObjDat_6655A
-            // (135027-135029) after this slot and writes its fixed position.
-            spawnChild(() -> new BlockingChild(getSlotIndex()));
             // Obj_CutsceneKnuckles installs the AIZ2 routine, then loc_61FC2
             // initializes the wait/children and returns. Routine $02 first
             // decrements Obj_Wait on the following object entry.
@@ -118,46 +109,6 @@ public class CutsceneKnucklesAiz2Instance extends AbstractObjectInstance
             case JUMP -> updateJump();
             case LAUGH_2 -> updateLaugh(false);
         }
-    }
-
-    private static final class BlockingChild extends AbstractObjectInstance
-            implements SolidObjectProvider, SpawnRewindRecreatable,
-            RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
-        private static final SolidObjectParams SOLID = SolidObjectParams.of(0x13, 0x20, 0x40);
-        private int parentSlot = -1;
-
-        private BlockingChild(int parentSlot) {
-            this(new ObjectSpawn(0x4B08, 0x0178, 0, 0, 0, false, 0));
-            this.parentSlot = parentSlot;
-        }
-
-        private BlockingChild(ObjectSpawn spawn) {
-            super(spawn, "AIZ2CutsceneKnucklesSolid");
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            var manager = services().objectManager();
-            // loc_620EA (sonic3k.asm:128958-128967) checks the parent before
-            // calling SolidObjectFull2 from the child's own slot.
-            if (manager == null || parentSlot < 0
-                    || !(NativeSstSlotAccess.currentOwner(manager, parentSlot)
-                            instanceof CutsceneKnucklesAiz2Instance parent)
-                    || parent.isDestroyed()) {
-                ObjectLifetimeOps.expireDynamic(this);
-                return;
-            }
-            services().solidExecution().resolveSolidNowAll();
-        }
-
-        @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.MANUAL_CHECKPOINT; }
-        @Override public SolidObjectParams getSolidParams() { return SOLID; }
-        @Override public int getOnScreenHalfWidth() { return 8; }
-        @Override public boolean bypassesOffscreenSolidGate() { return true; }
-        @Override public boolean usesInclusiveRightEdge() { return true; }
-        @Override public boolean isPersistent() { return true; }
-        @Override public int romObjectCodePointerHighWord() { return 0x0006; }
-        @Override public void appendRenderCommands(List<GLCommand> commands) { }
     }
 
     private void updateInitWait() {
