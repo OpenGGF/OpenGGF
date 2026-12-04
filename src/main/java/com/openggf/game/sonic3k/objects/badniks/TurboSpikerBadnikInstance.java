@@ -54,6 +54,8 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
     private static final int Y_RADIUS = 0x0F;
 
     private static final int TURN_DELAY = 0x0F;
+    // Obj_WaitOffscreen: width_pixels/height_pixels = $20 placeholder.
+    private static final int WAIT_OFFSCREEN_MARGIN = 0x20;
     private static final int WATERFALL_EMERGE_DELAY = 3;
     private static final int WATERFALL_PRIORITY_DELAY = 0x0F;
 
@@ -103,6 +105,12 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
 
     private boolean initialized;
     private boolean waitingForOnscreen = true;
+    /**
+     * Render_Sprites' render_flags bit 7 for the Obj_WaitOffscreen placeholder,
+     * latched after the camera settles each frame. A freshly placed object has
+     * that bit clear, so its first dispatch can only draw the placeholder.
+     */
+    private boolean placeholderRenderedOnscreen;
     private boolean waterfallOverlayVisible;
     private int animIndex;
     private int animTimer;
@@ -142,13 +150,17 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             return;
         }
 
-        // Obj_WaitOffscreen owns a $20-by-$20 placeholder and restores the
-        // saved Obj_TurboSpiker operation only after that placeholder has been
-        // rendered. The real initializer runs on the following dispatch.
+        // Obj_WaitOffscreen owns a $20-by-$20 placeholder. loc_85AD2 tests
+        // render_flags bit 7, which only Render_Sprites sets after a draw, so
+        // the placement dispatch draws the placeholder; the next dispatch that
+        // sees the bit restores Obj_TurboSpiker at loc_85B02 and returns
+        // (sonic3k.asm:180362-180393). TurboSpiker_Init runs on the dispatch
+        // after that.
         if (waitingForOnscreen) {
-            if (!isOnScreen(0x20)) {
+            if (!placeholderRenderedOnscreen) {
                 return;
             }
+            placeholderRenderedOnscreen = false;
             waitingForOnscreen = false;
             return;
         }
@@ -167,6 +179,14 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             case TURN_PAUSE -> updateTurnPause();
             case LAUNCH_PREP -> updateLaunchPrep();
             case SHELLLESS_RUN -> updateShelllessRun();
+        }
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitingForOnscreen) {
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
+                    WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN);
         }
     }
 

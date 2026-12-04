@@ -340,8 +340,10 @@ class TestS3kBadnikChildGraphRewind {
         assertEquals(2, sourceParents.size(), "precondition: two Turbo Spiker parents must be captured");
         TurboSpikerBadnikInstance sourceParentA = sourceParents.get(0);
         TurboSpikerBadnikInstance sourceParentB = sourceParents.get(1);
+        sourceParentA.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         sourceParentA.update(0, player);
         sourceParentA.update(1, player);
+        sourceParentB.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         sourceParentB.update(0, player);
         sourceParentB.update(1, player);
         List<ObjectInstance> sourceShells = liveByClassName(objectManager, TURBO_SPIKER_SHELL_CHILD);
@@ -428,8 +430,10 @@ class TestS3kBadnikChildGraphRewind {
         assertEquals(2, sourceParents.size(), "precondition: two Turbo Spiker parents must be captured");
         TurboSpikerBadnikInstance sourceParentA = sourceParents.get(0);
         TurboSpikerBadnikInstance sourceParentB = sourceParents.get(1);
+        sourceParentA.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         sourceParentA.update(0, player);
         sourceParentA.update(1, player);
+        sourceParentB.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         sourceParentB.update(0, player);
         sourceParentB.update(1, player);
         List<ObjectInstance> sourceShells = liveByClassName(objectManager, TURBO_SPIKER_SHELL_CHILD);
@@ -501,6 +505,7 @@ class TestS3kBadnikChildGraphRewind {
                 new ObjectSpawn(0x1C0, 0x140, Sonic3kObjectIds.TURBO_SPIKER, 4, 0, false, 35)));
         ObjectManager objectManager = harness.objectManager();
         TurboSpikerBadnikInstance parent = liveByType(objectManager, TurboSpikerBadnikInstance.class).get(0);
+        parent.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         parent.update(0, player());
         parent.update(1, player());
         ObjectInstance shell = liveByClassName(objectManager, TURBO_SPIKER_SHELL_CHILD).get(0);
@@ -521,6 +526,7 @@ class TestS3kBadnikChildGraphRewind {
         ObjectManager objectManager = harness.objectManager();
         TestablePlayableSprite player = player();
         TurboSpikerBadnikInstance parent = liveByType(objectManager, TurboSpikerBadnikInstance.class).get(0);
+        parent.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         parent.update(0, player);
         parent.update(1, player);
         ObjectInstance shell = liveByClassName(objectManager, TURBO_SPIKER_SHELL_CHILD).get(0);
@@ -548,6 +554,7 @@ class TestS3kBadnikChildGraphRewind {
         ObjectManager objectManager = harness.objectManager();
         TestablePlayableSprite player = player();
         TurboSpikerBadnikInstance parent = liveByType(objectManager, TurboSpikerBadnikInstance.class).get(0);
+        parent.refreshPostCameraRenderState(); // Obj_WaitOffscreen placeholder already drawn
         parent.update(0, player);
         parent.update(1, player);
         ObjectInstance shell = liveByClassName(objectManager, TURBO_SPIKER_SHELL_CHILD).get(0);

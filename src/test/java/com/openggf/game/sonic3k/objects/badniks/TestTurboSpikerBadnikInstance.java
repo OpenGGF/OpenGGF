@@ -47,7 +47,8 @@ public class TestTurboSpikerBadnikInstance {
     @BeforeEach
     public void setUp() {
         SessionManager.clear();
-        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        // Tall enough that the y=$100 test spawns sit inside Render_Sprites bounds.
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 0x180, 0);
     }
 
     @AfterEach
@@ -168,6 +169,8 @@ public class TestTurboSpikerBadnikInstance {
 
             TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0xE0, (short) 0x100);
 
+            // The placeholder was drawn on-screen by the previous frame's Render_Sprites.
+            turboSpiker.refreshPostCameraRenderState();
             turboSpiker.update(0, player);
             assertEquals("PATROL", readState(turboSpiker));
             assertEquals(0, services.spawnedChildren.size());
@@ -206,6 +209,34 @@ public class TestTurboSpikerBadnikInstance {
     }
 
     @Test
+    public void freshPlacementDrawsThePlaceholderBeforeObjWaitOffscreenReleases() throws Exception {
+        try (MockedStatic<ObjectTerrainUtils> ignored = mockWalkableFloor()) {
+            RecordingServices services = new RecordingServices();
+            TurboSpikerBadnikInstance turboSpiker = new TurboSpikerBadnikInstance(
+                    new ObjectSpawn(0x120, 0x100, Sonic3kObjectIds.TURBO_SPIKER, 0x20, 0, false, 0));
+            turboSpiker.setServices(services);
+            TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x40, (short) 0x100);
+
+            // loc_85AD2 tests render_flags bit 7, which is clear on a freshly
+            // placed object even when it sits on-screen: the placement dispatch
+            // can only draw the placeholder (sonic3k.asm:180362-180393).
+            turboSpiker.update(0, player);
+            turboSpiker.refreshPostCameraRenderState();
+            turboSpiker.update(1, player);
+            assertEquals(0, services.spawnedChildren.size(),
+                    "the dispatch that sees the drawn placeholder only restores Obj_TurboSpiker");
+            assertEquals(0, turboSpiker.getCollisionFlags());
+            turboSpiker.refreshPostCameraRenderState();
+            turboSpiker.update(2, player);
+            assertEquals(1, services.spawnedChildren.size(), "TurboSpiker_Init creates the spike child");
+            int xAfterInit = turboSpiker.getX();
+            turboSpiker.update(3, player);
+            assertEquals(xAfterInit - 1, turboSpiker.getX(),
+                    "the first -$80 patrol move follows the Init dispatch");
+        }
+    }
+
+    @Test
     public void hiddenVariantSpawnsOverlayThenEmergesWithSplashBurst() throws Exception {
         try (MockedStatic<ObjectTerrainUtils> ignored = mockWalkableFloor()) {
             RecordingServices services = new RecordingServices();
@@ -215,6 +246,8 @@ public class TestTurboSpikerBadnikInstance {
 
             TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x100, (short) 0x100);
 
+            // The placeholder was drawn on-screen by the previous frame's Render_Sprites.
+            turboSpiker.refreshPostCameraRenderState();
             turboSpiker.update(0, player);
             assertEquals("HIDDEN_WAIT", readState(turboSpiker));
             assertEquals(0, services.spawnedChildren.size());
@@ -245,7 +278,7 @@ public class TestTurboSpikerBadnikInstance {
     @Test
     public void wrappedSidekickNearestByRomXTriggersShellLaunch() throws Exception {
         try (MockedStatic<ObjectTerrainUtils> ignored = mockWalkableFloor()) {
-            AbstractObjectInstance.updateCameraBounds(0xFF00, 0, 0x10080, 224, 0);
+            AbstractObjectInstance.updateCameraBounds(0xFF00, 0, 0x10080, 0x180, 0);
             RecordingServices services = new RecordingServices();
             TurboSpikerBadnikInstance turboSpiker = new TurboSpikerBadnikInstance(
                     new ObjectSpawn(0xFFF0, 0x100, Sonic3kObjectIds.TURBO_SPIKER, 0x20, 0, false, 0));
@@ -255,6 +288,8 @@ public class TestTurboSpikerBadnikInstance {
             TestablePlayableSprite sidekick = new TestablePlayableSprite("tails", (short) 0x0010, (short) 0x100);
             services.sidekicks = List.of(sidekick);
 
+            // The placeholder was drawn on-screen by the previous frame's Render_Sprites.
+            turboSpiker.refreshPostCameraRenderState();
             turboSpiker.update(0, player);
             assertEquals("PATROL", readState(turboSpiker));
 
@@ -269,7 +304,7 @@ public class TestTurboSpikerBadnikInstance {
     @Test
     public void deadWrappedSidekickIsIgnoredForShellLaunch() throws Exception {
         try (MockedStatic<ObjectTerrainUtils> ignored = mockWalkableFloor()) {
-            AbstractObjectInstance.updateCameraBounds(0xFF00, 0, 0x10080, 224, 0);
+            AbstractObjectInstance.updateCameraBounds(0xFF00, 0, 0x10080, 0x180, 0);
             RecordingServices services = new RecordingServices();
             TurboSpikerBadnikInstance turboSpiker = new TurboSpikerBadnikInstance(
                     new ObjectSpawn(0xFFF0, 0x100, Sonic3kObjectIds.TURBO_SPIKER, 0x20, 0, false, 0));
@@ -280,6 +315,8 @@ public class TestTurboSpikerBadnikInstance {
             sidekick.setDead(true);
             services.sidekicks = List.of(sidekick);
 
+            // The placeholder was drawn on-screen by the previous frame's Render_Sprites.
+            turboSpiker.refreshPostCameraRenderState();
             turboSpiker.update(0, player);
             assertEquals("PATROL", readState(turboSpiker));
 
@@ -341,6 +378,8 @@ public class TestTurboSpikerBadnikInstance {
                 new ObjectSpawn(0x120, 0x100, Sonic3kObjectIds.TURBO_SPIKER, 0x20, 0, false, 0));
         turboSpiker.setServices(services);
         TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x300, (short) 0x100);
+        // The placeholder was drawn on-screen by the previous frame's Render_Sprites.
+        turboSpiker.refreshPostCameraRenderState();
         turboSpiker.update(0, player);
         turboSpiker.update(1, player);
 
@@ -366,6 +405,8 @@ public class TestTurboSpikerBadnikInstance {
                 new ObjectSpawn(0x120, 0x100, Sonic3kObjectIds.TURBO_SPIKER, 0x20, 0, false, 0));
         turboSpiker.setServices(services);
         TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x300, (short) 0x100);
+        // The placeholder was drawn on-screen by the previous frame's Render_Sprites.
+        turboSpiker.refreshPostCameraRenderState();
         turboSpiker.update(0, player);
         turboSpiker.update(1, player);
 

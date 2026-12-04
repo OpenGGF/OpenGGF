@@ -357,6 +357,10 @@ under the matching area heading; see the
   pass. They preserve a defeated enemy's contact until its explosion
   initializes, allowing the original rebound when Sonic also touches it.
 
+- **Turbo Spikers** wait one drawn frame after they appear before starting
+  their patrol, so their charge and the hit that defeats them happen on the
+  original frame.
+
 - **The Slots bonus stage** starts its reels on the cartridge's first
   frame-end pass, so their starting positions and every later reel stop
   match the original.

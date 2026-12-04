@@ -136931,3 +136931,29 @@ Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-
 ran 900 tests with one failure, the Mega campaign above. One skip,
 `TestS3kSlotsGlassNative`, needs native capture input.
 
+## 2026-12-04 — Turbo Spikers wait for their first drawn frame
+
+The continuous Mega campaign failed in Hydrocity Act 1 (segment 11
+f9012: Y speed `-$0100`/`$0000`, two errors). The original defeats a
+charging Turbo Spiker one frame earlier than the engine. At f9012 its
+Touch_Enemy check sits exactly on the boundary: the player's left edge
+is $1D09 and the enemy's is $1D19 (`d0` = $10). The engine's Spiker was
+2 px further along because its charge began a frame early. The ROM charge
+starts at f8923, when Find_SonicTails first returns $5E; at f8922 the
+distance is exactly $60. The engine's patrol was half a pixel ahead
+because it initialized one dispatch early.
+
+Obj_WaitOffscreen (sonic3k.asm:180362-180393) restores the saved routine
+only after loc_85AD2 sees render_flags bit 7. Only a previous frame's
+Render_Sprites sets that bit, so a newly placed object always draws its
+placeholder once. The engine released on the first update in which the
+object was on-screen. The Turbo Spiker now latches the rendered placeholder
+after the camera settles, as Blastoid, Spikebonker and the ICZ objects
+already do.
+
+Segment 11 now has zero errors. The campaign still stops in Slots 4
+(segment 14 f220 X speed) and in the return load that follows it. All 23 HCZ segment
+replays, the HCZ zone slice, the four S3K run chains and the AIZ-to-HCZ prefix match the
+baseline case for case; Mega HCZ2's existing failure drops from 28 to 27
+errors. The Turbo Spiker unit and child-graph rewind tests pass, and the
+new fresh-placement test fails without the fix.
