@@ -28,6 +28,9 @@ public interface GlDriver {
     /** The unsupported case preserves the legacy desktop readback fallback. */
     default boolean supportsPixelPackBuffers() { return true; }
 
+    /** Whether the host binding can pass GPU buffer offsets to texture uploads. */
+    default boolean supportsPixelUnpackOffsets() { return true; }
+
     void glActiveTexture(int texture);
 
     void glAttachShader(int program, int shader);

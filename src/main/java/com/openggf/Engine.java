@@ -4405,6 +4405,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (touchControls == null || !usesTouchPad() || !touchControls.visible()) return;
 		var layout = touchLayout();
 		if (layout == null) return;
+		prepareOverlayState();
 		glViewport(0, 0, windowWidth, windowHeight);
 		try {
 			touchControls.draw(layout, menuOverlayTextRenderer);
