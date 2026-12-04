@@ -511,6 +511,45 @@ class TestS3kDezGravityTubeHeadless {
         }
     }
 
+    /**
+     * loc_49090's catch rejects only {@code object_control} bit 7 (:95426-95427). A Player_2
+     * who rides on a dirty bit and then gets a clean pass inside the $C0 band is caught again:
+     * bit 4 is set and the swing restarts from 0 because Tails is right of the tube.
+     */
+    @Test
+    void aCleanPassInsideTheBandCatchesTheDirtyBitRiderAgain() {
+        HeadlessTestFixture fixture = fixture();
+        try {
+            AbstractPlayableSprite sonic = fixture.sprite();
+            var sidekicks = GameServices.sprites().getSidekicks();
+            assertFalse(sidekicks.isEmpty(), "precondition: a native Player_2");
+            AbstractPlayableSprite tails = sidekicks.get(0);
+            S3kDezGravityTubeObjectInstance tube = place(0x98);
+            moveTo(sonic, OBJECT_X, OBJECT_Y);
+            sonic.setAir(false);
+            sonic.setMappingFrame(0x01);
+            moveTo(tails, OBJECT_X - 0x10, OBJECT_Y - 0x153);
+            tails.setAir(true);
+            tails.setYSpeed((short) 0x100);
+            tube.update(0, sonic);
+            assertEquals(1 << 1, tube.standingBitsForTest(false), "precondition: dirty bit 1");
+            assertEquals(0x88, tube.angleForTest(false), "precondition: swinging from $80");
+
+            // Player_1's frame is unchanged, so Player_2's pass tests the clean bit 4.
+            moveTo(tails, OBJECT_X + 0x0D, OBJECT_Y + 8 - 0xC0);
+            tube.update(1, sonic);
+
+            assertEquals((1 << 1) | (1 << 4), tube.standingBitsForTest(false),
+                    "sub_33C34 sets bit 4 beside the dirty bit");
+            assertEquals(0x08, tube.angleForTest(false),
+                    "the catch restarts (a2) at 0 and loc_4917A advances it by 8");
+            assertEquals(OBJECT_X + 0x10, tails.getCentreX(), "the swing writes x_pos(a0) + cos 0");
+            assertEquals(0x6D, tails.getMappingFrame(), "and RawAni_491DA's first frame");
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
     /** The rewind spot: the ride angle must come back, or the lift resumes out of phase. */
     @Test
     void theRideAngleSurvivesACaptureAndRestore() {
