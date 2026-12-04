@@ -554,7 +554,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_3K);
+            new com.openggf.game.rules.GamePolicies(
+                    com.openggf.game.rules.GameRules.SONIC_3K, com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES);
 
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {

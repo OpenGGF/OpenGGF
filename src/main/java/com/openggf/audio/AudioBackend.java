@@ -23,7 +23,7 @@ public interface AudioBackend {
 
     void init();
 
-    void setAudioProfile(GameAudioProfile profile);
+    void setAudio(GameAudioProfile profile, AudioRules rules);
 
     /** Transfers ownership of a launch-scoped streamed-music port to this backend. */
     default void installStreamedMusicPort(StreamedMusicPort port) {

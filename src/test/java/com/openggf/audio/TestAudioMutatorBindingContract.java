@@ -20,6 +20,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -472,7 +473,7 @@ public class TestAudioMutatorBindingContract {
     void resetStopFailureConsumesIdentityAndPreventsStreamAndSourceEffects(boolean error) {
         var audio = manager();
         var profile = new AudioTestFixtures.StubAudioProfile(null);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         var port = mock(StreamedMusicPort.class);
         int rate = audio.outputSampleRate();
         when(port.outputRate()).thenReturn(rate);
@@ -506,7 +507,7 @@ public class TestAudioMutatorBindingContract {
     @Test void successfulResetKeepsCallbackReplacementAndOrdersStreamThenSourceReset() {
         var audio = manager();
         var profile = new AudioTestFixtures.StubAudioProfile(null);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         var events = new ArrayList<String>();
         audio.setStreamedMusicSessionInvalidator(() -> { assertSame(profile, audio.getAudioProfile()); events.add("invalidate"); });
         var port = mock(StreamedMusicPort.class);
@@ -545,7 +546,7 @@ public class TestAudioMutatorBindingContract {
             if (intent.kind() == AudioMutatorAccess.Kind.SOURCE) assertSame(profile, audio.getAudioProfile());
         });
         audio.setSpeedMultiplier(2);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRom(rom);
         assertEquals(List.of(AudioMutatorAccess.Kind.SPEED_MULTIPLIER, AudioMutatorAccess.Kind.SOURCE,
                 AudioMutatorAccess.Kind.SOURCE), events);
@@ -701,7 +702,7 @@ public class TestAudioMutatorBindingContract {
         var events = new ArrayList<String>();
         var loader = new AudioTestFixtures.StubSmpsLoader();
         loader.sfxResults.put(0x41, new AudioTestFixtures.StubSmpsData("mapped-after-callback"));
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader));
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader));
         audio.setRom(new Rom());
         audio.setSoundMap(Map.of(GameSound.JUMP, 0x40));
         audio.setRequestObserver((kind, id) -> events.add("request:" + id));

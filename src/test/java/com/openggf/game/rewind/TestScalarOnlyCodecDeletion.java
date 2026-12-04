@@ -655,7 +655,7 @@ public class TestScalarOnlyCodecDeletion {
                             "groundOnly", "lockControls", "noSpinLock", "snapToWall", "verticalMode", "xFlipped"),
                     new MutableFieldCoverageCandidate(
                             "com.openggf.game.sonic3k.objects.AutomaticTunnelObjectInstance",
-                            "lbz2Mode", "maintainVelocity", "pathId", "reversePath", "subtype"),
+                            "lbz2Mode", "maintainVelocity", "reversePath", "subtype"),
                     new MutableFieldCoverageCandidate(
                             "com.openggf.game.sonic3k.objects.BreakableWallObjectInstance",
                             "triggerControlled", "x", "y"),
@@ -6205,6 +6205,8 @@ public class TestScalarOnlyCodecDeletion {
         ObjectSpawn coilSpawn = new ObjectSpawn(152, 260, 0, 0, 0, false, 47);
         CnzMinibossCoilInstance source = new CnzMinibossCoilInstance(coilSpawn);
         source.attachBossForTest(sourceParent);
+        setBooleanField(source, "hitPending", true);
+        setIntField(source, "hitRestoreTimer", 7);
 
         RewindCaptureContext missingCaptureContext =
                 RewindCaptureContext.withIdentityTable(new RewindIdentityTable());
@@ -6243,6 +6245,10 @@ public class TestScalarOnlyCodecDeletion {
                 "standard scalar restore must reapply the captured parent X offset");
         assertEquals(readIntField(source, "parentOffsetY"), readIntField(recreated, "parentOffsetY"),
                 "standard scalar restore must reapply the captured parent Y offset");
+        assertEquals(0, ((CnzMinibossCoilInstance) recreated).getCollisionFlags(),
+                "A struck coil keeps its collision byte clear after restore");
+        assertEquals(7, readIntField(recreated, "hitRestoreTimer"),
+                "The restored coil keeps its own recovery countdown");
     }
 
     @Test
@@ -6365,7 +6371,7 @@ public class TestScalarOnlyCodecDeletion {
         setIntField(source, "mappingFrame", 0x0F);
         setIntField(source, "rawAnimPairIndex", 2);
         setIntField(source, "rawAnimTimer", 5);
-        setBooleanField(source, "touchPublished", true);
+        setBooleanField(source, "openCoilTouchPublished", true);
 
         RewindCaptureContext missingCaptureContext =
                 RewindCaptureContext.withIdentityTable(new RewindIdentityTable());
@@ -6410,8 +6416,8 @@ public class TestScalarOnlyCodecDeletion {
                 "standard scalar restore must reapply the captured spark animation index");
         assertEquals(readIntField(source, "rawAnimTimer"), readIntField(recreated, "rawAnimTimer"),
                 "standard scalar restore must reapply the captured spark animation timer");
-        assertEquals(readBooleanField(source, "touchPublished"),
-                readBooleanField(recreated, "touchPublished"),
+        assertEquals(readBooleanField(source, "openCoilTouchPublished"),
+                readBooleanField(recreated, "openCoilTouchPublished"),
                 "standard scalar restore must reapply the captured spark touch-publication latch");
     }
 
@@ -6447,7 +6453,7 @@ public class TestScalarOnlyCodecDeletion {
         setIntField(sourceSpark, "mappingFrame", 0x0F);
         setIntField(sourceSpark, "rawAnimPairIndex", 2);
         setIntField(sourceSpark, "rawAnimTimer", 5);
-        setBooleanField(sourceSpark, "touchPublished", true);
+        setBooleanField(sourceSpark, "openCoilTouchPublished", true);
         assertEquals(1, liveObjects(objectManager, CnzMinibossInstance.class).size(),
                 "precondition: exactly one captured CNZ miniboss parent is live before snapshot");
         assertEquals(1, liveObjects(objectManager, CnzMinibossSparkInstance.class).size(),
@@ -6495,8 +6501,8 @@ public class TestScalarOnlyCodecDeletion {
                 "ObjectManager restore must reapply the captured spark animation index");
         assertEquals(readIntField(sourceSpark, "rawAnimTimer"), readIntField(restoredSpark, "rawAnimTimer"),
                 "ObjectManager restore must reapply the captured spark animation timer");
-        assertEquals(readBooleanField(sourceSpark, "touchPublished"),
-                readBooleanField(restoredSpark, "touchPublished"),
+        assertEquals(readBooleanField(sourceSpark, "openCoilTouchPublished"),
+                readBooleanField(restoredSpark, "openCoilTouchPublished"),
                 "ObjectManager restore must reapply the captured spark touch-publication latch");
     }
 

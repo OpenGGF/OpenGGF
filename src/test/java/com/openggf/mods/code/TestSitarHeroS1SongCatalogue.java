@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** S1 book, independent shipped-ROM control-flow reference, and actual finite preparation. */
@@ -222,7 +223,7 @@ class TestSitarHeroS1SongCatalogue {
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
         var profile = new Sonic1AudioProfile();
-        var audio = AudioManager.createStandalonePresentation("s1", profile, config,
+        var audio = AudioManager.createStandalonePresentation("s1", profile, rulesFor(profile), config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(48_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         try (Rom rom = new Rom()) {

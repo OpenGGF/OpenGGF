@@ -2548,7 +2548,7 @@ class TestBuildToolingGuard {
                 "mvn -Dmse=off -Pfull-suite test -B",
                 "mvn -Dmse=off test -Ptrace-replay -B",
                 NATIVE_PREPARE_COMMAND,
-                "mvn -Dmse=off package -Puniversal-jar -DskipTests -B")) {
+                "mvn -Dmse=off verify -Puniversal-jar -DskipTests -B")) {
             if (!release.contains(command)) {
                 violations.add(".github/workflows/release.yml does not run directly: " + command);
             }
@@ -2775,8 +2775,8 @@ class TestBuildToolingGuard {
         if (!normalizedWorkflow.contains("universal-jar:\n    needs: test")) {
             violations.add(".github/workflows/release.yml does not build the universal JVM jar after release tests");
         }
-        if (!workflow.contains("mvn -Dmse=off package -Puniversal-jar -DskipTests -B")) {
-            violations.add(".github/workflows/release.yml does not build the universal JVM jar with the universal-jar profile");
+        if (!workflow.contains("mvn -Dmse=off verify -Puniversal-jar -DskipTests -B")) {
+            violations.add(".github/workflows/release.yml does not verify the universal JVM jar and creator artifacts");
         }
         if (!workflow.contains("OpenGGF-universal.jar")) {
             violations.add(".github/workflows/release.yml does not publish a stable OpenGGF-universal.jar artifact");
@@ -4358,7 +4358,7 @@ class TestBuildToolingGuard {
         assertTrue(modules.contains("url = https://github.com/OpenGGF/TraceChaser.git"));
         assertFalse(modules.substring(modules.indexOf("[submodule \"tools/tracechaser\"]"))
                 .contains("branch ="), "TraceChaser must never float on a branch");
-        assertEquals("160000 6200afe74d0e14fb1a783f47abf528fb6a9df6bc 0\ttools/tracechaser",
+        assertEquals("160000 " + TestTraceChaserBoundaryGuard.PIN + " 0\ttools/tracechaser",
                 gitOutput(Path.of("."), "ls-files", "-s", "--", "tools/tracechaser").strip());
 
         String pom = Files.readString(Path.of("pom.xml"));

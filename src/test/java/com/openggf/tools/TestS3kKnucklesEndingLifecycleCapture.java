@@ -58,7 +58,7 @@ class TestS3kKnucklesEndingLifecycleCapture {
 
     private void runEnding(int width, String emeralds, int progress, boolean pal) throws Exception {
         var movie=new Bk2MovieLoader().loadMovieOrInputLog(Path.of("src/test/resources/routes/s3k/ssz2-final-defeat.bk2"));
-        assertEquals(8704,movie.getFrameCount());
+        assertEquals(6326,movie.getFrameCount());
         var settings=new GameplayCaptureSession.Settings(width,"knuckles","","off",null,null,null,
                 emeralds,false,false,410766,null);
         var checked=new HashSet<String>();boolean creditsComplete=false,postSeen=false,start=false;
@@ -85,10 +85,10 @@ class TestS3kKnucklesEndingLifecycleCapture {
                 }
                 // Native Render_Sprites flags are owned by the post-camera pass;
                 // draw every ending pass and bounded checkpoints of the incoming fight.
-                if(frame>=8700||frame%32==0)session.renderFrame();
+                if(frame >= movie.getFrameCount() - 4 || frame % 32 == 0)session.renderFrame();
                 if(session.loop().getCurrentGameMode()==GameMode.TITLE_SCREEN){
                     assertTrue(creditsComplete,"both native credits parts");assertTrue(postSeen,"actual terminal owner");
-                    assertTrue(flightFrame>=8703,"the actual final-fight handoff allocated the flight");
+                    assertTrue(flightFrame >= movie.getFrameCount() - 1,"the actual final-fight handoff allocated the flight");
                     var required=new HashSet<>(Set.of("final-defeat","flight-jump","plane-turn","small-plane",
                             "credits-one","credits-two","banner"));
                     if(progress<0)required.add("mecha-charge");
@@ -103,11 +103,11 @@ class TestS3kKnucklesEndingLifecycleCapture {
                 assertFalse(session.loop().isPaused(),"native ending owns Start");
                 var manager=GameServices.level().getObjectManager();
                 var bosses=manager.activeObjectsOfType(SszMechaSonicObjectInstance.class);
-                if(frame==3294){assertEquals(1,bosses.size());assertEquals(0,bosses.getFirst().getCollisionProperty(),
+                if(frame==3096){assertEquals(1,bosses.size());assertEquals(0,bosses.getFirst().getCollisionProperty(),
                         "matched maintained first-defeat prefix");}
-                if(frame==4016){assertEquals(1,bosses.size());assertEquals(8,bosses.getFirst().getCollisionProperty(),
+                if(frame==3899){assertEquals(1,bosses.size());assertEquals(8,bosses.getFirst().getCollisionProperty(),
                         "matched maintained Super-entry prefix");assertEquals(2,bosses.getFirst().routineForTest());}
-                if(frame==8156){assertEquals(1,bosses.size());assertEquals(0,bosses.getFirst().getCollisionProperty(),
+                if(frame==5769){assertEquals(1,bosses.size());assertEquals(0,bosses.getFirst().getCollisionProperty(),
                         "matched maintained final-defeat prefix");}
                 var state=(SszZoneRuntimeState)GameServices.zoneRuntimeState();
                 if (pal && state.ending().credits().active()) {
@@ -122,7 +122,7 @@ class TestS3kKnucklesEndingLifecycleCapture {
                     phase="flight="+flight.routine();}
                 if(state.ending().initialized())assertEquals(progress,state.ending().progress());
                 creditsComplete|=state.ending().credits().complete();postSeen|=post!=null;
-                String spot=frame==8156?"final-defeat":null;
+                String spot=frame==5769?"final-defeat":null;
                 if(flight!=null){if(flight.routine()==4)spot="flight-jump";
                     if(flight.routine()==10)spot="plane-turn";if(flight.routine()==12)spot="small-plane";}
                 var credits=state.ending().credits();

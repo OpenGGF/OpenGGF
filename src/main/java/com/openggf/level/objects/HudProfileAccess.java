@@ -192,16 +192,29 @@ public final class HudProfileAccess {
 
     /** Called once at replay entry, after native SAT/counter publication and before drawing. */
     public static SpritePresentation.Frame projectPresentation(GraphicsManager graphics, SpritePresentation.Frame frame) {
-        return projectPresentation(runtime(graphics), frame);
+        return projectPresentation(runtime(graphics), frame, 0);
     }
 
     /** Explicit world bridge for owned offscreen consumers that do not install a global session. */
     public static SpritePresentation.Frame projectPresentation(WorldSession world, GraphicsManager graphics,
                                                                 SpritePresentation.Frame frame) {
-        return projectPresentation(WorldSessionPolicyAccess.getService(world, HudPresentationRuntime.class), frame);
+        return projectPresentation(world, frame, 0);
     }
 
-    private static SpritePresentation.Frame projectPresentation(HudPresentationRuntime runtime, SpritePresentation.Frame frame) {
+    /** Converts the picture-space plaque back to the camera-relative published table. */
+    public static SpritePresentation.Frame projectPresentation(WorldSession world, SpritePresentation.Frame frame,
+                                                                int rasterOffsetX) {
+        return projectPresentation(WorldSessionPolicyAccess.getService(world, HudPresentationRuntime.class),
+                frame, rasterOffsetX);
+    }
+
+    public static SpritePresentation.Frame projectPresentation(GraphicsManager graphics, SpritePresentation.Frame frame,
+                                                                int rasterOffsetX) {
+        return projectPresentation(runtime(graphics), frame, rasterOffsetX);
+    }
+
+    private static SpritePresentation.Frame projectPresentation(HudPresentationRuntime runtime,
+                                                                SpritePresentation.Frame frame, int rasterOffsetX) {
         if (runtime == null || !runtime.active()) return frame;
         var counterLeft = new HashMap<Integer, Float>();
         var labelLeft = new HashMap<Integer, Float>();
@@ -228,7 +241,7 @@ public final class HudProfileAccess {
                     + tile.x() - counterLeft.get(id) : tile.x() - labelLeft.get(id);
             float localY = tile.y() - row.top();
             tiles.replacement(index, new SpritePresentation.Tile(tile.layer(), tile.patternId(), tile.palette(), tile.hFlip(), tile.vFlip(),
-                    tile.priority(), (float)pair.x() + localX * scale, (float)pair.y() + localY * scale,
+                    tile.priority(), (float)pair.x() + rasterOffsetX + localX * scale, (float)pair.y() + localY * scale,
                     tile.width() * scale, tile.height() * scale, tile.priorityShader(), tile.occlusionMask(),
                     tile.ghost(), tile.ghostAlpha(), tile.rowStart(), tile.rowEnd(),
                     new SpritePresentation.Subject("projected-" + tile.subject().id(), tile.subject().part(),

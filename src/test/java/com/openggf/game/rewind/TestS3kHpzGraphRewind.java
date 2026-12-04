@@ -14,6 +14,7 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -28,6 +29,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class TestS3kHpzGraphRewind {
@@ -99,6 +101,49 @@ class TestS3kHpzGraphRewind {
         assertSame(restoredController, fieldValue(restoredPedestal, "parentRef"));
         assertSame(restoredController, fieldValue(restoredCrystal, "parentRef"));
         assertSame(restoredController, fieldValue(restoredEffect, "parentRef"));
+    }
+
+    @Test
+    void masterEmeraldGlowRetainsItsSlotWhenTheShipClearsItsParent() {
+        GameStateManager gameState = new GameStateManager();
+        S3kEmeraldProgression progression = S3kEmeraldProgression.restore(
+                gameState, List.of(3, 3, 3, 3, 3, 3, 3), true);
+        ObjectManager objects = Harness.create(gameState).objectManager();
+        HPZSSEntryControlObjectInstance controller = objects.createDynamicObject(
+                () -> new HPZSSEntryControlObjectInstance(spawn(0xB5, 0), progression, true));
+        HPZMasterEmeraldObjectInstance master = objects.createDynamicObject(
+                () -> new HPZMasterEmeraldObjectInstance(spawn(0xB0, 0), controller));
+        master.update(0, null);
+
+        HPZMasterEmeraldGlowObjectInstance glow = onlyLive(objects, HPZMasterEmeraldGlowObjectInstance.class);
+        int glowSlot = glow.getSlotIndex();
+        RewindRegistry registry = registryFor(objects);
+        CompositeSnapshot attached = registry.capture();
+        assertSame(master, fieldValue(glow, "parentRef"));
+
+        // The ship clears the parent slot at loc_65000.
+        ObjectLifetimeOps.deleteNoRespawn(master);
+        objects.removeDynamicObject(master);
+        objects.validateRewindReferenceClosure();
+        assertEquals(0, glow.getX());
+        assertEquals(0, glow.getY());
+        CompositeSnapshot detached = registry.capture();
+
+        registry.restore(attached);
+        var restoredMaster = onlyLive(objects, HPZMasterEmeraldObjectInstance.class);
+        var attachedGlow = onlyLive(objects, HPZMasterEmeraldGlowObjectInstance.class);
+        assertSame(restoredMaster, fieldValue(attachedGlow, "parentRef"));
+        assertEquals(restoredMaster.getX(), attachedGlow.getX());
+        assertEquals(restoredMaster.getY(), attachedGlow.getY());
+
+        registry.restore(detached);
+        var detachedGlow = onlyLive(objects, HPZMasterEmeraldGlowObjectInstance.class);
+        assertEquals(glowSlot, detachedGlow.getSlotIndex());
+        assertNull(fieldValue(detachedGlow, "parentRef"));
+        assertEquals(0, detachedGlow.getX());
+        assertEquals(0, detachedGlow.getY());
+        objects.validateRewindReferenceClosure();
+        registry.capture();
     }
 
     private record Harness(ObjectManager objectManager) {

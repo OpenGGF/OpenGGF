@@ -68,21 +68,19 @@ class TestModApiSdkPackager {
     }
 
     @Test
-    void gameSpecificTraceDiagnosticsStayInCreatorApiClosure() {
-        List<Class<?>> creatorTraceEvents = List.of(
-                com.openggf.trace.TraceEvent.CnzSlotMachineState.class,
-                com.openggf.trace.TraceEvent.S2TornadoState.class);
-        Set<Class<?>> recursive = com.openggf.mods.code.ModApiSignatureSurface
-                .recursiveTypes();
-        Set<String> internal = com.openggf.mods.code.ModApiSignatureSurface
-                .engineInternalTypeNames();
+    void traceEventsAndWireCodecsStayOutsideCreatorApiClosure() {
+        Set<Class<?>> recursive = com.openggf.mods.code.ModApiSignatureSurface.recursiveTypes();
 
-        for (Class<?> event : creatorTraceEvents) {
-            assertTrue(event.isAnnotationPresent(com.openggf.game.ModApi.class),
-                    event.getName());
-            assertTrue(recursive.contains(event), event.getName());
-            assertFalse(internal.contains(event.getName()), event.getName());
-        }
+        assertFalse(recursive.stream().anyMatch(type -> type.getPackageName()
+                .startsWith("com.openggf.trace")));
+        assertFalse(recursive.contains(com.openggf.net.protocol.ControlJsonCodec.class));
+        assertFalse(recursive.contains(com.openggf.net.protocol.ProtocolViolationException.class));
+        assertFalse(recursive.contains(com.openggf.net.protocol.GhostPackets.RelayGuestBinary.class));
+        assertFalse(recursive.contains(com.openggf.net.protocol.ControlMessage.AuthProof.class));
+        assertFalse(recursive.contains(com.openggf.net.protocol.ControlMessage.RelayGuestOpen.class));
+        assertTrue(recursive.contains(com.openggf.net.protocol.ControlMessage.class));
+        assertTrue(recursive.contains(com.openggf.net.protocol.ControlMessage.RoundStart.class));
+        assertTrue(recursive.contains(com.openggf.net.protocol.GhostPackets.Viewport.class));
     }
 
     @Test

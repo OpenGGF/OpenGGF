@@ -116,10 +116,13 @@ public final class GameModuleRegistry {
     static StockMenuAudio createStockMenuAudio(GameId gameId) {
         return switch (java.util.Objects.requireNonNull(gameId, "gameId")) {
             case S1 -> new StockMenuAudio(new com.openggf.game.sonic1.audio.Sonic1AudioProfile(),
+                    com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES,
                     com.openggf.game.sonic1.audio.Sonic1Music.TITLE.id);
             case S2 -> new StockMenuAudio(new com.openggf.game.sonic2.audio.Sonic2AudioProfile(),
+                    com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES,
                     com.openggf.game.sonic2.audio.Sonic2Music.TITLE.id);
             case S3K -> new StockMenuAudio(new com.openggf.game.sonic3k.audio.Sonic3kAudioProfile(),
+                    com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES,
                     com.openggf.game.sonic3k.audio.Sonic3kMusic.TITLE.id);
             case SCD -> throw new IllegalArgumentException("Hosted media owns its menu audio source");
             case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock title theme");
@@ -137,7 +140,7 @@ public final class GameModuleRegistry {
         };
     }
 
-    record StockMenuAudio(com.openggf.audio.GameAudioProfile profile, int titleMusicId) { }
+    record StockMenuAudio(com.openggf.audio.GameAudioProfile profile, com.openggf.audio.AudioRules rules, int titleMusicId) { }
 
     /**
      * Returns the bootstrap default module without consulting session state.

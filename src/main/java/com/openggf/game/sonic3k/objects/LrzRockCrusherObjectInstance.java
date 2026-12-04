@@ -272,10 +272,11 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         // loc_90188 submits the crusher archive and explosion PLC before palette/children.
         art.submit(services());
         loadPalette();
-        // ChildObjDat_9067A: one Obj_SpriteMask, positioned by subtype (:197125-197137).
+        // loc_90154 (sonic3k.asm:197125-197137) calls CreateChild6_Simple.
+        // That allocator starts after the crusher (177210-177220).
         final int maskX = subtype == 0 ? MASK_X_SUBTYPE_ZERO : MASK_X_OTHER;
         final int maskY = subtype == 0 ? MASK_Y_SUBTYPE_ZERO : MASK_Y_OTHER;
-        spawnFreeChild(() -> new SozSpriteMaskObjectInstance(
+        spawnChild(() -> new SozSpriteMaskObjectInstance(
                 new ObjectSpawn(maskX, maskY, 0x8B, 0x8B, 0, false, 0)));
         // CreateChild1_Normal returns the pieces already wired to their parent.
         // ChildObjDat_90626: eight pieces, subtype = index * 2 (:197138, :197040-197054).

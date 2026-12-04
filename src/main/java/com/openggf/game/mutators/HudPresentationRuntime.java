@@ -1,5 +1,6 @@
 package com.openggf.game.mutators;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.GameplayObservation;
 import com.openggf.game.LevelLoadCause;
@@ -84,8 +85,8 @@ public final class HudPresentationRuntime implements WorldSessionPolicyState,
             return;
         }
         var graphics = EngineServices.current().graphics();
-        width = Math.max(320, graphics.getProjectionWidth());
-        height = context.getCamera() == null ? 224 : Math.max(1, context.getCamera().getHeight());
+        width = graphics.getProjectionWidth();
+        height = graphics.getConfiguredScreenHeightPx();
         var readouts = HudProfileAccess.presentationReadouts(graphics);
         if (changed) {
             owner = selected.owner(); activation = selected.activationId(); policy = nextPolicy;
@@ -97,7 +98,7 @@ public final class HudPresentationRuntime implements WorldSessionPolicyState,
         var sprites = context.getSpriteManager();
         var player = sprites == null ? null : sprites.getMainPlayable();
         if (player != null && context.getCamera() != null) {
-            playerX = player.getCentreX() - context.getCamera().getXWithShake();
+            playerX = player.getCentreX() - CameraPresentationAccess.leftWithShake(context.getCamera());
             playerY = player.getCentreY() - context.getCamera().getYWithShake();
         }
         advance(playerX, playerY);
@@ -139,7 +140,7 @@ public final class HudPresentationRuntime implements WorldSessionPolicyState,
     }
 
     private double homeX() {
-        return pairs.stream().mapToDouble(p -> p.readout().labelX()).min().orElse(MARGIN) + (width - 320) / 2.0;
+        return pairs.stream().mapToDouble(p -> p.readout().labelX()).min().orElse(MARGIN);
     }
 
     private double homeY() {

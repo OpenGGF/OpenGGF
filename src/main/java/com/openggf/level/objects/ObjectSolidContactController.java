@@ -3173,10 +3173,12 @@ public final class ObjectSolidContactController {
                 // the same landing, taken against the object's other face. The asymmetry
                 // between +3 and -3 is the ROM's own — the upright path's extra
                 // `subq.w #1` is what makes the constant 3 rather than 4.
-                int landingSnap = distY - 3 + getTopLandingSnapAdjustment(instance, player);
-                int newCenterY = isReverseGravityActive(player)
-                        ? playerCenterY + landingSnap
-                        : playerCenterY - landingSnap;
+                boolean reverseGravity = isReverseGravityActive(player);
+                // Flat SolidObjectTop uses loc_1E4D6 (sonic3k.asm:42093-42114) under
+                // reverse gravity. Its two 4-pixel offsets cancel on a new landing.
+                int snapBias = reverseGravity && topSolidOnly && !(instance instanceof SlopedSolidProvider) ? 4 : 3;
+                int landingSnap = distY - snapBias + getTopLandingSnapAdjustment(instance, player);
+                int newCenterY = reverseGravity ? playerCenterY + landingSnap : playerCenterY - landingSnap;
                 int newY = newCenterY - (player.getHeight() / 2);
                 player.setY((short) newY);
                 if (upwardVelocity) {

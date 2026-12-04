@@ -13,6 +13,7 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.physics.TrigLookupTable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -103,9 +104,14 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
             if ((byte) count < 0) {
                 // sub_58002 owns Ctrl_*_logical while the hardware pad copy is locked.
                 ownedPlayers.add(sprite);
-                sprite.setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+                int jump = AbstractPlayableSprite.INPUT_JUMP;
+                if (partner) {
+                    PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, jump, jump);
+                } else {
+                    sprite.setForcedInputMask(jump);
+                    sprite.writeLogicalInputAndCurrentFollowerHistory(jump, true);
+                }
                 sprite.setForcedJumpPress(true);
-                sprite.writeLogicalInputAndCurrentFollowerHistory(AbstractPlayableSprite.INPUT_JUMP, true);
             }
             return;
         }
@@ -124,9 +130,13 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
         } else {
             int held = AbstractPlayableSprite.INPUT_JUMP | ((sprite.getCentreX() & 0xFFFF) < 0x1A40
                     ? AbstractPlayableSprite.INPUT_RIGHT : AbstractPlayableSprite.INPUT_LEFT);
-            sprite.setForcedInputMask(held);
+            if (partner) {
+                PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, held, 0);
+            } else {
+                sprite.setForcedInputMask(held);
+                sprite.writeLogicalInputAndCurrentFollowerHistory(held, false);
+            }
             sprite.suppressNextJumpPress();
-            sprite.writeLogicalInputAndCurrentFollowerHistory(held, false);
         }
     }
 
@@ -198,12 +208,23 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
         sprite.setMappingFrame(byteAt(0x587A8 + ((((angle + 10) & 255) * 3) >> 6)));
     }
 
+    /** The world setup owns both participants as soon as it locks their controls. */
+    public void retainLaunchPlayer(AbstractPlayableSprite player) {
+        ownedPlayers.add(player);
+    }
+
     @Override
     public void releasePlayersForVisualDirection() {
         for (var player : ownedPlayers.players()) {
             player.clearForcedInputMask();
             player.clearLogicalInputState();
             player.clearQueuedControlState();
+            player.setControlLocked(false);
+            var cpu = player.getCpuController();
+            if (cpu != null) {
+                cpu.setController2SignedLocked(false);
+                cpu.clearController2LogicalLatch();
+            }
             ObjectControlState.none().applyTo(player);
             player.setObjectMappingFrameControl(false);
         }

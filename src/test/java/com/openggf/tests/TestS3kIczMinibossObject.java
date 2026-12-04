@@ -1,7 +1,10 @@
 package com.openggf.tests;
 
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
+import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
@@ -61,6 +64,38 @@ class TestS3kIczMinibossObject {
     @BeforeEach
     void clearLeakedGameplaySession() {
         com.openggf.game.session.SessionManager.clear();
+    }
+
+    @Test
+    void arenaEasingPublishesLiveBottomBoundForNextTailsDispatch() {
+        var config = SonicConfigurationService.getInstance();
+        var previousMain = config.getConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE);
+        var previousSidekick = config.getConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
+        config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        try {
+            var fixture = HeadlessTestFixture.builder()
+                    .withZoneAndAct(Sonic3kZoneIds.ZONE_ICZ, 1)
+                    .withSkippedZoneIntro()
+                    .build();
+            var camera = fixture.camera();
+            GameServices.gameState().setCurrentBossId(Sonic3kObjectIds.ICZ_MINIBOSS);
+            camera.setY((short) 0x02F5);
+            camera.setMaxY((short) 0x0B20);
+            camera.setMaxYTarget((short) 0x02B8);
+            var cpu = GameServices.sprites().getRegisteredSidekicks().getFirst().getCpuController();
+            cpu.setLevelBounds(null, null, (int) camera.getMaxY());
+
+            camera.updateBoundaryEasing();
+            assertEquals(0x02F2, camera.getMaxY());
+            GameServices.module().getLevelEventProvider().updateAfterCameraBoundaryEasing();
+
+            assertEquals(0x02F2, cpu.getMaxYBound(-1),
+                    "Tails_Check_Screen_Boundaries observes the new live limit before the next player pass");
+        } finally {
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, previousMain);
+            config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, previousSidekick);
+        }
     }
 
     @Test
@@ -152,6 +187,7 @@ class TestS3kIczMinibossObject {
         RecordingServices services = new RecordingServices();
         services.camera.setX((short) 0x06F0);
         services.camera.setY((short) 0x02B8);
+        services.camera.setMaxYTarget((short) 0x0B20);
         object.setServices(services);
         Object boss = instance;
 
@@ -159,6 +195,8 @@ class TestS3kIczMinibossObject {
 
         assertEquals(0x0000, services.camera.getMinX() & 0xFFFF,
                 "Obj_ICZMiniboss returns after sub_85D6A; loc_85CA4 starts next dispatch");
+        assertEquals(0x0B20, services.camera.getMaxYTarget() & 0xFFFF,
+                "sub_85D6A stores the destination without changing the active target");
         instance.update(2, mock(PlayableEntity.class));
 
         assertEquals(0x06F0, services.camera.getMinX() & 0xFFFF);

@@ -28,15 +28,22 @@ public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectIn
     public S3kFreshTitleCardOwnerObjectInstance(ObjectSpawn spawn, boolean ownsRuntimeArtAdmission) {
         super(spawn, "FreshTitleCardOwner");
         this.ownsRuntimeArtAdmission = ownsRuntimeArtAdmission;
+        // Obj_TitleCard (sonic3k.asm:62135-62158) owner never sets render_flags bit 2.
+        setRomWorldPositioned(false);
     }
 
     public void createNativeChildren(int zone, int act) {
-        S3kFreshTitleCardElementObjectInstance actChild=null;
-        for(int index=0;index<4;index++) {
-            int element=index;
-            var seed=Sonic3kTitleCardTeardownModel.standardElementSeed(element);
-            var child=spawnChild(() -> new S3kFreshTitleCardElementObjectInstance(
-                    new ObjectSpawn(seed.x(),seed.y(),0,element,0,false,0),this));
+        // Obj_TitleCardCreate selects ObjArray_TtlCardBonus for zone $13
+        // and up, except $16 and $1700 (sonic3k.asm:62209-62225).
+        boolean bonus = zone >= 0x13 && zone != 0x16 && !(zone == 0x17 && act == 0);
+        int elementCount = bonus ? 2 : 4;
+        S3kFreshTitleCardElementObjectInstance actChild = null;
+        for (int index = 0; index < elementCount; index++) {
+            int element = index;
+            var seed = bonus ? Sonic3kTitleCardTeardownModel.bonusElementSeed(element)
+                    : Sonic3kTitleCardTeardownModel.standardElementSeed(element);
+            var child = spawnChild(() -> new S3kFreshTitleCardElementObjectInstance(
+                    new ObjectSpawn(seed.x(), seed.y(), 0, element, 0, false, 0), this, bonus));
             if (child==null || child.isDestroyed()) break;
             childrenLeft++;
             if (index==2) actChild=child;

@@ -483,6 +483,8 @@ class TestSidekickCpuDespawnParity {
         tails.setGSpeed((short) 0x041C);
         tails.setAnimationId(2);
         tails.setMappingFrame(0x96);
+        ObjectControlState.nativeBits0To6CpuAllowedMovementActive().applyTo(tails);
+        tails.setSuppressGroundWallCollision(true);
 
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
         controller.setInitialState(SidekickCpuController.State.NORMAL);
@@ -508,6 +510,8 @@ class TestSidekickCpuDespawnParity {
         assertTrue(tails.getAir());
         assertTrue(tails.isControlLocked());
         assertTrue(tails.isObjectControlled());
+        assertFalse(tails.isSuppressGroundWallCollision(),
+                "sub_13ECA writes $81 over the cage's previous object_control bit 6");
     }
 
     @Test

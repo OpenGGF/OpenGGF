@@ -1,17 +1,22 @@
 package com.openggf.game.sonic3k.events;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.snapshot.LevelEventSnapshot;
+import com.openggf.game.sonic3k.S3kCollisionLayoutRewindAdapter;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kPointsObjectInstance;
+import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.objects.MhzShipPropellerInstance;
 import com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
@@ -30,7 +35,10 @@ import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.AnimalObjectInstance;
+import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.level.resources.ResourceLoader;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -41,6 +49,8 @@ import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
@@ -965,16 +975,43 @@ class TestSonic3kMHZEvents {
         events.setAct2BackgroundRoutineForTest(0x08);
         GameServices.camera().setX((short) 0x3E00);
 
-        com.openggf.level.Map map = GameServices.level().getCurrentLevel().getMap();
-        int[] changedCell = firstCustomLayoutDifference(map);
+        LevelManager manager = GameServices.level();
+        Level level = manager.getCurrentLevel();
+        int[] changedCell = firstCustomLayoutDifference(level.getMap());
         assertTrue(changedCell[3] != changedCell[4],
                 "test fixture must choose a cell where MHZ2 normal layout differs from MHZ_Custom_Layout");
+        int probeX = 0x37C5;
+        int probeY = 0x06C6;
+        int stockDescriptor = manager.getChunkDescAt((byte) 0, probeX, probeY).get();
+        int emptyDescriptor = level.getBlock(0).getChunkDesc(4, 4).get();
+        assertTrue(stockDescriptor != emptyDescriptor,
+                "the stock foreground floor still occupies the omitted custom row");
+        var layoutRewind = new S3kCollisionLayoutRewindAdapter();
+        var stockLayout = layoutRewind.capture();
 
         events.update(1, 1);
-        GameServices.level().flushQueuedLayoutMutations();
+        manager.flushQueuedLayoutMutations();
 
-        assertEquals(changedCell[4], map.getValue(changedCell[0], changedCell[1], changedCell[2]) & 0xFF,
+        assertEquals(changedCell[4], level.getMap().getValue(changedCell[0], changedCell[1], changedCell[2]) & 0xFF,
                 "MHZ2 loc_5528A copies MHZ_Custom_Layout into Level_layout_header before the end-boss arena setup");
+        assertEquals(emptyDescriptor, manager.getChunkDescAt((byte) 0, probeX, probeY).get(),
+                "the omitted foreground row must resolve through the replacement layout's zero pointer");
+
+        var arenaLayout = layoutRewind.capture();
+        layoutRewind.restore(stockLayout);
+        assertEquals(stockDescriptor, manager.getChunkDescAt((byte) 0, probeX, probeY).get());
+        layoutRewind.restore(arenaLayout);
+        assertEquals(emptyDescriptor, manager.getChunkDescAt((byte) 0, probeX, probeY).get());
+    }
+
+    @Test
+    void unregisteredPollenRetirementWrapsPastTheSpawnGate() {
+        var state = new MhzZoneRuntimeState(1, PlayerCharacter.SONIC_AND_TAILS);
+
+        state.releasePollenParticle();
+
+        assertEquals(0xFF, state.pollenParticleCount());
+        assertFalse(state.tryReservePollenParticle());
     }
 
     @Test
@@ -1144,6 +1181,133 @@ class TestSonic3kMHZEvents {
         var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
         verify(observedLevel).applySynchronousScreenEventTransition(requestCaptor.capture());
         return requestCaptor.getValue();
+    }
+
+    @Test
+    void actHandoffCarriesSettledRingMonitorInItsSlotAndRewindsItsPosition() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre().build();
+        fixture.stepIdleFrames(1);
+        var level = GameServices.level();
+        // The signpost has already revealed this monitor and it has landed.
+        // Start the component test with a solid, nonpersistent ring monitor.
+        var monitor = new Sonic3kMonitorObjectInstance(
+                new ObjectSpawn(0x43A8, 0x07B0, Sonic3kObjectIds.MONITOR, 3, 0, false, 0));
+        var outgoingManager = level.getObjectManager();
+        int slot = outgoingManager.firstFreeDynamicSlot();
+        assertTrue(slot >= 4 && slot < 94);
+        outgoingManager.addDynamicObjectAtSlot(monitor, slot);
+        int previousY = monitor.getY();
+
+        ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
+        captureSynchronousAct2Reload(getMhzEvents(), level, level.getFrameCounter() + 1);
+
+        assertEquals(1, level.getCurrentAct());
+        var manager = level.getObjectManager();
+        assertTrue(manager.getActiveObjects().contains(monitor));
+        assertEquals(slot, monitor.getSlotIndex());
+        assertEquals(0x01A8, monitor.getX());
+        assertEquals(previousY, monitor.getY());
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var boundary = registry.capture();
+        monitor.offsetNativePositionWordsPreserveSubpixel(0x20, -0x10);
+        registry.restore(boundary);
+        var restored = manager.activeObjectsOfType(Sonic3kMonitorObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+        assertEquals(0x01A8, restored.getX());
+        assertEquals(previousY, restored.getY());
+    }
+
+    @Test
+    void actHandoffCarriesAndShiftsLiveTransientObjectsWithoutThrowing() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre().build();
+        fixture.stepIdleFrames(1);
+        var level = GameServices.level();
+        var outgoingManager = level.getObjectManager();
+        var services = outgoingManager.getObjectServices();
+
+        var explosion = outgoingManager.createDynamicObject(() -> new ExplosionObjectInstance(
+                0x27, 0x4360, 0x07A0, services.renderManager()));
+        var points = outgoingManager.createDynamicObject(() -> new Sonic3kPointsObjectInstance(
+                new ObjectSpawn(0x4370, 0x0790, 0x29, 0, 0, false, 0), services, 100));
+        var animal = outgoingManager.createDynamicObject(() -> AnimalObjectInstance.deferredArtVariant(
+                new ObjectSpawn(0x4380, 0x0798, 0x28, 0, 0, false, 0), services, null));
+        var lostRing = outgoingManager.createDynamicObject(() -> LostRingObjectInstance.spawn(
+                0x4390, 0x0794, 0x140, -0x220, 0, 0xFF, null));
+        var songFade = outgoingManager.createDynamicObject(() -> SongFadeTransitionInstance.toLevelMusic(0x07));
+        assertNotNull(explosion);
+        assertNotNull(points);
+        assertNotNull(animal);
+        assertNotNull(lostRing);
+        assertNotNull(songFade);
+
+        // Step one frame so deferred-init objects (e.g. Obj_Animal) set render_flags bit 2
+        // and moving objects accumulate non-zero subpixels before the handoff.
+        fixture.stepIdleFrames(1);
+        assertFalse(explosion.isDestroyed());
+        assertFalse(points.isDestroyed());
+        assertFalse(animal.isDestroyed());
+        assertFalse(lostRing.isDestroyed());
+        assertFalse(songFade.isDestroyed());
+
+        int explosionSlot = explosion.getSlotIndex();
+        int pointsSlot = points.getSlotIndex();
+        int animalSlot = animal.getSlotIndex();
+        int lostRingSlot = lostRing.getSlotIndex();
+        int songFadeSlot = songFade.getSlotIndex();
+        assertTrue(explosionSlot >= 4 && explosionSlot < 94);
+        assertTrue(pointsSlot >= 4 && pointsSlot < 94);
+        assertTrue(animalSlot >= 4 && animalSlot < 94);
+        assertTrue(lostRingSlot >= 4 && lostRingSlot < 94);
+        assertTrue(songFadeSlot >= 4 && songFadeSlot < 94);
+
+        int preExplosionX = explosion.getX();
+        int preExplosionY = explosion.getY();
+        int prePointsX = points.getX();
+        int prePointsY = points.getY();
+        int preAnimalX = animal.getX();
+        int preAnimalY = animal.getY();
+        int preLostRingX = lostRing.getX();
+        int preLostRingY = lostRing.getY();
+        int preLostRingXSubLow = lostRing.getXSubpixelForTest() & 0xFF;
+        int preLostRingYSubLow = lostRing.getYSubpixelForTest() & 0xFF;
+
+        ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
+        captureSynchronousAct2Reload(getMhzEvents(), level, level.getFrameCounter() + 1);
+
+        assertEquals(1, level.getCurrentAct());
+        var manager = level.getObjectManager();
+        assertTrue(manager.getActiveObjects().contains(explosion));
+        assertTrue(manager.getActiveObjects().contains(points));
+        assertTrue(manager.getActiveObjects().contains(animal));
+        assertTrue(manager.getActiveObjects().contains(lostRing));
+        assertTrue(manager.getActiveObjects().contains(songFade));
+
+        assertEquals(explosionSlot, explosion.getSlotIndex());
+        assertEquals((preExplosionX - 0x4200) & 0xFFFF, explosion.getX());
+        assertEquals(preExplosionY, explosion.getY());
+
+        assertEquals(pointsSlot, points.getSlotIndex());
+        assertEquals((prePointsX - 0x4200) & 0xFFFF, points.getX());
+        assertEquals(prePointsY, points.getY());
+
+        assertEquals(animalSlot, animal.getSlotIndex());
+        assertEquals((preAnimalX - 0x4200) & 0xFFFF, animal.getX());
+        assertEquals(preAnimalY, animal.getY());
+
+        assertEquals(lostRingSlot, lostRing.getSlotIndex());
+        assertEquals((preLostRingX - 0x4200) & 0xFFFF, lostRing.getX());
+        assertEquals(preLostRingY, lostRing.getY());
+        assertEquals(preLostRingXSubLow, lostRing.getXSubpixelForTest() & 0xFF);
+        assertEquals(preLostRingYSubLow, lostRing.getYSubpixelForTest() & 0xFF);
+
+        assertEquals(songFadeSlot, songFade.getSlotIndex());
     }
 
     @Test
@@ -1498,7 +1662,7 @@ class TestSonic3kMHZEvents {
 
     @Test
     void act2EndBossArenaSetupLoadsRomPillarArtAtVramTile580() throws IOException {
-        HeadlessTestFixture.builder()
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
                 .startPosition((short) 0x4300, (short) 0x0280)
                 .startPositionIsCentre()
@@ -1523,8 +1687,64 @@ class TestSonic3kMHZEvents {
         events.update(1, 1);
         GameServices.level().flushQueuedLayoutMutations();
 
+        assertFalse(patternPixelsMatch(level.getPattern(Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR),
+                        expectedPattern),
+                "the arena setup must wait for the native KosM upload to write the pattern");
+        fixture.stepIdleFrames(12);
         assertPatternPixelsMatch(level.getPattern(Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR), expectedPattern,
                 "loc_5535A should queue ArtKosM_MHZEndBossPillar to ArtTile_MHZEndBossPillar ($580)");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic,tails", "sonic,''", "tails,''", "knuckles,''"})
+    void act2EndBossArenaQueuesPillarThenSpikesAtNativeThresholds(String main, String sidekick) {
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, main);
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, sidekick);
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
+                .startPosition((short) 0x4300, (short) 0x0280).startPositionIsCentre().build();
+        assertEquals(main, fixture.sprite().getCode());
+        assertEquals(sidekick.isEmpty() ? 0 : 1, GameServices.sprites().getSidekicks().size());
+        Sonic3kMHZEvents events = getMhzEvents();
+        var camera = GameServices.camera();
+        events.setEventRoutine(0x10);
+        events.setAct2BackgroundRoutineForTest(0x10);
+        var art = S3kRuntimeArtCoordinator.current();
+        var services = GameServices.level().getObjectManager().getObjectServices();
+        int previousLogical = pendingModuleSources(art).size();
+        int previousPhysical = services.kosinskiModuleQueue().queuedArchiveCount();
+        var boss = GameServices.level().getObjectManager().createDynamicObject(
+                () -> new MhzEndBossInstance(new ObjectSpawn(
+                        0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0)));
+        boss.getState().routine = 0x0A;
+        boss.setCustomFlag(0x2E, 0);
+
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x3EFF, camera.getWidth()));
+        events.update(1, 0);
+        boss.update(0, null);
+        assertEquals(previousLogical, pendingModuleSources(art).size());
+
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x3F00, camera.getWidth()));
+        events.update(1, 1);
+        assertEquals(List.of(0x159CFE), pendingModuleSources(art).stream().skip(previousLogical).toList());
+        assertEquals(previousPhysical + 1, services.kosinskiModuleQueue().queuedArchiveCount());
+
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x400F, camera.getWidth()));
+        boss.update(2, null);
+        assertEquals(previousPhysical + 1, services.kosinskiModuleQueue().queuedArchiveCount());
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x4010, camera.getWidth()));
+        boss.update(3, null);
+        boss.update(4, null);
+        events.update(1, 4);
+
+        var submissions = GameServices.hardwareTiming().pendingHandles().stream()
+                .filter(handle -> handle.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
+                .skip(previousLogical).map(art.moduleQueue()::descriptor).toList();
+        assertEquals(List.of(0x159CFE, 0x16942E),
+                submissions.stream().map(descriptor -> descriptor.sourceAddress()).toList());
+        assertEquals(List.of(0xB000, 0x75E0),
+                submissions.stream().map(descriptor -> descriptor.destinationAddress()).toList());
+        assertEquals(previousPhysical + 2, services.kosinskiModuleQueue().queuedArchiveCount());
     }
 
     @Test
@@ -1743,18 +1963,44 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
+        var manager = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+        var art = S3kRuntimeArtCoordinator.current();
+        var queue = GameServices.level().getObjectManager().getObjectServices().kosinskiModuleQueue();
+        int propellerSource = 0x159F10;
         events.setShipTransitionFlag(true);
 
-        events.update(1, 1);
+        for (int pass = 1; pass <= 5; pass++) {
+            events.update(1, pass);
+            assertFalse(events.isShipTransitionFlagSet());
+            assertEquals(0x0C, events.getEventRoutine());
+            assertEquals(0x0320 - pass * 0x20, events.getShipRedrawPosition());
+            assertEquals(10 - pass * 2, events.getShipRedrawRowCount());
+            assertTrue(queue.queuedArchives().stream()
+                    .noneMatch(archive -> archive.archiveAddress() == propellerSource));
+            assertFalse(pendingModuleSources(art).contains(propellerSource));
+            assertFalse(events.isShipHIntActive(), "zero rows still requires the last redraw dispatch");
+            assertFalse(GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .anyMatch(MhzShipSequenceControllerInstance.class::isInstance));
+            if (pass == 3) {
+                LevelEventSnapshot snapshot = manager.capture();
+                events.update(1, pass + 1);
+                manager.restore(snapshot);
+                assertEquals(4, events.getShipRedrawRowCount());
+                assertEquals(0x02C0, events.getShipRedrawPosition());
+            }
+        }
 
-        assertFalse(events.isShipTransitionFlagSet(),
-                "MHZ2_ScreenEvent should clear Events_fg_4 when starting the ship sequence");
-        assertEquals(0x10, events.getEventRoutine(),
-                "MHZ2_ScreenEvent should fall through from routine $0C and advance to routine $10 once the ship setup completes");
-        assertEquals(0x0320, events.getShipRedrawPosition(),
-                "MHZ2_ScreenEvent should mirror Draw_delayed_position=$0320 for the ship redraw");
-        assertEquals(0x000A, events.getShipRedrawRowCount(),
-                "MHZ2_ScreenEvent should mirror Draw_delayed_rowcount=$000A for the ship redraw");
+        events.update(1, 6);
+
+        var propellerArchives = queue.queuedArchives().stream()
+                .filter(archive -> archive.archiveAddress() == propellerSource)
+                .toList();
+        assertEquals(1, propellerArchives.size());
+        assertEquals(0xA000, propellerArchives.getFirst().destinationVramBytes());
+        assertEquals(1, pendingModuleSources(art).stream().filter(source -> source == propellerSource).count());
+        assertEquals(0x10, events.getEventRoutine());
+        assertEquals(0x0270, events.getShipRedrawPosition());
+        assertEquals(-1, events.getShipRedrawRowCount());
         assertTrue(events.isShipHIntActive(),
                 "MHZ2_ScreenEvent should install the ship H-int handler after the redraw handoff");
         assertEquals(0x80, events.getShipHIntCounter(),
@@ -1763,6 +2009,18 @@ class TestSonic3kMHZEvents {
                 GameServices.level().getCurrentLevel().getPalette(1),
                 GameServices.rom().getRom().readBytes(Sonic3kConstants.PAL_MHZ2_SHIP_ADDR, 32),
                 0);
+
+        events.update(1, 7);
+        assertEquals(1, queue.queuedArchives().stream()
+                        .filter(archive -> archive.archiveAddress() == propellerSource).count(),
+                "The active foreground must not submit the propeller archive again");
+    }
+
+    private static void startShipSequence(Sonic3kMHZEvents events) {
+        events.setShipTransitionFlag(true);
+        for (int pass = 1; pass <= 6; pass++) {
+            events.update(1, pass);
+        }
     }
 
     @Test
@@ -1774,9 +2032,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-
-        events.update(1, 1);
+        startShipSequence(events);
 
         List<MhzShipSequenceControllerInstance> controllers = GameServices.level().getObjectManager()
                 .getActiveObjects()
@@ -1836,8 +2092,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1878,8 +2133,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1890,9 +2144,12 @@ class TestSonic3kMHZEvents {
         MhzZoneRuntimeState runtimeState =
                 assertInstanceOf(MhzZoneRuntimeState.class, GameServices.zoneRuntimeRegistry().current());
 
-        for (int frame = 1; frame <= 770; frame++) {
+        for (int frame = 1; frame < 770; frame++) {
             controller.update(frame, fixture.sprite());
         }
+        assertFalse(runtimeState.isShipControllerSignalFlagSet(),
+                "loc_55888 leaves the boss launch gated above the signed threshold");
+        controller.update(770, fixture.sprite());
 
         assertTrue(runtimeState.isShipControllerSignalFlagSet(),
                 "loc_5583E should set Events_fg_4 when seeded _unkEE98 reaches the scroll-lock threshold");
@@ -1921,8 +2178,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1935,7 +2191,7 @@ class TestSonic3kMHZEvents {
         fixture.camera().setX((short) 0x3C90);
         controller.update(1, fixture.sprite());
 
-        events.update(1, 2);
+        events.update(1, 7);
 
         assertEquals(0x3C90, runtimeState.shipHScrollCameraCopy(),
                 "MHZ2 sub_54F8C should mirror Camera_X_pos_copy into HScroll_table+$008");
@@ -1958,8 +2214,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1973,7 +2228,7 @@ class TestSonic3kMHZEvents {
         controller.update(1, fixture.sprite());
         events.setScreenShakeOffsetForTest(4);
 
-        events.update(1, 2);
+        events.update(1, 7);
 
         assertEquals(0x3C94, runtimeState.shipHScrollCameraCopy(),
                 "MHZ2_ScreenEvent should add Screen_shake_offset to Camera_X_pos_copy before sub_54F8C");
@@ -1994,17 +2249,16 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         fixture.camera().setX((short) 0x3C90);
         events.applyShipControllerFrame(0x00C0, 0);
-        events.update(1, 2);
+        events.update(1, 7);
         fixture.sprite().setCentreX((short) 0x4000);
         fixture.sprite().setCentreY((short) 0x0300);
         ObjectControlState.nativeBit7FullControl().applyTo(fixture.sprite());
 
         events.applyShipControllerFrame(0x00010000, 4);
-        events.update(1, 3);
+        events.update(1, 8);
 
         assertEquals(0x4001, fixture.sprite().getCentreX() & 0xFFFF,
                 "sub_54F8C should add old HScroll_table minus new ship H-scroll to object_control=$81 player x_pos");
@@ -2021,8 +2275,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -2032,7 +2285,7 @@ class TestSonic3kMHZEvents {
                 .orElseThrow();
         fixture.camera().setX((short) 0x3C90);
         controller.update(1, fixture.sprite());
-        events.update(1, 2);
+        events.update(1, 7);
         MhzZoneRuntimeState runtimeState =
                 assertInstanceOf(MhzZoneRuntimeState.class, GameServices.zoneRuntimeRegistry().current());
         int[] hScroll = new int[M68KMath.VISIBLE_LINES];
@@ -2167,8 +2420,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -2188,7 +2440,7 @@ class TestSonic3kMHZEvents {
 
         fixture.camera().setX((short) 0x3C90);
         controller.update(1, fixture.sprite());
-        events.update(1, 2);
+        events.update(1, 7);
         propellers.forEach(propeller -> propeller.update(2, fixture.sprite()));
 
         assertEquals(2, propellers.size(),

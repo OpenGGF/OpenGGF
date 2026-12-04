@@ -837,6 +837,24 @@ platform through to its inherited Hidden Palace load mismatch. This
 covers the selected Act 1 placement and focused drop cases. Cold routes,
 other viewports and teams, native pixels and the shrine load remain open.
 
+### Mushmeanie terminal animation — 2026-12-02
+
+`TestMushmeanieBadnikInstance` and `TestS3kMushmeanieShellRewind` cover
+initial jump, relaunch, and the shell's captured state. The Knuckles MHZ3
+segment observes Mushmeanie's launch at f1471 and matches the native jump
+through the former f1483 hit. The next reported disagreement is a
+miniboss flame touch at f3246. The cold-route and other configuration
+obligations remain open.
+
+### Miniboss interrupt seed — 2026-12-03
+
+`loc_75220` (sonic3k.asm:155713-155725) copies the full interrupt count
+into the RNG before allocating flames. `TestS3kKosPatternPublication`
+checks that the first dispatch samples the full unsigned clock and later
+dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
+qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
+slice qualification uses L12's published clock change `d001ceef59`.
+
 ### Miniboss flame shield reaction — 2026-12-01
 
 `TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`

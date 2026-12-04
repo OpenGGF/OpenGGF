@@ -15,13 +15,15 @@ public final class ScreenShakeTimerSlotObjectInstance extends AbstractObjectInst
     private int remainingFrames;
 
     public ScreenShakeTimerSlotObjectInstance(int remainingFrames) {
-        super(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), "ScreenShakeTimer");
+        this(new ObjectSpawn(0, 0, 0, 0, 0, false, 0));
         this.remainingFrames = Math.max(0, remainingFrames);
     }
 
     /** Headless rewind-probe constructor; live timers use the duration constructor. */
     ScreenShakeTimerSlotObjectInstance(ObjectSpawn spawn) {
         super(spawn, "ScreenShakeTimer");
+        // Obj_6E6E (sonic3k.asm:8731-8739) never sets render_flags bit 2.
+        setRomWorldPositioned(false);
     }
 
     @Override
