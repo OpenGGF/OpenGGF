@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * checked. Targets inside a git submodule are skipped because hosted CI does not check submodules
  * out, and their content is pinned by another repository.
  */
-class TestLiveDocumentationLinks {
+class TestLiveDocumentationLinksGuard {
     static final List<String> ROOT_DOCUMENTS = List.of(
             "README.md", "CONTRIBUTING.md", "AGENTS.md", "AGENTS_S3K.md", "CHANGELOG.md",
             "CONFIGURATION.md", "docs/README.md");
@@ -127,12 +127,12 @@ class TestLiveDocumentationLinks {
         }
         for (String tree : LIVE_TREES) {
             try (Stream<Path> walk = Files.walk(root.resolve(tree))) {
-                walk.filter(TestLiveDocumentationLinks::isMarkdown).sorted().forEach(files::add);
+                walk.filter(TestLiveDocumentationLinksGuard::isMarkdown).sorted().forEach(files::add);
             }
         }
         for (String directory : LIVE_FLAT_DIRECTORIES) {
             try (Stream<Path> list = Files.list(root.resolve(directory))) {
-                list.filter(TestLiveDocumentationLinks::isMarkdown).sorted().forEach(files::add);
+                list.filter(TestLiveDocumentationLinksGuard::isMarkdown).sorted().forEach(files::add);
             }
         }
         return files.stream().filter(path -> !EXCLUDED_SOURCES.contains(relative(root, path))).toList();
