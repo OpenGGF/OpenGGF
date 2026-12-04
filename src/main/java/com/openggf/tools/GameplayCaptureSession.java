@@ -23,6 +23,8 @@ import com.openggf.graphics.shaderlib.RewindVhsEffectPass;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.PictureSelection;
+import com.openggf.route.PadRow;
+import com.openggf.route.PhysicalButton;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -302,6 +304,13 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (startAtTitle && settings.endOfLevel()) {
             throw new IllegalArgumentException("--end-of-level requires direct-level capture, not --title-screen");
         }
+        boolean positionedWithoutTitle = !settings.showTitleCard() && !startAtTitle
+                && (settings.startX() != null || settings.startY() != null);
+        if (positionedWithoutTitle) {
+            // The S3K load profile uses this provenance to install the
+            // loc_62B6 title owner before the first Load_Sprites.
+            declareNativeLevelStart();
+        }
         loop = loopBoot.boot();
         org.lwjgl.opengl.GL11.glViewport(0, 0, width, HEIGHT);
         GameServices.graphics().setViewport(0, 0, width, HEIGHT);
@@ -427,9 +436,13 @@ public final class GameplayCaptureSession implements AutoCloseable {
         // increments Level_frame_counter. Positioned logs begin after seed
         // and setup. Legacy unpositioned logs include a pre-arm setup row
         // that also establishes their previous held buttons.
-        if (!showTitleCard && !startAtTitle && (settings.startX() != null || settings.startY() != null)
-                && level.consumePendingInitialProcessSpritesPass()) {
+        if (positionedWithoutTitle && level.consumePendingInitialProcessSpritesPass()) {
             com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
+            // loc_64DC (sonic3k.asm:7906-7914) seeds $7F00 on both pads.
+            // Poll_Controller (sonic3k.asm:1310-1329) replaces the held byte
+            // and uses its prior value to mask press edges on the first poll.
+            int nonStartButtons = 0xFF ^ PhysicalButton.START.bit();
+            previousInput = new PadRow(nonStartButtons, nonStartButtons).toEngine(-1);
         }
     }
 

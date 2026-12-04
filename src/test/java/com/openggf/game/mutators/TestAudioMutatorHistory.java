@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -49,7 +50,7 @@ class TestAudioMutatorHistory {
         var audio = AudioManager.getInstance();
         WorldSessionPolicyState[] owned = new WorldSessionPolicyState[1];
         try {
-            audio.setAudioProfile(new Sonic3kAudioProfile());
+            installAudio(audio, new Sonic3kAudioProfile());
             audio.setRom(TestEnvironment.currentRom());
             var preparations = new AtomicInteger();
             var capabilities = Set.of(MutatorCapability.AUDIO_EFFECT);

@@ -11,7 +11,6 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.RewindRecreateContext;
-import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -122,7 +121,8 @@ public final class SszCraneClaw extends AbstractSszCraneChild implements SszCran
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
         player.setObjectMappingFrameControl(true);
         player.setMappingFrame(0xCB);
-        player.setDirection(Direction.LEFT);
+        // loc_7CDD2 (sonic3k.asm:166527-166539) sets only the horizontal render flip.
+        player.setRenderFlips(true, player.getRenderVFlip());
         player.setOnObject(false);
         player.setJumping(false);
         player.setSpindash(false);

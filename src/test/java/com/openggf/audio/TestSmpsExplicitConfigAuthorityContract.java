@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.audio.TestSmpsConfigAuthorityContract.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -69,7 +70,7 @@ class TestSmpsExplicitConfigAuthorityContract {
             var backend = explicit(scope, a, restores::incrementAndGet);
             // An unrelated receiver must not rewrite the constructor's authority or sink.
             scope.manager(new Sonic3kAudioProfile()).setBackend(backend);
-            backend.setAudioProfile(new Sonic3kAudioProfile());
+            installAudio(backend, new Sonic3kAudioProfile());
             var first = source(backend, route, incrementProgram(route), S3K);
             render(backend, route);
             assertEquals(3, ap.owner.state().spindashRevCounter());
@@ -121,7 +122,7 @@ class TestSmpsExplicitConfigAuthorityContract {
             var snapshot = backend.musicDriverForTesting().captureSnapshot();
             if (retirement.equals("reset")) a.resetState();
             else a.setBackend(new NullAudioBackend());
-            a.setAudioProfile(ap);
+            installAudio(a, ap);
             render(backend, "music");
             assertSame(old, backend.stateForTesting().currentSmps());
             assertEquals(0, owner.state().spindashRevCounter(), "retirement clears old mutable state");
@@ -190,7 +191,7 @@ class TestSmpsExplicitConfigAuthorityContract {
                 var loader = new AudioTestFixtures.StubSmpsLoader();
                 loader.musicResults.put(0x81, new AudioTestFixtures.StubSmpsData("base"));
                 loader.musicResults.put(0x82, new AudioTestFixtures.StubSmpsData("jingle"));
-                r.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader) {
+                installAudio(r, new AudioTestFixtures.StubAudioProfile(loader) {
                     @Override public int getExtraLifeMusicId() { return 0x82; }
                     @Override public SmpsSequencerConfig getSequencerConfig() {
                         return com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig.CONFIG;
@@ -242,7 +243,7 @@ class TestSmpsExplicitConfigAuthorityContract {
     private static HeadlessSmpsAudioBackend explicit(Scope scope, AudioManager authority, MusicRestoreSink sink) {
         var backend = new HeadlessSmpsAudioBackend(configuration(), null, sink, authority);
         scope.backends.add(backend);
-        backend.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(backend, new Sonic3kAudioProfile());
         return backend;
     }
 }

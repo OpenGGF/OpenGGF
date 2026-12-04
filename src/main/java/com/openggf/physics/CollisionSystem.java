@@ -1,5 +1,6 @@
 package com.openggf.physics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
@@ -120,6 +121,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
      * AbstractPlayableSprite, Sensor[], Sensor[])}. Solid objects resolve in
      * their own object slots, never from a player collision pass.
      */
+    @EngineOnly
     @Deprecated(since = "0.6.prerelease", forRemoval = false)
     public void step(AbstractPlayableSprite sprite, Sensor[] groundSensors, Sensor[] ceilingSensors) {
         run(FrameCollisionPlan.playableFrame(), sprite, groundSensors, ceilingSensors);

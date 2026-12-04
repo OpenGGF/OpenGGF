@@ -1056,6 +1056,35 @@ class TestCnzMinibossTopPhysics {
     }
 
     @Test
+    void closedCoilHitDuringClosingKeepsTheBodyHitOpeningLatch() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        CnzMinibossInstance boss = new CnzMinibossInstance(
+                new ObjectSpawn(0x3240, 0x02B8, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
+        boss.setServices(TestEnvironment.objectServices());
+        CnzMinibossPhaseFixture.releasedStart(boss, fixture);
+        boss.forceRoutineForTest(0x06);
+
+        boss.onPlayerAttack(fixture.sprite(), null);
+        for (int frame = 0; frame < 32; frame++) {
+            boss.update(frame, fixture.sprite());
+        }
+        assertEquals(0x0A, boss.getCurrentRoutine());
+        boss.onTopPieceHitBase();
+        boss.update(32, fixture.sprite());
+        assertEquals(0x0C, boss.getCurrentRoutine());
+
+        boss.transferClosedCoilHit();
+        boss.update(33, fixture.sprite());
+
+        assertEquals(0x0C, boss.getCurrentRoutine(),
+                "CNZMiniboss_CheckPlayerHit preserves Closing until CloseGo clears the opening latch");
+        assertEquals(0, boss.getCollisionFlags(),
+                "The coil still suppresses the parent's collision byte");
+    }
+
+    @Test
     void bodyHitWhileOpeningStillSuppressesImmediateRepeatCollision() {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)

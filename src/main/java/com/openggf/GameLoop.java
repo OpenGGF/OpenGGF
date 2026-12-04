@@ -478,19 +478,20 @@ public class GameLoop {
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */
     public void renderHostedRunOverlay() {
         var context = resolveGameplayModeContext();
-        var world=context==null?SessionManager.getCurrentWorldSession():context.getWorldSession();
-        if (!WorldSessionPolicyAccess.hasPolicies(world) && !hostedRuns.isActive()) return;
-        engineServices.graphics().resetForFixedFunction();
-        if(world!=null)WorldSessionPolicyAccess.drawOverlay(world,new com.openggf.mods.ui.LevelOverlayCanvas(engineServices.graphics(),
-                camera==null?engineServices.graphics().getProjectionWidth():camera.getWidth(),
-                camera==null?Math.max(1,(int)engineServices.graphics().getScreenHeight()):camera.getHeight()));
-        if (hostedRuns.isActive() && camera != null) {
-            hostedRuns.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(
-                    GameServices.graphics(), camera.getWidth(), camera.getHeight()));
-        }
+        var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
+        boolean drawPolicies = WorldSessionPolicyAccess.hasPolicies(world);
+        boolean drawHostedRun = hostedRuns.isActive() && camera != null;
+        if (!drawPolicies && !drawHostedRun) return;
+        var graphics = engineServices.graphics();
+        graphics.resetForFixedFunction();
+        // Native widescreen can draw a wider picture around the 320-pixel simulation camera.
+        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
+                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
+        if (drawPolicies) WorldSessionPolicyAccess.drawOverlay(world, canvas);
+        if (drawHostedRun) hostedRuns.drawOverlay(canvas);
         // PixelCanvas queues rectangles. Complete them in this post-fade pass,
         // rather than letting the following frame draw them beneath its fade.
-        engineServices.graphics().flushScreenSpace();
+        graphics.flushScreenSpace();
     }
 
     public boolean shouldSuppressUserRecordingSceneRendering() {
@@ -2911,7 +2912,7 @@ public class GameLoop {
             var gameModule = GameServices.module();
 
             // Initialize audio system with game module's audio profile
-            audioManager.setAudioProfile(gameModule.getAudioProfile());
+            audioManager.setAudio(gameModule.getAudioProfile(), gameModule.getPolicies().audio());
             audioManager.setRom(gameModule.getAudioProfile() instanceof com.openggf.audio.RomlessSmpsSource ? null : rom);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load ROM for level select", e);

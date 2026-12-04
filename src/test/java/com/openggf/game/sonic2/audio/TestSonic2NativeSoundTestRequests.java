@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -32,7 +33,7 @@ class TestSonic2NativeSoundTestRequests {
         audio.setBackend(new NullAudioBackend());
         audio.setRom(RomManager.getInstance().getRom());
         Sonic2AudioProfile profile = new Sonic2AudioProfile(events::add);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
     }
 

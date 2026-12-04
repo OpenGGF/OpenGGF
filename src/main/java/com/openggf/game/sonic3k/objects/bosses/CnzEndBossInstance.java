@@ -629,12 +629,14 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
         storedBoundBase = STORED_BOUND_BASE;
         setStoredMaxX(CAPSULE_BOUND_MAX_X);
-        spawnChild(() -> CnzEndBossBoundaryController.increaseMaxX(
-                centreX, centreY, CAPSULE_BOUND_MAX_X));
 
-        spawnChild(() -> new CnzEggCapsuleInstance(
+        // loc_6E6E4 (sonic3k.asm:146084-146099) allocates the capsule in the
+        // lowest free slot before creating the after-current camera child.
+        spawnFreeChild(() -> new CnzEggCapsuleInstance(
                 new ObjectSpawn(CAPSULE_X, CAPSULE_Y, Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, 0),
                 CnzEggCapsuleInstance.CompletionContinuation.CNZ_END_BOSS_SEQUENCE));
+        spawnChild(() -> CnzEndBossBoundaryController.increaseMaxX(
+                centreX, centreY, CAPSULE_BOUND_MAX_X));
     }
 
     private void updatePostDefeatSequence(PlayableEntity player) {
@@ -648,6 +650,9 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             camera.setMinXCurrent(camera.getX());
             if (capsuleResultsComplete || services().gameState().isEndOfLevelFlag()) {
                 capsuleResultsComplete = true;
+                // CNZ2_Resize (sonic3k.asm:39454-39458) leaves the last
+                // pin in place. Stop easing toward the old arena minimum.
+                camera.setMinX(camera.getMinX());
                 releasePostCapsuleState();
             }
             return;

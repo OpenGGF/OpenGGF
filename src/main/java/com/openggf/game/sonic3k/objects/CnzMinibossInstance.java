@@ -644,6 +644,9 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         state.routine = ROUTINE_OPENING;
         startRawAnimation(ANIM_OPENING_FRAMES, ANIM_OPENING_DELAYS, false);
         waitCallback = WaitCallback.OPEN_GO;
+        // CNZMiniboss_CheckPlayerHit (sonic3k.asm:145474-145490) latches bit 3
+        // until Obj_CNZMinibossCloseGo (sonic3k.asm:144992-144995) clears it.
+        playerHitOpeningBlocked = true;
         openingObjectDispatchDeferred = true;
         diagnosticPlayerHitOpened = true;
     }

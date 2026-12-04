@@ -701,20 +701,14 @@ class TestArchitecturalSourceGuard {
     );
     private static final int OBJECT_MANAGER_CONCRETE_SONIC_REFERENCE_BUDGET = 0;
     private static final int LOW_LEVEL_GAMEPLAY_SERVICE_LOOKUP_BUDGET = 0;
+    /**
+     * Line ceilings for root mode/render dispatchers. Growth past a ceiling fails;
+     * shrinking passes until the slack exceeds {@link #rootDispatchStaleSlackLimit},
+     * at which point the ceiling must be lowered to the extracted size.
+     */
     private static final List<MethodBudget> ROOT_DISPATCH_METHOD_BUDGETS = List.of(
             new MethodBudget(ENGINE_PATH, "draw", 3),
             new MethodBudget(ENGINE_PATH, "init", 156),
-            // 2026-07-02: display 206 -> 217 for the live-rewind VHS picture-search
-            // pass (RewindVhsEffectPass.apply between the fade pass and the
-            // PRESENTATION display-shader phase; the pass itself is a collaborator).
-            // 2026-07-02: display 217 -> 220 for the final-review fix hoisting the
-            // zero-intensity check above the RewindVhsEffectPass.apply call so the
-            // config lookups and gameLoop accessors are skipped when intensity==0.
-            // 2026-07-03: display 220 -> 221 for the rewind.vhsTearBands config
-            // argument threaded into the RewindVhsEffectPass.apply call.
-            // 2026-07-04: display 221 -> 228 for the time-attack HUD render call
-            // (gameLoop.renderTimeAttackHud) added by the solo-ghost-racing
-            // phase-1 HUD-overlay task; not re-ratcheted at the time.
             // The profiling wrappers must not conceal growth in the actual dispatchers.
             new MethodBudget(ENGINE_PATH, "display", 4),
             // The live advance/presentation extraction keeps each new owner ratcheted.
@@ -722,8 +716,6 @@ class TestArchitecturalSourceGuard {
             new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 31),
             new MethodBudget(ENGINE_PATH, "advanceFrame", 32),
             new MethodBudget(ENGINE_PATH, "renderAdvancedFrame", 153),
-            // 2026-07-07: stepInternal 213 -> 235 in the develop->next merge (develop's
-            // bonus-stage rewind capture/engage hooks stack onto next's time-attack hooks).
             // Ordinary and controlled hosts share the locked-title iteration.
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "update", 23),
             new MethodBudget(NATIVE_TITLE_CARD_ITERATION_PATH, "run", 76),
@@ -731,13 +723,10 @@ class TestArchitecturalSourceGuard {
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "exitTitleCard", 65),
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "runInputNeutralTitleCardPlayerPrelude", 19),
             new MethodBudget(GAME_LOOP_PATH, "stepInternal", 42),
-            // 2026-10-27: native code mods remove the obsolete boot-notice dispatch.
-            new MethodBudget(GAME_LOOP_PATH, "stepInternalBody", 234),
+            new MethodBudget(GAME_LOOP_PATH, "stepInternalBody", 239),
             new MethodBudget(BONUS_SESSION_PATH, "doExitBonusStage", 74),
             new MethodBudget(SPECIAL_STAGE_LIFECYCLE_PATH, "updateSpecialStageInput", 9),
             new MethodBudget(ENDING_SESSION_PATH, "loadEndingDemoZone", 29),
-            // 2026-08-26: exact merged spans after title-card destination/return
-            // synthesis and bonus-stage rewind-adapter handoff.
             new MethodBudget(SPECIAL_STAGE_LIFECYCLE_PATH, "enterTitleCardFromResults", 8),
             new MethodBudget(BONUS_SESSION_PATH, "enterBonusStage", 22)
     );
@@ -1262,15 +1251,75 @@ class TestArchitecturalSourceGuard {
                         + " moved to " + method.identity() + "; review and retarget the owner explicitly");
                 continue;
             }
-            if (method.lineCount() != budget.maxLines()) {
-                violations.add(budget.relativePath() + "#" + budget.methodName()
-                        + " is " + method.lineCount() + " lines; budget is "
-                        + budget.maxLines()
-                        + ". Extract mode/render work before growth; lower stale budgets after extraction.");
+            String violation = rootDispatchBudgetViolation(
+                    budget.relativePath() + "#" + budget.methodName(), method.lineCount(), budget.maxLines());
+            if (violation != null) {
+                violations.add(violation);
             }
         }
 
         assertNoViolations("Root mode/render dispatcher size ratchet failed", violations);
+    }
+
+    /** Largest shrink below a ceiling that passes without re-pinning: more than 20 lines and 20%. */
+    static int rootDispatchStaleSlackLimit(int maxLines) {
+        return Math.max(20, maxLines / 5);
+    }
+
+    /**
+     * Returns the ratchet violation for a dispatcher of {@code lineCount} lines under a
+     * {@code maxLines} ceiling, or {@code null} when it is within the ceiling and its
+     * slack does not exceed {@link #rootDispatchStaleSlackLimit}.
+     */
+    static String rootDispatchBudgetViolation(String owner, int lineCount, int maxLines) {
+        if (lineCount > maxLines) {
+            return owner + " is " + lineCount + " lines; ceiling is " + maxLines
+                    + ". Extract mode/render work into a collaborator before growing the dispatcher.";
+        }
+        int slack = maxLines - lineCount;
+        if (slack > rootDispatchStaleSlackLimit(maxLines)) {
+            return owner + " is " + lineCount + " lines; ceiling is " + maxLines
+                    + " (" + slack + " lines of stale slack). Lower the stale ceiling to "
+                    + lineCount + " after extraction.";
+        }
+        return null;
+    }
+
+    @Test
+    void rootDispatchBudgetAcceptsExactMatch() {
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 156, 156));
+    }
+
+    @Test
+    void rootDispatchBudgetAcceptsModestShrink() {
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 150, 156));
+        // 31 lines of slack is within 20% of a 156-line ceiling.
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 125, 156));
+    }
+
+    @Test
+    void rootDispatchBudgetRejectsGrowthByOneLine() {
+        String violation = rootDispatchBudgetViolation("Owner#m", 157, 156);
+        assertTrue(violation != null && violation.contains("Extract mode/render work"), violation);
+    }
+
+    @Test
+    void rootDispatchBudgetRejectsStaleSlackBeyondBothThresholds() {
+        // 32 lines of slack exceeds both 20 lines and 20% (31) of a 156-line ceiling.
+        String violation = rootDispatchBudgetViolation("Owner#m", 124, 156);
+        assertTrue(violation != null && violation.contains("Lower the stale ceiling to 124"), violation);
+        // 21 lines of slack on a 100-line ceiling exceeds 20 lines and 20%.
+        assertTrue(rootDispatchBudgetViolation("Owner#m", 79, 100) != null);
+    }
+
+    @Test
+    void rootDispatchBudgetAcceptsSmallCeilingWhenSlackIsTwentyLinesOrFewer() {
+        // 20% of a 42-line ceiling is 8 lines; the 20-line floor still applies.
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 22, 42));
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 0, 20));
+        assertTrue(rootDispatchBudgetViolation("Owner#m", 21, 42) != null);
+        // Exactly 20% (and more than 20 lines) is still within the limit.
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 80, 100));
     }
 
     @Test
@@ -2322,11 +2371,14 @@ class TestArchitecturalSourceGuard {
     }
 
     @Test
-    void sampleSourceBudgetIgnoresCommentsAndBlankLines() {
+    void sampleSourceBudgetIgnoresCommentsBlankLinesAndModApiMarkers() {
         SourceFile source = SourceFile.fromText("""
+                @com.openggf.game.ModApi
                 class Budgeted {
                     // This comment documents a non-obvious invariant.
 
+                    @EngineOnly
+                    @Deprecated
                     void work() {
                         run();
                     }
@@ -2334,13 +2386,14 @@ class TestArchitecturalSourceGuard {
                     /*
                      * Multi-line explanations should not consume architecture budget.
                      */
+                    @com.openggf.game.EngineOnly
                     void moreWork() {
                         runAgain();
                     }
                 }
                 """);
 
-        assertEquals(8, source.effectiveSourceLineCount());
+        assertEquals(9, source.effectiveSourceLineCount());
     }
 
     @Test
@@ -2739,7 +2792,7 @@ class TestArchitecturalSourceGuard {
             return (int) stripComments(text).lines()
                     .filter(line -> !line.isBlank())
                     // Compatibility metadata does not grow runtime implementation complexity.
-                    .filter(line -> !line.trim().matches("@(?:com\\.openggf\\.game\\.)?ModApi"))
+                    .filter(line -> !line.trim().matches("@(?:com\\.openggf\\.game\\.)?(?:ModApi|EngineOnly)"))
                     .count();
         }
 

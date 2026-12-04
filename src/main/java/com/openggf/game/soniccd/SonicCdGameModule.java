@@ -539,7 +539,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     @Override public PhysicsProvider getPhysicsProvider() { return physicsProvider; }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(com.openggf.game.soniccd.player.SonicCdRules.RULES);
+            new com.openggf.game.rules.GamePolicies(
+                    com.openggf.game.soniccd.player.SonicCdRules.RULES, com.openggf.game.soniccd.audio.SonicCdAudioRules.RULES);
 
     @Override public com.openggf.game.rules.GamePolicies getPolicies() { return POLICIES; }
 

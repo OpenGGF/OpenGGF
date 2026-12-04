@@ -4,6 +4,7 @@ import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
@@ -518,9 +519,14 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     // SpawnPlayers runs before the saved/bonus intro gates (sonic3k.asm:8143-8150).
                     // ICZ1's alternate start already includes the adjustment (loc_1BEC6).
                     var tails = GameServices.sprites().getMainPlayable();
-                    if (tails != null) NativePositionOps.writeYPosPreserveSubpixel(tails, tails.getCentreY() + 4);
+                    if (tails != null) {
+                        short startY = tails.getCentreY();
+                        NativePositionOps.writeYPosPreserveSubpixel(tails, startY + 4);
+                        LevelLoadRuntimeAccess.recordPrimaryPlayerAssemblyY(ctx, startY, tails.getCentreY());
+                    }
                 }
-                levelEventManager.applyZonePlayerStateForLoad(savedEntry);
+                levelEventManager.applyZonePlayerStateForLoad(savedEntry,
+                        ctx.permitsInitialProcessSpritesRequest());
             });
     }
 

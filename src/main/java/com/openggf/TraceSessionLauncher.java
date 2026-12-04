@@ -726,9 +726,11 @@ public final class TraceSessionLauncher {
 
     void configureStandaloneSpecialStageAudio() throws IOException {
         var audio = GameServices.audio();
-        var profile = GameServices.module().getAudioProfile();
+        var module = GameServices.module();
+        var profile = module.getAudioProfile();
         var rom = GameServices.rom().getRom();
-        com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(audio, rom, profile);
+        com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(
+                audio, rom, profile, module.getPolicies().audio());
         audio.setSoundMap(profile.getSoundMap());
         audio.resetRingSound();
     }

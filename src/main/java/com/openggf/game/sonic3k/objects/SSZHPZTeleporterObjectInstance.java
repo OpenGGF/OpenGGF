@@ -778,6 +778,8 @@ public final class SSZHPZTeleporterObjectInstance extends AbstractObjectInstance
     @Override public int getY() { return y; }
     @Override public int getOutOfRangeReferenceX() { return x; }
     @Override public int getPriorityBucket() { return 3; }
+    /** Obj_SSZHPZTeleporter (sonic3k.asm:90975-90980) writes width_pixels=$18. */
+    @Override public int getBalanceWidthPixels() { return 0x18; }
     @Override public SolidObjectParams getSolidParams() { return SOLID; }
     @Override public boolean isTopSolidOnly() { return true; }
     @Override public byte[] getSlopeData() { return HPZ_SLOPE; }

@@ -7,12 +7,14 @@ import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
 import com.openggf.level.objects.TouchOverlapStopPolicy;
 import com.openggf.level.objects.TouchResponseProfile;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestPachinkoItemOrbObjectInstance {
@@ -132,6 +134,31 @@ class TestPachinkoItemOrbObjectInstance {
 
         assertEquals(0xEB, orb.getSpawn().objectId());
         assertEquals(6, orb.getSpawn().subtype());
+    }
+
+    @Test
+    void awardedOrbKeepsItsTouchFlagsUntilItsNextDispatch() {
+        var orb = new PachinkoItemOrbObjectInstance(new ObjectSpawn(0x140, 0x180, 0xED, 0, 0, false, 0));
+        orb.setServices(new TestObjectServices().withCamera(mock(Camera.class)));
+        var player = mock(AbstractPlayableSprite.class);
+        orb.onTouchResponse(player, null, 0);
+        orb.update(0, player);
+        orb.update(1, player);
+        assertEquals(3, orb.getSpawn().subtype());
+        int rewardTouchFlags = orb.getCollisionFlags();
+
+        orb.onTouchResponse(player, null, 2);
+        orb.update(2, player);
+        assertFalse(orb.isDestroyed());
+        assertTrue(orb.publishesTouchResponseListEntryThisFrame());
+        assertEquals(rewardTouchFlags, orb.getCollisionFlags(),
+                "the retained list can still hit the orb before its delete routine runs");
+
+        orb.onTouchResponse(player, null, 3);
+        orb.update(3, player);
+        assertTrue(orb.isDestroyed());
+        assertEquals(0, orb.getCollisionFlags());
+        verify(player).addRings(50);
     }
 
     static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> distinctRewardClocks() {
