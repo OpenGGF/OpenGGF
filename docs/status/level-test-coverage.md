@@ -832,6 +832,10 @@ and restoration of the retained window. Solo Tails Pachinko 2 and Knuckles
 Super Pachinko 3 and 4 reach zero errors in their selected segments.
 [Placed-ring window evidence](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-placed-ring-window--2026-12-03)
 
+Slots reel start (2026-12-04): the [first frame-end reel check](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slots-reel-start-on-the-first-frame-end-pass--2026-12-04)
+replays the native first-pass sequence. All nine standalone Slots replays
+pass, and the Mega campaign clears Slots 3.
+
 Breakable-rock special-stage return (2026-12-02): the
 [AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
 covers a rock's in-place break, slot retirement, and rewind. It distinguishes

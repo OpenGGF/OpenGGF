@@ -357,6 +357,10 @@ under the matching area heading; see the
   pass. They preserve a defeated enemy's contact until its explosion
   initializes, allowing the original rebound when Sonic also touches it.
 
+- **The Slots bonus stage** starts its reels on the cartridge's first
+  frame-end pass, so their starting positions and every later reel stop
+  match the original.
+
 - **Pachinko orbs** leave the board's active object slots when the camera
   moves past their vertical range, freeing the slots for later objects.
   Magnet orbs release riders into normal airborne roll. Flippers set the

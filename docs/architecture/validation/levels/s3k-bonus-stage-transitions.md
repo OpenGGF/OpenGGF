@@ -2594,3 +2594,29 @@ The matched segment replay with the saved Pachinko shields enabled
 clears both ring groups in solo Tails Pachinko 2 and both groups in
 each of Knuckles Super Pachinko 3 and 4. The other nine Pachinko
 reports match the baseline byte for byte.
+
+## Slots reel start on the first frame-end pass — 2026-12-04
+
+`LevelLoop` (`sonic3k.asm:7916-7921`) waits for the frame first. The
+reel routine `Slots_CycleOptions` is its last call before the branch at
+`Level_NotSlots` (`sonic3k.asm:7944-7953`) loops back. The setup pass in
+`loc_6468` does not call it, so INIT (`loc_4C416`,
+`sonic3k.asm:99685-99692`) first runs at the end of the first loop
+pass. INIT seeds the three reel positions from the low byte of
+`V_int_run_count`.
+
+A read-only BizHawk 2.11 capture of the original Mega movie hooked
+`loc_4C416`, `loc_4C480`, `loc_4C54C` and `loc_4C6BC` in all three
+Slots visits. In each, the first pass has a lag frame before INIT. In
+Slots 3, INIT reads `$7852` and writes reels `$5208/$4A08/$4908`; the
+second pass starts at `$7853`. The engine ran INIT on its first update
+with a synthesized `$7850`. The pick (`$7880`) and lock start (`$7886`)
+already matched. The different start phase stopped the reels one
+revolution early, and the reward rings arrived 68 frames early.
+
+The runtime now runs no reel step on the first update. Each later step
+reads one less than the current count, because a lag V-int arrives before
+the loop reaches `Wait_VSync`, which is after the tail call.
+`TestS3kSlotBonusStageRuntime` replays the native first-pass sequence and
+checks the INIT reels.
+

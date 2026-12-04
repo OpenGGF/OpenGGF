@@ -136911,3 +136911,23 @@ prior errors, and solo Tails reaches Gumball. The 32 common replay
 reports are byte-identical, and the Tails gap report adds two entries
 after the unchanged prefix. The comparator, visual return, AIZ and
 Pachinko controls pass.
+
+## 2026-12-04 — Slots reels start on the first frame-end pass
+
+Five Slots replays had the same failure at baseline: Mega Slots 3
+(f248 rings 80/81) and Slots 4 (f232 rings 124/123), both Knuckles
+Super Slots replays, and solo Tails Slots 1. The cause and native evidence are in
+[Slots reel start](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slots-reel-start-on-the-first-frame-end-pass--2026-12-04).
+
+All nine standalone Slots replays now pass, including the four that
+already passed. The continuous Mega campaign clears Slots 3 with zero
+errors and the bonus return that previously failed to load. Its first
+gameplay mismatch moves from segment 10 f248 to the newly reached
+Hydrocity Act 1 segment 11 f9012 (Y speed `-$0100`/`$0000`, two errors).
+Hydrocity Act 2 then completes with zero errors. The chain next stops
+in Slots 4 (segment 14, f220 X speed) and fails to load its return.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments,trace-replay "-Dtest=<22 selectors>" test -B`
+ran 900 tests with one failure, the Mega campaign above. One skip,
+`TestS3kSlotsGlassNative`, needs native capture input.
+

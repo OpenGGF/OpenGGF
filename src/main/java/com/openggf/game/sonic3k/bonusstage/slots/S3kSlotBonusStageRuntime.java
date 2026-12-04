@@ -79,7 +79,7 @@ public final class S3kSlotBonusStageRuntime {
     private S3kSlotRenderBuffers.VisibleCells visibleCells = S3kSlotRenderBuffers.VisibleCells.empty();
     private int lastFrameCounter = -1;
     private final List<SuppressedSidekick> suppressedSidekicks = new ArrayList<>();
-    // V_int_run_count at the end of the previous update: see previousIterationVIntRunCount().
+    // V_int_run_count at the end of the previous update; null until a LevelLoop iteration has run.
     private Integer lastIterationVIntRunCount;
     public void bootstrap() {
         S3kSlotResources romData = suppliedResources != null ? suppliedResources : S3kSlotResources.fromActiveRom();
@@ -209,9 +209,10 @@ public final class S3kSlotBonusStageRuntime {
         // iteration's cage and reward objects act on was produced at the tail of
         // the previous LevelLoop iteration. The runtime runs that tail cycle here,
         // ahead of the cage, and therefore hands it the V_int_run_count that
-        // previous iteration read -- not this iteration's, which lag V-ints in
-        // between would also have advanced.
-        if (!slotStageController.isReelsFrozen()) {
+        // previous iteration's tail read. The first update has no previous
+        // LevelLoop tail: loc_6468's setup pass does not call Slots_CycleOptions,
+        // so INIT (loc_4C416) first runs at the end of this iteration.
+        if (!slotStageController.isReelsFrozen() && lastIterationVIntRunCount != null) {
             optionCycleSystem.tick(slotStageState, previousIterationVIntRunCount());
             if (optionCycleSystem.isResolved(slotStageState)) {
                 slotStageController.latchResolvedPrize(
@@ -926,16 +927,16 @@ public final class S3kSlotBonusStageRuntime {
      *
      * <p>{@code LevelLoop} calls {@code Slots_CycleOptions} after {@code
      * Process_Sprites} (sonic3k.asm:7926, 7948), so the runtime's tick ahead of
-     * the cage stands for the previous iteration's tail call. It reads the count
-     * latched when that iteration finished ({@link #latchIterationVIntRunCount}).
-     * Lag V-ints between the two iterations advance the live clock but not the
-     * latch, matching the ROM, whose tail call ran before them. Before the first
-     * latch the pre-iteration count ({@code clock - 1}) stands in.
+     * the cage stands for the previous iteration's tail call. That call is the
+     * last work before {@code LevelLoop} returns to {@code Wait_VSync}
+     * (sonic3k.asm:7947-7953, 7916-7921), so a lag V-int, which arrives while the
+     * loop has not yet reached {@code Wait_VSync}, precedes it. The tail therefore
+     * read one less than this iteration's count, whose {@code Wait_VSync} added
+     * exactly one. A native BizHawk 2.11 capture of the original Mega movie shows
+     * INIT (loc_4C416, sonic3k.asm:99685-99692) reading {@code $7852} after the
+     * first iteration's lag V-int, where this iteration starts at {@code $7853}.
      */
     private int previousIterationVIntRunCount() {
-        if (lastIterationVIntRunCount != null) {
-            return lastIterationVIntRunCount;
-        }
         Integer live = liveVIntRunCount();
         return live != null ? live - 1 : lastFrameCounter;
     }
