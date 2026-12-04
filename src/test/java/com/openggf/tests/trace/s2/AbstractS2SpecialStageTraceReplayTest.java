@@ -148,12 +148,9 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
      * iteration (s2.asm:3570-3581) — {@code $15 + 1} of them. {@code Vint_Fade}
      * never reaches {@code ProcessDMAQueue} (only the real per-mode handlers do:
      * s2.asm:781, 899, 1000, 1046, 1083, 1138), so the terminal pass's queued
-     * player art survives the whole fade, and then the interrupts-disabled
-     * results-screen setup that follows (s2.asm:3546-3600 region: {@code move
-     * #$2700,sr}, ClearScreen, PalLoad_Now, LoadPLC2, NemDec, clearRAM), until
-     * the results loop asks for {@code VintID_Level} and waits on it
-     * (s2.asm:6800-6806). That first {@code Vint_Level} is the retirement
-     * V-blank.
+     * player art survives the fade. The results setup clears the queue at
+     * s2.asm:6759-6760 before the results loop's first {@code VintID_Level}
+     * wait (s2.asm:6800-6806).
      */
     static final int PAL_FADE_TO_WHITE_FRAMES = 0x15 + 1;
 
@@ -489,11 +486,16 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
 
         if (trace.metadata().hasPerFrameDynamicArtTransferState()) {
             int fadeRowsLeft = ssFinished.isPresent() ? PAL_FADE_TO_WHITE_FRAMES : 0;
+            boolean resultsEntryPending = ssFinished.isPresent();
             for (int frame = 0; frame < trace.frameCount(); frame++) {
                 if (dynamicArtCompared[frame]) {
                     continue;
                 }
                 PlcLifecyclePhase phase = PlcLifecyclePhase.SPECIAL_STAGE_RESULTS;
+                if (resultsEntryPending && fadeRowsLeft == 0) {
+                    harness.enterResults();
+                    resultsEntryPending = false;
+                }
                 if (fadeRowsLeft > 0 && !trace.getFrame(frame).lag()) {
                     phase = PlcLifecyclePhase.PALETTE_FADE;
                     fadeRowsLeft--;

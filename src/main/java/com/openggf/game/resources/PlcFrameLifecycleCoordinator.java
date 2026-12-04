@@ -518,6 +518,9 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
                 return false;
             }
             owner = phase;
+            if (dynamicArtLifecycle != null) {
+                dynamicArtLifecycle.beginProductionIteration();
+            }
             // A production-owned title loop advances without the gameplay
             // counter. S3K Level/loc_62CC rearms VInt_A_C and reaches
             // Process_Nem_Queue_Init on each such iteration. The replay's
@@ -561,6 +564,9 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
             // at 543. This declaration is distinct from genuine VInt_0 lag,
             // whose handler never drains the queue.
             explicitDmaQueueService = representedIterationWithoutVblank || declaredDmaVblank;
+            if (dynamicArtLifecycle != null && (dynamicArtDmaService.services(phase) || explicitDmaQueueService)) {
+                dynamicArtLifecycle.serviceResidentPlayerArt();
+            }
             if (dynamicArtLifecycle != null
                     && dynamicArtLifecycle.isRunActive()) {
                 // A represented iteration whose V-blank had not yet bumped

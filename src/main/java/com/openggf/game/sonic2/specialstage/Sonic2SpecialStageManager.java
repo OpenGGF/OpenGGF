@@ -1378,6 +1378,14 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         // from the deferred recurring RunObjects pass.
         if (runtimeFrozen && intro != null) {
             intro.update();
+            if (preRoll && intro.getCurrentPhase() == Sonic2SpecialStageIntro.Phase.ROM_STARTUP) {
+                // SpecialStage's shipped clearRAM overrun (s2.asm:6590-6611)
+                // reaches the DMA queue head after the last Pal_FadeToWhite wait.
+                var art = GameServices.dynamicArtLifecycleOrNull();
+                if (art != null) {
+                    art.discardPendingResidentPlayerArt();
+                }
+            }
         }
 
         boolean playerBootstrapWaitTick = !runtimeFrozen
