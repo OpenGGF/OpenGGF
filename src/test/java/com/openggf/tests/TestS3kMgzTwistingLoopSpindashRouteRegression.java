@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,11 +36,14 @@ public class TestS3kMgzTwistingLoopSpindashRouteRegression {
     private static final int MIN_EXPECTED_RELEASE_Y = 775;
     private static final int MAX_EXPECTED_RELEASE_Y = 810;
     private static final int MIN_EXPECTED_RELEASE_CENTER_X = LOOP_CENTER_X + 6;
-    // The former 790 floor encoded the retired extra $10 release pitch for
-    // rolling entries. loc_33DFE (sonic3k.asm:70368-70372) releases at the
-    // subtype*$10 threshold for every entry, which the Tails full-chain MGZ3
-    // native trace confirms on this same loop at frame 4559.
-    private static final int MIN_EXPECTED_FIRST_FREE_FRAME_Y = MIN_EXPECTED_RELEASE_Y;
+    // Loop at ($0980,$0240), subtype $0C: loc_33DFE (sonic3k.asm:70368-70372)
+    // releases on the first check where live y_pos - y_pos(a0) >= $3C(a0) =
+    // $0C * $10, for rolling entries too. That gives this route's first free
+    // frame at top-left Y 789; the Tails full-chain MGZ3 native trace shows the
+    // same plain-threshold release on this loop (frame 4559).
+    private static final int LOOP_CENTER_Y = 0x0240;
+    private static final int LOOP_RELEASE_THRESHOLD = 0x0C << 4;
+    private static final int EXPECTED_FIRST_FREE_FRAME_Y = 789;
     private static final int MAX_POST_RELEASE_UPWARD_SNAP = 8;
     private static final int MIN_POST_RELEASE_Y_SPEED = -0x400;
     private static final int POST_RELEASE_GROUNDED_FRAMES = 4;
@@ -100,6 +104,14 @@ public class TestS3kMgzTwistingLoopSpindashRouteRegression {
         ReleaseObservation release = waitUntilLoopRelease();
         assertFalse(release.topLeftY < 0,
                 "Expected Sonic to leave the twisting loop during the observation window. " + describeState());
+        // loc_33DFE: the last carried frame was still below the threshold and
+        // the releasing check reached it (sonic3k.asm:70368-70372).
+        assertTrue(release.lastHeldCentreY - LOOP_CENTER_Y < LOOP_RELEASE_THRESHOLD,
+                "Loop carried Sonic past its subtype threshold: lastHeldCentreY=0x"
+                        + Integer.toHexString(release.lastHeldCentreY) + ". " + describeState());
+        assertTrue(release.releaseCentreY - LOOP_CENTER_Y >= LOOP_RELEASE_THRESHOLD,
+                "Loop released Sonic before its subtype threshold: releaseCentreY=0x"
+                        + Integer.toHexString(release.releaseCentreY) + ". " + describeState());
         assertTrue(release.topLeftY >= MIN_EXPECTED_RELEASE_Y,
                 "Sonic left the twisting loop too early at topLeftY=" + release.topLeftY
                         + " (expected around 800). " + describeState());
@@ -112,12 +124,8 @@ public class TestS3kMgzTwistingLoopSpindashRouteRegression {
 
         PostReleaseObservation[] postReleaseFrames = observeFreeFrames(POST_RELEASE_GROUNDED_FRAMES);
         PostReleaseObservation firstFreeFrame = postReleaseFrames[0];
-        assertTrue(firstFreeFrame.topLeftY >= MIN_EXPECTED_FIRST_FREE_FRAME_Y,
-                "Sonic still started the free run too early after the twisting loop: firstFreeFrameY="
-                        + firstFreeFrame.topLeftY + ". " + describeState());
-        assertTrue(firstFreeFrame.topLeftY <= MAX_EXPECTED_RELEASE_Y,
-                "Sonic started the free run too late after the twisting loop: firstFreeFrameY="
-                        + firstFreeFrame.topLeftY + ". " + describeState());
+        assertEquals(EXPECTED_FIRST_FREE_FRAME_Y, firstFreeFrame.topLeftY,
+                "First free frame after the plain-threshold loop release. " + describeState());
         for (int i = 0; i < postReleaseFrames.length; i++) {
             PostReleaseObservation postRelease = postReleaseFrames[i];
             assertFalse(postRelease.air,
@@ -184,13 +192,22 @@ public class TestS3kMgzTwistingLoopSpindashRouteRegression {
     }
 
     private ReleaseObservation waitUntilLoopRelease() {
+        int lastHeldCentreY = sprite.getCentreY();
+        int releaseCentreY = -1;
         for (int frame = 0; frame < MAX_WAIT_FOR_LOOP_RELEASE; frame++) {
             fixture.stepFrame(false, false, false, false, false);
+            if (releaseCentreY < 0) {
+                if (sprite.isObjectMappingFrameControl()) {
+                    lastHeldCentreY = sprite.getCentreY();
+                } else {
+                    releaseCentreY = sprite.getCentreY();
+                }
+            }
             if (!sprite.isObjectControlled()) {
-                return new ReleaseObservation(sprite.getY(), sprite.getCentreX());
+                return new ReleaseObservation(sprite.getY(), sprite.getCentreX(), lastHeldCentreY, releaseCentreY);
             }
         }
-        return new ReleaseObservation(-1, -1);
+        return new ReleaseObservation(-1, -1, lastHeldCentreY, releaseCentreY);
     }
 
     private PostReleaseObservation[] observeFreeFrames(int frames) {
@@ -218,7 +235,7 @@ public class TestS3kMgzTwistingLoopSpindashRouteRegression {
                 + " objCtrl=" + sprite.isObjectControlled();
     }
 
-    private record ReleaseObservation(int topLeftY, int centreX) {
+    private record ReleaseObservation(int topLeftY, int centreX, int lastHeldCentreY, int releaseCentreY) {
     }
 
     private record PostReleaseObservation(int topLeftY, int ySpeed, boolean air) {
