@@ -4,7 +4,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 
-import com.openggf.control.GamepadStateSource;
+import com.openggf.platform.HostGamepads;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +15,7 @@ import static android.view.KeyEvent.*;
 import static android.view.MotionEvent.*;
 
 /** Android input events become standard GLFW-order controller snapshots on the engine thread. */
-final class AndroidGamepads implements GamepadStateSource {
+final class AndroidGamepads implements HostGamepads {
     private static final class Pad {
         final boolean[] buttons = new boolean[15];
         final float[] axes = {0, 0, 0, 0, -1, -1};
@@ -90,9 +90,9 @@ final class AndroidGamepads implements GamepadStateSource {
 
     void clear() { pads.clear(); }
 
-    @Override public List<DeviceState> pollDevices() {
+    @Override public List<Sample> pollDevices() {
         pads.keySet().removeIf(id -> !isController(InputDevice.getDevice(id)));
-        List<DeviceState> states = new ArrayList<>(pads.size());
+        List<Sample> states = new ArrayList<>(pads.size());
         for (var entry : pads.entrySet()) {
             InputDevice device = InputDevice.getDevice(entry.getKey());
             if (device == null) continue;
@@ -102,7 +102,7 @@ final class AndroidGamepads implements GamepadStateSource {
             buttons[12] |= pad.hatX > 0.5f;
             buttons[13] |= pad.hatY > 0.5f;
             buttons[14] |= pad.hatX < -0.5f;
-            states.add(DeviceState.connected(entry.getKey(), device.getName(), buttons, pad.axes));
+            states.add(new Sample(entry.getKey(), device.getName(), buttons, pad.axes));
         }
         return states;
     }

@@ -37,10 +37,16 @@ Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
 multiple files. The app copies the selections into private storage excluded
 from backup. Settings and saves live in the app's data and survive restarts.
 
-Use the onscreen directional pad and jump button, or the arrow keys and Space
-on the emulator keyboard. Enter starts or pauses play, and Android Back
-pauses gameplay or goes back in menus. The default display uses the Balanced
-16:9 Native preset.
+Touch down on the lower left and drag to steer the floating directional pad.
+Jump with the up-arrow on the lower right. Use the top-right button to pause
+and resume. When live rewind is available, hold the top-left button to rewind.
+Tap a game title screen to start, or tap an action in a menu footer. Keyboard
+or controller input restores its button prompts. Android Back pauses gameplay
+or goes back in menus.
+
+The default Balanced 16:9 Native preset fills a 20:9 phone's screen
+height and keeps the touch controls outside the central 320 game pixels.
+Controls use the physical display density and stay clear of the system's gesture areas.
 
 The separate [ART feasibility probe](art-feasibility/) exercises the engine
 without the Android UI. Its [measurements and commands](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)

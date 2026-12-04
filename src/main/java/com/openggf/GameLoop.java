@@ -1229,6 +1229,12 @@ public class GameLoop {
         playbackDebugManager.setObservedMode(currentGameMode);
     }
 
+    boolean touchRewindAllowed() {
+        return (currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
+                && TraceSessionLauncher.active() == null && runPolicy().liveRewind()
+                && !isRewindBlocked() && liveRewindManager.canEngageHeldRewind();
+    }
+
     private boolean consumeRealtimeRewindInput() {
         if (RewindReleaseRetryCoordinator.consumePendingFrame(liveRewindManager, inputHandler)) return true;
         boolean rewindBlocked = isRewindBlocked();

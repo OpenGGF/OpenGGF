@@ -17,8 +17,11 @@ matching area heading; see the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
   live diagnostics report late services and skipped pictures.
 
-- Touch-capable hosts provide a shared directional pad, jump and pause for
-  gameplay, with taps and drag scrolling in the hub.
+- Android fills the screen height during Balanced gameplay on 20:9 phones.
+  Touch controls scale with the display and use a floating directional pad,
+  jump, pause and held rewind when available. Tap a game's title to start and
+  use the action buttons in menu footers. Keyboard and controller input restores
+  their prompts.
 
 ## Modding and tools
 

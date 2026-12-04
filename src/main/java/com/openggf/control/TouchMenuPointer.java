@@ -12,6 +12,11 @@ public final class TouchMenuPointer {
 
     public void touch(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y,
                       double windowPixelsPerGamePixel) {
+        touch(input, pointer, action, x, y, windowPixelsPerGamePixel, () -> false);
+    }
+
+    public void touch(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y,
+                      double windowPixelsPerGamePixel, java.util.function.BooleanSupplier tap) {
         if (action == HostWindow.TouchAction.CANCEL) { cancel(); return; }
         if (action == HostWindow.TouchAction.DOWN && owner == null) {
             owner = pointer;
@@ -30,7 +35,7 @@ public final class TouchMenuPointer {
         }
         lastY = y;
         if (action == HostWindow.TouchAction.UP) {
-            if (!dragged) input.latchPointerPress(MOUSE_BUTTON_LEFT);
+            if (!dragged && !tap.getAsBoolean()) input.latchPointerPress(MOUSE_BUTTON_LEFT);
             cancel();
         }
     }

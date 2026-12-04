@@ -454,6 +454,7 @@ public final class MenuTextEditor {
         hints.add(MenuChrome.hint(backHint, UiMessages.text("menu.text.back_caps")));
         footerTargets = MenuChrome.footerLayout(width, null, hints, ticks).targets();
         MenuChrome.footer(font, width, null, hints, controller, ticks);
+        TouchMenuFooter.pointerOwned();
     }
 
     private void renderTall(PixelFont font, int width) {
