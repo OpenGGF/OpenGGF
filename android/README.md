@@ -1,6 +1,6 @@
 # OpenGGF on Android
 
-The debug app runs the shared OpenGGF engine with OpenGL ES 3.0. The APK
+The Android app runs the shared OpenGGF engine with OpenGL ES 3.0. The APK
 contains no ROMs and retains a minimum SDK of 34. The Android 14 (API 34)
 emulator currently crashes in Android Runtime. Use Android 16 (API 36)
 or Android 15 (API 35) for emulator play.
@@ -11,7 +11,18 @@ Install JDK 25, Maven, Python 3, and the Android SDK with platform 37 and
 build-tools 37.0.0. Set `JAVA_HOME` to JDK 25, put `mvn` on `PATH`, and
 set `ANDROID_HOME` if the SDK is outside the default location used by Gradle.
 
-From the repository root, run:
+For routine play or performance checks, build the non-debuggable variant from
+the repository root:
+
+```sh
+python3 tools/android/build_apk.py --non-debuggable
+```
+
+The APK is at `android/app/build/outputs/apk/localRelease/app-localRelease.apk`.
+It uses the same application ID and debug key, so it can replace the debuggable
+APK without clearing imported games, settings, or saves.
+
+For attaching a debugger, build the debuggable variant:
 
 ```sh
 python3 tools/android/build_apk.py
@@ -26,7 +37,7 @@ Start an API 36 or API 35 phone AVD in Android Studio's Device Manager. You can
 also use the SDK's `emulator -avd <name>` command. From the repository root:
 
 ```sh
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r android/app/build/outputs/apk/localRelease/app-localRelease.apk
 adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 ```
 

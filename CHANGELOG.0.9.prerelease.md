@@ -9,6 +9,8 @@ matching area heading; see the
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
+- Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
+  poses directly and finding their animation periods in a single pass.
 
 - At full picture rate, the live window presents each admitted service before
   starting another. When a stall makes two or more services due, play slows

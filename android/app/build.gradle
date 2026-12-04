@@ -22,9 +22,16 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    buildTypes.debug {
-        minifyEnabled true
-        proguardFiles 'engine-debug.pro'
+    buildTypes {
+        debug {
+            minifyEnabled true
+            proguardFiles 'engine-debug.pro'
+        }
+        localRelease {
+            initWith debug
+            debuggable false
+            signingConfig signingConfigs.debug
+        }
     }
 }
 

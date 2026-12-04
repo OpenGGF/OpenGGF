@@ -59,6 +59,19 @@ class TestSpritePresentation {
         assertEquals(3, replay.tiles().getFirst().patternId());
     }
 
+    @Test void tileEqualityRetainsRecordFloatSemantics() {
+        var tile = tileAt(Float.NaN, 0.0f);
+        var differentNaN = tileAt(Float.intBitsToFloat(0x7fc00001), 0.0f);
+        assertEquals(tile, differentNaN);
+        assertEquals(tile.hashCode(), differentNaN.hashCode());
+        assertNotEquals(tile, tileAt(Float.NaN, -0.0f));
+    }
+
+    private static SpritePresentation.Tile tileAt(float x, float y) {
+        return new SpritePresentation.Tile(SpritePresentation.Layer.OBJECT, 1, 0,
+                false, false, false, x, y, 8, 8, false, 15, false, 1);
+    }
+
     @Test void failedProducerCannotLeaveCaptureModeOrAlterTheLastImmutableFrame() {
         var input = new ArrayList<SpritePresentation.Tile>();
         var immutable = new SpritePresentation.Frame(input);
@@ -132,7 +145,8 @@ class TestSpritePresentation {
             graphics.renderPatternWithId(9000, new PatternDesc(), 0, 0);
         });
         assertEquals(12, com.openggf.level.render.SpritePresentationRenderer.pattern(second.patternVersions().get(9000)).getPixel(2, 3));
-        assertNotEquals(frame.patternVersions(), second.patternVersions());
+        assertEquals(frame.tiles(), second.tiles());
+        assertNotEquals(frame, second, "different bound artwork must distinguish otherwise identical tiles");
     }
 
     @Test void unusedDplcTailDoesNotBecomeDisplayedOrRewindState() {
