@@ -120,6 +120,7 @@ public final class ModApiVersion {
      * Full/Quick/Off communication with semantic quick content, a local English
      * catalogue and read-only global personal chat display preferences. Protocol 7 combines
      * these controls with private admission, invite authority and correlated master requests.
+     * RunSpec carries default ArenaOptions (native solo Match Race or Time Attack, 1-9 laps) for arena runs.
      * RunSpec carries neutral-default swap enablement. Competition rounds carry start-in,
      * standings swap taint and host-assigned solo-fallback IDs. Ghost streams reserve layer
      * bit 7 for bounded anchored respawns; RaceSignal exposes arena death respawn to hosts.
