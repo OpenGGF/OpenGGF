@@ -2370,7 +2370,7 @@ public final class ObjectSolidContactController {
         // must preserve that asymmetry after Player_TouchFloor restores radii.
         // loc_1E45A (sonic3k.asm:42044-42062) and loc_1E4D6 (42093-42112) use the
         // live y_radius. Player_TouchFloor/Tails_TouchFloor/Knux_TouchFloor
-        // (24335-24352, 29133-29145, 32829-32852) then restore the default
+        // (24375-24405, 29173-29198, 32869-32894) then restore the default
         // radius but move y_pos by the difference only under Status_Roll, so a
         // rolling lander ends on the default radius while a non-rolling one
         // (Knuckles still on the $A glide/climb radius) keeps the live one.

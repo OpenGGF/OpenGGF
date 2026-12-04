@@ -40,6 +40,13 @@ public final class FbzPlatformBlocksObjectInstance
     return width;
   }
   int travel() { return travel; }
+  @Override
+  public int getOutOfRangeReferenceX() {
+    // Obj_FBZPlatformBlocks saves its placed X in $44 (sonic3k.asm:80091) and
+    // its loc_3C3EE tail culls on that anchor, not the slid x_pos
+    // (move.w $44(a0),d0 / Sprite_OnScreen_Test2, 80144-80145).
+    return spawn.x();
+  }
   public int getX() {
     int d = (spawn.renderFlags() & 1) != 0 ? -offset : offset;
     return spawn.x() + d;

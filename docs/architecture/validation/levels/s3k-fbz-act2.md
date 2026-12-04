@@ -511,8 +511,18 @@ Tails keeps his grounded ride and resumes normal carry on release.
 `TestSolidObjectManager#s3kTopLandingKeepsTheLiveRadiusUnlessRolling` pins
 the snap. `loc_1E45A` (sonic3k.asm:42044-42062) positions a new
 SolidObjectTop rider with the live `y_radius`. `Knux_TouchFloor`
-(32829-32852), like `Player_TouchFloor` and `Tails_TouchFloor`, then
+(32869-32894), like `Player_TouchFloor` and `Tails_TouchFloor`, then
 restores the default radius but moves `y_pos` only under `Status_Roll`.
 Climbing Knuckles still carries the $A glide radius, so the Knuckles Super
 FBZ3 segment lands him on the `Obj_FBZTrapSpring` at f6739 nine pixels
 lower than a standing-radius snap would.
+
+## Sliding platform blocks cull on their anchor (2026-12-04)
+
+`TestFbzPolePropellerPistonAndBlocks` checks the block's range anchor.
+`Obj_FBZPlatformBlocks` saves its placed X in `$44` (sonic3k.asm:80091)
+and its `loc_3C3EE` tail passes that anchor to `Sprite_OnScreen_Test2`
+(80144-80145). The engine's generic unload used the slid `x_pos`, so the
+$0FE0 block that slides right to $1020 was deleted at f8451 of the Knuckles
+Super FBZ3 segment while the camera sat at $0DFA. Native keeps it, and
+Knuckles lands on it at f8891.
