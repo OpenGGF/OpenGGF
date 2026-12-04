@@ -24,7 +24,7 @@ class TestLiveFrameLoadShedding {
         final int hz = 60;
         int cap = 144;
         /** Advertised output; a blocking swap returns on the first vblank of {@code vblankPeriod} after the draw. */
-        DisplayOutput output = DisplayOutput.UNKNOWN;
+        DisplayOutput output = new DisplayOutput(1, 240);
         long vblankPhase, vblankPeriod;
         boolean focused = true, paused;
         /** Tick cost from the service index; interpolation history adds {@code historyCost} when active. */
@@ -196,13 +196,10 @@ class TestLiveFrameLoadShedding {
             host.drawCost = 300_000;
             var outcome = run(host, 5 * SECOND);
             assertEquals(0, outcome.unorderedServices());
-            if (output.advertisedRefreshHz() > 0) {
-                assertEquals(0, outcome.delayedServices(),
-                        () -> output + ": an optional picture's blocking swap delayed a service: " + outcome);
-            } else {
-                // An unknown refresh learns its longest hold; one learning step may cost under a vblank once.
-                assertTrue(outcome.delayedServices() <= 1 && outcome.maxServiceDelayNanos() < host.vblankPeriod,
-                        () -> "unknown refresh kept underestimating its blocking swap: " + outcome);
+            assertEquals(0, outcome.delayedServices(),
+                    () -> output + ": an optional picture's blocking swap delayed a service: " + outcome);
+            if (output.advertisedRefreshHz() == 0) {
+                assertEquals(0, outcome.optionalPictures());
             }
             assertTrue(host.retained.getLast(), "no host load, so interpolation stays active");
         }
@@ -333,30 +330,22 @@ class TestLiveFrameLoadShedding {
 
     @Test void optionalPictureFitsOnlyWhenDrawPlusABlockingSwapEndsBeforeTheNextService() {
         var policy = new InterpolationLoadPolicy();
-        long period = 7 * MS, region = SECOND / 60;
-        assertFalse(policy.optionalFits(period, period, region), "an unmeasured draw still pays a blocking swap");
-        assertTrue(policy.optionalFits(period + 1, period, region));
+        long period = 7 * MS;
+        assertFalse(policy.optionalFits(period, period), "an unmeasured draw still pays a blocking swap");
+        assertTrue(policy.optionalFits(period + 1, period));
         policy.observeDraw(MS);
-        policy.observeSwap(100_000, region);
-        assertFalse(policy.optionalFits(8 * MS, period, region), "a short measured swap does not shrink the vblank bound");
-        assertTrue(policy.optionalFits(8 * MS + 1, period, region));
-        policy.observeSwap(12 * MS, region);
-        assertFalse(policy.optionalFits(13 * MS, period, region), "a longer measured hold replaces the vblank bound");
-        assertTrue(policy.optionalFits(13 * MS + 1, period, region));
+        policy.observeSwap(100_000);
+        assertFalse(policy.optionalFits(8 * MS, period), "a short measured swap does not shrink the vblank bound");
+        assertTrue(policy.optionalFits(8 * MS + 1, period));
+        policy.observeSwap(12 * MS);
+        assertFalse(policy.optionalFits(13 * MS, period), "a longer measured hold replaces the vblank bound");
+        assertTrue(policy.optionalFits(13 * MS + 1, period));
     }
 
-    @Test void unknownRefreshLearnsItsLongestHoldBeforeAdmittingOptionalPictures() {
+    @Test void shortObservedSwapsDoNotMakeAnUnknownRefreshSafe() {
         var policy = new InterpolationLoadPolicy();
-        long region = SECOND / 60;
-        assertFalse(policy.optionalFits(region, 0, region), "unknown refresh starts with a whole region period");
-        for (int i = 0; i < InterpolationLoadPolicy.LEARN_SWAPS - 1; i++) policy.observeSwap(i == 0 ? 5 * MS : 0, region);
-        assertFalse(policy.optionalFits(region, 0, region), "too few holds seen");
-        policy.observeSwap(0, region);
-        // The decaying recent peak has fallen; the 5 ms hold is still the bound.
-        assertFalse(policy.optionalFits(5 * MS, 0, region));
-        assertTrue(policy.optionalFits(5 * MS + 1, 0, region));
-        policy.reset();
-        assertFalse(policy.optionalFits(region, 0, region), "a new output learns again");
+        for (int i = 0; i < 16; i++) policy.observeSwap(0);
+        assertFalse(policy.optionalFits(SECOND / 60, 0));
     }
 
     @Test void interruptedTimeNeitherCountsAsHeadroomNorAgesTheHold() {

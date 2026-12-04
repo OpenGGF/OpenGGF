@@ -219,7 +219,7 @@ final class LiveFrameRuntime {
         // An optional redraw between services yields when it would delay the next one.
         if (active && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
                 && !load.optionalFits(anchor + tickDelay - clock.getAsLong(),
-                        refreshPeriod(host), ceilingPeriod(regionHz))) {
+                        refreshPeriod(host))) {
             skippedPictures++;
             return new Step(0, false, anchor + tickDelay, reanchorDelay);
         }
@@ -266,7 +266,7 @@ final class LiveFrameRuntime {
         long returned = swap();
         if (eligible && !drawn) {
             load.observeDraw(drawEnded - drawStarted);
-            load.observeSwap(returned - drawEnded, ceilingPeriod(regionHz));
+            load.observeSwap(returned - drawEnded);
         }
         if (eligible && completed > 0) load.observeHeadroom(returned, anchor + tickDelay - returned);
         // The picture consumed any forced request; compare later samples with this state.

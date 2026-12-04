@@ -206,10 +206,8 @@ known relocation owners.
   required picture. Draw and swap times are measured separately. The live window always swaps
   at interval one, so a blocking swap can hold until the next vblank. An optional redraw starts
   only when its draw plus one advertised refresh period ends before the next service is due;
-  a longer recent swap hold replaces that period. With an unknown refresh, the bound is one
-  region period until eight swap holds are seen, then the longest hold seen at that output.
-  That learned bound never decays, so a learning step can delay a service by less than one
-  vblank at most a few times. Otherwise the runtime waits for the service. A service at least
+  a longer recent swap hold replaces that period. With an unknown refresh, the runtime leaves
+  out inter-service redraws because measured waits do not bound the next swap. A service at least
   half a period late, or one that discarded wall time, is a miss. Three misses within one
   second suspend host-phase interpolation: services then run with `interpolationActive == false`,
   which drops history work, and the diagnostic status is `LOAD`, including while fractional

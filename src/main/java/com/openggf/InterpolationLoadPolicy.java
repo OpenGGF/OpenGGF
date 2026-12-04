@@ -23,9 +23,6 @@ final class InterpolationLoadPolicy {
     static final long FIRST_HOLD_NANOS = 2 * SECOND;
     static final long MAX_HOLD_NANOS = 32 * SECOND;
     static final long PROBATION_NANOS = 2 * SECOND;
-    /** Swap holds observed before an unknown refresh trusts its learned bound. */
-    static final int LEARN_SWAPS = 8;
-
     /** Recent miss times in eligible time, oldest first; only the last {@link #MISSES_TO_SUSPEND} matter. */
     private final long[] misses = new long[MISSES_TO_SUSPEND];
     private int missCount;
@@ -38,10 +35,6 @@ final class InterpolationLoadPolicy {
     private long eligibleNanos;
     private long lastObserved = NONE;
     private long drawNanos, swapNanos;
-    /** Longest swap hold seen at this output, clamped to one region period; it never decays. */
-    private long longestHoldNanos;
-    private int holds;
-
     boolean suspended() { return suspended; }
 
     long holdNanos() { return holdNanos; }
@@ -49,28 +42,14 @@ final class InterpolationLoadPolicy {
     /** Host draw time of one window picture, excluding the swap. */
     void observeDraw(long nanos) { drawNanos = peak(drawNanos, nanos); }
 
-    /** Time a window swap held after its draw completed; {@code regionPeriodNanos} separates a vblank wait from a stall. */
-    void observeSwap(long nanos, long regionPeriodNanos) {
-        if (nanos < 0) return;
-        swapNanos = peak(swapNanos, nanos);
-        longestHoldNanos = Math.max(longestHoldNanos, Math.min(nanos, regionPeriodNanos));
-        holds++;
-    }
+    /** Time a window swap held after its draw completed. */
+    void observeSwap(long nanos) { swapNanos = peak(swapNanos, nanos); }
 
-    /**
-     * An optional picture may start only if its draw and its swap end before the next service
-     * is due. The live window always requests a swap interval of one, so a swap may hold until
-     * the next vblank. With a known refresh that is at most one refresh period after the draw.
-     * An unknown refresh uses the longest hold seen at this output: until {@link #LEARN_SWAPS}
-     * holds are seen it assumes a whole region period, the slowest output Exact preserves
-     * pictures for. Required pictures land at varying vblank phases, and any longer hold an
-     * optional picture meets raises the bound for good. A recent longer hold (a compositor
-     * queue or stall) replaces either bound while it decays.
-     */
-    boolean optionalFits(long nanosUntilService, long refreshPeriodNanos, long regionPeriodNanos) {
-        long vblank = refreshPeriodNanos > 0 ? refreshPeriodNanos
-                : holds < LEARN_SWAPS ? regionPeriodNanos : longestHoldNanos;
-        return drawNanos + Math.max(vblank, swapNanos) < nanosUntilService;
+    /** Budget a full refresh period or a longer recent swap. Without a refresh rate,
+     *  leave inter-service draws out because a short observed wait cannot bound the next swap. */
+    boolean optionalFits(long nanosUntilService, long refreshPeriodNanos) {
+        return refreshPeriodNanos > 0
+                && drawNanos + Math.max(refreshPeriodNanos, swapNanos) < nanosUntilService;
     }
 
     /** One admitted service while the host permits interpolation; {@code late} is a missed service deadline. */
@@ -127,8 +106,7 @@ final class InterpolationLoadPolicy {
         probation = false;
         holdNanos = FIRST_HOLD_NANOS;
         eligibleNanos = 0;
-        drawNanos = swapNanos = longestHoldNanos = 0;
-        holds = 0;
+        drawNanos = swapNanos = 0;
     }
 
     /** Advances eligible time by the host time since the previous governed observation. */
