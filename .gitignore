@@ -257,6 +257,12 @@ tools/bizhawk/NUL
 /.worktrees/
 /mods/
 
+# Android local SDK/build state
+/android/local.properties
+/android/.gradle/
+/android/build/
+/android/app/build/
+
 # Local credentials and disposable diagnostic output (never commit)
 /identity/
 /ghosts/
