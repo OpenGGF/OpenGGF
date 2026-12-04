@@ -1162,6 +1162,11 @@ public class GameLoop {
         updateAudioPauseState();
     }
 
+    private boolean editorEntryAvailable() {
+        return com.openggf.platform.PlatformRuntime.capabilities().editors()
+                && runPolicy().editorEntry() && !protectedInputSession();
+    }
+
     private boolean holdsSourceGameplayDuringFade() {
         return (currentGameMode == GameMode.LEVEL || currentGameMode == GameMode.BONUS_STAGE)
                 && isNonRewindableTransitionPending()
@@ -1309,8 +1314,7 @@ public class GameLoop {
         }
 
         if (editorMode.consumeEditorFrame(currentGameMode, inputHandler, this::isPaused,
-                () -> com.openggf.platform.PlatformRuntime.capabilities().editors()
-                        && runPolicy().editorEntry() && !protectedInputSession(), () -> configService.getBoolean(SonicConfiguration.EDITOR_ENABLED))) {
+                this::editorEntryAvailable, () -> configService.getBoolean(SonicConfiguration.EDITOR_ENABLED))) {
             return;
         }
 

@@ -3207,7 +3207,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					long started = System.nanoTime();
 					measuringRegionWork = true;
 					prepareLiveMotion(interpolationActive);
-					try { liveFrame = advanceFrame(); }
+					try { liveFrame = advanceWindowFrame(); }
 					finally {
 						measuringRegionWork = false;
 						pendingRegionWorkNanos += System.nanoTime() - started;
@@ -3440,6 +3440,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		overlayStateReady = false;
 	}
 
+	private FrameAdvance advanceWindowFrame() {
+		if (touchControls == null) return advanceFrame();
+		touchControls.enabled(usesTouchPad());
+		long acknowledged = InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
+		try {
+			return advanceFrame();
+		} finally {
+			if (InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) touchControls.acknowledge();
+		}
+	}
+
 	/**
 	 * One region-clock opportunity: host controls, existing semantic admission and
 	 * one region-duration audio packet. Native zero/multiple iterations remain owned
@@ -3460,8 +3471,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		processDisplayShaderPackRescan();
 		boolean frameStepPresentation;
 		boolean displayShaderPickerHandledInput;
-		long acknowledged = touchControls == null ? 0 : InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
-		if (touchControls != null) touchControls.enabled(usesTouchPad());
 		try (var hostInput = com.openggf.control.InputHandlerInternalAccess.openHostInputPass(inputHandler)) {
 			inputHandler.refreshLogicalSnapshot();
 			observeScreenshotRequests();
@@ -3472,10 +3481,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			displayShaderPickerHandledInput = routeDisplayInput();
 			if (displayShaderPickerHandledInput) inputHandler.update();
 			else hostInput.handoff(this::update);
-		} finally {
-			if (touchControls != null && InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) {
-				touchControls.acknowledge();
-			}
 		}
 		if (gameLoop != null) presentRegionAudio(displayShaderPickerHandledInput, frameStepPresentation);
 		profiler.endSection("update");
@@ -3655,8 +3660,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		renderDisplayShaderPickerOverlay();
 		applyDisplayShaderPhase(ShaderPhase.FINAL);
-		renderEditorChrome();
-		drawTouchControls();
+		renderWindowOverlays();
 		// F12 screenshot capture (after all rendering is complete) is the middle
 		// callback: capture pixels first, then screenshot, then window-only REC.
 		LiveCapturePresentationState presentationState = resolveLiveCapturePresentationState(
@@ -4395,6 +4399,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int sourceHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
 		pipeline.resize(sourceWidth, sourceHeight, viewportWidth, viewportHeight);
 		pipeline.apply(viewportX, viewportY, viewportWidth, viewportHeight, displayShaderFrameCounter++);
+	}
+
+	private void renderWindowOverlays() {
+		renderEditorChrome();
+		drawTouchControls();
 	}
 
 	private void drawTouchControls() {
