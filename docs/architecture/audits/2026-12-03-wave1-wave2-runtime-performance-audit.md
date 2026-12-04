@@ -152,3 +152,8 @@ before the route's final Death Egg load.
   all 38 captured cases using the same external fixtures. The sorted 178
   complete fastDigest lines had an empty diff. Their common SHA-256 was
   5764e48781ef2e24df92f0384fce5b2d8ebe27ef5b13623a05ad6b1bac7e83e4.
+- Change-based smoke exposed an inherited DEZ Sonic 1 donor setup error.
+  The same test on the clean 24cc978965 control tried the relative s1.gen
+  despite the absolute ROM property. The fixture now passes the test ROM
+  lookup's path to the donor catalogue through a session override. All 22
+  DEZ tests passed with the fix. It changes no benchmarked runtime source.
