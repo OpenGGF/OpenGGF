@@ -779,22 +779,22 @@ class TestAudioPresentationArchitectureGuard {
         }
         assertTrue(foreignAccesses.isEmpty(), () -> "source state accessed outside its owner: " + foreignAccesses);
         var matchedIngress = AudioManager.class.getDeclaredMethod("installMatchedSource",
-                com.openggf.data.Rom.class, GameAudioProfile.class);
+                com.openggf.data.Rom.class, GameAudioProfile.class, AudioRules.class);
         assertEquals(java.lang.reflect.Modifier.SYNCHRONIZED, matchedIngress.getModifiers(),
                 "the matched-source ingress uses the existing manager monitor without extending the creator API");
         assertEquals(void.class, matchedIngress.getReturnType());
         var matchedOperation = owner.getDeclaredMethod("installMatchedSource",
-                com.openggf.data.Rom.class, GameAudioProfile.class);
+                com.openggf.data.Rom.class, GameAudioProfile.class, AudioRules.class);
         assertEquals(java.lang.reflect.Modifier.PRIVATE, matchedOperation.getModifiers());
         String manager = Files.readString(AUDIO_ROOT.resolve("AudioManager.java"));
         java.util.function.UnaryOperator<String> compact = text -> text.replaceAll("\\s+", "");
-        assertEquals("sourcePublication.installMatchedSource(rom,audioProfile);",
+        assertEquals("sourcePublication.installMatchedSource(rom,audioProfile,rules);",
                 compact.apply(methodBody(manager, "synchronized void installMatchedSource(")));
         String operation = compact.apply(methodBody(
                 methodBody(manager, "private final class SourcePublication"),
                 "private void installMatchedSource("));
-        assertTrue(operation.startsWith("beginSourceMutation();try{BaseAudioSourceprevious=baseAudioSource;"
-                        + "if(previous.profile()==audioProfile&&previous.rom()==rom){return;}"),
+        assertTrue(operation.startsWith("beginSourceMutation();try{Objects.requireNonNull(rules,\"rules\");BaseAudioSourceprevious=baseAudioSource;"
+                        + "if(previous.profile()==audioProfile&&previous.rom()==rom&&rules.equals(previous.rules())){return;}"),
                 "mutation admission precedes even the identical or absent pair no-op");
         for (String boundary : List.of("nextGeneration(", "createSmpsLoader(", "loadDac(",
                 "getSequencerConfig(", "prepareBaseCoordination(", "applyBaseCoordination(",
@@ -829,22 +829,23 @@ class TestAudioPresentationArchitectureGuard {
         added.removeAll(stored);
         System.out.println("SourcePublication live low-level records: " + live.size()
                 + "\nRemoved: " + removed + "\nAdded: " + added);
-        // Exactly three intentional asset-reader boundaries were reviewed after
-        // the strict rule rejected them. The inherited debt remains byte-pinned
-        // after line-number normalization; this grants no general layer permission.
+        // These are the existing ROM dependencies whose signatures now carry a
+        // rules value. Pin the rest of the inherited debt byte for byte.
         List<String> reviewedDelta = List.of(
-                "Method <com.openggf.audio.AudioManager.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
-                "Method <com.openggf.audio.AudioManager$SourcePublication.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
-                "Method <com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(com.openggf.audio.AudioManager, com.openggf.data.Rom, com.openggf.audio.GameAudioProfile)> has parameter of type <com.openggf.data.Rom> in (AudioManagerInternalAccess.java:0)");
+                "Constructor <com.openggf.audio.AudioManager$BaseAudioSource.<init>(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules, com.openggf.audio.smps.SmpsLoader, com.openggf.audio.smps.DacData, com.openggf.audio.smps.SmpsSequencerConfig, long)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManager$SourcePublication.reinstallsInstalledSource(com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules, com.openggf.data.Rom)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManager.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManager$SourcePublication.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(com.openggf.audio.AudioManager, com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManagerInternalAccess.java:0)");
         assertEquals(123, stored.size());
         assertTrue(stored.containsAll(reviewedDelta));
         List<String> inherited = stored.stream().filter(value -> !reviewedDelta.contains(value)).toList();
-        assertEquals(120, inherited.size());
+        assertEquals(118, inherited.size());
         byte[] inheritedBytes = (String.join("\n", inherited) + "\n")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        assertEquals("ad9012cf9b961a727824f0a8cff98a9a789f89017a31cd0830206d6713b9f7ca", java.util.HexFormat.of().formatHex(
+        assertEquals("df001b986d4581c39e656c8395ef4bb224c7d4e7016b24306191c235fa626771", java.util.HexFormat.of().formatHex(
                 java.security.MessageDigest.getInstance("SHA-256").digest(inheritedBytes)),
-                "all 120 inherited records remain exact; only the three reviewed records were added");
+                "all 118 records outside the five reviewed signatures remain exact");
         assertEquals(stored, live, "live dependencies must match the exact reviewed inventory, including multiplicity");
         assertEquals(123, live.size());
     }

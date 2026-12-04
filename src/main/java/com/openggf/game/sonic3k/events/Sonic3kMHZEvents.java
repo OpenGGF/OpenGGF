@@ -18,6 +18,7 @@ import static com.openggf.level.scroll.M68KMath.negWord;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.StillSpriteInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
@@ -68,6 +69,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private static final int ACT1_MINIBOSS_REPEAT_THRESHOLD_X = 0x4400;
     private static final int ACT1_MINIBOSS_REPEAT_OFFSET_X = 0x0200;
     private static final int ACT1_TO_ACT2_TRANSITION_OFFSET_X = -0x4200;
+    // sub_54CF4 (sonic3k.asm:112428-112452): Dynamic_object_RAM + object_size to Breathing_bubbles.
+    private static final int ACT1_TO_ACT2_FIRST_OFFSET_SLOT = 4;
+    private static final int ACT1_TO_ACT2_END_OFFSET_SLOT = 94;
     private static final int ACT2_INITIAL_ROUTINE = 0x04;
     private static final int ACT2_INIT_AUTUMN_X = 0x09C0;
     private static final int ACT2_INIT_GOLD_X = 0x2940;
@@ -420,6 +424,15 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         int postTransitionMaxX = offsetCameraBoundWord(
                 camera.getMaxX(), ACT1_TO_ACT2_TRANSITION_OFFSET_X);
         var level = levelManager();
+        // sub_54CF4 replaces loc_2B962 with Delete_Current_Sprite. Keep its
+        // slot occupied until Process_Sprites dispatches it in the new act.
+        // The target placement controller starts with a cleared respawn table.
+        for (var sprite : level.getObjectManager().activeObjectsOfType(StillSpriteInstance.class)) {
+            int slot = sprite.getSlotIndex();
+            if (slot >= ACT1_TO_ACT2_FIRST_OFFSET_SLOT && slot < ACT1_TO_ACT2_END_OFFSET_SLOT) {
+                sprite.deleteOnNextDispatch();
+            }
+        }
         initializeBackgroundAtLoad();
         var handoff = seamlessTransitionResourceHandoffs().register(
                 new MhzActTransitionHandoff(level.getCurrentLevel(), this, loopAdjustedCameraX));
@@ -439,7 +452,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                         // remain global work RAM until the title-card handoff.
                         .preserveLevelGamestate(true)
                         .objectSurvivalPolicy(
-                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_EXACT_SST)
+                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                        .romWorldObjectOffsetRange(ACT1_TO_ACT2_FIRST_OFFSET_SLOT,
+                                ACT1_TO_ACT2_END_OFFSET_SLOT)
                         .preserveEndOfLevelState(true)
                         // MHZ1_BackgroundEvent reloads the terrain during results.
                         // loc_2DD06 (sonic3k.asm:62753-62765) later replaces the

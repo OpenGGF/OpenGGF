@@ -887,3 +887,23 @@ then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
 checks both passes through a fresh production load. The Knuckles Super
 Emeralds MHZ replay covers the fall through the first landing. This is a
 bounded fresh-entry check within the existing route matrix.
+
+## 2026-12-03 — Solo Sonic 320 native requalification
+
+The solo 320 tape predates the native MHZ carry placement in #603
+(`SpawnLevelMainSprites` reaches `loc_68D8`, sonic3k.asm:8222–8229) and the
+subsequent Madmole dispatch correction in #605. On the same cold, locked-on
+solo Sonic inlet, BizHawk 2.11 replayed all 9,471 old inputs and ended at
+(6453,1451) without meeting the solo pulley assertion. The replacement keeps
+inputs 0–9470 and appends shared StageplayRoutePlanner rows. The inlet and
+gameplay and rewind assertions are the same.
+
+Headless BizHawk observes the exact pulley window at input 9,751, sticky-vine
+spindash at 11,141, first hit at 13,295, one hit remaining at 13,723, defeat at
+13,993, and the Act 2 change at 14,424. It sees free movement past X700 at
+15,286. The 15,382-input tape ends in Act 2 at X1157, with no death or
+armed-flame margin breach. The engine and ROM agree on Sonic's position and
+velocity throughout the tape. The title ring reset differs for one input at
+14,989, and at 15,272 BizHawk collects the opening Act 2 rings while the
+engine ring count remains zero. These ring differences do not affect any
+route milestone. No carried state was imported.

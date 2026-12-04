@@ -67,6 +67,40 @@ class TestLevelManagerRewindSnapshot {
 
     @Test
     void levelManagerFacadeRoundTripsTypedInitialSetupLifecycle() {
+        LevelManager manager = newRewindLevelManager(mock(com.openggf.game.session.WorldSession.class));
+
+        manager.restorePendingInitialProcessSpritesLifecycleForRewind(
+                InitialProcessSpritesLifecycle.LOAD_THEN_PROCESS_ONCE);
+
+        assertEquals(InitialProcessSpritesLifecycle.LOAD_THEN_PROCESS_ONCE,
+                manager.capturePendingInitialProcessSpritesLifecycleForRewind());
+        manager.restorePendingInitialProcessSpritesLifecycleForRewind(InitialProcessSpritesLifecycle.NONE);
+        assertEquals(InitialProcessSpritesLifecycle.NONE,
+                manager.capturePendingInitialProcessSpritesLifecycleForRewind());
+    }
+
+    @Test
+    void rewindRestoresApparentActBeforeSeamlessResultsPublication() {
+        var world = mock(com.openggf.game.session.WorldSession.class);
+        var manager = newRewindLevelManager(world);
+        manager.writeCurrentAct(1);
+        var adapter = manager.levelTransitionRewindSnapshottable();
+        roundTripApparentAct(manager, adapter);
+        assertEquals(1, manager.getCurrentAct());
+        assertEquals(0, manager.getApparentAct());
+        var publication = org.mockito.Mockito.inOrder(world);
+        publication.verify(world).setApparentAct(1);
+        publication.verify(world).setApparentAct(0);
+    }
+
+    private static <S> void roundTripApparentAct(LevelManager manager,
+            com.openggf.game.rewind.RewindSnapshottable<S> adapter) {
+        S beforeResults = adapter.capture();
+        manager.setApparentAct(1);
+        adapter.restore(beforeResults);
+    }
+
+    private static LevelManager newRewindLevelManager(com.openggf.game.session.WorldSession world) {
         com.openggf.game.session.EngineContext services =
                 mock(com.openggf.game.session.EngineContext.class);
         org.mockito.Mockito.when(services.graphics())
@@ -81,7 +115,7 @@ class TestLevelManagerRewindSnapshot {
                 .thenReturn(mock(com.openggf.debug.PerformanceProfiler.class));
         org.mockito.Mockito.when(services.crossGameFeatures())
                 .thenReturn(mock(com.openggf.game.CrossGameFeatureProvider.class));
-        LevelManager manager = new LevelManager(
+        return new LevelManager(
                 mock(com.openggf.camera.Camera.class),
                 mock(com.openggf.sprites.managers.SpriteManager.class),
                 mock(com.openggf.level.ParallaxManager.class),
@@ -89,16 +123,8 @@ class TestLevelManagerRewindSnapshot {
                 mock(com.openggf.level.WaterSystem.class),
                 mock(com.openggf.game.GameStateManager.class),
                 services,
-                mock(com.openggf.game.session.WorldSession.class));
+                world);
 
-        manager.restorePendingInitialProcessSpritesLifecycleForRewind(
-                InitialProcessSpritesLifecycle.LOAD_THEN_PROCESS_ONCE);
-
-        assertEquals(InitialProcessSpritesLifecycle.LOAD_THEN_PROCESS_ONCE,
-                manager.capturePendingInitialProcessSpritesLifecycleForRewind());
-        manager.restorePendingInitialProcessSpritesLifecycleForRewind(InitialProcessSpritesLifecycle.NONE);
-        assertEquals(InitialProcessSpritesLifecycle.NONE,
-                manager.capturePendingInitialProcessSpritesLifecycleForRewind());
     }
 
     /**

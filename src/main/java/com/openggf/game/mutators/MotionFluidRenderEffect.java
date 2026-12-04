@@ -1,5 +1,6 @@
 package com.openggf.game.mutators;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
@@ -16,10 +17,13 @@ public final class MotionFluidRenderEffect implements SpecialRenderEffect {
     @Override public void render(SpecialRenderEffectContext context) {
         var region = runtime.fluidRegion();
         if (region == null) return;
-        for (var band : bands(region, context.camera().getX(), context.camera().getY(),
-                context.camera().getWidth(), context.camera().getHeight())) {
-            context.graphicsManager().registerCommand(GLCommand.screenSpaceRect(context.graphicsManager(),
-                    context.camera().getHeight(), band.x(), band.y(), band.width(), 1, 0x303080D0));
+        var graphics = context.graphicsManager();
+        var camera = context.camera();
+        int height = graphics.getConfiguredScreenHeightPx();
+        for (var band : bands(region, CameraPresentationAccess.leftWithShake(camera), camera.getYWithShake(),
+                graphics.getProjectionWidth(), height)) {
+            graphics.registerCommand(GLCommand.screenSpaceRect(graphics, height,
+                    band.x(), band.y(), band.width(), 1, 0x303080D0));
         }
     }
     static List<Band> bands(MotionMutatorRuntime.FluidRegion region, int cameraX, int cameraY, int width, int height) {

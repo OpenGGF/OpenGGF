@@ -83,6 +83,21 @@ class TestSonic1LivesHudDonation {
     }
 
     @Test
+    void normalLabelsUseTheirNativeContiguousTileRuns() throws Exception {
+        var reader = com.openggf.data.RomByteReader.fromRom(TestEnvironment.currentRom());
+        var mapping = Sonic1HudStaticArtFactory.loadSatLayout(reader);
+        var art = Sonic1HudStaticArtFactory.create(new Pattern[24], new Pattern[12], mapping);
+
+        assertEquals(16, art.timeFrame().pieces().getFirst().tileIndex());
+        assertEquals(4, art.timeFrame().pieces().getFirst().widthTiles());
+        assertEquals(1, art.timeFrame().pieces().size());
+        assertEquals(8, art.ringsFrame().pieces().getFirst().tileIndex());
+        assertEquals(4, art.ringsFrame().pieces().getFirst().widthTiles());
+        assertEquals(0, art.ringsFrame().pieces().getLast().tileIndex());
+        assertEquals(32, art.ringsFrame().pieces().getLast().xOffset());
+    }
+
+    @Test
     void loadArtForZone_rebuildsDonorHudStaticArtThroughProviderPath() throws Exception {
         assumeTrue(RomTestUtils.ensureSonic2RomAvailable() != null,
                 "S2 donor ROM is not available in this environment");

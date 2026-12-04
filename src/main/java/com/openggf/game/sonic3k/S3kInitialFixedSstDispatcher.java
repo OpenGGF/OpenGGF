@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.game.PowerUpObject;
+import com.openggf.game.sonic3k.objects.LevelIntroPlayerRunInstance;
 import com.openggf.level.InitialFixedSstDispatcher;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -92,6 +93,9 @@ final class S3kInitialFixedSstDispatcher implements InitialFixedSstDispatcher {
         for (var controller : objects.activeObjectsOfType(
                 com.openggf.game.sonic3k.objects.HPZSSEntryControlObjectInstance.class)) {
             if (!controller.isDestroyed() && controller.getSlotIndex() == 8) controller.enterLevelLoop();
+        }
+        for (var runner : objects.activeObjectsOfType(LevelIntroPlayerRunInstance.class)) {
+            if (!runner.isDestroyed()) runner.releaseSetupController();
         }
     }
 

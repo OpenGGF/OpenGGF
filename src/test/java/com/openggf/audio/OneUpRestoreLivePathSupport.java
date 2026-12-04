@@ -14,6 +14,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -462,7 +463,7 @@ abstract class OneUpRestoreLivePathSupport {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         return audio;
     }

@@ -133,6 +133,20 @@ class TestModApiJavadocTool {
     }
 
     @Test
+    void characterPageOmitsEngineOnlyFieldsAndMethods() throws Exception {
+        Path output = temp.resolve("character-docs");
+        ModApiJavadocTool.generate(Path.of("src/main/java"), output,
+                List.of(com.openggf.sprites.playable.AbstractPlayableSprite.class));
+
+        String page = Files.readString(output.resolve(
+                "com/openggf/sprites/playable/AbstractPlayableSprite.html"));
+        assertTrue(page.contains("<h3>drawStandardArt</h3>"));
+        assertTrue(page.contains("<h3>captureSubclassRewindState</h3>"));
+        assertFalse(page.contains("<h3>xSpeed</h3>"));
+        assertFalse(page.contains("<h3>applyQueuedControlStateForFrameStart</h3>"));
+    }
+
+    @Test
     void documentationIncludesCompleteCreatorFacingSignatures() throws Exception {
         Path output = temp.resolve("signature-docs");
         List<Class<?>> exact = List.of(

@@ -4620,6 +4620,24 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kLeftwardAirborneFlipUsesTheSignedTubeType() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setFlipType(0x80);
+                mockSprite.setFlipTurned(false);
+                mockSprite.setFlipAngle(0xA8);
+                mockSprite.setFlipSpeed(4);
+                mockSprite.setGSpeed((short) -0x03A4);
+
+                Method method = PlayableSpriteMovement.class.getDeclaredMethod("advanceAirborneFlipAngle");
+                method.setAccessible(true);
+                method.invoke(manager);
+                method.invoke(manager);
+
+                assertEquals(0xB0, mockSprite.getFlipAngle(),
+                                "Player_JumpLeftFlip branches forward for negative flip_type");
+        }
+
+        @Test
         public void testS3kRollStopAnimationChangeRetainsPushing() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_3K);
                 mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile()
@@ -4965,6 +4983,23 @@ public class TestPlayableSpriteMovement {
                 assertEquals(4, positiveThreshold, "Attachment threshold is 4 pixels with zero xSpeed");
         }
 
+        @Test
+        void anglePosUsesNewWallOrientationAfterVerticalAutoSpin() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setGroundMode(GroundMode.GROUND);
+                mockSprite.setAngle((byte) 0x40);
+                mockSprite.setXSpeed((short) 0);
+                mockSprite.setYSpeed((short) 0x066A);
+
+                var collision = mock(CollisionSystem.class);
+                installRuntimeCollisionSystem(collision);
+                Method anglePos = PlayableSpriteMovement.class.getDeclaredMethod("doAnglePos");
+                anglePos.setAccessible(true);
+                anglePos.invoke(manager);
+
+                verify(collision).resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), mockSprite, 10);
+        }
+
         /**
          * Test speed threshold on wall modes uses ySpeed directly per ROM (no fallback).
          */
@@ -4974,6 +5009,7 @@ public class TestPlayableSpriteMovement {
                 mockSprite.setGSpeed((short) 1024);  // 4 pixels/frame
                 mockSprite.setXSpeed((short) 1024);  // Non-zero, but irrelevant for wall mode
                 mockSprite.setYSpeed((short) 0);     // Zero
+                mockSprite.setAngle((byte) 0x40);
                 mockSprite.setGroundMode(GroundMode.LEFTWALL);
 
                 Method method = PlayableSpriteMovement.class.getDeclaredMethod("getSpeedForThreshold");

@@ -278,6 +278,31 @@ class TestFbzAct2Subboss {
         assertFalse(boss.controlBit(Fbz2SubbossInstance.CONTROL_MOVE_RIGHT));
     }
 
+    @Test void defeatDrawWaitStopsPublishingBodyTouchWithAFlashPending() {
+        Fbz2SubbossInstance boss = boss();
+        PlayableEntity player = mock(PlayableEntity.class);
+        boss.update(0, player);
+        boss.onPlayerAttack(player);
+        boss.update(1, player);
+        assertEquals(31, boss.hitFlashUpdatesRemaining());
+        assertEquals(0, boss.getCollisionFlags());
+        assertTrue(boss.publishesTouchResponseListEntryThisFrame());
+
+        for (int i = 0; i < 7; i++) {
+            boss.completeLaserCycleForTest();
+        }
+        assertTrue(boss.isDefeated());
+        assertTrue(boss.publishesTouchResponseListEntryThisFrame(),
+                "the previous active dispatch still owns the published entry");
+
+        boss.update(2, player);
+        assertFalse(boss.publishesTouchResponseListEntryThisFrame(),
+                "Wait_Draw only draws and never adds the body to the list");
+        assertEquals(0, boss.getCollisionFlags());
+        assertEquals(31, boss.hitFlashUpdatesRemaining(),
+                "Wait_Draw never dispatches sub_70330");
+    }
+
     @Test void ordinaryAttacksStartFlashButNeverConsumeALaserCycle() {
         Fbz2SubbossInstance boss = boss();
         PlayableEntity player = mock(PlayableEntity.class);

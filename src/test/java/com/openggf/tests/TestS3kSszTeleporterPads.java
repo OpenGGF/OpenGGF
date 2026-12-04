@@ -107,6 +107,8 @@ class TestS3kSszTeleporterPads {
         // The arrival pad at ($100,$C70) is the one Load_Sprites has in range from the start.
         SSZHPZTeleporterObjectInstance pad = padNear(0x100, 0xC70);
         assertNotNull(pad, "$79:$00 at ($100,$C70) is a teleporter, not a placeholder");
+        assertEquals(0x18, pad.getBalanceWidthPixels(), "Obj_SSZHPZTeleporter width_pixels");
+        assertEquals(0x23, pad.getSolidParams().halfWidth(), "loc_45616 top-solid width");
         assertEquals(0, activePlaceholderCount(), "no SSZ $79 placeholder is left in range");
     }
 

@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -123,7 +124,7 @@ class TestAizMinibossCutsceneInstance {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();
         audio.setBackend(new AudioTestFixtures.RecordingAudioBackend());
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         audio.beginCommandTimelineFrame(0);
 
         ForwardingFadeServices services = new ForwardingFadeServices(audio);

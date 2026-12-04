@@ -790,38 +790,63 @@ public final class TimeAttackRuntime implements RunHost {
         deactivate();
     }
 
-    /** The engine draws at most eight ghosts: opponents first, then any multiplayer extras. */
+    /** The live room stream has first claim on the engine's live ghost slots. */
     private List<GhostPose> assembleGhosts() {
-        int cursorFrame = attemptFrameCountForPlayback();
-        List<GhostPose> active = new ArrayList<>(Math.min(8, opponents.size() + 1));
-        for (int i = 0; i < opponents.size(); i++) {
-            if (active.size() >= 8) {
-                break;
+        List<GhostPose> active = new ArrayList<>();
+        int live = 0;
+        RunHandle.Viewport viewport = competition() ? null : viewport();
+        int referenceX = viewport == null ? localCentreX : viewport.left() + viewport.width() / 2;
+        int referenceY = viewport == null ? localCentreY : viewport.top() + viewport.height() / 2;
+        if (extraGhostSupplier != null) {
+            List<GhostPose> extras = extraGhostSupplier.get();
+            if (extras != null) {
+                List<GhostPose> outside = new ArrayList<>();
+                for (GhostPose extra : extras) {
+                    if (extra == null) {
+                        continue;
+                    }
+                    PlayerPose p = extra.pose();
+                    PlayerPose wrapped = localCentreX < 0 ? p : new PlayerPose(
+                            RaceProgressEstimate.nearestImage(p.centreX(), referenceX, geometry.wrapWidthPx()),
+                            RaceProgressEstimate.nearestImage(p.centreY(), referenceY, geometry.wrapHeightPx()),
+                            p.mappingFrame(), p.hFlip(), p.vFlip(), p.priorityBucket(), p.highPriority(),
+                            p.hurt(), p.secondaryPath(), p.shoeKind());
+                    GhostPose ghost = new GhostPose(extra.slotId(), extra.characterCode(), wrapped,
+                            extra.nameplate(), extra.opacity(), extra.appearance(), extra.retiring());
+                    if (ghost.retiring()) {
+                        active.add(ghost);
+                    } else if (!insideViewport(viewport, wrapped)) {
+                        outside.add(ghost);
+                    } else if (live < 8) {
+                        active.add(ghost);
+                        live++;
+                    }
+                }
+                // A departed stream can still be draining its last buffered poses.
+                // Those off-screen poses cannot spend slots needed by live, visible peers.
+                int count = Math.min(8 - live, outside.size());
+                active.addAll(outside.subList(0, count));
+                live += count;
             }
+        }
+        int cursorFrame = attemptFrameCountForPlayback();
+        for (int i = 0; i < opponents.size() && live < 8; i++, live++) {
             GhostFrame frame = opponents.get(i).frameFor(cursorFrame);
             active.add(new GhostPose("ghost" + i, opponentRecordings.get(i).header().character(),
                     poseOf(frame), null, 1f));
         }
-        if (extraGhostSupplier != null && active.size() < 8) {
-            List<GhostPose> extras = extraGhostSupplier.get();
-            if (extras != null) {
-                for (GhostPose extra : extras) {
-                    if (active.size() >= 8) {
-                        break;
-                    }
-                    if (extra != null) {
-                        if (localCentreX < 0) { active.add(extra); continue; }
-                        PlayerPose p = extra.pose();
-                        active.add(new GhostPose(extra.slotId(), extra.characterCode(),
-                                new PlayerPose(RaceProgressEstimate.nearestImage(p.centreX(), localCentreX, geometry.wrapWidthPx()),
-                                        RaceProgressEstimate.nearestImage(p.centreY(), localCentreY, geometry.wrapHeightPx()),
-                                        p.mappingFrame(), p.hFlip(), p.vFlip(), p.priorityBucket(), p.highPriority(),
-                                        p.hurt(), p.secondaryPath(), p.shoeKind()), extra.nameplate(), extra.opacity(), extra.appearance()));
-                    }
-                }
-            }
-        }
         return active;
+    }
+
+    private static boolean insideViewport(RunHandle.Viewport viewport, PlayerPose pose) {
+        return viewport == null || (pose.centreX() >= viewport.left()
+                && pose.centreX() < viewport.left() + viewport.width()
+                && pose.centreY() >= viewport.top()
+                && pose.centreY() < viewport.top() + viewport.height());
+    }
+
+    public RunHandle.Viewport viewport() {
+        return handle == null ? null : handle.viewport();
     }
 
     /** A recorded ghost frame as the engine's presentation pose. */

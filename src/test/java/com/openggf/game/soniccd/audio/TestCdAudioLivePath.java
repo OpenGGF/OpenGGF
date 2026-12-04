@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,7 +57,7 @@ class TestCdAudioLivePath {
         audio = AudioManager.getInstance();
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
-        AudioManagerInternalAccess.installMatchedSource(audio, null, profile);
+        AudioManagerInternalAccess.installMatchedSource(audio, null, profile, rulesFor(profile));
         audio.setSoundMap(profile.getSoundMap());
         capture = audio.beginLiveCaptureAudio(60);
     }
@@ -275,13 +276,18 @@ class TestCdAudioLivePath {
         assertFalse(audible(present(10)), "Cmd_FadeOut reaches silence");
     }
 
-    @Test
-    void stageMusicCommandMixesTheDiscTrackAndFadeSilencesIt() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void stageMusicCommandMixesTheDiscTrackAndFadeSilencesIt(boolean defaultFade) {
         audio.playMusic(0x0F); // SCMD_R1AMUS
         short[] music = present(120);
         assertTrue(audible(Arrays.copyOfRange(music, music.length / 2, music.length)), "track 3 is mixed in");
         assertEquals(3, profile.subCpuAudio().state().cdda().track());
-        audio.playMusic(0x0E); // SCMD_FADECDA
+        if (defaultFade) {
+            audio.fadeOutMusic();
+        } else {
+            audio.playMusic(0x0E); // SCMD_FADECDA
+        }
         present(25);
         short[] after = present(10);
         assertTrue(!audible(after), "19 frames of fade reach silence");
@@ -303,7 +309,7 @@ class TestCdAudioLivePath {
     void sameDiscProfileReinstallKeepsTheProducer() {
         audio.playMusic(0x0F);
         present(5);
-        AudioManagerInternalAccess.installMatchedSource(audio, null, profile);
+        AudioManagerInternalAccess.installMatchedSource(audio, null, profile, rulesFor(profile));
         present(5);
         assertEquals(3, profile.subCpuAudio().state().cdda().track(), "level re-entry keeps the source");
     }

@@ -528,7 +528,7 @@ public class TraceData {
             ordered.add(states.getFirst());
         }
         return DynamicArtTransfer.validateSegment(
-                ordered, frameDomain, metadata.game(),
+                ordered, frameDomain, metadata.game(), metadata.romChecksum(),
                 new DynamicArtTransfer.LifecycleIdentity(), openingLedger);
     }
 
@@ -581,7 +581,7 @@ public class TraceData {
                         .map(TraceEvent.DynamicArtTransferState::frame)
                         .toList());
         return DynamicArtTransfer.validateSegment(
-                states, domain, metadata.game(), identity, openingLedger);
+                states, domain, metadata.game(), metadata.romChecksum(), identity, openingLedger);
     }
 
     public void validateAdvertisedLoadQueueStates() {

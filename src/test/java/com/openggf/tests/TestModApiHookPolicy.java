@@ -441,6 +441,45 @@ class TestModApiHookPolicy {
         assertStagedPasses(repo);
     }
 
+    @Test void firstPublicationRequiresNewFullVersionPinAndProtectsItAfterRollover() throws Exception {
+        Path repo = fixture();
+        String version = "src/main/java/com/openggf/mods/ModApiVersion.java";
+        String topology = "schemaVersion=1\nmasterLine=0.8\ndevelopLine=0.9\nnextLine=0.10\n";
+        String publishedPin = "src/test/resources/mods/mod-api-signatures-0.8.0.txt";
+        write(repo, DESCRIPTOR, topology + "targetBranch=master\ncurrentApi=0.8.0\n"
+                + "currentStatus=published\npublishedBaselines=0.8.0\n");
+        write(repo, version, "class ModApiVersion {\n    static final String CURRENT = \"0.8.0\"; }\n");
+        git(repo, "add", DESCRIPTOR, version);
+        assertStagedFails(repo);
+        git(repo, "mv", PIN, publishedPin);
+        assertStagedPasses(repo);
+        commit(repo);
+
+        String nextPin = "src/test/resources/mods/mod-api-signatures-0.9.txt";
+        write(repo, DESCRIPTOR, topology + "targetBranch=develop\ncurrentApi=0.9.0\n"
+                + "currentStatus=candidate\npublishedBaselines=0.8.0\n");
+        write(repo, version, "class ModApiVersion {\n    static final String CURRENT = \"0.9.0\"; }\n");
+        write(repo, nextPin, Files.readString(repo.resolve(publishedPin)));
+        git(repo, "add", DESCRIPTOR, version, nextPin);
+        assertStagedPasses(repo);
+        commit(repo);
+
+        write(repo, API, "@ModApi public interface Example { void additive(); }\n");
+        write(repo, nextPin, "baseline with additive method\n");
+        git(repo, "add", API, nextPin);
+        assertStagedPasses(repo);
+        write(repo, publishedPin, "rewritten baseline\n");
+        git(repo, "add", publishedPin);
+        assertStagedFails(repo);
+        git(repo, "restore", "--staged", "--worktree", publishedPin);
+
+        git(repo, "rm", publishedPin);
+        write(repo, DESCRIPTOR, topology + "targetBranch=develop\ncurrentApi=0.9.0\n"
+                + "currentStatus=candidate\npublishedBaselines=\n");
+        git(repo, "add", DESCRIPTOR);
+        assertStagedFails(repo);
+    }
+
     @Test void ciPrAcceptsValidApiAndCandidatePair() throws Exception {
         Path repo = fixture();
         String base = gitText(repo, "rev-parse", "HEAD").trim();

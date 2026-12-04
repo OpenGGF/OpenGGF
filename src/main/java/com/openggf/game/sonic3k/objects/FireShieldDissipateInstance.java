@@ -5,6 +5,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -21,7 +22,7 @@ import java.util.List;
  * controller.
  */
 public final class FireShieldDissipateInstance extends AbstractObjectInstance
-        implements SpawnTrailingZeroIntsRewindRecreatable {
+        implements SpawnTrailingZeroIntsRewindRecreatable, RomWorldPositionedObject {
     private static final int PRIORITY_BUCKET = 5; // ROM priority $280.
     private static final int ON_SCREEN_HALF_SIZE = 0x0C; // ROM width/height_pixels $C.
     /** ROM: move.b #3,anim_frame_timer — each mapping frame lasts four frames. */
@@ -54,6 +55,14 @@ public final class FireShieldDissipateInstance extends AbstractObjectInstance
         if (mappingFrame == DELETE_FRAME) {
             setDestroyed(true);
         }
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_FireShield_Dissipate (sonic3k.asm:42256-42266) sets render_flags bit 2.
+        motion.x = (motion.x + offsetX) & 0xFFFF;
+        motion.y = (motion.y + offsetY) & 0xFFFF;
+        updateDynamicSpawn(motion.x, motion.y);
     }
 
     @Override

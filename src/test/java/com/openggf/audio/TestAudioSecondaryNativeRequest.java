@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Native operand/mailbox ingress only; no player, bank or ring-award composition is modelled here. */
@@ -265,7 +266,7 @@ class TestAudioSecondaryNativeRequest {
     }
 
     private void installProfile(Sonic2AudioProfile profile) {
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
     }
 

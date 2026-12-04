@@ -789,6 +789,12 @@ chosen an already-visited lower slot and deferred the child's first dispatch.
 4. When timing matters, guard both the selected slot and whether it has already
    been visited in the current object pass.
 
+**Later contact order.** CNZ's `loc_6E6E4`
+(`docs/skdisasm/sonic3k.asm:146084-146099`) allocates the upright capsule
+before the after-current camera child. A capsule below the boss checks
+solids while the players still have results control on the release pass.
+Its first unlocked contact then runs on the following pass.
+
 **ROM citation.** Upright egg-capsule `sub_868F8` calls `AllocateObject` before
 publishing `Obj_LevelResults` (`docs/skdisasm/sonic3k.asm:182069-182081`).
 `Obj_LevelResultsInit` immediately queues three KosM archives on its first
@@ -821,10 +827,17 @@ same-pass producer-to-consumer edge into one or more deferred callbacks.
    and idempotent. Do not make gameplay timing depend on them.
 4. Do not replace the shared predicate with a zone/frame timer or trace value.
 
-**ROM citation.** CNZ end-boss `loc_6E724` reads `_unkFAA8` directly after
-`Obj_LevelResultsWait2` clears it, then restores both players in that dispatch
-(`docs/skdisasm/sonic3k.asm:146152-146168`). The egg capsule is not part of
-that publication edge.
+**ROM citation.** CNZ end-boss `loc_6E724`
+(`docs/skdisasm/sonic3k.asm:146102-146118`) writes the current camera
+minimum before reading `_unkFAA8`. When `Obj_LevelResultsWait2` clears
+the flag, the boss restores both players and installs `loc_6E778`
+for its next dispatch. Keep the current minimum separate from the
+stored bound and preserve the return after installing the callback.
+When the callback leaves a live bound set by its predecessor, check for any
+engine easing still targeting the previous value. Settle that easing at the
+last native write and retain the event's stored bound for its own consumers.
+In CNZ2, `loc_6E778` (sonic3k.asm:146121-146136) leaves the horizontal
+minimum alone, as does `CNZ2_Resize` (sonic3k.asm:39454-39458).
 
 **Originating commit.** `fix(s3k): consume CNZ results publication in boss slot`.
 
@@ -2805,6 +2818,14 @@ it, and verify a later load observes the remembered state.
 every layout record at `docs/skdisasm/sonic3k.asm:37553-37696`; the Camera-Y
 loader sets bit 7 and writes `respawn_addr(a1)` at lines 37741-37758.
 
+When a break routine transforms a placed object into debris in its own
+slot, preserve the placement address until that fragment retires.
+`AIZLRZEMZRock_SpawnDebrisPieces` (sonic3k.asm:44561-44611) reuses the
+original slot. `Clear_SpriteRingMem` (sonic3k.asm:37988-38002) can clear
+the respawn bit through a live slot's address when entering a special
+stage. `Delete_Current_Sprite` (sonic3k.asm:36148-36164) clears only the
+slot, leaving the bit set if retirement occurs before entry.
+
 **Originating commit.** `<pending: S3K all-entry respawn persistence milestone>`.
 
 ---
@@ -2838,33 +2859,30 @@ it before animation/collision dispatch at lines 128219-128269.
 
 ---
 
-## P47 -- Project later playable slots before object-local cooperative checks
+## P47 -- Check which player passes have run before a cooperative contact
 
 **S3K-specific:**
 
-**Symptom.** A moving object and CPU sidekick match the trace independently,
-but an object-local player collision happens one frame late. Correcting the
-object's motion or widening its hitbox then creates a false solid contact on
-the following frame.
+**Symptom.** A moving object rebounds from the CPU sidekick a frame early,
+even though both independently follow the recorded movement through the
+preceding frame.
 
-**Root cause.** A folded engine object update can run before the CPU sidekick's
-pending movement even when the native cooperative routine observes Player 2 at
-the later slot phase. The subsequent folded solid checkpoint may likewise need
-the object's pre-update publication because the ROM called `SolidObjectFull`
-before the cooperative bounce routine.
+**Root cause.** The CNZ miniboss top's bounce probe sees each player's
+completed movement. Projecting P2's velocity again shifts the overlap box.
+Resolving the solid contact after the rebound also samples a later object
+state than the ROM uses.
 
-**Correct pattern.** Follow the disassembly's P1/P2 probe order. For the later
-native player slot, project only the pending movement visible at the ROM call
-site; do not shift the whole object routine. When a post-update engine
-checkpoint folds a pre-bounce `SolidObjectFull` call, use the existing
-pre-update object-position contract for that bounded handoff, then release it
-when the native vertical contact completes.
+**Correct pattern.** Identify the position and velocity published by each
+player at the native call site. In the CNZ top, call the solid checkpoint
+immediately after movement, with the entry X for carry, and then use the
+published player coordinates for the later bounce probe. Compare the native
+animation and signed bounds in P1-then-P2 order.
 
 **ROM citation.** CNZ's top calls `MoveSprite2`, `SolidObjectFull`, and only
 then `CNZMinibossTop_CheckPlayerBounce`; that helper probes Player 1 followed
 by Player 2 at `docs/skdisasm/sonic3k.asm:145118-145168,145595-145643`.
 
-**Originating commit.** `<pending: CNZ miniboss P2 bounce milestone>`.
+**Originating commit.** `fix(s3k): follow CNZ miniboss spark and contact order`.
 
 ---
 

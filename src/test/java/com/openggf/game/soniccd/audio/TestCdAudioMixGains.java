@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -147,7 +148,7 @@ class TestCdAudioMixGains {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         profile = new SonicCdAudioProfile(() -> disc);
-        AudioManagerInternalAccess.installMatchedSource(audio, null, profile);
+        AudioManagerInternalAccess.installMatchedSource(audio, null, profile, rulesFor(profile));
         audio.setSoundMap(profile.getSoundMap());
         capture = audio.beginLiveCaptureAudio(60);
         CdSubCpuAudio subCpu = profile.subCpuAudio();

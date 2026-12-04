@@ -100,7 +100,7 @@ public final class MultiplayerHudRenderer {
     public static void drawCountdown(com.openggf.mods.ui.PixelCanvas canvas, long seconds) {
         String count = Long.toString(seconds);
         CompactFont.shadowed(canvas, count, (canvas.width() - CompactFont.width(count, 2)) / 2,
-                88, 2, HudTextLayout.GOLD, 0xC0000000);
+                canvas.height() / 2 - 24, 2, HudTextLayout.GOLD, 0xC0000000);
     }
 
     /** Pure layout used by the renderer and viewport/phase contract tests. */

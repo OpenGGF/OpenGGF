@@ -18,6 +18,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.level.objects.boss.AbstractBossInstance;
@@ -36,7 +37,7 @@ import java.util.List;
  * routine table, hit handling, defeat explosion controller, and act-end
  * signpost handoff while reusing the engine's shared boss touch-response path.
  */
-public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its tree/axe attack geometry have no native horizontal-facing state.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -358,6 +359,11 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     public void applyLevelRepeatOffset(int offsetX, int offsetY) {
+        offsetNativePositionWordsPreserveSubpixel(offsetX, offsetY);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
         state.x = (state.x + offsetX) & 0xFFFF;
         state.y = (state.y + offsetY) & 0xFFFF;
         state.xFixed += offsetX << 16;

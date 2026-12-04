@@ -15,6 +15,9 @@ import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kPointsObjectInstance;
+import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.objects.MhzShipPropellerInstance;
 import com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
@@ -33,7 +36,10 @@ import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.AnimalObjectInstance;
+import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.level.resources.ResourceLoader;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -1204,6 +1210,133 @@ class TestSonic3kMHZEvents {
         var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
         verify(observedLevel).applySynchronousScreenEventTransition(requestCaptor.capture());
         return requestCaptor.getValue();
+    }
+
+    @Test
+    void actHandoffCarriesSettledRingMonitorInItsSlotAndRewindsItsPosition() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre().build();
+        fixture.stepIdleFrames(1);
+        var level = GameServices.level();
+        // The signpost has already revealed this monitor and it has landed.
+        // Start the component test with a solid, nonpersistent ring monitor.
+        var monitor = new Sonic3kMonitorObjectInstance(
+                new ObjectSpawn(0x43A8, 0x07B0, Sonic3kObjectIds.MONITOR, 3, 0, false, 0));
+        var outgoingManager = level.getObjectManager();
+        int slot = outgoingManager.firstFreeDynamicSlot();
+        assertTrue(slot >= 4 && slot < 94);
+        outgoingManager.addDynamicObjectAtSlot(monitor, slot);
+        int previousY = monitor.getY();
+
+        ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
+        captureSynchronousAct2Reload(getMhzEvents(), level, level.getFrameCounter() + 1);
+
+        assertEquals(1, level.getCurrentAct());
+        var manager = level.getObjectManager();
+        assertTrue(manager.getActiveObjects().contains(monitor));
+        assertEquals(slot, monitor.getSlotIndex());
+        assertEquals(0x01A8, monitor.getX());
+        assertEquals(previousY, monitor.getY());
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var boundary = registry.capture();
+        monitor.offsetNativePositionWordsPreserveSubpixel(0x20, -0x10);
+        registry.restore(boundary);
+        var restored = manager.activeObjectsOfType(Sonic3kMonitorObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+        assertEquals(0x01A8, restored.getX());
+        assertEquals(previousY, restored.getY());
+    }
+
+    @Test
+    void actHandoffCarriesAndShiftsLiveTransientObjectsWithoutThrowing() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre().build();
+        fixture.stepIdleFrames(1);
+        var level = GameServices.level();
+        var outgoingManager = level.getObjectManager();
+        var services = outgoingManager.getObjectServices();
+
+        var explosion = outgoingManager.createDynamicObject(() -> new ExplosionObjectInstance(
+                0x27, 0x4360, 0x07A0, services.renderManager()));
+        var points = outgoingManager.createDynamicObject(() -> new Sonic3kPointsObjectInstance(
+                new ObjectSpawn(0x4370, 0x0790, 0x29, 0, 0, false, 0), services, 100));
+        var animal = outgoingManager.createDynamicObject(() -> AnimalObjectInstance.deferredArtVariant(
+                new ObjectSpawn(0x4380, 0x0798, 0x28, 0, 0, false, 0), services, null));
+        var lostRing = outgoingManager.createDynamicObject(() -> LostRingObjectInstance.spawn(
+                0x4390, 0x0794, 0x140, -0x220, 0, 0xFF, null));
+        var songFade = outgoingManager.createDynamicObject(() -> SongFadeTransitionInstance.toLevelMusic(0x07));
+        assertNotNull(explosion);
+        assertNotNull(points);
+        assertNotNull(animal);
+        assertNotNull(lostRing);
+        assertNotNull(songFade);
+
+        // Step one frame so deferred-init objects (e.g. Obj_Animal) set render_flags bit 2
+        // and moving objects accumulate non-zero subpixels before the handoff.
+        fixture.stepIdleFrames(1);
+        assertFalse(explosion.isDestroyed());
+        assertFalse(points.isDestroyed());
+        assertFalse(animal.isDestroyed());
+        assertFalse(lostRing.isDestroyed());
+        assertFalse(songFade.isDestroyed());
+
+        int explosionSlot = explosion.getSlotIndex();
+        int pointsSlot = points.getSlotIndex();
+        int animalSlot = animal.getSlotIndex();
+        int lostRingSlot = lostRing.getSlotIndex();
+        int songFadeSlot = songFade.getSlotIndex();
+        assertTrue(explosionSlot >= 4 && explosionSlot < 94);
+        assertTrue(pointsSlot >= 4 && pointsSlot < 94);
+        assertTrue(animalSlot >= 4 && animalSlot < 94);
+        assertTrue(lostRingSlot >= 4 && lostRingSlot < 94);
+        assertTrue(songFadeSlot >= 4 && songFadeSlot < 94);
+
+        int preExplosionX = explosion.getX();
+        int preExplosionY = explosion.getY();
+        int prePointsX = points.getX();
+        int prePointsY = points.getY();
+        int preAnimalX = animal.getX();
+        int preAnimalY = animal.getY();
+        int preLostRingX = lostRing.getX();
+        int preLostRingY = lostRing.getY();
+        int preLostRingXSubLow = lostRing.getXSubpixelForTest() & 0xFF;
+        int preLostRingYSubLow = lostRing.getYSubpixelForTest() & 0xFF;
+
+        ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
+        captureSynchronousAct2Reload(getMhzEvents(), level, level.getFrameCounter() + 1);
+
+        assertEquals(1, level.getCurrentAct());
+        var manager = level.getObjectManager();
+        assertTrue(manager.getActiveObjects().contains(explosion));
+        assertTrue(manager.getActiveObjects().contains(points));
+        assertTrue(manager.getActiveObjects().contains(animal));
+        assertTrue(manager.getActiveObjects().contains(lostRing));
+        assertTrue(manager.getActiveObjects().contains(songFade));
+
+        assertEquals(explosionSlot, explosion.getSlotIndex());
+        assertEquals((preExplosionX - 0x4200) & 0xFFFF, explosion.getX());
+        assertEquals(preExplosionY, explosion.getY());
+
+        assertEquals(pointsSlot, points.getSlotIndex());
+        assertEquals((prePointsX - 0x4200) & 0xFFFF, points.getX());
+        assertEquals(prePointsY, points.getY());
+
+        assertEquals(animalSlot, animal.getSlotIndex());
+        assertEquals((preAnimalX - 0x4200) & 0xFFFF, animal.getX());
+        assertEquals(preAnimalY, animal.getY());
+
+        assertEquals(lostRingSlot, lostRing.getSlotIndex());
+        assertEquals((preLostRingX - 0x4200) & 0xFFFF, lostRing.getX());
+        assertEquals(preLostRingY, lostRing.getY());
+        assertEquals(preLostRingXSubLow, lostRing.getXSubpixelForTest() & 0xFF);
+        assertEquals(preLostRingYSubLow, lostRing.getYSubpixelForTest() & 0xFF);
+
+        assertEquals(songFadeSlot, songFade.getSlotIndex());
     }
 
     @Test

@@ -1628,6 +1628,17 @@ riders and bounce state. The standalone Sonic/Tails MHZ9 replay observes
 the corrected Tails support and launch. Broader route, donor/team, viewport
 and native pixel coverage remain open.
 
+## Upright capsule ending pose (2026-12-02)
+
+The capsule runs `Check_TailsEndPose` before its own solid pass and clears its
+body's push bits when it assigns the ending pose. The separately dispatched
+button retains its own push. `TestS3kUprightCapsuleEndingPose` seeds a real body
+latch, checks when Player 2 enters the pose, then runs the solid pass and
+verifies that Victory survives. The MHZ9 replay exercises the boss-to-capsule
+handoff from recorded input. MHZ5, MHZ6 and the Mushroom Hill zone slice are
+matched controls. The [trace record](../../../status/trace-frontier-log.md)
+contains the comparison counts and the remaining MHZ9 frontier.
+
 ### Arena pillar and spike art — 2026-12-02
 
 The arena background event submits the Pillar archive at `loc_5535A`
@@ -1647,17 +1658,6 @@ f1752 and f1763. The encounter matches through the former f1795 attack,
 and the next reported mismatch is the f2696 routine at the `$1701`
 handoff. See the [focused jump and shell checks](s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
 for the shared object. Inherited route and display obligations remain open.
-
-## Upright capsule ending pose (2026-12-02)
-
-The capsule runs `Check_TailsEndPose` before its own solid pass and clears its
-body's push bits when it assigns the ending pose. The separately dispatched
-button retains its own push. `TestS3kUprightCapsuleEndingPose` seeds a real body
-latch, checks when Player 2 enters the pose, then runs the solid pass and
-verifies that Victory survives. The MHZ9 replay exercises the boss-to-capsule
-handoff from recorded input. MHZ5, MHZ6 and the Mushroom Hill zone slice are
-matched controls. The [trace record](../../../status/trace-frontier-log.md)
-contains the comparison counts and the remaining MHZ9 frontier.
 
 ### Leaf-blower Switch and lift dispatch — 2026-12-03
 

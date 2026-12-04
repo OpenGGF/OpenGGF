@@ -24,6 +24,7 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | REWIND: normal entry world | Complete registered-world capture/restore and 45 ordinary Right-input frames twice; all title-card pattern bytes compared by content | Qualified for all 140 finite products. Held Right is requalified by the 2026-10-17 input correction below; the 2026-10-14 runs held Down. No P1 death or hidden life loss is permitted. This does not certify later event/interaction/child lifetimes or cross-load history policy. |
 | ENTRY / OBJECT / CAMERA: snowboard startup, slope and crash | `TestS3kIcz1SnowboardIntroHeadless#sonicAloneRunsSnowboardIntroAndReleasesControlAfterCrash`, `#checkpointRespawnDoesNotRestartSnowboardIntro` | Actual Sonic intro motion plus declared checkpoint state. Existing checkpoint setup is not physical starpost contact or a new all-config death/reload qualification. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | ENTRY / OBJECT / CAMERA: Tails launch and rebound | `TestS3kCharacterEvents#icz1TailsAloneLaunchAndImpact` | Fresh ROM-backed Tails start, hold and neutral-input impact, with Sonic and Knuckles entry controls. Further route, checkpoint and configuration coverage remains open. |
+| INTERACT: Super transformation and ring attraction | `TestS3kAttractedRingAwardPhase#ordinarySuperTransformationSuppressesItsOwnPlayerSlotsRingAttraction` checks an ordinary input-driven transform near a ROM ring while movement already entered on that tick completes. | The standalone Knuckles replay supplies the native transformation and ring pickup comparison. |
 | OBJECT / REWIND: ice blocks, freezers and segment columns | `TestS3kIczIceObjectRewind`, `TestS3kIczPlatformHazardRewind`, `TestS3kIczFreezerGraphRewind`, `TestS3kIczSegmentColumnGraphRewind`, `TestS3kIcz1PathFollowPlatformHeadless` | Non-default constructed/local families; not every act placement or all supported configuration products. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | BOSS / LOAD: miniboss and ICZ1BGE_Normal handoff | `TestS3kIczMinibossObject`, `TestS3kIczAct1TransitionHeadless#act1OutdoorTransitionReloadsIcz2AndAppliesRomCameraBounds` | Boss components and actual resource publication from repositioned late state with a forced normal-background routine; not cold traversal. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kIcz1EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. The [2026-10-17 bounded post1 authoring attempt](#bounded-post1-natural-death-authoring--2026-10-17) observed cold physical contact and ring-loss hits, but all three historical finite candidates ended alive. The [R8 ground-aware continuation](#r8-ground-aware-post1-continuation--2026-10-17) also ended alive after its 1200-input cap; natural death/reload/rewind remains unqualified. |
@@ -915,3 +916,20 @@ checks the zero-velocity pass and the first stopped pass. `loc_8AE62`
 sign. `loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
 children active after the slide. The Sonic+Tails segment checks that
 Sonic stays on the lower child through the stop.
+
+## Miniboss camera target timing (2026-12-02)
+
+`TestS3kIczMinibossObject#secondDispatchLocksArenaAndMinibossMusicStartsAfterFadeGate`
+checks that the first object pass preserves the live vertical camera target.
+`sub_85D6A` (sonic3k.asm:180647-180664) stores the destination rectangle.
+`loc_85CF2` (sonic3k.asm:180603-180607) first publishes the target on the
+eligible gate pass. The standalone segment checks the first step of the
+camera easing as Sonic enters the upper arena.
+
+`TestS3kIczMinibossObject#arenaEasingPublishesLiveBottomBoundForNextTailsDispatch`
+checks that the sidekick receives the updated live limit during the
+camera phase. `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the live
+limit after the object pass. `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28474) reads that limit on the following pass. The
+zone slice checks Tails' death and marker warp near the upper arena as
+the limit closes in.
