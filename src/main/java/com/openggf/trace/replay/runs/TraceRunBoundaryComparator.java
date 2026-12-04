@@ -1,5 +1,7 @@
 package com.openggf.trace.replay.runs;
 
+import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
+import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.Severity;
@@ -65,6 +67,13 @@ public final class TraceRunBoundaryComparator {
     /** Produces ordinary trace diagnostics for every assertion owned by the return policy. */
     public static FrameComparison compare(
             int frame, ExpectedBoundary expected, ActualBoundary actual) {
+        return compare(frame, expected, actual, null);
+    }
+
+    /** Uses the recorded interior outcome when the return carries one. */
+    public static FrameComparison compare(
+            int frame, ExpectedBoundary expected, ActualBoundary actual,
+            TraceRunSegmentDescriptor interior) {
         Objects.requireNonNull(expected, "expected");
         Objects.requireNonNull(actual, "actual");
         Map<String, FieldComparison> fields = new LinkedHashMap<>();
@@ -97,7 +106,7 @@ public final class TraceRunBoundaryComparator {
             put(fields, PREFIX + "rings", expected.exit().ringsAfter(),
                     actual.rings());
         }
-        compareEmeralds(fields, expected, actual);
+        compareEmeralds(fields, expected, actual, interior);
         return new FrameComparison(frame, fields);
     }
 
@@ -183,7 +192,8 @@ public final class TraceRunBoundaryComparator {
     private static void compareEmeralds(
             Map<String, FieldComparison> fields,
             ExpectedBoundary expected,
-            ActualBoundary actual) {
+            ActualBoundary actual,
+            TraceRunSegmentDescriptor interior) {
         if (actual.organicallyReproducedInterior()) {
             if (expected.exit().emeraldsAfter() != null) {
                 put(fields, PREFIX + "emeralds.live",
@@ -191,12 +201,26 @@ public final class TraceRunBoundaryComparator {
             }
             return;
         }
-        if (expected.entry().emeraldsBefore() != null
-                && expected.exit().emeraldsAfter() != null) {
-            put(fields, PREFIX + "emeralds.recorded_progression",
-                    expected.entry().emeraldsBefore() + 1,
-                    expected.exit().emeraldsAfter());
+        Integer before = expected.entry().emeraldsBefore();
+        Integer after = expected.exit().emeraldsAfter();
+        if (before == null || after == null) {
+            return;
         }
+        if (interior != null && "s3k_special_stage".equals(interior.metadata().traceProfile())) {
+            Integer routine = S3kRunEmeraldLedger.finalClearRoutine(interior.segmentDirectory());
+            // sub_972E (sonic3k.asm:12124-12164) enters results on a red
+            // sphere at routine zero. loc_9C80 and loc_9CCE (12665-12703)
+            // award the chosen bank during the terminal clear approach.
+            if (routine == null || (routine != 0 && routine != 3 && routine != 4)) {
+                put(fields, PREFIX + "emeralds.recorded_outcome_available", true, false);
+                return;
+            }
+            boolean awardsChaos = routine != 0
+                    && before < Sonic3kSpecialStageConstants.EMERALD_COUNT;
+            put(fields, PREFIX + "emeralds.recorded_progression", before + (awardsChaos ? 1 : 0), after);
+            return;
+        }
+        put(fields, PREFIX + "emeralds.recorded_progression", before + 1, after);
     }
 
     private static int engineAct(int manifestAct) {

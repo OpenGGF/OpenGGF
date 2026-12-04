@@ -289,6 +289,8 @@ under the matching area heading; see the
   teleporter art in the cartridge's order during scene setup.
   Rewind also preserves the Master Emerald glow's slot after the ship
   removes the emerald.
+  Its trace replay compares the finished sprite and camera state when the
+  native capture observes an interrupt midway through the object pass.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
   Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
@@ -315,6 +317,14 @@ under the matching area heading; see the
   Pachinko's energy beams follow the level clock, preserving the order
   in which the board allocates objects and attracted rings. A spent
   reward orb stays collidable until its slot runs the delete routine.
+
+- **Angel Island Act 2's boss and ending** retain the native drawbridge,
+  bomb smoke, and music objects in their own slots. Robotnik's ship owns
+  the defeat explosions, leaving the music slot free and letting the
+  capsule set Tails' ending pose after the bridge moves. The cutscene
+  also restores the invisible solid beside Knuckles. When Knuckles is
+  the player, the boss opens the same floating capsule and controls
+  his jump and fall into the Hydrocity transition.
 
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
@@ -358,7 +368,8 @@ under the matching area heading; see the
   to Tails. Triangle bumpers can bounce Tails outside the viewport.
   The energy trap claims its original slot before layout objects load.
   Triangle bumpers, flippers and platforms leave the board at the native
-  vertical boundary.
+  vertical boundary. Placed rings follow the board's vertical camera window,
+  so the lightning shield attracts them on the original player pass.
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 
@@ -504,6 +515,10 @@ under the matching area heading; see the
   resetting the previous screen's objects. Fixed-slot objects and authored
   gizmos are reinstalled before placement. Deferred zones initialize their
   screen before loading placements. The first poll uses the native button mask.
+
+- **Hydrocity's upward springs** replace the falling intro pose with the
+  cartridge's launch animation while the player is still airborne.
+
 - **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
   pose and keeps his slide animation on the frame he leaves the floor in Act 2.
 
@@ -2356,6 +2371,10 @@ under the matching area heading; see the
 
 
 ## Maintenance and release preparation
+
+- Sonic 3 & Knuckles run replay validates the recorded Chaos Emerald
+  count against each special stage's finish, including losses and Super
+  Emerald clears.
 
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.

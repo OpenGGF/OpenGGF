@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -29,9 +30,8 @@ import java.util.List;
 /**
  * AIZ draw bridge used by the AIZ2 boss-end cutscene.
  *
- * <p>ROM reference: Obj_AIZDrawBridge. The ROM object uses child multisprites;
- * this version keeps the same sequence timing and renders the repeated segments
- * directly from the parent for simplicity.
+ * <p>Obj_AIZDrawBridge owns support and movement while its two display
+ * groups retain their own slots and reuse those slots on collapse.
  */
 public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
@@ -56,6 +56,7 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
     // AIZDrawBridge_InitUpperSegments / InitLowerSegments create 8 + 4
     // children; Map_AIZDrawBridge_Frame0 (the parent) is empty.
     private static final int SEGMENT_COUNT = 12;
+    private static final int UPPER_SEGMENT_COUNT = 8;
     private static final int SEGMENT_SPACING = 16;
     private static final int HALF_WIDTH = 0x6B;
     private static final int HEIGHT = 8;
@@ -79,6 +80,9 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
     private boolean settledAngleReached;
     private boolean collapseStarted;
     private int collapseTimer;
+    private int displayParentSlot = -1;
+    private int upperDisplaySlot = -1;
+    private int lowerDisplaySlot = -1;
 
     private final List<PlayableEntity> standingPlayers = new ArrayList<>(2);
     private final int[] pieceX = new int[SEGMENT_COUNT];
@@ -270,6 +274,10 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
             return;
         }
 
+        if (displayParentSlot < 0 && getSlotIndex() >= 0 && services().objectManager() != null) {
+            allocateDisplayGroups();
+        }
+
         if (!dropStarted && Aiz2BossEndSequenceState.isBridgeDropTriggered()) {
             dropStarted = true;
             currentX = pivotX + (xFlip ? -DROP_DISTANCE : DROP_DISTANCE);
@@ -341,16 +349,65 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
         }
     }
 
+    private void allocateDisplayGroups() {
+        // AIZDrawBridge_CreateSegments (sonic3k.asm:59560-59611) allocates
+        // the 8-log group first, then the 4-log group, both after the parent.
+        displayParentSlot = getSlotIndex();
+        upperDisplaySlot = spawnChild(() -> new DisplayGroup(this, 0)).getSlotIndex();
+        if (upperDisplaySlot >= 0) {
+            lowerDisplaySlot = spawnChild(() -> new DisplayGroup(this, UPPER_SEGMENT_COUNT)).getSlotIndex();
+        }
+    }
+
+    private DisplayGroup liveDisplayGroup(int slot) {
+        var manager = services().objectManager();
+        if (manager != null && slot >= 0
+                && NativeSstSlotAccess.currentOwner(manager, slot) instanceof DisplayGroup group
+                && group.parentSlot == displayParentSlot) {
+            return group;
+        }
+        return null;
+    }
+
+    @Override
+    public void onUnload() {
+        // AIZDrawBridge_DeleteOffscreen (sonic3k.asm:59697-59716) clears
+        // the two referenced display SSTs at the parent's range tail.
+        var upper = liveDisplayGroup(upperDisplaySlot);
+        if (upper != null) services().objectManager().removeDynamicObject(upper);
+        var lower = liveDisplayGroup(lowerDisplaySlot);
+        if (lower != null) services().objectManager().removeDynamicObject(lower);
+    }
+
     private void spawnFallingSegments() {
-        for (int i = 0; i < SEGMENT_COUNT; i++) {
-            final int px = pieceX[i], py = pieceY[i], delay = FALL_DELAYS[i];
-            if (spawnChild(() -> new FallingBridgeSegment(px, py, delay)) == null) {
-                break;
+        if (displayParentSlot < 0) {
+            return;
+        }
+        spawnFallingGroup(liveDisplayGroup(upperDisplaySlot), 0, UPPER_SEGMENT_COUNT);
+        spawnFallingGroup(liveDisplayGroup(lowerDisplaySlot), UPPER_SEGMENT_COUNT, SEGMENT_COUNT);
+    }
+
+    private void spawnFallingGroup(DisplayGroup group, int start, int end) {
+        if (group == null) {
+            return;
+        }
+        // AIZDrawBridge_SpawnPieceGroup (sonic3k.asm:59850-59891) writes
+        // the first falling piece into the display SST, then allocates more.
+        var manager = services().objectManager();
+        for (int i = start; i < end; i++) {
+            int x = pieceX[i];
+            int y = pieceY[i];
+            int delay = FALL_DELAYS[i];
+            if (i == start) {
+                int slot = ObjectLifetimeOps.detachSlotForTransfer(group);
+                ObjectLifetimeOps.expireDynamic(group);
+                ObjectLifetimeOps.addReplacementAtTransferredSlot(
+                        manager, new FallingBridgeSegment(x, y, delay), slot);
+            } else if (spawnChild(() -> new FallingBridgeSegment(x, y, delay)).getSlotIndex() < 0) {
+                return;
             }
-            // AIZDrawBridge_InitPiece allocates loc_1E6EC after each log,
-            // using that log's AIZDrawBridge_PieceTimers byte.
-            if (spawnChild(() -> new BridgeExplosion(px, py, delay)) == null) {
-                break;
+            if (spawnChild(() -> new BridgeExplosion(x, y, delay)).getSlotIndex() < 0) {
+                return;
             }
         }
     }
@@ -379,16 +436,84 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (collapseStarted) {
-            return;
+        if (displayParentSlot < 0 && !collapseStarted) {
+            drawSegments(0, SEGMENT_COUNT);
         }
+    }
+
+    private void drawSegments(int start, int end) {
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.AIZ_DRAW_BRIDGE);
         if (renderer == null || !renderer.isReady()) {
             return;
         }
-        for (int i = 0; i < SEGMENT_COUNT; i++) {
+        for (int i = start; i < end; i++) {
             renderer.drawFrameIndex(1, pieceX[i], pieceY[i], false, false);
         }
+    }
+
+    private static final class DisplayGroup extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        private int parentSlot = -1;
+        private int firstSegment;
+        private int originSegment;
+        private int x;
+        private int y;
+
+        private DisplayGroup(AizDrawBridgeObjectInstance parent, int firstSegment) {
+            // InitUpperSegments copies the fifth coordinates from $30/$32;
+            // InitLowerSegments uses its first (sonic3k.asm:59577-59610).
+            this(parent, firstSegment, firstSegment == 0 ? 4 : firstSegment);
+        }
+
+        private DisplayGroup(AizDrawBridgeObjectInstance parent, int firstSegment, int originSegment) {
+            this(new ObjectSpawn(parent.pieceX[originSegment], parent.pieceY[originSegment], 0, 0, 0, false, 0));
+            this.parentSlot = parent.getSlotIndex();
+            this.firstSegment = firstSegment;
+            this.originSegment = originSegment;
+        }
+
+        private DisplayGroup(ObjectSpawn spawn) {
+            super(spawn, "AIZDrawBridgeDisplayGroup");
+            x = spawn.x();
+            y = spawn.y();
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            var parent = liveParent();
+            if (parent != null) {
+                x = parent.pieceX[originSegment];
+                y = parent.pieceY[originSegment];
+            }
+        }
+
+        private AizDrawBridgeObjectInstance liveParent() {
+            var manager = services().objectManager();
+            if (manager != null && parentSlot >= 0
+                    && NativeSstSlotAccess.currentOwner(manager, parentSlot) instanceof AizDrawBridgeObjectInstance parent
+                    && !parent.isDestroyed()) {
+                return parent;
+            }
+            return null;
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            var parent = liveParent();
+            if (parent != null) {
+                int end = firstSegment == 0 ? UPPER_SEGMENT_COUNT : SEGMENT_COUNT;
+                parent.drawSegments(firstSegment, end);
+            }
+        }
+
+        @Override public int getX() { return x; }
+        @Override public int getY() { return y; }
+        @Override public int getOnScreenHalfWidth() { return 0x40; }
+        @Override public int getOnScreenHalfHeight() { return 0x40; }
+        @Override public int getTileOcclusionPaletteMask() { return 0b0111; }
+        @Override public int getPriorityBucket() { return PRIORITY; }
+        @Override public boolean isPersistent() { return true; }
+        @Override public int romObjectCodePointerHighWord() { return 0x0002; }
     }
 
     /** Delayed, silent Map_Explosion puff: loc_1E6EC -> loc_1E71E -> loc_1E732. */

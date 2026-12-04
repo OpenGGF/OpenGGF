@@ -135785,6 +135785,46 @@ startup controls pass. The AIZ opening matches 2,290 rows and the
 full AIZ zone slice matches 26,041 rows. Maven took 2m38s after about
 34 minutes waiting for the machine and 223 seconds for Maven admission.
 
+## 2026-12-03 — AIZ2 boss and ending object slots in the r7 campaigns
+
+Baseline `1b76005384` merges bundle 3's develop tree with the qualified
+retained-rock change. The candidate adds native drawbridge display groups,
+bomb smoke lifetimes, the defeat music slot, and the cutscene Knuckles solid
+child. Both runs use Java 25 and verified S3&K ROM via
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<selected classes>" -Dopenggf.headless.gl=surfaceless-egl test -B`.
+The candidate selects the named campaigns, their read-only observations, the
+AIZ boss, bridge, bomb, rock and rewind tests, the seven AIZ controls, and a
+separate read-only Pachinko observation.
+
+| Campaign | Baseline | Candidate |
+| --- | --- | --- |
+| `TestS3kMegaRunChain`, `aiz_5` | f1911 rings 1/0, 6,361 errors | f2565 Y $067D/$0677, 4,958 errors |
+| `TestS3kTailsFullChainRunChain`, `aiz_5` | f7606 first physics X $4AF5/$4AF7, 1,561 errors | f8004 first physics Y $0020/$0024, 4 errors |
+
+Mega's two native bridge display slots and the four bombs and 19 smoke
+objects are present at f1829. The ring at fan ordinal 28 now uses slot 69.
+The engine and ROM agree at ($423C,$0677) before the f1911 pickup and both
+have one ring afterward. The chain still loses source ownership at BK2
+27480. The bridge and smoke tests cover child creation, expiration and
+rewind or slot reuse.
+
+In the Tails campaign, the child at ($4B08,$0178) executes the native
+`SolidObjectFull2` side stop at f7606. The music object now has its own
+slot, but in this run it takes slot 16 while the floating capsule still
+takes slot 6. The capsule therefore still runs before the bridge in slot
+8. The raw ending pose at f6633 and mapping rows f6634 and f6650 remain
+different. The four AIZ5 differences consist of those three animation
+rows and the f8004 initial HCZ Y. HCZ1's 263 animation differences are
+unchanged. The run reaches the fifth special-stage return and stops at
+the comparator's unconditional expected emerald award. The original
+recording has an unchanged bank of four and a final clear routine of zero.
+
+The selected candidate ran 180 tests, with the two campaign assertions,
+their two observation assertions and the expected solo-Tails Pachinko
+assertion. There were zero execution errors, skips and comparator
+warnings. The AIZ opening, AIZ zone slice, AIZ1 skip, AIZ2 forest loop,
+both level-loading suites, bootstrap and decoding controls pass.
+
 ## 2026-12-03 — Pachinko bonus title occupancy and beam cadence
 
 `TestS3kTailsFullChainPachinko3BonusTraceReplay` advances from f2030
@@ -135820,6 +135860,30 @@ Zero execution errors, skips or comparator warnings. The green
 Pachinko leaves, the selected Gumball and Slots controls, both AIZ
 replays, and the AIZ1 skip, forest, bootstrap, loader and decoder
 checks pass.
+
+## 2026-12-03 — AIZ2 ship-owned defeat explosions
+
+In `TestS3kTailsFullChainRunChain`, AIZ5 drops from four mismatches
+to one. Defeat music takes slot 6 at f6328 and the floating capsule takes
+slot 10 at f6448. At f6633 the bridge in slot 8 moves before the capsule
+checks its riders. Tails enters the native pose `$13`, clearing the f6633
+animation and the f6634 and f6650 mapping mismatches. The remaining AIZ5
+mismatch is f8004 Y `$0020/$0024` at the Hydrocity load. HCZ1 retains its
+263 animation mismatches, and the campaign still stops at the unchanged
+fifth special-stage return assertion.
+
+The AIZ branch of Robotnik's ship allocates a separate explosion controller
+through `loc_67DC2` (`sonic3k.asm:136386-136393`).
+`Obj_WaitForParent` (`sonic3k.asm:176817-176825`) follows that ship, and
+`Obj_BossExpControl2` (`sonic3k.asm:176888-176895`) uses a later slot
+before consuming a random word. The focused test verifies the allocation
+order and restores the controller on both sides of its delete decision.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<selected classes>" test -B`
+on base `2d17baab05` with this change ran 167 tests. The campaign and its
+read-only observer accounted for the two assertions. There were zero
+execution errors or skips. The AIZ opening, full AIZ slice, forest loop,
+skip, load, boss, and rewind controls passed.
 
 ## 2026-12-03 — The retiring Pachinko reward orb still takes a touch
 
@@ -136689,3 +136753,161 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-03 — Pachinko streams placed rings by camera Y
+
+`loc_E904` (`sonic3k.asm:18305-18328`) opens the vertical ring window
+and `loc_E9CA` (`sonic3k.asm:18424-18477`) refreshes it. The player
+scans the retained ROM-ordered band before the camera refresh. The
+previous horizontal window let Tails attract a ring one pass early
+in Pachinko 2. The regression check exercises both vertical edges,
+ROM order at equal Y, and the next refresh after restoring a capture.
+
+| Segment replay | First ring error before | After | Compared rows |
+|---|---:|---|---:|
+| Solo Tails Pachinko 2 | f1927 (218/219) | Green | 2,344 |
+| Knuckles Super Pachinko 3 | f1962 (123/124) | Green | 2,973 |
+| Knuckles Super Pachinko 4 | f2190 (159/160) | Green | 3,177 |
+
+The matched comparison used `ae2eea84a7` with the runtime changes from
+`31ee7a05da` and `d73399a3fc` in both builds. All three replays clear
+two error groups each, with zero warnings and unchanged comparison gates.
+The other nine selected Pachinko reports are byte-identical.
+
+The Java 25 Maven queue run with `-Ptrace-replay-r7,trace-segments`
+and exact selectors passed all 154 tests, with zero errors, failures,
+or skips. The full AIZ slice, AIZ opening, AIZ1 skip, AIZ2 forest
+loop, Gumball replays, nested Knuckles Slots replay, and standard S3K
+controls passed.
+
+## 2026-12-03 — Angel Island Act 2's floating capsule for Knuckles
+
+`AIZEndBoss_StartCapsuleSequence` (`sonic3k.asm:138314-138325`) calls
+`Boss_LoadEggCapsuleAndAnimals` unconditionally. Using a signpost for
+Knuckles revealed a hidden monitor, which lifted him six pixels. Native
+floor probes return zero and the monitor stays hidden. The boss retains
+its slot through the results, then owns Knuckles' jump and fall.
+`AIZEndBoss_KnucklesFallSetup` (`sonic3k.asm:138409-138423`) sets the fall
+mapping. `loc_16614` (`sonic3k.asm:30489-30498`) preserves it under
+object-control bit 1.
+
+`TestS3kKnucklesSuperAiz5SegmentTraceReplay` goes from 72 error groups
+starting at f3021 (`x_speed` `$0217/$0000`) to zero, with 3,868 compared
+rows and the full 4,011-row gate. Mega AIZ5 goes from 4,967 errors,
+starting at f2564 (`y` `$067D/$0677`), to zero through the last source
+gameplay comparison at f3487. Its first eight segment reports and the
+eight standalone control reports are byte-identical to their baselines.
+
+The Mega campaign now stops at the Hydrocity load with
+`java.lang.IllegalStateException: unconsumed initialization timing before raw frame 27561`.
+L2 owns this exposed boundary. The recording starts the `DISPLAY_CLEAR`
+hold at BK2 27560. The campaign remains incomplete at that boundary.
+
+Java 25, `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<19 focused selectors>" test -B`,
+on `bfa8bae917` with this fix and the runtime patches from `31ee7a05da`
+and `d73399a3fc`, passes 175 of 176 checks. The Mega boundary is the sole
+execution error, with zero assertion failures or skips. Both Mega prefix
+checks, capsule and rewind checks, and the AIZ and bonus controls pass.
+
+## 2026-12-03 — Hidden Palace compares completed object passes
+
+Canonical Sonic and Tails HPZ clears all twelve physics groups on f7252
+and f7254. The replay reports six groups, down from eighteen, with the
+same 7,474 compared rows and full 7,638-row gate. The first error moves
+from Sonic Y ($005B/$005A) to the existing unmatched Kosinski completion
+at f7512. All six remaining timing groups retain their frames and values.
+
+`VInt_0_Main` (`sonic3k.asm:591-604`) interrupts `sub_246DA`
+(`sonic3k.asm:49570-49811`) during `LevelLoop`'s sprite pass
+(`sonic3k.asm:7916-7953`). BizHawk 2.11 records the saved return PCs
+$24760 and $24984, lag advancing once, and the level clock held at
+$1C3B and $1C3C. The full original movie produces ten native pairs in
+HPZ. The first eight differ only in the camera fields. All physics,
+hardware timing, and pre-existing auxiliary data match the previous
+recording. The two updated files carry the exact native observations
+and the V5 capability. The original unflagged replay still exposes
+the physics errors. The comparison guards also reject flags on complete
+rows and verify that inputs and raw clocks stay on their original rows.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=<22 exact class and method selectors>" test -B`
+on `ffadd1b630` with this change and the matched L7
+`da75b58ce8`, `c2e342951f`, `343869ff7c` and L12
+`31ee7a05da`, `d73399a3fc` runtime patches passed 192 of 194 checks.
+HPZ and SSZ account for the two pre-existing assertions, with zero
+execution errors and skips. All nine other replay reports are
+byte-identical, including the S1, S2, KiS2, and S3K controls.
+The AIZ1 skip, AIZ2 forest loop, and S3K load and decoding checks pass.
+The final source represents the auxiliary observation with the existing
+`TraceEvent.StateSnapshot` type to preserve the public Mod API. Queued
+Java 25 verification recompiled the three affected files over the same
+Maven build and repeated all 194 checks. All ten replay reports matched
+the Maven reports byte for byte.
+
+## 2026-12-03 — Hydrocity intro hands animation to the spring
+
+In the solo-Tails campaign, HCZ1 segment 9 f137 records the upward spring
+in slot 6, subtype `$01`, launching Tails at Y speed `$F000`. The raw
+animation changes to Walk `$00` and the mapping remains `$8A` until the
+next player dispatch. `Obj_Spring_Up` calls `sub_22F98`, whose `loc_22FE0`
+writes Walk and the flip (sonic3k.asm:47701-47721,47759-47794).
+`loc_6834` and `loc_685C` seed the falling animation on entry
+(sonic3k.asm:8164-8190). Title-card staging clears the intro manager's landing flag while holding
+the destination. Restoring the assembled player brings back the `$1B`
+override. The upward spring now clears that stale override before its
+own animation write. The existing mapping survives until the next player
+pass, when the native spring flip selects `$37`.
+
+The focused spring witness fails before the fix because forced `$1B`
+survives the launch. With the fix, Walk survives the next player update
+while the player is still airborne. All four standalone HCZ1 replay
+reports are identical across the pair.
+
+HCZ1 segment 9 now completes with 263 → 0 animation mismatches and
+zero physics mismatches in both builds. The solo-Tails campaign still
+stops at the shared SS5 return check with five recorded emeralds and
+four in the engine.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<49 exact class selectors>" test -B`
+tested this patch on `9670a21c62` with the authored runtime patches
+from `31ee7a05da`, `d73399a3fc`, `ae7f56a1a6` and `9af6652db0`.
+147 of 168 checks passed. The same 20 assertion failures and one
+execution error remain, with zero skips. The other 67 replay reports
+are byte-identical. All 12 Pachinko replays, the Sonic and Tails AIZ
+opening, AIZ zone slice, AIZ1 skip, AIZ2 forest loops and the focused
+HCZ1 and spring checks pass.
+
+## 2026-12-03 — Solo Tails records the SS5 loss correctly
+
+The solo-Tails campaign's SS5 enters at BK2 49375 with four Chaos
+Emeralds and returns at BK2 52742 with four. Its last recorded
+special-stage row has ten blue spheres left and clear routine zero.
+`sub_972E` enters the results screen on red-sphere contact
+(sonic3k.asm:12124-12164). The clear path checks contact with the
+emerald in `loc_9C80`, increments the selected Chaos or Super bank in
+`loc_9CCE`, and enters results in `loc_9CE6`
+(sonic3k.asm:12665-12703). The recorded fifth Chaos Emerald comes
+in SS6, whose return is at BK2 73906.
+
+The live run awarded and kept emerald IDs 0–3 through SS1–SS4 and
+kept all four through the SS5 loss. The return assertion's previous
+expected 5 came from adding one to the recorded entry count.
+Headless and visual replays now check the recorded Chaos progression
+against the terminal stage outcome. The recorded no-award return
+keeps four, and a Super Emerald clear keeps the full Chaos count.
+
+The campaign passes the SS5 return and reaches Gumball segment 12,
+where f283 first differs at X speed ($002A/$0003). Production loses
+source ownership at BK2 54684 before SS6. The newly reached Gumball
+report has 491 errors before that stop. The six completed campaign
+segment reports from before SS5 and the ten common gap entries
+match the previous run.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<13 exact class and method selectors>" test -B`
+on `e997b15dba` with this change and the authored prerequisite patches
+from `31ee7a05da`, `d73399a3fc`, `ae7f56a1a6` and `9af6652db0`
+passed 79 of 82 checks with zero skips. The three nonpassing campaign
+identities are the same as before. Mega and Knuckles retain their
+prior errors, and solo Tails reaches Gumball. The 32 common replay
+reports are byte-identical, and the Tails gap report adds two entries
+after the unchanged prefix. The comparator, visual return, AIZ and
+Pachinko controls pass.

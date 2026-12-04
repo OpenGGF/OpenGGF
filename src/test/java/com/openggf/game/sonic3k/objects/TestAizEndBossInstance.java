@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.session.SessionManager;
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.game.GameRng;
@@ -9,6 +10,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.level.Block;
@@ -21,9 +23,12 @@ import com.openggf.level.SolidTile;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
@@ -51,7 +56,7 @@ class TestAizEndBossInstance {
 
     @AfterEach
     void tearDown() throws Exception {
-        AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(false);
+        Aiz2BossEndSequenceState.reset();
         constructionContext().remove();
         SessionManager.clear();
     }
@@ -516,6 +521,155 @@ class TestAizEndBossInstance {
     }
 
     @Test
+    void shipAllocatesTheExplosionOwnerAndKeepsTheEarlierHoleForMusic() throws Exception {
+        var services = new RecordingServices();
+        services.withCamera(camera);
+        services.withGameState(new GameStateManager());
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        var boss = buildBoss(services);
+        var ship = new AizEndBossShipChild(boss);
+        manager.addDynamicObjectAtSlot(boss, 5);
+        manager.addDynamicObjectAtSlot(ship, 9);
+        boss.getState().lastUpdatedVIntRunCount = 0;
+        ship.update(0, null);
+        boss.getState().defeated = true;
+        boss.getState().lastUpdatedVIntRunCount = 1;
+        ship.update(1, null);
+        var control = manager.getActiveObjects().stream()
+                .filter(AizEndBossShipChild.DefeatExplosionController.class::isInstance)
+                .map(AizEndBossShipChild.DefeatExplosionController.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(11, control.getSlotIndex());
+        control.update(1, null);
+        var firstExplosion = manager.getActiveObjects().stream()
+                .filter(S3kBossExplosionChild.class::isInstance)
+                .map(S3kBossExplosionChild.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(12, firstExplosion.getSlotIndex());
+        invokeNoArg(boss, "startDefeat");
+        var music = manager.getActiveObjects().stream()
+                .filter(SongFadeTransitionInstance.class::isInstance)
+                .map(SongFadeTransitionInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(4, music.getSlotIndex());
+
+        var rewind = new RewindRegistry();
+        rewind.register(manager.rewindSnapshottable());
+        var running = rewind.capture();
+        manager.removeDynamicObject(control);
+        rewind.restore(running);
+        var restoredControl = manager.activeObjectsOfType(
+                AizEndBossShipChild.DefeatExplosionController.class).getFirst();
+        var restoredShip = manager.activeObjectsOfType(AizEndBossShipChild.class).getFirst();
+        assertEquals(11, restoredControl.getSlotIndex());
+        restoredControl.update(2, null);
+        assertFalse(restoredControl.isDestroyed(), "the restored controller resumes its running wait");
+
+        restoredShip.setDestroyed(true);
+        restoredControl.update(3, null);
+        assertFalse(restoredControl.isDestroyed(), "the current dispatch only installs the delete routine");
+        manager.removeDynamicObject(manager.activeObjectsOfType(AizEndBossHeadChild.class).getFirst());
+        manager.removeDynamicObject(restoredShip);
+        var pending = rewind.capture();
+        manager.removeDynamicObject(restoredControl);
+        rewind.restore(pending);
+        var restoredDelete = manager.activeObjectsOfType(
+                AizEndBossShipChild.DefeatExplosionController.class).getFirst();
+        restoredDelete.update(4, null);
+        assertTrue(restoredDelete.isDestroyed());
+    }
+
+    @Test
+    void defeatMusicKeepsItsSlotThroughTheEarlierCapsuleAllocation() throws Exception {
+        var services = new RecordingServices();
+        services.withCamera(camera);
+        services.withAudioManager(GameServices.audio());
+        services.withGameState(new GameStateManager());
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        var boss = buildBoss(services);
+        var button = new S3kCutsceneButtonObjectInstance(
+                new ObjectSpawn(0x4B18, 0x0189, 0x83, 0, 0, false, 0));
+        manager.addDynamicObjectAtSlot(button, 4);
+        manager.addDynamicObjectAtSlot(boss, 5);
+
+        invokeNoArg(boss, "startDefeat");
+        var music = manager.getActiveObjects().stream()
+                .filter(SongFadeTransitionInstance.class::isInstance)
+                .map(SongFadeTransitionInstance.class::cast)
+                .findFirst().orElseThrow(() -> new AssertionError("loc_85674 allocates the music owner"));
+        assertEquals(6, music.getSlotIndex());
+        for (int pass = 0; pass < 120; pass++) {
+            music.update(pass, null);
+        }
+        assertFalse(music.isDestroyed(), "the music owner's wait word reached zero");
+
+        invokeNoArg(boss, "spawnEggCapsuleAndFinish");
+        var capsule = manager.getActiveObjects().stream()
+                .filter(Aiz2EndEggCapsuleInstance.class::isInstance)
+                .map(Aiz2EndEggCapsuleInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(7, capsule.getSlotIndex(), "earlier boss dispatch skips the live music slot");
+        music.update(120, null);
+        assertTrue(music.isDestroyed(), "later music dispatch retires on underflow");
+    }
+
+    @Test
+    void cutsceneKnucklesAllocatesHisFixedSolidAfterTheParent() {
+        var services = new RecordingServices();
+        services.withCamera(camera);
+        services.withAudioManager(GameServices.audio());
+        services.withSolidExecutionRegistry(new com.openggf.game.solid.DefaultSolidExecutionRegistry());
+        camera.setX((short) 0x4A38);
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        var knuckles = CutsceneKnucklesAiz2Instance.createDefault();
+        manager.addDynamicObjectAtSlot(knuckles, 8);
+        var player = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        player.setCentreX((short) 0x4AF7);
+        player.setCentreY((short) 0x0176);
+        player.setXSpeed((short) 0x01A3);
+        player.setYSpeed((short) -0x0120);
+        player.setAir(true);
+
+        try (var art = org.mockito.Mockito.mockStatic(AizIntroArtLoader.class)) {
+            manager.update(camera.getX(), player, List.of(), 1, false);
+        }
+        var wall = manager.getActiveObjects().stream()
+                .filter(o -> o.getX() == 0x4B08 && o.getY() == 0x0178)
+                .filter(SolidObjectProvider.class::isInstance)
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow(() -> new AssertionError("ChildObjDat_6655A creates the solid"));
+        assertEquals(9, wall.getSlotIndex());
+        assertEquals(0x4AF5, player.getCentreX() & 0xFFFF, "loc_620EA left edge");
+        assertEquals(0, player.getXSpeed());
+        assertEquals(-0x0120, player.getYSpeed(), "side contact retains the flight Y speed");
+
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        manager.removeDynamicObject(wall);
+        rewind.restore(snapshot);
+        var restored = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 9);
+        assertEquals(wall.getClass(), restored.getClass());
+        player.setCentreX((short) 0x4AF7);
+        player.setXSpeed((short) 0x01A3);
+        manager.update(camera.getX(), player, List.of(), 2, false);
+        assertEquals(0x4AF5, player.getCentreX() & 0xFFFF, "the recreated slot keeps its collision");
+
+        var restoredParent = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 8);
+        manager.removeDynamicObject(restoredParent);
+        manager.update(camera.getX(), player, List.of(), 3, false);
+        assertTrue(restored.isDestroyed(), "the solid retires when its parent slot ends");
+    }
+
+    @Test
     void capsuleCreationRetainsRomLayoutOwnersAndTheBossSlot() throws Exception {
         RecordingServices services = new RecordingServices();
         services.withCamera(camera);
@@ -551,6 +705,58 @@ class TestAizEndBossInstance {
     }
 
     @Test
+    void knucklesDefeatAllocatesTheFloatingEggCapsule() throws Exception {
+        var configuration = SonicConfigurationService.createStandalone();
+        configuration.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        RecordingServices services = new RecordingServices();
+        services.withConfiguration(configuration).withCamera(camera).withGameState(new GameStateManager());
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        AizEndBossInstance boss = buildBoss(services);
+        assertEquals(com.openggf.game.PlayerCharacter.KNUCKLES, boss.getPlayerCharacter());
+        manager.addDynamicObjectAtSlot(boss, 12);
+
+        invokeNoArg(boss, "spawnEggCapsuleAndFinish");
+
+        assertEquals(12, boss.getSlotIndex());
+        assertEquals(1, manager.getActiveObjects().stream()
+                .filter(Aiz2EndEggCapsuleInstance.class::isInstance).count());
+        assertTrue(manager.getActiveObjects().stream().noneMatch(S3kBossDefeatSignpostFlow.class::isInstance));
+
+        Aiz2BossEndSequenceController sequence = continuationController(boss);
+        sequence.configureArena(0x4160, 0x05DA);
+        var knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+        knuckles.setCentreX((short) 0x4358);
+        knuckles.setCentreY((short) 0x0700);
+        Aiz2BossEndSequenceState.releaseEggCapsule();
+        boss.update(1, knuckles);
+        boss.update(2, knuckles);
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP, knuckles.getForcedInputMask());
+        assertTrue(manager.getActiveObjects().stream().noneMatch(CutsceneKnucklesAiz2Instance.class::isInstance));
+
+        knuckles.setYSpeed((short) -0x18);
+        boss.update(3, knuckles);
+        assertFalse(knuckles.isObjectControlled());
+        knuckles.setYSpeed((short) 0x20);
+        boss.update(4, knuckles);
+        assertTrue(knuckles.isObjectControlled());
+        assertTrue(knuckles.isObjectMappingFrameControl());
+        assertEquals(0xCB, knuckles.getMappingFrame());
+        assertEquals(0x1000, camera.getMaxYTarget() & 0xFFFF);
+
+        knuckles.setSubpixelRaw(0, 0xF000);
+        boss.update(5, knuckles);
+        assertEquals(0x0701, knuckles.getCentreY() & 0xFFFF);
+        assertEquals(0x1000, knuckles.getYSubpixelRaw());
+        assertEquals(0x58, knuckles.getYSpeed());
+
+        boss.releasePlayersForVisualDirection();
+        assertFalse(knuckles.isObjectMappingFrameControl());
+    }
+
+    @Test
     void postDefeatContinuationRewindsIntoARecreatedBossAndReplaysForward() throws Exception {
         RecordingServices services = new RecordingServices();
         services.withCamera(camera);
@@ -562,7 +768,7 @@ class TestAizEndBossInstance {
         Aiz2BossEndSequenceController originalController = continuationController(original);
         var checkpoint = new Aiz2BossEndSequenceController.SequenceSnapshot(
                 0x4880, 0x015A, true, true, false, true, true, false,
-                false, true, 0x100, 0);
+                false, true, 0x100, 0, Aiz2BossEndSequenceController.KnucklesEndingPhase.NONE);
         originalController.restoreSequenceState(checkpoint);
         var context = com.openggf.game.rewind.schema.RewindCaptureContext.withIdentityTable(
                 new com.openggf.game.rewind.identity.RewindIdentityTable());

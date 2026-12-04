@@ -5,6 +5,7 @@ import com.openggf.game.rewind.identity.PlayerRefId;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -19,17 +20,20 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
 import java.util.List;
 
 /**
- * AIZ2 post-boss controller for the Sonic/Tails route.
+ * AIZ2 post-boss controller. All routes wait for the floating capsule and walk
+ * to the same arena-relative stop. Sonic and Tails wait for the cutscene button.
+ * Knuckles jumps and falls under the boss controller's direct control.
  *
  * <p>ROM reference: loc_694D4 onward.
  *
- * <p>Sequence:
+ * <p>Sonic and Tails sequence:
  * <ol>
  *   <li>Wait for egg capsule release (results screen finished)</li>
  *   <li>Play level music, force Sonic right until X &ge; stop coordinate</li>
@@ -49,9 +53,13 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
     // ROM: loc_695A8 — transition when y_pos >= _unkFA86 + $1E6
     private static final int NEXT_LEVEL_Y_OFFSET = 0x1E6;
     private static final int POST_RESULTS_CONTROL_RESTORE_DELAY = 1;
-    private static final int POST_BUTTON_CAMERA_MAX_Y_TARGET = 0x1000;
+    private static final int POST_DEFEAT_CAMERA_MAX_Y_TARGET = 0x1000;
     private static final int INC_LEVEL_END_Y_GRADUAL_STEP = 0x8000;
     private static final int AIRBORNE_CAMERA_TARGET_OFFSET = 0x80;
+    private static final int KNUCKLES_FALL_MAPPING = 0xCB;
+    private static final int NORMAL_OBJECT_GRAVITY = 0x38;
+
+    enum KnucklesEndingPhase { NONE, JUMP, FALL }
 
     // Non-final so the generic rewind field capturer reapplies them after a
     // generic recreate. The captured spawn x/y make these correct before reapply.
@@ -67,6 +75,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
     private boolean postButtonMaxYReleaseActive;
     private int postButtonMaxYAccumulator;
     private int postResultsControlRestoreDelay = -1;
+    private KnucklesEndingPhase knucklesEndingPhase = KnucklesEndingPhase.NONE;
 
     private final PlayerControlOwners objectControlOwners = new PlayerControlOwners();
 
@@ -89,6 +98,9 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
     public void releasePlayersForVisualDirection() {
         for (var player : objectControlOwners.players()) {
             ObjectControlState.none().applyTo(player);
+            if (knucklesEndingPhase == KnucklesEndingPhase.FALL) {
+                player.setObjectMappingFrameControl(false);
+            }
             player.setForcedAnimationId(-1);
         }
         for (var player : inputLockOwners.players()) player.setControlLocked(false);
@@ -123,7 +135,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
                 postCapsuleSequenceStarted, pendingButtonInputRelease,
                 knucklesSpawned, buttonHandled, transitionRequested,
                 pendingLookUpInputAfterStop, postButtonMaxYReleaseActive,
-                postButtonMaxYAccumulator, postResultsControlRestoreDelay);
+                postButtonMaxYAccumulator, postResultsControlRestoreDelay, knucklesEndingPhase);
     }
 
     void restoreSequenceState(SequenceSnapshot snapshot) {
@@ -139,13 +151,15 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
         postButtonMaxYReleaseActive = snapshot.postButtonMaxYReleaseActive();
         postButtonMaxYAccumulator = snapshot.postButtonMaxYAccumulator();
         postResultsControlRestoreDelay = snapshot.postResultsControlRestoreDelay();
+        knucklesEndingPhase = snapshot.knucklesEndingPhase();
     }
 
     record SequenceSnapshot(int arenaMaxX, int arenaBaseY, boolean initialized,
                             boolean postCapsuleSequenceStarted, boolean pendingButtonInputRelease,
                             boolean knucklesSpawned, boolean buttonHandled, boolean transitionRequested,
                             boolean pendingLookUpInputAfterStop, boolean postButtonMaxYReleaseActive,
-                            int postButtonMaxYAccumulator, int postResultsControlRestoreDelay) { }
+                            int postButtonMaxYAccumulator, int postResultsControlRestoreDelay,
+                            KnucklesEndingPhase knucklesEndingPhase) { }
 
     @Override
     public int getX() {
@@ -198,6 +212,11 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
             return;
         }
 
+        if (knucklesEndingPhase != KnucklesEndingPhase.NONE) {
+            updateKnucklesEnding(player);
+            return;
+        }
+
         if (pendingButtonInputRelease) {
             pendingButtonInputRelease = false;
             player.clearForcedInputMask();
@@ -230,13 +249,20 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
                 return;
             }
 
-            // ROM: loc_69546 — Stop_Object and spawn Knuckles
-            knucklesSpawned = true;
+            // AIZEndBoss_StopPlayer (sonic3k.asm:138361-138378) zeroes speed
+            // before branching on Player_1's character.
             inputLockOwners.add(player);
             player.setControlLocked(true);
             player.setXSpeed((short) 0);
             player.setYSpeed((short) 0);
             player.setGSpeed((short) 0);
+            if (CharacterKey.KNUCKLES.equals(player.characterKey())) {
+                forcedInputOwners.add(player);
+                player.setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+                knucklesEndingPhase = KnucklesEndingPhase.JUMP;
+                return;
+            }
+            knucklesSpawned = true;
             // ROM loc_69546 only runs Stop_Object and advances the controller.
             // loc_69588 writes UP on the next object pass, after the next
             // player physics tick has consumed the previous RIGHT logical word.
@@ -258,9 +284,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
             pendingButtonInputRelease = true;
             inputLockOwners.remove(player);
             player.setControlLocked(false);
-            services().camera().setMaxYTarget((short) POST_BUTTON_CAMERA_MAX_Y_TARGET);
-            postButtonMaxYReleaseActive = true;
-            postButtonMaxYAccumulator = 0;
+            beginMaxYRelease();
             // AIZEndBoss_StartLevelTransitionCheck changes this SST's routine
             // and returns. Only the next dispatch tests Y (sonic3k.asm:
             // 138327-138340). The folded independent camera child still runs.
@@ -268,28 +292,63 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
             return;
         }
         // Phase: Wait for player to fall past Y threshold, then transition
-        if (buttonHandled && !transitionRequested) {
-            int transitionY = arenaBaseY + NEXT_LEVEL_Y_OFFSET;
-            if ((player.getCentreY() & 0xFFFF) >= transitionY) {
-                transitionRequested = true;
-                // StartNewLevel is entered from this later object slot after
-                // the player moved, but before the normal DeformLayers camera
-                // pass. Preserve the camera target derived from the position
-                // visible at the start of player physics; the transition load
-                // will clear the temporary freeze with the fresh level state.
-                Camera camera = services().camera();
-                camera.setY((short) ((player.getPrePhysicsCentreY() & 0xFFFF)
-                        - AIRBORNE_CAMERA_TARGET_OFFSET));
-                camera.setFrozen(true);
-                services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                services().requestZoneAndAct(Sonic3kZoneIds.ZONE_HCZ, 0, true);
-                // StartNewLevel stops the current object pass. The separately
-                // allocated Obj_IncLevEndYGradual child is in a later slot, so
-                // it cannot add its accumulator high word on the handoff frame.
-                return;
-            }
+        if (buttonHandled && requestTransitionAtFallThreshold(player)) {
+            return;
         }
         updatePostButtonCameraMaxYRelease();
+    }
+
+    private void updateKnucklesEnding(AbstractPlayableSprite player) {
+        if (knucklesEndingPhase == KnucklesEndingPhase.JUMP) {
+            // AIZEndBoss_KnucklesFallSetup retains the held jump input and
+            // waits for the apex before taking over (sonic3k.asm:138409-138423).
+            player.setHighPriority(true);
+            if (player.getYSpeed() >= 0) {
+                knucklesEndingPhase = KnucklesEndingPhase.FALL;
+                objectControlOwners.add(player);
+                ObjectControlState.nativeBit7FullControl().applyTo(player);
+                // loc_16614 (sonic3k.asm:30489-30498) skips Animate_Knuckles
+                // and Knuckles_Load_PLC while object_control bit 1 is set.
+                player.setObjectMappingFrameControl(true);
+                player.setMappingFrame(KNUCKLES_FALL_MAPPING);
+                beginMaxYRelease();
+                updatePostButtonCameraMaxYRelease();
+            }
+            return;
+        }
+
+        // AIZEndBoss_KnucklesFall calls MoveSprite_NormGravity, which uses
+        // the old 8.8 velocity for position and adds $38 to Y speed
+        // (sonic3k.asm:138426-138429,178468-178479).
+        NativePositionOps.addXPos16_16(player, player.getXSpeed() << 8);
+        NativePositionOps.addYPos16_16(player, player.getYSpeed() << 8);
+        player.setYSpeed((short) (player.getYSpeed() + NORMAL_OBJECT_GRAVITY));
+        if (!requestTransitionAtFallThreshold(player)) {
+            updatePostButtonCameraMaxYRelease();
+        }
+    }
+
+    private void beginMaxYRelease() {
+        services().camera().setMaxYTarget((short) POST_DEFEAT_CAMERA_MAX_Y_TARGET);
+        postButtonMaxYReleaseActive = true;
+        postButtonMaxYAccumulator = 0;
+    }
+
+    private boolean requestTransitionAtFallThreshold(AbstractPlayableSprite player) {
+        if (transitionRequested || (player.getCentreY() & 0xFFFF) < arenaBaseY + NEXT_LEVEL_Y_OFFSET) {
+            return false;
+        }
+        transitionRequested = true;
+        // AIZEndBoss_CheckLevelTransitionY requests the new level before the
+        // camera pass or the later camera child (sonic3k.asm:138396-138406).
+        Camera camera = services().camera();
+        if (knucklesEndingPhase != KnucklesEndingPhase.FALL) {
+            camera.setY((short) ((player.getPrePhysicsCentreY() & 0xFFFF) - AIRBORNE_CAMERA_TARGET_OFFSET));
+        }
+        camera.setFrozen(true);
+        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+        services().requestZoneAndAct(Sonic3kZoneIds.ZONE_HCZ, 0, true);
+        return true;
     }
 
     private void initialize(AbstractPlayableSprite player) {
@@ -385,14 +444,14 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
         postButtonMaxYAccumulator = (postButtonMaxYAccumulator + INC_LEVEL_END_Y_GRADUAL_STEP) & 0xFFFFFFFF;
         int yDelta = (postButtonMaxYAccumulator >>> 16) & 0xFFFF;
         int nextMaxY = (camera.getMaxY() & 0xFFFF) + yDelta;
-        if (nextMaxY >= POST_BUTTON_CAMERA_MAX_Y_TARGET) {
-            camera.setMaxY((short) POST_BUTTON_CAMERA_MAX_Y_TARGET);
+        if (nextMaxY >= POST_DEFEAT_CAMERA_MAX_Y_TARGET) {
+            camera.setMaxY((short) POST_DEFEAT_CAMERA_MAX_Y_TARGET);
             postButtonMaxYReleaseActive = false;
             return;
         }
 
         camera.setMaxY((short) nextMaxY);
-        camera.setMaxYTarget((short) POST_BUTTON_CAMERA_MAX_Y_TARGET);
+        camera.setMaxYTarget((short) POST_DEFEAT_CAMERA_MAX_Y_TARGET);
     }
 
     @Override

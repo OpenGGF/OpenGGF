@@ -657,3 +657,18 @@ viewport, donor and team combinations and whole-route native pixel parity
 remain outside this coverage. The
 [child lifetime and audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
 tracks the remaining object parity gaps.
+
+## Intro spring animation handoff (2026-12-03)
+
+HCZ1's entry routine writes the falling animation once. The upward spring's
+`sub_22F98` sets the airborne state and `loc_22FE0` writes Walk and the flip
+for subtype bit 0 (sonic3k.asm:8164-8190,47759-47794). The spring runs after
+the player's animation pass, so the launch row retains the previous mapping.
+The next player dispatch animates the new pose.
+
+`TestS3kHcz1IntroState.springLaunchSupersedesTheIntroAnimationWhileStillAirborne`
+exercises the spring contact under the live intro. It checks the launch's Walk
+write and the next airborne player update. The existing tests still check
+startup, falling pose persistence and ordinary terrain landing. The solo-Tails
+campaign exercises the native spring placement before the usual terrain landing.
+The other configuration and native-pixel obligations in this matrix remain open.

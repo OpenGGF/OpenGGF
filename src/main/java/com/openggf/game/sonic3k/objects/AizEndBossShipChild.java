@@ -1,16 +1,20 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Robotnik ship and owner of the AIZ end boss head allocation.
@@ -101,8 +105,9 @@ public class AizEndBossShipChild extends AbstractBossChild implements RewindRecr
         // ROM: Obj_RobotnikShipMain checks btst #7,status(a1) for defeat
         if (boss.getState().defeated) {
             defeatState = STATE_DEFEAT_WAIT;
-            // ROM: loc_460DC — the ship creates its own explosion controller here,
-            // but in the engine the boss already manages the explosion controller.
+            // loc_67DC2 (sonic3k.asm:136386-136393) installs CreateBossExp12
+            // in a free slot after the ship on its own defeated dispatch.
+            spawnChild(() -> new DefeatExplosionController(this));
         }
     }
 
@@ -197,4 +202,70 @@ public class AizEndBossShipChild extends AbstractBossChild implements RewindRecr
         }
         return boss.isHighPriority();
     }
+
+    static final class DefeatExplosionController extends AbstractObjectInstance
+            implements RewindRecreatable {
+        @RewindCapturedReference(reason = "the explosion controller follows the ship's parent3")
+        private AizEndBossShipChild ship;
+        private int remaining = 0x80;
+        private int waitCounter;
+        private boolean pendingDelete;
+
+        DefeatExplosionController(AizEndBossShipChild ship) {
+            this(new ObjectSpawn(ship.getX(), ship.getY(), 0, 0x12, 0, false, 0));
+            this.ship = ship;
+        }
+
+        private DefeatExplosionController(ObjectSpawn spawn) {
+            super(spawn, "AIZEndBossShipExplosionController");
+        }
+
+        @Override
+        public DefeatExplosionController recreateForRewind(RewindRecreateContext context) {
+            return new DefeatExplosionController(context.spawn());
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (pendingDelete) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            AizEndBossShipChild owner = Objects.requireNonNull(ship, "AIZ explosions missing parent3");
+            // Obj_WaitForParent (sonic3k.asm:176817-176825) tests the ship's
+            // stop flag and code before refreshing coordinates. loc_67E18
+            // (sonic3k.asm:136419-136423) signals stop at the end of flight.
+            if (owner.isDestroyed()) {
+                beginDelete();
+                return;
+            }
+            updateDynamicSpawn(owner.getX(), owner.getY());
+            if (--waitCounter >= 0) return;
+
+            // CreateBossExp12 selects the finite Obj_BossExpControl2 callback
+            // (sonic3k.asm:176807,176888-176895). Its own child slot
+            // must be admitted before sub_83E90 consumes a random word.
+            if (--remaining == 0) {
+                beginDelete();
+                return;
+            }
+            waitCounter = 2;
+            var explosion = spawnChild(() -> S3kBossExplosionChild.createWithNativeInitSfx(getX(), getY()));
+            if (explosion.getSlotIndex() < 0) return;
+
+            int random = services().rng().nextRaw();
+            int x = getX() + (random & 0x3F) - 0x20;
+            int y = getY() + ((random >>> 16) & 0x3F) - 0x20;
+            explosion.writeNativePositionWords(x, y);
+        }
+
+        private void beginDelete() {
+            pendingDelete = true;
+            ship = null; // loc_83EC2 selects Go_Delete_Sprite, which no longer reads parent3.
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+    }
+
 }

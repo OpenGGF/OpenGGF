@@ -20,6 +20,9 @@ cover the opening and slide passages in the Mega and Knuckles Super Emerald
 routes. Full campaign playback, native pixels and other team configurations
 remain open.
 
+Hydrocity Act 1's [intro spring handoff](../architecture/validation/levels/s3k-hcz1-sonic.md#intro-spring-animation-handoff-2026-12-03)
+has a focused contact and animation witness and strict solo-Tails campaign coverage.
+
 Mushroom Hill miniboss and press lifecycles (2026-12-02): the
 [Act 1](../architecture/validation/levels/s3k-mhz-act1.md) and
 [Act 2](../architecture/validation/levels/s3k-mhz-act2.md) matrices track
@@ -823,16 +826,32 @@ The [reward deletion check](../architecture/validation/levels/s3k-bonus-stage-tr
 covers the final touch of an already-paid orb and its removal on its own
 next dispatch.
 The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
-cover the trap's slot and lifetime in all three Sonic and Tails Pachinko replays.
-The broader standalone shield carry is deferred while the earlier ring
-placements depend on live predecessor state. The Sonic and Tails
-Pachinko f122 comparison stays strict.
+clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
+The placed-ring window check covers vertical admission, ROM record order,
+and restoration of the retained window. Solo Tails Pachinko 2 and Knuckles
+Super Pachinko 3 and 4 reach zero errors in their selected segments.
+[Placed-ring window evidence](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-placed-ring-window--2026-12-03)
 
 Breakable-rock special-stage return (2026-12-02): the
 [AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
 covers a rock's in-place break, slot retirement, and rewind. It distinguishes
 the live fragment at the Tails campaign return from the already-retired
 rocks in the parked Sonic+Tails standalone entries.
+
+Angel Island Act 2 ending slots (2026-12-03): the [defeat music and solid
+checks](../architecture/validation/levels/s3k-aiz2.md#defeat-music-and-cutscene-solid-slots--2026-12-03)
+cover the native capsule allocation order and cutscene Knuckles' invisible
+solid, including the solid's contact after rewind.
+
+The [drawbridge and smoke checks](../architecture/validation/levels/s3k-aiz2.md#drawbridge-display-and-boss-smoke-slots)
+cover display-group origins, collapse slot reuse and the bomb's smoke
+allocation, timing and retirement. The Mega campaign matches the resulting
+live slot 69 pickup.
+
+The [Knuckles ending check](../architecture/validation/levels/s3k-aiz2.md#knuckles-floating-capsule-and-fall--2026-12-03)
+covers capsule allocation, the jump apex, mapping ownership and fall motion.
+The Knuckles Super AIZ5 standalone passes. Mega reaches the native
+Hydrocity transition, where display-clear admission remains open.
 
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual

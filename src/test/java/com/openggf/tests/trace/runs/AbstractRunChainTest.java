@@ -4187,7 +4187,7 @@ abstract class AbstractRunChainTest {
                         GameServices.playbackDebug().getCursorFrame()
                                 - returnLevel.segment().bk2FrameOffset());
         FrameComparison comparison = TraceRunBoundaryComparator.compare(
-                exit.modeChangeBk2Frame(), expected, actual);
+                exit.modeChangeBk2Frame(), expected, actual, interior);
         List<com.openggf.trace.FieldComparison> errors =
                 comparison.divergentFields().stream()
                         .filter(field -> field.severity()
