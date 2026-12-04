@@ -43,16 +43,16 @@ public final class MenuInput {
                 && input.menuRepeat.pulse(key + 1024, input.menuFrame, input.keys[key] && !input.textInput.hidesKey(key), input.isRawKeyPressed(key));
     }
     public static boolean details(InputHandler input) {
-        return input.isRawKeyPressed(GLFW_KEY_F1) || input.menuDetailsPressed();
+        return input.touchMenuKeyPressed(GLFW_KEY_F1) || input.isRawKeyPressed(GLFW_KEY_F1) || input.menuDetailsPressed();
     }
     public static boolean textDetails(InputHandler input) { return details(input); }
     public static boolean textKeyPressed(InputHandler input, int key) { return input.isRawKeyPressed(key); }
     public static boolean textBack(InputHandler input) {
-        return input.hostBackPressed() || input.isRawKeyPressed(GLFW_KEY_ESCAPE) || input.physicalMenuGamepad().menuBack();
+        return input.hostBackPressed() || input.touchMenuKeyPressed(GLFW_KEY_ESCAPE) || input.isRawKeyPressed(GLFW_KEY_ESCAPE) || input.physicalMenuGamepad().menuBack();
     }
     public static boolean textAccept(InputHandler input) {
         PlayerInputState pad = input.physicalMenuGamepad().player1();
-        return !textBack(input) && (input.isRawKeyPressed(GLFW_KEY_ENTER)
+        return !textBack(input) && (input.touchMenuKeyPressed(GLFW_KEY_ENTER) || input.isRawKeyPressed(GLFW_KEY_ENTER)
                 || input.isRawKeyPressed(GLFW_KEY_KP_ENTER) || pad.startPressed()
                 || (pad.actionPressedMask() & (InputActionMasks.ACTION_A | InputActionMasks.ACTION_B)) != 0);
     }

@@ -108,6 +108,8 @@ final class AndroidWindow implements HostWindow {
 
     @Override public Size size() { return size; }
     @Override public Size framebufferSize() { return size; }
+    @Override public boolean edgeToEdge() { return true; }
+    @Override public double pixelsPerMillimetre() { return drawable == null ? 0 : drawable.pixelsPerMillimetre(); }
     @Override public Insets safeArea() { return insets; }
     @Override public Output output() { return output; }
     @Override public void requestFrameRate(double hz) { session.requestFrameRate(hz); }

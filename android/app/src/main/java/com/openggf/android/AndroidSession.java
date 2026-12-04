@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /** The process owns the engine. Activities supply replaceable surfaces and UI services. */
 final class AndroidSession {
-    record Drawable(Surface surface, HostWindow.Size size, HostWindow.Insets insets, double refresh) {}
+    record Drawable(Surface surface, HostWindow.Size size, HostWindow.Insets insets, double refresh, double pixelsPerMillimetre) {}
 
     private static AndroidSession instance;
 

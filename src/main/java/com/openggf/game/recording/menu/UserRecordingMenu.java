@@ -165,7 +165,7 @@ public final class UserRecordingMenu {
         if (pointer == null || !pointer.click()) return false;
         for (MenuChrome.FooterTarget target : footerTargets) {
             if (!target.contains(pointer)) continue;
-            int direction = pointer.x() < target.x() + MenuChrome.keyCapWidth(target.hint().key()) / 2 ? -1 : 1;
+            int direction = pointer.x() < target.directionSplit() ? -1 : 1;
             switch (footerActions.get(target.index())) {
                 case MOVE -> { optionCursor = Math.floorMod(optionCursor + direction, 5); MenuFeedback.emit(NAVIGATE); }
                 case CHANGE -> {
@@ -189,6 +189,7 @@ public final class UserRecordingMenu {
         footerTargets = MenuChrome.footerLayout(W, status, hints, ticks).targets();
         footerActions = List.copyOf(actions);
         MenuChrome.footer(font, W, status, hints, controller(), ticks);
+        com.openggf.game.TouchMenuFooter.pointerOwned();
     }
 
     private void startPlayback() {

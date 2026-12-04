@@ -155,7 +155,7 @@ public class LegalDisclaimerScreen {
         PlayerInputState p1 = inputHandler.logical().player1();
         boolean p1LogicalDismiss = (p1.actionPressedMask() & InputActionMasks.ACTION_ALL) != 0
                 || p1.startPressed();
-        boolean keyPressed = inputHandler.isAnyKeyJustPressed()
+        boolean keyPressed = MenuInput.accept(inputHandler) || inputHandler.isAnyKeyJustPressed()
                 || p1LogicalDismiss || MenuInput.pointer(inputHandler, SCREEN_W, SCREEN_H).leftPressed();
         boolean movedBack = bodyPage > 0 && (MenuInput.left(inputHandler) || MenuInput.up(inputHandler));
         if (movedBack) { bodyPage--; keyPressed = false; }

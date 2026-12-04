@@ -704,7 +704,7 @@ class TestArchitecturalSourceGuard {
     private static final int LOW_LEVEL_GAMEPLAY_SERVICE_LOOKUP_BUDGET = 0;
     private static final List<MethodBudget> ROOT_DISPATCH_METHOD_BUDGETS = List.of(
             new MethodBudget(ENGINE_PATH, "draw", 3),
-            new MethodBudget(ENGINE_PATH, "init", 50),
+            new MethodBudget(ENGINE_PATH, "init", 43),
             // 2026-07-02: display 206 -> 217 for the live-rewind VHS picture-search
             // pass (RewindVhsEffectPass.apply between the fade pass and the
             // PRESENTATION display-shader phase; the pass itself is a collaborator).
@@ -720,7 +720,7 @@ class TestArchitecturalSourceGuard {
             new MethodBudget(ENGINE_PATH, "display", 4),
             // The live advance/presentation extraction keeps each new owner ratcheted.
             new MethodBudget(ENGINE_PATH, "displayFrame", 5),
-            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 31),
+            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 28),
             new MethodBudget(ENGINE_PATH, "advanceFrame", 32),
             new MethodBudget(ENGINE_PATH, "renderAdvancedFrame", 153),
             // 2026-07-07: stepInternal 213 -> 235 in the develop->next merge (develop's

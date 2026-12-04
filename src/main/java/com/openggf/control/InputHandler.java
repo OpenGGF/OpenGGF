@@ -25,6 +25,7 @@ public class InputHandler {
 	boolean[] keys = new boolean[MAX_KEYS];
 	boolean[] previousKeys = new boolean[MAX_KEYS];
 	private int latchedPointerPresses;
+	private final java.util.BitSet touchMenuPresses = new java.util.BitSet(MAX_KEYS);
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	boolean[] previousMouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	private final Supplier<InputBindings> inputBindingsSource;
@@ -48,6 +49,7 @@ public class InputHandler {
 	/** Engine-internal ({@link MouseWheel#of}); not part of the creator API. */
 	final MouseWheel wheel = new MouseWheel(this);
 	private boolean controllerPresentation;
+	private boolean touchPresentation;
 	// Host-only: while a window-level editor front end owns the pads, mappings see a neutral pad.
 	private boolean gamepadSuppressed;
 	private boolean keyboardPresentationPending;
@@ -483,6 +485,7 @@ public class InputHandler {
 	 * @return Whether the key was just pressed
 	 */
 	public boolean isKeyPressed(int keyCode) {
+		if (!mappingKeyboard && touchMenuKeyPressed(keyCode)) return true;
 		// An explicitly empty binding resolves to -1, and so do the unbound
 		// debugModeKey()/frameStepKey() bindings -- so without this an unbound
 		// shortcut matches a pad-substitution branch below and fires from a held
@@ -536,6 +539,7 @@ public class InputHandler {
     }
 
     boolean menuKeyPressed(int key) {
+        if (touchMenuKeyPressed(key)) return true;
         var sample = admittedPhysicalSample();
         return logicalOverride == null && sample != null && gameplayKey(key) ? sample.pressed(key) && !hiddenByTextCapture(key)
                 : isRawKeyPressed(key);
@@ -625,6 +629,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		touchMenuPresses.clear();
 		java.util.Arrays.fill(keys, false);
 		java.util.Arrays.fill(previousKeys, false);
         for (int key = 0; key < MAX_KEYS; key++) orderedGameplay.observe(key, false);
@@ -749,6 +754,7 @@ public class InputHandler {
             if (rebound) discardOrderedGameplayInput();
             if (gamepadInputManager.hasPresentationPress() && !keyboardPresentationPending) {
 				controllerPresentation = true;
+				touchPresentation = false;
 			}
 			keyboardPresentationPending = false;
 		} else {
@@ -870,7 +876,24 @@ public class InputHandler {
 
 	boolean playerPadIsPrimary(int player) { return gamepadInputManager.playerPadIsPrimary(player); }
 
+	boolean usesTouchPresentation() { return touchPresentation; }
+
+	void noteTouchInput() {
+		touchPresentation = true;
+		controllerPresentation = false;
+		keyboardPresentationPending = false;
+	}
+
+	boolean touchMenuKeyPressed(int key) {
+		return logicalOverride == null && key >= 0 && touchMenuPresses.get(key);
+	}
+
+	void latchTouchMenuKey(int key) {
+		if (key >= 0 && key < MAX_KEYS) touchMenuPresses.set(key);
+	}
+
 	void noteKeyboardInput() {
+		touchPresentation = false;
 		controllerPresentation = false;
 		keyboardPresentationPending = true;
 	}
@@ -941,6 +964,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		touchMenuPresses.clear();
 		textInput.endFrame();
 		wheel.endPass();
 		menuFrame++;
