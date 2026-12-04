@@ -8,6 +8,7 @@ import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.resources.CompressionType;
 import com.openggf.tools.Sonic3kObjectProfile;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -300,7 +301,9 @@ class TestS3kFlybot767Badnik {
                 new ObjectSpawn(x, y, Sonic3kObjectIds.FLYBOT_767, 0, 0, false, 0));
         assertTrue(instance instanceof AbstractObjectInstance,
                 "Flybot767 registry entry should create an object instance");
-        return (AbstractObjectInstance) instance;
+        AbstractObjectInstance flybot = (AbstractObjectInstance) instance;
+        flybot.setServices(new TestObjectServices());
+        return flybot;
     }
 
     private static AbstractObjectInstance createPlacedFlybotAt(int x, int y) {
@@ -308,7 +311,9 @@ class TestS3kFlybot767Badnik {
                 new ObjectSpawn(x, y, Sonic3kObjectIds.FLYBOT_767, 0, 0, false, 0, 123));
         assertTrue(instance instanceof AbstractObjectInstance,
                 "Flybot767 registry entry should create an object instance");
-        return (AbstractObjectInstance) instance;
+        AbstractObjectInstance flybot = (AbstractObjectInstance) instance;
+        flybot.setServices(new TestObjectServices());
+        return flybot;
     }
 
     private static AbstractPlayableSprite playerAt(int x, int y) {

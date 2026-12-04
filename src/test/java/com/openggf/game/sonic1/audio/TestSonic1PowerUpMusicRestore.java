@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -36,7 +37,7 @@ class TestSonic1PowerUpMusicRestore {
         TestEnvironment.configureGameModuleFixture(new Sonic1GameModule());
         audio = GameServices.audio();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic1AudioProfile());
+        installAudio(audio, new Sonic1AudioProfile());
         LevelManager level = mock(LevelManager.class);
         when(level.getCurrentLevelMusicId()).thenReturn(Sonic1Music.GHZ.id);
         GameplayModeContext mode = SessionManager.getCurrentGameplayMode();

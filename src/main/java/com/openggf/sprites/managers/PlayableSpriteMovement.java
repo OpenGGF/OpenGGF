@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.sprites.playable.PlayableArchetype;
 
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -30,6 +31,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.physics.CollisionSystem;
+import com.openggf.physics.CollisionSystemInternalAccess;
 import com.openggf.physics.Direction;
 import com.openggf.physics.FrameCollisionPlan;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -67,7 +69,6 @@ import java.util.function.Consumer;
  * - Obj01_MdRoll: ground rolling (air=false, rolling=true)
  * - Obj01_MdAir/MdJump: airborne (air=true)
  */
-@com.openggf.game.ModApi
 public class PlayableSpriteMovement extends AbstractSpriteMovementManager<AbstractPlayableSprite> {
 	com.openggf.game.mutators.MotionMutatorRuntime motionMutators;
 
@@ -213,6 +214,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	private int latchedNextTilt;
 	private int latchedTilt;
 
+	@EngineOnly
 	public PlayableSpriteMovement(AbstractPlayableSprite sprite,
 			CollisionSystem collisionSystem,
 			GameStateManager gameState) {
@@ -229,6 +231,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		rollDecel = sprite.getRollDecel();
 	}
 
+	@EngineOnly
 	public PlayableSpriteMovement(AbstractPlayableSprite sprite) {
 		this(sprite, sprite.currentCollisionSystemOrNull(), sprite.currentGameStateOrNull());
 	}
@@ -273,12 +276,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		return null;
 	}
 
+	@EngineOnly
 	@Override
 	public void resetGroundAngleLatches() {
 		latchedNextTilt = 0;
 		latchedTilt = 0;
 	}
 
+	@EngineOnly
 	@Override
 	public void resetTransientState() {
 		jumpPressed = false;
@@ -314,10 +319,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	/** Executed movement updates the player has spent dead in the current death. */
+	@EngineOnly
 	public int deathElapsedFrames() {
 		return deathElapsedFrames;
 	}
 
+	@EngineOnly
 	public RewindState captureRewindState() {
 		return new RewindState(
 				jumpPressed,
@@ -348,6 +355,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				stageControlState);
 	}
 
+	@EngineOnly
 	public void restoreRewindState(RewindState state) {
 		if (state == null) {
 			resetTransientState();
@@ -416,6 +424,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * (scddisasm src/Level/_Objects/Sonic/Main.asm:804-808), which the Palmtree Panic
 	 * scroll routine and ObjSonic_Animate read. Always false without stage routines.
 	 */
+	@EngineOnly
 	public boolean isOnPseudo3dRamp() {
 		return pseudo3dRamp;
 	}
@@ -425,29 +434,35 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * with the transient state; its encoding belongs to the game's
 	 * {@link PlayerStageRoutines}. Zero in every game without them.
 	 */
+	@EngineOnly
 	public int stageControlState() {
 		return stageControlState;
 	}
 
+	@EngineOnly
 	public void setStageControlState(int state) {
 		stageControlState = state;
 	}
 
 	/** Sonic CD oPlayerCharge; zero unless the timed charge model is armed. */
+	@EngineOnly
 	public int timedChargeTimer() {
 		return chargeTimer;
 	}
 
 	/** {@code clr.b oPlayerCharge}, for stage routines that stop a charge outside the movement modes. */
+	@EngineOnly
 	public void cancelTimedCharge() {
 		chargeTimer = 0;
 	}
 
+	@EngineOnly
 	public void clearJumpHeightLatch() {
 		jumpPressed = false;
 		jumpReleasedSinceJump = false;
 	}
 
+	@EngineOnly
 	public void setJumpHeightLatch() {
 		jumpPressed = true;
 		jumpReleasedSinceJump = false;
@@ -563,6 +578,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		return SPINDASH_SPEEDS;
 	}
 
+	@EngineOnly
 	@Override
 	public void handleMovement(boolean up, boolean down, boolean left, boolean right, boolean jump, boolean testKey,
 			boolean speedUp, boolean slowDown) {
@@ -3635,6 +3651,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * speed floor run; otherwise the full roll entry (Main.asm:1744-1777). The ROM
 	 * calls it without an air test, so neither does this.
 	 */
+	@EngineOnly
 	public void startRollFromStageChunk() {
 		if (!sprite.getRolling()) {
 			enterRoll();
@@ -5325,6 +5342,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 	}
 
+	@EngineOnly
 	public void applyPostObjectLandingAbilities(AbstractPlayableSprite sprite, int savedDoubleJumpFlag) {
 		applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
 	}
@@ -5445,6 +5463,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * post-title-card edge state. Comparison-only — no trace data is read
 	 * or written by this hook.
 	 */
+	@EngineOnly
 	public void primeJumpPreviousForBootstrap(boolean jumpHeldAtPriorBk2Frame) {
 		this.jumpPrevious = jumpHeldAtPriorBk2Frame;
 	}
@@ -5717,10 +5736,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		return host == null ? null : host.getGameService(GlideLandingDustPolicy.class);
 	}
 
+	@EngineOnly
 	public int captureLastFixedSkidDustTickFrame() {
 		return lastFixedSkidDustTickFrame;
 	}
 
+	@EngineOnly
 	public void restoreLastFixedSkidDustTickFrame(int frameCounter) {
 		lastFixedSkidDustTickFrame = frameCounter;
 	}
@@ -6186,9 +6207,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * No fallback to gSpeed - ROM uses raw velocity bytes directly.
 	 */
 	private int getSpeedForThreshold() {
-		GroundMode groundMode = sprite.getGroundMode();
-		// ROM uses x_vel for GROUND/CEILING, y_vel for walls (mvabs.b instruction)
-		return (groundMode == GroundMode.LEFTWALL || groundMode == GroundMode.RIGHTWALL)
+		// Player_WalkVertL (sonic3k.asm:19122-19140) uses the Y-speed byte
+		// of the current AnglePos wall dispatch. An object can change angle
+		// before AnglePos has updated the cached ground mode.
+		return CollisionSystemInternalAccess.groundAttachmentUsesYSpeed(sprite)
 				? Math.abs(sprite.getYSpeed() >> 8)
 				: Math.abs(sprite.getXSpeed() >> 8);
 	}
@@ -6231,6 +6253,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * Applies Animate_Sonic/Animate_Tails' animation-change push clear after the
 	 * follower status table has sampled the pre-animation byte.
 	 */
+	@EngineOnly
 	public void applyDeferredSpindashAnimationPushClear() {
 		if (!deferredSpindashAnimationPushClear) {
 			return;

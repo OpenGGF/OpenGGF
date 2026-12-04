@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.objects.bosses;
 
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
+import static com.openggf.game.sonic1.objects.bosses.AbstractS1EggmanBossInstance.SHIP_RENDER_MARGIN;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.game.PlayableEntity;
@@ -101,13 +102,8 @@ public final class S1EggmanVisualComponent extends AbstractObjectInstance implem
     public void refreshPostCameraRenderState() {
         if (!displayedThisPass) return;
         displayedThisPass = false;
-        // BuildSpr's obActWid=$20 and assumed height=$20. Blank mappings still
-        // set bit 7. Use the supported viewport for the engine's extended view.
-        var camera = services().camera();
-        int sx = (short) (x - camera.getX());
-        int sy = (short) (y - camera.getY());
-        renderedLastPass = sx >= -32 && sx < camera.getWidth() + 32
-                && sy >= -32 && sy < camera.getHeight() + 32;
+        // Blank mappings still set bit 7 once BuildSprites admits the object.
+        renderedLastPass = isWithinRenderSpriteBounds(SHIP_RENDER_MARGIN, SHIP_RENDER_MARGIN);
     }
 
     private void animate() {
@@ -156,6 +152,7 @@ public final class S1EggmanVisualComponent extends AbstractObjectInstance implem
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!isWithinRenderSpriteBounds(SHIP_RENDER_MARGIN, SHIP_RENDER_MARGIN)) return;
         var manager = services().renderManager();
         if (manager == null) {
             return;

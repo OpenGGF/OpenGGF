@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.*;
@@ -623,7 +624,7 @@ class TestLevelPlayableArtInitializerModArt {
         Fixture fixture = fixture(PlayableCharacterRegistry.empty(), CharacterKey.SONIC, List.of(tails));
         GameModule module = mock(GameModule.class);
         var rules = mock(com.openggf.game.rules.GameRules.class);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules, AudioRules.DEFAULT));
         when(module.getGameId()).thenReturn(GameId.S2);
         when(module.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class))
                 .thenReturn(new com.openggf.game.sonic2.Sonic2GameModule()

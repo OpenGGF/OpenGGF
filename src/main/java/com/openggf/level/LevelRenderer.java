@@ -1459,7 +1459,7 @@ public final class LevelRenderer {
         if (homing == null || lm.graphicsManager == null || lm.camera == null) return;
         int cameraX = lm.camera.getXWithShake(), cameraY = lm.camera.getYWithShake();
         homing.observeFrame(frame, cameraX, cameraY);
-        homing.drawEffects(lm.graphicsManager, cameraX, cameraY);
+        homing.drawEffects(lm.graphicsManager, CameraPresentationAccess.leftWithShake(lm.camera), cameraY);
     }
 
     /** Homing reticle and Instagib heat, drawn over the displayed sprite table. */
@@ -1467,7 +1467,7 @@ public final class LevelRenderer {
         var homing = com.openggf.game.session.WorldSessionPolicyAccess.getService(lm.getWorldSession(),
                 com.openggf.game.mutators.HomingAttackRuntime.class);
         if (homing == null || lm.graphicsManager == null || lm.camera == null) return;
-        homing.drawOverlay(lm.graphicsManager, lm.camera.getXWithShake(), lm.camera.getYWithShake());
+        homing.drawOverlay(lm.graphicsManager, CameraPresentationAccess.leftWithShake(lm.camera), lm.camera.getYWithShake());
     }
 
     private void drawPublishedSprites(java.util.function.Predicate<SpritePresentation.Layer> visible) {
@@ -2251,6 +2251,7 @@ public final class LevelRenderer {
                                 rasterX, lm.camera.getYWithShake(),
                                 lm.cachedScreenWidth, lm.cachedScreenHeight));
             }
+            SpriteTableBuildProfile spriteProfile = SpriteTableBuildProfile.forModule(lm.gameModule);
             // BuildHUD/Render_HUD occupy the table head, before ordinary object buckets.
             // Its decoded native footprints compete once, even though digits have scattered art.
             if (lm.hudRenderManager != null && !lm.isHudSuppressed()) {
@@ -2258,11 +2259,18 @@ public final class LevelRenderer {
                 com.openggf.level.objects.HudProfileAccess.bindWorld(lm.hudRenderManager, lm.getWorldSession());
                 prepareHudForDraw(lm.hudRenderManager, graphicsManager);
                 graphicsManager.setCurrentSpriteHighPriority(true);
-                lm.hudRenderManager.draw(lm.levelGamestate, lm.camera.getFocusedSprite());
+                if (spriteProfile != null && spriteProfile.projectsHudTimerAtPublication()
+                        && !LevelSpritePresentation.enabled(lm)) {
+                    boolean advanceTimer = !com.openggf.game.LevelDebugPlacement
+                            .freezesLevelTimer(lm, lm.boundaryGameState());
+                    com.openggf.level.objects.HudProfileAccess.drawVBlankCounters(
+                            lm.hudRenderManager, lm.levelGamestate, lm.camera.getFocusedSprite(), advanceTimer);
+                } else {
+                    lm.hudRenderManager.draw(lm.levelGamestate, lm.camera.getFocusedSprite());
+                }
                 graphicsManager.setCurrentSpriteHighPriority(false);
             }
-            SpriteTableBuildProfile ringProfile = SpriteTableBuildProfile.forModule(lm.gameModule);
-            PlacedRings placedRings = ringProfile == null ? null : ringProfile.placedRingEmission();
+            PlacedRings placedRings = spriteProfile == null ? null : spriteProfile.placedRingEmission();
             if (ringManager != null && placedRings == PlacedRings.BEFORE_OBJECT_BUCKETS) {
                 SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.RINGS);
                 ringAccess(ringManager).drawPlaced(lm.frameCounter,

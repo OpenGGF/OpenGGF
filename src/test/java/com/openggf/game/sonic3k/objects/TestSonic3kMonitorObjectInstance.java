@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.SolidObjectPassTestSupport;
 import com.openggf.level.objects.SolidRoutineKind;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.TestObjectServices;
@@ -20,6 +21,7 @@ import com.openggf.physics.Sensor;
 import com.openggf.physics.SensorResult;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.sprites.playable.SuperState;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.SonicGame;
@@ -502,6 +504,49 @@ class TestSonic3kMonitorObjectInstance {
         assertEquals(0, player.getYSpeed());
         assertFalse(player.getAir());
         assertTrue(player.isOnObject());
+    }
+
+    @Test
+    void signedResultsControlRetainsAnExistingRideUntilTheRiderLeavesTheSpan() {
+        TestObjectServices services = new TestObjectServices();
+        ObjectManager manager = new ObjectManager(List.of(), null, 0, null, null, null, null, services);
+        Sonic3kMonitorObjectInstance monitor = new Sonic3kMonitorObjectInstance(
+                new ObjectSpawn(0x0840, 0x06E9, 0x01, 0x03, 0, false, 0));
+        manager.addDynamicObject(monitor);
+        monitor.snapshotPreUpdatePosition();
+
+        DummyPlayer player = new DummyPlayer();
+        player.setWidth(18);
+        player.setHeight(38);
+        player.setCentreX((short) 0x0842);
+        player.setCentreY((short) 0x06C2);
+        player.setYSpeed((short) 0x01C0);
+        player.setAir(true);
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player);
+        assertEquals(monitor, manager.getRidingObject(player));
+
+        ObjectControlState.nativeBit7FullControl().applyTo(player);
+        player.setCentreYPreserveSubpixel((short) 0x06C3);
+        player.setSubpixelRaw(0x9A00, 0x8200);
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player);
+        assertEquals(monitor, manager.getRidingObject(player),
+                "Monitor_ChkOverEdge retains the existing support before the signed-control check");
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+        assertEquals(0x0842, player.getCentreX());
+        assertEquals(0x06C3, player.getCentreY());
+        assertEquals(0x9A00, player.getXSubpixelRaw());
+        assertEquals(0x8200, player.getYSubpixelRaw());
+
+        player.setCentreXPreserveSubpixel((short) (monitor.getX() + monitor.getSolidParams().halfWidth()));
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player);
+        assertFalse(player.isOnObject());
+        assertTrue(player.getAir());
+
+        player.setCentreXPreserveSubpixel((short) 0x0842);
+        player.setYSpeed((short) 0x01C0);
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player);
+        assertFalse(player.isOnObject(), "signed control still rejects a new landing");
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.openggf.game.rules;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.game.GameModule;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
@@ -8,11 +9,15 @@ import com.openggf.game.StandaloneGameSpec;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.PatchContext;
 import com.openggf.game.sonic1.Sonic1GameModule;
+import com.openggf.game.sonic1.audio.Sonic1AudioRules;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.audio.Sonic2AudioRules;
 import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 import com.openggf.game.sonic2.kis2.Kis2Rules;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.audio.SonicCdAudioRules;
 import com.openggf.game.soniccd.player.SonicCdRules;
 import org.junit.jupiter.api.Test;
 
@@ -34,24 +39,33 @@ class TestGamePolicies {
 
     @Test
     void policiesRequireRules() {
-        assertThrows(NullPointerException.class, () -> new GamePolicies(null));
+        assertThrows(NullPointerException.class, () -> new GamePolicies(null, AudioRules.DEFAULT));
+        assertThrows(NullPointerException.class, () -> new GamePolicies(GameRules.SONIC_2, null));
     }
 
     @Test
     void everyStockModuleExposesStablePoliciesWithItsOwnRules() {
-        Map<GameModule, GameRules> expected = new LinkedHashMap<>();
-        expected.put(new Sonic1GameModule(), GameRules.SONIC_1);
-        expected.put(new Sonic2GameModule(), GameRules.SONIC_2);
-        expected.put(new Sonic3kGameModule(), GameRules.SONIC_3K);
-        expected.put(new SonicCdGameModule(), SonicCdRules.RULES);
+        Map<GameModule, GamePolicies> expected = new LinkedHashMap<>();
+        expected.put(new Sonic1GameModule(), new GamePolicies(GameRules.SONIC_1, Sonic1AudioRules.RULES));
+        expected.put(new Sonic2GameModule(), new GamePolicies(GameRules.SONIC_2, Sonic2AudioRules.RULES));
+        expected.put(new Sonic3kGameModule(), new GamePolicies(GameRules.SONIC_3K, Sonic3kAudioRules.RULES));
+        expected.put(new SonicCdGameModule(), new GamePolicies(SonicCdRules.RULES, SonicCdAudioRules.RULES));
         expected.put(new Kis2GamePatch().apply(new Sonic2GameModule(), mock(PatchContext.class)),
-                Kis2Rules.RULES);
-        expected.forEach((module, rules) -> {
+                new GamePolicies(Kis2Rules.RULES, Sonic2AudioRules.RULES));
+        expected.forEach((module, expectedPolicies) -> {
             GamePolicies policies = module.getPolicies();
-            assertSame(GamePolicies.class, policies.getClass(), module.getIdentifier());
-            assertSame(rules, policies.rules(), module.getIdentifier());
+            assertSame(expectedPolicies.rules(), policies.rules(), module.getIdentifier());
+            assertSame(expectedPolicies.audio(), policies.audio(), module.getIdentifier());
             assertSame(policies, module.getPolicies(), module.getIdentifier() + " policies are stable");
         });
+    }
+
+    @Test
+    void playerCapabilityDonationPreservesHostAudio() {
+        var host = new Sonic2GameModule();
+        var donor = new Sonic3kGameModule();
+        assertSame(host.getPolicies().audio(), CrossGamePolicyComposer.donatePlayerCapabilities(
+                host.getPolicies(), donor.getPolicies(), donor.getDonorCapabilities()).audio());
     }
 
     @Test
@@ -66,7 +80,7 @@ class TestGamePolicies {
         GameModule forwarding = new DelegatingGameModule(base, "fixture:forward") { };
         assertSame(base.getPolicies(), forwarding.getPolicies());
 
-        GamePolicies shipped = new GamePolicies(GameRules.SONIC_1);
+        GamePolicies shipped = new GamePolicies(GameRules.SONIC_1, AudioRules.DEFAULT);
         GameModule patch = new DelegatingGameModule(base, "fixture:patch") {
             @Override public GamePolicies getPolicies() { return shipped; }
         };
@@ -82,8 +96,9 @@ class TestGamePolicies {
                         com.openggf.game.MusicReference.stock(-1)));
         assertSame(GameRules.SONIC_2, builder.build().policies().rules(),
                 "the default keeps the previous fixed-physics default rules");
+        assertEquals(Sonic2AudioRules.RULES, builder.build().policies().audio());
 
-        GamePolicies authored = new GamePolicies(GameRules.SONIC_1);
+        GamePolicies authored = new GamePolicies(GameRules.SONIC_1, AudioRules.DEFAULT);
         StandaloneGameSpec spec = builder
                 .physics(PhysicsProvider.fixed(PhysicsProfile.SONIC_2_SONIC, PhysicsModifiers.STANDARD))
                 .policies(authored)
@@ -110,7 +125,7 @@ class TestGamePolicies {
         List<String> components = Arrays.stream(GamePolicies.class.getRecordComponents())
                 .map(component -> component.getName() + ":" + component.getType().getName())
                 .toList();
-        assertEquals(List.of("rules:" + GameRules.class.getName()), components,
+        assertEquals(List.of("rules:" + GameRules.class.getName(), "audio:" + AudioRules.class.getName()), components,
                 "adding a policy category is an architecture change; update the design record first");
         for (RecordComponent component : GamePolicies.class.getRecordComponents()) {
             assertTrue(component.getType().isRecord(), "policy components are immutable records");

@@ -459,7 +459,8 @@ public record GameRules(
             ),
             new RingRules(
                     7,
-                    4,
+                    // loc_1A75C (sonic3k.asm:35664-35675) reads the live V-int byte.
+                    0,
                     true,
                     true,
                     0,

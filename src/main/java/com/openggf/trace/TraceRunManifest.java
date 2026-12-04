@@ -571,8 +571,7 @@ public record TraceRunManifest(
         List<DynamicArtTransfer.Descriptor> terminal;
         try {
             terminal = DynamicArtTransfer.validateGaps(
-                    dynamicArtGapTransitions, openingLedger, game,
-                    identity);
+                    dynamicArtGapTransitions, openingLedger, game, romChecksum, identity);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(
                     "Invalid dynamic-art gap lifecycle", e);
@@ -746,7 +745,7 @@ public record TraceRunManifest(
         List<DynamicArtTransfer.Descriptor> terminal;
         try {
             terminal = DynamicArtTransfer.validateGaps(
-                    transitions, opening, game, identity);
+                    transitions, opening, game, romChecksum, identity);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(
                     "Invalid dynamic-art run lifecycle", e);

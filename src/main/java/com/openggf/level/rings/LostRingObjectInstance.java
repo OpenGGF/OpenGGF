@@ -26,6 +26,7 @@ import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.physics.ObjectTerrainUtils;
 
@@ -54,7 +55,8 @@ import java.util.List;
  * listener path.
  */
 public class LostRingObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, RewindRecreatable, NativeSpriteSubmissionSource, SpriteState {
+        implements TouchResponseProvider, RewindRecreatable, RomWorldPositionedObject,
+        NativeSpriteSubmissionSource, SpriteState {
 
     /** ROM Obj37 collision_flags while uncollected: $40 SPECIAL + size index $07. */
     public static final int LOST_RING_COLLISION_FLAGS = 0x47;
@@ -959,6 +961,22 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     // ── Position (subpixel-backed; overrides spawn-derived defaults) ───────────
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // loc_1A6B6 (sonic3k.asm:35618-35631) sets render_flags=$84; a pending spill owner
+        // allocated by HurtCharacter (sonic3k.asm:21116-21122) keeps render_flags=0 until its init runs.
+        return !isPendingSpillOwner();
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        int nextX = (getX() + offsetX) & 0xFFFF;
+        int nextY = (getY() + offsetY) & 0xFFFF;
+        xSubpixel = (nextX << 8) | (xSubpixel & 0xFF);
+        ySubpixel = (nextY << 8) | (ySubpixel & 0xFF);
+        updateDynamicSpawn(nextX, nextY);
+    }
 
     @Override
     public int getX() {

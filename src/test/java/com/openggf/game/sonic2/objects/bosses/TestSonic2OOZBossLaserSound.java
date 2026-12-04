@@ -23,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_2)
@@ -35,7 +36,7 @@ class TestSonic2OOZBossLaserSound {
         audio.setBackend(new NullAudioBackend());
         audio.setRom(TestEnvironment.currentRom());
         var profile = new Sonic2AudioProfile();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         List<Integer> requests = new ArrayList<>();
         var services = new TestObjectServices() {

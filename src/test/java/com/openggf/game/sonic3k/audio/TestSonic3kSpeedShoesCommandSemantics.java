@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -47,7 +48,7 @@ class TestSonic3kSpeedShoesCommandSemantics {
     void shippedCommandIdsResolveFromEitherMailboxExactlyOnce() {
         AudioManager audio = AudioManager.getInstance();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         AudioCommandTimeline timeline = audio.commandTimeline();
 
         int before = timeline.entryCount();
@@ -89,7 +90,7 @@ class TestSonic3kSpeedShoesCommandSemantics {
     void e3RoutesToPsgSilenceAndNeverSpeedControl() {
         AudioManager audio = AudioManager.getInstance();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         int before = audio.commandTimeline().entryCount();
 
         assertTrue(audio.playSfx(Sonic3kSmpsConstants.CMD_PSG_SILENCE));
@@ -110,7 +111,7 @@ class TestSonic3kSpeedShoesCommandSemantics {
     void monitorPickupAndTimerExpiryUseSemanticEightAndOneWithoutSystemCommands() {
         AudioManager audio = AudioManager.getInstance();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         Sonic3kMonitorObjectInstance monitor =
                 new Sonic3kMonitorObjectInstance(
                         new ObjectSpawn(0x0100, 0x0050,

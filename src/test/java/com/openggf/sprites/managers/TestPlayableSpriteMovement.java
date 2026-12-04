@@ -4958,6 +4958,23 @@ public class TestPlayableSpriteMovement {
                 assertEquals(4, positiveThreshold, "Attachment threshold is 4 pixels with zero xSpeed");
         }
 
+        @Test
+        void anglePosUsesNewWallOrientationAfterVerticalAutoSpin() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setGroundMode(GroundMode.GROUND);
+                mockSprite.setAngle((byte) 0x40);
+                mockSprite.setXSpeed((short) 0);
+                mockSprite.setYSpeed((short) 0x066A);
+
+                var collision = mock(CollisionSystem.class);
+                installRuntimeCollisionSystem(collision);
+                Method anglePos = PlayableSpriteMovement.class.getDeclaredMethod("doAnglePos");
+                anglePos.setAccessible(true);
+                anglePos.invoke(manager);
+
+                verify(collision).resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), mockSprite, 10);
+        }
+
         /**
          * Test speed threshold on wall modes uses ySpeed directly per ROM (no fallback).
          */
@@ -4967,6 +4984,7 @@ public class TestPlayableSpriteMovement {
                 mockSprite.setGSpeed((short) 1024);  // 4 pixels/frame
                 mockSprite.setXSpeed((short) 1024);  // Non-zero, but irrelevant for wall mode
                 mockSprite.setYSpeed((short) 0);     // Zero
+                mockSprite.setAngle((byte) 0x40);
                 mockSprite.setGroundMode(GroundMode.LEFTWALL);
 
                 Method method = PlayableSpriteMovement.class.getDeclaredMethod("getSpeedForThreshold");

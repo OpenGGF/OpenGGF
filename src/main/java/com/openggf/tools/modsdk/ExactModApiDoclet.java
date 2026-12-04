@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.game.EngineOnly;
 import com.sun.source.doctree.DocCommentTree;
 import jdk.javadoc.doclet.Doclet;
 import jdk.javadoc.doclet.DocletEnvironment;
@@ -120,6 +121,7 @@ public final class ExactModApiDoclet implements Doclet {
         List<? extends Element> members = type.getEnclosedElements().stream()
                 .filter(element -> API_MEMBER_KINDS.contains(element.getKind()))
                 .filter(ExactModApiDoclet::isSupportedMember)
+                .filter(element -> element.getAnnotation(EngineOnly.class) == null)
                 .sorted(Comparator.comparing((Element element) -> element.getKind().name())
                         .thenComparing(element -> element.getSimpleName().toString())
                         .thenComparing(Element::toString))

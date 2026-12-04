@@ -569,7 +569,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2);
+            new com.openggf.game.rules.GamePolicies(
+                    com.openggf.game.rules.GameRules.SONIC_2, com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES);
 
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {

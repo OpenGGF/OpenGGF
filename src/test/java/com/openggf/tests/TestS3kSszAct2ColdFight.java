@@ -23,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestS3kSszAct2ColdFight {
     private static final Path INPUT = Path.of("src/test/resources/routes/s3k/ssz2-first-defeat.bk2");
     // Authored input milestones, not native timings or runtime behavior gates.
-    private static final int FIRST_DEFEAT = 3294;
-    private static final int SUPER_ENTRY = 4016;
+    private static final int FIRST_DEFEAT = 3096;
+    private static final int SUPER_ENTRY = 3899;
 
     @AfterEach void reset() {
         SonicConfigurationService.getInstance().clearSessionOverrides();

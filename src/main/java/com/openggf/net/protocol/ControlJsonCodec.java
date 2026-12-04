@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
  * <p>Each connection owner may retain one codec; instances are thread-safe once
  * constructed. The JSON implementation stays private to this typed protocol API.
  */
-@com.openggf.game.ModApi
 public final class ControlJsonCodec {
     private final ObjectMapper mapper = new ObjectMapper(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -95,7 +94,6 @@ public final class ControlJsonCodec {
             ControlMessage.RoomInviteControlResult.class, ControlMessage.RelayGuestOpen.class,
             ControlMessage.RelayGuestText.class, ControlMessage.RelayGuestClose.class);
 
-    @com.openggf.game.ModApi
     public record Decoded(String token, ControlMessage message, long requestId) {
         public Decoded {
             if (requestId < 0) throw new IllegalArgumentException("invalid request ID");

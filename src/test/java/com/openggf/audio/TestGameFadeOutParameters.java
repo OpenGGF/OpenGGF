@@ -1,5 +1,6 @@
 package com.openggf.audio;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.openggf.audio.rewind.AudioCommand;
@@ -59,7 +60,7 @@ class TestGameFadeOutParameters {
 
     @Test
     void theSystemCommandAndTheDirectCallAgreeForS3k() {
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         audio.beginCommandTimelineFrame(0);
         audio.fadeOutMusic();
         audio.playMusic(Sonic3kSmpsConstants.CMD_FADE_OUT);
@@ -73,7 +74,7 @@ class TestGameFadeOutParameters {
     }
 
     private void assertFadeParameters(GameAudioProfile profile, int steps, int delay) {
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.beginCommandTimelineFrame(0);
         audio.fadeOutMusic();
 
