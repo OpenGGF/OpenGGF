@@ -4,9 +4,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -14,6 +16,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import org.objectweb.asm.*;
+import static org.objectweb.asm.Opcodes.*;
 
 class Rewrite {
     private static final String HELPER = "com/openggf/platform/android/AndroidCompat";
@@ -154,6 +157,148 @@ class Rewrite {
         return value;
     }
 
+    /** A javac ObjectMethods call site. Its arguments describe the actual fields and their order. */
+    private record RecordMethod(String owner, String operation, String descriptor, List<Handle> fields) {
+        private static final Map<String, String> SIGNATURES = Map.of(
+                "equals", "Ljava/lang/Object;)Z", "hashCode", ")I", "toString", ")Ljava/lang/String;");
+
+        static RecordMethod match(String owner, String operation, String descriptor, Handle bootstrap, Object[] args) {
+            String suffix = SIGNATURES.get(operation);
+            if (suffix == null || !descriptor.equals("(L" + owner + ";" + suffix)
+                    || bootstrap.getTag() != H_INVOKESTATIC
+                    || !bootstrap.getOwner().equals("java/lang/runtime/ObjectMethods")
+                    || !bootstrap.getName().equals("bootstrap")
+                    || args.length < 2 || !Type.getObjectType(owner).equals(args[0])
+                    || !(args[1] instanceof String names)) return null;
+            List<Handle> fields = new ArrayList<>();
+            for (int i = 2; i < args.length; i++) {
+                if (!(args[i] instanceof Handle field) || field.getTag() != H_GETFIELD
+                        || !field.getOwner().equals(owner)) return null;
+                fields.add(field);
+            }
+            // Only lower the javac shape, including names used by ObjectMethods.toString.
+            if (!names.equals(String.join(";", fields.stream().map(Handle::getName).toList()))) return null;
+            return new RecordMethod(owner, operation, descriptor, fields);
+        }
+
+        void emit(MethodVisitor method) {
+            method.visitCode();
+            switch (operation) {
+                case "equals" -> compare(method);
+                case "hashCode" -> hash(method);
+                case "toString" -> stringify(method);
+                default -> throw new AssertionError(operation);
+            }
+            method.visitEnd();
+        }
+
+        private void compare(MethodVisitor method) {
+            Label equal = new Label();
+            Label different = new Label();
+            method.visitVarInsn(ALOAD, 0);
+            method.visitVarInsn(ALOAD, 1);
+            method.visitJumpInsn(IF_ACMPEQ, equal);
+            method.visitVarInsn(ALOAD, 1);
+            method.visitTypeInsn(INSTANCEOF, owner);
+            method.visitJumpInsn(IFEQ, different);
+            method.visitVarInsn(ALOAD, 1);
+            method.visitTypeInsn(CHECKCAST, owner);
+            method.visitVarInsn(ASTORE, 2);
+            // ObjectMethods' guard chain visits components in reverse declaration order.
+            for (Handle field : fields.reversed()) {
+                read(method, field, 0);
+                read(method, field, 2);
+                switch (Type.getType(field.getDesc()).getSort()) {
+                    case Type.OBJECT, Type.ARRAY -> {
+                        method.visitMethodInsn(INVOKESTATIC, "java/util/Objects", "equals",
+                                "(Ljava/lang/Object;Ljava/lang/Object;)Z", false);
+                        method.visitJumpInsn(IFEQ, different);
+                    }
+                    case Type.LONG -> {
+                        method.visitInsn(LCMP);
+                        method.visitJumpInsn(IFNE, different);
+                    }
+                    case Type.FLOAT, Type.DOUBLE -> {
+                        String type = field.getDesc();
+                        method.visitMethodInsn(INVOKESTATIC, type.equals("F") ? "java/lang/Float" : "java/lang/Double",
+                                "compare", "(" + type + type + ")I", false);
+                        method.visitJumpInsn(IFNE, different);
+                    }
+                    default -> method.visitJumpInsn(IF_ICMPNE, different);
+                }
+            }
+            method.visitLabel(equal);
+            method.visitFrame(F_SAME, 0, null, 0, null);
+            method.visitInsn(ICONST_1);
+            method.visitInsn(IRETURN);
+            method.visitLabel(different);
+            method.visitFrame(F_SAME, 0, null, 0, null);
+            method.visitInsn(ICONST_0);
+            method.visitInsn(IRETURN);
+            method.visitMaxs(4, 3);
+        }
+
+        private void hash(MethodVisitor method) {
+            method.visitInsn(ICONST_0);
+            for (Handle field : fields) {
+                method.visitIntInsn(BIPUSH, 31);
+                method.visitInsn(IMUL);
+                read(method, field, 0);
+                String wrapper = switch (Type.getType(field.getDesc()).getSort()) {
+                    case Type.BOOLEAN -> "java/lang/Boolean";
+                    case Type.LONG -> "java/lang/Long";
+                    case Type.FLOAT -> "java/lang/Float";
+                    case Type.DOUBLE -> "java/lang/Double";
+                    case Type.OBJECT, Type.ARRAY -> "java/util/Objects";
+                    default -> null; // Byte, short, char and int hash to their int value.
+                };
+                if (wrapper != null) {
+                    String argument = wrapper.equals("java/util/Objects") ? "Ljava/lang/Object;" : field.getDesc();
+                    method.visitMethodInsn(INVOKESTATIC, wrapper, "hashCode", "(" + argument + ")I", false);
+                }
+                method.visitInsn(IADD);
+            }
+            method.visitInsn(IRETURN);
+            method.visitMaxs(3, 1);
+        }
+
+        private void stringify(MethodVisitor method) {
+            String builder = "java/lang/StringBuilder";
+            method.visitTypeInsn(NEW, builder);
+            method.visitInsn(DUP);
+            method.visitLdcInsn(Type.getObjectType(owner));
+            method.visitMethodInsn(INVOKEVIRTUAL, "java/lang/Class", "getSimpleName", "()Ljava/lang/String;", false);
+            method.visitMethodInsn(INVOKESPECIAL, builder, "<init>", "(Ljava/lang/String;)V", false);
+            for (int index = 0; index < fields.size(); index++) {
+                Handle field = fields.get(index);
+                method.visitLdcInsn((index == 0 ? "[" : ", ") + field.getName() + "=");
+                append(method, "Ljava/lang/String;");
+                read(method, field, 0);
+                String argument = switch (Type.getType(field.getDesc()).getSort()) {
+                    case Type.ARRAY, Type.OBJECT -> "Ljava/lang/Object;";
+                    case Type.BYTE, Type.SHORT -> "I";
+                    default -> field.getDesc();
+                };
+                append(method, argument);
+            }
+            method.visitLdcInsn(fields.isEmpty() ? "[]" : "]");
+            append(method, "Ljava/lang/String;");
+            method.visitMethodInsn(INVOKEVIRTUAL, builder, "toString", "()Ljava/lang/String;", false);
+            method.visitInsn(ARETURN);
+            method.visitMaxs(3, 1);
+        }
+
+        private static void append(MethodVisitor method, String argument) {
+            method.visitMethodInsn(INVOKEVIRTUAL, "java/lang/StringBuilder", "append",
+                    "(" + argument + ")Ljava/lang/StringBuilder;", false);
+        }
+
+        private static void read(MethodVisitor method, Handle field, int slot) {
+            method.visitVarInsn(ALOAD, slot);
+            method.visitFieldInsn(GETFIELD, field.getOwner(), field.getName(), field.getDesc());
+        }
+    }
+
     private record Bridge(Handle target, String descriptor) {}
 
     private static byte[] rewrite(byte[] bytes, Hierarchy hierarchy) {
@@ -161,6 +306,8 @@ class Rewrite {
         var reader = new ClassReader(bytes);
         boolean isInterface = (reader.getAccess() & Opcodes.ACC_INTERFACE) != 0;
         Map<Bridge, Handle> bridges = new LinkedHashMap<>();
+        Map<RecordMethod, String> recordMethods = new LinkedHashMap<>();
+        boolean isRecord = "java/lang/Record".equals(reader.getSuperName());
         java.util.function.BiFunction<Handle, Type, Handle> rewriteHandle = (original, capturedReceiver) -> {
             Handle target = replacement(original, hierarchy);
             if (target == original || original.getTag() == Opcodes.H_INVOKESTATIC) {
@@ -191,6 +338,15 @@ class Rewrite {
 
                     @Override public void visitInvokeDynamicInsn(String name, String descriptor, Handle bootstrap,
                             Object... args) {
+                        if (isRecord) {
+                            var record = RecordMethod.match(reader.getClassName(), name, descriptor, bootstrap, args);
+                            if (record != null) {
+                                String helper = recordMethods.computeIfAbsent(record,
+                                        unused -> "$openggfRecord$" + recordMethods.size());
+                                super.visitMethodInsn(INVOKESTATIC, reader.getClassName(), helper, descriptor, false);
+                                return;
+                            }
+                        }
                         Type[] captured = Type.getArgumentTypes(descriptor);
                         boolean lambda = bootstrap.getOwner().equals("java/lang/invoke/LambdaMetafactory");
                         for (int i = 0; i < args.length; i++) {
@@ -225,6 +381,8 @@ class Rewrite {
                     method.visitMaxs(Math.max(slots, result.getSize()), slots);
                     method.visitEnd();
                 }
+                recordMethods.forEach((record, helper) -> record.emit(super.visitMethod(
+                        ACC_PRIVATE | ACC_STATIC | ACC_SYNTHETIC, helper, record.descriptor(), null, null)));
                 super.visitEnd();
             }
         }, 0);

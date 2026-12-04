@@ -8,6 +8,25 @@ public interface PcmDevice {
 
     void enqueue(short[] stereoPcm, int stereoFrames, int sampleRate);
 
+    /** Streaming hosts can expose native capacity in frames, including partial writes. */
+    record StreamBuffering(int targetFrames, int primeFrames, int minimumWriteFrames) {
+        public StreamBuffering {
+            if (minimumWriteFrames < 1 || targetFrames < minimumWriteFrames || primeFrames < targetFrames
+                    || minimumWriteFrames > BUFFER_STEREO_FRAMES) {
+                throw new IllegalArgumentException("invalid PCM stream buffering");
+            }
+        }
+    }
+
+    /** Current route's streaming policy, or null for an indivisible buffer queue. */
+    default StreamBuffering streamBuffering() { return null; }
+
+    /** Returns the number of source frames accepted without blocking. */
+    default int writeAvailable(short[] stereoPcm, int stereoFrames, int sampleRate) {
+        enqueue(stereoPcm, stereoFrames, sampleRate);
+        return stereoFrames;
+    }
+
     /** Remaining source frames, excluding the consumed portion of the head buffer. */
     record QueueState(int queuedBuffers, long queuedSourceFrames, boolean playing) { }
 

@@ -75,17 +75,46 @@ class PackagingTest(unittest.TestCase):
             subprocess.run([jdk("java"), "-cp", str(output), "RewriteFixture", str(work / "content")], check=True)
 
 
+    def test_record_methods_match_javac(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            helper = work / "helper"
+            helper.mkdir()
+            subprocess.run([jdk("javac"), "-d", str(classes), str(HERE / "RecordRewriteFixture.java")],
+                           check=True)
+            merge(classes, [], work / "input.jar")
+            output = work / "rewritten.jar"
+            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, output)
+
+            def run(path):
+                return subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", str(path),
+                                                "RecordRewriteFixture"], text=True)
+
+            self.assertEqual(run(classes), run(output))
+            with ZipFile(output) as archive:
+                for record in ("All", "Empty", "Ordered", "Custom"):
+                    bytecode = archive.read(f"RecordRewriteFixture${record}.class")
+                    self.assertNotIn(b"java/lang/runtime/ObjectMethods", bytecode)
+                    self.assertIn(b"$openggfRecord$", bytecode)
+
     def test_record_metadata_survives_min_api_34_dexing(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             record = work / "Payload.java"
             record.write_text("public record Payload(int count) {}")
             subprocess.run([jdk("javac"), "-d", str(work), str(record)], check=True)
+            helper = work / "helper"
+            helper.mkdir()
+            with ZipFile(work / "input.jar", "w") as archive:
+                archive.write(work / "Payload.class", "Payload.class")
+            rewritten = work / "rewritten.jar"
+            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, rewritten)
             gradle = (HERE.parents[1] / "android/gradle.properties").read_text()
             flag = "-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true"
             self.assertIn(flag, gradle)
             subprocess.run([jdk("java"), flag, "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
-                            "--min-api", "34", "--output", str(work), str(work / "Payload.class")],
+                            "--min-api", "34", "--output", str(work), str(rewritten)],
                            check=True)
             dex = (work / "classes.dex").read_bytes()
             self.assertIn(b"Ldalvik/annotation/Record;\x00", dex)

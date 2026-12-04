@@ -11,6 +11,10 @@ matching area heading; see the
   Angel Island also avoids allocating a background framebuffer as wide as the level.
 - Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
   poses directly and finding their animation periods in a single pass.
+- Lower generated record methods to direct bytecode in the Android package,
+  preserving their values and reflection metadata.
+- Size the Android PCM queue from the device's reported burst and writable
+  capacity, and refill a starved track without waiting for the full startup reserve.
 
 - At full picture rate, the live window presents each admitted service before
   starting another. When a stall makes two or more services due, play slows
