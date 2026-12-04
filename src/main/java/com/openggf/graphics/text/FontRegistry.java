@@ -56,7 +56,7 @@ final class FontRegistry {
                     for (TextFace role : TextFace.values()) {
                         JsonNode size = node.path("roles").path((role == TextFace.FIXED ? TextFace.COMPACT : role).name());
                         if (size.isMissingNode()) continue;
-                        faces.put(role, new OpenTypeFace(id + "/" + role.name().toLowerCase(java.util.Locale.ROOT),
+                        faces.put(role, new LazyOpenTypeFace(id + "/" + role.name().toLowerCase(java.util.Locale.ROOT),
                                 size.path("resource").asText(), size.path("pixels").asInt(), scripts));
                     }
                 }
