@@ -559,3 +559,21 @@ f26317.
 pins the gate. The existing projectile-direction test now places its
 Sparkle inside an explicit camera window.
 
+## Hurt players ride cylinders — 2026-12-04
+
+`SolidObject_cont` rejects a player only at `routine >= 6`
+(sonic3k.asm:41483-41487), so a player in the hurt routine can still land
+on a CNZ cylinder. In `sub_324C0` only the active-rider branch at
+`loc_32538` releases a rider at `routine >= 4`. The capture path taken
+when the rider slot is clear checks only the cylinder standing bit
+(68030-68056, 68064-68068). In the solo Tails full-chain movie, cylinder
+slot 9 (subtype `$49`) lands hurt Tails at Y `$03EB` on f31765 and sets
+`object_control` to `$03` on f31766. The engine refused both the landing
+and the capture for any hurt player.
+
+The engine now applies the routine check only to an active rider. A rider
+released for an invalid state also skips new contact that pass, because
+the standing bit still sends `SolidObjectFull_1P` to `loc_1DC98`
+(41061-41079). `TestCnzCylinderInstance#hurtPlayerLandsOnAndIsCapturedByAnIdleCylinder`
+pins the landing and capture.
+
