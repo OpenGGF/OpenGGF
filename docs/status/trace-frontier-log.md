@@ -137061,3 +137061,31 @@ write, so the fade spent the slam's `$5F` and reached `loc_787E0` at
 
 Three `TestLrzMinibossInstance` cases fail on the previous boss, and all 34
 pass with the change.
+
+## 2026-12-04 — Lava Reef moving platform keeps its side push latch
+
+Sonic + Tails LRZ then first differed at row 27912 in act 2. Tails's status
+was `$20` (pushing) where the ROM shows `$00`. Tails touches the right edge
+of the subtype 5 `Obj_LRZSolidMovingPlatforms` on row 27911. `loc_1E06E`
+(sonic3k.asm:41533-41545) sets the slot's pushing bit and his
+`Status_Push`. On row 27912 he steps one pixel past the edge. The miss
+reaches `loc_1E0A2` / `sub_1E0C2` (41557-41577), finds the slot's bit and
+clears both.
+
+A Java observer showed the latch present after the row 27911 contact and
+gone at the next frame's solid entry, with no removal from the latch set.
+The engine keyed the latch by the platform's dynamic spawn, and
+`updateDynamicSpawn` rebuilds that spawn whenever `loc_2588C` moves the
+platform. The miss looked up the new key, found nothing, and left Tails
+pushing. The platform now opts into the live-instance latch key, as the
+other moving S3K solids do.
+
+- Sonic + Tails LRZ moves from row 27912 (Tails status) to row 30701
+  (Tails animation, `$06` expected and `$05` actual). Groups go from 2,225
+  to 1,331. 6,819 rows newly match and none newly diverge. The added pairs
+  fall only on rows that were already divergent.
+- Complete LRZ, solo Tails LRZ, LRZ2 and LRZ3, and Super Knuckles LRZ,
+  LRZ2 and LRZ3 produce byte-identical reports.
+
+The new `TestSolidObjectManager` case fails on the old key at the push-bit
+assertion and passes with the change.

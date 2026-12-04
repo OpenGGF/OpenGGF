@@ -375,7 +375,9 @@ cover collision-list publication, the first solid dispatch, fractional height
 across successive slams and the hit-flash push release. The complete Lava Reef
 replay reaches its next ring mismatch. The standalone Sonic + Tails replay keeps
 Tails's hurt animation through the rising top lift and the cartridge's
-boss-defeat countdown, and reaches Tails's status mismatch at row 27912.
+boss-defeat countdown. A moving platform's side push now ends when Tails
+steps off its edge, and the replay reaches Tails's balance animation at
+row 30701.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
