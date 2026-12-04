@@ -1747,3 +1747,12 @@ it. It requires Tails to be caught on status bit 1 with `x_vel` cleared,
 and requires the next pass, where Sonic's frame does not change, to leave
 Tails alone. The Sonic and Tails SSZ replay covers the original catch at
 f21476.
+
+
+## Energy bridge CPU interact word (2026-12-04)
+
+`TestS3kDezGravityTubeInteractWord#theEnergyBridgeRefreshesTheCpuWordThatAnOffscreenTubeCatchCompares`
+stands Tails on an energy bridge during a visible CPU pass and requires
+`Tails_CPU_interact` to become 4. A gravity tube then catches Tails off
+screen, and the test requires Tails to stay in play. The Sonic and Tails
+SSZ replay covers the original catch at f21477.

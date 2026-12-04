@@ -56,6 +56,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- A CPU Tails who rides Death Egg's energy bridges is no longer sent
+  away when a gravity tube later catches him off screen.
+
 - In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
   from the tube on the frames Sonic's ride loads new sprite art, as on the
   cartridge.
