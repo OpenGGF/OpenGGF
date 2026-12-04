@@ -136721,3 +136721,24 @@ keeps the ordinary mapping $08 on f17479.
 
 `TestS3kTailsFullChainSszSegmentTraceReplay` advances to f17841 y 0x04D4/0x04D2.
 The matched replay uses the 23,249-row all-fields gate.
+
+
+## 2026-12-04 — Reverse-gravity unroll on object landings
+
+At f17841 solo Tails rolls into the inverted DEZ2 `Obj_Spring_Up` at
+($1130,$04C4). `RideObject_SetRide` (sonic3k.asm:42067-42090) calls
+`Tails_TouchFloor`, which negates the old-minus-standing `y_radius` word
+under `Reverse_gravity_flag` (sonic3k.asm:29181-29185). The object
+landing path now mirrors that delta, as `Player_TouchFloor` does
+(sonic3k.asm:24388-24392). The two-pixel Y error at f17841 is gone.
+
+On `53031ea581` with the measurement-only overlays L1 `68090462c9`,
+L7 `97172c7432` and the deferred L12 carrier change in both arms,
+`TestS3kTailsFullChainSszSegmentTraceReplay` advances to f19572 status
+$03/$02, 110 -> 100 groups, with 376 field-row pairs removed and none
+added. Both arms compare 23,110 of 23,249 rows. All 23 DEZ2 and DEZ
+complete replays, the SSZ complete run and solo Tails SSZ2 are
+byte-identical. `TestS3kSonicTailsSszSegmentTraceReplay` keeps its
+first mismatch at f21187. It removes 62,068 pairs and adds 99,835, all
+from f22032 on rows that were already divergent (18,805 in both arms),
+which the 2026-12-04 gate amendment allows.

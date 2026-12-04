@@ -2400,6 +2400,36 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    public void s3kReverseGravityRollingObjectLandingMirrorsTheRadiusDelta() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        com.openggf.game.GameServices.gameState().setReverseGravityActive(true);
+        SolidObjectParams params = new SolidObjectParams(16, 8, 8);
+        int[] landed = new int[2];
+        for (int rolling = 0; rolling < 2; rolling++) {
+            TestSolidObject object = new TestSolidObject(100, 100, params);
+            ObjectManager manager = buildManager(object);
+            TestPlayableSprite player = topWindowPlayer();
+            player.setRolling(rolling == 1);
+            int radius = player.getYRadius();
+            // Mirrored arrival from below, two pixels inside the surface.
+            player.setCentreY((short) (100 + params.groundHalfHeight() + radius - 2));
+            player.resetPositionHistory();
+
+            runObjectPass(manager, player);
+
+            assertTrue(player.isOnObject(), "rolling=" + rolling);
+            assertFalse(player.getRolling(), "rolling=" + rolling);
+            landed[rolling] = player.getCentreY();
+        }
+        // Player_TouchFloor (sonic3k.asm:24388-24392) negates the old-minus-standing
+        // y_radius word under Reverse_gravity_flag, as Tails_TouchFloor does
+        // (sonic3k.asm:29181-29185), so the unrolled body keeps its feet on the
+        // same mirrored surface.
+        assertEquals(landed[0], landed[1],
+                "a rolling arrival unrolls toward the mirrored surface");
+    }
+
+    @Test
     public void s3kSlopedTopWindowUsesRawSurfaceIndependentOfBodyHeight() {
         for (int nativeSample : new int[] {0, -28}) {
             // AIZFlippingBridge_ArcHeights (sonic3k.asm:59061-59065) starts at -$1C.
