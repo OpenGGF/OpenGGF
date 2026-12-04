@@ -184,6 +184,10 @@ under the matching area heading; see the
 - Sky Sanctuary's crane flips the grabbed player's sprite while preserving
   their facing direction.
 
+- Marble Garden's twisting loop releases rolling entries at the cartridge's
+  threshold and leaves every character with the cartridge's release radius,
+  so Tails no longer rides one extra turn or exits four pixels off the wall.
+
 
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.
