@@ -685,10 +685,13 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (cameraX >= SCZ_CAMERA_FINISH_X) {
             if (playerX >= SCZ_PLAYER_FINISH_X) {
                 if (!sczTransitionRequested) {
-                    services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ.
-                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
-                            services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
+                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ;
+                    // an isolated act completes here instead.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                        com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                                services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
+                    });
                     sczTransitionRequested = true;
                 }
             } else {
@@ -995,10 +998,13 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private void wfzDockOnDez(AbstractPlayableSprite player) {
         if (scriptTimer >= WFZ_START_DEZ_AT) {
             if (!dezTransitionRequested) {
-                services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act.
-                com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
-                        services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
+                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act;
+                // an isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                    services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
+                });
                 dezTransitionRequested = true;
             }
             return;

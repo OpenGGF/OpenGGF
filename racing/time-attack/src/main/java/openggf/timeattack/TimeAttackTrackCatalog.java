@@ -26,14 +26,29 @@ import java.util.Set;
  *   {@code GotThroughAct (_incObj/0D Signpost.asm:158-206)} from the signpost and by the prison
  *   capsule ({@code _incObj/3E Prison Capsule.asm:224}). Signposts are placed in GHZ1-2, MZ1-2,
  *   SYZ1-2, LZ1-2, SLZ1-2 and SBZ1-2, prison capsules in every act 3. SBZ2 tallies before its
- *   collapse cutscene ({@code Got_Bonus (_incObj/3A Got Through Card.asm:123-153)}). SBZ3
- *   ends in {@code DLE_SBZ3 (_inc/DynamicLevelEvents.asm:271-283)}, a restart into FZ with no
- *   tally; FZ ends in the ending.</li>
+ *   collapse cutscene ({@code Got_Bonus (_incObj/3A Got Through Card.asm:123-153)}). Two acts
+ *   end without a tally and are {@link Finish#EXIT} tracks. SBZ3 (engine SBZ act index 2; the ROM
+ *   plays it as Labyrinth act 4 data) ends when {@code DLE_SBZ3
+ *   (_inc/DynamicLevelEvents.asm:271-283)} sees the camera at $D00 or beyond with Sonic above
+ *   y $18 and restarts the level into FZ. FZ ends when the escaping Eggman passes
+ *   {@code boss_fz_end+$200} off screen and {@code BossFinal_Eggman_Escape} sets
+ *   {@code id_Ending}
+ *   ({@code .ending (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:559-569)}):
+ *   the run finishes at that request, not at the last boss hit, because
+ *   the ROM keeps the act running through Eggman's escape and only then leaves it.</li>
  *   <li><b>S2</b>: the 1P tally is launched by {@code Load_EndOfAct (s2.asm:34848-34860)}, reached
  *   from the signpost (Obj0D) and the egg prison (Obj3E, {@code s2.asm:85138}). In one-player
  *   mode the signpost parks itself in every act 2 except MTZ2 ({@code loc_19208
  *   (s2.asm:34650-34657)}), so act 2 of EHZ, CPZ, ARZ, CNZ, HTZ, MCZ and OOZ and MTZ3 end at
- *   their placed egg prison. SCZ, WFZ and DEZ have neither object and end without a tally.</li>
+ *   their placed egg prison. SCZ, WFZ and DEZ have neither object; they are {@link Finish#EXIT}
+ *   tracks. SCZ ends at {@code ObjB2_SCZ_Finished (s2.asm:78988-78991)}, when the camera has
+ *   reached $1400 and the riding player $1568; WFZ ends at {@code ObjB2_Start_DEZ
+ *   (s2.asm:79312-79319)}, after the docking Tornado's $9C0-frame count ({@code ObjB2_Dock_on_DEZ
+ *   (s2.asm:79255-79257)}); DEZ ends where the Death Egg Robot's white fade completes and sets
+ *   {@code GameModeID_EndingSequence} ({@code loc_3D9D6 (s2.asm:83196-83225)}), after the robot's
+ *   defeat rather than at its last hit, for the same reason as S1 FZ. Tails alone plays all three;
+ *   in SCZ and WFZ, with {@code Player_mode} 2, the Tornado carries Sonic as its pilot ({@code ObjB2_Init
+ *   (s2.asm:78914-78928)}, {@code ObjB2_Animate_Pilot (s2.asm:79652-79681)}).</li>
  *   <li><b>S3K</b>: see {@link #s3kEligible()}.</li>
  * </ul>
  *
@@ -156,7 +171,7 @@ public final class TimeAttackTrackCatalog {
         };
     }
 
-    // Sonic1ZoneConstants: GHZ=0, MZ=1, SYZ=2, LZ=3, SLZ=4, SBZ=5.
+    // Sonic1ZoneConstants: GHZ=0, MZ=1, SYZ=2, LZ=3, SLZ=4, SBZ=5 (SBZ3 = act 2), FZ=6.
     private static List<Track> s1Eligible() {
         List<String> sonic = List.of("sonic");
         return List.of(
@@ -176,7 +191,9 @@ public final class TimeAttackTrackCatalog {
                 new Track("s1", 4, 1, "STAR LIGHT 2", sonic, Finish.SIGNPOST),
                 new Track("s1", 4, 2, "STAR LIGHT 3", sonic, Finish.CAPSULE),
                 new Track("s1", 5, 0, "SCRAP BRAIN 1", sonic, Finish.SIGNPOST),
-                new Track("s1", 5, 1, "SCRAP BRAIN 2", sonic, Finish.SIGNPOST));
+                new Track("s1", 5, 1, "SCRAP BRAIN 2", sonic, Finish.SIGNPOST),
+                new Track("s1", 5, 2, "SCRAP BRAIN 3", sonic, Finish.EXIT),
+                new Track("s1", 6, 0, "FINAL ZONE", sonic, Finish.EXIT));
     }
 
     // Sonic2ZoneConstants (engine loadZoneAndAct index, NOT the ROM zone byte):
@@ -200,7 +217,10 @@ public final class TimeAttackTrackCatalog {
                 new Track("s2", 6, 1, "OIL OCEAN 2", team, Finish.CAPSULE),
                 new Track("s2", 7, 0, "METROPOLIS 1", team, Finish.SIGNPOST),
                 new Track("s2", 7, 1, "METROPOLIS 2", team, Finish.SIGNPOST),
-                new Track("s2", 7, 2, "METROPOLIS 3", team, Finish.CAPSULE));
+                new Track("s2", 7, 2, "METROPOLIS 3", team, Finish.CAPSULE),
+                new Track("s2", 8, 0, "SKY CHASE", team, Finish.EXIT),
+                new Track("s2", 9, 0, "WING FORTRESS", team, Finish.EXIT),
+                new Track("s2", 10, 0, "DEATH EGG", team, Finish.EXIT));
     }
 
     /**

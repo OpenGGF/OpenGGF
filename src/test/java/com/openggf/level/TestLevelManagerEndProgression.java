@@ -88,6 +88,35 @@ class TestLevelManagerEndProgression {
                 "The host-return gate must return before any of the normal advance/credits requests fire");
     }
 
+    /**
+     * The shared level-request path never decides that a request is an act's exit: stage entries
+     * share it with exits (an S3K Super Emerald arena restart, a stage origin restore). Under a
+     * host-returning run every request is still queued; only the exit owners named in
+     * {@code NativeLevelExitInternalAccess.exitAct} complete the run's act instead.
+     */
+    @Test
+    void anIsolatedRunsSharedLevelRequestsAreQueuedNotSwallowed() {
+        List<java.util.function.Consumer<LevelManager>> requests = List.of(
+                level -> level.requestZoneAndAct(6, 0),
+                level -> level.requestZoneAndAct(6, 0, true),
+                level -> level.requestZoneAndAct(9, 0, true, 0x8B),
+                level -> NativeLevelLoadAccess.requestNamedLevelAdvance(level, 9, 0));
+        for (var request : requests) {
+            GameStateManager gameState = new GameStateManager();
+            LevelManager levelManager = new LevelManager(mock(Camera.class), mock(SpriteManager.class),
+                    mock(ParallaxManager.class), mock(CollisionSystem.class), mock(WaterSystem.class),
+                    gameState, engineContext(), new WorldSession(mock(GameModule.class)));
+            levelManager.currentZone = 5;
+            levelManager.currentAct = 2;
+            levelManager.runPolicySource =
+                    () -> com.openggf.game.session.GameplayRunPolicy.isolatedAct().withFastRestarts();
+            request.accept(levelManager);
+            assertFalse(gameState.isActCompletionSignalActive(), "a shared request is not an exit");
+            assertFalse(levelManager.consumeHostReturnRequest(), "the run does not return to its host");
+            assertTrue(levelManager.consumeZoneActRequest(), "the request is queued unchanged");
+        }
+    }
+
     @Test
     void advanceToNextLevelUsesConfiguredSuccessorRedirect() throws Exception {
         GameModule module = mock(GameModule.class);

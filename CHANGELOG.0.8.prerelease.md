@@ -38,6 +38,14 @@ under the matching area heading; see the
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
 
+- **Time Attack** adds five acts that end without a results tally: Sonic 1's
+  Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
+  Death Egg. A run finishes on the frame the act raises its own exit (Scrap
+  Brain 3's climb out of the level, Eggman's escape off screen, the Tornado's
+  arrival or the Death Egg Robot's white fade) instead of continuing into the
+  next act or the ending. The acts can be added to vote pools; the default
+  pools are unchanged. Campaign play still moves on as before.
+
 - **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
   supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
   fade in and out as their live streams appear or stop. The race HUD follows the
