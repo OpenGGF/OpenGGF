@@ -13,6 +13,7 @@ import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.game.PlayableEntity;
 import org.mockito.InOrder;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -28,6 +29,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestSparkleBadnikInstance {
+    @AfterEach
+    void resetCameraBounds() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+    }
+
     @Test
     void registryRoutesSparkleSlotToConcreteBadnik() throws Exception {
         Sonic3kObjectRegistry registry = new Sonic3kObjectRegistry();
@@ -224,12 +230,31 @@ class TestSparkleBadnikInstance {
         }
     }
 
+    @Test
+    void offscreenSparkleTeleportsWithoutFiringProjectiles() throws Exception {
+        List<ObjectInstance> spawned = new ArrayList<>();
+        SparkleBadnikInstance sparkle = sparkleReadyToFire(0x02, spawned);
+        // Camera left edge $0119: the $C-wide box around x=$0100 ends at $010C.
+        AbstractObjectInstance.updateCameraBounds(0x0119, 0x0080, 0x0119 + 320, 0x0080 + 224, 0);
+        sparkle.update(0, null);
+
+        assertEquals(0x0100 + 0x68, sparkle.getY(),
+                "loc_89212 still teleports an off-screen Sparkle");
+        assertEquals(0, spawned.stream()
+                        .filter(object -> "SparkleProjectile".equals(object.getName()))
+                        .count(),
+                "loc_89212 creates ChildObjDat_SparkleProjectiles only when render_flags "
+                        + "bit 7 is set (docs/skdisasm/sonic3k.asm:186218-186222)");
+    }
+
     private static SparkleBadnikInstance sparkleReadyToFire(int renderFlags,
             List<ObjectInstance> spawned) throws Exception {
         SparkleBadnikInstance sparkle = new SparkleBadnikInstance(new ObjectSpawn(
                 0x0100, 0x0100, Sonic3kObjectIds.SPARKLE, 0, renderFlags, false, 0));
         sparkle.setServices(new SparkleTestServices(spawned));
         sparkle.testReleaseOffscreenWait();
+        // The previous Render_Sprites pass saw the Sparkle on screen.
+        AbstractObjectInstance.updateCameraBounds(0x0080, 0x0080, 0x0080 + 320, 0x0080 + 224, 0);
         setPrivateField(sparkle, "state", enumConstant(sparkle, "State", "WARNING_WAIT"));
         setPrivateField(sparkle, "timer", 0);
         return sparkle;
