@@ -1289,26 +1289,18 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     /**
-     * Engine-specific: Pre-allocate BG FBO at the maximum required size.
+     * Warm the background FBO for the visible viewport and a VDP-width plane.
      */
     public void initBackgroundRenderer() {
-        // Pre-allocate the background FBO at maximum required size to avoid
-        // mid-frame GPU reallocation hitches (e.g., AIZ intro ocean->beach transition)
         BackgroundRenderer bgRenderer = graphicsManager.getBackgroundRenderer();
         if (bgRenderer != null && bgRenderer.isInitialized()) {
-            int maxBgWidth;
-            if (zoneFeatureProvider != null && !zoneFeatureProvider.bgWrapsHorizontally()) {
-                // S3K uses full-width BG data (e.g., AIZ intro ocean-to-beach transition)
-                maxBgWidth = Math.max(cachedScreenWidth, getLayerLevelWidthPx((byte) 1));
-            } else {
-                // S1/S2 use VDP-width (512px) background periods.
-                // Pre-allocating to full level width can exceed GPU max texture size
-                // (S2: 128 blocks * 128px = 16384, right at GPU limit).
-                maxBgWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
-            }
+            // The tile pass can project a wide source plane into the viewport.
+            // Size any larger allocation from the actual pass, since the world
+            // layout width can exceed the device's framebuffer limits.
+            int fboWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
             int fboHeight = 256 + LevelConstants.CHUNK_HEIGHT;
             graphicsManager.registerCommand(new GLCommand(GLCommand.CommandType.CUSTOM,
-                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(maxBgWidth, fboHeight)));
+                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(fboWidth, fboHeight)));
         }
     }
 

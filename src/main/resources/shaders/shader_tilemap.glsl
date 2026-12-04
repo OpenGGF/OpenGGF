@@ -239,17 +239,14 @@ void main()
         discard;
     }
 
-    float r = desc.r * 255.0;
-    float g = desc.g * 255.0;
+    // Convert the normalized samples back to bytes before decoding bit fields.
+    // A sample that lands just below an integer must still recover that byte.
+    ivec2 descriptor = ivec2(round(desc.rg * 255.0));
+    int patternIndex = descriptor.r | ((descriptor.g & 7) << 8);
+    int paletteIndex = (descriptor.g >> 3) & 3;
+    int priority = descriptor.g >> 7;
 
-    float patternHigh = mod(g, 8.0);
-    float patternIndex = r + patternHigh * 256.0;
-    float paletteIndex = mod(floor(g / 8.0), 4.0);
-    float hFlip = mod(floor(g / 32.0), 2.0);
-    float vFlipBit = mod(floor(g / 64.0), 2.0);
-    float priority = mod(floor(g / 128.0), 2.0);
-
-    if (PriorityPass >= 0 && priority != float(PriorityPass)) {
+    if (PriorityPass >= 0 && priority != PriorityPass) {
         discard;
     }
 
@@ -260,21 +257,20 @@ void main()
     localX = floor(localX);
     localY = floor(localY);
 
-    if (hFlip > 0.5) {
+    if ((descriptor.g & 32) != 0) {
         localX = 7.0 - localX;
     }
     // Note: VFlip=false means flip (matching PatternDesc behavior)
-    if (vFlipBit > 0.5) {
+    if ((descriptor.g & 64) != 0) {
         localY = 7.0 - localY;
     }
 
-    float lookupU = (patternIndex + 0.5) / LookupSize;
+    float lookupU = (float(patternIndex) + 0.5) / LookupSize;
     vec4 lookup = texture(PatternLookup, vec2(lookupU, 0.5));
-    float atlasTileX = lookup.r * 255.0;
-    float atlasTileY = lookup.g * 255.0;
+    vec2 atlasTile = round(lookup.rg * 255.0);
 
-    float atlasPixelX = atlasTileX * 8.0 + localX + 0.5;
-    float atlasPixelY = atlasTileY * 8.0 + localY + 0.5;
+    float atlasPixelX = atlasTile.x * 8.0 + localX + 0.5;
+    float atlasPixelY = atlasTile.y * 8.0 + localY + 0.5;
 
     vec2 atlasUv = vec2(atlasPixelX / AtlasWidth, atlasPixelY / AtlasHeight);
     float index = texture(AtlasTexture, atlasUv).r * 255.0;
@@ -286,14 +282,14 @@ void main()
     // Preserve the palette line in the priority buffer. Some ROM scenes use
     // palette priority to place a sprite between two high-priority tile groups.
     if (MaskOutput == 1) {
-        FragColor = vec4(1.0, paletteIndex / 3.0, 0.0, 1.0);
+        FragColor = vec4(1.0, float(paletteIndex) / 3.0, 0.0, 1.0);
         return;
     }
 
     float paletteX = (index + 0.5) / 16.0;
     // Each sampler owns its capacity; normal and underwater textures can differ.
-    float paletteY = (paletteIndex + 0.5) / float(textureSize(Palette, 0).y);
-    float underwaterPaletteY = (paletteIndex + 0.5) / float(textureSize(UnderwaterPalette, 0).y);
+    float paletteY = (float(paletteIndex) + 0.5) / float(textureSize(Palette, 0).y);
+    float underwaterPaletteY = (float(paletteIndex) + 0.5) / float(textureSize(UnderwaterPalette, 0).y);
     vec4 color;
     if (UseUnderwaterPalette == 1 && sourceY >= WaterlineScreenY) {
         color = texture(UnderwaterPalette, vec2(paletteX, underwaterPaletteY));
@@ -305,7 +301,7 @@ void main()
         // Internal combined background pass: keep tile priority and palette in
         // unused alpha so color and sprite-mask replay share one sampled image.
         // Zero pixels were discarded above and remain fully transparent.
-        FragColor = vec4(color.rgb, priority < 0.5 ? 0.25 : 0.5 + paletteIndex / 8.0);
+        FragColor = vec4(color.rgb, priority == 0 ? 0.25 : 0.5 + float(paletteIndex) / 8.0);
     } else {
         FragColor = color;
     }

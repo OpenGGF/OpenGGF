@@ -1,10 +1,12 @@
 package com.openggf.graphics.shaderlib;
 
 import com.openggf.graphics.ShaderLoader;
+import com.openggf.graphics.ShaderProgram;
 import com.openggf.platform.memory.BufferUtils;
 import com.openggf.util.FboHelper;
 import com.openggf.util.FboHelper.FboHandle;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,26 +24,6 @@ public class DisplayShaderPipeline {
             0.0f, 0.0f, 1.0f, 0.0f,
             0.0f, 0.0f, 0.0f, 1.0f
     };
-    private static final String FULLSCREEN_VERTEX_SOURCE = """
-            out vec2 vTexCoord;
-            void main() {
-                vec2 positions[4] = vec2[](
-                    vec2(-1.0, -1.0),
-                    vec2( 1.0, -1.0),
-                    vec2(-1.0,  1.0),
-                    vec2( 1.0,  1.0)
-                );
-                vec2 texCoords[4] = vec2[](
-                    vec2(0.0, 0.0),
-                    vec2(1.0, 0.0),
-                    vec2(0.0, 1.0),
-                    vec2(1.0, 1.0)
-                );
-                gl_Position = vec4(positions[gl_VertexID], 0.0, 1.0);
-                vTexCoord = texCoords[gl_VertexID];
-            }
-            """;
-
     private final List<CompiledPass> passes = new ArrayList<>();
     private final List<PassTarget> passTargets = new ArrayList<>();
     private FboHandle captureFbo;
@@ -406,19 +388,18 @@ public class DisplayShaderPipeline {
         }
     }
 
-    private CompiledPass compilePass(DisplayShaderPass pass, boolean engineEffect) throws DisplayShaderLoadException {
+    private CompiledPass compilePass(DisplayShaderPass pass, boolean engineEffect)
+            throws DisplayShaderLoadException, IOException {
         if (pass == null || pass.fragmentSource() == null || pass.fragmentSource().isBlank()) {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
 
         GlslShape shape = pass.shape() == null ? GlslShape.FRAGMENT_ONLY : pass.shape();
-        String rawVertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? FULLSCREEN_VERTEX_SOURCE
-                : firstPresent(pass.vertexSource(), pass.fragmentSource());
         boolean enableParameterUniforms = !pass.parameterValues().isEmpty();
         String vertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? ShaderLoader.versionHeader() + rawVertexSource
-                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms);
+                ? null
+                : RetroArchGlslCompat.stageSource(firstPresent(pass.vertexSource(), pass.fragmentSource()),
+                        "VERTEX", enableParameterUniforms);
         String fragmentSource = engineEffect
                 ? ShaderLoader.versionHeader() + pass.fragmentSource()
                 : RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT", enableParameterUniforms);
@@ -440,12 +421,14 @@ public class DisplayShaderPipeline {
     }
 
     private int compileProgram(String vertexSource, String fragmentSource, GlslShape shape)
-            throws DisplayShaderLoadException {
+            throws DisplayShaderLoadException, IOException {
         int vertexShader = 0;
         int fragmentShader = 0;
         int programId = 0;
         try {
-            vertexShader = compileShader(GL_VERTEX_SHADER, vertexSource);
+            vertexShader = shape == GlslShape.FRAGMENT_ONLY
+                    ? ShaderLoader.loadShader(ShaderProgram.FULLSCREEN_VERTEX_SHADER, GL_VERTEX_SHADER)
+                    : compileShader(GL_VERTEX_SHADER, vertexSource);
             fragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentSource);
             programId = glCreateProgram();
             glAttachShader(programId, vertexShader);
