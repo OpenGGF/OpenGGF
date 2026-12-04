@@ -1,6 +1,7 @@
 package com.openggf.tools.audio;
 
 import com.openggf.audio.ChannelType;
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.debug.SoundTestCatalog;
 import com.openggf.audio.debug.StandaloneAudioPresentationHost;
@@ -112,7 +113,7 @@ public final class SoundTestApp {
 
         StandaloneAudioPresentationHost host =
                 StandaloneAudioPresentationHost.open(
-                        options.gameId, profile,
+                        options.gameId, profile, rulesForGame(options.gameId),
                         SonicConfigurationService.createStandalone(),
                         null, options.nullAudio);
         // Abnormal-exit safety net only; removed on the normal path below so
@@ -143,6 +144,14 @@ public final class SoundTestApp {
                 }
             }
         }
+    }
+
+    private static AudioRules rulesForGame(String gameId) {
+        return switch (gameId) {
+            case "s1" -> com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES;
+            case "s3k" -> com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES;
+            default -> com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES;
+        };
     }
 
     private static GameAudioProfile createProfileForGame(String gameId) {

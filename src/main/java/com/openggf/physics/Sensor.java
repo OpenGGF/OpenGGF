@@ -1,5 +1,6 @@
 package com.openggf.physics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.GroundMode;
 
@@ -77,6 +78,7 @@ public abstract class Sensor {
         return rotatedY;
     }
 
+    @EngineOnly
     @Deprecated
     public short[] getRotatedOffset() {
         computeRotatedOffset();

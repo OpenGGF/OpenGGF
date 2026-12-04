@@ -30,6 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -352,7 +353,7 @@ class TestLiveCaptureSurvivesBackendSwap {
     }
 
     private void installProfileAndAssets() {
-        audio.setAudioProfile(new SwapAudioProfile(
+        installAudio(audio, new SwapAudioProfile(
                 new AudioTestFixtures.StubSmpsLoader()));
         audio.setRom(mock(Rom.class));
         // Fallback-WAV music ids take the real FALLBACK_WAV route and produce a

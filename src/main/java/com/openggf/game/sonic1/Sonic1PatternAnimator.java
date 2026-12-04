@@ -43,6 +43,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     private final Level level;
     private final List<AnimHandler> handlers;
+    private final boolean chainedTransfers;
     private Sonic1PaletteCycler paletteCycler;
 
     void attachPaletteCycler(Sonic1PaletteCycler cycler) {
@@ -52,18 +53,30 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
     Sonic1PatternAnimator(RomByteReader reader, Level level, int zoneIndex) {
         this.level = level;
         this.handlers = createHandlers(reader, zoneIndex);
+        chainedTransfers = zoneIndex == Sonic1Constants.ZONE_GHZ;
         ensurePatternCapacity();
         primeAll();
     }
 
     @Override
     public void update() {
+        advancePasses(1);
+    }
+
+    void advancePasses(int passes) {
         GraphicsManager graphicsManager = GameServices.graphics();
         // One atlas flush for every handler's tiles this frame (update draws nothing).
         graphicsManager.beginPatternAtlasBatch();
         try {
-            for (AnimHandler handler : handlers) {
-                handler.tick(level, graphicsManager);
+            for (int pass = 0; pass < passes; pass++) {
+                for (AnimHandler handler : handlers) {
+                    // AniArt_GHZ_Waterfall and AniArt_GHZ_Bigflower tail-call LoadTiles
+                    // (docs/s1disasm/_inc/AnimateLevelGfx.asm:43-78). A transfer
+                    // returns to the caller, so later timers do not tick on that pass.
+                    if (handler.tick(level, graphicsManager) && chainedTransfers) {
+                        break;
+                    }
+                }
             }
         } finally {
             graphicsManager.endPatternAtlasBatch();
@@ -338,7 +351,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
     // ===== Animation handler interface =====
 
     private interface AnimHandler {
-        void tick(Level level, GraphicsManager gm);
+        boolean tick(Level level, GraphicsManager gm);
         void prime(Level level, GraphicsManager gm);
         int requiredPatternCount();
         /** Returns opaque counter state for rewind snapshot. */
@@ -376,12 +389,12 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         }
 
         @Override
-        public void tick(Level level, GraphicsManager gm) {
-            if (artPatterns.length == 0 || frameTileOffsets.length == 0) return;
+        public boolean tick(Level level, GraphicsManager gm) {
+            if (artPatterns.length == 0 || frameTileOffsets.length == 0) return false;
 
             if (timer > 0) {
                 timer--;
-                return;
+                return false;
             }
 
             int frame = frameCounter % frameTileOffsets.length;
@@ -392,6 +405,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
             onFrameApplied(frame);
             applyFrame(level, gm, frameTileOffsets[frame]);
+            return true;
         }
 
         @Override
@@ -506,17 +520,18 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         }
 
         @Override
-        public void tick(Level level, GraphicsManager gm) {
+        public boolean tick(Level level, GraphicsManager gm) {
             if (sourceBytes.length < FRAME_BYTES) {
-                return;
+                return false;
             }
             if (timer > 0) {
                 timer--;
-                return;
+                return false;
             }
 
             timer = UPDATE_INTERVAL - 1;
             applyFrame(level, gm);
+            return true;
         }
 
         @Override
@@ -632,10 +647,10 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         }
 
         @Override
-        public void tick(Level level, GraphicsManager gm) {
+        public boolean tick(Level level, GraphicsManager gm) {
             if (timer > 0) {
                 timer--;
-                return;
+                return false;
             }
 
             int frame = frameCounter & 1; // 2 frames
@@ -643,6 +658,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
             timer = DURATION;
 
             applyFrame(level, gm, frame * TILES_PER_FRAME);
+            return true;
         }
 
         @Override
@@ -739,19 +755,19 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         }
 
         @Override
-        public void tick(Level level, GraphicsManager gm) {
-            if (artPatterns.length == 0) return;
+        public boolean tick(Level level, GraphicsManager gm) {
+            if (artPatterns.length == 0) return false;
 
             // If in interval wait, count down
             if (intervalTimer > 0) {
                 intervalTimer--;
-                return;
+                return false;
             }
 
             // Decrement frame timer
             if (frameTimer > 0) {
                 frameTimer--;
-                return;
+                return false;
             }
 
             // Advance frame
@@ -768,6 +784,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
                 int artOffset = (frame - 1) * tilesPerFrame;
                 applyFrame(level, gm, artOffset);
             }
+            return true;
         }
 
         @Override

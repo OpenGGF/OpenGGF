@@ -21,7 +21,7 @@ final class InitialObjectDispatchController {
     private Object incarnation = new Object();
 
     void retireState() {
-        if (active != null) objects.retireInitialExecution();
+        if (active != null || objects.hasResumableObjectSlotWalk()) objects.retireInitialExecution();
         incarnation = new Object();
         active = null;
         fixedObjects = Collections.newSetFromMap(new IdentityHashMap<>());

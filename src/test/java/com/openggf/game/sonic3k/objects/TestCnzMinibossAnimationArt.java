@@ -171,8 +171,10 @@ class TestCnzMinibossAnimationArt {
                 "CNZMiniboss_CheckTopHit plays sfx_BossHit on non-final top hits");
         assertColorEquals(colorFromSega(0x0888), harness.paletteLine1().getColor(2),
                 "CNZMiniboss_BossFlash must write the first bright flash color to line 2 color 2");
-        assertEquals(0, boss.getCollisionFlags(),
-                "Boss collision must stay suppressed during the $20-frame hit stun flash");
+        assertTrue(boss.getState().invulnerable,
+                "CNZMiniboss_CheckTopHit (sonic3k.asm:145505-145528) keeps the top-hit timer active");
+        assertEquals(0x0C, boss.getCollisionFlags(),
+                "The top-hit flash leaves the body collision byte available");
 
         for (int i = 1; i <= 0x21; i++) {
             boss.update(i, null);

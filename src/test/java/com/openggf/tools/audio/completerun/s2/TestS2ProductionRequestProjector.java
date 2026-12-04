@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @RequiresRom(SonicGame.SONIC_2)
@@ -46,7 +47,7 @@ class TestS2ProductionRequestProjector {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
 
         audio.playSfx(0xB5);
@@ -73,7 +74,7 @@ class TestS2ProductionRequestProjector {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         audio.playSfx(0xB5);
         AudioLogicalSnapshot owned = audio.captureLogicalSnapshot();

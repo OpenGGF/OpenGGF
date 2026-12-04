@@ -21,6 +21,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Authenticated MDINIT byte ownership and playback through the shared audio producer. */
@@ -129,7 +130,7 @@ class TestCdFmSoundAssets {
         audio.setBackend(new NullAudioBackend());
         var profile = new SonicCdAudioProfile(() -> disc);
         try {
-            AudioManagerInternalAccess.installMatchedSource(audio, null, profile);
+            AudioManagerInternalAccess.installMatchedSource(audio, null, profile, rulesFor(profile));
             assertNotNull(profile.createRomlessSmpsLoader().loadSfx(0x92));
             try (var capture = audio.beginLiveCaptureAudio(60)) {
                 assertTrue(audio.playSfx(0x92));

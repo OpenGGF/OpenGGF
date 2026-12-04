@@ -19,6 +19,7 @@ import com.openggf.game.sonic2.debug.Sonic2LevelDebugPlacement;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
+import com.openggf.game.profiles.trace.TracePlaybackProfile;
 import com.openggf.game.sonic2.Sonic2ArtOverlays;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
@@ -70,6 +71,12 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     // Obj3A_SubObjectMetadata (docs/kis2disasm/s2.asm:29499-29505) places
     // the master name at screen X -88 and moves it to the centre plus 24.
     private static final NativeNameSlide RESULTS_NAME_SLIDE = new NativeNameSlide(-88, 160 + 24);
+
+    // Level (docs/kis2disasm/s2.asm:5084-5091) masks ClearScreen and LoadTitleCard.
+    // The lock-on OOZ2 load follows the ten-row NTSC default. SSPlaneB_Background
+    // (docs/kis2disasm/s2.asm:9526-9554) contributes one masked startup row.
+    private static final TracePlaybackProfile TRACE_PLAYBACK = new TracePlaybackProfile(
+            10, List.of(), -1, 1, true, false, TracePlaybackProfile.RecordedLevelIdentityProfile.DIRECT);
 
     /** Which lock-on windows the module reads. */
     enum Fidelity {
@@ -146,11 +153,17 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES);
+            new com.openggf.game.rules.GamePolicies(
+                    Kis2Rules.RULES, com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES);
 
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {
         return POLICIES;
+    }
+
+    @Override
+    public TracePlaybackProfile getTracePlaybackProfile() {
+        return kis2Image().isPresent() ? TRACE_PLAYBACK : super.getTracePlaybackProfile();
     }
 
     @Override
@@ -292,6 +305,15 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             var basePlan = base().getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class);
             var banks = new java.util.HashMap<>(basePlan.banks());
+            // LoadTailsDynPLC_Part2 queues ArtUnc_Tails in TPLC_ReadEntry
+            // (docs/kis2disasm/s2.asm:44803-44829). The decoder reads the same
+            // tiles through the S2 cartridge reader, while the DMA source
+            // address belongs to that cartridge's window on the lock-on bus.
+            banks.replaceAll((owner, bank) -> bank.romArtBase() < 0 ? bank
+                    : new com.openggf.game.resources.PlayerArtBank(
+                            LockOnAddressSpace.busAddress(LockOnAddressSpace.Window.S2, bank.romArtBase()),
+                            bank.vramDestination(), bank.stagingRamAddress(),
+                            bank.stagingByteLength(), bank.convertedRamAddress()));
             // LoadSonicDynPLC_Part2 ($31741A) converts the S&K runs into RAM;
             // its $317538 tail jump queues one contiguous DMA.
             banks.put("knuckles", new com.openggf.game.resources.PlayerArtBank(

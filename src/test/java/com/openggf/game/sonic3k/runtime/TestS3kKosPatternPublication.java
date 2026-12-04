@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.runtime;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.GameRng;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
@@ -30,14 +31,19 @@ class TestS3kKosPatternPublication {
         miniboss.setServices(rig.services);
 
         assertTrue(rig.physical.isIdle());
-        miniboss.update(0, null);
+        rig.rng.setSeed(0x01020304L);
+        miniboss.update(0xF1234567, null);
+        assertEquals(0xF1234567L, rig.rng.getSeed(), "loc_75220 copies the full V-int clock");
         var submitted = rig.physical.capture().archives();
         assertEquals(java.util.List.of(0x1680CA, 0x16908C), submitted.stream()
                 .map(KosinskiModuleQueue.ArchiveState::archiveAddress).toList());
         assertEquals(java.util.List.of(0x75A0, 0x93E0), submitted.stream()
                 .map(KosinskiModuleQueue.ArchiveState::destinationVramBytes).toList());
         assertEquals(2, rig.timing.pendingHandles().size());
-        miniboss.update(1, null);
+        rig.rng.nextWord();
+        long runningSeed = rig.rng.getSeed();
+        miniboss.update(0xF1234568, null);
+        assertEquals(runningSeed, rig.rng.getSeed(), "Only the first boss dispatch re-seeds RNG");
         assertEquals(submitted, rig.physical.capture().archives());
 
         rig.bindRecordingSink();
@@ -365,6 +371,7 @@ class TestS3kKosPatternPublication {
 
     private static final class Rig {
         final ObjectServices services = mock(ObjectServices.class);
+        final GameRng rng = new GameRng(GameRng.Flavour.S3K);
         final HardwareTimingService timing = new HardwareTimingService();
         final S3kRuntimeArtCoordinator coordinator = new S3kRuntimeArtCoordinator(timing);
         final KosinskiModuleQueue physical = new KosinskiModuleQueue();
@@ -379,6 +386,7 @@ class TestS3kKosPatternPublication {
             HeadlessTestFixture.builder().withZoneAndAct(23, 0).build();
             rom = TestEnvironment.objectServices().rom();
             when(services.rom()).thenReturn(rom);
+            when(services.rng()).thenReturn(rng);
             when(services.currentLevel()).thenReturn(GameServices.level().getCurrentLevel());
             when(services.levelManager()).thenReturn(GameServices.level());
             when(services.kosinskiModuleQueue()).thenReturn(physical);

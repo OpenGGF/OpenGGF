@@ -1673,6 +1673,7 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                                 <argument>${project.build.directory}/${project.build.finalName}.jar</argument>
                                 <argument>${project.build.directory}/${project.build.finalName}-jar-with-dependencies.jar</argument>
                                 <argument>${project.build.directory}/${project.build.finalName}-openggf-mod-sdk.jar</argument>
+                                <argument>${project.build.directory}/${project.build.finalName}-openggf-mod-sdk-javadoc.jar</argument>
                             </arguments>
                         </configuration>
                     </execution>

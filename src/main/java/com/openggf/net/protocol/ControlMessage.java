@@ -125,17 +125,14 @@ public sealed interface ControlMessage {
      * com.openggf.net.identity.PlayerAppearance} wire form for the player's current character
      * ({@code ""} for the stock look); it is part of the signed transcript.
      */
-    @com.openggf.game.ModApi
     record Hello(int protocolVersion, String pubKeyBase64, String displayName,
                  String determinismFingerprint, String appearance,
                  String grantReference, long routeGeneration) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record Welcome(int protocolVersion, String nonceBase64, String serverId)
             implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record AuthProof(String signatureBase64) implements ControlMessage {
     }
 
@@ -465,16 +462,13 @@ public sealed interface ControlMessage {
     record RoomJoinRejected(String reason) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record RoomGrantRedeem(String roomId, String instanceId, String grantReference,
                            long routeGeneration, String fingerprint) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomGrantDecision(String roomId, String instanceId, String grantReference,
                              long routeGeneration, String fingerprint,
                              boolean allowed) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetire(String roomId, String instanceId, String grantReference,
                            long routeGeneration, boolean renew) implements ControlMessage {
         public RoomRouteRetire(String roomId, String instanceId, String grantReference,
@@ -483,24 +477,19 @@ public sealed interface ControlMessage {
         }
     }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetireNotice(String roomId, String instanceId, String grantReference,
                                  long routeGeneration, long retirementId)
             implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetireAck(String roomId, String instanceId, String grantReference,
                               long routeGeneration, long retirementId)
             implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRenewed(RoomJoinResult join) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetired(String roomId, String instanceId, String grantReference,
                             long routeGeneration) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteUnavailable(String reason) implements ControlMessage { }
 
     @com.openggf.game.ModApi
@@ -511,30 +500,24 @@ public sealed interface ControlMessage {
     record Heartbeat(String roomId, int playerCount) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record PowChallenge(String kind, String prefixBase64, int difficultyBits)
             implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record PowSolution(String kind, long nonce) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record RelayAttach(String roomId, String grantReference,
                        long routeGeneration) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RelayGuestOpen(int guestId, String roomId, String instanceId,
                           String fingerprint, String grantReference,
                           long routeGeneration, long registrationGeneration)
             implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RelayGuestClose(int guestId, String reason) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record RelayGuestText(int guestId, String text) implements ControlMessage {
         @Override
         public String toString() { return "RelayGuestText[redacted]"; }
@@ -578,11 +561,9 @@ public sealed interface ControlMessage {
         }
     }
 
-    @com.openggf.game.ModApi
     record RoomAccessChallenge(String challengeId, String instanceId, long accessEpoch,
                                RoomAccessPolicy accessPolicy) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomAccessSubmit(String challengeId, RoomPassword password) implements ControlMessage {
         @Override
         public String toString() { return "RoomAccessSubmit[redacted]"; }

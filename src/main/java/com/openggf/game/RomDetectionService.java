@@ -13,12 +13,8 @@ import java.util.logging.Logger;
  * Service that orchestrates ROM detection by querying registered detectors.
  * Detectors are checked in priority order (lower priority value = checked first).
  *
- * <p>Usage:
- * <pre>
- * RomDetectionService service = EngineServices.current().romDetection();
- * boolean detected = service.detectAndSetModule(rom);
- * GameModule module = SessionManager.requireCurrentGameModule();
- * </pre>
+ * <p>Given a detection service and a supplied ROM, use
+ * {@link #detectAndCreateModule(Rom)} to obtain the detected module.
  */
 @CompositionRoot
 @com.openggf.game.ModApi
@@ -118,6 +114,7 @@ public class RomDetectionService {
      * @deprecated use {@link GameModuleRegistry#detectAndSetModule(Rom)} for
      * registry-owned bootstrap application
      */
+    @EngineOnly
     @Deprecated
     public boolean detectAndSetModule(Rom rom) {
         return GameModuleRegistry.applyDetectedModule(detectAndCreateModule(rom));
