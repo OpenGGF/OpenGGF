@@ -10,7 +10,6 @@ MenuPointerRuntime org/lwjgl/glfw/GLFW
 ModManagerScreenHost org/lwjgl/glfw/GLFW
 SpecialStageFrameExecution org/lwjgl/glfw/GLFW
 configuration/ConfigMigrationService org/lwjgl/glfw/GLFW
-configuration/GlfwKeyNameResolver org/lwjgl/glfw/GLFW
 configuration/LegacyAwtKeyCodeMapper org/lwjgl/glfw/GLFW
 configuration/SonicConfigurationService org/lwjgl/glfw/GLFW
 control/ButtonPrompts org/lwjgl/glfw/GLFW
