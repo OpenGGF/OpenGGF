@@ -864,3 +864,14 @@ starts Tails with the vertical cage's wall-check suppression active.
 clearing its wall-check bit while keeping the native position fractions,
 velocity and animation. The standalone segment checks a ground-wall
 contact after the marker and return to ordinary movement.
+
+## Flight keeps a fast jump's upward speed (2026-12-04)
+
+`TestPlayableSpriteMovementTailsFlight#establishedFlightKeepsItsUpwardImpulseWhenJumpIsReleased`
+starts Tails in established flight at y_vel -$0630 with the button
+released. `Tails_Stand_Freespace` (sonic3k.asm:27593-27595) tests
+`double_jump_flag` first and branches to `Tails_FlyingSwimming`, which
+never calls `Tails_JumpHeight`, so the -$0400 release cap does not
+apply. Flight gravity alone gives -$0628. The solo Tails segment
+observes this one frame after flight starts, and a native GPGX write
+probe confirms the same velocity and Y fraction.

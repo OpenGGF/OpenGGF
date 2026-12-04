@@ -1301,7 +1301,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// (AIZ Mini-boss F7552: ROM x=0x1208 vs engine x=0x1207).
 		boolean hurt = sprite.isHurt();
 		if (!hurt) {
-			doJumpHeight();
+			// Tails_Stand_Freespace (sonic3k.asm:27593-27595) tests double_jump_flag
+			// first and branches to Tails_FlyingSwimming, which never calls
+			// Tails_JumpHeight, so established flight keeps its upward impulse.
+			if (!isTailsFlightActive()) {
+				doJumpHeight();
+			}
 			updateTailsFlight();
 			if (!tailsFlightVerticalUpdatedThisFrame
 					&& sidekickCpu != null

@@ -137053,3 +137053,20 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-04 - Solo Tails flight skips the jump-height cap
+
+`Tails_Stand_Freespace` (sonic3k.asm:27593-27595) branches on
+`double_jump_flag` to `Tails_FlyingSwimming` before `Tails_JumpHeight`.
+The engine ran the jump-height check before its flight update, so the
+first frame after a fast flight start with the button released clamped
+y_vel to -$0400 before adding flight gravity (-$03F8 against native
+-$0628). The native GPGX probe of the original BK2 (BK2 282648, f1165)
+shows only the +$08 flight step, with double_jump_flag set and the
+player not rolling.
+
+- Solo Tails FBZ1 segment: f1165 y_sub $1A00/$4A00 -> f2417 y
+  $0A28/$0A29, 989 -> 616 errors, -17,059/+4,525 field/row pairs, zero
+  newly divergent rows, same 10,652-row gate.
+- The 20 other selected S3K Sonic+Tails and solo Tails reports are byte
+  identical, including the green FBZ, ICZ, LBZ and HCZ controls.
