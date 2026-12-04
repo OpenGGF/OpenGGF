@@ -56,6 +56,22 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's gravity hub resumes ordinary player animation immediately after
+  launch. Its own pose still applies while the player is inside the hub.
+
+- Death Egg Chainspike children keep their collision slots until the parent
+  retires. Super Tails' Flickies keep their target position through the pass
+  that releases it and use the native monitor and bonus-star response lists.
+
+- Sonic 3 & Knuckles Tails can start flying with a fresh action-button
+  press while another action button stays held.
+
+- Death Egg's conveyor pads preserve the running animation when a
+  grounded player slides out from under the edge of a pad.
+
+- Death Egg's Spikebonker keeps its mace pivot and head in separate
+  slots, preserving the execution order of nearby gravity tubes.
+
 - **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
   explosions and clips the escaping exhaust at the original object boundary.
   Sonic's roll holds its facing until the next animation frame, and the end-of-act

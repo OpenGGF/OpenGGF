@@ -1703,3 +1703,12 @@ the active bridge's object pass. Under reverse gravity, `loc_1E4D6`
 plus the live Y radius and preserves the position fraction.
 The Sonic and Tails SSZ segment, which runs in Death Egg at this point,
 compares the same transfer from the invisible block at f21124.
+
+
+## Gravity hub launch animation (2026-12-03)
+
+`TestS3kDezGravityHubHeadless#theLaunchedStateOnlyResetsOnceThePlayerHasLeftTheWindow`
+checks the ordinary player animation permission at launch and the hub's
+mapping write during the last pass inside the window. The first pass
+outside keeps the mapping written in the player slot. The solo Tails SSZ
+replay exercises the original input through the DEZ2 hub and tube mount.
