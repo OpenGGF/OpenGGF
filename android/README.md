@@ -25,3 +25,6 @@ adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 
 Later, add your own game ROMs through the app's file picker. ROM files are not
 included with OpenGGF or this APK.
+
+The standalone [ART feasibility probe and results](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)
+exercise the packaged engine without a graphics context or an audio device.
