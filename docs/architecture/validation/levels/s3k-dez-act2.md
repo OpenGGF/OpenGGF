@@ -1756,3 +1756,13 @@ stands Tails on an energy bridge during a visible CPU pass and requires
 `Tails_CPU_interact` to become 4. A gravity tube then catches Tails off
 screen, and the test requires Tails to stay in play. The Sonic and Tails
 SSZ replay covers the original catch at f21477.
+
+
+## Rideable DEZ object CPU interact words (2026-12-04)
+
+`TestS3kDezGravityTubeInteractWord#everyRideableDeathEggSolidPublishesWordFour`
+stands Tails on each of the staircase, gravity switch, gravity puzzle and
+bumper wall during a visible CPU pass and requires `Tails_CPU_interact`
+to become 4. `TestDezMinibossArm#theArmPublishesItsRoutineWordAndThenFlickerMovesWord`
+requires the miniboss arm to report 7, then 8 once it becomes
+`Obj_FlickerMove` debris.

@@ -136823,3 +136823,28 @@ long despawn runs split into shorter ones. All added pairs are on rows
 that were already divergent, so there are no newly divergent rows. The
 other 39 classes in the selection are unchanged. About 19 other DEZ
 object classes still expose no ROM code word.
+
+
+## 2026-12-04 — Rideable DEZ objects publish their code words to the Tails CPU
+
+`sub_13EFC` (sonic3k.asm:26856-26883) latches the code high word of any
+object that a CPU Tails stands on with `Status_OnObj`. A census of the DEZ
+classes that exposed no word found five that riders stand on in the ROM:
+the staircase (`Obj_DEZStaircase`, :93368), the gravity switch
+(`Obj_DEZGravitySwitch`, :94846), the gravity puzzle
+(`Obj_DEZGravityPuzzle`, :96133) and the bumper wall
+(`Obj_DEZBumperWall`, :96004), all solid
+through `SolidObjectFull`/`SolidObjectFull2` with `$0004xxxx` routines,
+and the miniboss arm, which rides players through `SolidObjectTop` in
+`loc_7EC24` (:169156) with `$0007xxxx` routines until `loc_7EC3C` (:169164)
+turns it into `Obj_FlickerMove` debris (`$0008`). Those now report their
+words. The teleporter writes `interact` without setting `Status_OnObj`, so
+its word is never compared. The hang carrier, conveyor belt, curved energy
+bridge, hover machine and rotor, gravity hub, gravity room, gravity swap,
+lightning, torpedo and launcher, and tunnel launcher are not stood on.
+
+Against the energy-bridge parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` goes from 3,960 to 3,957 groups,
+with 77 field-row pairs removed, none added and no newly divergent rows.
+The first mismatch stays at f21529 Tails X $0C50/$0C4D. The other 39
+classes in the selection are unchanged.

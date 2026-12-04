@@ -155,6 +155,40 @@ class TestS3kDezGravityTubeInteractWord {
         assertNotEquals(0x7F00, tails.getCentreX() & 0xFFFF);
     }
 
+    /**
+     * Obj_DEZStaircase, Obj_DEZGravitySwitch, Obj_DEZGravityPuzzle and Obj_DEZBumperWall
+     * ride players through SolidObjectFull/SolidObjectFull2 and install only $0004xxxx
+     * routines, so a visible CPU pass on any of them latches word 4 (sub_13EFC
+     * sonic3k.asm:26856-26883).
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"staircase", "switch", "puzzle", "bumper"})
+    void everyRideableDeathEggSolidPublishesWordFour(String kind) {
+        var tails = player();
+        var manager = GameServices.level().getObjectManager();
+        var launcher = new FbzDezPlayerLauncherObjectInstance(
+                new ObjectSpawn(X, Y, 0x78, 0, 0, false, Y, -1));
+        manager.addDynamicObject(launcher);
+        tails.setLatchedSolidObject(0x78, launcher);
+        tails.setOnObject(true);
+        tails.setRenderFlagOnScreen(true);
+        tails.getCpuController().update(1);
+        assertEquals(3, tails.getCpuController().getDiagnosticInteractId(), "precondition: word 3");
+
+        var spawn = new ObjectSpawn(X, Y + 0x40, 0x4F, 0, 0, false, Y + 0x40, -1);
+        com.openggf.level.objects.AbstractObjectInstance solid = switch (kind) {
+            case "staircase" -> new com.openggf.game.sonic3k.objects.S3kDezStaircaseObjectInstance(spawn);
+            case "switch" -> new com.openggf.game.sonic3k.objects.S3kDezGravitySwitchObjectInstance(spawn);
+            case "puzzle" -> new com.openggf.game.sonic3k.objects.S3kDezGravityPuzzleObjectInstance(spawn);
+            default -> new com.openggf.game.sonic3k.objects.S3kDezBumperWallObjectInstance(spawn);
+        };
+        manager.addDynamicObject(solid);
+        tails.setLatchedSolidObject(0x4F, solid);
+        tails.setOnObject(true);
+        tails.getCpuController().update(2);
+        assertEquals(4, tails.getCpuController().getDiagnosticInteractId(), kind);
+    }
+
     private void consumeChangedWord(AbstractPlayableSprite tails, S3kDezGravityTubeObjectInstance tube) {
         tails.setRenderFlagOnScreen(false);
         int vx = tails.getXSpeed(), vy = tails.getYSpeed(), gs = tails.getGSpeed();
