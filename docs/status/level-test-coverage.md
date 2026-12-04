@@ -415,6 +415,10 @@ The [powered rock contact checks](../architecture/validation/levels/s3k-lrz-act1
 cover the shared Angel Island and Lava Reef rock's side-break speed for
 Super Tails and the powered Sonic shortcut. Broader cold-route, viewport
 and donor checks remain open.
+cover collision-list publication, the first solid dispatch, fractional height
+across successive slams and the hit-flash push release. The complete Lava Reef
+replay reaches its next ring mismatch and the standalone Sonic + Tails replay
+reaches its next animation mismatch.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /

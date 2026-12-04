@@ -290,6 +290,8 @@ under the matching area heading; see the
   and resolves solid contact on the first slam dispatch after impact.
   next update. Floating arena platforms dismount only their own riders when
   they break against the boss, and the title card queues the arena's teleporter art.
+  Repeated drops retain the drill's fractional height. The hit flash can
+  release Tails's push latch on a following slam pass.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.

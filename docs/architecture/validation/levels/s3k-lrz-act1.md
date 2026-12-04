@@ -2214,3 +2214,18 @@ and the first solid contact. The solid witness leaves an airborne player
 at Y `$07AD` on impact and shows contact move him to `$07A3` on the
 following dispatch. Both fatal-slam witnesses and the hand-shot-centre
 witness pass with the two changes composed.
+
+`loc_786DA` (sonic3k.asm:160240-160243) adds four to the Y word.
+The clamps in `loc_78628` (sonic3k.asm:160185-160189) and `loc_7878C`
+(sonic3k.asm:160296-160300) also store the word. All three preserve the
+fraction carried by `MoveSprite2`. In the original Sonic + Tails movie
+the second impact reaches `$07B8.8000` and the first solid call lifts
+Tails to `$07A4`. The two-slam test checks the resulting height and fraction.
+
+`sub_78C14` (sonic3k.asm:160736-160764) sets status bit 6 at the start
+of the hit flash. The same bit stores the Player 2 push latch.
+`loc_1E0A2` (sonic3k.asm:41557-41577) can consume it on a later solid
+miss and write Walk with previous Run while Tails recoils. The focused
+miniboss test checks that the hit dispatch leaves the hurt animation
+alone, the next miss can release the latch and the remaining flash
+updates leave the consumed latch clear.

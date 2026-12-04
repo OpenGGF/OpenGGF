@@ -533,8 +533,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (Integer.compareUnsigned(TRAVEL_TOP_Y, state.y) < 0) {
             return;
         }
-        state.y = TRAVEL_TOP_Y;
-        state.yFixed = state.y << 16;
+        writeYWord(TRAVEL_TOP_Y); // loc_78628 (sonic3k.asm:160185-160189)
         state.routine = ROUTINE_SWING;
         state.yVel = 0;
         waitTimer = SWING_TIMER;
@@ -550,10 +549,9 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         objWait();
     }
 
-    /** {@code loc_786DA} (sonic3k.asm:160240-160244): the drop is a fixed 4px a frame. */
+    /** {@code loc_786DA} (sonic3k.asm:160240-160244) adds four to the position word. */
     private void drop() {
-        state.y = (state.y + DROP_Y_STEP) & 0xFFFF;
-        state.yFixed = state.y << 16;
+        writeYWord(state.y + DROP_Y_STEP);
         advanceRawAnimation();
     }
 
@@ -582,8 +580,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (Integer.compareUnsigned(travelBottomY, state.y) > 0) {
             return;
         }
-        state.y = travelBottomY;
-        state.yFixed = state.y << 16;
+        writeYWord(travelBottomY); // loc_7878C (sonic3k.asm:160296-160300)
         state.routine = ROUTINE_HOVER_WAIT;
     }
 
@@ -637,6 +634,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             velocity += -acceleration;
         }
         state.yVel = velocity;
+    }
+
+    private void writeYWord(int y) {
+        state.y = y & 0xFFFF;
+        state.yFixed = (state.y << 16) | (state.yFixed & 0xFFFF);
     }
 
     /** {@code MoveSprite2}: integrate velocity with no gravity. */
@@ -822,14 +824,14 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (hitInvulnTimer == 0) {
             hitInvulnTimer = HIT_FLASH_FRAMES;
             playSfx(Sonic3kSfx.BOSS_HIT.id);
-            state.invulnerable = true;               // bset #6,status(a0)
+            setHitFlashStatus(true);
         }
         applyHitFlash();
         hitInvulnTimer = (hitInvulnTimer - 1) & 0xFF;
         if (hitInvulnTimer != 0) {
             return;
         }
-        state.invulnerable = false;                  // bclr #6,status(a0)
+        setHitFlashStatus(false);
         collisionFlagsByte = savedCollisionFlags;    // move.b $25(a0),collision_flags(a0)
     }
 
@@ -849,7 +851,24 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         applyHitFlash();
         hitInvulnTimer = (hitInvulnTimer - 1) & 0xFF;
         if (hitInvulnTimer == 0) {
-            state.invulnerable = false;
+            setHitFlashStatus(false);
+        }
+    }
+
+    private void setHitFlashStatus(boolean active) {
+        state.invulnerable = active;
+        // sub_78C14 (sonic3k.asm:160736-160764) and sub_78CCA (sonic3k.asm:160803-160824)
+        // write status bit 6, the same bit SolidObjectFull uses for Player 2's push latch.
+        var objectServices = tryServices();
+        var manager = objectServices == null ? null : objectServices.objectManager();
+        if (manager != null) {
+            var contacts = manager.solidContacts();
+            var sidekick = objectServices.playerQuery().nativeP2OrNull();
+            if (active) {
+                contacts.setPushLatch(sidekick, this);
+            } else {
+                contacts.releaseObjectPushLatch(sidekick, this);
+            }
         }
     }
 
@@ -996,6 +1015,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                 statusBit7 = true;
             }
         }
+    }
+
+    @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        return true;
     }
 
     /**
