@@ -156,7 +156,7 @@ public class LegalDisclaimerScreen {
         boolean p1LogicalDismiss = (p1.actionPressedMask() & InputActionMasks.ACTION_ALL) != 0
                 || p1.startPressed();
         boolean keyPressed = inputHandler.isAnyKeyJustPressed()
-                || p1LogicalDismiss;
+                || p1LogicalDismiss || MenuInput.pointer(inputHandler, SCREEN_W, SCREEN_H).leftPressed();
         boolean movedBack = bodyPage > 0 && (MenuInput.left(inputHandler) || MenuInput.up(inputHandler));
         if (movedBack) { bodyPage--; keyPressed = false; }
         if (keyPressed && bodyPage + 1 < bodyPages.size()) {

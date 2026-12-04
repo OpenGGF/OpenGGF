@@ -255,6 +255,14 @@ recordings and gameplay code then need no changes.
   are too small (about 9 mm) and for anything that relies on hover or a keyboard.
 - Text entry connects Android's keyboard to the existing `TextInputSession`.
 
+The round 1 engine pad uses a fixed directional pad, jump and Start, drawn
+in native pixel units. A touch host sends stable pointer IDs to `Events.touch`
+and sends system Back to `Events.backRequested`. Menu taps and drag scrolling
+use the existing pointer path. The GLFW host can feed the same path with
+`-Dopenggf.touch.mouse=true`. On an existing desktop setup, choose Balanced
+display geometry before checking gameplay touch placement. Floating position,
+secondary actions, rewind, layout editing and vibration are outside this slice.
+
 ### ROMs and other files
 
 1. "Your games" opens Android's file picker. The app never asks for general storage

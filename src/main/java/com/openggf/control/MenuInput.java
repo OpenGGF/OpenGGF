@@ -48,7 +48,7 @@ public final class MenuInput {
     public static boolean textDetails(InputHandler input) { return details(input); }
     public static boolean textKeyPressed(InputHandler input, int key) { return input.isRawKeyPressed(key); }
     public static boolean textBack(InputHandler input) {
-        return input.isRawKeyPressed(GLFW_KEY_ESCAPE) || input.physicalMenuGamepad().menuBack();
+        return input.hostBackPressed() || input.isRawKeyPressed(GLFW_KEY_ESCAPE) || input.physicalMenuGamepad().menuBack();
     }
     public static boolean textAccept(InputHandler input) {
         PlayerInputState pad = input.physicalMenuGamepad().player1();
@@ -97,7 +97,7 @@ public final class MenuInput {
     }
 
     public static boolean back(InputHandler input) {
-        return input.menuKeyPressed(GLFW_KEY_ESCAPE) || mapped(input).menuBack();
+        return input.hostBackPressed() || input.menuKeyPressed(GLFW_KEY_ESCAPE) || mapped(input).menuBack();
     }
 
     public static boolean up(InputHandler input) {

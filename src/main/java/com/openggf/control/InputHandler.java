@@ -24,6 +24,7 @@ public class InputHandler {
 	private static final int MAX_SCENE_INPUT_EVENTS = 4096;
 	boolean[] keys = new boolean[MAX_KEYS];
 	boolean[] previousKeys = new boolean[MAX_KEYS];
+	private int latchedPointerPresses;
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	boolean[] previousMouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	private final Supplier<InputBindings> inputBindingsSource;
@@ -623,6 +624,7 @@ public class InputHandler {
 				appendSceneEvent(timestamp, PhysicalInputEvent.Kind.KEY, PhysicalInputEvent.KEYBOARD_DEVICE, key, 0);
 			}
 		}
+		latchedPointerPresses = 0;
 		java.util.Arrays.fill(keys, false);
 		java.util.Arrays.fill(previousKeys, false);
         for (int key = 0; key < MAX_KEYS; key++) orderedGameplay.observe(key, false);
@@ -644,9 +646,16 @@ public class InputHandler {
 		return false;
 	}
 
+	void latchPointerPress(int button) {
+		mouseInputSeen = true;
+		latchedPointerPresses |= 1 << button;
+	}
+
+	boolean hostBackPressed() { return (latchedPointerPresses & (1 << GLFW_MOUSE_BUTTON_RIGHT)) != 0; }
+
 	public boolean isMouseButtonPressed(int button) {
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
-			return mouseButtons[button] && !previousMouseButtons[button];
+			return (latchedPointerPresses & (1 << button)) != 0 || mouseButtons[button] && !previousMouseButtons[button];
 		}
 		return false;
 	}
@@ -931,6 +940,7 @@ public class InputHandler {
 						withoutPresses(inputPass.physicalGamepad.player1()), withoutPresses(inputPass.physicalGamepad.player2()));
 			}
 		}
+		latchedPointerPresses = 0;
 		textInput.endFrame();
 		wheel.endPass();
 		menuFrame++;

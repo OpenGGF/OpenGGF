@@ -113,6 +113,9 @@ import javax.net.ssl.X509TrustManager;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 
+import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.control.TouchControls;
+import com.openggf.control.TouchMenuPointer;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
@@ -241,6 +244,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean applicationPaused;
 	private boolean contextLost;
 	private double requestedFrameRate;
+	private TouchControls touchControls;
+	private final TouchMenuPointer touchPointer = new TouchMenuPointer();
+	private final java.util.Set<Integer> touchPadContacts = new java.util.HashSet<>();
 
 
 	// Window dimensions
@@ -518,7 +524,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					com.openggf.stageplay.StageplayDocument.Actor actor, Path root) throws IOException {
 				return stageplaySession.movementAbilities(actor,root);
 			}
-			public void startRoute(com.openggf.stageplay.StageplayDocument document, Path root, com.openggf.stageplay.route.StageplayRouteRequest request) throws IOException { stageplaySession.startRoute(document,root,request); }
+			public void startRoute(com.openggf.stageplay.StageplayDocument document, Path root, com.openggf.stageplay.route.StageplayRouteRequest request) throws IOException {
+				if (!PlatformRuntime.capabilities().externalProcesses()) throw new IOException("Stageplay route jobs are unavailable on this host");
+				stageplaySession.startRoute(document, root, request);
+			}
 			public com.openggf.stageplay.editor.StageplayRouteJob.Update pollRoute() { return stageplaySession.pollRoute(); }
 			public void requestRouteApply(com.openggf.stageplay.StageplayDocument document, Path root) throws IOException { stageplaySession.requestRouteApply(document,root); }
 			public void cancelRoute() { stageplaySession.cancelRoute(); }
@@ -734,7 +743,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		PlatformRuntime.install(host);
 		try {
 			EngineContext services = bootstrap.get();
-			services.configuration().ensureConfigFileExists();
+			var configuration = services.configuration();
+			if (host.capabilities().touch()
+					&& !com.openggf.configuration.ConfigurationPersistence.loadedExistingFile(configuration)) {
+				configuration.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+				configuration.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+				configuration.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "FIT");
+			}
+			configuration.ensureConfigFileExists();
+
 			new Engine(services).runLive();
 		} finally {
 			PlatformRuntime.clear();
@@ -781,7 +798,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		initializeEditorChrome();
 
 		// Create input handler and set it
-		inputHandler = InputHandler.live(InputBindingFactory.supplier(configService));
+		if (PlatformRuntime.capabilities().touch()) {
+			touchControls = new TouchControls(PlatformRuntime.host().gamepads());
+			inputHandler = new InputHandler(InputBindingFactory.supplier(configService), touchControls);
+		} else {
+			inputHandler = InputHandler.live(InputBindingFactory.supplier(configService));
+		}
 		setInputHandler(inputHandler);
 		installEditorTextInputCallback();
 
@@ -832,11 +854,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				liveCaptureController.requestStop(LiveCaptureController.StopReason.VIEWPORT_CHANGED);
 				windowWidth = width;
 				windowHeight = height;
-				if (surfaceAvailable && !contextLost && graphicsManager.isGlInitialized()) reshape(width, height);
+				if (surfaceAvailable && !contextLost && width > 0 && height > 0 && graphicsManager.isGlInitialized()) {
+					reshape(width, height);
+				}
 			}
 			public void exitRequested() { requestApplicationExit(); }
 			public void focused(boolean focused) {
 				observeWindowActivation();
+				if (!focused) cancelTouch();
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
@@ -864,8 +889,69 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void malformedComposition() {
 				if (textInputWindow != null) textInputWindow.malformedPreedit();
 			}
+			public void touch(int pointerId, HostWindow.TouchAction action, double x, double y) {
+				handleTouch(pointerId, action, x, y);
+			}
+			public void backRequested() {
+				if (hostSuspended() || inputHandler == null) return;
+				if (gameplayTouchMode()) gameLoop.toggleUserPause();
+				else InputHandlerInternalAccess.backPointerPress(inputHandler);
+			}
 			public void lifecycle(HostWindow.Lifecycle event) { handleHostLifecycle(event); }
 		};
+	}
+
+	private boolean gameplayTouchMode() {
+		return switch (getCurrentGameMode()) {
+			case LEVEL, SPECIAL_STAGE, BONUS_STAGE, COMPETITION -> true;
+			default -> false;
+		};
+	}
+
+	private boolean usesTouchPad() {
+		if (gameplayTouchMode()) return true;
+		return switch (getCurrentGameMode()) {
+			case TITLE_SCREEN, DATA_SELECT, LEVEL_SELECT, OPTIONS, CONTINUE_SCREEN, COMPETITION_MENU, BLUE_SPHERES -> true;
+			default -> false;
+		};
+	}
+
+	private TouchControls.Layout touchLayout() {
+		int playfield = "NATIVE".equals(configService.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE))
+				? 320 : (int) realWidth;
+		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportY,
+				viewportWidth, viewportHeight, playfield, window.safeArea());
+	}
+
+	private void handleTouch(int pointer, HostWindow.TouchAction action, double x, double y) {
+		if (touchControls == null || hostSuspended()) return;
+		if (action == HostWindow.TouchAction.CANCEL) {
+			cancelTouch();
+			return;
+		}
+		var layout = touchLayout();
+		var size = window.size();
+		if (layout == null || size.width() <= 0 || size.height() <= 0) return;
+		double lx = x * windowWidth / (size.width() * layout.scale());
+		double ly = y * windowHeight / (size.height() * layout.scale());
+		boolean usePad = usesTouchPad();
+		touchControls.enabled(usePad);
+		if (action == HostWindow.TouchAction.DOWN) {
+			touchControls.noteTouch();
+			if (usePad && layout.contains(lx, ly)) touchPadContacts.add(pointer);
+		}
+		if (touchPadContacts.contains(pointer)) {
+			touchControls.touch(pointer, action, layout, lx, ly);
+			if (action == HostWindow.TouchAction.UP) touchPadContacts.remove(pointer);
+		} else if (!gameplayTouchMode()) {
+			touchPointer.touch(inputHandler, pointer, action, x, y, size.height() * layout.scale() / windowHeight);
+		}
+	}
+
+	private void cancelTouch() {
+		touchPadContacts.clear();
+		touchPointer.cancel();
+		if (touchControls != null) touchControls.cancel();
 	}
 
 	private boolean hostSuspended() { return applicationPaused || !surfaceAvailable || contextLost; }
@@ -892,6 +978,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 		}
 		if (event == HostWindow.Lifecycle.PAUSE || !wasSuspended && hostSuspended()) {
+			cancelTouch();
 			if (liveFrames != null) liveFrames.suspendOutput();
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(false);
@@ -3372,6 +3459,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		processDisplayShaderPackRescan();
 		boolean frameStepPresentation;
 		boolean displayShaderPickerHandledInput;
+		long acknowledged = touchControls == null ? 0 : InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
+		if (touchControls != null) touchControls.enabled(usesTouchPad());
 		try (var hostInput = com.openggf.control.InputHandlerInternalAccess.openHostInputPass(inputHandler)) {
 			inputHandler.refreshLogicalSnapshot();
 			observeScreenshotRequests();
@@ -3382,6 +3471,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			displayShaderPickerHandledInput = routeDisplayInput();
 			if (displayShaderPickerHandledInput) inputHandler.update();
 			else hostInput.handoff(this::update);
+		} finally {
+			if (touchControls != null && InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) {
+				touchControls.acknowledge();
+			}
 		}
 		if (gameLoop != null) presentRegionAudio(displayShaderPickerHandledInput, frameStepPresentation);
 		profiler.endSection("update");
@@ -3562,6 +3655,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		renderDisplayShaderPickerOverlay();
 		applyDisplayShaderPhase(ShaderPhase.FINAL);
 		renderEditorChrome();
+		drawTouchControls();
 		// F12 screenshot capture (after all rendering is complete) is the middle
 		// callback: capture pixels first, then screenshot, then window-only REC.
 		LiveCapturePresentationState presentationState = resolveLiveCapturePresentationState(
@@ -4300,6 +4394,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int sourceHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
 		pipeline.resize(sourceWidth, sourceHeight, viewportWidth, viewportHeight);
 		pipeline.apply(viewportX, viewportY, viewportWidth, viewportHeight, displayShaderFrameCounter++);
+	}
+
+	private void drawTouchControls() {
+		if (touchControls == null || !usesTouchPad() || !touchControls.visible()) return;
+		var layout = touchLayout();
+		if (layout == null) return;
+		glViewport(0, 0, windowWidth, windowHeight);
+		try {
+			touchControls.draw(layout, menuOverlayTextRenderer);
+		} finally {
+			glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+		}
 	}
 
 	private void renderDisplayShaderPickerOverlay() {

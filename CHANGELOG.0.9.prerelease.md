@@ -17,6 +17,9 @@ matching area heading; see the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
   live diagnostics report late services and skipped pictures.
 
+- Touch-capable hosts provide a shared directional pad, jump and pause for
+  gameplay, with taps and drag scrolling in the hub.
+
 ## Modding and tools
 
 ## Maintenance and release preparation

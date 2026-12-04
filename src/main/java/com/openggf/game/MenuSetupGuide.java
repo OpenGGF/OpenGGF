@@ -119,8 +119,8 @@ public final class MenuSetupGuide {
     List<SetupGuidePreset> styles() {
         List<SetupGuidePreset> list = new ArrayList<>();
         if (offersKeep()) list.add(SetupGuidePreset.KEEP);
-        list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED,
-                SetupGuidePreset.MULTIPLAYER));
+        list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED));
+        if (com.openggf.platform.PlatformRuntime.capabilities().multiplayer()) list.add(SetupGuidePreset.MULTIPLAYER);
         return list;
     }
 

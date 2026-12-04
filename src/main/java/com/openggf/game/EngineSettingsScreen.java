@@ -561,6 +561,7 @@ public final class EngineSettingsScreen {
 
     private static boolean hostSupports(SonicConfiguration key) {
         var capabilities = com.openggf.platform.PlatformRuntime.capabilities();
+        if (key == SonicConfiguration.EDITOR_ENABLED) return capabilities.editors();
         String section = ConfigCatalog.meta(key).section();
         return switch (section) {
             case "discord" -> capabilities.discord();

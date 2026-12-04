@@ -19,9 +19,13 @@ final class GlfwHostWindow implements HostWindow {
     private DisplayWindowController display;
     private GlfwDisplay monitor;
     private final Events events;
+    private final boolean mouseTouch;
+    private boolean mouseContact;
+    private static final int TOUCH_MOUSE_ID = 0;
 
-    GlfwHostWindow(String title, int width, int height, Events events) {
+    GlfwHostWindow(String title, int width, int height, Events events, boolean mouseTouch) {
         this.events = events;
+        this.mouseTouch = mouseTouch;
         try {
             open(title, width, height);
         } catch (RuntimeException | Error failure) {
@@ -52,15 +56,28 @@ final class GlfwHostWindow implements HostWindow {
             for (int i = 0; i < Math.min(count, 16); i++) paths.add(GLFWDropCallback.getName(names, i));
             events.filesDropped(paths);
         });
-        glfwSetCursorPosCallback(handle, (window, x, y) -> events.pointerMoved(x, y));
-        glfwSetMouseButtonCallback(handle, (window, button, action, mods) -> events.pointerButton(button, action));
+        glfwSetCursorPosCallback(handle, (window, x, y) -> {
+            if (mouseContact) events.touch(TOUCH_MOUSE_ID, TouchAction.MOVE, x, y);
+            else events.pointerMoved(x, y);
+        });
+        glfwSetMouseButtonCallback(handle, (window, button, action, mods) -> {
+            if (mouseTouch && button == GLFW_MOUSE_BUTTON_LEFT) {
+                mouseContact = action == GLFW_PRESS;
+                double[] x = new double[1], y = new double[1];
+                glfwGetCursorPos(handle, x, y);
+                events.touch(TOUCH_MOUSE_ID, mouseContact ? TouchAction.DOWN : TouchAction.UP, x[0], y[0]);
+            } else events.pointerButton(button, action);
+        });
         glfwSetScrollCallback(handle, (window, x, y) -> events.scroll(x, y));
         glfwSetFramebufferSizeCallback(handle, (window, w, h) -> events.resized(w, h));
         glfwSetWindowCloseCallback(handle, window -> {
             glfwSetWindowShouldClose(window, false);
             events.exitRequested();
         });
-        glfwSetWindowFocusCallback(handle, (window, focused) -> events.focused(focused));
+        glfwSetWindowFocusCallback(handle, (window, focused) -> {
+            if (!focused) mouseContact = false;
+            events.focused(focused);
+        });
         glfwSetWindowIconifyCallback(handle, (window, iconified) -> events.iconified(iconified));
         if (glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
             long primary = glfwGetPrimaryMonitor();

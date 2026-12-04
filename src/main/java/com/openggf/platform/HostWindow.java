@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 /** Window operations and events are confined to the engine thread. */
 public interface HostWindow extends AutoCloseable {
     record Size(int width, int height) { }
+    /** Insets in physical framebuffer pixels. */
     record Insets(int left, int top, int right, int bottom) {
         public static final Insets NONE = new Insets(0, 0, 0, 0);
     }
@@ -24,6 +25,7 @@ public interface HostWindow extends AutoCloseable {
         default void scroll(double x, double y) { }
         default void resized(int width, int height) { }
         default void exitRequested() { }
+        default void backRequested() { }
         default void focused(boolean focused) { }
         default void iconified(boolean iconified) { }
         default void key(int key, int action, int modifiers) { }
@@ -38,6 +40,7 @@ public interface HostWindow extends AutoCloseable {
     Size framebufferSize();
     default Insets safeArea() { return Insets.NONE; }
     default Output output() { return new Output(0, 0); }
+    /** Requests a panel rate matching simulation, typically 50 or 60 Hz. */
     default void requestFrameRate(double hz) { }
     default void show() { }
     /** Dispatch queued events, even during suspension. A regained surface must be current before dispatch. */
