@@ -1826,6 +1826,11 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Run-chain manifests can record which transition rows the console spent with
+  interrupts masked. The Sonic 3 & Knuckles complete run now keeps its
+  vertical-interrupt clock in step through each Super Emerald round, including
+  the row where the Hidden Palace results backdrop is rebuilt.
+
 - Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
 
 - Narrowed the unpublished 0.7 Mod API before its first baseline. The pin went

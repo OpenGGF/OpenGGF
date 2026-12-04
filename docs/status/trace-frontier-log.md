@@ -136725,3 +136725,40 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-04 — S3K complete run: the Super Emerald rounds keep the V-int clock
+
+The four-tick seed error at the second Gumball return comes from the four
+Super Emerald rounds. Each loses one `V_int_run_count` tick. The walk got
+two things wrong in each `SpecialStage_Results` gap:
+
+- It serviced a V-int on the two rows that `j_LevelSetup` spends masked
+  (sonic3k.asm:63224-63226). That added two ticks per round.
+- It lost the tick of the `loc_2E0C4` wait (sonic3k.asm:63143-63152) on the row where
+  the engine rebuilds the Hidden Palace backdrop. The reload swaps the
+  object manager and carries the counter through unchanged, and
+  `suppressedRowOwesVint` refused every swapped row. That lost one tick per
+  round.
+
+The new recorder field `gap_unserviced_vint_runs` (TraceChaser `a4408cc`)
+marks the masked rows. Where it is present, a serviced row owes its tick
+across a counter-carrying reload. The BizHawk 2.11 recapture matched every
+decoded payload in the canonical fixture. Only the manifest field was
+installed. Each Super Emerald results gap reads `[87, 2, 1705, 2, 2]`.
+
+The native and Java clocks now agree at the first and last compared row of
+every level segment from AIZ through `dez23_5`. Before the change they
+agreed only through `dez23` and fell one tick further behind on each round.
+This was measured with the lane branch plus L11's unbundled ICZ/LBZ branch
+(`bugfix/ai-trace-s3k-icz-lbz-fbz`); without it the walk still stops at
+ICZ f12930 and the LBZ exit (BK2 226307). Second Gumball and MHZ6 now
+compare clean. The next walk failure is unconsumed initialization timing
+before raw frame 277591 in `mhz_7`. Segments 28 (`mhz_3` f172
+`sidekick_x`) and 31 (`mhz_4` f100) diverge as before, with identical
+error counts.
+
+Per-row clock probes mislead inside a special stage. The interior drive
+and suppressed gap rows service their V-int after the production hook,
+while engine rows service it before. A probe therefore reads one tick
+low through each special stage. Chaos rounds show a compensating +2 at
+the engine hand-back. Compare compared level rows instead.

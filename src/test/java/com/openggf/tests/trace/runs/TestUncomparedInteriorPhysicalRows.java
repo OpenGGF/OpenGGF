@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,6 +36,40 @@ class TestUncomparedInteriorPhysicalRows {
                 "the first gap row is the special segment's exclusive end");
         assertTrue(rows.get(4).lagGapRow(),
                 "the census selects the loop for its row only");
+    }
+
+    @Test
+    void maskedGapRowsServiceNoVintAndOnlyUnadmittedRowsCanBeMasked() {
+        boolean[] lag = {false, true, true, true, false};
+        var exit = new com.openggf.trace.TraceRunManifest.Transition(
+                0, 1, "stage_exit", 10, null, null, null, null, null, null,
+                null, null, List.of(1, 3, 1), List.of(2, 2, 1));
+        boolean[] unserviced = AbstractRunChainTest.expandGapUnservicedVintCensus(exit, lag);
+        assertArrayEquals(new boolean[]{false, false, true, true, false}, unserviced);
+
+        List<AbstractRunChainTest.UncomparedInteriorPhysicalRow> rows =
+                AbstractRunChainTest.uncomparedInteriorPhysicalRows(
+                        40, 2, 47, lag, unserviced);
+        assertFalse(rows.get(3).unservicedVintGapRow(),
+                "a lag row whose V-int ran still services it");
+        assertTrue(rows.get(4).unservicedVintGapRow(),
+                "a masked row consumes its movie row without a V-int");
+
+        assertArrayEquals(new boolean[5], AbstractRunChainTest.expandGapUnservicedVintCensus(
+                new com.openggf.trace.TraceRunManifest.Transition(
+                        0, 1, "stage_exit", 10, null, null, null, null, null, null,
+                        null, null, List.of(1, 3, 1)), lag),
+                "an unobserved census services every unadmitted row");
+        assertThrows(AssertionError.class, () -> AbstractRunChainTest.expandGapUnservicedVintCensus(
+                new com.openggf.trace.TraceRunManifest.Transition(
+                        0, 1, "stage_exit", 10, null, null, null, null, null, null,
+                        null, null, List.of(1, 3, 1), List.of(0, 1, 4)), lag),
+                "an admitted row cannot have missed its V-int");
+        assertThrows(AssertionError.class, () -> AbstractRunChainTest.expandGapUnservicedVintCensus(
+                new com.openggf.trace.TraceRunManifest.Transition(
+                        0, 1, "stage_exit", 10, null, null, null, null, null, null,
+                        null, null, List.of(1, 3, 1), List.of(2, 2)), lag),
+                "the census covers the admission rows exactly");
     }
 
     @Test
