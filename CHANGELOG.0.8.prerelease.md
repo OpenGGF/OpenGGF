@@ -94,6 +94,11 @@ under the matching area heading; see the
   screen event applies the bank at the native boundary. All three bonus
   stages keep their source level's rings.
 
+- **Standalone Sonic 3 & Knuckles replays** that start from a load which keeps
+  the respawn table (a star-post bonus or special-stage return) rebuild the
+  act's broken monitors from the recorded breaks since the act's last
+  clearing load, so those monitors load as broken shells.
+
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
   bubbles spread as on the cartridge.

@@ -301,4 +301,48 @@ class TestTraceSegmentCarriedStateResolution {
         TraceSegmentCarriedState mgz = resolve(SONIC_TAILS, "mgz");
         assertNull(mgz.entryRestore(), "start-table entry restores nothing");
     }
+
+    @Test
+    void starPostBonusReturnKeepsTheMonitorsBrokenSinceTheActsClearingLoad() throws Exception {
+        // lrz_2 returns from gumball_2 with Respawn_table_keep set and post 1
+        // hit, so loc_63B4 keeps Object_respawn_table. lrz entered with the flag
+        // set but no post, so its own load cleared the table: lrz alone
+        // contributes, including both monitors beside the post.
+        TraceSegmentCarriedState lrz2 = resolve(TAILS, "lrz_2");
+        List<TraceSegmentCarriedState.BrokenMonitor> broken = lrz2.brokenMonitors();
+        assertTrue(broken.stream().allMatch(b -> b.segmentDir().equals("lrz")), broken.toString());
+        for (int[] at : new int[][] {{0x0B98, 0x0472}, {0x0BB4, 0x0472}, {0x08C8, 0x02EB}}) {
+            assertTrue(broken.stream().anyMatch(b -> b.x() == at[0] && b.y() == at[1]),
+                    Integer.toHexString(at[0]) + " missing from " + broken);
+        }
+        assertFalse(lrz2.unresolved().stream().anyMatch(n -> n.contains("no recorded load")),
+                lrz2.unresolved().toString());
+        assertTrue(resolve(TAILS, "lrz").brokenMonitors().isEmpty(),
+                "keep set without a star post is cleared by loc_63B4");
+    }
+
+    @Test
+    void aMonitorBreakIsTheSameSlotStepFromMainToBreakInPlace(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
+                // slot 5: Obj_MonitorMain then Obj_MonitorBreak at its position
+                row(10, 5, "0x02", 0x0100, 0x0200), row(11, 5, "0x04", 0x0100, 0x0200),
+                // slot 6: routine $04 without a prior $02 (an explosion spawned there)
+                row(11, 6, "0x04", 0x0100, 0x0200),
+                // slot 7: $02 then $04 after moving: not an in-place break
+                row(10, 7, "0x02", 0x0300, 0x0200), row(11, 7, "0x04", 0x0301, 0x0200),
+                // slot 8: $02, another routine, then $04: the step must be direct
+                row(10, 8, "0x02", 0x0400, 0x0200), row(11, 8, "0x06", 0x0400, 0x0200),
+                row(12, 8, "0x04", 0x0400, 0x0200)) + "\n");
+        List<TraceSegmentCarriedState.BrokenMonitor> breaks =
+                TraceSegmentCarriedStateImport.recordedMonitorBreaks(dir, "seg");
+        assertEquals(List.of(new TraceSegmentCarriedState.BrokenMonitor("seg", 0x0100, 0x0200, 11)),
+                breaks);
+    }
+
+    private static String row(int frame, int slot, String routine, int x, int y) {
+        return String.format("{\"frame\":%d,\"event\":\"object_state\",\"slot\":%d,"
+                + "\"object_code\":\"0x0001D566\",\"routine\":\"%s\",\"status\":\"0x00\","
+                + "\"subtype\":\"0x00\",\"x\":\"0x%04X\",\"y\":\"0x%04X\"}",
+                frame, slot, routine, x, y);
+    }
 }
