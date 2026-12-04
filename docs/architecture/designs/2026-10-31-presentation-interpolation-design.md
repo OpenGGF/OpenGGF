@@ -202,6 +202,26 @@ known relocation owners.
 - **Wake.** A full-rate service requires a picture even between render deadlines. While the
   current pair can still blend, wake at the earlier of the tick and optional render deadlines.
   An optional deadline can present a blend with no new service.
+- **Load.** `InterpolationLoadPolicy` sheds optional work first and never a service or its
+  required picture. Draw and swap times are measured separately. The live window always swaps
+  at interval one, so a blocking swap can hold until the next vblank. An optional redraw starts
+  only when its draw plus one advertised refresh period ends before the next service is due;
+  a longer recent swap hold replaces that period. With an unknown refresh, the runtime leaves
+  out inter-service redraws because measured waits do not bound the next swap. A service at least
+  half a period late, or one that discarded wall time, is a miss. Three misses within one
+  second suspend host-phase interpolation: services then run with `interpolationActive == false`,
+  which drops history work, and the diagnostic status is `LOAD`, including while fractional
+  Game Speed draws its native phase. Restoration needs a two-second hold in which every service
+  left idle time longer than one measured draw; the idle time already excludes a blocking swap's
+  wait. A suspension within two seconds of a restoration doubles the next hold, up to 32
+  seconds; a clean probation resets it. Holds, probation and the miss window count eligible
+  time only: unfocused, paused, capture, stepping, probing, locked and boundary intervals break
+  the headroom streak and do not age it, while suspension and backoff persist across them. The
+  policy never writes configuration. It resets when interpolation is turned off, the region,
+  cap or panel class changes, or the output identity or advertised refresh changes at a fixed
+  cap. Screenshots, capture and stepping still draw their exact pictures.
+  `TestLiveFrameLoadShedding` holds same-load timelines, including blocking-swap and
+  host-transition cases.
 - **Alpha.** `observePhase` runs after service work, immediately before the draw. It observes the
   clock without reserving services. When a whole tick is due or scheduling discarded wall time,
   host phase is unavailable. Ordinary interpolation falls back to latest. Once latest has been

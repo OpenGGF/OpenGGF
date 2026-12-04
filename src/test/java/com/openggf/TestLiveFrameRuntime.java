@@ -796,7 +796,8 @@ class TestLiveFrameRuntime {
         public LiveFrameRuntime.HostState hostState() {
             return new LiveFrameRuntime.HostState(hz, cap, true, paused, boundary, capture, forced,
                     vsync == null ? DisplayPacing.EXACT : DisplayPacing.AUTO,
-                    vsync == null ? DisplayOutput.UNKNOWN : new DisplayOutput(1, 60),
+                    // Without vsync this models a fast panel; an unknown refresh first learns its swap holds.
+                    vsync == null ? new DisplayOutput(1, 240) : new DisplayOutput(1, 60),
                     vsync != null, enabled, screenshot, false);
         }
         public boolean tick(boolean active) { ticks++; retained.add(active); now += work; return true; }

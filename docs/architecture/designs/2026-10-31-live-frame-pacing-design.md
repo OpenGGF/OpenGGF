@@ -141,6 +141,8 @@ admits one, records the wall time beyond the first due service as discarded, and
 tick period at the current observation. With fewer than two due, the fractional tick phase carries
 forward. Render phase stays independent for lower-cap thinning and optional interpolation.
 Discarded host time never advances native gameplay, input, audio or rewind.
+Under host load, `Exact` sheds optional interpolation before any service or required picture; see
+the [interpolation load policy](2026-10-31-presentation-interpolation-design.md#scheduling).
 
 ### Speaker regulation
 

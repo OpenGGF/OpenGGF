@@ -3145,7 +3145,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				+ stats.reason() + "); measured presents: " + String.format(java.util.Locale.ROOT, "%.3f", stats.measuredPresentHz())
 				+ " Hz\nCompleted services: " + stats.services() + "; pictures: " + stats.pictures()
 				+ "; swaps: " + stats.swaps() + "\nPending services: " + stats.pendingTicks()
-				+ "; discarded wall time: " + stats.discardedWallNanos() + " ns\n"
+				+ "; discarded wall time: " + stats.discardedWallNanos() + " ns\nLate services: "
+				+ stats.lateServices() + "; skipped optional pictures: " + stats.skippedPictures() + "\n"
 				+ String.format(java.util.Locale.ROOT, "Interpolation: %s; alpha %.2f\nRates: %.1f pictures/s, %.1f blended/s, %.1f services/s\n",
 						stats.interpolation(), stats.lastAlpha(), stats.picturesPerSecond(), stats.blendedPerSecond(),
 						stats.servicesPerSecond())
