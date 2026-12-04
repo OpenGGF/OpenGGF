@@ -94,7 +94,7 @@ public final class ArenaRouteAuthor {
                 host=new S3kCompetitionNativeHost(engine,root,new InputHandler(),ignored->{},
                         new S3kCompetitionRecords(rom.readBytes(resources.defaultRecords(),80)),ignored->{},
                         new S3kSoloArenaViews(engine.graphics()),LevelArtInternalAccess::initializeObjectArt);
-                arena=new S3kHostedArenaSession(host,new HostedArenaRequest(start.zone(),start.character(),false),()->{});
+                arena=new S3kHostedArenaSession(host,new HostedArenaRequest(start.zone(),start.character(),false,start.arenaOptions()),()->{});
                 host.world().context().beginGameplayRun(TimeAttackRuntime.competitionPolicy(MonitorRule.OFF),start.zone(),0);
                 lastX=host.session().player(0).centreX();unwrappedX=lastX;
             } catch(Exception failure) { rom.close();throw new IllegalStateException(failure); }

@@ -80,6 +80,15 @@ public final class TimeAttackTrackCatalog {
 
         public Group group() { return kind == TrackKind.ARENA ? Group.ARENAS : Group.ACTS; }
 
+        /**
+         * The zone the menu groups this track under: the label without its act number or BOSS
+         * ({@code LAVA REEF BOSS} sits with Lava Reef), and one {@code ARENAS} group for the arenas.
+         */
+        public String zoneName() {
+            if (kind == TrackKind.ARENA) return "ARENAS";
+            return label.replaceFirst(" ([0-9]+|BOSS)$", "");
+        }
+
         /** The protocol key: {@code game:zone:act} or {@code game:arena:index}. */
         public String key() {
             return new TrackKey(gameId, kind.name(), zone, act).format();
@@ -117,7 +126,11 @@ public final class TimeAttackTrackCatalog {
         return tracks.stream().filter(t -> t.modes().contains(mode)).toList();
     }
 
-    /** ROM Comp_ZoneList order; zone is the arena menu index, act is always zero. */
+    /**
+     * ROM Comp_ZoneList order; zone is the arena menu index, act is always zero. Rooms race them in
+     * Competition only; solo races pick them too (design D19, Time Attack v2). {@code lapCount} is
+     * the native total; a room or a solo race may choose 1 to 9.
+     */
     public static List<Track> arenas() {
         List<String> names = List.of("AZURE LAKE", "BALLOON PARK", "CHROME GADGET", "DESERT PALACE", "ENDLESS MINE");
         List<Track> tracks = new ArrayList<>();

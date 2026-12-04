@@ -13,9 +13,15 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Pure input/selection logic for {@link TimeAttackMenu}: game &rarr; track
+ * Pure input/selection logic for {@link TimeAttackMenu}: game &rarr; zone &rarr; track
  * &rarr; character columns, a ghost summary for the current selection, and
  * GO/BACK. Kept GL-free so it is unit testable with a stub {@link GhostStore}.
+ *
+ * <p>Solo races pick from every eligible act of the game ({@link TimeAttackTrackCatalog#eligibleFor})
+ * and, for S3K, the five Competition arenas; the zone row steps between zones (the arenas are one
+ * group) and the track row between the zone's acts. A solo arena adds Laps and Items rows. Rooms
+ * keep the curated list ({@link TimeAttackTrackCatalog#tracksFor}), whose keys are the default
+ * vote pool.
  */
 public final class TimeAttackMenuState {
     private final Logger LOGGER = Logger.getLogger(TimeAttackMenuState.class.getName());
@@ -28,7 +34,8 @@ public final class TimeAttackMenuState {
      * START_IN are Competition's host settings and WINDOW is Time Attack's, so each mode hides the
      * other's rows.
      */
-    public enum Row { GAME, TRACK, CHARACTER, MODE, RACE_MODE, POLICY, WINDOW, MONITORS, CUTOFF, START_IN, POOL }
+    public enum Row { GAME, ZONE, TRACK, CHARACTER, MODE, LAPS, ITEMS, RACE_MODE, POLICY, WINDOW, MONITORS, CUTOFF,
+        START_IN, POOL }
 
     /**
      * The saved custom vote pools a hosted room can use, and the one chosen per game (the
@@ -81,6 +88,10 @@ public final class TimeAttackMenuState {
             CompetitionRoomSettings.defaults().cutoffSeconds());
     private int startInIndex = CompetitionRoomSettings.startInChoices().indexOf(
             CompetitionRoomSettings.defaults().startInSeconds());
+    /** The arena lap total: a solo arena's, or a hosted Competition room's. */
+    private int laps = com.openggf.game.arena.ArenaOptions.DEFAULT_LAPS;
+    /** A solo arena's items: off (native Time Attack) by default, on for native Match Race items. */
+    private boolean items;
     private Row focusedRow = Row.GAME;
     private boolean closeRequested;
     private TimeAttackLaunchRequest launchRequest;
@@ -142,12 +153,31 @@ public final class TimeAttackMenuState {
     }
 
     public List<Row> visibleRows() {
-        if (!hosting()) return List.of(Row.GAME, Row.TRACK, Row.CHARACTER, Row.MODE);
-        return raceMode() == CompetitionRoomSettings.Mode.COMPETITION
-                ? List.of(Row.GAME, Row.TRACK, Row.CHARACTER, Row.MODE, Row.RACE_MODE, Row.POLICY, Row.MONITORS,
-                        Row.CUTOFF, Row.START_IN, Row.POOL)
-                : List.of(Row.GAME, Row.TRACK, Row.CHARACTER, Row.MODE, Row.RACE_MODE, Row.POLICY, Row.WINDOW,
-                        Row.POOL);
+        if (!hosting()) {
+            return mode() == Mode.SOLO && soloArena()
+                    ? List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE, Row.LAPS, Row.ITEMS)
+                    : List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE);
+        }
+        if (raceMode() != CompetitionRoomSettings.Mode.COMPETITION) {
+            return List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE, Row.RACE_MODE, Row.POLICY,
+                    Row.WINDOW, Row.POOL);
+        }
+        List<Row> rows = new ArrayList<>(List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE,
+                Row.RACE_MODE, Row.POLICY, Row.MONITORS));
+        // The room's lap total, while any track it can race is an arena.
+        if (roomRacesArenas()) rows.add(Row.LAPS);
+        rows.addAll(List.of(Row.CUTOFF, Row.START_IN, Row.POOL));
+        return List.copyOf(rows);
+    }
+
+    /** The chosen track is an arena raced solo (its Laps and Items rows show). */
+    public boolean soloArena() {
+        TimeAttackTrackCatalog.Track track = currentTrack();
+        return mode() == Mode.SOLO && track != null && track.kind() == com.openggf.mods.run.TrackKind.ARENA;
+    }
+
+    private boolean roomRacesArenas() {
+        return roomTracks().stream().anyMatch(t -> t.kind() == com.openggf.mods.run.TrackKind.ARENA);
     }
 
     /** True for the modes that open a room, whose host settings the menu shows. */
@@ -165,14 +195,27 @@ public final class TimeAttackMenuState {
                 snapMonitors();
                 refreshGhostSummary();
             }
+            case ZONE -> {
+                List<List<Integer>> zones = zoneGroups();
+                if (zones.isEmpty()) return;
+                int zone = wrap(zoneIndex() + delta, zones.size());
+                selectTrack(zones.get(zone).getFirst());
+            }
             case TRACK -> {
-                int trackCount = currentTracks().size();
-                if (trackCount == 0) {
+                List<Integer> zone = currentZoneTracks();
+                if (zone.isEmpty()) {
                     return;
                 }
-                trackIndex = wrap(trackIndex + delta, trackCount);
-                characterIndex = 0;
-                snapMonitors();
+                selectTrack(zone.get(wrap(zone.indexOf(trackIndex) + delta, zone.size())));
+            }
+            case LAPS -> {
+                int span = com.openggf.game.arena.ArenaOptions.MAX_LAPS - com.openggf.game.arena.ArenaOptions.MIN_LAPS + 1;
+                laps = com.openggf.game.arena.ArenaOptions.MIN_LAPS
+                        + wrap(laps - com.openggf.game.arena.ArenaOptions.MIN_LAPS + delta, span);
+                refreshGhostSummary();
+            }
+            case ITEMS -> {
+                items = !items;
                 refreshGhostSummary();
             }
             case CHARACTER -> {
@@ -229,6 +272,61 @@ public final class TimeAttackMenuState {
         refreshGhostSummary();
     }
 
+    /**
+     * Moves to the track at {@code index} of {@link #currentTracks()}, keeping the character when
+     * the new track lets them race.
+     */
+    private void selectTrack(int index) {
+        String character = currentCharacter();
+        trackIndex = index;
+        int kept = currentCharacters().indexOf(character);
+        characterIndex = Math.max(0, kept);
+        snapMonitors();
+        refreshGhostSummary();
+    }
+
+    /** The zone groups of {@link #currentTracks()}: each a list of track indices, in catalog order. */
+    public List<List<Integer>> zoneGroups() {
+        List<TimeAttackTrackCatalog.Track> tracks = currentTracks();
+        List<String> names = new ArrayList<>();
+        List<List<Integer>> groups = new ArrayList<>();
+        for (int i = 0; i < tracks.size(); i++) {
+            String zone = tracks.get(i).zoneName();
+            int group = names.indexOf(zone);
+            if (group < 0) {
+                names.add(zone);
+                groups.add(new ArrayList<>());
+                group = names.size() - 1;
+            }
+            groups.get(group).add(i);
+        }
+        return groups;
+    }
+
+    private int zoneIndex() {
+        List<List<Integer>> zones = zoneGroups();
+        for (int i = 0; i < zones.size(); i++) if (zones.get(i).contains(trackIndex)) return i;
+        return 0;
+    }
+
+    /** The track indices of the chosen track's zone. */
+    private List<Integer> currentZoneTracks() {
+        List<List<Integer>> zones = zoneGroups();
+        return zones.isEmpty() ? List.of() : zones.get(zoneIndex());
+    }
+
+    /** The chosen zone's name as the menu shows it ("Angel Island", "Arenas"). */
+    public String currentZoneName() {
+        TimeAttackTrackCatalog.Track track = currentTrack();
+        return track == null ? "" : track.zoneName();
+    }
+
+    /** The chosen track's place in its zone, 1-based, and the zone's track count. */
+    public int[] zonePosition() {
+        List<Integer> zone = currentZoneTracks();
+        return new int[]{zone.indexOf(trackIndex) + 1, zone.size()};
+    }
+
     /** Keeps the monitor choice legal for the race mode, track and pool (D13, D21). */
     private void snapMonitors() {
         List<MonitorRule> legal = legalMonitors();
@@ -236,30 +334,41 @@ public final class TimeAttackMenuState {
     }
 
     public void pressGo() {
-        TimeAttackTrackCatalog.Track track = currentTrack();
-        List<String> characters = currentCharacters();
-        if (track == null || characters.isEmpty()) {
+        TimeAttackLaunchRequest request = selectionRequest(List.of());
+        if (request == null) {
             return;
         }
-        String character = characters.get(characterIndex);
         List<Path> extraGhosts;
         try {
             extraGhosts = ghostStore.listImports(currentGameId()).stream()
-                    .filter(path -> matchesTrack(path, track))
+                    .filter(path -> matchesTrack(path, request))
                     .limit(MAX_GHOSTS_RACED)
                     .toList();
         } catch (IOException e) {
             LOGGER.log(Level.WARNING, "Failed listing ghost imports for " + currentGameId(), e);
             extraGhosts = List.of();
         }
-        launchRequest = new TimeAttackLaunchRequest(currentGameId(), track.zone(), track.act(), character, extraGhosts, track.kind(), raceMode(), competitionSettings().monitors(), false);
+        launchRequest = selectionRequest(extraGhosts);
     }
 
-    private boolean matchesTrack(Path path, TimeAttackTrackCatalog.Track track) {
+    /**
+     * The launch the selection describes. A solo arena maps items off to native Time Attack with
+     * monitors off and items on to native Match Race with Competition items, over the chosen laps.
+     */
+    private TimeAttackLaunchRequest selectionRequest(List<Path> extraGhosts) {
+        TimeAttackTrackCatalog.Track track = currentTrack();
+        String character = currentCharacter();
+        if (track == null || character == null) return null;
+        if (soloArena()) {
+            return TimeAttackLaunchRequest.soloArena(track.zone(), character, extraGhosts, laps, items);
+        }
+        return new TimeAttackLaunchRequest(currentGameId(), track.zone(), track.act(), character, extraGhosts,
+                track.kind(), raceMode(), competitionSettings().monitors(), false);
+    }
+
+    private boolean matchesTrack(Path path, TimeAttackLaunchRequest request) {
         try {
-            var header = openggf.timeattack.ghost.GhostFileCodec.read(path).header();
-            return header.gameId().equals(currentGameId())
-                    && header.zone() == track.zone() && header.act() == track.act();
+            return TimeAttackRuntime.matchesTrack(openggf.timeattack.ghost.GhostFileCodec.read(path).header(), request);
         } catch (IOException invalid) {
             LOGGER.log(Level.WARNING, "Skipping unreadable ghost import " + path, invalid);
             return false;
@@ -274,9 +383,10 @@ public final class TimeAttackMenuState {
             importCount = 0;
             return;
         }
-        String character = characters.get(Math.min(characterIndex, characters.size() - 1));
+        TimeAttackLaunchRequest request = selectionRequest(List.of());
         try {
-            bestExists = ghostStore.loadBest(currentGameId(), track.zone(), track.act(), character).isPresent();
+            bestExists = request != null && !request.competition()
+                    && ghostStore.loadBest(request.recordKey()).isPresent();
         } catch (IOException e) {
             LOGGER.log(Level.WARNING, "Failed loading best ghost for menu summary", e);
             bestExists = false;
@@ -302,11 +412,17 @@ public final class TimeAttackMenuState {
     }
 
     /**
-     * The track row's choices: the curated acts, and in a Competition room also the acts' ARENAS
-     * group (S3K's five Competition arenas, which race in no other mode). Acts that do not race
-     * in the room's mode (Sonic 1 in Competition) are left out.
+     * The track row's choices. Solo: every eligible act, then S3K's five arenas (design D19, Time
+     * Attack v2). Rooms: the curated acts, and in a Competition room also the ARENAS group (in rooms
+     * arenas race in Competition only). Acts that do not race in the room's mode (Sonic 1 in
+     * Competition) are left out.
      */
     public List<TimeAttackTrackCatalog.Track> currentTracks() {
+        if (mode() == Mode.SOLO) {
+            List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>(TimeAttackTrackCatalog.eligibleFor(currentGameId()));
+            if ("s3k".equals(currentGameId())) tracks.addAll(TimeAttackTrackCatalog.arenas());
+            return List.copyOf(tracks);
+        }
         CompetitionRoomSettings.Mode mode = raceMode();
         List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>();
         for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.tracksFor(currentGameId())) {
@@ -341,7 +457,10 @@ public final class TimeAttackMenuState {
      */
     private List<TimeAttackTrackCatalog.Track> roomTracks() {
         List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>();
-        for (String key : pools.keys(currentGameId(), currentPoolName())) {
+        List<String> keys = currentPoolName().isEmpty()
+                ? openggf.timeattack.mp.VoteTrackPools.defaultFor(currentGameId(), raceMode())
+                : pools.keys(currentGameId(), currentPoolName());
+        for (String key : keys) {
             TimeAttackTrackCatalog.forKey(key).filter(track -> !tracks.contains(track)).ifPresent(tracks::add);
         }
         TimeAttackTrackCatalog.Track track = currentTrack();
@@ -369,7 +488,7 @@ public final class TimeAttackMenuState {
     public CompetitionRoomSettings competitionSettings() {
         CompetitionRoomSettings.Mode mode = raceMode();
         MonitorRule rule = mode == CompetitionRoomSettings.Mode.TIME_ATTACK ? MonitorRule.NORMAL : monitors;
-        return new CompetitionRoomSettings(mode, rule, cutoffSeconds(), startInSeconds());
+        return new CompetitionRoomSettings(mode, rule, cutoffSeconds(), startInSeconds(), laps);
     }
 
     public MonitorRule monitors() {
@@ -378,6 +497,16 @@ public final class TimeAttackMenuState {
 
     public int cutoffSeconds() {
         return CompetitionRoomSettings.cutoffChoices().get(cutoffIndex);
+    }
+
+    /** The arena lap total (solo arena or Competition room), 1 to 9. */
+    public int laps() {
+        return laps;
+    }
+
+    /** A solo arena's items: true races native Match Race with Competition items. */
+    public boolean items() {
+        return items;
     }
 
     public int startInSeconds() {
@@ -391,6 +520,8 @@ public final class TimeAttackMenuState {
             case MONITORS -> "Monitors";
             case CUTOFF -> "Cutoff";
             case START_IN -> "Start in";
+            case LAPS -> "Laps";
+            case ITEMS -> "Items";
             default -> row.name();
         };
     }
@@ -403,6 +534,8 @@ public final class TimeAttackMenuState {
             case MONITORS -> poolIllegalForMode() ? "Pool not raceable" : monitorName(monitors());
             case CUTOFF -> cutoffSeconds() + " s after the winner";
             case START_IN -> startInSeconds() + " s";
+            case LAPS -> laps + (laps == 1 ? " lap" : " laps") + (hosting() ? " on arenas" : "");
+            case ITEMS -> items ? "On" : "Off";
             default -> "";
         };
     }
@@ -427,7 +560,7 @@ public final class TimeAttackMenuState {
     public List<String> focusBadges(Row row) {
         TimeAttackTrackCatalog.Track track = currentTrack();
         if (row != Row.TRACK || track == null || !hosting()) return List.of();
-        return openggf.timeattack.ui.TrackBadges.of(track);
+        return openggf.timeattack.ui.TrackBadges.of(track, laps);
     }
 
     /** The track's group as the pool editor captions it. */

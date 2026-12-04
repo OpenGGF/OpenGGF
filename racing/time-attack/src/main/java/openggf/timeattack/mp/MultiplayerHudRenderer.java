@@ -27,7 +27,7 @@ public final class MultiplayerHudRenderer {
      * keeps at its native screen place (CompetitionHudObjectInstance's LAP piece: x_pos $190,
      * y_pos $98, twelve rows either side, so its bottom is screen row 36 of the native frame).
      */
-    static final int ARENA_TOP = 0x98 - 0x80 + 0x0C + 4;
+    public static final int ARENA_TOP = 0x98 - 0x80 + 0x0C + 4;
     /** Space between stacked right-column plates. */
     static final int PLATE_GAP = 3;
     private static final int PROGRESS_MARGIN = 4;

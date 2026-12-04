@@ -145,8 +145,20 @@ the body ramp follows the base colour. Unreadable look values fall back to the s
 the preset ramp. The canonical look sent on join comes from
 `TimeAttackSettings.appearanceFor(game, character)`.
 
+Solo picks a **Zone** and then a track within it: every act `TimeAttackTrackCatalog.eligibleFor`
+accepts (17 acts in Sonic 1 and Sonic 2, 28 in Sonic 3 & Knuckles) and, for Sonic 3 & Knuckles,
+an **Arenas** group with the five Competition arenas at their native size. A solo arena adds
+**Laps** (1 to 9, default 5) and **Items** (off by default). Items off runs the native
+`TIME_ATTACK` arena mode with monitors off; items on runs solo `MATCH_RACE` with the
+Competition item monitors. The clock starts at the native GO and the HUD shows the lap,
+the best lap and the record. Bests and ghosts are kept per arena, character, lap total and
+items setting (`arena-<n>-<laps>laps-<items|noitems>-<character>.ggfghost`); Competition
+rooms never write solo bests. Start or Escape offers Restart race and Leave race, and a
+finished race returns to the menu after three seconds.
+
 Round-end votes offer three acts from the room's vote pool. Each game's default pool is
-the curated signpost list. With **Host LAN** or **Browse**, the menu's **Vote pool** row
+the curated signpost list (the acts that race in the room's mode); a Sonic 3 & Knuckles
+Competition room's default pool adds the five arenas. With **Host LAN** or **Browse**, the menu's **Vote pool** row
 chooses the default pool or a custom pool with Left/Right; Enter opens the pool editor.
 The editor shows the menu's game only, so only games whose ROM is available. NEW POOL and
 the default row start from the default pool's acts. Any act that ends in a results tally
@@ -399,11 +411,19 @@ and `result.txt` (including the audio rate, final rank and churn totals). Mux th
 signed 16-bit little-endian stereo at that rate with the MP4 using FFmpeg. The
 capture includes rendering, encoding and client work, and is not a benchmark.
 
-## Competition rooms (protocol 9)
+## Competition rooms (protocol 10)
 
-All peers and the master use protocol 9. `TrackKey` parses act keys (`s2:0:0`)
-and arena keys (`s3k:arena:0` through `s3k:arena:4`). Arenas are Competition-only;
+All peers and the master use protocol 10. `TrackKey` parses act keys (`s2:0:0`)
+and arena keys (`s3k:arena:0` through `s3k:arena:4`). In rooms, arenas are Competition-only;
 S1 is Time Attack-only. S2 and S3K acts support both modes.
+
+A Competition room whose tracks include an arena shows a **Laps** row (1 to 9, default 5).
+The total travels in every `RoundConfig` (`laps`), reaches the hosted arena as
+`ArenaOptions(MATCH_RACE, laps)` and is part of the hashed attempt start descriptor
+(input recording format 4). The host rejects arena finishes whose lap list does not have
+the room's length, scales the arena profile's swap budget with `maxSwapSourcesFor(laps)`,
+and the verifier replays the arena at the recorded lap total, failing a recording whose
+total differs from the room's. The lobby's next-track line and badges name the lap count.
 
 Competition schedules GO after a 10-second load countdown. Each participant has
 one attempt; starts later than GO plus two seconds are DNS. Leaving, forfeiting,

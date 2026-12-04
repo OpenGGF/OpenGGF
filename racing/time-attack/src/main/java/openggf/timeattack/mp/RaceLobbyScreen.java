@@ -456,11 +456,22 @@ public final class RaceLobbyScreen {
      * room's plates stay readable; the runtime acts on its {@link Outcome} and keeps stepping.
      */
     public static final class RaceMenu {
-        /** What the player chose this tick. */
-        public enum Outcome { NONE, CHAT, FORFEIT, CLOSE }
+        /** What the player chose this tick. RETRY is a solo race's restart. */
+        public enum Outcome { NONE, CHAT, FORFEIT, CLOSE, RETRY }
 
         private boolean confirming;
         private int focus;
+        /**
+         * A solo arena's menu: restart or leave, with no chat and no forfeit question (nothing is
+         * counted as a DNF; leaving simply ends the run).
+         */
+        private final boolean solo;
+
+        public RaceMenu() { this(false); }
+
+        public RaceMenu(boolean solo) { this.solo = solo; }
+
+        public boolean solo() { return solo; }
 
         public boolean confirming() { return confirming; }
 
@@ -476,6 +487,7 @@ public final class RaceLobbyScreen {
             }
             if (up || down) focus = 1 - focus;
             if (!accept) return Outcome.NONE;
+            if (solo) return focus == 0 ? Outcome.RETRY : Outcome.FORFEIT;
             if (confirming) {
                 if (focus == 1) return Outcome.FORFEIT;
                 confirming = false;
@@ -493,6 +505,8 @@ public final class RaceLobbyScreen {
         public List<Row> rows() {
             if (confirming) return List.of(new Note("COUNTS AS DNF", HudTextLayout.AMBER, false),
                     new Action("Keep racing", focus == 0, true), new Action("Forfeit and leave", focus == 1, true));
+            if (solo) return List.of(new Action("Restart race", focus == 0, true),
+                    new Action("Leave race", focus == 1, true));
             return List.of(new Action("Chat", focus == 0, true), new Action("Leave race", focus == 1, true));
         }
 
@@ -500,7 +514,7 @@ public final class RaceLobbyScreen {
         public Card layout(int width, int height) {
             List<Row> rows = rows();
             String title = confirming ? "LEAVE RACE?" : "RACE";
-            String right = confirming ? "" : "LIVE";
+            String right = confirming || solo ? "" : "LIVE";
             int inner = CompactFont.width(title, 1) + (right.isEmpty() ? 0 : 8 + CompactFont.width(right, 1));
             for (Row row : rows) {
                 inner = Math.max(inner, switch (row) {

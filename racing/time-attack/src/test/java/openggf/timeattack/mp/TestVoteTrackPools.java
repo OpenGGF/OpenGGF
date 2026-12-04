@@ -27,6 +27,21 @@ class TestVoteTrackPools {
     }
 
     @Test
+    void defaultRoomPoolsFitTheProtocolInEveryMode() {
+        for (String game : new String[] {"s1", "s2", "s3k"}) {
+            for (var mode : openggf.timeattack.CompetitionRoomSettings.Mode.values()) {
+                List<String> keys = VoteTrackPools.defaultFor(game, mode);
+                if (keys.isEmpty()) continue; // Sonic 1 has no Competition tracks
+                assertEquals(Optional.empty(), VoteTrackPools.rejection(game, keys, null, mode), game + " " + mode);
+            }
+        }
+        List<String> competition = VoteTrackPools.defaultFor("s3k", openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION);
+        assertTrue(competition.containsAll(List.of("s3k:arena:0", "s3k:arena:4")), competition.toString());
+        assertTrue(VoteTrackPools.defaultFor("s3k", openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK)
+                .stream().noneMatch(key -> key.contains("arena")));
+    }
+
+    @Test
     void everyEligibleActOfAGameMakesAValidPool() {
         for (String game : new String[] {"s1", "s2", "s3k"}) {
             List<String> all = TimeAttackTrackCatalog.eligibleFor(game).stream()

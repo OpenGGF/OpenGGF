@@ -82,6 +82,8 @@ public final class HostRoundEngine {
 
     boolean competition() { return config != null && "COMPETITION".equals(config.mode()); }
     void profile(TrackValidationProfile value) { profile = value; }
+    /** The current round's rules, or null before the first round. */
+    ControlMessage.RoundConfig config() { return config; }
     void register(int slot, String id, String name, String character) {
         register(slot, id, name, character, id);
     }
@@ -110,7 +112,8 @@ public final class HostRoundEngine {
     private boolean validTiming(ControlMessage.AttemptFinish f) {
         if (competition() && f.clockStartFrame() != trackRules.clockStartFrame(
                 new TrackKey(config.gameId(), config.trackKind(), config.zone(), config.act()))) return false;
-        int laps = profile == null ? ("ARENA".equals(config.trackKind()) ? 5 : 0) : profile.lapCount();
+        // An arena finishes after the room's lap total; any other track after its profile's laps.
+        int laps = "ARENA".equals(config.trackKind()) ? config.laps() : profile == null ? 0 : profile.lapCount();
         if (f.lapFrames().size() != laps) return false;
         long sum = 0;
         for (int lap : f.lapFrames()) { if (lap < 1) return false; sum += lap; }
@@ -705,11 +708,12 @@ public final class HostRoundEngine {
             TrackKey track = TrackKey.parse(winner);
             votedNextConfig = new ControlMessage.RoundConfig(track.gameId(), track.zone(), track.act(),
                     config.windowSeconds(), config.characterPolicy(), config.lockedCharacter(), track.kind(),
-                    config.mode(), config.monitors(), config.cutoffSeconds(), config.startInSeconds());
+                    config.mode(), config.monitors(), config.cutoffSeconds(), config.startInSeconds(), config.laps());
             if (!trackRules.monitorsLegal(votedNextConfig))
                 votedNextConfig = new ControlMessage.RoundConfig(track.gameId(), track.zone(), track.act(),
                         config.windowSeconds(), config.characterPolicy(), config.lockedCharacter(), track.kind(),
-                        config.mode(), "ARENA".equals(track.kind()) ? "ITEMS" : "NORMAL", config.cutoffSeconds(), config.startInSeconds());
+                        config.mode(), "ARENA".equals(track.kind()) ? "ITEMS" : "NORMAL", config.cutoffSeconds(),
+                        config.startInSeconds(), config.laps());
         } else votedNextConfig = config;
         planRevision++;
         broadcaster.accept(new ControlMessage.TrackVoteResult(

@@ -46,11 +46,15 @@ class TestTimeAttackMenuState {
     @Test
     void trackAndCharacterColumnsNavigateAndWrap(@TempDir Path root) {
         TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
-        state.moveFocus(1); // GAME -> TRACK
+        state.moveFocus(1); // GAME -> ZONE
+        assertEquals(TimeAttackMenuState.Row.ZONE, state.focusedRow());
+        state.adjust(-1); // wraps to the last group: the arenas
+        assertEquals("ARENAS", state.currentZoneName());
+        state.moveFocus(1); // ZONE -> TRACK
         assertEquals(TimeAttackMenuState.Row.TRACK, state.focusedRow());
 
-        int trackCount = TimeAttackTrackCatalog.tracksFor("s3k").size();
-        state.adjust(-1); // wraps to last track
+        int trackCount = state.currentTracks().size();
+        state.adjust(-1); // wraps within the group to the last arena
         assertEquals(trackCount - 1, state.trackIndex());
 
         state.moveFocus(1); // TRACK -> CHARACTER
@@ -62,9 +66,9 @@ class TestTimeAttackMenuState {
     @Test
     void goProducesLaunchRequestMatchingSelection(@TempDir Path root) {
         TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
-        state.moveFocus(1); // TRACK
-        state.adjust(1); // HCZ1
-        state.moveFocus(1); // CHARACTER
+        state.moveFocus(1); // ZONE
+        state.adjust(1); // Hydrocity: HCZ1
+        state.moveFocus(2); // CHARACTER
         state.adjust(2); // sonic -> tails -> knuckles
 
         state.pressGo();
@@ -201,7 +205,7 @@ class TestTimeAttackMenuState {
     @Test
     void competitionRoomsSwapTheWindowRowForMonitorsCutoffAndStartIn(@TempDir Path root) {
         TimeAttackMenuState state = hosted("s2", root);
-        assertEquals(List.of(TimeAttackMenuState.Row.GAME, TimeAttackMenuState.Row.TRACK,
+        assertEquals(List.of(TimeAttackMenuState.Row.GAME, TimeAttackMenuState.Row.ZONE, TimeAttackMenuState.Row.TRACK,
                 TimeAttackMenuState.Row.CHARACTER, TimeAttackMenuState.Row.MODE, TimeAttackMenuState.Row.RACE_MODE,
                 TimeAttackMenuState.Row.POLICY, TimeAttackMenuState.Row.WINDOW, TimeAttackMenuState.Row.POOL),
                 state.visibleRows());
@@ -229,8 +233,8 @@ class TestTimeAttackMenuState {
     void soloAndJoinHaveNoRaceModeAndSonic1RacesTimeAttackOnly(@TempDir Path root) {
         TimeAttackMenuState solo = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
         assertFalse(solo.visibleRows().contains(TimeAttackMenuState.Row.RACE_MODE));
-        assertTrue(solo.currentTracks().stream().noneMatch(track -> track.kind() == com.openggf.mods.run.TrackKind.ARENA),
-                "arenas race in Competition rooms only");
+        assertEquals(5, solo.currentTracks().stream().filter(track -> track.kind() == com.openggf.mods.run.TrackKind.ARENA)
+                .count(), "solo races pick the five arenas too");
         TimeAttackMenuState s1 = hosted("s1", root);
         assertEquals(List.of(CompetitionRoomSettings.Mode.TIME_ATTACK), s1.legalRaceModes());
         assertEquals("Time Attack only", s1.settingValue(TimeAttackMenuState.Row.RACE_MODE));
@@ -252,6 +256,9 @@ class TestTimeAttackMenuState {
         focus(state, TimeAttackMenuState.Row.TRACK);
         assertEquals(List.of("ACT", "ANY MODE"), state.focusBadges(TimeAttackMenuState.Row.TRACK));
         assertEquals(List.of(), state.focusBadges(TimeAttackMenuState.Row.GAME), "badges on the track row only");
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1); // the arenas group
+        focus(state, TimeAttackMenuState.Row.TRACK);
         state.adjust(-1); // wraps to the last arena
         assertEquals("ENDLESS MINE", state.currentTrack().label());
         assertEquals("s3k:arena:4", state.currentTrackKey());
@@ -267,23 +274,168 @@ class TestTimeAttackMenuState {
         TimeAttackMenuState state = hosted("s3k", root);
         focus(state, TimeAttackMenuState.Row.RACE_MODE);
         state.adjust(1);
-        // The default pool holds S3K acts only: normal or off (the S3K ROM has no 2P monitor rule).
-        assertEquals(List.of(com.openggf.game.arena.MonitorRule.NORMAL, com.openggf.game.arena.MonitorRule.OFF),
-                state.legalMonitors());
+        // The default Competition pool holds the curated S3K acts (normal or off; the S3K ROM has no
+        // 2P monitor rule) and the five arenas (off or Competition items): only off suits them all.
+        assertEquals(List.of(com.openggf.game.arena.MonitorRule.OFF), state.legalMonitors());
         focus(state, TimeAttackMenuState.Row.MONITORS);
         state.adjust(1);
         assertEquals("Off", state.settingValue(TimeAttackMenuState.Row.MONITORS));
-        state.adjust(1);
-        assertEquals("Normal", state.settingValue(TimeAttackMenuState.Row.MONITORS));
+        assertTrue(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS), "the default pool races arenas");
     }
     @Test void arenaLaunchRequestRetainsKindAtIndexZero(@TempDir Path root) {
         TimeAttackMenuState state = hosted("s3k", root);
         focus(state, TimeAttackMenuState.Row.RACE_MODE); state.adjust(1);
-        focus(state, TimeAttackMenuState.Row.TRACK);
-        state.adjust(-1); // last arena
-        for(int i=0;i<4;i++) state.adjust(-1); // arena zero
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1); // the arenas group starts at arena zero
         assertEquals("s3k:arena:0",state.currentTrackKey());
         state.update(new TimeAttackMenuState.MenuKeys(false,false,false,false,true,false));
         assertEquals(com.openggf.mods.run.TrackKind.ARENA,state.consumeLaunchRequest().kind());
+    }
+
+    /** Every track the solo picker reaches by stepping zones and then each zone's tracks. */
+    private static java.util.Set<TimeAttackTrackCatalog.Track> reachable(TimeAttackMenuState state) {
+        java.util.Set<TimeAttackTrackCatalog.Track> seen = new java.util.LinkedHashSet<>();
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        int zones = state.zoneGroups().size();
+        for (int z = 0; z < zones; z++) {
+            focus(state, TimeAttackMenuState.Row.TRACK);
+            int count = state.zonePosition()[1];
+            for (int t = 0; t < count; t++) { seen.add(state.currentTrack()); state.adjust(1); }
+            focus(state, TimeAttackMenuState.Row.ZONE);
+            state.adjust(1);
+        }
+        return seen;
+    }
+
+    @Test
+    void soloReachesEveryEligibleActOfEveryGameAndTheS3kArenas(@TempDir Path root) {
+        TimeAttackMenuState state = new TimeAttackMenuState(List.of("s1", "s2", "s3k"), "s1", new GhostStore(root));
+        for (String game : List.of("s1", "s2", "s3k")) {
+            while (!state.currentGameId().equals(game)) { focus(state, TimeAttackMenuState.Row.GAME); state.adjust(1); }
+            List<TimeAttackTrackCatalog.Track> expected = new java.util.ArrayList<>(TimeAttackTrackCatalog.eligibleFor(game));
+            if (game.equals("s3k")) expected.addAll(TimeAttackTrackCatalog.arenas());
+            assertEquals(expected, state.currentTracks(), game);
+            assertEquals(new java.util.HashSet<>(expected), reachable(state), game + ": every track is reachable");
+            assertTrue(TimeAttackTrackCatalog.tracksFor(game).stream().allMatch(expected::contains),
+                    "the curated list stays a subset");
+        }
+        // Sonic 3 & Knuckles groups acts by zone: Lava Reef holds its boss act, the arenas are one group.
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        while (!state.currentZoneName().equals("LAVA REEF")) state.adjust(1);
+        assertArrayEquals(new int[]{1, 3}, state.zonePosition());
+        while (!state.currentZoneName().equals("ARENAS")) state.adjust(1);
+        assertArrayEquals(new int[]{1, 5}, state.zonePosition());
+    }
+
+    @Test
+    void trackRowKeepsTheCharacterWhenTheNextTrackAllowsThem(@TempDir Path root) {
+        TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
+        focus(state, TimeAttackMenuState.Row.CHARACTER);
+        state.adjust(2); // knuckles
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(1); // Hydrocity
+        assertEquals("knuckles", state.currentCharacter());
+        while (!state.currentZoneName().equals("DOOMSDAY")) state.adjust(1);
+        assertEquals("sonic", state.currentCharacter(), "Doomsday is Sonic's alone");
+    }
+
+    private static TimeAttackMenuState soloArena(Path root) {
+        TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS), "acts have no lap rows");
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1); // the arenas
+        focus(state, TimeAttackMenuState.Row.TRACK);
+        state.adjust(2); // Chrome Gadget
+        return state;
+    }
+
+    @Test
+    void soloArenaRowsSetLapsAndItemsAndMapToTheHostedRunSpec(@TempDir Path root) {
+        TimeAttackMenuState state = soloArena(root);
+        assertEquals(List.of(TimeAttackMenuState.Row.GAME, TimeAttackMenuState.Row.ZONE, TimeAttackMenuState.Row.TRACK,
+                TimeAttackMenuState.Row.CHARACTER, TimeAttackMenuState.Row.MODE, TimeAttackMenuState.Row.LAPS,
+                TimeAttackMenuState.Row.ITEMS), state.visibleRows());
+        assertEquals("5 laps", state.settingValue(TimeAttackMenuState.Row.LAPS));
+        assertEquals("Off", state.settingValue(TimeAttackMenuState.Row.ITEMS));
+        focus(state, TimeAttackMenuState.Row.LAPS);
+        state.adjust(-2);
+        assertEquals(3, state.laps());
+        state.pressGo();
+        var request = state.consumeLaunchRequest();
+        assertEquals(com.openggf.mods.run.TrackKind.ARENA, request.kind());
+        assertEquals(2, request.zone());
+        assertFalse(request.competition());
+        assertEquals(com.openggf.game.arena.MonitorRule.OFF, request.monitors());
+        assertEquals(new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.TIME_ATTACK, 3),
+                request.arenaOptions());
+        var runtime = new TimeAttackRuntime(new GhostStore(root), root.resolve("identity"), () -> false);
+        runtime.armForLaunch(request);
+        var spec = runtime.runSpec();
+        assertEquals(com.openggf.mods.run.TrackKind.ARENA, spec.kind());
+        assertEquals(request.arenaOptions(), spec.arenaOptions());
+        assertEquals(com.openggf.game.arena.MonitorRule.OFF, spec.policy().monitors());
+
+        focus(state, TimeAttackMenuState.Row.ITEMS);
+        state.adjust(1);
+        assertEquals("On", state.settingValue(TimeAttackMenuState.Row.ITEMS));
+        state.pressGo();
+        request = state.consumeLaunchRequest();
+        assertEquals(com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS, request.monitors());
+        assertEquals(new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, 3),
+                request.arenaOptions());
+
+        focus(state, TimeAttackMenuState.Row.LAPS);
+        for (int i = 0; i < 6; i++) state.adjust(1);
+        assertEquals(9, state.laps());
+        state.adjust(1);
+        assertEquals(1, state.laps(), "the lap total wraps from nine to one");
+        assertEquals("1 lap", state.settingValue(TimeAttackMenuState.Row.LAPS));
+    }
+
+    @Test
+    void competitionRoomsShowTheirLapTotalWhileTheyCanRaceArenas(@TempDir Path root) {
+        TimeAttackMenuState s2 = hosted("s2", root);
+        focus(s2, TimeAttackMenuState.Row.RACE_MODE);
+        s2.adjust(1);
+        assertFalse(s2.visibleRows().contains(TimeAttackMenuState.Row.LAPS), "S2 rooms race no arenas");
+
+        TimeAttackMenuState state = hosted("s3k", root);
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(1);
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1); // the arenas
+        assertTrue(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.ITEMS), "rooms set items with Monitors");
+        focus(state, TimeAttackMenuState.Row.LAPS);
+        state.adjust(2);
+        assertEquals(7, state.competitionSettings().laps());
+        assertEquals("7 laps on arenas", state.settingValue(TimeAttackMenuState.Row.LAPS));
+        focus(state, TimeAttackMenuState.Row.TRACK);
+        assertEquals(List.of("7 LAPS", "COMP ONLY"), state.focusBadges(TimeAttackMenuState.Row.TRACK));
+    }
+
+    @Test
+    void soloArenaSummaryFollowsItsLapAndItemsRecord(@TempDir Path root) throws Exception {
+        GhostStore store = new GhostStore(root);
+        var key = GhostStore.RecordKey.arena("s3k", 2, "sonic", 5, com.openggf.game.arena.MonitorRule.OFF);
+        Path path = store.pathFor(key);
+        Files.createDirectories(path.getParent());
+        var header = new openggf.timeattack.ghost.GhostHeader(openggf.timeattack.ghost.GhostFileCodec.FORMAT_VERSION,
+                "s3k", 2, 0, "sonic", "me", 10, 60, new int[0], new byte[32], com.openggf.mods.run.TrackKind.ARENA,
+                CompetitionRoomSettings.Mode.TIME_ATTACK, com.openggf.game.arena.MonitorRule.OFF, new int[]{10, 10, 10, 10, 10});
+        openggf.timeattack.ghost.GhostFileCodec.write(new openggf.timeattack.ghost.GhostRecording(header, new byte[7]), path);
+        TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", store);
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1);
+        focus(state, TimeAttackMenuState.Row.TRACK);
+        state.adjust(2);
+        assertTrue(state.bestExists(), "five laps, items off");
+        focus(state, TimeAttackMenuState.Row.LAPS);
+        state.adjust(1);
+        assertFalse(state.bestExists(), "six laps is another record");
+        state.adjust(-1);
+        focus(state, TimeAttackMenuState.Row.ITEMS);
+        state.adjust(1);
+        assertFalse(state.bestExists(), "items on is another record");
     }
 }

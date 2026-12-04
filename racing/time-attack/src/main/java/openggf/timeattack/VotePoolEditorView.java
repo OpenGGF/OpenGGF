@@ -509,7 +509,8 @@ public final class VotePoolEditorView {
         for (TimeAttackTrackCatalog.Track track : eligible) detailsRow(text, track);
         if (!arenas.isEmpty()) {
             text.section("Arenas");
-            text.line("Arenas race in Competition rooms only: " + arenas.getFirst().lapCount() + " laps each.");
+            text.line("In rooms, arenas race in Competition mode only, over the room's lap total (1 to 9, "
+                    + arenas.getFirst().lapCount() + " unless the host changes it).");
             for (TimeAttackTrackCatalog.Track track : arenas) detailsRow(text, track);
         }
         return text;
