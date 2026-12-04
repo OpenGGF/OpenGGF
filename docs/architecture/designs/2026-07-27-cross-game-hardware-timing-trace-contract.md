@@ -304,6 +304,16 @@ verification supplies no additional service, readiness, or release and
 does not apply to continuous runs. `TestStandaloneInitializationTimingClosureGuard`
 checks both invalid boundaries against the same pending phase.
 
+A diverged leaf may never reach the destination's `Level:` entry
+(`loc_6000`, sonic3k.asm:7531-7573). When the next row passes an
+observation that opens a new load, and no phase of that load is pending or
+retired, the driver records `initialization_timing.unbegun_load` as an error on
+the observation's row. It then aborts and detaches the port. The engine never
+asked for admission, so nothing was held, serviced or released. The report
+gains one error, and an earlier divergence stays first. A missed observation
+inside a load the engine began still aborts the replay.
+`TestInitializationTimingReplayPort` covers both cases.
+
 #### Fresh Level without a title owner
 
 S3K's `loc_62B6` can branch straight to `loc_62FE`, bypassing title object

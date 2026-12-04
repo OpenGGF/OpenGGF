@@ -136762,3 +136762,33 @@ and suppressed gap rows service their V-int after the production hook,
 while engine rows service it before. A probe therefore reads one tick
 low through each special stage. Chaos rounds show a compensating +2 at
 the engine hand-back. Compare compared level rows instead.
+
+## 2026-12-04 — L10 reds on the S3K run-chain lane: guards, Mega MGZ and Tails HPZ22
+
+L10 merged run-chain head `d218a0c4a6` and reported three reds. The lane
+fixes or attributes each one. The matched pair compares develop
+`7e8a3a0337` (the lane's merge base) with the lane branch.
+
+- **Guards.** The lane had moved the `tools/tracechaser` gitlink without the
+  `TestTraceChaserBoundaryGuard` pin. The lane now pins TraceChaser `a4408cc`,
+  which records the V-int census. A broad `catch (Throwable)` in
+  `TraceSessionLauncher.finishRunReplayLaunch` also became a new,
+  uninventoried site. Its only caller already catches the same failures
+  and runs `abortLaunchFailure`, so the inner catch is gone.
+  `TestTraceChaserBoundaryGuard`, `TestBuildToolingGuard` and
+  `TestBroadCatchSwallowingGuard` pass in both arms.
+- **Mega MGZ.** The segment diverges at f1516 on develop (529 errors). The
+  lane added its initialization companion, and the diverged engine never
+  starts the starpost bonus load that the ROM's `Level:` entry
+  (`loc_6000`, sonic3k.asm:7531-7573) begins at f8592. The strict port then
+  aborted with "unconsumed initialization timing before raw frame 8593".
+  An unstarted load is now recorded as `initialization_timing.unbegun_load`
+  on its row, and the port detaches. The engine never asked for admission,
+  so nothing was held or released. The lane reports 530 errors: the same
+  529 groups plus that row, still first at f1516.
+- **Tails HPZ22.** The FIFO error is identical on develop. `Obj_SuperTailsBirds`
+  (sonic3k.asm:35045-35059) submits `ArtKosM_SuperTailsBirds` as module 710;
+  the engine's flock never does, so the LRZ end boss art takes ordinal 710
+  and waits forever. L7's `93e227db82` adds the submission, but Bundle 4
+  deferred it until the native Flicky contact order lands (see the
+  2026-12-03 Super Tails Flicky entry). The lane does not take it alone.

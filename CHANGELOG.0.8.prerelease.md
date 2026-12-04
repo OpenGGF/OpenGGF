@@ -21,6 +21,8 @@ under the matching area heading; see the
   level on the native gameplay frame and retains the final Gumball load row.
   The continuous Mega route resumes the Hydrocity display clear before
   issuing the first title wait.
+  A replay that diverges before it reaches that load reports the missed
+  load as a mismatch on its row and keeps its earlier first difference.
 
 - Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
   terrain before gameplay. IceCap wraps at the cartridge boundary.

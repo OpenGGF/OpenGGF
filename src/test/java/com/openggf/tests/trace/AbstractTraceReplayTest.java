@@ -883,7 +883,21 @@ public abstract class AbstractTraceReplayTest {
                 driveTraceIndex < trace.frameCount() ? trace.getFrame(driveTraceIndex) : null);
         while (driveTraceIndex < trace.frameCount()) {
             TraceFrame driveFrame = trace.getFrame(driveTraceIndex);
-            if (initialization != null) initialization.beginRawFrame(driveFrame.frame());
+            if (initialization != null) {
+                var unbegun = initialization.unbegunLoadBefore(driveFrame.frame());
+                if (unbegun != null) {
+                    // The engine never reached the ROM's Level entry (loc_6000,
+                    // sonic3k.asm:7531-7573), as with an unmatched hardware
+                    // completion. Report it on its row so an earlier divergence
+                    // stays first, then detach: no phase was ever admitted.
+                    binder.compareUnbegunInitializationLoad(unbegun.rawFrame(), unbegun.toString());
+                    initialization.abort();
+                    fixture.clearInitializationTimingReplay();
+                    initialization = null;
+                } else {
+                    initialization.beginRawFrame(driveFrame.frame());
+                }
+            }
             fixture.beginTraceRow(driveTraceIndex, driveFrame.frame());
             TraceExecutionPhase phase =
                     TraceReplayBootstrap.phaseForReplay(trace, previousDriveFrame, driveFrame);
@@ -1031,7 +1045,13 @@ public abstract class AbstractTraceReplayTest {
             driveTraceIndex++;
             previousDriveFrame = driveFrame;
         }
-        if (initialization != null) {
+        var unbegunAtEnd = initialization == null ? null
+                : initialization.unbegunLoadBefore(meta.traceFrameCount());
+        if (unbegunAtEnd != null) {
+            binder.compareUnbegunInitializationLoad(unbegunAtEnd.rawFrame(), unbegunAtEnd.toString());
+            initialization.abort();
+            fixture.clearInitializationTimingReplay();
+        } else if (initialization != null) {
             if (destinationSourceRow >= 0 && fixture.drivesRecordedBonusEntry()) {
                 initialization.verifyStandaloneLeafComplete(destinationSourceRow, meta.traceFrameCount() - 1);
             } else {
