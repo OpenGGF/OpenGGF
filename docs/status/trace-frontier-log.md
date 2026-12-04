@@ -136776,3 +136776,27 @@ none, 160 field-row pairs removed, and all 23,249 planned rows reached.
 `TestS3kSonicTailsSszSegmentTraceReplay` stays at f21476 and loses 114
 pairs with none added. The other 26 DEZ and SSZ replays in the
 selection are byte-identical.
+
+
+## 2026-12-04 — DEZ vertical gravity tube hands Player 2 dirty registers
+
+At f21476 Sonic mounts a DEZ2 vertical gravity tube (subtype $98) and
+Tails, $153 pixels above it, is caught on the same frame. Shipped
+`loc_4906A` (sonic3k.asm:95385-95404) builds Player 2's d6 with
+`addq.b #p2_standing_bit-p1_standing_bit,d6` because `FixBugs` is 0.
+Player 1's ride ends at `loc_491CE` (sonic3k.asm:95505-95508) in `jmp Perform_Player_DPLC`,
+and when the frame changes Sonic_Load_PLC2 (sonic3k.asm:25255-25296) leaves
+d6 = `ArtUnc_Sonic`, d5 = $FFFF from the spent `dbf` and d4 past the
+loaded tiles. Player 2's `sub_49090` then tests and sets `status(a0)`
+bit 1 against a window that admits almost any Y, and `sub_33C34`
+(sonic3k.asm:70207-70227) clears Tails's X speed. The tube now derives
+those registers from the loader and the ROM DPLC tables. Each player's
+standing bits are tracked separately, so a clean pass tests bit 4.
+
+On `b1539fdec6` with the same measurement-only overlays in both arms,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21476 Tails X speed
+$0000/-$02DE to f21477 Tails X $0C31/$7F00. The engine's CPU despawns
+Tails there. Groups go from 2,094 to 2,190, with 2,616 field-row pairs
+removed and 5,173 added. All added pairs are on rows that were already
+divergent, so there are no newly divergent rows. Both arms compare the
+same planned rows. The other 39 classes in the selection are unchanged.

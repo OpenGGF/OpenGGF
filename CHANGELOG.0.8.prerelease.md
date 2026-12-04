@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
+  from the tube on the frames Sonic's ride loads new sprite art, as on the
+  cartridge.
+
 - Death Egg's teleporters spin the rider's sprite without changing the
   direction the rider faces.
 
