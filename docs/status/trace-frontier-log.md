@@ -136875,3 +136875,38 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-04 — Standalone primary Bubble Shield through loc_6A4E
+
+`SpawnLevelMainSprites_SpawnPowerup` (sonic3k.asm:8299-8310) reaches
+`loc_69E0` (sonic3k.asm:8311-8322) on ordinary Hydrocity returns. The
+primary `Saved_status_secondary` byte wins, and `loc_6A4E`
+(sonic3k.asm:8348-8355) installs its Bubble Shield. The byte survives only
+when `Last_star_post_hit` is nonzero at `loc_63B4` (sonic3k.asm:7826-7835).
+Native BizHawk 2.11 callbacks on the original power-on movies show Knuckles
+HCZ4 (BK2 64461) and solo Tails HCZ3 (BK2 55301) entering with primary `$41`,
+Saved2 `$00`, and leaving loc_6A4E with `$41` and the Bubble callback.
+
+The standalone import now restores that Bubble arm once, at entry. Every
+other arm stays as on develop. The Bubble Shield stops the air countdown
+before it allocates, so Knuckles' results object takes the native slot.
+
+| Standalone replay | Compared | Before → after | Field/row pairs |
+| --- | --- | --- | --- |
+| Knuckles Super HCZ4 | 11,055 | f3505 X speed `$0000/−$0103` → green | −106,048 / +0 |
+| Solo Tails HCZ3 | 6,692 | f473 rings `149/0` → green | −3,230 / +0 |
+
+Nine controls keep byte-identical reports: Knuckles AIZ4, HCZ2 and FBZ2,
+Mega AIZ3, AIZ4 and HCZ2, Sonic and Tails ICZ2, and solo Tails LRZ2 and
+SSZ3. Across all 244 S3K fixtures, only four entries meet the new gate:
+the two replays above plus ICZ2 and LRZ2.
+
+The Lightning arm, `loc_6A28` (sonic3k.asm:8337-8345), also restores natively
+on Knuckles AIZ4 and HCZ2 (BK2 32698 and 50813). Restoring it from either bank
+gives seven replays newly divergent ring rows (L12 trial and the bundle-4
+verification). The shield attracts rings the earlier visit collected, and no
+standalone segment can import `Ring_status_table`. Each of those entries
+starts within a few pixels of predecessor ring pickups. For example, Mega
+AIZ4 enters at `($2060,$069A)` and its AIZ3 predecessor collected a ring at
+`($205F,$069A)`. `TestStandaloneSegmentCarries` keeps three of those Lightning
+entries shieldless and fails when the gate is widened.

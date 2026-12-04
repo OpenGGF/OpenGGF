@@ -2,6 +2,7 @@ package com.openggf.trace.replay;
 
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.ShieldType;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -9,16 +10,22 @@ import com.openggf.tests.rules.SonicGame;
 import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.tests.trace.TraceReplayTestSession;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceFixtures;
 import com.openggf.trace.TraceReplayBootstrap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** ROM-saved values a standalone segment imports once; run-chain destinations keep their own. */
@@ -157,6 +164,76 @@ class TestStandaloneSegmentCarries {
                 .startPosition(meta.startX(), meta.startY()).startPositionIsCentre()
                 .withFreshLevelStartLifecycle().build();
         return trace;
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1,0,5,5,0,65,true",
+            "5,1,5,5,0,65,true",
+            "1,0,5,0,1,65,true",
+            "1,0,0,5,0,65,false",
+            "1,0,5,0,0,65,false",
+            "13,1,5,5,0,65,false",
+            "21,0,5,5,0,65,false",
+            "1,0,5,5,0,97,false",
+            "1,0,5,5,0,81,false"
+    })
+    void primaryBubbleNeedsTheNativeLoadAndSurvivingBank(
+            int zone, int act, int lastPost, int savedPost, int bonusFlag, int primary, boolean restore) {
+        var ram = Map.of("saved_status_secondary", primary,
+                "saved_last_star_post_hit", savedPost, "special_bonus_entry_flag", bonusFlag);
+        assertEquals(restore, TraceSegmentCarriedStateImport.restoresPrimaryBubble(zone, act, lastPost, ram));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void hydrocityReturnRestoresThePrimaryBubbleShieldOnce() throws Exception {
+        var trace = boot("s3k/runs/s3k-knuckles-complete-superemeralds/hcz_4", 1, 0);
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertEquals(ShieldType.BUBBLE, fixture.sprite().getShieldType());
+
+        fixture.sprite().removeShield();
+        TraceReplaySessionBootstrap.applyBootstrap(withoutHardwareTiming(trace), fixture, -1);
+        assertNull(fixture.sprite().getShieldType());
+    }
+
+    /**
+     * loc_6A28 restores these Lightning banks natively, but the segments cannot
+     * import the predecessor's Ring_status_table. The carry stays on loc_6A4E.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "s3k/runs/s3k-knuckles-complete-superemeralds/aiz_4,0,1",
+            "s3k/runs/s3-knux-multibonus-ss/aiz_4,0,1",
+            "s3k/runs/s3k-tails-full-chain-all-emeralds/ssz_3,11,1"
+    })
+    @RequiresRom(SonicGame.SONIC_3K)
+    void savedLightningIsNotCarried(String segment, int zone, int act) throws Exception {
+        var trace = boot(segment, zone, act);
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertNull(fixture.sprite().getShieldType());
+    }
+
+    @Test
+    void survivingPrimaryLightningOutranksSaved2() {
+        var ram = Map.of("saved_status_secondary", 0x21, "saved2_status_secondary", 0x41,
+                "saved_last_star_post_hit", 5, "special_bonus_entry_flag", 0);
+        assertEquals(ShieldType.LIGHTNING, TraceSegmentCarriedStateImport.primaryShieldForLoad(1, 0, 5, ram));
+        assertFalse(TraceSegmentCarriedStateImport.restoresPrimaryBubble(1, 0, 5, ram));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void preparedHydrocityReturnKeepsTheLiveShield() throws Exception {
+        var trace = boot("s3k/runs/s3k-knuckles-complete-superemeralds/hcz_4", 1, 0);
+        fixture.sprite().giveShield(ShieldType.FIRE);
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(withoutHardwareTiming(trace), fixture, false);
+        assertEquals(ShieldType.FIRE, fixture.sprite().getShieldType());
+    }
+
+    private static TraceData withoutHardwareTiming(TraceData trace) {
+        var frames = IntStream.range(0, trace.frameCount()).mapToObj(trace::getFrame).toList();
+        return TraceFixtures.trace(trace.metadata(), frames);
     }
 
     private static int rings() {
