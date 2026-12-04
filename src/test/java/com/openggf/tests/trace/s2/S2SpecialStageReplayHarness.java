@@ -273,10 +273,6 @@ final class S2SpecialStageReplayHarness {
         stepIdleRow(lagged, activePhase());
     }
 
-    void enterResults() {
-        provider.resetForResults();
-    }
-
     /**
      * Steps one observation that runs no engine work, in {@code activePhase}
      * when the recorder did not read the row as a lag V-blank.

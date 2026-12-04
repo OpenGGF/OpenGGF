@@ -393,10 +393,8 @@ stock return keeps its zero.
 
 The same routine reloads `Saved_Solid_bits` (s2.asm:44788), which `Obj02_Init`
 (s2.asm:38929) copies to the sidekick. A cold S2-family special-stage return
-imports the recorded path pair. The S2 auxiliary producer labels its primary
-slot `sonic` even when Knuckles occupies it, so the importer uses that slot tag.
-A death restart or level advance has no `stage_exit` transition and imports
-neither value.
+imports the recorded path pair. A death restart or level advance has no
+`stage_exit` transition and imports neither value.
 
 ## S2-family emerald count
 

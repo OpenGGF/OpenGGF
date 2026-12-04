@@ -102,15 +102,14 @@ public class TestSonic2LevelInitProfile {
     @Test
     public void levelLoadStepsContainsInitialPlcStepWithoutPostLoad() {
         List<InitStep> steps = profile.levelLoadSteps(new com.openggf.game.LevelLoadContext());
-        assertEquals(17, steps.size());
+        assertEquals(16, steps.size());
         assertEquals("InitGameModule", steps.get(0).name());
         assertEquals("ConfigureAudio", steps.get(1).name());
         assertEquals("QueueLevelEntryFadeOut", steps.get(2).name());
         assertEquals("ScheduleLevelMusic", steps.get(3).name(),
                 "the timing model must capture prior live state before load mutations");
         assertEquals("LoadLevelData", steps.get(4).name());
-        assertEquals("DiscardPendingPlayerDma", steps.get(7).name());
-        assertEquals("InitBackgroundRenderer", steps.get(16).name());
+        assertEquals("InitBackgroundRenderer", steps.get(15).name());
     }
 
     @Test
@@ -262,12 +261,12 @@ public class TestSonic2LevelInitProfile {
     }
 
     @Test
-    public void levelLoadStepsPreserveNativeEntryOrder() {
+    public void levelLoadStepsContains20Steps() {
         com.openggf.game.LevelLoadContext ctx = new com.openggf.game.LevelLoadContext();
         ctx.setIncludePostLoadAssembly(true);
         List<InitStep> steps = profile.levelLoadSteps(ctx);
 
-        assertEquals(27, steps.size());
+        assertEquals(26, steps.size());
 
         // Original 12 ROM-aligned resource loading steps
         // (InitObjectManager + InitCameraBounds merged into InitObjectSystem)
@@ -282,33 +281,31 @@ public class TestSonic2LevelInitProfile {
         // Level_ClrRam zeroes RNG_seed after the level's LoadPLC calls
         // (docs/s2disasm/s2.asm:4802-4809).
         assertEquals("ResetRng", steps.get(6).name());
-        // Level clears the pending DMA queue before Level_LoadPal and title-card service.
-        assertEquals("DiscardPendingPlayerDma", steps.get(7).name());
         // Level_ClrRam clears both player slots (docs/s2disasm/s2.asm:4806-4809), then
         // InitPlayers fixes the roster before any art loads (docs/s2disasm/s2.asm:5177-5196).
-        assertEquals("AssembleNativeSidekickRoster", steps.get(8).name());
-        assertEquals("InitAnimatedContent", steps.get(9).name());
-        assertEquals("InitObjectSystem", steps.get(10).name());
-        assertEquals("InitGameplayState", steps.get(11).name());
-        assertEquals("InitRings", steps.get(12).name());
-        assertEquals("InitZoneFeatures", steps.get(13).name());
-        assertEquals("InitArt", steps.get(14).name());
-        assertEquals("InitPlayerAndCheckpoint", steps.get(15).name());
-        assertEquals("InitWater", steps.get(16).name());
-        assertEquals("InitBackgroundRenderer", steps.get(17).name());
+        assertEquals("AssembleNativeSidekickRoster", steps.get(7).name());
+        assertEquals("InitAnimatedContent", steps.get(8).name());
+        assertEquals("InitObjectSystem", steps.get(9).name());
+        assertEquals("InitGameplayState", steps.get(10).name());
+        assertEquals("InitRings", steps.get(11).name());
+        assertEquals("InitZoneFeatures", steps.get(12).name());
+        assertEquals("InitArt", steps.get(13).name());
+        assertEquals("InitPlayerAndCheckpoint", steps.get(14).name());
+        assertEquals("InitWater", steps.get(15).name());
+        assertEquals("InitBackgroundRenderer", steps.get(16).name());
 
         // Seven existing assembly steps plus the coalesced native speed-word initializer
-        assertEquals("RestoreCheckpoint", steps.get(18).name());
-        assertEquals("SpawnPlayer", steps.get(19).name());
-        assertEquals("ResetPlayerState", steps.get(20).name());
-        assertEquals("InitCamera", steps.get(21).name());
+        assertEquals("RestoreCheckpoint", steps.get(17).name());
+        assertEquals("SpawnPlayer", steps.get(18).name());
+        assertEquals("ResetPlayerState", steps.get(19).name());
+        assertEquals("InitCamera", steps.get(20).name());
         // LevelSizeLoad / InitCam_SCZ clears the Sky Chase scroll state with the camera
         // (docs/s2disasm/s2.asm:14665-14688, 15090-15093).
-        assertEquals("ResetSkyChaseScroll", steps.get(22).name());
-        assertEquals("InitLevelEvents", steps.get(23).name());
-        assertEquals("SpawnSidekick", steps.get(24).name());
-        assertEquals("InitNativePlayerSpeedWords", steps.get(25).name());
-        assertEquals("RequestTitleCard", steps.get(26).name());
+        assertEquals("ResetSkyChaseScroll", steps.get(21).name());
+        assertEquals("InitLevelEvents", steps.get(22).name());
+        assertEquals("SpawnSidekick", steps.get(23).name());
+        assertEquals("InitNativePlayerSpeedWords", steps.get(24).name());
+        assertEquals("RequestTitleCard", steps.get(25).name());
     }
 
     @Test

@@ -125,19 +125,6 @@ absolute error separately from the clock interval contributed by a matched
 production load. A captured complete stream is not proof that a replay reached
 all of its loads.
 
-The stock S2 REV01 `display_clear` phase covers the masked screen and title
-art prefix of `Level` (s2.asm:4766-4771). Its successor begins with the
-pending player DMA clear in `Level` (s2.asm:4857-4858). The recorder observes
-the beginning of the mask, actual routine-zero entries while the prefix is
-active, and the DMA reset instruction. The production prefix clears its display
-sprite tables, prepares the selected title art and retains the following level
-assembly until the phase resumes. Routine-zero service advances the existing
-clock without servicing player DMA, as in `Vint_Lag` (s2.asm:529-642).
-Fingerprint regions cover the entry and reset instructions, the title-art
-loader, the selected offset table entry and letter descriptors, and the two
-Nemesis headers. Both sides resolve that selection from their own ROM load.
-This phase excludes the initial object pass and any later ordinary title wait.
-
 The user approved extending this dedicated timing-input boundary to actual
 production initialization continuations. This is scheduling authority, not
 gameplay-state synchronization. It does not authorize instruction/cycle, beam,

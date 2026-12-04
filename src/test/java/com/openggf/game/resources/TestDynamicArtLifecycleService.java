@@ -1,6 +1,5 @@
 package com.openggf.game.resources;
 
-import com.openggf.game.rules.DynamicArtDmaServiceModel;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.TileLoadRequest;
 import org.junit.jupiter.api.Test;
@@ -671,64 +670,6 @@ class TestDynamicArtLifecycleService {
         service.openComparisonSegment();
         service.serviceProductionVBlank();
         assertTrue(service.publishRow(0, false).edges().isEmpty());
-    }
-
-    @Test
-    void levelLoadDiscardsQueuedS2TransfersInsteadOfCompletingThemAtTitleVblank() {
-        DynamicArtLifecycleService service = new DynamicArtLifecycleService(PLAYER_ART_2);
-        service.beginRun();
-        var submission = service.observePlayerDplc("sonic", 4,
-                new SpriteDplcFrame(List.of(new TileLoadRequest(2, 1))));
-        service.setMovieLogicalFrame(8);
-        service.discardResidentPlayerArtForLevelLoad();
-        service.setMovieLogicalFrame(9);
-        service.serviceProductionVBlank();
-
-        var transitions = service.gapTransitions();
-        assertEquals(2, transitions.size());
-        var discard = transitions.getLast();
-        assertEquals("discarded", discard.edge().phase());
-        assertEquals(8, discard.edge().movieLogicalFrame());
-        assertEquals(submission.transferId(), discard.edge().transferId());
-        assertEquals(transitions.getFirst().edge().requests(), discard.edge().requests());
-        assertEquals(List.of(submission.transferId()), discard.beforeOutstandingTransferIds());
-        assertTrue(discard.afterOutstandingTransferIds().isEmpty());
-    }
-
-    @Test
-    void resultsDiscardBelongsToTheIterationAfterTheLastFadeWait() {
-        var service = new DynamicArtLifecycleService(PLAYER_ART_2);
-        var coordinator = new PlcFrameLifecycleCoordinator((PlcLifecycleService) null, service,
-                DynamicArtDmaServiceModel.SONIC_2_PROCESS_DMA_QUEUE);
-        startOpen(service);
-        var pending = service.observeRamDplc("ss-sonic", 4,
-                List.of(new TileLoadRequest(0, 1)), 0xFFA000, 0x5CA0);
-
-        var fade = coordinator.latchBeforeFadeUpdate();
-        assertTrue(fade.claim(PlcLifecyclePhase.PALETTE_FADE));
-        service.schedulePlayerDmaDiscardForNextIteration();
-        fade.finish();
-        assertEquals("submitted", service.latestSnapshot().edges().getFirst().phase());
-        assertEquals(List.of(pending.transferId()), service.latestSnapshot().outstandingTransferIds());
-        var armed = service.capture();
-
-        var lag = coordinator.latchBeforeFadeUpdate();
-        assertTrue(lag.claim(PlcLifecyclePhase.LAG));
-        lag.finish();
-        assertTrue(service.latestSnapshot().edges().isEmpty());
-        assertEquals(List.of(pending.transferId()), service.latestSnapshot().outstandingTransferIds());
-
-        var results = coordinator.latchBeforeFadeUpdate();
-        assertTrue(results.claim(PlcLifecyclePhase.SPECIAL_STAGE_RESULTS));
-        results.finish();
-        var discard = service.latestSnapshot().edges().getFirst();
-        assertEquals("discarded", discard.phase());
-        assertEquals(1, discard.logicalFrame());
-        assertEquals(2, discard.publicationFrame());
-        assertTrue(service.latestSnapshot().outstandingTransferIds().isEmpty());
-
-        service.restore(armed);
-        assertTrue(service.capture().discardPlayerDmaOnNextIteration());
     }
 
     @Test

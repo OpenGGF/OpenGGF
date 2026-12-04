@@ -32,7 +32,6 @@ public class PlayerSpriteRenderer {
     private int headFragmentBase = -1;
     /** Set when a native owner models this bank's DPLC command path itself. */
     private boolean residentBankExternal;
-    private boolean residentBankQueued;
 
     public PlayerSpriteRenderer(SpriteArtSet artSet) {
         this(artSet, GameServices.graphics());
@@ -144,7 +143,7 @@ public class PlayerSpriteRenderer {
         if (frameIndex < 0 || frameIndex >= artSet.mappingFrames().size()) {
             return null;
         }
-        if (!residentBankExternal && !residentBankQueued && frameIndex != lastFrame) {
+        if (!residentBankExternal && frameIndex != lastFrame) {
             // ROM behavior: Only update lastFrame when tiles were actually loaded.
             // Empty DPLCs mean "reuse previously loaded tiles", so we shouldn't
             // update lastFrame in that case - otherwise a subsequent frame with
@@ -209,7 +208,7 @@ public class PlayerSpriteRenderer {
             DynamicArtLifecycleService.ArtUpdate update) {
         // A claimed bank's native owner already receives the routine's request.
         // Diagnostic decisions must never republish its ordinary pattern namespace.
-        if (residentBankExternal || residentBankQueued || update == null || !update.mappingChanged()) {
+        if (residentBankExternal || update == null || !update.mappingChanged()) {
             return;
         }
         if (update.submitted()) {
@@ -218,24 +217,6 @@ public class PlayerSpriteRenderer {
             lastFrame = mappingFrame;
         } else if (lastFrame == -1 && forceInitialDplc()) {
             lastFrame = mappingFrame;
-        }
-    }
-
-    boolean claimQueuedBank() {
-        if (residentBankExternal) {
-            return false;
-        }
-        residentBankQueued = true;
-        return true;
-    }
-
-    void applyQueuedFrame(int frameIndex) {
-        if (residentBankExternal) {
-            return;
-        }
-        ensureCached(graphicsManager);
-        if (applyDplc(frameIndex)) {
-            lastFrame = frameIndex;
         }
     }
 

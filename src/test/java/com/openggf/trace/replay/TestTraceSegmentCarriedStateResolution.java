@@ -2,8 +2,6 @@ package com.openggf.trace.replay;
 
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.tests.trace.TraceFixtureRoot;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceMetadata;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,10 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.mockito.ArgumentMatchers.anyByte;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 /**
  * Carried run state resolved from the committed S3K run manifests: every value
@@ -65,23 +59,6 @@ class TestTraceSegmentCarriedStateResolution {
             assertEquals(Integer.parseInt(entry[3]), carried.ringCount(), entry[1]);
             assertEquals(1, carried.chaosEmeraldCount(), entry[1]);
         }
-    }
-
-    @Test
-    void kis2SpecialReturnRestoresTheRecordedPrimarySlotCollisionPath() throws Exception {
-        Path run = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds");
-        var returned = TraceData.load(TraceFixtureRoot.resolve(run.resolve("seg11_cpz2")));
-        assertEquals("knuckles", returned.metadata().mainCharacter());
-        var player = mock(AbstractPlayableSprite.class);
-        TraceSegmentCarriedStateImport.importAtSegmentEntry(returned, player);
-        verify(player).setTopSolidBit((byte) 0x0E);
-        verify(player).setLrbSolidBit((byte) 0x0F);
-
-        var restarted = TraceData.load(TraceFixtureRoot.resolve(run.resolve("seg14_arz2")));
-        var restartingPlayer = mock(AbstractPlayableSprite.class);
-        TraceSegmentCarriedStateImport.importAtSegmentEntry(restarted, restartingPlayer);
-        verify(restartingPlayer, never()).setTopSolidBit(anyByte());
-        verify(restartingPlayer, never()).setLrbSolidBit(anyByte());
     }
 
     @Test

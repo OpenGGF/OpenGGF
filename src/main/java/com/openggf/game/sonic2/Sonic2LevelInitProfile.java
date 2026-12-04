@@ -102,8 +102,8 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
         var manager = GameServices.level();
         if (!NativeLevelLoadAccess.hasPhaseAdmission(manager) || !context.permitsInitialProcessSpritesRequest()
                 || !context.isShowTitleCard() || !(manager.getGame() instanceof Sonic2 game)
-                || !GameServices.sprites().getSidekicks().isEmpty()
                 || !(GameServices.module().getTitleCardProvider() instanceof TitleCardManager title)
+                || !GameServices.sprites().getSidekicks().isEmpty()
                 || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(context.getLevelIndex()) != null) {
             return freshDisplayOnlyPlan(context);
         }
@@ -255,21 +255,9 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                         rng.setSeed(0L);
                     }
                 }));
-        if (!isPreviewCapture(ctx)) {
-            // Level (s2.asm:4857-4858) clears pending DMA before Level_LoadPal
-            // and the first Vint_TitleCard, which services the now-empty queue.
-            steps.add(initialPlcIndex + 2, new InitStep("DiscardPendingPlayerDma",
-                    "S2 Level clears the pending player DMA before the title-card loop",
-                    () -> {
-                        var art = GameServices.dynamicArtLifecycleOrNull();
-                        if (art != null) {
-                            art.discardResidentPlayerArtForLevelLoad();
-                        }
-                    }));
-        }
         if (ctx.isIncludePostLoadAssembly()) {
             if (!isPreviewCapture(ctx)) {
-                steps.add(initialPlcIndex + 3, new InitStep("AssembleNativeSidekickRoster",
+                steps.add(initialPlcIndex + 2, new InitStep("AssembleNativeSidekickRoster",
                         "S2 Level_ClrRam / InitPlayers: resolve fixed player slots before art",
                         () -> assembleNativeSidekickRoster(ctx)));
             }
