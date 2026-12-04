@@ -338,44 +338,15 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         // 40 lines (0x28) with BG = -bg2X
         lineIndex = fillBand(composer, lineIndex, 40, fgScroll, negWord(bg2X));
 
-        // ==================== Section 3: Perspective interpolation ====================
-        // (0x48 + d4) lines, interpolating from bg2X to cameraX
-        // over 0x68 (104) conceptual divisions.
-        //
-        // From disassembly (REV01):
-        //   d2 = screenposx - bg2screenposx (distance to interpolate)
-        //   increment = (d2 << 8) / 0x68 << 8 (16.16 fixed point per line)
-        //   start = bg2screenposx (16.16)
-        int section3Count = Math.max(0, composer.visibleLineCount() - lineIndex);
-        if (section3Count > 0 && lineIndex < composer.visibleLineCount()) {
-            // Start value: bg2screenposx (negated for scroll direction)
-            int startVal = bg2X;
-            // End value: screenposx (REV01)
-            int endVal = cameraX;
-
-            // Calculate per-line increment in 16.16 fixed point
-            int diff = endVal - startVal;
-            long increment16 = 0;
-            if (diff != 0) {
-                // Matching disasm: (diff << 8) / 0x68, then << 8
-                // Combined: (diff << 16) / 0x68
-                increment16 = ((long) diff << 16) / 0x68;
-            }
-
-            // Start in 16.16 fixed point
-            long currentVal = (long) startVal << 16;
-
-            int limit = Math.min(composer.visibleLineCount(), lineIndex + section3Count);
-            for (; lineIndex < limit; lineIndex++) {
-                int bgPixel = (int) (currentVal >> 16);
-                short bgScroll = negWord(bgPixel);
-
-                composer.writePackedScrollWord(lineIndex, fgScroll, bgScroll);
-
-                currentVal += increment16;
-            }
+        // Deform_GHZ (docs/s1disasm/_inc/DeformLayers (REV01).asm:143-163) truncates the
+        // signed word quotient before shifting it back to a 16.16 increment.
+        int diff = (short) (cameraX - bg2X);
+        int increment16 = (short) ((diff << 8) / 0x68) << 8;
+        int currentVal = bg2X << 16;
+        for (; lineIndex < composer.visibleLineCount(); lineIndex++) {
+            composer.writePackedScrollWord(lineIndex, fgScroll, negWord(currentVal >> 16));
+            currentVal += increment16;
         }
-
     }
 
     @Override

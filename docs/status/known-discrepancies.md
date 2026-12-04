@@ -160,6 +160,7 @@ no discrepancy entry was added or reclassified by the cutover.
 56. [Audio Harness Startup and Compatibility Fade Boundaries](#audio-harness-startup-and-compatibility-fade-boundaries) — Other
 57. [Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window) — Hardware limit
 58. [Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera](#held-native-widescreen-picture-draws-the-background-from-its-centred-camera) — Engine feature
+59. [Sonic 1 Green Hill REV01 picture differences](#sonic-1-green-hill-rev01-picture-differences) — Other
 
 ---
 
@@ -3391,3 +3392,16 @@ and `WriteYM2Trk` (Sound Drivers/FM/_Driver.asm:703-707) select the part and
 add the channel offset. Key-offs write `0,1,2,4,5,6` to `$28`. OpenGGF has no boot-ROM
 stream and omits both BIOS-driven effects. The engine holds FM1 until
 another FM1 request replaces the track and leaves other FM effects playing.
+
+
+## Sonic 1 Green Hill REV01 picture differences
+
+**Kind:** Other
+
+Green Hill now matches the cartridge's scroll tables, fixed background
+rows and gameplay sprites in the measured Act 3 boss and capsule section.
+OpenGGF still draws the streamed hill rows from the wider map, while the
+cartridge's water shear can expose earlier tiles retained in those rows.
+Flower animation and the TIME and RINGS labels also contribute differences.
+The audit records the exact frame ranges and pixel counts.
+[Sonic 1 REV01 Green Hill background audit](../architecture/audits/2026-12-04-s1-ghz-background-deformation.md#results)

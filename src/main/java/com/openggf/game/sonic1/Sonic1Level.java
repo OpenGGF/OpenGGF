@@ -5,6 +5,7 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 import com.openggf.data.Rom;
 import com.openggf.data.RomChannel;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.BackgroundRowLayout;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.*;
@@ -38,7 +39,7 @@ import java.util.logging.Logger;
  *   <li>Block word format differs: 0SSY X0II IIII IIII</li>
  * </ul>
  */
-public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping {
+public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping, BackgroundRowLayout {
     private static final int V_PALETTE_RAM_ADDR = 0xFB00;
     private static final int S1_CHUNKS_PER_BLOCK = 256; // 16x16 grid
     private static final int S1_BLOCK_SIZE_IN_ROM = S1_CHUNKS_PER_BLOCK * LevelConstants.BYTES_PER_CHUNK; // 512 bytes
@@ -47,6 +48,8 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     private static final int COLLISION_INDEX_MAX_SIZE = 0x300;
 
     private static final Logger LOG = Logger.getLogger(Sonic1Level.class.getName());
+
+    private final boolean rev01GhzBackground;
 
     // Loop flag data: bit 7 of original FG layout bytes (used by Sonic_Loops)
     private boolean[] fgLoopFlags;
@@ -99,6 +102,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
                        RingSpriteSheet ringSpriteSheet,
                        int[] boundaries, boolean publishGraphics) throws IOException {
         super(zoneIndex);
+        rev01GhzBackground = zoneIndex == Sonic1Constants.ZONE_GHZ && !Sonic1RomProfile.isRev00(rom);
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
@@ -125,6 +129,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
 
     private Sonic1Level(ModLevel decoded, java.util.Map<ObjectSpawn,List<RingSpawn>> ringMapping) {
         super(decoded.getZoneIndex());
+        rev01GhzBackground = false;
         patternCount=decoded.getPatternCount(); patterns=new Pattern[patternCount];
         for(int i=0;i<patternCount;i++) patterns[i]=decoded.getPattern(i);
         chunkCount=decoded.getChunkCount(); chunks=new Chunk[chunkCount];
@@ -144,6 +149,18 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     }
 
     // ===== Level interface overrides =====
+
+    @Override
+    public int backgroundLayoutX(int sourceX, int sourceY) {
+        // BG_ScrollBlockMap_GHZ (docs/s1disasm/_inc/Level Drawing (REV01).asm:952-954)
+        // selects fixed rows for the clouds and water.
+        // DrawBG_RowForBGIndex (docs/s1disasm/_inc/Level Drawing (REV01).asm:1028-1047)
+        // fills those rows from X=0 across the 512-pixel plane.
+        if (rev01GhzBackground && ((sourceY >= 0 && sourceY < 64) || (sourceY >= 160 && sourceY < 256))) {
+            return Math.floorMod(sourceX, 512);
+        }
+        return sourceX;
+    }
 
     @Override
     public int getBlockPixelSize() {
