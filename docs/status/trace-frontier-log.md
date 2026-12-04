@@ -136759,3 +136759,20 @@ $0491/$0311 to f21476 Tails X speed $0000/-$02DE. It goes from 2,192 to
 that were already divergent, with no newly divergent rows. Both arms
 compare 40,049 planned rows. The 27 other DEZ and SSZ replays in the
 selection are byte-identical.
+
+
+## 2026-12-04 — Death Egg teleporter pose flip is render-only
+
+At f19572 solo Tails rides a DEZ2 teleporter facing left. `loc_48D78`
+(sonic3k.asm:95089-95096) writes the spin pose's flip byte to
+`render_flags` and never touches `Status_Facing`. The engine wrote the
+pose flip to the player's facing, so status bit 0 toggled during the
+spin. The teleporter now writes only the render flips, adding the
+vertical flip under `Reverse_gravity_flag` as the ROM does.
+
+On `20dc2b23dd` with the same measurement-only overlays in both arms,
+`TestS3kTailsFullChainSszSegmentTraceReplay` is green: 100 groups to
+none, 160 field-row pairs removed, and all 23,249 planned rows reached.
+`TestS3kSonicTailsSszSegmentTraceReplay` stays at f21476 and loses 114
+pairs with none added. The other 26 DEZ and SSZ replays in the
+selection are byte-identical.
