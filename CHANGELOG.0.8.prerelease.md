@@ -415,7 +415,9 @@ under the matching area heading; see the
   Knuckles keeps his gliding height when he lands on a platform top from a
   climb, so a Flying Battery trap spring launches him from the right place.
   Flying Battery's sliding platform blocks stay loaded while they slide
-  ahead of the camera.
+  ahead of the camera. Bent pipes placed to load at any height stay loaded
+  while the camera is far below them, so later objects and spilled rings
+  take the same object slots as on the cartridge.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
   The final capsule becomes solid as its body enters the camera's view.

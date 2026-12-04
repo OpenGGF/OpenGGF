@@ -896,3 +896,15 @@ upward `FindFloor` entry. The ball then waits in `loc_3B1EA` or
 `loc_3B1B2` (78895-78919) without moving until `_unkF7C1` flips. The
 solo Tails segment checks a falling ball hitting Tails one frame after the
 magnet switches off.
+
+## Bent pipes keep the X-only lifetime (2026-12-04)
+
+`TestFbzSnakeAndRotatingPlatforms#bentPipeStaysLoadedFarAboveTheCameraWhileItsXIsInRange`
+pins the lifetime. `loc_3B718` (sonic3k.asm:79301-79311) ends in
+`Sprite_OnScreen_Test` (37302-37307), which tests only the coarse X distance.
+Two FBZ1 pipes, `$1D82/$8319` and `$1E27/$8213`, set the layout's
+load-regardless-of-Y bit. The native solo Tails segment keeps them in slots
+21 and 6 while the camera is near Y $0800, so its f9235 ring spill fills slots
+37-63. The engine pipe deleted itself with a vertical on-screen test, which
+moved every later allocation down by two slots and changed the spilled rings'
+slot-phased floor checks.
