@@ -1,5 +1,7 @@
 package com.openggf.mods.ui;
 
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.graphics.text.BitmapFontTables;
 import com.openggf.graphics.text.BitmapFontTables.Glyph;
 
@@ -31,7 +33,7 @@ public final class NameFont {
 
     /** Starts loading the glyph tables in the background so the first draw does not wait. */
     public static void preload() {
-        Thread.ofVirtual().name("openggf-name-font").start(Tables::get);
+        EngineThreads.start("openggf-name-font", Tables::get);
     }
 
     /** Advance width in pixels. */

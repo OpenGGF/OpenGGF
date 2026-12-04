@@ -20,3 +20,6 @@ matching area heading; see the
 ## Modding and tools
 
 ## Maintenance and release preparation
+
+- Prepared the shared boot, menu, level-load, rewind and save paths for Android
+  14 by isolating desktop runtime services and using the engine PNG codec.

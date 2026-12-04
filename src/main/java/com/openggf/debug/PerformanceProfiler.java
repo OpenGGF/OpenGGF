@@ -308,7 +308,7 @@ public class PerformanceProfiler implements SectionProfiler {
     }
 
     private void assertOwnerThread() {
-        long currentThreadId = Thread.currentThread().threadId();
+        long currentThreadId = Thread.currentThread().getId();
         if (ownerThreadId == 0) {
             ownerThreadId = currentThreadId;
             return;

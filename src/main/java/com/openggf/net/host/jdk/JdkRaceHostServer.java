@@ -1,5 +1,7 @@
 package com.openggf.net.host.jdk;
 
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.net.host.ConnectionHygiene;
 import com.openggf.net.host.RaceRoomHost;
 import com.openggf.net.flow.WorkBudget;
@@ -9,6 +11,8 @@ import com.openggf.net.hub.TrackValidationProfile;
 import com.openggf.net.hub.TrackValidationProfileSource;
 import com.openggf.net.identity.PlayerIdentity;
 
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
@@ -105,7 +109,7 @@ public final class JdkRaceHostServer implements RaceRoomHost {
     private final Set<Thread> ioThreads = ConcurrentHashMap.newKeySet();
     private final AtomicReference<Lifecycle> lifecycle = new AtomicReference<>(Lifecycle.OPEN);
     private final AtomicInteger nextConnectionId = new AtomicInteger();
-    private final System.Logger logger = System.getLogger(JdkRaceHostServer.class.getName());
+    private final Logger logger = Logger.getLogger(JdkRaceHostServer.class.getName());
     private volatile Thread roomThread;
     private Thread acceptor;
 
@@ -515,7 +519,7 @@ public final class JdkRaceHostServer implements RaceRoomHost {
         try {
             action.accept(room);
         } catch (Throwable failure) {
-            logger.log(System.Logger.Level.WARNING,
+            logger.log(Level.WARNING,
                     "room callback failed for " + connection.remoteHost(), failure);
             connection.abort();
         }
@@ -697,11 +701,11 @@ public final class JdkRaceHostServer implements RaceRoomHost {
     }
 
     Thread startIoThread(String name, Runnable body) {
-        Thread thread = Thread.ofVirtual().name(name).unstarted(() -> {
+        Thread thread = EngineThreads.unstarted(name, () -> {
             try {
                 body.run();
             } catch (Throwable failure) {
-                logger.log(System.Logger.Level.WARNING, name + " failed", failure);
+                logger.log(Level.WARNING, name + " failed", failure);
             } finally {
                 ioThreads.remove(Thread.currentThread());
             }
@@ -742,7 +746,7 @@ public final class JdkRaceHostServer implements RaceRoomHost {
                 if (lifecycle.get() != Lifecycle.OPEN || serverSocket.isClosed()) {
                     return;
                 }
-                logger.log(System.Logger.Level.WARNING, "race host accept failed", e);
+                logger.log(Level.WARNING, "race host accept failed", e);
                 try {
                     Thread.sleep(50);
                 } catch (InterruptedException interrupted) {
@@ -781,7 +785,7 @@ public final class JdkRaceHostServer implements RaceRoomHost {
         try {
             task.run();
         } catch (Throwable failure) {
-            logger.log(System.Logger.Level.WARNING, what + " failed", failure);
+            logger.log(Level.WARNING, what + " failed", failure);
         }
     }
 

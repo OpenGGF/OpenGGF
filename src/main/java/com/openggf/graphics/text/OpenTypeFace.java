@@ -33,7 +33,7 @@ import static org.lwjgl.util.harfbuzz.HarfBuzz.*;
  * API (including the FreeType integration that the standalone LWJGL HarfBuzz library lacks).
  * All native calls share one lock: FreeType objects are not thread-safe.
  */
-final class OpenTypeFace extends HostFace {
+final class OpenTypeFace extends ShapingFace {
     private static final Logger LOG = Logger.getLogger(OpenTypeFace.class.getName());
     static final Object NATIVE_LOCK = new Object();
     private static final int[] NO_CARETS = new int[0];
@@ -72,7 +72,15 @@ final class OpenTypeFace extends HostFace {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 PointerBuffer pointer = stack.mallocPointer(1);
                 check(FT_Init_FreeType(pointer), "FT_Init_FreeType");
-                library = pointer.get(0);
+                long openedLibrary = pointer.get(0);
+                try {
+                    // Resolve HarfBuzz before allocating any font data or FT_Face.
+                    hb_version_string();
+                } catch (LinkageError unavailable) {
+                    FT_Done_FreeType(openedLibrary);
+                    throw unavailable;
+                }
+                library = openedLibrary;
             }
         } catch (Throwable failure) {
             libraryFailure = failure;
@@ -170,7 +178,6 @@ final class OpenTypeFace extends HostFace {
     }
 
     /** HarfBuzz output for one run; positions are 26.6 fixed point, clusters are UTF-16 indices. */
-    record Run(int[] glyphs, int[] clusters, int[] advances, int[] xOffsets, int[] yOffsets) { }
 
     Run shape(String text, int start, int end, boolean rtl, UnicodeScript script, Locale language) {
         synchronized (NATIVE_LOCK) {

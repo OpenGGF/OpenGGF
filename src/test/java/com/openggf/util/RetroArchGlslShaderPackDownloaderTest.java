@@ -161,7 +161,7 @@ public class RetroArchGlslShaderPackDownloaderTest {
     @Test
     public void defaultTransportFollowsNormalRedirects() {
         assertEquals(HttpClient.Redirect.NORMAL,
-                RetroArchGlslShaderPackDownloader.newDefaultHttpClient().followRedirects());
+                RetroArchGlslShaderPackDownloader.JavaHttpTransport.newDefaultHttpClient().followRedirects());
     }
 
     @Test

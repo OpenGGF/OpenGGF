@@ -126,7 +126,7 @@ public final class DiscordIpcPresenceClient implements PresenceClient {
         ObjectNode root = MAPPER.createObjectNode();
         root.put("cmd", "SET_ACTIVITY");
         ObjectNode args = root.putObject("args");
-        args.put("pid", ProcessHandle.current().pid());
+        args.put("pid", com.openggf.platform.desktop.DesktopProcess.pid());
         if (payload == null) {
             args.set("activity", MAPPER.nullNode());
         } else {

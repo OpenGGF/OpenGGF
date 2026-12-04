@@ -1,5 +1,7 @@
 package com.openggf.game.session;
 
+import com.openggf.platform.LookupAccess;
+
 import com.openggf.game.internal.NativePhysicalLevelLoad;
 import com.openggf.game.internal.NativePhysicalWorldData;
 import com.openggf.game.internal.WorldDataRewindPublication;
@@ -26,7 +28,7 @@ public final class WorldRewindAdapterAccess {
 
     private static void requireOwnerAccess(MethodHandles.Lookup lookup) {
         Class<?> caller = EngineCallerAccess.callerOutside(WorldRewindAdapterAccess.class);
-        if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+        if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                 || (caller != GameplayModeContext.class && caller != NativeRewindAdapterPublication.class
                     && caller.getNestHost() != NativePhysicalLevelLoad.class))
             throw new SecurityException("World DATA access belongs to its actual engine composition");
@@ -42,7 +44,7 @@ public final class WorldRewindAdapterAccess {
     public static RewindSnapshottable<?> register(MethodHandles.Lookup lookup,
             WorldSession world, RewindRegistry registry) {
         Class<?> caller = EngineCallerAccess.callerOutside(WorldRewindAdapterAccess.class);
-        if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+        if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                 || caller != GameplayModeContext.class)
             throw new SecurityException("World DATA publication belongs to gameplay composition");
         var adapter = adapter(Objects.requireNonNull(world, "world"));

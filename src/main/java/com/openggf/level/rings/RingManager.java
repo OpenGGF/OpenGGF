@@ -33,6 +33,8 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.RingSnapshot;
 
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -45,7 +47,7 @@ import java.util.List;
  */
 @ModApi
 public class RingManager implements RewindSnapshottable<RingSnapshot> {
-    private static final System.Logger LOG = System.getLogger(RingManager.class.getName());
+    private static final Logger LOG = Logger.getLogger(RingManager.class.getName());
     private static final int MAX_ATTRACTED_RINGS = 32;
     // ROM: AttractedRing_Move — base acceleration is $30 subpixels/frame²
     private static final int ATTRACT_ACCEL = 0x30;
@@ -2474,7 +2476,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 if (slotIndex < 0 && !logicalOverflow) {
                     // ROM: no free slot → stop spilling (truncate the remainder).
                     int truncated = toSpawn - spawned;
-                    LOG.log(System.Logger.Level.DEBUG, () -> "spawnLostRings: dynamic slot pool "
+                    LOG.log(Level.FINE, () -> "spawnLostRings: dynamic slot pool "
                             + "exhausted; " + truncated + " of " + toSpawn + " rings truncated");
                     break;
                 }

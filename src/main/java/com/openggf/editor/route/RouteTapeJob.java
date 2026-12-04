@@ -1,5 +1,7 @@
 package com.openggf.editor.route;
 
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.route.InputTape;
 import com.openggf.route.RouteArtifact;
 import com.openggf.route.RouteCodec;
@@ -269,7 +271,7 @@ public final class RouteTapeJob implements AutoCloseable {
         update = new Update(token, Phase.RUNNING, request.kind(), 1, 1, 0, rows, "Starting the route worker", content,
                 -1, null, null);
         terminal = null;
-        task = Thread.ofVirtual().name("route-tape-job").unstarted(() -> {
+        task = EngineThreads.unstarted("route-tape-job", () -> {
             try {
                 run(wire, request.kind(), content, rows, token);
             } catch (IOException | InterruptedException | RuntimeException failure) {
@@ -312,7 +314,7 @@ public final class RouteTapeJob implements AutoCloseable {
             }
         }
         var tail = new ArrayDeque<String>();
-        Thread stderr = Thread.ofVirtual().name("route-tape-diagnostics").start(() -> {
+        Thread stderr = EngineThreads.start("route-tape-diagnostics", () -> {
             try (var input = new RouteEditorProtocol.LineReader(new InputStreamReader(child.getErrorStream(), StandardCharsets.UTF_8))) {
                 for (String line; (line = readTail(input)) != null; ) synchronized (tail) {
                     if (tail.size() == STDERR_LINES) tail.removeFirst();
