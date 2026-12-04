@@ -59,6 +59,9 @@ The [arena helper check](../architecture/validation/levels/s3k-mhz-act2.md#arena
 covers live X publication before the next player touch scan.
 The [post-ship walkoff check](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-during-post-ship-walkoff--2026-12-03)
 covers the scripted jump press when Sonic pushes against the capsule.
+The [swing-vine return check](../architecture/validation/levels/s3k-mhz-act2.md#swing-vine-return-through-rest--2026-12-04)
+covers the released vine's zero crossing and the next grab in the solo
+Tails MHZ4 segment.
 
 The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
 cover the two camera-gated KosM submissions for each native player mode and
