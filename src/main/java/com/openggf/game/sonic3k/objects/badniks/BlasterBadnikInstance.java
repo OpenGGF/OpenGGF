@@ -240,7 +240,9 @@ public final class BlasterBadnikInstance extends AbstractS3kBadnikInstance
     private void updateMagnetRise() {
         yVelocity -= 0x20;
         moveWithVelocity();
-        TerrainCheckResult ceiling = ObjectTerrainUtils.checkCeilingDist(currentX, currentY, Y_RADIUS);
+        // loc_895C6 (sonic3k.asm:186627-186635) calls ObjCheckCeilingDist, the
+        // upward FindFloor entry at (y - y_radius) ^ $F with a3 = -$10.
+        TerrainCheckResult ceiling = ObjectTerrainUtils.checkNativeUpwardCeilingDist(currentX, currentY, Y_RADIUS);
         if (ceiling.foundSurface() && ceiling.distance() < 0) {
             currentY += ceiling.distance();
             yVelocity = 0;

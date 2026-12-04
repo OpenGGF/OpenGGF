@@ -137087,3 +137087,21 @@ engine fell back to a 16-pixel width and chose Balance at f2753.
   373 -> 371 errors, -24/+0 field/row pairs, zero newly divergent rows.
 - Lane alone, all nine FBZ replays (solo Tails, Sonic+Tails, complete
   run and Knuckles Super) are byte identical to the parent.
+
+## 2026-12-04 - FBZ magnet ceiling probes and spike ball waits
+
+With L3's c69301ef24 composed, solo Tails FBZ1 stopped at f9235, where
+native magnetic spike ball s33 falls onto Tails at Y $085F. The engine
+ball was 8 pixels higher ($0857) and the Blaster beside it showed the
+same offset. Both ROM rising routines (`loc_3B1C4`, `loc_895C6`) call
+`ObjCheckCeilingDist`, the upward `FindFloor` entry, while the engine
+used the generic ceiling probe. The ball also keeps moving after contact
+in the engine; the ROM wait pointers `loc_3B1EA`/`loc_3B1B2` hold it.
+
+- Rejected first: the Blaster probe alone aligns the engine Blaster
+  (Y $0843, speed $0140 at f9235) but leaves the f9235 hit unchanged.
+- Composed with L3: f9235 y_speed -$0400/$0000 -> f9367 rings 3/4,
+  371 -> 12 errors, -6,343/+1 field/row pairs, zero newly divergent rows.
+- Lane alone: Knuckles Super FBZ3 moves f6593 -> f6739, -46,444/+1,199
+  pairs, zero newly divergent rows. The other eight FBZ reports are byte
+  identical.

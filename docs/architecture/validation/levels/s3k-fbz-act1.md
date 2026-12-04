@@ -885,3 +885,14 @@ the balance test at `loc_14A16` (sonic3k.asm:27847-27866) reads that
 byte rather than the solid width. The solo Tails segment stands Tails
 16 pixels right of a $20-wide block's centre, where the cartridge plays
 the Wait pose instead of Balance.
+
+## Magnet ceiling probes and spike ball wait states (2026-12-04)
+
+`TestFbzMagneticObjects#spikeBallHoldsAtTheNativeCeilingUntilTheMagnetTurnsOff`
+and the magnetic cases in `TestFbzBlaster` pin the probe entry. The ball's
+rising pointer `loc_3B1C4` and the Blaster's `loc_895C6`
+(sonic3k.asm:78904-78914, 186627-186635) call `ObjCheckCeilingDist`, the
+upward `FindFloor` entry. The ball then waits in `loc_3B1EA` or
+`loc_3B1B2` (78895-78919) without moving until `_unkF7C1` flips. The
+solo Tails segment checks a falling ball hitting Tails one frame after the
+magnet switches off.

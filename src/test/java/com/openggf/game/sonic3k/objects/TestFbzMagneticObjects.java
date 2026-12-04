@@ -275,6 +275,56 @@ class TestFbzMagneticObjects {
         }
     }
 
+    @Test
+    void spikeBallHoldsAtTheNativeCeilingUntilTheMagnetTurnsOff() {
+        Sonic3kFBZEvents events = new Sonic3kFBZEvents();
+        events.init(0);
+        FbzZoneRuntimeState runtime = new FbzZoneRuntimeState(0, PlayerCharacter.SONIC_AND_TAILS, events);
+        ObjectServices services = org.mockito.Mockito.mock(ObjectServices.class);
+        org.mockito.Mockito.when(services.zoneRuntimeState()).thenReturn(runtime);
+        var ball = new FbzMagneticSpikeBallObjectInstance(spawn(0x73, 0));
+        ball.setServices(services);
+        events.setMagneticState(Sonic3kFBZEvents.MagneticPolarity.ACTIVE, 0);
+
+        try (MockedStatic<ObjectTerrainUtils> terrain =
+                org.mockito.Mockito.mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(
+                            org.mockito.ArgumentMatchers.anyInt(),
+                            org.mockito.ArgumentMatchers.anyInt(),
+                            org.mockito.ArgumentMatchers.anyInt()))
+                    .thenReturn(TerrainCheckResult.noCollision());
+            ball.update(0, null);
+            assertTrue(ball.rising(), "loc_3B1B2 switches to the rising pointer while the magnet is on");
+
+            terrain.when(() -> ObjectTerrainUtils.checkNativeUpwardCeilingDist(
+                            org.mockito.ArgumentMatchers.eq(0x1000),
+                            org.mockito.ArgumentMatchers.anyInt(),
+                            org.mockito.ArgumentMatchers.eq(0xA)))
+                    .thenReturn(new TerrainCheckResult(-2, (byte) 0, 1));
+            ball.update(1, null);
+            assertTrue(ball.settled(), "loc_3B1C4 stops at the ObjCheckCeilingDist contact");
+            int heldY = ball.getY();
+            int heldFraction = ball.yFraction();
+
+            terrain.clearInvocations();
+            ball.update(2, null);
+            ball.update(3, null);
+            terrain.verifyNoInteractions();
+            assertEquals(heldY, ball.getY(), "loc_3B1EA runs no MoveSprite2");
+            assertEquals(heldFraction, ball.yFraction());
+
+            events.setMagneticState(Sonic3kFBZEvents.MagneticPolarity.INACTIVE, 1);
+            ball.update(4, null);
+            assertFalse(ball.rising());
+            assertEquals(heldY, ball.getY(), "the switch to loc_3B18C happens after the wait check");
+            ball.update(5, null);
+            assertEquals(heldY, ball.getY(), "the first fall step moves with zero speed");
+            ball.update(6, null);
+            assertEquals(0x58 << 8, ((ball.getY() - heldY) << 16) + ball.yFraction() - heldFraction,
+                    "the second fall step moves by the first +$58 gravity step");
+        }
+    }
+
     private static void setField(Object target, String name, Object value) throws Exception {
         var field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);

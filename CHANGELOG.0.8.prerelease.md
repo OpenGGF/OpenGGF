@@ -187,6 +187,8 @@ under the matching area heading; see the
   Tails keeps the upward speed of a fast jump after he starts flying and
   releases the button, as on the cartridge. Flying Battery's sliding
   platform blocks use their own width for the edge-balance pose.
+  Magnetic spike balls and ceiling Blasters stop at the cartridge's ceiling
+  height, and spike balls hold still until the magnet switches.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
   The final capsule becomes solid as its body enters the camera's view.
