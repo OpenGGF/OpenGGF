@@ -137149,3 +137149,20 @@ test that `loc_3B718`'s `Sprite_OnScreen_Test` does not make.
 - Lane alone: all 48 reports (every Knuckles Super segment, the Knuckles
   LBZ2 arm and the FBZ set) are byte identical; solo Tails FBZ1 still waits
   on L3 at f2417.
+
+## 2026-12-04 - Knuckles' curled landing replaces the transform pose
+
+Knuckles Super FBZ4 stopped at f4348 (player_animation_id $00/$1F). Knuckles
+pressed B on the frame he landed curled. `Knux_Transform` wrote anim $1F,
+then `Knux_TouchFloor`'s roll branch stored Walk in the same pass. Native
+keeps Walk through the $81 freeze, and its 60-frame ring clock starts there.
+The engine kept $1F in the forced-animation slot. Sonic's transform already
+uses the plain byte.
+
+- Lane alone: f4348 anim $00/$1F -> f5852 `queue.s3k_kos_direct.busy`,
+  137 -> 135 errors, -50/+0 field/row pairs, zero newly divergent rows, same
+  8,188-row gate.
+- The other 51 reports (every Knuckles Super segment and bonus stage) are
+  byte identical.
+- Composed with L3's c69301ef24, Tails full-chain FBZ3 is fully green. L6's
+  b37d134a38 does not move Knuckles Super FBZ1 f1610 or FBZ2 f152.

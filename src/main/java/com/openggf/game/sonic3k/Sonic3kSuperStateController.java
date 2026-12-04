@@ -1062,6 +1062,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             player.setForcedAnimationId(-1);
             player.setAnimationId(getTransformationAnimationId());
             installPoweredMappingPresentation();
+        } else if (player instanceof Knuckles && !doomsdayForm) {
+            // Knux_Transform (sonic3k.asm:32631-32636) also writes only the
+            // plain anim byte. Knux_Stand_Freespace (sonic3k.asm:30698-30713)
+            // then reaches SonicKnux_DoLevelCollision, and a curled landing's
+            // Knux_TouchFloor (sonic3k.asm:32869-32879) stores anim 0 over $1F
+            // in the same pass; object_control $81 then keeps that Walk byte.
+            player.setForcedAnimationId(-1);
+            player.setAnimationId(getTransformationAnimationId());
         }
         if (activeFormTier == S3kFormTier.HYPER && !(player instanceof Knuckles)) {
             LevelManager levelManager = player.currentLevelManagerIfAvailable();

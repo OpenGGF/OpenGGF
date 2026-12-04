@@ -526,3 +526,14 @@ and its `loc_3C3EE` tail passes that anchor to `Sprite_OnScreen_Test2`
 $0FE0 block that slides right to $1020 was deleted at f8451 of the Knuckles
 Super FBZ3 segment while the camera sat at $0DFA. Native keeps it, and
 Knuckles lands on it at f8891.
+
+## Knuckles' curled landing replaces the transform pose (2026-12-04)
+
+`TestSonic3kSuperTransformationEligibility#knucklesCurledLandingReplacesTheTransformationAnimByte`
+pins the order. `Knux_Transform` (sonic3k.asm:32631-32636) writes only the
+plain `anim` byte. The same `Knux_Stand_Freespace` pass (30698-30713) reaches
+`SonicKnux_DoLevelCollision`, and a curled landing's `Knux_TouchFloor`
+(32869-32879) stores anim 0 over $1F. In the Knuckles Super FBZ4 segment,
+Knuckles presses B on the f4348 landing frame. Native shows Walk for the
+whole $81 freeze. The engine held $1F in its forced-animation slot, which
+the landing's Walk write could not replace.

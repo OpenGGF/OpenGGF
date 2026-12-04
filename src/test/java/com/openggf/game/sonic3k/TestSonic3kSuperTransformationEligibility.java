@@ -170,6 +170,32 @@ class TestSonic3kSuperTransformationEligibility {
                 "Knuckles must not enter the glide state when transformation consumes the press");
     }
 
+    @Test
+    void knucklesCurledLandingReplacesTheTransformationAnimByte() throws Exception {
+        // Knux_Transform (sonic3k.asm:32631-32636) writes anim=$1F; the same
+        // Knux_Stand_Freespace pass lands and Knux_TouchFloor's roll branch
+        // (sonic3k.asm:32869-32879) stores anim 0 over it.
+        collectAllChaosEmeralds();
+        collectAllSuperEmeralds();
+        Knuckles knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+        knuckles.setRolling(true);
+
+        triggerSecondPress(knuckles);
+
+        assertTrue(knuckles.isSuperSonic());
+        assertEquals(0x1F, knuckles.getAnimationId());
+
+        PlayableSpriteMovement movement = (PlayableSpriteMovement) knuckles.getMovementManager();
+        Method landing = PlayableSpriteMovement.class.getDeclaredMethod(
+                "calculateLanding", AbstractPlayableSprite.class);
+        landing.setAccessible(true);
+        landing.invoke(movement, knuckles);
+
+        assertFalse(knuckles.getRolling());
+        assertEquals(-1, knuckles.getForcedAnimationId());
+        assertEquals(0, knuckles.getAnimationId());
+    }
+
     private boolean eligible(AbstractPlayableSprite player) {
         player.setRingCount(50);
         GameServices.sprites().clearAllSprites();

@@ -140,7 +140,8 @@ under the matching area heading; see the
   monitor keep their footing when the results sequence takes control.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
-  landing animation can replace his Super transformation pose on the same frame.
+  landing animation can replace his Super transformation pose on the same frame,
+  and Knuckles' curled landing does the same for his Super and Hyper pose.
   Super Sonic's palette fade releases movement before the next object pass,
   keeping late solid contacts out of the transformation frame.
   A repeat transformation also retains the previous fade-out's palette
