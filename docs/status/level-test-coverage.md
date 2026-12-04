@@ -391,11 +391,6 @@ covers damage clearing on touchdown and side contact on the following pass.
 The [Lava Reef miniboss hand-shot check](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-hand-shot-contact-geometry)
 covers touch at the projectile's native centre, including the miss just above it.
 
-The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-act1.md#offscreen-sidekick-rock-contact)
-covers Tails's retained push during an offscreen skip and its release on a
-resumed solid miss. The check includes an offscreen rock that still owns
-the latch after Tails clears his own push bit.
-
 The [Lava Reef wall ride record](../architecture/validation/levels/s3k-lrz-act1.md#wall-ride-capture-state)
 covers the rolling approach, capture state and unchanged rider position.
 

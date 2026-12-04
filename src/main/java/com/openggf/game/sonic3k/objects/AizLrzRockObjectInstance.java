@@ -256,9 +256,26 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         if (player == null || result == null || breaking) {
             return;
         }
-        // SolidObjectFull skips offscreen Player_2 before the per-player pass
-        // (sonic3k.asm:41045-41054). A dispatched miss can consume the push
-        // latch through loc_1E0A2 / sub_1E0C2 (sonic3k.asm:41557-41577).
+        if (!result.pushingNow() && result.pushingLastFrame()) {
+            // SolidObject_TestClearPush clears Status_Push when this rock's
+            // per-player pushing bit was set at entry but SolidObjectFull no
+            // longer reports a side push (sonic3k.asm:41543-41572). Manual
+            // checkpoint batching retains that previous bit in the result.
+            // ROM AIZLRZEMZRock clears this character's own pushing bit on
+            // the rock -- p1 in the Player_1 leg, p2 in the Player_2 leg
+            // (docs/skdisasm/sonic3k.asm:44229, :44242, :44273).
+            services().objectManager().solidContacts().releaseObjectPushLatch(player, this);
+            player.setPushing(false);
+            if (player.getAnimationId() != Sonic3kAnimationIds.ROLL.id()
+                    && player.getAnimationId() != Sonic3kAnimationIds.SPINDASH.id()) {
+                // SolidObjectFull_Offset_1P publishes the paired
+                // anim=Walk/prev_anim=Run word before clearing Status_Push;
+                // Roll and Spindash branch directly to the clear helper
+                // (sonic3k.asm:41543-41572).
+                player.setAnimationId(Sonic3kAnimationIds.WALK.id());
+                player.publishRunAsPreviousAnimation();
+            }
+        }
         if (result.kind() == ContactKind.NONE) {
             return;
         }
@@ -415,16 +432,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         // window; SolidObjectFull alone receives the separate +$B extension.
         // (sonic3k.asm:43878-43888,43962-43975,27860-27877).
         return SIZE_TABLE[Math.clamp(sizeIndex, 0, SIZE_TABLE.length - 1)][0];
-    }
-
-    @Override
-    public boolean preservesNativePushLatchAcrossSkippedSolidCheckpoints() {
-        // SolidObjectFull skips offscreen Player_2 (sonic3k.asm:41045-41054).
-        // Once P2 is visible, loc_1DF88 (sonic3k.asm:41435-41438) reaches the
-        // miss tail even for an offscreen rock. loc_1E0A2 / sub_1E0C2
-        // (sonic3k.asm:41557-41577) release the rock's latch and publish the
-        // animation word even if the player already cleared Status_Push.
-        return true;
     }
 
     @Override

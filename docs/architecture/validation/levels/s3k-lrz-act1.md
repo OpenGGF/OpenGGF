@@ -2149,28 +2149,6 @@ read the shot's centre and subtract the collision radii.
 one-pixel miss above the shot and the next pass's hit. The deflection
 and rewind check exercises the same shot after its damage is cleared.
 
-## Offscreen sidekick rock contact
-
-`AIZLRZEMZRock_MainSolid` runs `SolidObjectFull` for the intact rock
-(sonic3k.asm:43961-43978). The `SolidObjectFull` render-flag branch returns
-before Player 2's pass (sonic3k.asm:41045-41054). A dispatched miss can reach
-`loc_1E0A2` and `sub_1E0C2` to clear the rock's per-player push latch and
-`Status_Push` (sonic3k.asm:41557-41577). The rock leaves these writes to
-the solid pass so a skipped pass preserves Tails's push state. His CPU's
-`loc_13DD0` reads that state before steering (sonic3k.asm:26734-26745).
-
-`TestSolidObjectManager#rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss`
-establishes contact with the intact rock, skips an offscreen Player 2 pass
-with Tails clear of the rock, then runs the same miss while he is visible.
-It checks the rock latch, player status and animation on both passes.
-
-The same test also gives the rock a clear render flag and makes Player 2
-visible after his own push bit has cleared. `loc_1DF88`
-(sonic3k.asm:41435-41438) still reaches the miss tail for the dispatched
-rock. `loc_1E0A2` and `sub_1E0C2` (sonic3k.asm:41557-41577) use the
-rock's retained push bit to publish Walk and previous Run. That word
-leaves the current pose visible and restarts Walk at the next player pass.
-
 ## Super Tails rock side contact
 
 `AIZLRZEMZRock_CheckP1PushConditions` (sonic3k.asm:44207-44226) gives
