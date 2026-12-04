@@ -31,6 +31,10 @@ def merge(classes, libraries, destination):
     services = defaultdict(dict)
 
     def add(name, data):
+        # javac discovers this desktop mod compiler plugin from its compile classpath.
+        # It is not an Android runtime service.
+        if name == "META-INF/services/com.sun.source.util.Plugin":
+            return
         if (name == "module-info.class" or name.startswith("META-INF/versions/")
                 or name.upper() == "META-INF/MANIFEST.MF"
                 or (name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC")))):
