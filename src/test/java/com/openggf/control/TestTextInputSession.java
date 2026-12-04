@@ -1,5 +1,8 @@
 package com.openggf.control;
 
+import com.openggf.platform.HostWindow.TextViewport;
+import com.openggf.platform.desktop.GlfwTextInputAdapter;
+
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryStack;
 import java.util.ArrayList;
@@ -119,7 +122,7 @@ class TestTextInputSession {
     }
     @Test void chromeCanKeepItsOwnPreeditAndCharacterPolicy() {
         var input = new InputHandler(); List<Integer> chrome = new ArrayList<>();
-        var adapter = new GlfwTextInputAdapter(input, new GlfwTextInputAdapter.Filters() {
+        var adapter = new WindowTextInput(input, new WindowTextInput.Filters() {
             public boolean key(int key, int action, int mods) { chrome.add(key); return false; }
             public boolean character(int cp) { return false; }
             public boolean preedit(Composition composition) { return false; }
@@ -130,7 +133,7 @@ class TestTextInputSession {
         assertFalse(input.isKeyDown(GLFW_KEY_ENTER));
     }
     @Test void viewportMappingUsesUnequalDpiAndChromeAdjustedLetterbox() {
-        var viewport = new GlfwTextInputAdapter.Viewport(70, 80, 853, 448, 426, 224);
+        var viewport = new TextViewport(70, 80, 853, 448, 426, 224);
         var rectangle = GlfwTextInputAdapter.toWindowRectangle(viewport, 801, 503, 1001, 755, 304, 40, 1, 18);
         double left = (70 + 304 * 853.0 / 426) * 801 / 1001;
         double top = (755 - 80 - 448 + 40 * 448.0 / 224) * 503 / 755;
@@ -198,7 +201,7 @@ class TestTextInputSession {
 
     @Test void ordinaryChromeKeyAndCharacterCallbacksRetainTheirOrderAndPhysicalReleases() {
         var input = new InputHandler(); List<String> received = new ArrayList<>();
-        var adapter = new GlfwTextInputAdapter(input, new GlfwTextInputAdapter.Filters() {
+        var adapter = new WindowTextInput(input, new WindowTextInput.Filters() {
             public boolean key(int key, int action, int mods) { received.add("key:" + action); return true; }
             public boolean character(int cp) { received.add("char:" + (char) cp); return true; }
         });
@@ -282,7 +285,7 @@ class TestTextInputSession {
             public void reset() { resets[0]++; }
             public void caretRectangle(int x, int y, int width, int height) { }
         });
-        var adapter = new GlfwTextInputAdapter(input, new GlfwTextInputAdapter.Filters() {
+        var adapter = new WindowTextInput(input, new WindowTextInput.Filters() {
             public boolean key(int key, int action, int mods) { return chrome.key(key, action, mods); }
             public boolean character(int cp) { return chrome.character(cp); }
             public boolean preedit(Composition composition) { return chrome.preedit(composition); }
@@ -323,8 +326,8 @@ class TestTextInputSession {
         assertFalse(MenuInput.textKeyPressed(input, GLFW_KEY_ENTER), "The key that ends a real composition stays hidden");
     }
 
-    private static GlfwTextInputAdapter adapter(InputHandler input, List<Integer> chrome) {
-        return new GlfwTextInputAdapter(input, new GlfwTextInputAdapter.Filters() {
+    private static WindowTextInput adapter(InputHandler input, List<Integer> chrome) {
+        return new WindowTextInput(input, new WindowTextInput.Filters() {
             public boolean key(int key, int action, int mods) { chrome.add(key); return true; }
             public boolean character(int cp) { return true; }
         });

@@ -23,7 +23,7 @@ public final class GamepadMappings {
 
     static final String BUNDLED_RESOURCE = "/control/gamecontrollerdb.txt";
     /** SDL's environment variable for extra mappings; honoured the same way SDL does. */
-    static final String ENVIRONMENT_VARIABLE = "SDL_GAMECONTROLLERCONFIG";
+    public static final String ENVIRONMENT_VARIABLE = "SDL_GAMECONTROLLERCONFIG";
 
     private static final int GUID_HEX_LENGTH = 32;
 

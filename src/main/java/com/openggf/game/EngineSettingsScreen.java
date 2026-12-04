@@ -107,7 +107,10 @@ public final class EngineSettingsScreen {
         this.draft = new EngineSettingsDraft(config);
         this.font = font;
         this.scope = java.util.Objects.requireNonNull(scope, "scope");
-        this.tabs = scope.tabs;
+        this.tabs = java.util.Arrays.stream(scope.tabs)
+                .filter(tab -> tab != EngineSettingsDraft.Category.RECORDING
+                        || com.openggf.platform.PlatformRuntime.capabilities().externalProcesses())
+                .toArray(EngineSettingsDraft.Category[]::new);
     }
 
     /** Set while a game is suspended behind the master title: says which saved changes reach it. */
@@ -549,10 +552,25 @@ public final class EngineSettingsScreen {
     }
 
     private List<SonicConfiguration> keys() {
-        List<SonicConfiguration> keys = draft.keys(tabs[Math.min(category, tabs.length - 1)]);
+        List<SonicConfiguration> keys = draft.keys(tabs[Math.min(category, tabs.length - 1)])
+                .stream().filter(EngineSettingsScreen::hostSupports).toList();
         if (tabs[category] == EngineSettingsDraft.Category.INPUT)
             return keys.stream().filter(key -> controlGroup(key) == controlGroup).toList();
         return rowOrder(keys);
+    }
+
+    private static boolean hostSupports(SonicConfiguration key) {
+        var capabilities = com.openggf.platform.PlatformRuntime.capabilities();
+        if (key == SonicConfiguration.EDITOR_ENABLED) return capabilities.editors();
+        String section = ConfigCatalog.meta(key).section();
+        return switch (section) {
+            case "discord" -> capabilities.discord();
+            case "capture" -> capabilities.externalProcesses();
+            case "editor" -> capabilities.editors();
+            case "mods" -> capabilities.codeMods();
+            case "multiplayer" -> capabilities.multiplayer();
+            default -> true;
+        };
     }
 
     /** The rows of a captioned (non-Controls) tab in the order the page draws them. */
@@ -783,6 +801,7 @@ public final class EngineSettingsScreen {
         for (EngineSettingsDraft.Category group : tabs) {
             boolean any = false;
             for (SonicConfiguration key : draft.keys(group)) {
+                if (!hostSupports(key)) continue;
                 labels.computeIfAbsent(key, EngineSettingLabels::rowLabel);
                 valueLabels.put(key, MenuDetailsScreen.readable(EngineSettingLabels.value(key, draft.text(key))));
                 any |= draft.nonDefault(key);

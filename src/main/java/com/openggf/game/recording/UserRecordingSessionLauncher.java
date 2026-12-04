@@ -55,7 +55,7 @@ public final class UserRecordingSessionLauncher {
                 new LiveTraceModeGuard(),
                 new LivePlaybackAdapter(GameServices.playbackDebug()),
                 new Bk2MovieLoader(),
-                Path.of(System.getProperty("user.dir", ".")),
+                com.openggf.platform.PlatformRuntime.storage().recordingWriteRoot(),
                 Instant::now,
                 ZoneId.systemDefault());
     }

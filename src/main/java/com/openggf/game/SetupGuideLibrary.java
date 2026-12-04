@@ -175,15 +175,29 @@ public final class SetupGuideLibrary {
 
     private static DiscoveryResult discover(Path selection, boolean folder, int maxEntries, boolean preferComposite)
             throws IOException {
-        Path source = selection.toAbsolutePath().normalize();
+        return discover(List.of(selection), folder, maxEntries, preferComposite);
+    }
+
+    private static DiscoveryResult discover(List<Path> selections, boolean folder, int maxEntries,
+                                            boolean preferComposite) throws IOException {
         List<Path> files = new ArrayList<>();
         List<PhysicalImage> cartridges = new ArrayList<>();
         boolean[] limited = {false};
         boolean[] unreadable = {false};
         if (!folder) {
-            if (!Files.isRegularFile(source)) throw new IOException(UiMessages.text("menu.onboarding.choose_a_rom_file"));
-            probeFile(source, files, cartridges);
+            for (Path selection : selections) {
+                checkInterrupted();
+                Path source = selection.toAbsolutePath().normalize();
+                try {
+                    if (!Files.isRegularFile(source)) throw new IOException(UiMessages.text("menu.onboarding.choose_a_rom_file"));
+                    probeFile(source, files, cartridges);
+                } catch (IOException | SecurityException failure) {
+                    if (selections.size() == 1) throw failure;
+                    unreadable[0] = true;
+                }
+            }
         } else {
+            Path source = selections.getFirst().toAbsolutePath().normalize();
             if (!Files.isDirectory(source)) throw new IOException(UiMessages.text("menu.onboarding.choose_a_folder"));
             // Do not follow directory links. Limits and denied subtrees preserve prior discoveries.
             Files.walkFileTree(source, EnumSet.noneOf(java.nio.file.FileVisitOption.class), 8,
@@ -295,7 +309,14 @@ public final class SetupGuideLibrary {
     }
 
     static Findings find(Path selection, boolean folder, List<Game> games, boolean preferComposite) throws IOException {
-        var result = discover(selection, folder, preferComposite);
+        return findings(discover(selection, folder, preferComposite), folder, games);
+    }
+
+    static Findings findCopies(List<Path> selections, List<Game> games, boolean preferComposite) throws IOException {
+        return findings(discover(selections, false, MAX_SCAN_ENTRIES, preferComposite), true, games);
+    }
+
+    private static Findings findings(DiscoveryResult result, boolean includeNotice, List<Game> games) {
         List<Finding> findings = new ArrayList<>();
         for (Game game : games) {
             var entry = MasterTitleScreen.GameEntry.fromGameId(game.id());
@@ -317,7 +338,7 @@ public final class SetupGuideLibrary {
         result.hostedFindings().stream().filter(f -> !f.usable())
                 .filter(f -> games.stream().anyMatch(game -> game.id().equals(f.gameId())))
                 .forEach(findings::add);
-        return new Findings(findings, folder ? result.notice() : null);
+        return new Findings(findings, includeNotice ? result.notice() : null);
     }
 
     /**

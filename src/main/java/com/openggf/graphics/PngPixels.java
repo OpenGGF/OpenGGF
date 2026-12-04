@@ -4,10 +4,10 @@ import com.openggf.io.PixelImage;
 
 import java.nio.ByteBuffer;
 
-final class PngPixels {
+public final class PngPixels {
     private PngPixels() { }
 
-    static ByteBuffer rgba(PixelImage image, boolean flipVertically) {
+    public static ByteBuffer rgba(PixelImage image, boolean flipVertically) {
         ByteBuffer pixels = ByteBuffer.allocateDirect(Math.multiplyExact(image.pixels().length, 4));
         for (int row = 0; row < image.getHeight(); row++) {
             int y = flipVertically ? image.getHeight() - 1 - row : row;

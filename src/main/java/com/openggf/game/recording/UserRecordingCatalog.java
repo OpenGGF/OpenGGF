@@ -35,7 +35,7 @@ public final class UserRecordingCatalog {
     }
 
     public UserRecordingCatalog() {
-        this(Path.of("."));
+        this(com.openggf.platform.PlatformRuntime.storage().recordingReadRoot());
     }
 
     public UserRecordingCatalog(Path root) {

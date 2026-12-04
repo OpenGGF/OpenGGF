@@ -1,6 +1,6 @@
 package com.openggf.graphics;
 
-import org.lwjgl.glfw.GLFW;
+import com.openggf.platform.HostWindow;
 
 /**
  * Maps the mouse from window coordinates (GLFW screen units) to the logical screen (up to
@@ -15,18 +15,15 @@ public final class LogicalMouse {
      * {@code {x, y, inside}} in logical pixels ({@code inside} is 1 when the point is on the
      * logical screen, 0 in the letterbox), or null without a window.
      */
-    public static int[] map(long window, GraphicsManager graphics, double windowX, double windowY, int logicalWidth,
+    public static int[] map(HostWindow window, GraphicsManager graphics, double windowX, double windowY, int logicalWidth,
             int logicalHeight) {
-        if (window == 0 || graphics == null) {
+        if (window == null || graphics == null) {
             return null;
         }
-        int[] ww = new int[1];
-        int[] wh = new int[1];
-        int[] fw = new int[1];
-        int[] fh = new int[1];
-        GLFW.glfwGetWindowSize(window, ww, wh);
-        GLFW.glfwGetFramebufferSize(window, fw, fh);
-        return map(ww[0], wh[0], fw[0], fh[0], graphics.getViewportX(), graphics.getViewportY(),
+        var size = window.size();
+        var framebuffer = window.framebufferSize();
+        return map(size.width(), size.height(), framebuffer.width(), framebuffer.height(),
+                graphics.getViewportX(), graphics.getViewportY(),
                 graphics.getViewportWidth(), graphics.getViewportHeight(), windowX, windowY, logicalWidth, logicalHeight);
     }
 

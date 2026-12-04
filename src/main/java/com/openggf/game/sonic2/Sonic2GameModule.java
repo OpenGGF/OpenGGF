@@ -602,7 +602,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private S2DataSelectImageCacheManager getDataSelectImageCacheManager() {
         if (dataSelectImageCacheManager == null) {
             dataSelectImageCacheManager = new WarmupAwareS2DataSelectImageCacheManager(
-                    Path.of("saves", "image-cache", "s2"),
+                    com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s2"),
                     GameServices.configuration(),
                     this::romSha256,
                     new ObjectMapper());

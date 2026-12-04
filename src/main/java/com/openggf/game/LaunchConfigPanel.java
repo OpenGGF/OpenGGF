@@ -740,7 +740,7 @@ public final class LaunchConfigPanel {
         items.add(Item.ASPECT);
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
-        items.add(Item.MODS);
+        if (com.openggf.platform.PlatformRuntime.capabilities().codeMods()) items.add(Item.MODS);
         if (unsavedCount() != 0) items.add(Item.SAVE);
         return items;
     }

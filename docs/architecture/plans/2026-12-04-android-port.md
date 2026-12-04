@@ -177,6 +177,34 @@ These need no ROM, emulator or device:
 - If Android kills the process, the next launch opens the hub with saves intact.
   Restoring mid-level play is out of scope for the first release.
 
+#### Engine host integration
+
+Call `Engine.run(PlatformHost)` on the rendering thread. Open its first drawable
+surface and install the graphics driver before returning from `openWindow`.
+Deliver window, input and lifecycle events inside `pollEvents`, including while
+the app is paused. Report safe insets and framebuffer size in physical pixels,
+pointer positions in top-left window coordinates, and output epochs whenever
+the panel or surface changes. The engine requests the simulation refresh rate
+through `requestFrameRate`.
+
+On suspension the engine stops ticking and presenting, clears held input,
+silences audio and flushes pending saves. When a retained surface becomes
+current again, send `SURFACE_REGAINED` and `RESUME`. Gameplay resumes in the
+existing user-paused presentation. A context loss parks the engine. In-place
+recovery still needs resource invalidation and recreation for the graphics
+manager, shader and framebuffer owners, atlas and ROM art textures, fonts,
+and per-screen and per-level renderer caches. A surviving game session cannot
+reuse those GL names. For round 1 retain the context across backgrounding and
+restart the engine process after a true context loss. A normal shutdown still
+expects a current GL context for renderer cleanup.
+
+Supply private roots through `StorageLocations`. Deliver locally copied ROM
+paths, or an empty cancellation result, via the setup picker's engine-thread
+callback. Use `QueuedPcmSink` with a host `PcmDevice` to share the speaker queue
+and playback-rate controller. The text-input lease calls `editing`, `reset`
+and `caretRectangle` on the host; deliver Unicode commits and composition
+through the window event interface.
+
 ### Screen shape
 
 Playfield height stays 224 pixels. On a 20:9 phone (2400×1080, about 6.5 inches)
@@ -226,6 +254,14 @@ recordings and gameplay code then need no changes.
 - Menus: tap selects and confirms, drag scrolls. Audit every screen for targets that
   are too small (about 9 mm) and for anything that relies on hover or a keyboard.
 - Text entry connects Android's keyboard to the existing `TextInputSession`.
+
+The round 1 engine pad uses a fixed directional pad, jump and Start, drawn
+in native pixel units. A touch host sends stable pointer IDs to `Events.touch`
+and sends system Back to `Events.backRequested`. Menu taps and drag scrolling
+use the existing pointer path. The GLFW host can feed the same path with
+`-Dopenggf.touch.mouse=true`. On an existing desktop setup, choose Balanced
+display geometry before checking gameplay touch placement. Floating position,
+secondary actions, rewind, layout editing and vibration are outside this slice.
 
 ### ROMs and other files
 
