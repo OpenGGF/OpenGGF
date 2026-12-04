@@ -53,11 +53,10 @@ class TestReelPortraitRendering {
                 if(count==8)team.put(7,portrait("mica","powered"));
                 for(String mode:List.of("native","team","solo","scroll")) {
                     Map<Integer,ReelCharacterPresentation.Portrait> replacements=mode.equals("native")?Map.of():mode.equals("solo")?(count==8?Map.of(main,talon,side,talon,7,portrait("talon","powered")):Map.of(main,talon,side,talon)):team;
+                    // The presentation atlas is JVM-owned direct storage.
                     var atlas=ReelCharacterPresentation.atlas(indices,count,replacements);
-                    try {
-                        glBindTexture(GL_TEXTURE_2D,tex);nearest();
-                        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,32,32*count,0,GL_RGBA,GL_UNSIGNED_BYTE,atlas);
-                    } finally {MemoryUtil.memFree(atlas);}
+                    glBindTexture(GL_TEXTURE_2D,tex);nearest();
+                    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,32,32*count,0,GL_RGBA,GL_UNSIGNED_BYTE,atlas);
                     glViewport(0,0,320,224);glClearColor(.15f,.15f,.15f,1);glClear(GL_COLOR_BUFFER_BIT);
                     for(int row=0;row<3;row++) {
                         int f=row*3;
