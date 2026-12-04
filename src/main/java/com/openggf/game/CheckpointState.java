@@ -191,6 +191,18 @@ public class CheckpointState implements RespawnState {
         savedTimerFrames = 0;
     }
 
+    /**
+     * Checkpoint-load timer reinstatement for a level load that restarts at
+     * this star post, such as a death respawn. The load carries the banked
+     * timer on {@link LevelLoadContext} and re-seats it on this state before
+     * this call.
+     */
+    public void reinstateActTimerForLoad(LevelLoadContext ctx) {
+        if (ctx.hasCheckpoint() && ctx.hasCheckpointTimer()) {
+            restoreActTimerIfSaved();
+        }
+    }
+
     private void restoreActTimerIfSaved() {
         if (!hasSavedTimer) {
             return;

@@ -972,6 +972,11 @@ under the matching area heading; see the
   slots. They run in the same object pass as the cartridge and clear their
   slots when the Grabber is gone.
 
+- **Star-post restarts after a death:** in Sonic 1, Sonic 2 and Sonic 3 &
+  Knuckles, the act timer resumes from the time the star post saved, as on
+  the cartridge, instead of restarting at zero. The end-of-act time bonus
+  after such a restart now matches the cartridge.
+
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
   load to finish before it takes effect.
