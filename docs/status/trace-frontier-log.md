@@ -137132,3 +137132,20 @@ coarse back edge.
 - Lane alone: f8891 -> f14005 routine $00/$02, 908 -> 14 errors,
   -47,362/+0 field/row pairs, zero newly divergent rows, same 13,990-row gate.
 - The other 47 reports are byte identical.
+
+## 2026-12-04 - FBZ bent pipes keep the X-only lifetime
+
+With L3's c69301ef24 composed, solo Tails FBZ1 stopped at f9367 (rings 3/4):
+one of the rings spilled at f9235 bounced at a different time and Tails caught
+it early. The slot occupancy probe showed every later allocation two slots
+lower than native, so lost rings landed in slots with different floor-check
+phases. Native keeps two Obj_FBZBentPipe objects whose layout Y word loads
+them at any height; the engine pipe deleted itself with a vertical on-screen
+test that `loc_3B718`'s `Sprite_OnScreen_Test` does not make.
+
+- Composed with L3: f9367 rings 3/4 -> f10669 y $03AC/$03B0 (segment-end
+  row), 12 -> 11 errors, -1,280/+0 field/row pairs, zero newly divergent rows,
+  same 10,652-row gate.
+- Lane alone: all 48 reports (every Knuckles Super segment, the Knuckles
+  LBZ2 arm and the FBZ set) are byte identical; solo Tails FBZ1 still waits
+  on L3 at f2417.
