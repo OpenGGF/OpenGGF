@@ -26,22 +26,22 @@ public final class TouchControlsRenderer {
             int offset = pad.radius() * 3 / 5;
             int arrowScale = pad.radius() >= 26 ? 2 : 1;
             if (offset >= 6) {
-                if (directions.up) icon(font, MenuChrome.Icon.UP, pad.x(), pad.y() - offset, appearance.up(), arrowScale, opacity);
-                if (directions.down) icon(font, MenuChrome.Icon.DOWN, pad.x(), pad.y() + offset, appearance.down(), arrowScale, opacity);
-                icon(font, MenuChrome.Icon.LEFT, pad.x() - offset, pad.y(), appearance.left(), arrowScale, opacity);
-                icon(font, MenuChrome.Icon.RIGHT, pad.x() + offset, pad.y(), appearance.right(), arrowScale, opacity);
+                if (directions.up) padArrow(font, MenuChrome.Icon.UP, pad.x(), pad.y() - offset, appearance.up(), arrowScale, opacity);
+                if (directions.down) padArrow(font, MenuChrome.Icon.DOWN, pad.x(), pad.y() + offset, appearance.down(), arrowScale, opacity);
+                padArrow(font, MenuChrome.Icon.LEFT, pad.x() - offset, pad.y(), appearance.left(), arrowScale, opacity);
+                padArrow(font, MenuChrome.Icon.RIGHT, pad.x() + offset, pad.y(), appearance.right(), arrowScale, opacity);
             }
             Disc jump = layout.jump();
             switch (context.primary) {
                 case JUMP -> drawControl(font, jump, appearance.jump(), MenuChrome.Icon.UP,
                         Math.max(1, jump.radius() / 12), opacity);
-                case OK -> drawLabel(font, jump, appearance.jump(), UiMessages.text("touch.ok"), MenuChrome.Icon.CHECK, opacity);
+                case OK -> drawMenuAction(font, jump, MenuChrome.Icon.CHECK, true, appearance.jump());
                 default -> { }
             }
             Disc secondary = layout.pause();
             switch (context.secondary) {
                 case PAUSE -> drawControl(font, secondary, false, MenuChrome.Icon.PAUSE, 1, opacity);
-                case BACK -> drawControl(font, secondary, false, MenuChrome.Icon.LEFT, 1, opacity);
+                case BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, false);
                 case SKIP -> drawLabel(font, secondary, false, UiMessages.text("touch.skip"), MenuChrome.Icon.RIGHT, opacity);
                 default -> { }
             }
@@ -49,6 +49,23 @@ public final class TouchControlsRenderer {
         } finally {
             font.endMegaBatch();
         }
+    }
+
+    private static void drawMenuAction(PixelFont font, Disc disc, MenuChrome.Icon glyph,
+                                       boolean primary, boolean pressed) {
+        if (disc.radius() < 5) return;
+        MenuChrome.touchMenuDisc(font, disc.x(), disc.y(), disc.radius(), primary, pressed);
+        int scale = Math.max(1, disc.radius() / (primary ? 7 : 8));
+        int half = MenuChrome.ICON_SIZE * scale / 2;
+        MenuChrome.icon(font, glyph, disc.x() - half, disc.y() - half,
+                primary ? MenuChrome.GOLD : MenuChrome.TEXT, 1f, scale);
+    }
+
+    private static void padArrow(PixelFont font, MenuChrome.Icon glyph, int x, int y,
+                                 boolean selected, int scale, float opacity) {
+        int half = MenuChrome.ICON_SIZE * scale / 2;
+        MenuChrome.outlinedIcon(font, glyph, x - half, y - half,
+                selected ? MenuChrome.GOLD : MenuChrome.TEXT, opacity * (selected ? 1f : .83f), scale);
     }
 
     private static void drawLabel(PixelFont font, Disc disc, boolean selected, String label, MenuChrome.Icon fallback, float opacity) {

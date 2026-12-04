@@ -2,6 +2,7 @@ package com.openggf.control;
 
 import com.openggf.game.GameMode;
 import com.openggf.platform.HostWindow;
+import com.openggf.platform.TouchPreferences;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -9,6 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static com.openggf.control.TouchControlContext.*;
+import static com.openggf.game.TouchControlContexts.resolve;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestTouchControlContext {
@@ -54,6 +56,26 @@ class TestTouchControlContext {
         assertEquals(.36f, controls.opacity(.8f), .001);
         controls.noteTouch();
         assertEquals(.8f, controls.opacity(.8f));
+    }
+
+    @Test
+    void nativeMenuControlsStayVisibleAfterIdle() {
+        var clock = new AtomicLong();
+        var controls = new TouchControls(GamepadStateSource.noop(), clock::get);
+        controls.context(MENU);
+        clock.set(6_000_000_000L);
+        assertEquals(.8f, controls.opacity(.8f));
+    }
+
+    @Test
+    void directConfirmationRequiresTappingTheSelectedRowAgain() {
+        var tap = new NativeTouchMenu.RowTap();
+        assertFalse(tap.confirms(0, 0));
+        assertFalse(tap.confirms(1, 0));
+        assertTrue(tap.confirms(1, 1));
+        assertFalse(tap.confirms(1, 1));
+        tap.clear();
+        assertFalse(tap.confirms(1, 1));
     }
 
     @Test

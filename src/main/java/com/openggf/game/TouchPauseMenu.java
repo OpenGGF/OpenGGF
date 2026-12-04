@@ -41,20 +41,21 @@ public final class TouchPauseMenu {
         var point = MenuInput.pointer(input, width, 224);
         if (MenuInput.back(input) || point != null && point.rightPressed()) return back();
         if (point == null || !point.leftPressed()) return Action.NONE;
-        int row = Math.floorDiv(point.y() - rowTop(), ROW_HEIGHT);
+        int firstRow = layout().firstRow();
+        int row = Math.floorDiv(point.y() - firstRow, ROW_HEIGHT);
         return row >= 0 && row < (confirmingLoss ? 2 : 3)
-                && point.over((width - WIDTH) / 2 + 12, rowTop() + row * ROW_HEIGHT, WIDTH - 24, ROW_HEIGHT - 4)
+                && point.over((width - WIDTH) / 2 + PAD, firstRow + row * ROW_HEIGHT, WIDTH - 2 * PAD, ROW_HEIGHT - 4)
                 ? choose(row, suspendable) : Action.NONE;
     }
 
     public void render(PixelFont font, int width) {
         int x = (width - WIDTH) / 2;
-        int y = (224 - panelHeight()) / 2;
-        int height = panelHeight();
+        Layout layout = layout();
+        int y = layout.top();
         font.beginMegaBatch();
         try {
             MenuChrome.fill(font, 0, 0, width, 224, MenuChrome.INK, .48f);
-            MenuChrome.panel(font, x, y, WIDTH, height);
+            MenuChrome.panel(font, x, y, WIDTH, layout.height());
             String title = UiMessages.text(confirmingLoss ? "touch.pause.leave_title" : "touch.pause.title");
             String heading = MenuChrome.fitLabel(title, WIDTH - 24);
             MenuChrome.Icon headingIcon = confirmingLoss ? MenuChrome.Icon.WARNING : MenuChrome.Icon.PAUSE;
@@ -62,19 +63,17 @@ public final class TouchPauseMenu {
             MenuChrome.icon(font, headingIcon, titleX, y + 14, MenuChrome.GOLD);
             MenuChrome.label(font, heading, titleX + MenuChrome.ICON_SIZE + 5,
                     y + 12 + Math.max(0, MenuChrome.labelLineHeight() - 10), MenuChrome.GOLD);
-            if (confirmingLoss) {
-                int textY = y + 29;
-                for (String line : MenuStyle.wrap(UiMessages.text("touch.pause.loss"), WIDTH - 24, MenuStyle.COMPACT)) {
-                    MenuChrome.compact(font, line, x + 12, textY + MenuChrome.compactMetrics().above(), MenuChrome.AMBER);
-                    textY += MenuChrome.DESCRIPTION_PITCH;
-                }
+            int textY = layout.descriptionTop() + MenuChrome.compactMetrics().above();
+            for (String line : layout.description()) {
+                MenuChrome.compact(font, line, (width - MenuChrome.compactWidth(line)) / 2, textY, MenuChrome.AMBER);
+                textY += layout.descriptionPitch();
             }
             List<String> labels = confirmingLoss
                     ? List.of(UiMessages.text("touch.pause.stay"), UiMessages.text("touch.pause.main_menu"))
                     : List.of(UiMessages.text("touch.pause.resume"), UiMessages.text("touch.pause.settings"),
                             UiMessages.text("touch.pause.main_menu"));
             for (int i = 0; i < labels.size(); i++) {
-                int rowY = rowTop() + i * ROW_HEIGHT;
+                int rowY = layout.firstRow() + i * ROW_HEIGHT;
                 MenuChrome.button(font, x + PAD, rowY, WIDTH - 2 * PAD, ROW_HEIGHT - 4,
                         labels.get(i), false, i == 0, 0);
                 MenuChrome.Icon icon = confirmingLoss
@@ -85,19 +84,26 @@ public final class TouchPauseMenu {
                             default -> MenuChrome.Icon.CARTRIDGE;
                         };
                 MenuChrome.icon(font, icon, x + PAD + 9, rowY + 8,
-                        i == 0 ? MenuChrome.GOLD : MenuChrome.CYAN);
+                        i == 0 ? MenuChrome.GOLD : confirmingLoss ? MenuChrome.AMBER : MenuChrome.CYAN);
             }
         } finally {
             font.endMegaBatch();
         }
     }
 
-    private int rowTop() {
-        return (224 - panelHeight()) / 2 + panelHeight() - PAD
-                - (confirmingLoss ? 2 : 3) * ROW_HEIGHT + 4;
+    private Layout layout() {
+        int headingBottom = PAD + MenuChrome.labelLineHeight();
+        List<String> description = confirmingLoss
+                ? MenuStyle.wrap(UiMessages.text("touch.pause.loss"), WIDTH - 2 * PAD, MenuStyle.COMPACT)
+                : List.of();
+        int pitch = Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
+        int descriptionTop = headingBottom + 6;
+        int firstRow = description.isEmpty() ? headingBottom + 9 : descriptionTop + description.size() * pitch + 8;
+        int height = firstRow + (confirmingLoss ? 2 : 3) * ROW_HEIGHT - 4 + PAD;
+        int top = (224 - height) / 2;
+        return new Layout(top, height, top + firstRow, top + descriptionTop, pitch, description);
     }
 
-    private int panelHeight() {
-        return confirmingLoss ? 126 : 118;
-    }
+    private record Layout(int top, int height, int firstRow, int descriptionTop,
+                          int descriptionPitch, List<String> description) { }
 }

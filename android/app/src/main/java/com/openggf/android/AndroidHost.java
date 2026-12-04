@@ -2,7 +2,7 @@ package com.openggf.android;
 
 import android.app.Application;
 import android.content.SharedPreferences;
-import com.openggf.control.TouchPreferences;
+import com.openggf.platform.TouchPreferences;
 
 import com.openggf.platform.HostGamepads;
 import com.openggf.platform.PcmDevice;

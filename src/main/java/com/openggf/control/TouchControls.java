@@ -173,7 +173,7 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     public float opacity(float configured) {
-        if (!contacts.isEmpty()) return configured;
+        if (context.primary == OK || !contacts.isEmpty()) return configured;
         float fade = Math.clamp((clock.getAsLong() - lastTouch - IDLE_NANOS) / (float) FADE_NANOS, 0, 1);
         return configured * (1 - .55f * fade);
     }

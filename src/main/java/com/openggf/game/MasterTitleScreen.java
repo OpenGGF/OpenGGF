@@ -904,7 +904,8 @@ public class MasterTitleScreen {
     private boolean updateHubPointer() {
         if (pointer == null) return false;
         Rect help = helpHintBounds();
-        if (pointer.click() && help != null && help.contains(pointer)) {
+        if (pointer.click() && help != null && help.contains(pointer)
+                && !com.openggf.control.InputHandlerInternalAccess.touchPresentation(menuInput)) {
             helpOpen = true; childInputPending = true; playConfirmSound(); return true;
         }
         if (pointer.backClick()) {
@@ -2097,7 +2098,7 @@ public class MasterTitleScreen {
             MenuChrome.compact(font, legend, lx + 8, LEGEND_Y, MenuChrome.AMBER);
         }
         MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, TouchMenuFooter.labelsOnly()
-                ? List.of(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")))
+                ? List.of()
                 : hubHints(),
                 MenuChrome.controller(menuInput), frameCounter);
         if (state == State.CONFIRMING && confirmTicks < 14) {

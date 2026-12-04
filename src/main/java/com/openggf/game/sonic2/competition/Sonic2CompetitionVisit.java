@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.competition;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.NativeTouchMenu;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.SpecialStageViewport;
@@ -17,7 +18,7 @@ import java.io.IOException;
 import java.util.function.IntPredicate;
 
 /** One native visit owns its world, logical controls, display and competitive halfpipe. */
-public final class Sonic2CompetitionVisit implements NativeMenuScreen {
+public final class Sonic2CompetitionVisit implements NativeMenuScreen, NativeTouchMenu {
     private final Sonic2CompetitionViews views;
     private final Sonic2NativeCompetitionHost host;
     private final Sonic2CompetitionScreen screen;
@@ -70,6 +71,7 @@ public final class Sonic2CompetitionVisit implements NativeMenuScreen {
     public Sonic2CompetitionSession session() { return screen.session(); }
     public Sonic2NativeControlState controls() { return controls; }
     @Override public GameMode mode() { return screen.mode(); }
+    @Override public Tap tapChoice(int x, int y) { return screen.tapChoice(x, y); }
     @Override public void initialize() {
         if (closed) throw new IllegalStateException("Competition visit closed");
         // TitleScreen's Camera_RAM clear is the actual menu-entry event. A new
