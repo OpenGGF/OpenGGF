@@ -1,9 +1,13 @@
 package com.openggf.tests.trace.s3k.sonictails;
 
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import com.openggf.tests.trace.AbstractTraceReplayTest;
+import com.openggf.trace.TraceData;
 
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Compared replay of segment {@code mhz_3} of the committed
@@ -17,11 +21,18 @@ import java.nio.file.Path;
  * {@code docs/status/trace-frontier-log.md}.
  */
 @RequiresRom(SonicGame.SONIC_3K)
-public class TestS3kSonicTailsMhz3SegmentTraceReplay extends S3kHpzEntryArtHandoff {
+public class TestS3kSonicTailsMhz3SegmentTraceReplay extends AbstractTraceReplayTest {
     @Override protected SonicGame game() { return SonicGame.SONIC_3K; }
     @Override protected int zone() { return 7; }
     @Override protected int act() { return 0; }
-    /** Segment dez23_3 completes this module on its first post-object row. */
-    @Override protected long hpzSmallEmeraldsOrdinal() { return 411; }
+    /** {@link S3kHpzEntryArt}: segment dez23_3 completes both modules. */
+    @Override
+    protected List<ExpectedPendingHardwareWork> expectedPendingHardwareTimingAtTraceEnd(TraceData trace) {
+        return List.of(
+                expectedPendingHardwareWork(HardwareWorkKind.KOS_MODULE_QUEUE, 411,
+                        S3kHpzEntryArt.SMALL_EMERALDS_ROM, S3kHpzEntryArt.SMALL_EMERALDS_FINGERPRINT),
+                expectedPendingHardwareWork(HardwareWorkKind.KOS_MODULE_QUEUE, 412,
+                        S3kHpzEntryArt.TELEPORTER_ROM, S3kHpzEntryArt.TELEPORTER_FINGERPRINT));
+    }
     @Override protected Path traceDirectory() { return Path.of("src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/mhz_3"); }
 }
