@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Run python3 tools/android/package_engine.py after Maven compile and
+dependency:build-classpath -Dmdep.outputFile=target/cp.txt. Uses JDK 25
+and writes target/android/openggf-engine-android.jar.
+"""
+
+from collections import defaultdict
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from common import HERE, JAR, OUTPUT, ROOT, java_source, jdk, tool
+
+
+def runtime_jars(classpath):
+    for entry in classpath.strip().split(os.pathsep):
+        jar = Path(entry)
+        if jar.suffix == ".jar" and not jar.name.startswith(("lwjgl-", "lwjgl.")):
+            # The default build-classpath goal also emits test dependencies.
+            if jar.name.startswith(("junit-", "opentest4j-", "apiguardian-", "archunit-",
+                                    "slf4j-", "mockito-", "byte-buddy-", "objenesis-",
+                                    "netty-", "bcpkix-", "bcprov-", "bcutil-", "sqlite-jdbc-")):
+                continue
+            yield jar
+
+
+def merge(classes, libraries, destination):
+    seen = set()
+    services = defaultdict(dict)
+
+    def add(name, data):
+        if (name == "module-info.class" or name.startswith("META-INF/versions/")
+                or name.upper() == "META-INF/MANIFEST.MF"
+                or (name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC")))):
+            return
+        if name.startswith("META-INF/services/"):
+            for line in data.decode("utf-8").splitlines():
+                provider = line.partition("#")[0].strip()
+                if provider:
+                    services[name][provider] = None
+        elif name not in seen:
+            output.writestr(name, data)
+            seen.add(name)
+
+    with ZipFile(destination, "w", ZIP_DEFLATED) as output:
+        for path in sorted(classes.rglob("*")):
+            if path.is_file():
+                add(path.relative_to(classes).as_posix(), path.read_bytes())
+        for library in libraries:
+            with ZipFile(library) as archive:
+                for name in archive.namelist():
+                    if not name.endswith("/"):
+                        add(name, archive.read(name))
+        for name, providers in sorted(services.items()):
+            output.writestr(name, "".join(provider + "\n" for provider in providers))
+
+
+def main():
+    classes = ROOT / "target/classes"
+    if not classes.is_dir():
+        raise SystemExit("Compile the engine before packaging.")
+    libraries = list(runtime_jars((ROOT / "target/cp.txt").read_text()))
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
+        work = Path(directory)
+        subprocess.run([jdk("javac"), "--release", "17", "-d", str(work / "helper"),
+                        str(HERE / "AndroidCompat.java")], check=True)
+        merge(classes, libraries, work / "merged.jar")
+        java_source("Rewrite.java", [tool("asm.jar")], work / "merged.jar",
+                    work / "helper", work / "engine.jar")
+        (work / "engine.jar").replace(JAR)
+    print(f"{JAR.relative_to(ROOT)}: {JAR.stat().st_size:,} bytes")
+
+
+if __name__ == "__main__":
+    main()
