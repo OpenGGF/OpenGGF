@@ -293,7 +293,9 @@ under the matching area heading; see the
   Repeated drops retain the drill's fractional height. The hit flash can
   release Tails's push latch on a following slam pass. A rising player
   lifted by a solid's top edge keeps that object's push latch and current
-  animation until a later pass misses.
+  animation until a later pass misses. The fatal hit waits the standard
+  boss-defeat countdown before the drill breaks up, so the signpost falls
+  on the cartridge's frame.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
