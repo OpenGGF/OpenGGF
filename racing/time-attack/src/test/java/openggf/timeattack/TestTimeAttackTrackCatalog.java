@@ -52,19 +52,18 @@ class TestTimeAttackTrackCatalog {
         }
         assertEquals(17, TimeAttackTrackCatalog.eligibleFor("s1").size());
         assertEquals(17, TimeAttackTrackCatalog.eligibleFor("s2").size());
-        assertEquals(22, TimeAttackTrackCatalog.eligibleFor("s3k").size());
+        assertEquals(28, TimeAttackTrackCatalog.eligibleFor("s3k").size());
     }
 
     @Test
-    void bossAndCapsuleActsAreEligibleButActsWithoutATallyAreNot() {
+    void bossAndCapsuleActsAreEligibleAndS1S2ActsWithoutATallyAreNot() {
         for (String key : List.of("s1:0:2", "s1:3:2", "s1:5:1", "s2:0:1", "s2:7:2", "s3k:0:1",
                 "s3k:6:1", "s3k:22:0", "s3k:10:0", "s3k:11:0")) {
             assertTrue(TimeAttackTrackCatalog.isEligibleKey(key), key);
         }
-        // S1 SBZ3 (restart into FZ) and FZ (ending); S2 SCZ, WFZ, DEZ; S3K LRZ2, SSZ act 2,
-        // DEZ2, DDZ, HPZ (zone 22 act 1) and the Death Egg boss act.
-        for (String key : List.of("s1:5:2", "s1:6:0", "s2:8:0", "s2:9:0", "s2:10:0", "s3k:9:1",
-                "s3k:10:1", "s3k:11:1", "s3k:12:0", "s3k:22:1", "s3k:23:0", "s3k:1:2", "s3k:x:0", "s3k:0")) {
+        // S1 SBZ3 (restart into FZ) and FZ (ending); S2 SCZ, WFZ, DEZ; malformed S3K keys.
+        for (String key : List.of("s1:5:2", "s1:6:0", "s2:8:0", "s2:9:0", "s2:10:0",
+                "s3k:1:2", "s3k:x:0", "s3k:0")) {
             assertFalse(TimeAttackTrackCatalog.isEligibleKey(key), key);
         }
     }
@@ -76,5 +75,25 @@ class TestTimeAttackTrackCatalog {
             assertEquals(List.of("sonic", "tails"), characters, key);
         }
         assertTrue(TimeAttackTrackCatalog.forKey("s3k:9:0").orElseThrow().characters().contains("knuckles"));
+    }
+
+    @Test
+    void s3kActsWithoutATallyFinishAtTheirOwnExitForTheCharactersThatReachIt() {
+        var exits = new java.util.LinkedHashMap<String, List<String>>();
+        exits.put("s3k:9:1", List.of("sonic", "tails", "knuckles"));
+        exits.put("s3k:22:1", List.of("sonic", "tails", "knuckles"));
+        exits.put("s3k:10:1", List.of("knuckles"));
+        exits.put("s3k:11:1", List.of("sonic", "tails"));
+        exits.put("s3k:23:0", List.of("sonic", "tails"));
+        exits.put("s3k:12:0", List.of("sonic"));
+        exits.forEach((key, characters) -> {
+            var track = TimeAttackTrackCatalog.forKey(key).orElseThrow(() -> new AssertionError(key));
+            assertEquals(TimeAttackTrackCatalog.Finish.EXIT, track.finish(), key);
+            assertEquals(characters, track.characters(), key);
+            assertFalse(TimeAttackTrackCatalog.tracksFor("s3k").contains(track), key + " is not curated");
+        });
+        assertEquals(exits.keySet(), TimeAttackTrackCatalog.eligibleFor("s3k").stream()
+                .filter(t -> t.finish() == TimeAttackTrackCatalog.Finish.EXIT).map(TimeAttackTrackCatalog.Track::key)
+                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)));
     }
 }

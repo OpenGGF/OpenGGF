@@ -11,8 +11,9 @@ import java.util.Set;
  * Time Attack tracks: the curated default list ({@link #tracksFor}, solo ghost racing phase-1
  * spec &sect;2 &mdash; signpost acts of the stable zones) and the complete eligible catalog
  * ({@link #eligibleFor}): every act a Time Attack run can finish, i.e. every act that ends in the
- * game's results tally. Special and bonus stages, and acts that end in a cutscene, a seamless
- * reload into another act or the ending without a tally, are not tracks.
+ * game's results tally, and every act whose own ROM exit (a level change or the ending it raises
+ * instead of a tally) completes an isolated-act run ({@link Finish#EXIT}). Special and bonus
+ * stages are not tracks.
  *
  * <p>{@code zone}/{@code act} are the ENGINE ints the engine's level loader takes for that
  * game &mdash; not ROM zone bytes. See the engine's {@code Sonic1ZoneConstants},
@@ -40,8 +41,12 @@ import java.util.Set;
  */
 public final class TimeAttackTrackCatalog {
 
-    /** How a track's act ends: the object that launches its results tally. */
-    public enum Finish { SIGNPOST, CAPSULE, BOSS, LAPS }
+    /** How a track's act ends: the object that launches its results tally, or its own exit. */
+    public enum Finish {
+        SIGNPOST, CAPSULE, BOSS, LAPS,
+        /** The act's own ROM exit: the level change or ending request the act raises instead of a tally. */
+        EXIT
+    }
 
     public enum Group { ACTS, ARENAS }
 
@@ -200,7 +205,8 @@ public final class TimeAttackTrackCatalog {
 
     /**
      * S3K (Sonic3kZoneConstants: AIZ=0, HCZ=1, MGZ=2, CNZ=3, FBZ=4, ICZ=5, LBZ=6, MHZ=7, SOZ=8,
-     * LRZ=9, SSZ=10, DEZ=11; the Lava Reef boss act is ROM zone $16 act 0, engine zone 22).
+     * LRZ=9, SSZ=10, DEZ=11, DDZ=12; the Lava Reef boss act is ROM zone $16 act 0, engine zone 22,
+     * Hidden Palace is zone 22 act 1 and the Death Egg boss act is ROM zone $17 act 0, engine zone 23).
      *
      * <p>{@code Obj_LevelResults} is allocated only by the signpost ({@code Obj_EndSignResults
      * (sonic3k.asm:176326-176337)}, raised through {@code Obj_EndSignControl}), the egg capsule
@@ -212,20 +218,39 @@ public final class TimeAttackTrackCatalog {
      * a hosted run of an act 1 completes at that tally, before or during the seamless reload.
      * AIZ1 and ICZ1 reach their act-1 tally after reloading into act-2 data; a direct act-2 entry
      * skips that miniboss ({@code AIZ2_SonicResize1}, {@code Obj_ICZMiniboss}'s {@code $501} check),
-     * so act 2 runs reach their own capsule. Not tracks: LRZ2 (its end is the {@code Act3_flag}
-     * reload into the boss act, {@code loc_63C14 (sonic3k.asm:131250-131258)}, or Knuckles'
-     * {@code Obj_StartNewLevel} into HPZ), HPZ, SSZ act 2 (Knuckles' ending,
-     * {@code loc_7BCFC (sonic3k.asm:165095-165115)}), DEZ2 ({@code loc_7F310
-     * (sonic3k.asm:169871-169877)}), the Death Egg boss act and DDZ, which end without a tally.
+     * so act 2 runs reach their own capsule.
+     *
+     * <p>{@link Finish#EXIT} tracks end without a tally; an isolated-act run completes on the
+     * frame the act raises its own exit, where the shipped game leaves the act:
+     * <ul>
+     *   <li>LRZ2: Sonic and Tails at {@code loc_63C14 (sonic3k.asm:131250-131258)}, the
+     *   {@code Act3_flag} StartNewLevel {@code $1600} into the boss act after the boulder ride;
+     *   Knuckles (whose cutscene object deletes itself) at the placed {@code Obj_StartNewLevel}
+     *   subtype {@code $2D}, {@code loc_86418 (sonic3k.asm:181478-181483)}, into HPZ.</li>
+     *   <li>HPZ (zone {@code $16} act 1): Sonic and Tails at the altar teleporter,
+     *   {@code loc_45D8A (sonic3k.asm:91758-91766)}, StartNewLevel {@code $A00}; Knuckles at
+     *   {@code loc_45B94 (sonic3k.asm:91560-91573)}, StartNewLevel {@code $A01}.</li>
+     *   <li>SSZ act 2 (Knuckles only): {@code loc_7BCFC (sonic3k.asm:165095-165109)} hands the act
+     *   to the ending objects.</li>
+     *   <li>DEZ2: {@code loc_7F310 (sonic3k.asm:169871-169877)}, the {@code Act3_flag}
+     *   StartNewLevel {@code $1700} into the Death Egg boss act.</li>
+     *   <li>The Death Egg boss act (zone {@code $17} act 0): {@code loc_803D6
+     *   (sonic3k.asm:171607-171632)}, StartNewLevel {@code $C00} to DDZ with seven emeralds or
+     *   {@code $D01} to the ending.</li>
+     *   <li>DDZ: {@code loc_81CA4 (sonic3k.asm:173905-173911)}, StartNewLevel {@code $D01} to the
+     *   ending.</li>
+     * </ul>
      *
      * <p>Characters: Knuckles never plays the Lava Reef boss act (its cutscene object deletes itself
      * for him, {@code sonic3k.asm:131177-131179}) and goes from HPZ to SSZ act 2, never act 1 or DEZ
      * ({@code sub_DA4E (sonic3k.asm:17516-17532)}); Sonic and Tails (alone or together) play SSZ
-     * act 1 and DEZ1.
+     * act 1 and DEZ. DDZ follows the Death Egg boss act only for Sonic with seven emeralds
+     * ({@code loc_803D6}'s {@code Player_mode} test), so it is Sonic's alone.
      */
     private static List<Track> s3kEligible() {
         List<String> team = List.of("sonic", "tails", "knuckles");
         List<String> sonicTails = List.of("sonic", "tails");
+        List<String> knuckles = List.of("knuckles");
         return List.of(
                 new Track("s3k", 0, 0, "ANGEL ISLAND 1", team, Finish.SIGNPOST),
                 new Track("s3k", 0, 1, "ANGEL ISLAND 2", team, Finish.CAPSULE),
@@ -246,8 +271,14 @@ public final class TimeAttackTrackCatalog {
                 new Track("s3k", 8, 0, "SANDOPOLIS 1", team, Finish.SIGNPOST),
                 new Track("s3k", 8, 1, "SANDOPOLIS 2", team, Finish.CAPSULE),
                 new Track("s3k", 9, 0, "LAVA REEF 1", team, Finish.SIGNPOST),
+                new Track("s3k", 9, 1, "LAVA REEF 2", team, Finish.EXIT),
                 new Track("s3k", 22, 0, "LAVA REEF BOSS", sonicTails, Finish.CAPSULE),
+                new Track("s3k", 22, 1, "HIDDEN PALACE", team, Finish.EXIT),
                 new Track("s3k", 10, 0, "SKY SANCTUARY", sonicTails, Finish.BOSS),
-                new Track("s3k", 11, 0, "DEATH EGG 1", sonicTails, Finish.SIGNPOST));
+                new Track("s3k", 10, 1, "SKY SANCTUARY 2", knuckles, Finish.EXIT),
+                new Track("s3k", 11, 0, "DEATH EGG 1", sonicTails, Finish.SIGNPOST),
+                new Track("s3k", 11, 1, "DEATH EGG 2", sonicTails, Finish.EXIT),
+                new Track("s3k", 23, 0, "DEATH EGG BOSS", sonicTails, Finish.EXIT),
+                new Track("s3k", 12, 0, "DOOMSDAY", List.of("sonic"), Finish.EXIT));
     }
 }
