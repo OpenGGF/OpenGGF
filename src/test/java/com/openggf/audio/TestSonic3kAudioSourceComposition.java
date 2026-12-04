@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Current source ownership, actual no-device PCM and restore across foreign ambient ROM changes. */
@@ -103,7 +104,7 @@ class TestSonic3kAudioSourceComposition {
         var previous = audio.captureLogicalSnapshot();
         var loader = donor.createSmpsLoader(locked);
         try (var scope = ScopedDonorAudio.register(audio, "s3k", loader,
-                loader.loadDacData(), donor.getSequencerConfig(), donor)) {
+                loader.loadDacData(), donor.getSequencerConfig(), donor, rulesFor(donor))) {
             audio.playDonorMusic("s3k", 0x25);
             present(20);
             assertSounds(drain());
@@ -132,7 +133,7 @@ class TestSonic3kAudioSourceComposition {
         audio.setBackend(new NullAudioBackend());
         audio.setNativeCompatiblePcmCapture(NativeCompatiblePcmOutput.Config.withFilter(
                 NativeCompatiblePcmOutput.Filter.THREE_BAND));
-        audio.installMatchedSource(rom, profile);
+        audio.installMatchedSource(rom, profile, rulesFor(profile));
         audio.setSoundMap(profile.getSoundMap());
     }
 

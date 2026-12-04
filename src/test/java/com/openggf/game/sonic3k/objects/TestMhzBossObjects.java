@@ -58,6 +58,7 @@ import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
@@ -486,7 +487,7 @@ class TestMhzBossObjects {
         camera.setX((short) 0x400F);
         Sonic3kObjectArtProvider artProvider = mocks.mock(Sonic3kObjectArtProvider.class);
         ObjectRenderManager renderManager = new ObjectRenderManager(artProvider);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -506,10 +507,12 @@ class TestMhzBossObjects {
         endBoss.update(0, null);
         verify(artProvider).ensureBossExplosionArtLoaded();
         verifyNoMoreInteractions(artProvider);
+        assertTrue(services.kosinskiModuleQueue().isIdle());
 
         camera.setX((short) 0x4010);
         endBoss.update(1, null);
 
+        assertEquals(0x169430, services.kosinskiModuleQueue().activeSourceAddress());
         verify(artProvider).ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MHZ_END_BOSS_SPIKES);
         verifyNoMoreInteractions(artProvider);
     }
@@ -2896,6 +2899,12 @@ class TestMhzBossObjects {
         camera.setY((short) 0x0180);
         TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x4600, (short) 0x0200);
         TestablePlayableSprite sidekick = new TestablePlayableSprite("tails", (short) 0x45C0, (short) 0x0200);
+        player.setDirection(Direction.RIGHT);
+        sidekick.setDirection(Direction.RIGHT);
+        sidekick.setRenderFlagOnScreen(true);
+        SidekickCpuController cpu = new SidekickCpuController(sidekick, player);
+        sidekick.setCpuController(cpu);
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_JUMP);
         com.openggf.sprites.playable.ObjectControlState.nativeBit7FullControl().applyTo(player);
         com.openggf.sprites.playable.ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
         player.setInteractSlotIndex(23);
@@ -2957,6 +2966,17 @@ class TestMhzBossObjects {
                 "loc_76270 sets Ctrl_2_locked immediately after Restore_PlayerControl2");
         assertEquals(AbstractPlayableSprite.INPUT_UP, sidekick.getForcedInputMask(),
                 "loc_76270 writes button_up_mask to Ctrl_2_logical");
+        assertEquals(AbstractPlayableSprite.INPUT_UP, cpu.getDiagnosticGeneratedHeldInput(),
+                "loc_76270 publishes the P2 held byte on the boss's own dispatch");
+        assertEquals(AbstractPlayableSprite.INPUT_UP, cpu.getDiagnosticGeneratedPressedInput(),
+                "loc_76270 also writes the Up press byte on that dispatch");
+        assertTrue(cpu.isController2SignedLocked());
+        assertTrue(cpu.isRawController2InputHeld(AbstractPlayableSprite.INPUT_RIGHT));
+        assertTrue(cpu.isRawController2JumpJustPressed());
+        assertEquals(AbstractPlayableSprite.INPUT_UP, player.getLogicalInputState());
+        assertEquals(Direction.LEFT, player.getDirection());
+        assertEquals(Direction.LEFT, sidekick.getDirection(),
+                "sub_8639C faces visible native P2 toward the ship after the control writes");
     }
 
     @Test
@@ -3054,6 +3074,8 @@ class TestMhzBossObjects {
         camera.setX((short) 0x4598);
         camera.setY((short) 0x0180);
         TestablePlayableSprite sidekick = new TestablePlayableSprite("tails", (short) 0x45C0, (short) 0x0200);
+        SidekickCpuController cpu = new SidekickCpuController(sidekick);
+        sidekick.setCpuController(cpu);
         TestablePlayableSprite extra = new TestablePlayableSprite("extra", (short) 0x45B0, (short) 0x0200);
         List<ObjectInstance> freeSpawned = new ArrayList<>();
         int[] lastSfx = {-1};
@@ -3118,10 +3140,23 @@ class TestMhzBossObjects {
         endBoss.update(5, null);
         endBoss.setCustomFlag(0x2E, 0);
         endBoss.update(6, null);
-        camera.setY((short) 0x0200);
+        sidekick.setCentreX((short) 0x4562);
+        sidekick.setDirection(Direction.LEFT);
+        sidekick.setRenderFlips(true, true);
+        sidekick.setRenderFlagOnScreen(true);
+        camera.setY((short) 0x01FF);
         endBoss.update(7, null);
+        assertEquals(0x4564, endBoss.getX());
+        assertEquals(Direction.LEFT, sidekick.getDirection(),
+                "loc_76356 faces Player 2 before moving the ship across him");
+        camera.setY((short) 0x0200);
+        endBoss.update(8, null);
 
-        assertEquals(0x4564, endBoss.getX(),
+        assertEquals(Direction.RIGHT, sidekick.getDirection(),
+                "the next loc_76356 pass faces Player 2 toward the ship's new side");
+        assertFalse(sidekick.getRenderHFlip());
+        assertTrue(sidekick.getRenderVFlip(), "sub_8639C preserves the vertical render bit");
+        assertEquals(0x4568, endBoss.getX(),
                 "loc_76356 applies MoveSprite_CustomGravity after loc_76318 seeds x_vel=$400");
         assertEquals(0x01C0, endBoss.getY(),
                 "loc_76356 uses the old y_vel before custom gravity; y_vel=0 keeps y_pos stable");
@@ -3140,7 +3175,11 @@ class TestMhzBossObjects {
         ((AbstractObjectInstance) sidekickLock).setServices(services);
         sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
         sidekick.setLogicalInputState(false, false, false, true, true, true);
-        sidekickLock.update(8, null);
+        cpu.setController2SignedLocked(true);
+        sidekickLock.update(9, null);
+        assertFalse(cpu.isController2SignedLocked(),
+                "loc_863C0 replaces Ctrl_2_locked=$FF with the positive lock value 1");
+
         assertTrue(sidekick.isControlLocked(),
                 "loc_863C0 sets Ctrl_2_locked while Player_2 exists");
         assertFalse(extra.isControlLocked(), "MHZ retains native P2-only participation");
@@ -3151,10 +3190,9 @@ class TestMhzBossObjects {
                 "loc_863D6 also clears the pressed byte");
         // loc_863E2 clears the raw Ctrl_2 word (sonic3k.asm:181459-181460); it
         // never touches the engine forced-input mask, so assert on Ctrl_2 itself.
-        var cpu = new com.openggf.sprites.playable.SidekickCpuController(sidekick);
         cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT);
         sidekick.setControlLocked(false);
-        sidekickLock.update(9, null);
+        sidekickLock.update(10, null);
         assertFalse(cpu.isRawController2InputHeld(AbstractPlayableSprite.INPUT_LEFT),
                 "loc_863E2 clears Ctrl_2 when the P2 lock is released");
         assertEquals(true, sidekickLock.isDestroyed(),

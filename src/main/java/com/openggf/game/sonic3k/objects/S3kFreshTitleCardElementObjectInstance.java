@@ -6,13 +6,15 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PositionedEntryRetainedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import java.util.List;
 
 /** Obj_TitleCardElement/RedBanner SST with captured native parent2 and screen state. */
 public final class S3kFreshTitleCardElementObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable {
+        implements SpawnRewindRecreatable, PositionedEntryRetainedObject {
     private S3kFreshTitleCardOwnerObjectInstance parent;
+    private boolean bonus;
     private int x;
     private int y;
     private boolean onScreen=true;
@@ -20,11 +22,15 @@ public final class S3kFreshTitleCardElementObjectInstance extends AbstractObject
     /** Pure spawn shell; the exact captured parent link is restored separately. */
     public S3kFreshTitleCardElementObjectInstance(ObjectSpawn spawn) {
         super(spawn,"FreshTitleCardElement");
+        // loc_2D7AC (sonic3k.asm:62231-62245) sets render_flags=$40 (screen coordinates).
+        setRomWorldPositioned(false);
         x=spawn.x(); y=spawn.y();
     }
     S3kFreshTitleCardElementObjectInstance(ObjectSpawn spawn,
-            S3kFreshTitleCardOwnerObjectInstance parent) {
-        this(spawn); this.parent=parent;
+            S3kFreshTitleCardOwnerObjectInstance parent, boolean bonus) {
+        this(spawn);
+        this.parent = parent;
+        this.bonus = bonus;
     }
     @Override public void update(int vIntRunCount, PlayableEntity leader) {
         if (parent==null || !parent.levelLoopActive() || parent.stagger()==0) return;
@@ -34,7 +40,8 @@ public final class S3kFreshTitleCardElementObjectInstance extends AbstractObject
             ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
-        var seed=Sonic3kTitleCardTeardownModel.standardElementSeed(spawn.subtype());
+        var seed = bonus ? Sonic3kTitleCardTeardownModel.bonusElementSeed(spawn.subtype())
+                : Sonic3kTitleCardTeardownModel.standardElementSeed(spawn.subtype());
         if ((parent.stagger()&0xFF)>=seed.stagger()) {
             if (seed.exitOnY()) y=(short)(y-0x20);
             else x=(short)(x+0x20);

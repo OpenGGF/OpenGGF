@@ -21,7 +21,6 @@ import com.openggf.sprites.render.PlayerSpriteRenderer;
  *
  * ROM reference: s2.asm Obj05 (lines 41278-41414)
  */
-@com.openggf.game.ModApi
 public class TailsTailsController {
     private final AbstractPlayableSprite sprite;
     private final PlayerSpriteRenderer renderer;
@@ -222,7 +221,6 @@ public class TailsTailsController {
     }
 
     /** Native appendage presentation, including the animation's latched directional flips. */
-    @com.openggf.game.ModApi
     public record Presentation(int mappingFrame, boolean flipX, boolean flipY) { }
 
     /** Returns null when the native tail animation is blank. Does not advance animation. */

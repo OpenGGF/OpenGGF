@@ -2818,6 +2818,14 @@ it, and verify a later load observes the remembered state.
 every layout record at `docs/skdisasm/sonic3k.asm:37553-37696`; the Camera-Y
 loader sets bit 7 and writes `respawn_addr(a1)` at lines 37741-37758.
 
+When a break routine transforms a placed object into debris in its own
+slot, preserve the placement address until that fragment retires.
+`AIZLRZEMZRock_SpawnDebrisPieces` (sonic3k.asm:44561-44611) reuses the
+original slot. `Clear_SpriteRingMem` (sonic3k.asm:37988-38002) can clear
+the respawn bit through a live slot's address when entering a special
+stage. `Delete_Current_Sprite` (sonic3k.asm:36148-36164) clears only the
+slot, leaving the bit set if retirement occurs before entry.
+
 **Originating commit.** `<pending: S3K all-entry respawn persistence milestone>`.
 
 ---
@@ -5744,6 +5752,14 @@ cleared cursor/timer0, skips the first pair, and advances on signed underflow.
 F4 calls Go_Delete_Sprite; that dispatch still draws the last frame, while the
 next Delete_Current clears the physical slot. Premature clear changes a later
 AfterCurrent pair even if its firing clock already matches.
+
+Callers can use the terminal return as an animation advance.
+`loc_84600` (sonic3k.asm:177706-177711) returns `d2=-1` after the
+callback, and `loc_845CC` (sonic3k.asm:177678-177683) clears the cursor.
+Mushmeanie's `loc_8DB64` (sonic3k.asm:193668-193677) still subtracts
+three from Y on that pass. `loc_8DBF8` (sonic3k.asm:193728-193736)
+uses offset-table index zero after the reset. Check both the setup
+callback and the original caller's remaining work before returning.
 
 Refresh_ChildPositionAdjusted has no destroyed-parent gate. Read the current
 physical SST XY/lower-two flip bits and signed offsets; a cleared slot is zero,

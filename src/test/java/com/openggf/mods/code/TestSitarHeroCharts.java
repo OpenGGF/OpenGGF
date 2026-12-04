@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.lang.reflect.InvocationTargetException;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Actual example charts/metadata; ROM tests establish every supported full song/role/difficulty chart and timing invariants. */
@@ -331,7 +332,7 @@ class TestSitarHeroCharts {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation(game, profile, config,
+        var audio = AudioManager.createStandalonePresentation(game, profile, rulesFor(profile), config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(8_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var rom = GameServices.rom().getRom();

@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Production mailbox/session/history integration; no native trace or gameplay state supplies requests. */
@@ -378,7 +379,7 @@ class TestAudioNativePause {
         audio.resetState(); audio.setBackend(backend);
         clockBase = 0;
         rom = new Rom(); assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
-        audio.setRom(rom); audio.setAudioProfile(profile); audio.setSoundMap(profile.getSoundMap());
+        audio.setRom(rom); installAudio(audio, profile); audio.setSoundMap(profile.getSoundMap());
     }
     private Sonic2AudioProfile profile(FaultService service) {
         return new Sonic2AudioProfile() {

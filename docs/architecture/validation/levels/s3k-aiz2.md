@@ -1747,3 +1747,36 @@ late-zone starts and the original LRZ boss lava instance. Opening AIZ
 matched all 2,290 rows. AIZ3 completed its 8,221-of-8,235 comparison gate
 with identical error spans, starting at row 519 with the retained ring
 (75 expected, 76 actual).
+
+## Breakable-rock placement across a special stage — 2026-12-02
+
+`loc_1BA64` (`sonic3k.asm:37874-37888`) and
+`loc_1BAB6` (`sonic3k.asm:37919-37932`) set the placement byte's bit 7
+on load and store its address in the rock.
+`AIZLRZEMZRock_SpawnDebrisPieces` uses the rock's slot for the first
+fragment (44561-44611). `AIZLRZEMZRock_MoveDebris` eventually calls
+`Delete_Current_Sprite` (44088-44097,36148-36164), leaving the bit set.
+At special-stage entry, `Clear_SpriteRingMem` (37988-38002) clears the
+bit through the address of each live placed actor it visits, starting
+after the first dynamic slot. `loc_61892` (128461-128465) marks the table
+for retention on the return.
+
+`TestAizLrzRockPlayerParticipation` checks that the original slot retains
+its placement through the break and first movement, and that the fragment
+stays nonsolid. It compares the active and retired states on a fresh
+placement reset, then verifies the motion and ownership after rewind.
+
+The Sonic+Tails AIZ2 and AIZ4 standalone entries still depend on
+predecessor history. Their native rocks had already retired in the
+preceding segments before special-stage entry. The standalone event stream
+lacks the placement identities and retirement events required by the
+[ordinary placement history rule](../../designs/2026-11-03-segment-carried-run-state.md#ordinary-placement-history).
+
+In the Tails Full Chain replay, the Act 2 rock in slot 9 keeps placement
+219 across the side break. The first fragment is at `$1912,$0431` on
+row 6158 and `$1A12,$04E2` on row 6252, matching the native recording.
+The intact rock returns in slot 6. Tails reaches `$193B` on row 101,
+and the entire `aiz_4` segment matches through its giant-ring exit at
+BK2 row 32367. The next strict physics failure is in `aiz_5` at row 7606.
+The original Sonic+Tails AIZ opening, Act 2 forest-loop check, and
+full AIZ zone slice pass in the same qualification.

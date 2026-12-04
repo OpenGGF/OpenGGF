@@ -621,22 +621,24 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
     // Routine 10: PLATFORM (loc_6B394)
     // =========================================================================
 
-    /**
-     * ROM loc_6B394: SolidObjectTop + Animate_Raw + Obj_Wait.
-     * Wait timer ($2E) = $F (15 frames). On expiry, callback loc_6B3BC
-     * displaces player off object and deletes.
-     */
+    /** HCZEndBossPlatform_SolidWait (sonic3k.asm:141252-141260). */
     private void updatePlatform(PlayableEntity player) {
+        if (platformWait < 0) {
+            // Go_Delete_Sprite_2 (sonic3k.asm:179237-179240) installed
+            // Delete_Current_Sprite for this dispatch.
+            setDestroyed(true);
+            return;
+        }
         solidActive = true;
         checkpointAll(getX());
         tickColumnAnimation();
 
-        platformWait--;
-        if (platformWait <= 0) {
-            // loc_6B3BC: Displace_PlayerOffObject + Go_Delete_Sprite_2
+        // Obj_Wait (sonic3k.asm:178040-178048) expires on signed underflow.
+        if (--platformWait < 0) {
+            // HCZEndBossPlatform_Delete (sonic3k.asm:141263-141265)
+            // displaces the rider before arming the next dispatch.
             solidActive = false;
-            releaseAllGrabbedPlayers(player);
-            setDestroyed(true);
+            displaceRidingPlayers(player);
         }
     }
 
@@ -992,6 +994,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
         }
     }
 
+    /** Displace_PlayerOffObject (sonic3k.asm:180142-180159) reads the platform's standing bits. */
     private void displaceRidingPlayers(PlayableEntity player) {
         var objectManager = services().objectManager();
         if (objectManager == null) {
@@ -1000,8 +1003,8 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
         for (PlayableEntity candidate : allParticipants(player)) {
             if (candidate instanceof AbstractPlayableSprite sprite
-                    && objectManager.isRidingObject(candidate, this)) {
-                objectManager.clearRidingObject(candidate);
+                    && objectManager.hasObjectStandingBit(candidate, this)) {
+                objectManager.releaseRidingObject(candidate, this);
                 sprite.setOnObject(false);
                 sprite.setAir(true);
             }

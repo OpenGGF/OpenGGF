@@ -208,8 +208,9 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
      * Level/Sub CPU.asm:11-12): the CD track fades; FM effects have no music to fade.
      */
     @Override
-    public void fadeOutMusic(com.openggf.audio.AudioManager manager) {
+    public boolean fadeExternalMusic() {
         subCpu.submit(CdSubCpuAudio.commandId("SCMD_FADECDA"));
+        return true;
     }
 
     @Override public int getSpeedShoesOnCommandId() { return -1; }

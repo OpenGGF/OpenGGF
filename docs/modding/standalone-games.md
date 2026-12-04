@@ -61,15 +61,17 @@ public MyStandaloneModule(String owner, Level loadedLevel) {
                     MusicReference.namespaced(owner, "zone-theme")))
             .physics(PhysicsProvider.fixed(PhysicsProfile.builder().build(),
                     PhysicsModifiers.STANDARD))
-            .policies(new GamePolicies(GameRules.SONIC_2))
+            .policies(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT))
             .object(owner + ":walker", (spawn, registry) -> new MyWalker(spawn)).build());
 }
 ```
 
 The typed spec supplies the identifier/game code, no-ROM game loader, zone/act
 registry, initialization, common progression saves and `GameAudioProfile.silentNative()`.
-`GameModule.getPolicies()` owns the game-wide behavioural rules; the spec returns
-`.policies(...)`, which defaults to `new GamePolicies(GameRules.SONIC_2)`. Physics
+`GameModule.getPolicies()` returns the spec's game-wide rules and audio playback rules.
+The default is `new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT)`, which
+uses Sonic 2-compatible rules for both.
+The audio profile supplies the sound catalogue and runtime loading. Physics
 providers carry only profiles and modifiers.
 Audio profiles can inherit the optional `createSmpsLoader(Rom)` default when they
 use only authored audio. Native and expert profiles retain their loader overrides.
@@ -103,7 +105,7 @@ See the [migration steps](getting-started.md#game-contract-import-migration).
 An expert module can use the no-argument base constructor and implement `getIdentifier()`, `createGame(GameDataSource)`, its
 registry, physics, policies (`getPolicies()`), touch responses and initialization
 directly. `ModGame` remains the expert base for a custom loader. Use literal
-`GameRules` and `PhysicsProfile` values appropriate to your game; do not pretend to be a stock `GameId` to inherit
+`GameRules`, `AudioRules` and `PhysicsProfile` values appropriate to your game; do not pretend to be a stock `GameId` to inherit
 ROM behavior.
 
 `GameDataSource` is the durable session capability. For standalone sessions,

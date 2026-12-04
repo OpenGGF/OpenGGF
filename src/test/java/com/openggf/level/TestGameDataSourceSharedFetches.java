@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.camera.Camera;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerInternalAccess;
@@ -25,6 +26,8 @@ import com.openggf.game.WaterDataProvider;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.ZoneProgressionPlan;
 import com.openggf.game.ZoneRegistry;
+import com.openggf.game.rules.GamePolicies;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
@@ -122,6 +125,7 @@ class TestGameDataSourceSharedFetches {
         when(module.createGame(source)).thenReturn(game);
         GameAudioProfile profile = mock(GameAudioProfile.class);
         when(module.getAudioProfile()).thenReturn(profile);
+        when(module.getPolicies()).thenReturn(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.getLevelMusicReference(anyInt(), anyInt())).thenReturn(new MusicReference.Stock(1));
         when(game.getSoundMap()).thenReturn(Map.of());
         ParallaxManager parallax = mock(ParallaxManager.class);
@@ -140,7 +144,7 @@ class TestGameDataSourceSharedFetches {
             verify(parallax).load(null);
             verify(module).createGame(source);
             audioIngress.verify(() -> AudioManagerInternalAccess.installMatchedSource(
-                    same(audio), isNull(), same(profile)));
+                    same(audio), isNull(), same(profile), same(AudioRules.DEFAULT)));
             verify(source, atLeastOnce()).rom();
         }
     }
@@ -221,6 +225,7 @@ class TestGameDataSourceSharedFetches {
         when(module.createGame(source)).thenReturn(game);
         GameAudioProfile profile = mock(GameAudioProfile.class);
         when(module.getAudioProfile()).thenReturn(profile);
+        when(module.getPolicies()).thenReturn(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.getLevelMusicReference(anyInt(), anyInt())).thenReturn(new MusicReference.Stock(1));
         when(game.getSoundMap()).thenReturn(Map.of());
         ParallaxManager parallax = mock(ParallaxManager.class);
@@ -242,7 +247,7 @@ class TestGameDataSourceSharedFetches {
 
             verify(parallax).load(same(rom));
             audioIngress.verify(() -> AudioManagerInternalAccess.installMatchedSource(
-                    same(audio), same(rom), same(profile)));
+                    same(audio), same(rom), same(profile), same(AudioRules.DEFAULT)));
             verify(zone).initZoneFeatures(same(rom), anyInt(), anyInt(), anyInt());
             verify(water).loadForLevelFromProvider(eq(waterProvider), same(rom), anyInt(), anyInt(),
                     any(), eq(false));
@@ -413,6 +418,7 @@ class TestGameDataSourceSharedFetches {
         GameModule module = mock(GameModule.class);
         when(module.getPlayableCharacterRegistry()).thenReturn(PlayableCharacterRegistry.empty());
         when(module.getAudioProfile()).thenReturn(profile);
+        when(module.getPolicies()).thenReturn(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         LevelManager levelManager = manager(new RomDataSource(rom, "rom:audio-test"), module,
                 mock(ParallaxManager.class), audio, mock(WaterSystem.class));
         levelManager.gameModule = module;

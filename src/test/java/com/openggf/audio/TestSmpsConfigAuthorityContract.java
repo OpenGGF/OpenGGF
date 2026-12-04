@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Pre-injection compatibility characterization at production baseline 4eb8e8e1 (2026-10-24). */
@@ -95,7 +96,7 @@ class TestSmpsConfigAuthorityContract {
             var restores = new AtomicInteger();
             var backend = scope.backend(restores::incrementAndGet);
             receivingA.setBackend(backend);
-            backend.setAudioProfile(new Sonic3kAudioProfile());
+            installAudio(backend, new Sonic3kAudioProfile());
             assertNull(scope.singleton(), "installation does not choose config authority");
             scope.singleton(firstS);
             scope.configureRoot(rootB);
@@ -165,7 +166,7 @@ class TestSmpsConfigAuthorityContract {
             var callerState = new SmpsCoordFlagRuntimeState();
             var callerConfig = SmpsConfigBinding.bind(S3K, () -> new Sonic3kCoordFlagHandler(callerState));
             var backend = scope.backend(() -> {});
-            backend.setAudioProfile(new Sonic3kAudioProfile() {
+            installAudio(backend, new Sonic3kAudioProfile() {
                 @Override public SmpsSequencerConfig getSequencerConfig() { return callerConfig; }
             });
             var data = music((byte) 0xE9, (byte) 0xE9, (byte) 0xA0, (byte) 0x40);
@@ -187,7 +188,7 @@ class TestSmpsConfigAuthorityContract {
         try (var scope = new Scope()) {
             scope.singleton(null);
             var backend = scope.backend(() -> {});
-            backend.setAudioProfile(new Sonic3kAudioProfile() {
+            installAudio(backend, new Sonic3kAudioProfile() {
                 @Override public SmpsRequestAdmissionPolicy getSfxAdmissionPolicy() {
                     return c -> new SmpsRequestAdmissionPolicy.AdmissionResult(false,
                             SmpsRequestAdmissionPolicy.RejectionReason.OTHER, -1, -1, c.resolvedSoundId());
@@ -195,7 +196,7 @@ class TestSmpsConfigAuthorityContract {
             });
             backend.playSfxSmps(sfx(Sonic3kSfx.SPINDASH.id, (byte) 0xE9), null, 1, S3K);
             assertNull(scope.singleton());
-            backend.setAudioProfile(new Sonic3kAudioProfile() {
+            installAudio(backend, new Sonic3kAudioProfile() {
                 @Override public boolean isSfxBlockingMusic(int id) { return true; }
                 @Override public boolean isMusicOverride(int id) { return true; }
             });
@@ -257,7 +258,7 @@ class TestSmpsConfigAuthorityContract {
             var snapshot = backend.musicDriverForTesting().captureSnapshot();
             if (retirement.equals("reset")) singleton.resetState();
             else singleton.setBackend(new NullAudioBackend());
-            singleton.setAudioProfile(profile);
+            installAudio(singleton, profile);
             assertSame(old, backend.stateForTesting().currentSmps(), "S did not retire the raw backend");
             render(backend, "music");
             assertSame(oldConfig, old.getConfig());
@@ -422,14 +423,14 @@ class TestSmpsConfigAuthorityContract {
         AudioManager manager(GameAudioProfile profile) {
             AudioManager manager = AudioManager.createSilent();
             managers.add(manager);
-            if (profile != null) manager.setAudioProfile(profile);
+            if (profile != null) installAudio(manager, profile);
             return manager;
         }
 
         HeadlessSmpsAudioBackend backend(MusicRestoreSink sink) {
             var backend = new HeadlessSmpsAudioBackend(configuration(), null, sink);
             backends.add(backend);
-            backend.setAudioProfile(new Sonic3kAudioProfile());
+            installAudio(backend, new Sonic3kAudioProfile());
             return backend;
         }
 

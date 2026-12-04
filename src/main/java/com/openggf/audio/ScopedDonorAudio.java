@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * A donor-audio registration that lasts for one owner's scope, such as a mod scene.
  * Registering replaces the key's donor route like
- * {@link AudioManager#registerDonorLoader(String, SmpsLoader, DacData, SmpsSequencerConfig, GameAudioProfile)};
+ * {@link AudioManager#registerDonorLoader(String, SmpsLoader, DacData, SmpsSequencerConfig, GameAudioProfile, AudioRules)};
  * closing puts back the route and the music and sound bindings the key had when the
  * scope opened, so cross-game donation survives a scene that borrows its key.
  * Engine-internal; not creator API.
@@ -27,10 +27,10 @@ public final class ScopedDonorAudio implements AutoCloseable {
     /** Registers {@code gameId}'s donor route until {@link #close()}. */
     public static ScopedDonorAudio register(AudioManager audio, String gameId, SmpsLoader loader,
                                             DacData dac, SmpsSequencerConfig config,
-                                            GameAudioProfile profile) {
+                                            GameAudioProfile profile, AudioRules rules) {
         Objects.requireNonNull(audio, "audio");
         AudioManager.DonorKeyState previous = audio.captureDonorKeyState(gameId);
-        audio.registerDonorLoader(gameId, loader, dac, config, profile);
+        audio.registerDonorLoader(gameId, loader, dac, config, profile, rules);
         return new ScopedDonorAudio(audio, previous);
     }
 

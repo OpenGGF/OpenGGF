@@ -32,6 +32,7 @@ import java.util.OptionalInt;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.mods.SmpsPackageReader.sha256;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -247,7 +248,7 @@ class TestSmpsPackageReader {
             var profile = new Sonic3kAudioProfile() {
                 @Override public SmpsLoader createSmpsLoader(Rom rom) { return loader; }
             };
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             audio.setRom(new Rom());
             NativeMusicOverridePort port = mock(NativeMusicOverridePort.class);
             when(port.outputRate()).thenReturn(audio.outputSampleRate());
