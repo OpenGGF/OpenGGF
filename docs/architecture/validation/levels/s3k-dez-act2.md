@@ -1728,3 +1728,12 @@ covers the original rolling spring landing at f17841.
 requires the catch-up teleport to place Tails $C0 below the player while
 reverse gravity is active. The Sonic and Tails SSZ replay covers the
 original re-entry at f21187.
+
+
+## Teleporter pose flip (2026-12-04)
+
+`TestS3kDezTeleporterHeadless#theSpinPoseFlipsTheRenderFlagsButNotTheFacing`
+spins a left-facing rider through the whole ramp and requires its facing
+to stay left while the pose table's flip reaches the render flags. The
+solo Tails SSZ replay now passes through every DEZ2 teleporter ride in
+its route.

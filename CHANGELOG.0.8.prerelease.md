@@ -56,6 +56,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's teleporters spin the rider's sprite without changing the
+  direction the rider faces.
+
 - Under Death Egg's reverse gravity, a CPU Tails who flies back in
   starts below the player, as on the cartridge.
 
