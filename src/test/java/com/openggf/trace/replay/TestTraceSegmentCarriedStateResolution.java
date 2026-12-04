@@ -339,6 +339,37 @@ class TestTraceSegmentCarriedStateResolution {
                 breaks);
     }
 
+    @Test
+    void aizVineAngleCountsEveryPredecessorLevelLoopIteration() throws Exception {
+        // ChangeRingFrame adds $180 once per LevelLoop iteration (sonic3k.asm:7942,
+        // 9729) and no load clears the word. aiz, aiz_2 and aiz_3 each leave for a
+        // special stage, so each contributes its last Level_frame_counter + 1:
+        // 1366+1, 3885+1, 6250+1. The recorded vine chain in aiz_4 (anchor subtype
+        // $06, segment x from PositionFromParent, sonic3k.asm:46955-46969) fits
+        // this count exactly; aiz_2's subtype $C9 vine fits 1367.
+        assertEquals(0, resolve(TAILS, "aiz").aizVineAngleWord());
+        assertEquals((1367 * 0x180) & 0xFFFF, resolve(TAILS, "aiz_2").aizVineAngleWord());
+        TraceSegmentCarriedState aiz4 = resolve(TAILS, "aiz_4");
+        assertEquals(((1367 + 3886 + 6251) * 0x180) & 0xFFFF, aiz4.aizVineAngleWord(),
+                aiz4.unresolved().toString());
+        assertNull(resolve(TAILS, "ss_4").aizVineAngleWord(), "a special stage runs no LevelLoop");
+    }
+
+    @Test
+    void anInLoopReloadSkipsChangeRingFrameOnItsLastIteration(@TempDir Path dir) throws Exception {
+        // LevelLoop increments Level_frame_counter (sonic3k.asm:7921), leaves on
+        // Restart_level_flag (sonic3k.asm:7926), and only then reaches the ring
+        // and vine step (sonic3k.asm:7942); Level clears the counter (7570).
+        // Listing-derived: no recorded vine witnesses it.
+        Files.writeString(dir.resolve("physics.csv"), String.join("\n",
+                "frame,gameplay_frame_counter,vblank_counter",
+                "0000,0001,0100", "0001,0002,0101", "0002,0002,0102", "0003,0003,0103",
+                "0004,0003,0104", "0005,0000,0105", "0006,0001,0106", "0007,0002,0107") + "\n");
+        TraceSegmentCarriedStateImport.LevelLoopCounter counter =
+                TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir);
+        assertEquals(new TraceSegmentCarriedStateImport.LevelLoopCounter(1, 0x100, 2, 2), counter);
+    }
+
     private static String row(int frame, int slot, String routine, int x, int y) {
         return String.format("{\"frame\":%d,\"event\":\"object_state\",\"slot\":%d,"
                 + "\"object_code\":\"0x0001D566\",\"routine\":\"%s\",\"status\":\"0x00\","

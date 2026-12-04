@@ -4,6 +4,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
+import com.openggf.game.sonic3k.AizVineAngleProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
@@ -174,7 +175,7 @@ public final class TraceSegmentCarriedStateImport {
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
-                List.of(), List.of(), null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+                List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
         if (derived) {
             applyEmeraldState(carried);
         } else if (count != null && GameServices.gameStateOrNull() != null) {
@@ -306,7 +307,7 @@ public final class TraceSegmentCarriedStateImport {
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(
-                    null, null, null, null, null, List.of(), List.of(), null, null, null,
+                    null, null, null, null, null, List.of(), List.of(), null, null, null, null,
                     meta.lastStarPostHit(), null, null, null, null, null, List.of(),
                     List.of("no run manifest names this segment"));
         }
@@ -368,6 +369,11 @@ public final class TraceSegmentCarriedStateImport {
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? brokenMonitorsInKeptRespawnTable(run, target, meta, unresolved)
                         : List.of();
+        Integer aizVineAngle =
+                ("level".equals(segment.kind()) || "bonus_stage".equals(segment.kind()))
+                        && "s3k".equals(run.manifest().game())
+                        ? derivedAizVineAngleWord(run, target, unresolved)
+                        : null;
 
         // level_entry_ram: the recorder's PreLevel sample of the saved blocks and
         // carried counters. Recorded values replace the derived ones; any
@@ -435,7 +441,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 provenance, rings, chaos, emeraldStates, superCount,
                 ringArray != null ? List.of() : giantRings,
-                brokenMonitors,
+                brokenMonitors, aizVineAngle,
                 null, cursor, superSet, meta.lastStarPostHit(), restore, lives,
                 ringArray, recordedCursor,
                 "s3k".equals(run.manifest().game()) && "level".equals(segment.kind())
@@ -727,6 +733,136 @@ public final class TraceSegmentCarriedStateImport {
         return List.copyOf(broken);
     }
 
+    /** {@code ChangeRingFrame}: {@code addi.w #$180,(AIZ_vine_angle).w} (sonic3k.asm:9729). */
+    static final int AIZ_VINE_ANGLE_STEP = 0x180;
+    /** Title_Screen's demo wait, {@code 15*60} frames (sonic3k.asm:5552). */
+    private static final int TITLE_DEMO_WAIT_FRAMES = 15 * 60;
+
+    /**
+     * {@code AIZ_vine_angle} as the segment's first LevelLoop iteration reads it.
+     * Power-on clears all RAM (Init_ClearRAM, sonic3k.asm:161-163; the cold-boot
+     * CrossResetRAM clear, 405-410). Level and the special stage clear
+     * Oscillating_table only up to the word (sonic3k.asm:7654, 10642), so it
+     * free-runs for the session. Its only writer is ChangeRingFrame's +$180
+     * (9729), called once per LevelLoop iteration (7942). The same iteration
+     * increments {@code Level_frame_counter} (7921), which Level clears at every
+     * load (7570). The count is read from the predecessor segments' recorded
+     * counter, which skips lag frames as the loop does.
+     * <ul>
+     * <li>An in-loop reload (death, next zone, bonus stage) leaves through
+     * {@code Restart_level_flag} (7926), after the increment and before
+     * ChangeRingFrame, and fades before the clear (7556), so its rows show the
+     * epoch's maximum. The epoch contributes maximum - 1. This edge is taken from
+     * the listing only; no recorded vine witnesses it.</li>
+     * <li>A level that leaves for a special stage runs one more full iteration in
+     * the frame the recorder gives to neither segment: it starts the special-stage
+     * segment on the first {@code Game_mode} $34 sample. The epoch contributes
+     * maximum + 1.</li>
+     * </ul>
+     * The run must start at power-on, with its first level row before the title's
+     * demo wait could expire (5552, 5654-5660), because attract demos also run
+     * LevelLoop. {@code null} with an unresolved note otherwise.
+     */
+    private static Integer derivedAizVineAngleWord(
+            RunContext run, int target, List<String> unresolved) {
+        List<TraceRunManifest.Segment> segments = run.manifest().segments();
+        long iterations = 0;
+        boolean firstLevelRow = true;
+        for (int i = 0; i <= target; i++) {
+            TraceRunManifest.Segment s = segments.get(i);
+            if ("special_stage".equals(s.kind())) {
+                continue;
+            }
+            if (!"level".equals(s.kind()) && !"bonus_stage".equals(s.kind())) {
+                unresolved.add("AIZ_vine_angle: segment " + s.dir() + " kind " + s.kind()
+                        + " has no LevelLoop count");
+                return null;
+            }
+            LevelLoopCounter counter = recordedLevelLoopCounter(run.runDir().resolve(s.dir()));
+            if (counter == null) {
+                unresolved.add("AIZ_vine_angle: " + s.dir()
+                        + " records no gameplay_frame_counter");
+                return null;
+            }
+            if (firstLevelRow && counter.firstVblankCounter() >= TITLE_DEMO_WAIT_FRAMES) {
+                unresolved.add("AIZ_vine_angle: the run's first level row follows "
+                        + counter.firstVblankCounter() + " V-ints; an attract demo may have run");
+                return null;
+            }
+            firstLevelRow = false;
+            if (counter.first() != 1) {
+                unresolved.add("AIZ_vine_angle: " + s.dir() + " starts at Level_frame_counter "
+                        + counter.first() + ", not its load's first iteration");
+                return null;
+            }
+            if (i == target) {
+                return (int) ((iterations * AIZ_VINE_ANGLE_STEP) & 0xFFFF);
+            }
+            iterations += counter.closedEpochIterations();
+            int open = counter.openEpochMax();
+            String next = segments.get(i + 1).kind();
+            if ("special_stage".equals(next) && open > 0) {
+                iterations += open + 1L;
+            } else if (open != 0) {
+                unresolved.add("AIZ_vine_angle: " + s.dir() + " ends inside LevelLoop (counter "
+                        + open + ") before a " + next + " segment");
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * One segment's recorded {@code Level_frame_counter} column: the first value,
+     * ChangeRingFrame calls in the epochs that a reload closed inside the
+     * segment (maximum - 1 each), and the maximum of the epoch still open at its
+     * last row.
+     */
+    record LevelLoopCounter(int first, int firstVblankCounter, long closedEpochIterations,
+            int openEpochMax) { }
+
+    static LevelLoopCounter recordedLevelLoopCounter(Path segmentDir) {
+        Path physics = TraceFiles.resolve(segmentDir, "physics.csv");
+        if (physics == null) {
+            return null;
+        }
+        try (BufferedReader reader = TraceFiles.openReader(physics)) {
+            String header = reader.readLine();
+            if (header == null) {
+                return null;
+            }
+            List<String> columns = List.of(header.split(","));
+            int counterColumn = columns.indexOf("gameplay_frame_counter");
+            int vblankColumn = columns.indexOf("vblank_counter");
+            if (counterColumn < 0 || vblankColumn < 0) {
+                return null;
+            }
+            Integer first = null;
+            int firstVblank = 0;
+            int previous = 0;
+            int epochMax = 0;
+            long closed = 0;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] cells = line.split(",");
+                int value = Integer.parseInt(cells[counterColumn].trim(), 16);
+                if (first == null) {
+                    first = value;
+                    firstVblank = Integer.parseInt(cells[vblankColumn].trim(), 16);
+                } else if (value < previous) {
+                    closed += Math.max(0, epochMax - 1);
+                    epochMax = 0;
+                }
+                epochMax = Math.max(epochMax, value);
+                previous = value;
+            }
+            return first == null ? null
+                    : new LevelLoopCounter(first, firstVblank, closed, epochMax);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /**
      * Whether a level load keeps {@code Object_respawn_table}: the recorded
      * entry {@code Respawn_table_keep}, then the level init's own branch
@@ -958,7 +1094,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 base.provenance(), base.ringCount(), base.chaosEmeraldCount(),
                 base.emeraldStates(), base.superEmeraldCount(), base.consumedGiantRings(),
-                base.brokenMonitors(),
+                base.brokenMonitors(), base.aizVineAngleWord(),
                 shield, base.specialStageCursor(), base.superEmeraldStageSet(),
                 base.lastStarPostHit(), base.entryRestore(), base.lifeCount(),
                 base.collectedSpecialRingArray(), base.recordedSpecialStageCursor(),
@@ -1135,6 +1271,7 @@ public final class TraceSegmentCarriedStateImport {
         // After the entry camera snap, which re-seats placement from the load's
         // kept table, and before the first object pass builds any monitor.
         applyBrokenMonitors(carried);
+        applyAizVineAngle(carried);
         if (carried.entryRestore() == null) {
             return;
         }
@@ -1218,6 +1355,20 @@ public final class TraceSegmentCarriedStateImport {
                     break;
                 }
             }
+        }
+    }
+
+    /**
+     * Seeds the session-lived {@code AIZ_vine_angle} word before the segment's
+     * first LevelLoop iteration. Its vine anchors read the word in
+     * AIZGiantRideVine_Anchor (sonic3k.asm:46888) before the same iteration's
+     * LevelLoop call to the step (sonic3k.asm:7942).
+     */
+    private static void applyAizVineAngle(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.aizVineAngleWord() != null && level != null
+                && level.getAnimatedPatternManager() instanceof AizVineAngleProvider vine) {
+            vine.restoreAizVineAngleWord(carried.aizVineAngleWord());
         }
     }
 
