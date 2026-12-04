@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Death Egg's gravity hub resumes ordinary player animation immediately after
+  launch. Its own pose still applies while the player is inside the hub.
+
 - Death Egg Chainspike children keep their collision slots until the parent
   retires. Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.

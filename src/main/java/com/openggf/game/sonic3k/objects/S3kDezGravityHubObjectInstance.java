@@ -136,12 +136,13 @@ public final class S3kDezGravityHubObjectInstance extends AbstractObjectInstance
             return;
         }
         if (state.state == STATE_LAUNCHED) {
-            // loc_49430 :95723-95736: hold the pose until the player leaves the window.
+            // loc_49430 (sonic3k.asm:95726-95740) still writes the hub pose
+            // after the player's slot while the rider remains in range.
             if (insideWindow(player)) {
                 animate(player, state);
                 return;
             }
-            release(player, state);
+            reset(state);
             return;
         }
         // loc_493F2 :95704-95716: centred, waiting for an allowed direction press.
@@ -217,25 +218,26 @@ public final class S3kDezGravityHubObjectInstance extends AbstractObjectInstance
         int index = Integer.numberOfTrailingZeros(allowed);
         player.setXSpeed((short) EXIT_VELOCITIES[index][0]);
         player.setYSpeed((short) EXIT_VELOCITIES[index][1]);
-        // move.b #0,object_control(a1) (:95715): the player has control back while the hub
-        // still owns the pose, which is why the mapping-frame hold stays until the reset.
+        // loc_49408 (sonic3k.asm:95710-95717) clears object_control.
+        // The next player slot can animate normally (loc_138C8, sonic3k.asm:26291-26300).
+        // The hub can still overwrite that mapping later in its own slot.
         releaseControl(player);
         state.state = STATE_LAUNCHED;
     }
 
     private void releaseControl(AbstractPlayableSprite player) {
         ObjectControlState.none().applyTo(player);
+        player.setObjectMappingFrameControl(false);
     }
 
     private void releaseDirectedPlayer(AbstractPlayableSprite player, HubState state) {
         if (state.state == 0) return;
         releaseControl(player);
-        release(player, state);
+        reset(state);
     }
 
-    /** {@code move.w #0,(a2)} (:95734): both bytes, state and pose counter. */
-    private void release(AbstractPlayableSprite player, HubState state) {
-        player.setObjectMappingFrameControl(false);
+    /** The outside-window branch clears the hub's state and pose counter. */
+    private void reset(HubState state) {
         state.state = 0;
         state.poseCounter = 0;
     }
@@ -250,7 +252,6 @@ public final class S3kDezGravityHubObjectInstance extends AbstractObjectInstance
         }
         int pose = state.poseCounter;
         state.poseCounter = (state.poseCounter + 1) % POSE_PERIOD;
-        player.setObjectMappingFrameControl(true);
         player.setMappingFrame(POSE_FRAMES[pose >> POSE_SHIFT]);
     }
 

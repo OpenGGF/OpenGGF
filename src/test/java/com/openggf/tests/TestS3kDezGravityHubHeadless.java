@@ -228,17 +228,24 @@ class TestS3kDezGravityHubHeadless {
             AbstractPlayableSprite sprite = fixture.sprite();
             S3kDezGravityHubObjectInstance hub = place(SUBTYPE_ALL_EXITS);
             centreRider(hub, sprite);
+            assertTrue(sprite.isObjectMappingFrameControl(), "the seated hub suppresses ordinary animation");
             pressDirections(sprite, BUTTON_RIGHT);
             hub.update(9, sprite);
             assertEquals(8, hub.stateForTest(true), "launched");
+            assertFalse(sprite.isObjectMappingFrameControl(), "launch re-enables the next player animation");
 
             moveTo(sprite, OBJECT_X + 0x1F, OBJECT_Y);
+            sprite.setMappingFrame(0x08);
             hub.update(10, sprite);
             assertEquals(8, hub.stateForTest(true), "still inside the window");
+            assertEquals(0x34, sprite.getMappingFrame(), "the hub still publishes its pose in its own slot");
+            assertFalse(sprite.isObjectMappingFrameControl(), "the hub pose does not suppress the next player slot");
 
             moveTo(sprite, OBJECT_X + 0x20, OBJECT_Y);
+            sprite.setMappingFrame(0x08);
             hub.update(11, sprite);
             assertEquals(0, hub.stateForTest(true), "one column out and the block clears");
+            assertEquals(0x08, sprite.getMappingFrame(), "outside the window the player slot's mapping survives");
             assertEquals(0, hub.poseCounterForTest(true), "move.w #0,(a2) clears both bytes");
         } finally {
             SessionManager.clear();

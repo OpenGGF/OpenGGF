@@ -136703,3 +136703,21 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+
+## 2026-12-03 — Death Egg gravity hub launch animation
+
+L12's reverse-gravity landing correction `dee6f3a26c` seats solo Tails at
+$0380 on the energy bridge at f17056. `loc_1E4D6`
+(sonic3k.asm:42093-42114) cancels the two 4-pixel offsets on that landing.
+
+The next mismatch, f17479, was the first object pass outside the gravity
+hub after launch. `loc_49408` (sonic3k.asm:95710-95717) clears the control
+byte. `loc_138C8` (sonic3k.asm:26291-26300) therefore runs Animate_Tails in
+the next player slot. While the hub can still publish its own mapping
+through `loc_493C6` (sonic3k.asm:95689-95694), `loc_49430`
+(sonic3k.asm:95726-95740) skips that write outside the window. Tails now
+keeps the ordinary mapping $08 on f17479.
+
+`TestS3kTailsFullChainSszSegmentTraceReplay` advances to f17841 y 0x04D4/0x04D2.
+The matched replay uses the 23,249-row all-fields gate.
