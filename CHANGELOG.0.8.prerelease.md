@@ -270,6 +270,11 @@ under the matching area heading; see the
   act's broken monitors from the recorded breaks since the act's last
   clearing load, so those monitors load as broken shells.
 
+- **Standalone Sonic 3 & Knuckles replays** start the Angel Island giant
+  vines' resting swing at the session's phase. The phase is counted from the
+  level-loop frames that earlier segments of the run recorded, so Tails no
+  longer grabs a handle that swings past him on the cartridge.
+
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
   bubbles spread as on the cartridge.

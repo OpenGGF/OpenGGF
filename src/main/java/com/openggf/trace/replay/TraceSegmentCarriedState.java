@@ -32,6 +32,10 @@ import java.util.List;
  * @param brokenMonitors       monitors the run broke earlier while this load's
  *                             {@code Object_respawn_table} was kept; derived from the
  *                             predecessor segments' recorded breaks, never imported
+ * @param aizVineAngleWord     {@code AIZ_vine_angle} at the segment's first LevelLoop
+ *                             iteration: {@code $180} per ChangeRingFrame call since
+ *                             power-on, counted from the predecessor segments'
+ *                             recorded {@code Level_frame_counter}; never imported
  * @param player1ShieldStatus  {@code status_secondary} shield bits Player 1 holds at
  *                             entry (fire/lightning/bubble), or {@code null}
  * @param specialStageCursor   {@code Current_special_stage} at a special-stage arm
@@ -62,6 +66,7 @@ public record TraceSegmentCarriedState(
         Integer superEmeraldCount,
         List<ConsumedGiantRing> consumedGiantRings,
         List<BrokenMonitor> brokenMonitors,
+        Integer aizVineAngleWord,
         Integer player1ShieldStatus,
         Integer specialStageCursor,
         Boolean superEmeraldStageSet,
@@ -87,7 +92,7 @@ public record TraceSegmentCarriedState(
     public static TraceSegmentCarriedState none(String reason) {
         return new TraceSegmentCarriedState(
                 null, null, null, null, null, List.of(), List.of(), null, null, null, null,
-                null, null, null, null, null, List.of(), List.of(reason));
+                null, null, null, null, null, null, List.of(), List.of(reason));
     }
 
     /** The separately recorded Act3 bank; the destination ScreenEvents consumes it. */

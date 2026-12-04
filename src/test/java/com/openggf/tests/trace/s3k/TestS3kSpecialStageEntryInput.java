@@ -126,7 +126,7 @@ class TestS3kSpecialStageEntryInput {
     private S3kSpecialStageReplayHarness harness(List<Bk2FrameInput> frames) throws Exception {
         var movie = new Bk2Movie(Path.of("entry-boundary.bk2"), "", Map.of(), frames, 0);
         var carried = new TraceSegmentCarriedState("declared boundary test", null, 0,
-                List.of(0, 0, 0, 0, 0, 0, 0), 0, List.of(), List.of(), null, 0, false,
+                List.of(0, 0, 0, 0, 0, 0, 0), 0, List.of(), List.of(), null, null, 0, false,
                 null, null, null, null, null, null, List.of(), List.of());
         return new S3kSpecialStageReplayHarness(movie, OFFSET, carried, provider);
     }
