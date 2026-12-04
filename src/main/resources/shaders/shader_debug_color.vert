@@ -1,4 +1,3 @@
-#version 410 core
 
 // Debug color vertex shader for rendering debug primitives (lines, quads, etc.)
 

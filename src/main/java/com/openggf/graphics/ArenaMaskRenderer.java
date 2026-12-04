@@ -26,7 +26,7 @@ public final class ArenaMaskRenderer {
         if (!state.visible(width)) return;
         int activeTexture = glGetInteger(com.openggf.platform.gl.GL.GL_ACTIVE_TEXTURE);
         com.openggf.platform.gl.GL.glActiveTexture(com.openggf.platform.gl.GL.GL_TEXTURE0);
-        int oldTexture = glGetInteger(GL_TEXTURE_BINDING_1D);
+        int oldTexture = glGetInteger(GL_TEXTURE_BINDING_2D);
         int program = glGetInteger(GL_CURRENT_PROGRAM), oldVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         boolean blend = glIsEnabled(GL_BLEND), depth = glIsEnabled(GL_DEPTH_TEST);
         boolean scissor = glIsEnabled(GL_SCISSOR_TEST);
@@ -49,10 +49,10 @@ public final class ArenaMaskRenderer {
             var opacity = opacityUpload.clear();
             for (int x = 0; x < width; x++) opacity.put(state.opacityAt(x));
             opacity.flip();
-            glBindTexture(GL_TEXTURE_1D, opacityTexture);
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, width, 0, GL_RED, GL_FLOAT, opacity);
+            glBindTexture(GL_TEXTURE_2D, opacityTexture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, width, 1, 0, GL_RED, GL_FLOAT, opacity);
             glUniform1i(glGetUniformLocation(id, "Opacity"), 0);
             glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND);
             glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
@@ -61,7 +61,7 @@ public final class ArenaMaskRenderer {
         } catch (IOException e) {
             cleanup(); throw new UncheckedIOException(e);
         } finally {
-            glBindTexture(GL_TEXTURE_1D, oldTexture);
+            glBindTexture(GL_TEXTURE_2D, oldTexture);
             com.openggf.platform.gl.GL.glActiveTexture(activeTexture);
             glBindVertexArray(oldVao); glUseProgram(program);
             glBlendEquationSeparate(eqRgb, eqAlpha);

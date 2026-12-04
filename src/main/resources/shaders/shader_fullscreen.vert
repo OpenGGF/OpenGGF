@@ -1,4 +1,3 @@
-#version 410 core
 
 // Simple fullscreen quad vertex shader for tilemap and post-processing passes.
 // Generates a quad covering the entire screen in clip space (-1 to 1).

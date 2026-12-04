@@ -9,8 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * A foreground image still being drawn registers a {@link ForegroundCoverage} owner; every

@@ -1,7 +1,5 @@
 package com.openggf.graphics;
 
-import java.nio.ByteBuffer;
-import com.openggf.platform.memory.MemoryUtil;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,40 +15,19 @@ import static com.openggf.platform.gl.GL.*;
 public final class TilemapSamplingDiagnostics {
     private TilemapSamplingDiagnostics() { }
 
-    public static Map<String, byte[]> readTextures(TilemapGpuRenderer renderer, int atlasTexture, int paletteTexture) {
+    public static Map<String, byte[]> readTextures(TilemapGpuRenderer renderer, int atlasTexture, int paletteTexture,
+                                                   TextureReader reader) {
         return Map.of(
-                "foreground.rgba", readTexture(GL_TEXTURE_2D, renderer.foregroundTextureForDiagnostics(), GL_RGBA, 4),
-                "background.rgba", readTexture(GL_TEXTURE_2D, renderer.backgroundTextureForDiagnostics(), GL_RGBA, 4),
-                "lookup.rgba", readTexture(GL_TEXTURE_1D, renderer.lookupTextureForDiagnostics(), GL_RGBA, 4),
-                "atlas.indexed", readTexture(GL_TEXTURE_2D, atlasTexture, GL_RED, 1),
-                "palette.rgba", readTexture(GL_TEXTURE_2D, paletteTexture, GL_RGBA, 4));
+                "foreground.rgba", reader.read(renderer.foregroundTextureForDiagnostics(), false),
+                "background.rgba", reader.read(renderer.backgroundTextureForDiagnostics(), false),
+                "lookup.rgba", reader.read(renderer.lookupTextureForDiagnostics(), false),
+                "atlas.indexed", reader.read(atlasTexture, true),
+                "palette.rgba", reader.read(paletteTexture, false));
     }
 
-    public static byte[] readIndexedAtlas(int texture) {
-        return readTexture(GL_TEXTURE_2D, texture, GL_RED, 1);
-    }
-
-    private static byte[] readTexture(int target, int texture, int format, int channels) {
-        int previous = glGetInteger(target == GL_TEXTURE_1D ? GL_TEXTURE_BINDING_1D : GL_TEXTURE_BINDING_2D);
-        int pack = glGetInteger(GL_PACK_ALIGNMENT);
-        ByteBuffer buffer = null;
-        try {
-            glBindTexture(target, texture);
-            int width = glGetTexLevelParameteri(target, 0, GL_TEXTURE_WIDTH);
-            int height = target == GL_TEXTURE_1D ? 1 : glGetTexLevelParameteri(target, 0, GL_TEXTURE_HEIGHT);
-            int size = Math.multiplyExact(Math.multiplyExact(width, height), channels);
-            if (size <= 0 || size > 64 * 1024 * 1024) throw new IllegalStateException("Invalid diagnostic texture size " + size);
-            buffer = MemoryUtil.memAlloc(size);
-            glPixelStorei(GL_PACK_ALIGNMENT, 1);
-            glGetTexImage(target, 0, format, GL_UNSIGNED_BYTE, buffer);
-            byte[] bytes = new byte[size];
-            buffer.get(bytes);
-            return bytes;
-        } finally {
-            if (buffer != null) MemoryUtil.memFree(buffer);
-            glPixelStorei(GL_PACK_ALIGNMENT, pack);
-            glBindTexture(target, previous);
-        }
+    @FunctionalInterface
+    public interface TextureReader {
+        byte[] read(int texture, boolean indexed);
     }
 
     public static Map<String, Object> capture(TilemapGpuRenderer renderer) {

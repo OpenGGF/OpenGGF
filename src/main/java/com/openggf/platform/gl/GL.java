@@ -24,8 +24,9 @@ public final class GL {
 
     private static synchronized GlDriver desktopDefault() {
         if (installed == null) {
-            installed = ServiceLoader.load(GlDriver.class, GlDriver.class.getClassLoader()).findFirst()
-                    .orElseThrow(() -> new IllegalStateException("The host must install a GL driver"));
+            var providers = ServiceLoader.load(GlDriver.class, GlDriver.class.getClassLoader()).iterator();
+            if (!providers.hasNext()) throw new IllegalStateException("The host must install a GL driver");
+            installed = providers.next();
         }
         return installed;
     }
@@ -66,7 +67,6 @@ public final class GL {
     public static final int GL_COLOR_BUFFER_BIT = 0x4000;
     public static final int GL_COLOR_CLEAR_VALUE = 0xC22;
     public static final int GL_COLOR_LOGIC_OP = 0xBF2;
-    public static final int GL_COLOR_MATERIAL = 0xB57;
     public static final int GL_COLOR_WRITEMASK = 0xC23;
     public static final int GL_COMPILE_STATUS = 0x8B81;
     public static final int GL_CONDITION_SATISFIED = 0x911C;
@@ -83,7 +83,6 @@ public final class GL {
     public static final int GL_DEPTH_WRITEMASK = 0xB72;
     public static final int GL_DITHER = 0xBD0;
     public static final int GL_DOUBLEBUFFER = 0xC32;
-    public static final int GL_DRAW_BUFFER = 0xC01;
     public static final int GL_DRAW_BUFFER0 = 0x8825;
     public static final int GL_DRAW_FRAMEBUFFER = 0x8CA9;
     public static final int GL_DRAW_FRAMEBUFFER_BINDING = 0x8CA6;
@@ -96,19 +95,17 @@ public final class GL {
     public static final int GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME = 0x8CD1;
     public static final int GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE = 0x8CD0;
     public static final int GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE = 0x8217;
-    public static final int GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE = 0x8CD3;
-    public static final int GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL = 0x8CD2;
     public static final int GL_FRAMEBUFFER_BINDING = 0x8CA6;
     public static final int GL_FRAMEBUFFER_COMPLETE = 0x8CD5;
     public static final int GL_FRAMEBUFFER_SRGB = 0x8DB9;
     public static final int GL_FRONT = 0x404;
+    public static final int GL_FRONT_LEFT = 0x400;
     public static final int GL_FUNC_ADD = 0x8006;
     public static final int GL_FUNC_REVERSE_SUBTRACT = 0x800B;
     public static final int GL_INCR = 0x1E02;
     public static final int GL_INVALID_OPERATION = 0x502;
     public static final int GL_KEEP = 0x1E00;
     public static final int GL_LESS = 0x201;
-    public static final int GL_LIGHTING = 0xB50;
     public static final int GL_LINEAR = 0x2601;
     public static final int GL_LINEAR_MIPMAP_LINEAR = 0x2703;
     public static final int GL_LINES = 0x1;
@@ -138,7 +135,6 @@ public final class GL {
     public static final int GL_READ_BUFFER = 0xC02;
     public static final int GL_READ_FRAMEBUFFER = 0x8CA8;
     public static final int GL_READ_FRAMEBUFFER_BINDING = 0x8CAA;
-    public static final int GL_READ_ONLY = 0x88B8;
     public static final int GL_RED = 0x1903;
     public static final int GL_RENDERBUFFER = 0x8D41;
     public static final int GL_RENDERBUFFER_BINDING = 0x8CA7;
@@ -189,19 +185,10 @@ public final class GL {
     public static final int GL_TEXTURE5 = 0x84C5;
     public static final int GL_TEXTURE6 = 0x84C6;
     public static final int GL_TEXTURE7 = 0x84C7;
-    public static final int GL_TEXTURE_1D = 0xDE0;
     public static final int GL_TEXTURE_2D = 0xDE1;
-    public static final int GL_TEXTURE_2D_MULTISAMPLE = 0x9100;
-    public static final int GL_TEXTURE_BINDING_1D = 0x8068;
     public static final int GL_TEXTURE_BINDING_2D = 0x8069;
-    public static final int GL_TEXTURE_BINDING_2D_MULTISAMPLE = 0x9104;
-    public static final int GL_TEXTURE_BINDING_CUBE_MAP = 0x8514;
-    public static final int GL_TEXTURE_CUBE_MAP = 0x8513;
-    public static final int GL_TEXTURE_HEIGHT = 0x1001;
-    public static final int GL_TEXTURE_INTERNAL_FORMAT = 0x1003;
     public static final int GL_TEXTURE_MAG_FILTER = 0x2800;
     public static final int GL_TEXTURE_MIN_FILTER = 0x2801;
-    public static final int GL_TEXTURE_WIDTH = 0x1000;
     public static final int GL_TEXTURE_WRAP_S = 0x2802;
     public static final int GL_TEXTURE_WRAP_T = 0x2803;
     public static final int GL_TRIANGLES = 0x4;
@@ -278,10 +265,6 @@ public final class GL {
         driver().glBufferData(target, data, usage);
     }
 
-    public static void glBufferData(int target, float[] data, int usage) {
-        driver().glBufferData(target, data, usage);
-    }
-
     public static void glBufferData(int target, long size, int usage) {
         driver().glBufferData(target, size, usage);
     }
@@ -316,10 +299,6 @@ public final class GL {
 
     public static void glColorMask(boolean red, boolean green, boolean blue, boolean alpha) {
         driver().glColorMask(red, green, blue, alpha);
-    }
-
-    public static void glColorMaski(int buf, boolean r, boolean g, boolean b, boolean a) {
-        driver().glColorMaski(buf, r, g, b, a);
     }
 
     public static void glCompileShader(int shader) {
@@ -390,8 +369,8 @@ public final class GL {
         driver().glDrawArraysInstanced(mode, first, count, primcount);
     }
 
-    public static void glDrawBuffer(int buf) {
-        driver().glDrawBuffer(buf);
+    public static void glDrawBuffers(int buf) {
+        driver().glDrawBuffers(buf);
     }
 
     public static void glEnable(int target) {
@@ -450,10 +429,6 @@ public final class GL {
         return driver().glGetBoolean(pname);
     }
 
-    public static void glGetBooleani_v(int target, int index, ByteBuffer data) {
-        driver().glGetBooleani_v(target, index, data);
-    }
-
     public static void glGetBooleanv(int pname, ByteBuffer params) {
         driver().glGetBooleanv(pname, params);
     }
@@ -472,10 +447,6 @@ public final class GL {
 
     public static int glGetInteger(int pname) {
         return driver().glGetInteger(pname);
-    }
-
-    public static int glGetIntegeri(int target, int index) {
-        return driver().glGetIntegeri(target, index);
     }
 
     public static void glGetIntegerv(int pname, IntBuffer params) {
@@ -510,14 +481,6 @@ public final class GL {
         return driver().glGetString(name);
     }
 
-    public static void glGetTexImage(int tex, int level, int format, int type, ByteBuffer pixels) {
-        driver().glGetTexImage(tex, level, format, type, pixels);
-    }
-
-    public static int glGetTexLevelParameteri(int target, int level, int pname) {
-        return driver().glGetTexLevelParameteri(target, level, pname);
-    }
-
     public static int glGetTexParameteri(int target, int pname) {
         return driver().glGetTexParameteri(target, pname);
     }
@@ -546,8 +509,8 @@ public final class GL {
         driver().glLinkProgram(program);
     }
 
-    public static ByteBuffer glMapBuffer(int target, int access, long length, ByteBuffer old_buffer) {
-        return driver().glMapBuffer(target, access, length, old_buffer);
+    public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access, ByteBuffer reuse) {
+        return driver().glMapBufferRange(target, offset, length, access, reuse);
     }
 
     public static void glPixelStorei(int pname, int param) {
@@ -606,15 +569,11 @@ public final class GL {
         driver().glStencilOpSeparate(face, sfail, dpfail, dppass);
     }
 
-    public static void glTexImage1D(int target, int level, int internalformat, int width, int border, int format, int type, ByteBuffer pixels) {
-        driver().glTexImage1D(target, level, internalformat, width, border, format, type, pixels);
-    }
-
-    public static void glTexImage1D(int target, int level, int internalformat, int width, int border, int format, int type, FloatBuffer pixels) {
-        driver().glTexImage1D(target, level, internalformat, width, border, format, type, pixels);
-    }
-
     public static void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, ByteBuffer pixels) {
+        driver().glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
+    }
+
+    public static void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, FloatBuffer pixels) {
         driver().glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
     }
 
@@ -622,15 +581,11 @@ public final class GL {
         driver().glTexParameteri(target, pname, param);
     }
 
-    public static void glTexSubImage1D(int target, int level, int xoffset, int width, int format, int type, ByteBuffer pixels) {
-        driver().glTexSubImage1D(target, level, xoffset, width, format, type, pixels);
-    }
-
-    public static void glTexSubImage1D(int target, int level, int xoffset, int width, int format, int type, FloatBuffer pixels) {
-        driver().glTexSubImage1D(target, level, xoffset, width, format, type, pixels);
-    }
-
     public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, ByteBuffer pixels) {
+        driver().glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
+    }
+
+    public static void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, FloatBuffer pixels) {
         driver().glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
     }
 

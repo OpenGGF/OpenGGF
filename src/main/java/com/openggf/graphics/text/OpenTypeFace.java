@@ -3,7 +3,7 @@ package com.openggf.graphics.text;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.JNI;
-import org.lwjgl.system.MemoryStack;
+import com.openggf.platform.memory.MemoryStack;
 import com.openggf.platform.desktop.LwjglNativeMemory;
 import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.util.freetype.FT_Bitmap;
@@ -71,7 +71,7 @@ final class OpenTypeFace extends HostFace {
         try {
             Configuration.HARFBUZZ_LIBRARY_NAME.set("freetype");
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer pointer = stack.mallocPointer(1);
+                PointerBuffer pointer = PointerBuffer.create(stack.malloc(LwjglNativeMemory.pointerSize()));
                 check(FT_Init_FreeType(pointer), "FT_Init_FreeType");
                 library = pointer.get(0);
             }
@@ -97,7 +97,7 @@ final class OpenTypeFace extends HostFace {
             // FreeType reads the font in place for the life of the face, which is the process.
             data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer pointer = stack.mallocPointer(1);
+                PointerBuffer pointer = PointerBuffer.create(stack.malloc(LwjglNativeMemory.pointerSize()));
                 check(FT_New_Memory_Face(lib, data, 0, pointer), "FT_New_Memory_Face " + resource);
                 face = FT_Face.create(pointer.get(0));
             }

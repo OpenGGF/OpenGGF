@@ -460,7 +460,7 @@ public class BackgroundRenderer {
     private void renderUploadedScroll(int scrollMidpoint, int extraBuffer, int fboVScroll,
             boolean noHScroll, boolean usePerLineVScroll, boolean usePerColumnVScroll) {
 
-        // Bind 1D sampler textures before shader use; macOS may validate samplers
+        // Bind the scanline textures before shader use; macOS may validate samplers
         // at program-use time.
         hScrollBuffer.bind(1);
         if (vScrollBuffer != null) {

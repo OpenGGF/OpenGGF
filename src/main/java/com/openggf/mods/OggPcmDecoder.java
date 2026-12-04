@@ -96,8 +96,8 @@ public final class OggPcmDecoder {
                 }
             }
             public Info info(long handle) {
-                try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
-                    STBVorbisInfo info = STBVorbisInfo.malloc(stack);
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    STBVorbisInfo info = new STBVorbisInfo(stack.malloc(STBVorbisInfo.SIZEOF));
                     STBVorbis.stb_vorbis_get_info(handle, info);
                     return new Info(info.sample_rate(), info.channels());
                 }

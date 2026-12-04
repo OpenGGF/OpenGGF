@@ -366,7 +366,7 @@ public class SpecialStageBackgroundRenderer {
             glActiveTexture(GL_TEXTURE0);
             int texture0 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(GL_TEXTURE1);
-            int texture1 = glGetInteger(GL_TEXTURE_BINDING_1D);
+            int texture1 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(active);
             return new ShaderPassState(viewport, scissor, clearColor, glIsEnabled(GL_SCISSOR_TEST),
                     glIsEnabled(GL_BLEND), glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
@@ -393,7 +393,7 @@ public class SpecialStageBackgroundRenderer {
                     clearColor[2], clearColor[3]));
             failure = attempt(failure, () -> {
                 glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture0);
-                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_1D, texture1);
+                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, texture1);
                 glActiveTexture(activeTexture);
             });
             failure = attempt(failure, () -> GL.glUseProgram(program));

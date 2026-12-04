@@ -10,8 +10,8 @@ import org.lwjgl.openal.ALCCapabilities;
 import org.lwjgl.openal.ALCapabilities;
 import org.lwjgl.openal.EXTThreadLocalContext;
 import org.lwjgl.openal.SOFTSourceLatency;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -580,12 +580,12 @@ public final class OpenAlPcmSink implements AudioPresentationSink {
             reclaimProcessed();
             if (sourceLatencySupported) {
                 try (MemoryStack stack = MemoryStack.stackPush()) {
-                    long clock = stack.nmalloc(Long.BYTES, Long.BYTES * 2);
-                    SOFTSourceLatency.nalGetSourcei64vSOFT(presentationSource,
+                    var clock = stack.mallocLong(2);
+                    SOFTSourceLatency.alGetSourcei64vSOFT(presentationSource,
                             SOFTSourceLatency.AL_SAMPLE_OFFSET_LATENCY_SOFT, clock);
                     checkError("read audible PCM cursor and device latency");
-                    return audibleSampleFrame(completedStereoFrames, MemoryUtil.memGetLong(clock),
-                            MemoryUtil.memGetLong(clock + Long.BYTES), outputSampleRate, playbackRatio);
+                    return audibleSampleFrame(completedStereoFrames, clock.get(0),
+                            clock.get(1), outputSampleRate, playbackRatio);
                 }
             }
             // OpenAL 1.1 fallback: device latency is then covered by the scene's

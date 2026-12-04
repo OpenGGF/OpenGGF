@@ -2,6 +2,7 @@ package com.openggf.platform.memory;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
@@ -43,15 +44,21 @@ public final class MemoryStack implements AutoCloseable {
     }
 
     public ByteBuffer malloc(int count) {
-        return acquire(bytes, byteSlot++, count, BufferUtils::createByteBuffer);
+        ByteBuffer buffer = acquire(bytes, byteSlot, count, BufferUtils::createByteBuffer);
+        byteSlot++;
+        return buffer.order(ByteOrder.nativeOrder());
     }
 
     public IntBuffer mallocInt(int count) {
-        return acquire(ints, intSlot++, count, MemoryStack::createInts);
+        IntBuffer buffer = acquire(ints, intSlot, count, MemoryStack::createInts);
+        intSlot++;
+        return buffer;
     }
 
     public LongBuffer mallocLong(int count) {
-        return acquire(longs, longSlot++, count, MemoryStack::createLongs);
+        LongBuffer buffer = acquire(longs, longSlot, count, MemoryStack::createLongs);
+        longSlot++;
+        return buffer;
     }
 
     public IntBuffer ints(int value) {
@@ -63,8 +70,9 @@ public final class MemoryStack implements AutoCloseable {
     }
 
     public FloatBuffer floats(float x, float y, float z, float w) {
-        return acquire(floats, floatSlot++, 4, BufferUtils::createFloatBuffer)
-                .put(0, x).put(1, y).put(2, z).put(3, w);
+        FloatBuffer buffer = acquire(floats, floatSlot, 4, BufferUtils::createFloatBuffer);
+        floatSlot++;
+        return buffer.put(0, x).put(1, y).put(2, z).put(3, w);
     }
 
     private static IntBuffer createInts(int count) {
@@ -77,6 +85,7 @@ public final class MemoryStack implements AutoCloseable {
 
     private <T extends Buffer> T acquire(List<T> buffers, int slot, int count, IntFunction<T> allocate) {
         requireCurrent();
+        if (count < 0) throw new IllegalArgumentException("Negative scratch buffer size");
         T buffer;
         if (buffers.size() == slot) {
             buffer = allocate.apply(count);

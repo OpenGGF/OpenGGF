@@ -10,7 +10,7 @@ import static com.openggf.platform.gl.GL.*;
 /**
  * GPU-side horizontal scroll buffer for per-scanline parallax scrolling.
  * Emulates Mega Drive VDP HScroll RAM by storing per-line scroll values
- * in a 1D texture that the parallax shader samples.
+ * in a one-row texture that the parallax shader samples.
  *
  * The texture stores one entry per logical row (normally 224, or 448 for
  * progressive double-height presentation), with each
@@ -67,28 +67,29 @@ public final class HScrollBuffer {
         uploadedValid = false;
         textureId = glGenTextures();
 
-        glBindTexture(GL_TEXTURE_1D, textureId);
+        glBindTexture(GL_TEXTURE_2D, textureId);
 
         // Use nearest filtering - we want exact per-line values
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
         // Clamp to edge - shouldn't sample outside valid range
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 
         // Allocate texture with R32F format for full precision
         // R16F (half-float) only has 11 significant bits, causing jitter at high X
-        glTexImage1D(
-                GL_TEXTURE_1D,
+        glTexImage2D(
+                GL_TEXTURE_2D,
                 0,
                 GL_R32F,
                 VISIBLE_LINES,
+                1,
                 0,
                 GL_RED,
                 GL_FLOAT,
                 (FloatBuffer) null);
 
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
         initialized = true;
     }
 
@@ -139,20 +140,22 @@ public final class HScrollBuffer {
         uploadBuffer.put(scrollData);
         uploadBuffer.flip();
 
-        glBindTexture(GL_TEXTURE_1D, textureId);
+        glBindTexture(GL_TEXTURE_2D, textureId);
         if (allocatedLines != scrollData.length) {
-            glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, scrollData.length, 0, GL_RED, GL_FLOAT, (FloatBuffer) null);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, scrollData.length, 1, 0, GL_RED, GL_FLOAT, (FloatBuffer) null);
             allocatedLines = scrollData.length;
         }
-        glTexSubImage1D(
-                GL_TEXTURE_1D,
+        glTexSubImage2D(
+                GL_TEXTURE_2D,
+                0,
                 0,
                 0,
                 scrollData.length,
+                1,
                 GL_RED,
                 GL_FLOAT,
                 uploadBuffer);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
         if (uploadedData.length != scrollData.length) uploadedData = new float[scrollData.length];
         System.arraycopy(scrollData, 0, uploadedData, 0, scrollData.length);
         uploadedValid = true;
@@ -181,7 +184,7 @@ public final class HScrollBuffer {
             return;
         }
         glActiveTexture(GL_TEXTURE0 + textureUnit);
-        glBindTexture(GL_TEXTURE_1D, textureId);
+        glBindTexture(GL_TEXTURE_2D, textureId);
     }
 
     /**
@@ -189,7 +192,7 @@ public final class HScrollBuffer {
      */
     public void unbind(int textureUnit) {
         glActiveTexture(GL_TEXTURE0 + textureUnit);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     /**

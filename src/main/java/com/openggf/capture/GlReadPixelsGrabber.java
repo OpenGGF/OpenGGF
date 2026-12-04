@@ -18,7 +18,7 @@ public final class GlReadPixelsGrabber implements VideoFrameGrabber {
     private final int width;
     private final int height;
     private final GlReadRegion glReadRegion;
-    private final ByteBuffer readBuffer;
+    private ByteBuffer readBuffer;
     private byte[] frameBytes;
     private boolean released;
 
@@ -94,7 +94,7 @@ public final class GlReadPixelsGrabber implements VideoFrameGrabber {
     public void close() {
         if (!released) {
             released = true;
-            MemoryUtil.memFree(readBuffer);
+            readBuffer = null;
         }
     }
 

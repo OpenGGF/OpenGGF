@@ -10,7 +10,10 @@ import java.nio.IntBuffer;
  * through the limit without changing either. Null pixel data allocates texture storage.
  * Array inputs start at index zero. Array outputs are sized by the caller for the
  * requested state. Buffer sizes and GPU buffer offsets are in bytes. A GPU offset
- * supplied as a long is never a client address.
+ * supplied as a long is never a client address. GLES bindings with int-sized offsets
+ * should narrow with a range check. Sync handles and timeouts remain long.
+ * Shader names and sources supplied by the renderer are strings.
+ * Scalar and single-object convenience methods can use reusable one-element scratch.
  */
 public interface GlDriver {
     /** Context setup hook for desktop callers which have already made a native context current. */
@@ -55,8 +58,6 @@ public interface GlDriver {
 
     void glBufferData(int target, FloatBuffer data, int usage);
 
-    void glBufferData(int target, float[] data, int usage);
-
     void glBufferData(int target, long size, int usage);
 
     void glBufferSubData(int target, long offset, ByteBuffer data);
@@ -74,8 +75,6 @@ public interface GlDriver {
     int glClientWaitSync(long sync, int flags, long timeout);
 
     void glColorMask(boolean red, boolean green, boolean blue, boolean alpha);
-
-    void glColorMaski(int buf, boolean r, boolean g, boolean b, boolean a);
 
     void glCompileShader(int shader);
 
@@ -111,7 +110,8 @@ public interface GlDriver {
 
     void glDrawArraysInstanced(int mode, int first, int count, int primcount);
 
-    void glDrawBuffer(int buf);
+    /** Sets one draw-buffer slot. GLES30 takes count 1 and one enum. */
+    void glDrawBuffers(int buf);
 
     void glEnable(int target);
 
@@ -141,8 +141,7 @@ public interface GlDriver {
 
     boolean glGetBoolean(int pname);
 
-    void glGetBooleani_v(int target, int index, ByteBuffer data);
-
+    /** Writes one byte per GL boolean. COLOR_WRITEMASK uses four bytes. */
     void glGetBooleanv(int pname, ByteBuffer params);
 
     int glGetError();
@@ -152,8 +151,6 @@ public interface GlDriver {
     int glGetFramebufferAttachmentParameteri(int target, int attachment, int pname);
 
     int glGetInteger(int pname);
-
-    int glGetIntegeri(int target, int index);
 
     void glGetIntegerv(int pname, IntBuffer params);
 
@@ -171,10 +168,6 @@ public interface GlDriver {
 
     String glGetString(int name);
 
-    void glGetTexImage(int tex, int level, int format, int type, ByteBuffer pixels);
-
-    int glGetTexLevelParameteri(int target, int level, int pname);
-
     int glGetTexParameteri(int target, int pname);
 
     int glGetUniformLocation(int program, CharSequence name);
@@ -189,7 +182,11 @@ public interface GlDriver {
 
     void glLinkProgram(int program);
 
-    ByteBuffer glMapBuffer(int target, int access, long length, ByteBuffer old_buffer);
+    /**
+     * Returns the mapped bytes, or null if mapping failed. The previous view is
+     * an optional binding reuse hint. Its storage is invalid after unmap.
+     */
+    ByteBuffer glMapBufferRange(int target, long offset, long length, int access, ByteBuffer reuse);
 
     void glPixelStorei(int pname, int param);
 
@@ -219,19 +216,15 @@ public interface GlDriver {
 
     void glStencilOpSeparate(int face, int sfail, int dpfail, int dppass);
 
-    void glTexImage1D(int target, int level, int internalformat, int width, int border, int format, int type, ByteBuffer pixels);
-
-    void glTexImage1D(int target, int level, int internalformat, int width, int border, int format, int type, FloatBuffer pixels);
-
     void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, ByteBuffer pixels);
+
+    void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, FloatBuffer pixels);
 
     void glTexParameteri(int target, int pname, int param);
 
-    void glTexSubImage1D(int target, int level, int xoffset, int width, int format, int type, ByteBuffer pixels);
-
-    void glTexSubImage1D(int target, int level, int xoffset, int width, int format, int type, FloatBuffer pixels);
-
     void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, ByteBuffer pixels);
+
+    void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, FloatBuffer pixels);
 
     void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, long pixels);
 
@@ -249,6 +242,7 @@ public interface GlDriver {
 
     void glUniform4f(int location, float v0, float v1, float v2, float v3);
 
+    /** Column-major matrices. Count is value.length / 16 and transpose is false. */
     void glUniformMatrix4fv(int location, boolean transpose, float[] value);
 
     boolean glUnmapBuffer(int target);

@@ -20,3 +20,6 @@ matching area heading; see the
 ## Modding and tools
 
 ## Maintenance and release preparation
+
+- The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
+  subset. Linux component pixel tests can select either API with surfaceless EGL.

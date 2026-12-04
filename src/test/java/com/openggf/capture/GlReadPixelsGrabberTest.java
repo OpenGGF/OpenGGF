@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.DEFAULT;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GlReadPixelsGrabberTest {
@@ -105,16 +105,16 @@ class GlReadPixelsGrabberTest {
     void pboReadbackPreservesBothFramesAndExternalPackBinding() {
         try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, DEFAULT)) {
             if (PresentationOffscreenTestContext.requested()) {
-                assertTrue(org.lwjgl.opengl.GL.getCapabilities().OpenGL21,
+                assertTrue(com.openggf.platform.gl.GL.supportsPixelPackBuffers(),
                         "explicit EGL must execute the PBO pixel path");
             } else {
-                Assumptions.assumeTrue(org.lwjgl.opengl.GL.getCapabilities().OpenGL21,
+                Assumptions.assumeTrue(com.openggf.platform.gl.GL.supportsPixelPackBuffers(),
                         "PBO readback requires OpenGL 2.1");
             }
-            int external = org.lwjgl.opengl.GL15.glGenBuffers();
+            int external = com.openggf.platform.gl.GL.glGenBuffers();
             try (VideoFrameGrabber grabber = GlPboFrameGrabber.create(new CaptureViewport(5, 4, 16, 12))) {
                 assertTrue(grabber.deferredReadback(), "exercise PBOs rather than synchronous fallback");
-                org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER, external);
+                com.openggf.platform.gl.GL.glBindBuffer(com.openggf.platform.gl.GL.GL_PIXEL_PACK_BUFFER, external);
                 glClearColor(1f, 0f, 0f, 1f);
                 glClear(GL_COLOR_BUFFER_BIT);
                 grabber.beginReadback();
@@ -126,16 +126,16 @@ class GlReadPixelsGrabberTest {
                 for (int offset = 0; offset < pixels.length; offset += 4) {
                     assertRgba(pixels, offset, 255, 0, 0, 255);
                 }
-                assertEquals(external, glGetInteger(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER_BINDING));
+                assertEquals(external, glGetInteger(com.openggf.platform.gl.GL.GL_PIXEL_PACK_BUFFER_BINDING));
                 grabber.grabInto(pixels);
                 for (int offset = 0; offset < pixels.length; offset += 4) {
                     assertRgba(pixels, offset, 0, 255, 0, 255);
                 }
-                assertEquals(external, glGetInteger(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER_BINDING));
+                assertEquals(external, glGetInteger(com.openggf.platform.gl.GL.GL_PIXEL_PACK_BUFFER_BINDING));
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
-                org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER, 0);
-                org.lwjgl.opengl.GL15.glDeleteBuffers(external);
+                com.openggf.platform.gl.GL.glBindBuffer(com.openggf.platform.gl.GL.GL_PIXEL_PACK_BUFFER, 0);
+                com.openggf.platform.gl.GL.glDeleteBuffers(external);
             }
         }
     }

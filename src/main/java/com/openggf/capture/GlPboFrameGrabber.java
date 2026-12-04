@@ -114,7 +114,7 @@ public final class GlPboFrameGrabber implements VideoFrameGrabber {
             int previous = glGetInteger(GL_PIXEL_PACK_BUFFER_BINDING);
             try {
                 glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
-                ByteBuffer mapped = glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY, target.length, null);
+                ByteBuffer mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, target.length, GL_MAP_READ_BIT, null);
                 if (mapped == null) throw new IllegalStateException("pixel-pack buffer mapping failed");
                 boolean intact;
                 try {

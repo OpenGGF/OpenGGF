@@ -48,6 +48,18 @@ and render into an owned pbuffer without connecting to X11 or Wayland. Ubuntu ne
 push, pull-request/manual and release test jobs. Context creation failures in
 mandatory rendering tests fail the run rather than silently dropping pixel coverage.
 
+On Linux, component fixtures using `PresentationOffscreenTestContext` can also
+exercise the shared renderer through an OpenGL ES context and LWJGL's GLES binding.
+Set `-Dopenggf.headless.egl.api=es` alongside the EGL backend. Use the desktop
+default for RetroArch presets and fixtures that directly query desktop GL.
+
+```bash
+env -u DISPLAY -u WAYLAND_DISPLAY \
+  python3 tools/testing/maven_queue.py -Dmse=off \
+  -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.headless.egl.api=es \
+  '-Dtest=TestForegroundCoverageDraw,TestCinematicBackgroundPixels,GlReadPixelsGrabberTest,TestSetupGuideRendering' test
+```
+
 ## Preferred setup
 
 Use `@ExtendWith(SingletonResetExtension.class)` or the `@FullReset` annotation for

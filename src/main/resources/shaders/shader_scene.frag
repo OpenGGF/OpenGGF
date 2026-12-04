@@ -1,4 +1,3 @@
-#version 410 core
 
 // Flash mixes the texel towards a solid colour (keeping its alpha); the tint then multiplies.
 uniform sampler2D Texture;

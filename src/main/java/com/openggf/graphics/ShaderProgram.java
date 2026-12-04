@@ -138,6 +138,19 @@ public class ShaderProgram {
             throw new RuntimeException("Shader linking failed: " + log);
         }
 
+        int opacity = glGetUniformLocation(programId, "PresentationOpacity");
+        int logicalHeight = glGetUniformLocation(programId, "LogicalHeight");
+        if (opacity >= 0 || logicalHeight >= 0) {
+            int previous = glGetInteger(GL_CURRENT_PROGRAM);
+            glUseProgram(programId);
+            try {
+                if (opacity >= 0) glUniform1f(opacity, 1.0f);
+                if (logicalHeight >= 0) glUniform1f(logicalHeight, HScrollBuffer.VISIBLE_LINES);
+            } finally {
+                glUseProgram(previous);
+            }
+        }
+
         // Detach and delete shader objects - they're no longer needed after linking.
         // The program retains the compiled code, so keeping the shader objects
         // around wastes GPU memory, especially on level restarts.

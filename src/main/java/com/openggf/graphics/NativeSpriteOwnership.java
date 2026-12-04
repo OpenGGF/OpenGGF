@@ -212,7 +212,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
 
     private void preparePreservedCoverage(int bits) {
         int samples = glGetInteger(GL_SAMPLES);
-        int format = bits == 0 ? GL_STENCIL_INDEX8 : stencilFormat(samples);
+        int format = bits == 0 ? GL_STENCIL_INDEX8 : stencilFormat();
         int width = viewport[2];
         int height = viewport[3];
         if (bits == 0 && glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
@@ -244,7 +244,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
         } else {
             // Keep foreign stencil attachments and their full viewport contents intact.
             scratch.bindBackup(format == GL_STENCIL_INDEX8 ? GL_STENCIL_ATTACHMENT : GL_DEPTH_STENCIL_ATTACHMENT);
-            glDrawBuffer(GL_NONE);
+            glDrawBuffers(GL_NONE);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, scratch.backupFramebuffer());
             glReadBuffer(GL_NONE);
             requireComplete(GL_DRAW_FRAMEBUFFER);
@@ -326,7 +326,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
     }
 
     /** Named images retain their format; window-system stencil needs no depth backup. */
-    private int stencilFormat(int samples) {
+    private int stencilFormat() {
         if (drawFramebuffer == 0) {
             // Only stencil is blitted. Its eight bits do not depend on the default
             // depth representation, which need not have an equivalent packed GL format.
@@ -334,26 +334,22 @@ final class NativeSpriteOwnership implements AutoCloseable {
         }
         int kind = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
                 GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
-        int object = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
-                GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
         if (kind == GL_RENDERBUFFER) {
+            int object = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
+                    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
             glBindRenderbuffer(GL_RENDERBUFFER, object);
             try { return glGetRenderbufferParameteri(GL_RENDERBUFFER, GL_RENDERBUFFER_INTERNAL_FORMAT); }
             finally { glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer); }
         }
         if (kind == GL_TEXTURE) {
-            int level = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
-                    GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL);
-            int face = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
-                    GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE);
-            int target = face != 0 ? GL_TEXTURE_CUBE_MAP : samples > 0 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
-            int binding = glGetInteger(face != 0 ? GL_TEXTURE_BINDING_CUBE_MAP
-                    : samples > 0 ? GL_TEXTURE_BINDING_2D_MULTISAMPLE : GL_TEXTURE_BINDING_2D);
-            try {
-                glBindTexture(target, object);
-                requireNoError("binding a stencil image for its exact format");
-                return glGetTexLevelParameteri(face != 0 ? face : target, level, GL_TEXTURE_INTERNAL_FORMAT);
-            } finally { glBindTexture(target, binding); }
+            int depthBits = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
+                    GL_STENCIL_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE);
+            return switch (depthBits) {
+                case 0 -> GL_STENCIL_INDEX8;
+                case 24 -> GL_DEPTH24_STENCIL8;
+                case 32 -> GL_DEPTH32F_STENCIL8;
+                default -> throw new IllegalStateException("Unsupported native SAT stencil texture depth: " + depthBits);
+            };
         }
         throw new IllegalStateException("Unsupported native SAT stencil attachment type: " + kind);
     }

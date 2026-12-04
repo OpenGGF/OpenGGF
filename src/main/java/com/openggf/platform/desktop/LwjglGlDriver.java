@@ -85,10 +85,6 @@ public final class LwjglGlDriver implements GlDriver {
         GL15.glBufferData(target, data, usage);
     }
 
-    @Override public void glBufferData(int target, float[] data, int usage) {
-        GL15.glBufferData(target, data, usage);
-    }
-
     @Override public void glBufferData(int target, long size, int usage) {
         GL15.glBufferData(target, size, usage);
     }
@@ -123,10 +119,6 @@ public final class LwjglGlDriver implements GlDriver {
 
     @Override public void glColorMask(boolean red, boolean green, boolean blue, boolean alpha) {
         GL11.glColorMask(red, green, blue, alpha);
-    }
-
-    @Override public void glColorMaski(int buf, boolean r, boolean g, boolean b, boolean a) {
-        GL30.glColorMaski(buf, r, g, b, a);
     }
 
     @Override public void glCompileShader(int shader) {
@@ -197,8 +189,8 @@ public final class LwjglGlDriver implements GlDriver {
         GL31.glDrawArraysInstanced(mode, first, count, primcount);
     }
 
-    @Override public void glDrawBuffer(int buf) {
-        GL11.glDrawBuffer(buf);
+    @Override public void glDrawBuffers(int buf) {
+        GL20.glDrawBuffers(buf);
     }
 
     @Override public void glEnable(int target) {
@@ -257,10 +249,6 @@ public final class LwjglGlDriver implements GlDriver {
         return GL11.glGetBoolean(pname);
     }
 
-    @Override public void glGetBooleani_v(int target, int index, ByteBuffer data) {
-        GL30.glGetBooleani_v(target, index, data);
-    }
-
     @Override public void glGetBooleanv(int pname, ByteBuffer params) {
         GL11.glGetBooleanv(pname, params);
     }
@@ -279,10 +267,6 @@ public final class LwjglGlDriver implements GlDriver {
 
     @Override public int glGetInteger(int pname) {
         return GL11.glGetInteger(pname);
-    }
-
-    @Override public int glGetIntegeri(int target, int index) {
-        return GL30.glGetIntegeri(target, index);
     }
 
     @Override public void glGetIntegerv(int pname, IntBuffer params) {
@@ -317,14 +301,6 @@ public final class LwjglGlDriver implements GlDriver {
         return GL11.glGetString(name);
     }
 
-    @Override public void glGetTexImage(int tex, int level, int format, int type, ByteBuffer pixels) {
-        GL11.glGetTexImage(tex, level, format, type, pixels);
-    }
-
-    @Override public int glGetTexLevelParameteri(int target, int level, int pname) {
-        return GL11.glGetTexLevelParameteri(target, level, pname);
-    }
-
     @Override public int glGetTexParameteri(int target, int pname) {
         return GL11.glGetTexParameteri(target, pname);
     }
@@ -353,8 +329,8 @@ public final class LwjglGlDriver implements GlDriver {
         GL20.glLinkProgram(program);
     }
 
-    @Override public ByteBuffer glMapBuffer(int target, int access, long length, ByteBuffer old_buffer) {
-        return GL15.glMapBuffer(target, access, length, old_buffer);
+    @Override public ByteBuffer glMapBufferRange(int target, long offset, long length, int access, ByteBuffer reuse) {
+        return GL30.glMapBufferRange(target, offset, length, access, reuse);
     }
 
     @Override public void glPixelStorei(int pname, int param) {
@@ -413,15 +389,11 @@ public final class LwjglGlDriver implements GlDriver {
         GL20.glStencilOpSeparate(face, sfail, dpfail, dppass);
     }
 
-    @Override public void glTexImage1D(int target, int level, int internalformat, int width, int border, int format, int type, ByteBuffer pixels) {
-        GL11.glTexImage1D(target, level, internalformat, width, border, format, type, pixels);
-    }
-
-    @Override public void glTexImage1D(int target, int level, int internalformat, int width, int border, int format, int type, FloatBuffer pixels) {
-        GL11.glTexImage1D(target, level, internalformat, width, border, format, type, pixels);
-    }
-
     @Override public void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, ByteBuffer pixels) {
+        GL11.glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
+    }
+
+    @Override public void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, FloatBuffer pixels) {
         GL11.glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
     }
 
@@ -429,15 +401,11 @@ public final class LwjglGlDriver implements GlDriver {
         GL11.glTexParameteri(target, pname, param);
     }
 
-    @Override public void glTexSubImage1D(int target, int level, int xoffset, int width, int format, int type, ByteBuffer pixels) {
-        GL11.glTexSubImage1D(target, level, xoffset, width, format, type, pixels);
-    }
-
-    @Override public void glTexSubImage1D(int target, int level, int xoffset, int width, int format, int type, FloatBuffer pixels) {
-        GL11.glTexSubImage1D(target, level, xoffset, width, format, type, pixels);
-    }
-
     @Override public void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, ByteBuffer pixels) {
+        GL11.glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
+    }
+
+    @Override public void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, FloatBuffer pixels) {
         GL11.glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
     }
 

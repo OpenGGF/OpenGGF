@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.specialstage;
 
+import com.openggf.platform.gl.GL;
 import com.openggf.game.GameServices;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GLCommand;
@@ -18,10 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
 import org.mockito.MockedStatic;
 import org.mockito.MockedConstruction;
 
@@ -158,23 +155,23 @@ class Sonic1SpecialStageWidescreenPresentationTest {
         frameGraphics.setProjectionWidth(400);
         boolean[] enabled = {false};
         int[][] scissor = {{3, 4, 5, 6}};
-        try (MockedStatic<GL11> gl11 = mockStatic(GL11.class)) {
-            gl11.when(() -> GL11.glGetIntegerv(eq(GL11.GL_SCISSOR_BOX), any(int[].class)))
+        try (MockedStatic<GL> gl = mockStatic(GL.class)) {
+            gl.when(() -> GL.glGetIntegerv(eq(GL11.GL_SCISSOR_BOX), any(int[].class)))
                     .thenAnswer(invocation -> {
                         System.arraycopy(scissor[0], 0, invocation.getArgument(1), 0, 4);
                         return null;
                     });
-            gl11.when(() -> GL11.glIsEnabled(GL11.GL_SCISSOR_TEST))
+            gl.when(() -> GL.glIsEnabled(GL11.GL_SCISSOR_TEST))
                     .thenAnswer(invocation -> enabled[0]);
-            gl11.when(() -> GL11.glScissor(anyInt(), anyInt(), anyInt(), anyInt()))
+            gl.when(() -> GL.glScissor(anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenAnswer(invocation -> {
                         scissor[0] = new int[] {invocation.getArgument(0), invocation.getArgument(1),
                                 invocation.getArgument(2), invocation.getArgument(3)};
                         return null;
                     });
-            gl11.when(() -> GL11.glEnable(GL11.GL_SCISSOR_TEST))
+            gl.when(() -> GL.glEnable(GL11.GL_SCISSOR_TEST))
                     .thenAnswer(invocation -> { enabled[0] = true; return null; });
-            gl11.when(() -> GL11.glDisable(GL11.GL_SCISSOR_TEST))
+            gl.when(() -> GL.glDisable(GL11.GL_SCISSOR_TEST))
                     .thenAnswer(invocation -> { enabled[0] = false; return null; });
 
             Object outer = newNativeClip(frameGraphics, SpecialStageViewport.fromLogicalWidth(400));

@@ -6,20 +6,20 @@ import com.openggf.level.Pattern;
 import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.tools.RgbaTextureTestReadback;
 import com.openggf.util.FboHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
-import org.lwjgl.BufferUtils;
+import com.openggf.platform.memory.BufferUtils;
+import org.lwjgl.opengl.GL33;
+import org.lwjgl.opengles.GLES30;
 
 import java.nio.ByteBuffer;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL33.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Constrained native color-15 operators must participate in SAT admission and source ownership. */
 @Isolated
@@ -191,9 +191,9 @@ class TestNativeShadow15Pixels {
             glDisable(GL_SCISSOR_TEST);
             var scene = FboHelper.createColorOnly(700, 500, GL_CLAMP_TO_EDGE);
             assertNotNull(scene);
-            int foreignSampler = glGenSamplers();
-            glSamplerParameteri(foreignSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glSamplerParameteri(foreignSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            int foreignSampler = generateSampler();
+            setSamplerParameter(foreignSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            setSamplerParameter(foreignSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glBindSampler(6, foreignSampler);
             try {
                 for (int[] origin : new int[][]{{16, 12}, {32, 20}}) {
@@ -213,14 +213,14 @@ class TestNativeShadow15Pixels {
                     pixelWindow(origin[0] + 85, origin[1] + 363, 18, 55, 91);
                     pixelWindow(origin[0] + 93, origin[1] + 365, 0, 255, 0);
                     assertNull(fixture.graphics.currentShadow15Backdrop, "sampler scope ended before command execution");
-                    assertEquals(foreignSampler, glGetIntegeri(GL_SAMPLER_BINDING, 6));
+                    assertEquals(foreignSampler, samplerBoundToUnit(6));
                 }
             } finally {
                 glBindFramebuffer(GL_FRAMEBUFFER, 0);
                 fixture.graphics.setViewport(0, 0, 320, 224);
                 glViewport(0, 0, 320, 224);
                 glBindSampler(6, 0);
-                glDeleteSamplers(foreignSampler);
+                deleteSampler(foreignSampler);
                 FboHelper.destroy(scene);
             }
             assertEquals(GL_NO_ERROR, glGetError());
@@ -238,9 +238,9 @@ class TestNativeShadow15Pixels {
                 submitShadowPiece(fixture.graphics, piece(3, 3, false, false, false));
                 fixture.graphics.endSpriteSatCollectionAndReplay();
             };
-            int foreignSampler = glGenSamplers();
-            glSamplerParameteri(foreignSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            glSamplerParameteri(foreignSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            int foreignSampler = generateSampler();
+            setSamplerParameter(foreignSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            setSamplerParameter(foreignSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glBindSampler(6, foreignSampler);
             try {
                 assertTrue(assertThrows(IllegalStateException.class, () ->
@@ -263,16 +263,16 @@ class TestNativeShadow15Pixels {
                 assertTrue(assertThrows(IllegalStateException.class, () -> fixture.graphics.executeCapturedCommands(
                         () -> fixture.withBackdrop(table), 0, 0, 320, 224))
                         .getMessage().contains("nearest texture filtering"));
-                assertEquals(foreignSampler, glGetIntegeri(GL_SAMPLER_BINDING, 6));
+                assertEquals(foreignSampler, samplerBoundToUnit(6));
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, fixture.backdrop.textureId());
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 fixture.draw(() -> submitShadowPiece(fixture.graphics, piece(3, 3, false, false, false)));
                 pixel(41, 41, 18, 55, 91);
-                assertEquals(foreignSampler, glGetIntegeri(GL_SAMPLER_BINDING, 6));
-                assertEquals(GL_LINEAR_MIPMAP_LINEAR, glGetSamplerParameteri(foreignSampler, GL_TEXTURE_MIN_FILTER));
+                assertEquals(foreignSampler, samplerBoundToUnit(6));
+                assertEquals(GL_LINEAR_MIPMAP_LINEAR, samplerMinFilter(foreignSampler));
                 assertEquals(GL_NO_ERROR, glGetError());
-            } finally { glBindSampler(6, 0); glDeleteSamplers(foreignSampler); }
+            } finally { glBindSampler(6, 0); deleteSampler(foreignSampler); }
         }
     }
 
@@ -480,13 +480,38 @@ class TestNativeShadow15Pixels {
     }
 
     private static int[] paletteColor(GraphicsManager graphics, int line, int index) {
-        ByteBuffer bytes = BufferUtils.createByteBuffer(16 * RenderContext.getTotalPaletteLines() * 4);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, graphics.getCombinedPaletteTextureId());
-        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, bytes);
+        byte[] bytes = RgbaTextureTestReadback.read(graphics.getCombinedPaletteTextureId(),
+                16, RenderContext.getTotalPaletteLines());
         int offset = (line * 16 + index) * 4;
-        return new int[]{bytes.get(offset) & 255, bytes.get(offset + 1) & 255,
-                bytes.get(offset + 2) & 255, bytes.get(offset + 3) & 255};
+        return new int[]{bytes[offset] & 255, bytes[offset + 1] & 255, bytes[offset + 2] & 255};
+    }
+
+    private static int generateSampler() {
+        return isEmbedded() ? GLES30.glGenSamplers() : GL33.glGenSamplers();
+    }
+
+    private static void deleteSampler(int sampler) {
+        if (isEmbedded()) GLES30.glDeleteSamplers(sampler); else GL33.glDeleteSamplers(sampler);
+    }
+
+    private static void setSamplerParameter(int sampler, int parameter, int value) {
+        if (isEmbedded()) GLES30.glSamplerParameteri(sampler, parameter, value);
+        else GL33.glSamplerParameteri(sampler, parameter, value);
+    }
+
+    private static int samplerMinFilter(int sampler) {
+        return isEmbedded() ? GLES30.glGetSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER)
+                : GL33.glGetSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER);
+    }
+
+    private static int samplerBoundToUnit(int unit) {
+        int active = glGetInteger(GL_ACTIVE_TEXTURE);
+        glActiveTexture(GL_TEXTURE0 + unit);
+        try {
+            return glGetInteger(GL_SAMPLER_BINDING);
+        } finally {
+            glActiveTexture(active);
+        }
     }
 
     private static final class Fixture implements AutoCloseable {

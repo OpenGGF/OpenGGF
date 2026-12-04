@@ -356,7 +356,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
         try {
             hScrollBuffer.upload(hScrollData);
 
-            // Bind 1D sampler texture before shader use; macOS may validate samplers
+            // Bind the scanline texture before shader use; macOS may validate samplers
             // at program-use time.
             hScrollBuffer.bind(1);
             hScrollBound = true;
@@ -444,7 +444,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
             glActiveTexture(GL_TEXTURE0);
             int texture0 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(GL_TEXTURE1);
-            int texture1 = glGetInteger(GL_TEXTURE_BINDING_1D);
+            int texture1 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(activeTexture);
             return new ShaderState(viewport, scissor, clearColor, scissorEnabled, blendEnabled,
                     glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
@@ -476,7 +476,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, texture0);
                 glActiveTexture(GL_TEXTURE1);
-                glBindTexture(GL_TEXTURE_1D, texture1);
+                glBindTexture(GL_TEXTURE_2D, texture1);
                 glActiveTexture(activeTexture);
             });
             failure = attempt(failure, () -> com.openggf.platform.gl.GL.glUseProgram(program));

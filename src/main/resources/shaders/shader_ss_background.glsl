@@ -1,4 +1,3 @@
-#version 410 core
 
 /*
  * Special Stage Background Shader
@@ -17,7 +16,7 @@ uniform sampler2D BackgroundTexture;
 
 // 1D texture containing per-scanline horizontal scroll values (224 entries)
 // Each value is the background X scroll offset for that scanline
-uniform sampler1D HScrollTexture;
+uniform sampler2D HScrollTexture;
 
 // Screen dimensions (actual window pixels)
 uniform float ScreenWidth;
@@ -77,7 +76,7 @@ void main()
 
     // H-scroll texture contains signed 16-bit values encoded as normalized floats
     // The value represents pixels to scroll (positive = scroll right, content moves left)
-    float hScrollValue = texture(HScrollTexture, scanlineTexCoord).r * 32767.0;
+    float hScrollValue = texture(HScrollTexture, vec2(scanlineTexCoord, 0.5)).r * 32767.0;
 
     // Apply horizontal scroll to get the source X position in the background
     // Negative scroll = background moves right (content scrolls left into view)

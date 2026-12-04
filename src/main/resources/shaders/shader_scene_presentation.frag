@@ -1,4 +1,3 @@
-#version 410 core
 // World-only picture transform; the native HUD is submitted after this pass.
 uniform sampler2D World;
 uniform vec4 Viewport;

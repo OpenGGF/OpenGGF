@@ -4,7 +4,6 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.objects.Sonic3kSpikeObjectInstance;
 import com.openggf.graphics.RgbaImage;
-import com.openggf.graphics.TilemapSamplingDiagnostics;
 import com.openggf.level.render.SpritePieceRenderer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,7 +26,7 @@ final class FbzVisualSpikePixels {
         int base = renderer.getPatternBase(), width = graphics.getPatternAtlasWidth();
         var atlases = new HashMap<Integer, byte[]>();
         java.util.function.IntFunction<byte[]> atlas = index -> atlases.computeIfAbsent(index,
-                i -> TilemapSamplingDiagnostics.readIndexedAtlas(graphics.getPatternAtlasTextureId(i)));
+                i -> TilemapTextureReadback.read(graphics.getPatternAtlasTextureId(i), true));
         byte[] packed = new byte[8 * 32];
         for (int tile = 0; tile < 8; tile++) {
             var entry = graphics.getPatternAtlasEntry(base + 8 + tile);

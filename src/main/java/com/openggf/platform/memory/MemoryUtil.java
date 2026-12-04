@@ -37,7 +37,7 @@ public final class MemoryUtil {
         return resized;
     }
 
-    /** Releases ownership at existing call sites. The JVM reclaims the direct allocation. */
+    /** Compatibility marker. The JVM reclaims the allocation when the owning view becomes unreachable. */
     public static void memFree(Buffer buffer) {}
 
     public static ByteBuffer memUTF8(CharSequence text, boolean terminated) {

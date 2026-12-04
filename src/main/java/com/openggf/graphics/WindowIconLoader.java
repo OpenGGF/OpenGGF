@@ -2,7 +2,7 @@ package com.openggf.graphics;
 
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.stb.STBImage;
-import org.lwjgl.system.MemoryStack;
+import com.openggf.platform.memory.MemoryStack;
 import com.openggf.platform.desktop.LwjglNativeMemory;
 import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.system.Platform;
@@ -85,7 +85,7 @@ public final class WindowIconLoader {
 
         List<ByteBuffer> pixelBuffers = new ArrayList<>();
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            GLFWImage.Buffer icons = GLFWImage.malloc(ICON_RESOURCES.length, stack);
+            GLFWImage.Buffer icons = new GLFWImage.Buffer(stack.malloc(ICON_RESOURCES.length * GLFWImage.SIZEOF));
             int count = 0;
 
             for (String resource : ICON_RESOURCES) {

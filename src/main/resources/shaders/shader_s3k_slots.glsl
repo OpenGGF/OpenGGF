@@ -1,4 +1,3 @@
-#version 410 core
 
 uniform sampler2D SlotFaceTexture;
 uniform bool PortraitAtlas;
