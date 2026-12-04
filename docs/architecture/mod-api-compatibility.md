@@ -22,6 +22,14 @@ The former eight-argument canonical constructor keeps its descriptor as a delega
 constructor; `equals` and `hashCode` now include the new component. The descriptor and
 `ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin is regenerated.
 
+Racing rooms carry their arena lap total. `ControlMessage.RoundConfig` appends an `int laps`
+component (1 to 9, `DEFAULT_ARENA_LAPS` 5, with `MIN_ARENA_LAPS`/`MAX_ARENA_LAPS`); the
+previous 10- and 6-argument constructors remain and the new 11-argument constructor supplies
+five laps. `TrackValidationProfile.maxSwapSourcesFor(int laps)` scales an arena profile's swap
+budget to a room's lap total. Racing protocol 10 carries the field, so protocol 9 peers are
+refused at the handshake. The descriptor and `ModApiVersion` remain unpublished candidate
+`0.7.0`; the signature pin is regenerated. No published baseline changes.
+
 `EndingSpriteSet.Surface` gains four constants, appended to preserve existing ordinals:
 `S2_SOLO_PHOTOS` (a solo lead's companion search photos), `S3K_MINI_TORNADO_PILOT` and
 `S3K_SOLO_MINI_TORNADO_PILOT` (the mid-size Tornado's cockpit head, native selectors 12 and 13),

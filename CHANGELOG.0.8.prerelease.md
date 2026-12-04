@@ -50,6 +50,15 @@ under the matching area heading; see the
   its own exit, such as the end of Sonic's boulder ride in Lava Reef 2 or Knuckles'
   teleporter in Hidden Palace, and does not continue into the next act or the
   ending. Campaign play is unchanged.
+  Solo Time Attack now picks a zone and then any of its eligible acts in all
+  three games, and adds the five Sonic 3 & Knuckles Competition arenas at their
+  native size. Solo arenas race 1 to 9 laps with items on or off, start the clock
+  at the native GO, show lap and record times, and keep a best and ghost per
+  arena, character, lap count and items setting. Competition rooms gain a Laps
+  setting for arenas (1 to 9), carried through hosting, results and server
+  verification; this raises the racing protocol to 10. A Sonic 3 & Knuckles
+  Competition room's default vote pool is the curated act list plus the arenas,
+  so it fits the room limit again.
 
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.

@@ -20,7 +20,11 @@ public final class AttemptInputRecording {
     public static final int MAX_FRAMES = 37_800;
     public static final int MAX_ENCODED_BYTES = MAX_FRAMES + 1024 * 64 + 8192;
 
-    public static final int FORMAT_VERSION = 3;
+    /**
+     * 4 adds the arena mode and lap total after the swap flag. Versions 2 and 3 (no arena options)
+     * still decode, as {@link com.openggf.game.arena.ArenaOptions#DEFAULT}, and re-encode unchanged.
+     */
+    public static final int FORMAT_VERSION = 4;
     public static final int MAX_EVENTS = 1024;
     private int encodingVersion = FORMAT_VERSION;
     public record RecordedEvent(int step, com.openggf.game.arena.RaceEvent event) { }
@@ -73,6 +77,12 @@ public final class AttemptInputRecording {
             out.writeUTF(start.monitors().name());
             out.writeUTF(start.deathRestart().name());
             out.writeBoolean(start.swapEnabled());
+            if (encodingVersion >= 4) {
+                out.writeUTF(start.arenaOptions().mode().name());
+                out.writeByte(start.arenaOptions().laps());
+            } else if (!start.arenaOptions().equals(com.openggf.game.arena.ArenaOptions.DEFAULT)) {
+                throw new IllegalStateException("version " + encodingVersion + " recordings have no arena options");
+            }
             byte[] data = maskSnapshot();
             out.writeInt(data.length);
             out.write(data);
@@ -113,14 +123,22 @@ public final class AttemptInputRecording {
         if(encoded==null || encoded.length>MAX_ENCODED_BYTES) throw new IOException("Attempt recording exceeds byte limit");
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(encoded))) {
             int version = in.readUnsignedByte();
-            if (version != 2 && version != FORMAT_VERSION) throw new IOException("Unsupported recording version");
+            if (version < 2 || version > FORMAT_VERSION) throw new IOException("Unsupported recording version");
             AttemptStartDescriptor start;
             try {
-                start = new AttemptStartDescriptor(in.readUTF(), in.readUnsignedByte(), in.readUnsignedByte(),
-                        in.readUTF(), in.readUTF(), com.openggf.mods.run.TrackKind.valueOf(in.readUTF()),
-                        CompetitionRoomSettings.Mode.valueOf(in.readUTF()),
-                        com.openggf.game.arena.MonitorRule.valueOf(in.readUTF()),
-                        com.openggf.game.session.GameplayRunPolicy.DeathRestart.valueOf(in.readUTF()), in.readBoolean());
+                String gameId = in.readUTF();
+                int zone = in.readUnsignedByte(), act = in.readUnsignedByte();
+                String character = in.readUTF(), fingerprint = in.readUTF();
+                var kind = com.openggf.mods.run.TrackKind.valueOf(in.readUTF());
+                var mode = CompetitionRoomSettings.Mode.valueOf(in.readUTF());
+                var monitors = com.openggf.game.arena.MonitorRule.valueOf(in.readUTF());
+                var restart = com.openggf.game.session.GameplayRunPolicy.DeathRestart.valueOf(in.readUTF());
+                boolean swaps = in.readBoolean();
+                var options = version >= 4 ? new com.openggf.game.arena.ArenaOptions(
+                        com.openggf.game.arena.ArenaMode.valueOf(in.readUTF()), in.readUnsignedByte())
+                        : com.openggf.game.arena.ArenaOptions.DEFAULT;
+                start = new AttemptStartDescriptor(gameId, zone, act, character, fingerprint, kind, mode, monitors,
+                        restart, swaps, options);
             } catch (IllegalArgumentException invalid) { throw new IOException("Invalid recording rules", invalid); }
             openggf.timeattack.ghost.GhostFileCodec.validateRoute(start.gameId(),start.zone(),start.act(),start.character());
             int length = in.readInt();

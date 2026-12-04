@@ -50,8 +50,26 @@ public sealed interface ControlMessage {
     }
 
     @com.openggf.game.ModApi
+    /**
+     * One round's frozen rules. {@code laps} is the room's arena lap total (1 to
+     * {@link #MAX_ARENA_LAPS}); it races only on an {@code ARENA} track and stays with the room
+     * across act rounds so a later arena vote keeps the host's choice.
+     */
     record RoundConfig(String gameId, int zone, int act, int windowSeconds,
-                       String characterPolicy, String lockedCharacter, String trackKind, String mode, String monitors, int cutoffSeconds, int startInSeconds) {
+                       String characterPolicy, String lockedCharacter, String trackKind, String mode, String monitors,
+                       int cutoffSeconds, int startInSeconds, int laps) {
+        /** The native Competition total (S3K's menu always sets five). */
+        public static final int DEFAULT_ARENA_LAPS = 5;
+        public static final int MIN_ARENA_LAPS = 1;
+        /** Matches the engine's ArenaOptions.MAX_LAPS; the net stack stays engine-free. */
+        public static final int MAX_ARENA_LAPS = 9;
+
+        public RoundConfig(String gameId, int zone, int act, int windowSeconds, String characterPolicy,
+                String lockedCharacter, String trackKind, String mode, String monitors, int cutoffSeconds,
+                int startInSeconds) {
+            this(gameId, zone, act, windowSeconds, characterPolicy, lockedCharacter, trackKind, mode, monitors,
+                    cutoffSeconds, startInSeconds, DEFAULT_ARENA_LAPS);
+        }
         public RoundConfig(String gameId, int zone, int act, int windowSeconds, String characterPolicy,
                 String lockedCharacter, String trackKind, String mode, String monitors, int cutoffSeconds) {
             this(gameId, zone, act, windowSeconds, characterPolicy, lockedCharacter, trackKind, mode, monitors, cutoffSeconds, 10);

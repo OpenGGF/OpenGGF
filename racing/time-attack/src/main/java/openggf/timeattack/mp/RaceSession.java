@@ -870,14 +870,7 @@ public final class RaceSession implements AutoCloseable {
             return;
         }
         TimeAttackRuntime run = runtimeFactory.get();
-        run.armForLaunch(new TimeAttackLaunchRequest(round.gameId(), round.zone(), round.act(), chosen, List.of(),
-                com.openggf.mods.run.TrackKind.valueOf(round.trackKind()),
-                openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(round.mode()),
-                switch (round.monitors()) {
-                    case "RANDOM" -> com.openggf.game.arena.MonitorRule.RANDOMISED;
-                    case "ITEMS" -> com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS;
-                    default -> com.openggf.game.arena.MonitorRule.valueOf(round.monitors());
-                }, launch.swapEnabled()));
+        run.armForLaunch(launchRequestFor(launch, chosen));
         if (!run.isActive()) {
             notice = "This round could not be started here";
             return;
@@ -1312,14 +1305,33 @@ public final class RaceSession implements AutoCloseable {
         return "Connection unavailable. Check the invite and connection settings.";
     }
 
-    private static ControlMessage.RoundConfig roundConfigFor(RoundSetup setup) {
+    /**
+     * The local launch of a frozen room launch. A room's arena races native Match Race over the
+     * room's lap total, with items per its monitor rule.
+     */
+    static TimeAttackLaunchRequest launchRequestFor(ControlMessage.RaceLaunch launch, String character) {
+        ControlMessage.RoundConfig round = launch.config();
+        var kind = com.openggf.mods.run.TrackKind.valueOf(round.trackKind());
+        return new TimeAttackLaunchRequest(round.gameId(), round.zone(), round.act(), character, List.of(),
+                kind, openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(round.mode()),
+                switch (round.monitors()) {
+                    case "RANDOM" -> com.openggf.game.arena.MonitorRule.RANDOMISED;
+                    case "ITEMS" -> com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS;
+                    default -> com.openggf.game.arena.MonitorRule.valueOf(round.monitors());
+                }, launch.swapEnabled(), kind == com.openggf.mods.run.TrackKind.ARENA
+                        ? new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, round.laps())
+                        : com.openggf.game.arena.ArenaOptions.DEFAULT);
+    }
+
+    static ControlMessage.RoundConfig roundConfigFor(RoundSetup setup) {
         return new ControlMessage.RoundConfig(setup.gameId(), setup.zone(), setup.act(), setup.windowSeconds(),
                 setup.characterPolicy(), setup.lockedCharacter(), setup.kind().name(), setup.competition().mode().name(),
                 switch (setup.competition().monitors()) {
                     case RANDOMISED -> "RANDOM";
                     case COMPETITION_ITEMS -> "ITEMS";
                     default -> setup.competition().monitors().name();
-                }, setup.competition().cutoffSeconds(), setup.competition().startInSeconds());
+                }, setup.competition().cutoffSeconds(), setup.competition().startInSeconds(),
+                setup.competition().laps());
     }
 
     static String rootMessage(Throwable failure) {

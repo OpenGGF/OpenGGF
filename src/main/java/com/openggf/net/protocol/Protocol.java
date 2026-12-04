@@ -12,7 +12,8 @@ public final class Protocol {
     // 7: private admission, invitation controls and correlated master requests.
     // 8: broker-bound route generations and host-issued frozen race launches.
     // 9: competition tracks, clocks, lap progress and server-mediated teleport contracts.
-    public static final int VERSION = 9;
+    // 10: round configs carry the room's arena lap total (1-9) and lap lists reach nine laps.
+    public static final int VERSION = 10;
     // A full 256-player roster with bounded labels must fit in one control frame.
     @EngineOnly
     public static final int MAX_CONTROL_BYTES = 64 * 1024;

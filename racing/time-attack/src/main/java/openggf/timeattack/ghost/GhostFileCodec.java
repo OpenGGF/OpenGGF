@@ -1,5 +1,7 @@
 package openggf.timeattack.ghost;
 
+import com.openggf.game.arena.ArenaOptions;
+import com.openggf.game.arena.MonitorRule;
 import com.openggf.net.ghost.GhostFrameCodec;
 
 import java.io.DataInputStream;
@@ -10,9 +12,18 @@ import java.io.BufferedOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Reader/writer for .ggfghost files: header + 7-byte frame stream (main spec §3/§7). */
+/**
+ * Reader/writer for .ggfghost files: header + 7-byte frame stream (main spec §3/§7).
+ *
+ * <p>Format 2 (unreleased; 0.7 shipped format 1, which this reader rejects) carries the track kind,
+ * room mode, monitor rule and lap times. An arena ghost's lap total is its lap count (1 to
+ * {@link ArenaOptions#MAX_LAPS}) and its items setting is its monitor rule, so the arena options a
+ * solo record is keyed on need no further header field.
+ */
 public final class GhostFileCodec {
     public static final int FORMAT_VERSION = 2;
+    /** Most laps a ghost can carry: the longest hosted arena race. */
+    public static final int MAX_LAPS = ArenaOptions.MAX_LAPS;
     /** Ten minutes thirty seconds; also bounds hostile-file allocations. */
     public static final int MAX_FRAMES = 37_800;
     public static final int MAX_SPLITS = 255;
@@ -82,7 +93,7 @@ public final class GhostFileCodec {
                 monitors = com.openggf.game.arena.MonitorRule.valueOf(readText(in));
             } catch (IllegalArgumentException invalid) { throw new IOException("Invalid ghost rules", invalid); }
             int lapCount = in.readUnsignedByte();
-            if (lapCount > 5) throw new IOException("Too many ghost laps");
+            if (lapCount > MAX_LAPS) throw new IOException("Too many ghost laps");
             int[] laps = new int[lapCount];
             for (int i = 0; i < lapCount; i++) laps[i] = in.readInt();
             int firstInput = in.readInt();
@@ -125,11 +136,12 @@ public final class GhostFileCodec {
         if (h.firstInputFrame()<0 || h.finishFrame()<h.firstInputFrame() || h.finishFrame()>MAX_FRAMES)
             throw new IOException("Invalid ghost first/finish frame bounds");
         int[] laps = h.lapFrames();
-        if (laps.length > 5 || java.util.Arrays.stream(laps).anyMatch(lap -> lap < 1)
+        if (laps.length > MAX_LAPS || java.util.Arrays.stream(laps).anyMatch(lap -> lap < 1)
                 || laps.length > 0 && java.util.Arrays.stream(laps).asLongStream().sum() != h.finalTimeFrames())
             throw new IOException("Invalid ghost lap partition");
         if (h.trackKind() == com.openggf.mods.run.TrackKind.ARENA
-                && (!h.gameId().equals("s3k") || h.zone() > 4 || h.act() != 0 || laps.length != 5))
+                && (!h.gameId().equals("s3k") || h.zone() > 4 || h.act() != 0 || laps.length < ArenaOptions.MIN_LAPS
+                || h.monitors() != MonitorRule.OFF && h.monitors() != MonitorRule.COMPETITION_ITEMS))
             throw new IOException("Invalid arena ghost route/laps");
         int[] splits=h.splitFrames();
         if (splits.length>MAX_SPLITS) throw new IOException("Ghost split count exceeds byte limit");

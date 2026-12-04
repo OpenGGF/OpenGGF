@@ -33,6 +33,22 @@ public final class VoteTrackPools {
                 .toList();
     }
 
+    /**
+     * The default pool a room racing {@code mode} carries: the curated acts that race in that mode
+     * and, for a Sonic 3 &amp; Knuckles Competition room, the five arenas. Every act the catalog can
+     * finish would overflow {@link #MAX_KEYS} once the arenas join it.
+     */
+    public static List<String> defaultFor(String gameId, Mode mode) {
+        List<String> keys = new ArrayList<>();
+        for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.tracksFor(gameId)) {
+            if (track.modes().contains(mode)) keys.add(track.key());
+        }
+        if (mode == Mode.COMPETITION && "s3k".equals(gameId)) {
+            TimeAttackTrackCatalog.arenas().forEach(arena -> keys.add(arena.key()));
+        }
+        return List.copyOf(keys);
+    }
+
     /** The protocol keys of a saved pool of {@code gameId} (its acts are {@code zone:act}). */
     public static List<String> keysOf(String gameId, VotePool pool) {
         List<String> keys = new ArrayList<>();
