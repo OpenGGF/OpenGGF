@@ -28,6 +28,8 @@ public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectIn
     public S3kFreshTitleCardOwnerObjectInstance(ObjectSpawn spawn, boolean ownsRuntimeArtAdmission) {
         super(spawn, "FreshTitleCardOwner");
         this.ownsRuntimeArtAdmission = ownsRuntimeArtAdmission;
+        // Obj_TitleCard (sonic3k.asm:62135-62158) owner never sets render_flags bit 2.
+        setRomWorldPositioned(false);
     }
 
     public void createNativeChildren(int zone, int act) {

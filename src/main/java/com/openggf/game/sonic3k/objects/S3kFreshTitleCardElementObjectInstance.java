@@ -21,6 +21,8 @@ public final class S3kFreshTitleCardElementObjectInstance extends AbstractObject
     /** Pure spawn shell; the exact captured parent link is restored separately. */
     public S3kFreshTitleCardElementObjectInstance(ObjectSpawn spawn) {
         super(spawn,"FreshTitleCardElement");
+        // loc_2D7AC (sonic3k.asm:62231-62245) sets render_flags=$40 (screen coordinates).
+        setRomWorldPositioned(false);
         x=spawn.x(); y=spawn.y();
     }
     S3kFreshTitleCardElementObjectInstance(ObjectSpawn spawn,
