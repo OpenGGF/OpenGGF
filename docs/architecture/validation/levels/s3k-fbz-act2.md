@@ -505,3 +505,14 @@ routine (sonic3k.asm:41838-41864). After `Set_PlayerEndingPose`
 attached and `loc_1E1CA` (sonic3k.asm:41712-41726) skips both position
 writes. The focused `TestFbzPlaneTransition` regression checks that
 Tails keeps his grounded ride and resumes normal carry on release.
+
+## Top-solid landings keep the live radius (2026-12-04)
+
+`TestSolidObjectManager#s3kTopLandingKeepsTheLiveRadiusUnlessRolling` pins
+the snap. `loc_1E45A` (sonic3k.asm:42044-42062) positions a new
+SolidObjectTop rider with the live `y_radius`. `Knux_TouchFloor`
+(32829-32852), like `Player_TouchFloor` and `Tails_TouchFloor`, then
+restores the default radius but moves `y_pos` only under `Status_Roll`.
+Climbing Knuckles still carries the $A glide radius, so the Knuckles Super
+FBZ3 segment lands him on the `Obj_FBZTrapSpring` at f6739 nine pixels
+lower than a standing-radius snap would.

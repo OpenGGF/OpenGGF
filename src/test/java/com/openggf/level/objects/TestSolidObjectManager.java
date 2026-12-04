@@ -2559,6 +2559,34 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    public void s3kTopLandingKeepsTheLiveRadiusUnlessRolling() {
+        for (boolean rolling : new boolean[] {false, true}) {
+            var object = new com.openggf.game.sonic3k.objects.CnzRisingPlatformInstance(
+                    new ObjectSpawn(100, 100, 0, 0, 0, false, 0));
+            ObjectManager manager = buildManager(object);
+            object.snapshotPreUpdatePosition();
+            TestPlayableSprite player = topWindowPlayer();
+            int standRadius = player.getYRadius();
+            // Knuckles keeps the $A glide radius while climbing; a roll uses $E.
+            int liveRadius = rolling ? 0xE : 0xA;
+            if (rolling) player.setRolling(true);
+            player.applyCustomRadii(rolling ? 7 : 0xA, liveRadius);
+            int y = 100 - 0x11 - liveRadius - 4 + 8;
+            player.setCentreY((short) y);
+            player.resetPositionHistory();
+
+            runObjectPass(manager, player);
+
+            assertTrue(player.isOnObject(), "rolling=" + rolling);
+            assertEquals(standRadius, player.getYRadius(), "Player_TouchFloor restores the default radius");
+            // loc_1E45A (sonic3k.asm:42044-42062) snaps with the live radius;
+            // Knux_TouchFloor (32829-32852) moves y only under Status_Roll.
+            int expected = 100 - 0x11 - (rolling ? standRadius : liveRadius) - 1;
+            assertEquals(expected, player.getCentreY(), "rolling=" + rolling);
+        }
+    }
+
+    @Test
     public void s3kFlatTopWindowMirrorsTheNativeReverseEntry() {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         com.openggf.game.GameServices.gameState().setReverseGravityActive(true);

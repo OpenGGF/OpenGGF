@@ -412,6 +412,8 @@ under the matching area heading; see the
   platform blocks use their own width for the edge-balance pose.
   Magnetic spike balls and ceiling Blasters stop at the cartridge's ceiling
   height, and spike balls hold still until the magnet switches.
+  Knuckles keeps his gliding height when he lands on a platform top from a
+  climb, so a Flying Battery trap spring launches him from the right place.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
   The final capsule becomes solid as its body enters the camera's view.

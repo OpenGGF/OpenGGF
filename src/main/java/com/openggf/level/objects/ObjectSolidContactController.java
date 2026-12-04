@@ -1239,6 +1239,9 @@ public final class ObjectSolidContactController {
         boolean useStickyBuffer = solidProfile.stickyContactBuffer();
         boolean wasAirborne = player.getAir();
         boolean wasRidingObject = useStickyBuffer && isRidingCurrentPlayerObject(instance);
+        // loc_1E45A snaps with the live y_radius before Player_TouchFloor runs.
+        int preContactYRadius = player.getYRadius();
+        boolean preContactRolling = player.getRolling();
 
         // ROM parity: SolidObject_cont (s2.asm:35341-35346 SolidObject_OnScreenTest,
         // sonic3k.asm:41430-41432 loc_1DF88, s1disasm/_incObj/sub SolidObject.asm:124-126
@@ -1362,7 +1365,8 @@ public final class ObjectSolidContactController {
             return null;
         }
         applyNonUnifiedTopSolidLandingHeightOverride(
-                player, contact, instance, solidProfile, wasAirborne, wasRidingObject, anchorY, params);
+                player, contact, instance, solidProfile, wasAirborne, wasRidingObject, anchorY, params,
+                preContactYRadius, preContactRolling);
         if ((contact.standing() || contact.touchTop())
                 && InitialObjectDispatchController.afterCallback(initialDispatch, instance.getSpawn()) != null
                 && player instanceof AbstractPlayableSprite sprite) {
@@ -2341,7 +2345,8 @@ public final class ObjectSolidContactController {
 
     private void applyNonUnifiedTopSolidLandingHeightOverride(PlayableEntity player,
             SolidContact contact, ObjectInstance instance, SolidRoutineProfile solidProfile,
-            boolean wasAirborne, boolean wasRidingObject, int anchorY, SolidObjectParams params) {
+            boolean wasAirborne, boolean wasRidingObject, int anchorY, SolidObjectParams params,
+            int preContactYRadius, boolean preContactRolling) {
         if (contact != SolidContact.STANDING
                 || !solidProfile.topSolidOnly()
                 || !wasAirborne
@@ -2363,9 +2368,16 @@ public final class ObjectSolidContactController {
         // plus the live radius (SUB.W d1,d2; SUBQ.W #4,d2). It is not the
         // same +/-3 lift used by SolidObjectFull. This final height override
         // must preserve that asymmetry after Player_TouchFloor restores radii.
+        // loc_1E45A (sonic3k.asm:42044-42062) and loc_1E4D6 (42093-42112) use the
+        // live y_radius. Player_TouchFloor/Tails_TouchFloor/Knux_TouchFloor
+        // (24335-24352, 29133-29145, 32829-32852) then restore the default
+        // radius but move y_pos by the difference only under Status_Roll, so a
+        // rolling lander ends on the default radius while a non-rolling one
+        // (Knuckles still on the $A glide/climb radius) keeps the live one.
+        int snapRadius = preContactRolling ? player.getYRadius() : preContactYRadius;
         int targetCentreY = isReverseGravityActive(player)
-                ? anchorY + params.groundHalfHeight() + player.getYRadius()
-                : anchorY - params.groundHalfHeight() - player.getYRadius() - 1;
+                ? anchorY + params.groundHalfHeight() + snapRadius
+                : anchorY - params.groundHalfHeight() - snapRadius - 1;
         if (player instanceof AbstractPlayableSprite sprite) {
             NativePositionOps.writeYPosPreserveSubpixel(sprite, targetCentreY);
             return;
