@@ -723,11 +723,8 @@ abstract class AbstractRunChainTest {
             }
             RunPlaybackObservation current = observation(mode, true, 0, false);
             RunPlaybackObservation production = coordinator.phase()
-                            != TraceRunPlaybackCoordinator.Phase.SOURCE_LOAD_TAIL
-                    && productionOwnerSegmentIndex == source
-                    && productionOwnerObservation != null
-                    ? withProductionOwner(current, productionOwnerObservation)
-                    : current;
+                    == TraceRunPlaybackCoordinator.Phase.SOURCE_LOAD_TAIL
+                    ? current : sourcePublicationOwner(current);
             List<TraceRunPlaybackCoordinator.Action> emitted =
                     coordinator.afterProduction(production);
             actions.addAll(emitted);
@@ -738,6 +735,20 @@ abstract class AbstractRunChainTest {
                 throw new AssertionError(
                         "coordinator did not close represented segment " + source);
             }
+        }
+
+        private void beginBonusLoadTail(GameMode mode, BoundaryObservation boundary) {
+            coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(
+                    boundary.observedBk2Frame(), boundary.bonusType()));
+            actions.addAll(coordinator.beginSourceLoadTail(
+                    sourcePublicationOwner(observation(mode, true, 0, false))));
+        }
+
+        private RunPlaybackObservation sourcePublicationOwner(RunPlaybackObservation current) {
+            return productionOwnerSegmentIndex == coordinator.currentSegmentIndex()
+                    && productionOwnerObservation != null
+                    ? withProductionOwner(current, productionOwnerObservation)
+                    : current;
         }
 
         private void beforeProduction(GameMode mode) {
@@ -2051,6 +2062,13 @@ abstract class AbstractRunChainTest {
                 completeSourceTailReportingOnFailure(
                         run.runId(), i, loop, activeComparator, seg, stepCap,
                         activeSegmentInitialCursor, levelAtSegmentStart);
+                if (obs.bonusType() != null) {
+                    // V5 keeps the destination's Level: load rows in the source
+                    // file until the first interior gameplay row. Declare the
+                    // tail before driving those rows; on release the live bonus
+                    // identity, rather than the last source step, closes it.
+                    runCoordinator.beginBonusLoadTail(loop.getCurrentGameMode(), obs);
+                }
                 // The source's recorded rows after its reload are the ROM's own
                 // Level: entry for the interior. Drive them as represented rows,
                 // so the recorded readiness of the work the load submits stays
@@ -2067,7 +2085,9 @@ abstract class AbstractRunChainTest {
                 // this segment's comparator will ever get if the assert throws.
                 activeComparator.finalizeTerminalDynamicArtComparison();
                 requireComparatorComplete(seg, activeComparator);
-                retainSourceBonusLoadTail(loop, playback, probe, seg, obs, fixture);
+                if (obs.bonusType() != null) {
+                    sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
+                }
                 dynamicArtSegments.enterGap();
                 // Observed after the window actually closes: the close is what
                 // records the state the gap opens on, so reading the snapshot
@@ -3570,78 +3590,6 @@ abstract class AbstractRunChainTest {
         }
     }
 
-    /**
-     * Hands off from a level segment INTO an interior (bonus/special). Detaches
-     * the comparator across the uncompared fade/title-card transition, waits for
-     * the interior's expected mode, re-seeks the BK2 cursor to the interior's
-     * offset, then attaches the interior comparator (or leaves it detached for a
-     * special stage -- see {@link #attachInteriorComparator}).
-     *
-     * <p>The comparator's initial cursor for each interior kind (compared-bonus
-     * ENTRY = 0, special = uncompared) follows the COMPARATOR FRAME BASE contract
-     * on {@link #attachReturnedLevelSegment}.
-     */
-    private void retainSourceBonusLoadTail(
-            GameLoop loop, PlaybackDebugManager playback, BoundaryProbe probe,
-            TraceRunSegmentDescriptor source, BoundaryObservation boundary,
-            LiveEngineFixture fixture) {
-        if (boundary.bonusType() == null) {
-            return;
-        }
-        var adapter = activeRunCoordinator;
-        adapter.coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(
-                boundary.observedBk2Frame(), boundary.bonusType()));
-        var actions = adapter.coordinator.beginSourceLoadTail(
-                adapter.observation(loop.getCurrentGameMode(), true, 0, false));
-        adapter.actions.addAll(actions);
-        if (actions.isEmpty()) {
-            // The production adapter may already have compared the full tail.
-            // Observe the same retained source schedule before its handoff.
-            sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
-            return;
-        }
-        // Comparison has ended, but its payload, timing schedule and art
-        // window remain owned until production releases or coverage runs out.
-        probe.detachDelegate();
-        productionComparator = null;
-        int end = Math.addExact(source.segment().bk2FrameOffset(), source.rowCount());
-        var gameplay = SessionManager.getCurrentGameplayMode();
-        var driver = new TraceRunFrameDriver();
-        gameplay.installTraceRunFrameDriver(driver);
-        try {
-            while (loop.getCurrentGameMode() != GameMode.BONUS_STAGE
-                    && playback.getCursorFrame() < end) {
-                driver.execute(new TraceRunFrameDriver.Step(
-                                TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW,
-                                playback.getCursorFrame(), false),
-                        new TraceRunFrameDriver.Hooks<Void>() {
-                            public void preparePhysicalRow(TraceRunFrameDriver.Step row) {
-                                playback.prepareCurrentFrame();
-                            }
-                            public void prepareHardwareTiming(TraceRunFrameDriver.Step row) { }
-                            public Void captureBefore(TraceRunFrameDriver.Step row) { return null; }
-                            public void runProductionLifecycle(TraceRunFrameDriver.Step row) {
-                                stepEngineFrame(loop);
-                            }
-                            public void advancePhysicalRow(TraceRunFrameDriver.Step row) {
-                                playback.onLevelFrameAdvanced();
-                            }
-                            public Void captureAfter(TraceRunFrameDriver.Step row) { return null; }
-                            public void compare(TraceRunFrameDriver.Step row, Void before, Void after) { }
-                            public void afterStep(TraceRunFrameDriver.Step row) { }
-                        });
-            }
-        } finally {
-            gameplay.clearTraceRunFrameDriver(driver);
-        }
-        sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
-        if (playback.getCursorFrame() < end) {
-            System.out.println("Source load released with "
-                    + (end - playback.getCursorFrame())
-                    + " unrepresented synchronous-load source rows in " + source.segment().dir());
-        }
-    }
-
     private int prepareIntoInterior(
             GameLoop loop, PlaybackDebugManager playback, BoundaryProbe probe,
             Bk2Movie movie, TraceRunSegmentDescriptor interior, int stepCap,
@@ -3669,7 +3617,6 @@ abstract class AbstractRunChainTest {
             }
             com.openggf.level.NativeLevelLoadAccess.requireComplete(GameServices.level());
             playback.startSession(movie, offset);
-            primeInteriorEntryRngFromMetadata(interior);
             return 0;
         }
         if (!TraceRunReplayWalker.isUncomparedInterior(interior.segment())) {
@@ -3678,7 +3625,6 @@ abstract class AbstractRunChainTest {
             // gameplay tick, so neither input nor comparison may skip row zero.
             playback.startSession(movie, offset);
             waitForMode(loop, target, stepCap);
-            primeInteriorEntryRngFromMetadata(interior);
             return 0;
         }
         // UNCOMPARED interior (special stage): the SS is driven separately by
@@ -3686,7 +3632,6 @@ abstract class AbstractRunChainTest {
         // keep the simple seek-after-mode handoff.
         waitForMode(loop, target, stepCap);
         playback.startSession(movie, offset);
-        primeInteriorEntryRngFromMetadata(interior);
         return 0;
     }
 
@@ -3714,53 +3659,6 @@ abstract class AbstractRunChainTest {
         return attachHeadlessComparator(
                 probe, comparator, activeTrace(interior), segmentIndex,
                 () -> declareHardwareTimingSegment(segmentIndex));
-    }
-
-    /**
-     * Primes the interior segment's entry-time RNG state from its OWN recorded
-     * {@code metadata.rng_seed}, at the interior boundary -- the SAME
-     * comparison-bootstrap seam the standalone bonus/special fixtures already run
-     * once per replay (TraceReplaySessionBootstrap.performTraceReplayBootstrap ->
-     * applyInitialRngSeedForReplay, TraceReplaySessionBootstrap.java:375).
-     *
-     * <p>Why the chain needs this and the standalone gets it for free: the ROM's
-     * S3K bonus machines seed their RNG from the free-running hardware
-     * {@code V_int_run_count} at machine init -- the gumball does
-     * {@code move.l (V_int_run_count).w,(RNG_seed).w} (sonic3k.asm:127466), folding
-     * power-on run history (menu time, prior acts) into the ball-subtype roll
-     * (sub_612A8, sonic3k.asm:128042-128062). A standalone bonus trace boots
-     * directly into the interior and its bootstrap applies the recorded frame-0
-     * {@code rng_seed} (== that run's {@code V_int_run_count} at entry, e.g.
-     * 0x1598 for gumball #1) before the first interior frame. The chain instead
-     * reaches the interior ORGANICALLY from the preceding level replay, so the
-     * shared engine RNG carries whatever state the preceding level left it in --
-     * which is NOT the recorded run's entry seed: the engine carries a power-on
-     * {@code V_int_run_count} ({@code VIntRunCounter}), but a chain started from a
-     * segment boundary cannot rebuild the recorded pre-trace history that seeded
-     * {@code RNG_seed}. Without this
-     * prime the gumball's ball series diverges mid-interior (f442) and dispenses a
-     * different reward ball, so the on-return ring carry-over is off by one ball's
-     * award (59 vs the recorded 69). Re-establishing the recorded entry seed at
-     * the boundary reproduces the recorded ball series.
-     *
-     * <p>Comparison-only and NOT a carve-out: it reads one frame-0 bootstrap
-     * datum ({@code metadata.rng_seed}) and applies it exactly once at the segment
-     * boundary via the established {@code applyInitialRngSeedForReplay} helper --
-     * identical to loading a save-state at the interior's BK2 start. No per-frame
-     * trace field is ever hydrated into engine state, and it keys purely on
-     * manifest metadata, never on zone/route/segment identity (the helper is a
-     * no-op for any interior whose metadata lacks {@code rng_seed}). Slots needs no
-     * counterpart: it reads the live object clock, which the replay bootstrap seeds
-     * once from row zero's recorded {@code vblank_counter}.
-     */
-    private void primeInteriorEntryRngFromMetadata(
-            TraceRunSegmentDescriptor interior) {
-        // A represented native continuation has performed its real seed read.
-        // Reapplying metadata here would hide a missing load interrupt and erase
-        // any RNG use performed by the initial object pass.
-        if (activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming()) return;
-        TraceReplaySessionBootstrap.applyInitialRngSeedForReplay(
-                interior.metadata());
     }
 
     /**

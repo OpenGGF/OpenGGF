@@ -147,7 +147,7 @@ public class SpeedShoesTimer extends AbstractTimer implements DisplayPhaseTimer 
         var audioManager = sprite.currentAudioManager();
         GameAudioProfile audioProfile = audioManager.getAudioProfile();
         if (audioProfile != null) {
-            if (audioProfile.getSpeedMode()
+            if (audioManager.getAudioRules().speedShoesMode()
                     == GameAudioProfile.SpeedMode.FRAME_MULTIPLY) {
                 // S3K expiry writes zero to zTempoSpeedup. The engine's
                 // normalized normal-speed multiplier is one.

@@ -89,6 +89,26 @@ class TestDezMinibossArm {
         for(var arm:arms) assertTrue(arm.isDestroyed());
         for(var spike:spikes) assertTrue(spike.isDestroyed());
     }
+    @Test
+    void debrisArmsKeepMovingAfterTheRootRetiresAndCanBeRestored() {
+        var fixture = boot(-1);
+        fixture.game.stepIdleFrames(32);
+        var arms = fixture.manager.activeObjectsOfType(DezMinibossArm.class);
+        assertEquals(2, arms.size());
+        fixture.parent.status = 0x80;
+        fixture.game.stepIdleFrames(1);
+        fixture.parent.setDestroyed(true);
+        fixture.game.stepIdleFrames(1);
+        assertFalse(fixture.manager.getActiveObjects().contains(fixture.parent));
+        assertTrue(fixture.manager.getActiveObjects().containsAll(arms));
+
+        var registry = TestEnvironment.activeGameplayMode().getRewindRegistry();
+        var saved = registry.capture();
+        var expected = rows(fixture, 3);
+        registry.restore(saved);
+        assertEquals(expected, rows(fixture, 3));
+    }
+
     @Test void managerRecreatesChainAndSettledCrossLinksAndReplaysExpansion() {
         for(int capturePass:new int[]{7,34,70}) {
             var f=boot(-1); f.game.stepIdleFrames(capturePass);

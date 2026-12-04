@@ -1,5 +1,6 @@
 package com.openggf.physics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
@@ -120,6 +121,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
      * AbstractPlayableSprite, Sensor[], Sensor[])}. Solid objects resolve in
      * their own object slots, never from a player collision pass.
      */
+    @EngineOnly
     @Deprecated(since = "0.6.prerelease", forRemoval = false)
     public void step(AbstractPlayableSprite sprite, Sensor[] groundSensors, Sensor[] ceilingSensors) {
         run(FrameCollisionPlan.playableFrame(), sprite, groundSensors, ceilingSensors);
@@ -583,6 +585,13 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
 
     public void resolveGroundAttachment(AbstractPlayableSprite sprite, int positiveThreshold) {
         resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), sprite, positiveThreshold);
+    }
+
+    /** Returns the velocity axis of the upcoming AnglePos probe. */
+    static boolean groundAttachmentUsesYSpeed(AbstractPlayableSprite sprite) {
+        int angle = sprite.getAngle() & 0xFF;
+        int quadrant = anglePosQuadrant(isReverseGravity(sprite) ? ReverseGravity.mirrorAngle(angle) : angle);
+        return quadrant == 0x40 || quadrant == 0xC0;
     }
 
     /**

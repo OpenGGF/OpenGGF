@@ -18,7 +18,6 @@ import java.util.Objects;
  * keep their meaning after old history is pruned via {@link #pruneBefore(int)},
  * which only advances {@link #firstRetainedEntryIndex()}.
  */
-@com.openggf.game.ModApi
 public final class AudioCommandTimeline {
     // One history owns both public commands and engine-internal native controls.
     // Public indices/orders remain a projection containing only AudioCommand.

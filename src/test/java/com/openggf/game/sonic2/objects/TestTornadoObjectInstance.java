@@ -230,37 +230,6 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void wfzPlaneWaitReadsThePublishedBackgroundWord() throws Exception {
-        Sonic2LevelEventManager events = new Sonic2LevelEventManager();
-        events.initLevel(Sonic2LevelEventManager.ZONE_WFZ, 0);
-        var wfzEvents = Sonic2LevelEventInternalAccess.wfzEvents(events);
-        TornadoObjectInstance tornado = createTornado(0x2E58, 0x066C, 0x54, new TestObjectServices() {
-            @Override
-            public LevelEventProvider levelEventProvider() {
-                return events;
-            }
-        });
-        TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2E31, (short) 0x05EC);
-        setField(tornado, "routineSecondary", 4);
-
-        wfzEvents.setBgXOffsetForTest(0x37E);
-        tornado.update(0, main);
-        assertEquals(4, tornado.snapshot().routineSecondary());
-
-        wfzEvents.setBgXOffsetForTest(0x380);
-        tornado.update(1, main);
-        assertEquals(6, tornado.snapshot().routineSecondary());
-        assertEquals(0, getField(tornado, "scriptTimer"));
-        assertEquals(0x100, getField(tornado, "xVel"));
-        assertEquals(-0x100, getField(tornado, "yVel"));
-
-        setField(tornado, "routineSecondary", 4);
-        wfzEvents.setBgXOffsetForTest(-0x2C0);
-        tornado.update(2, main);
-        assertEquals(6, tornado.snapshot().routineSecondary(), "the ROM compares the unsigned word $FD40");
-    }
-
-    @Test
     void lockOnWfzExitClearsInputAtTheAirborneApproachAndWaitsForGround() throws Exception {
         ObjectSpawn spawn = new ObjectSpawn(0x2C60, 0x05EC, Sonic2ObjectIds.TORNADO, 0x54, 0, false, 0);
         TornadoObjectInstance tornado = new TornadoObjectInstance(spawn, true);
@@ -313,6 +282,37 @@ public class TestTornadoObjectInstance {
         assertEquals(AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP,
                 main.getForcedInputMask());
         assertTrue(main.consumeSuppressNextJumpPress());
+    }
+
+    @Test
+    public void wfzPlaneWaitReadsThePublishedBackgroundWord() throws Exception {
+        Sonic2LevelEventManager events = new Sonic2LevelEventManager();
+        events.initLevel(Sonic2LevelEventManager.ZONE_WFZ, 0);
+        var wfzEvents = Sonic2LevelEventInternalAccess.wfzEvents(events);
+        TornadoObjectInstance tornado = createTornado(0x2E58, 0x066C, 0x54, new TestObjectServices() {
+            @Override
+            public LevelEventProvider levelEventProvider() {
+                return events;
+            }
+        });
+        TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2E31, (short) 0x05EC);
+        setField(tornado, "routineSecondary", 4);
+
+        wfzEvents.setBgXOffsetForTest(0x37E);
+        tornado.update(0, main);
+        assertEquals(4, tornado.snapshot().routineSecondary());
+
+        wfzEvents.setBgXOffsetForTest(0x380);
+        tornado.update(1, main);
+        assertEquals(6, tornado.snapshot().routineSecondary());
+        assertEquals(0, getField(tornado, "scriptTimer"));
+        assertEquals(0x100, getField(tornado, "xVel"));
+        assertEquals(-0x100, getField(tornado, "yVel"));
+
+        setField(tornado, "routineSecondary", 4);
+        wfzEvents.setBgXOffsetForTest(-0x2C0);
+        tornado.update(2, main);
+        assertEquals(6, tornado.snapshot().routineSecondary(), "the ROM compares the unsigned word $FD40");
     }
 
     @Test

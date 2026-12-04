@@ -10,6 +10,7 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,7 +36,7 @@ class TestS3kMusicTempoRuntime {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         audio.playMusic(Sonic3kMusic.AIZ1.id);
         audio.presentFrame(PresentationMode.FORWARD);

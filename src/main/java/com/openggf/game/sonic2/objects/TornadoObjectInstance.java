@@ -874,8 +874,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void wfzWaitForPlane(AbstractPlayableSprite player) {
-        // ObjB2_Wait_for_plane compares the published background word against $380
-        // (s2.asm:79143-79154, docs/kis2disasm/s2.asm:82367-82380).
+        // ObjB2_Wait_for_plane uses an unsigned word comparison (s2.asm:79143-79154).
         int bgX = getWfzBgXOffset() & 0xFFFF;
         if (bgX < WFZ_PLANE_WAIT_BG_X) {
             applyTeamWaitingAnimation(player);
@@ -899,6 +898,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (scriptTimer == prepareFrames) {
             routineSecondary = 8;
             jumpTimer = player.isSuperSonic() ? WFZ_JUMP_TIMER_SUPER : WFZ_JUMP_TIMER_NORMAL;
+            // ObjB2_Prepare_to_jump (s2.asm:79167-79175) publishes A for the next player step.
             applyTeamScriptInput(player, INPUT_JUMP, true);
         }
 
@@ -918,7 +918,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         } else {
             applyTeamScriptInput(player, 0, true);
         }
-
         // ObjB2_Jump_to_plane (s2.asm:79178-79190) tests standing after Align_plane.
         alignPlaneAndSolid();
         if (checkpoint(player).standingNow()) {
@@ -926,6 +925,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             jumpTimer = 0x20;
             applyJumpToPlaneLayoutPatch();
         }
+
         renderThisFrame = true;
     }
 
@@ -974,7 +974,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 player.suppressNextJumpPress();
             }
         } else {
-            // ObjB2_Approaching_ship publishes A at $437 (s2.asm:79219-79237).
+            // ObjB2_Approaching_ship branches into ObjB2_Jump_to_ship at $437
+            // (s2.asm:79219-79237), publishing A after the player's pass.
             boolean jumpingToShip = scriptTimer >= WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
             applyTeamScriptInput(player, jumpingToShip ? INPUT_JUMP : 0, true);
         }

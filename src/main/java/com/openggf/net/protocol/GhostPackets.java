@@ -1,5 +1,6 @@
 package com.openggf.net.protocol;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.net.ghost.GhostFrameCodec;
 
 import java.nio.ByteBuffer;
@@ -11,26 +12,39 @@ import java.util.List;
  */
 @com.openggf.game.ModApi
 public final class GhostPackets {
+    @EngineOnly
     public static final int TYPE_GHOST_FRAMES = 0x01;
+    @EngineOnly
     public static final int TYPE_GHOST_AGGREGATE = 0x02;
+    @EngineOnly
     public static final int TYPE_ROSTER = 0x03;
+    @EngineOnly
     public static final int TYPE_RELAY_GUEST_BINARY = 0x04;
+    @EngineOnly
     public static final int RELAY_GUEST_HEADER_BYTES = 3;
+    @EngineOnly
     public static final int MAX_RELAY_GUEST_BINARY_BYTES =
             Protocol.MAX_BINARY_BYTES + RELAY_GUEST_HEADER_BYTES;
     /**
      * Client to host between rounds: the sender's lobby-level pose, in the frames layout. Its
      * {@code attemptId} names a lobby stream (a new one per lobby level load or teleport).
      */
+    @EngineOnly
     public static final int TYPE_LOBBY_FRAMES = 0x05;
     /** Host to clients between rounds: nearby players' lobby poses, in the aggregate layout. */
+    @EngineOnly
     public static final int TYPE_LOBBY_AGGREGATE = 0x06;
+
+    public static final int TYPE_GHOST_VIEWPORT = 0x07;
+    /** A legal empty aggregate on older clients, advertising viewport support to newer ones. */
+    public static final int VIEWPORT_CAPABILITY_TICK = -1;
 
     public static final int ROSTER_STATUS_IDLE = 0;
     public static final int ROSTER_STATUS_RUNNING = 1;
     public static final int ROSTER_STATUS_FINISHED = 2;
 
     public static final int MAX_UPSTREAM_FRAMES_PER_PACKET = 3;
+    @EngineOnly
     public static final int MAX_AGGREGATE_FRAMES_PER_ENTRY = 30;
 
     private static final int FRAME_BYTES = GhostFrameCodec.BYTES;
@@ -85,7 +99,6 @@ public final class GhostPackets {
     public record RosterEntry(int playerSlot, int cellX, int cellY, int status) {
     }
 
-    @com.openggf.game.ModApi
     public record RelayGuestBinary(int guestId, byte[] payload) {
         public RelayGuestBinary {
             payload = payload.clone();
@@ -97,9 +110,34 @@ public final class GhostPackets {
         }
     }
 
+    /** Camera rectangle in logical world pixels, including any widescreen presentation inset. */
+    @com.openggf.game.ModApi
+    public record Viewport(int left, int top, int width, int height) {
+        public Viewport {
+            if (left < Short.MIN_VALUE || left > 0xFFFF || top < Short.MIN_VALUE || top > 0xFFFF
+                    || width < 1 || height < 1) {
+                throw new ProtocolViolationException("ghost viewport bounds");
+            }
+            width = Math.min(width, 800);
+            height = Math.min(height, 224);
+        }
+    }
+
+    public static byte[] encodeViewport(Viewport viewport) {
+        return ByteBuffer.allocate(13).put((byte) TYPE_GHOST_VIEWPORT)
+                .putInt(viewport.left()).putInt(viewport.top())
+                .putShort((short) viewport.width()).putShort((short) viewport.height()).array();
+    }
+
+    public static Viewport decodeViewport(byte[] packet) {
+        ByteBuffer in = checked(packet, TYPE_GHOST_VIEWPORT, 13, 13);
+        return new Viewport(in.getInt(), in.getInt(), in.getShort() & 0xFFFF, in.getShort() & 0xFFFF);
+    }
+
     private GhostPackets() {
     }
 
+    @EngineOnly
     public static byte[] encodeFrames(int attemptId, int startFrameIndex, byte[] frameData) {
         return encodeFrames(TYPE_GHOST_FRAMES, attemptId, startFrameIndex, frameData);
     }
@@ -109,19 +147,23 @@ public final class GhostPackets {
     }
 
     /** A lobby pose batch: the frames layout under {@link #TYPE_LOBBY_FRAMES}. */
+    @EngineOnly
     public static byte[] encodeLobbyFrames(int streamId, int startFrameIndex, byte[] frameData) {
         return encodeFrames(TYPE_LOBBY_FRAMES, streamId, startFrameIndex, frameData);
     }
 
+    @EngineOnly
     public static FramesBatch decodeLobbyFrames(byte[] packet) {
         return decodeFrames(TYPE_LOBBY_FRAMES, packet);
     }
 
     /** Nearby lobby poses: the aggregate layout under {@link #TYPE_LOBBY_AGGREGATE}. */
+    @EngineOnly
     public static byte[] encodeLobbyAggregate(int hubTick, List<AggregateEntry> entries) {
         return encodeAggregate(TYPE_LOBBY_AGGREGATE, hubTick, entries);
     }
 
+    @EngineOnly
     public static Aggregate decodeLobbyAggregate(byte[] packet) {
         return decodeAggregate(TYPE_LOBBY_AGGREGATE, packet);
     }
@@ -146,10 +188,12 @@ public final class GhostPackets {
         return new FramesBatch(attemptId, startFrameIndex, count, frameData);
     }
 
+    @EngineOnly
     public static byte[] encodeAggregate(int hubTick, List<AggregateEntry> entries) {
         return encodeAggregate(TYPE_GHOST_AGGREGATE, hubTick, entries);
     }
 
+    @EngineOnly
     public static Aggregate decodeAggregate(byte[] packet) {
         return decodeAggregate(TYPE_GHOST_AGGREGATE, packet);
     }
@@ -215,6 +259,7 @@ public final class GhostPackets {
         return new Aggregate(hubTick, entries);
     }
 
+    @EngineOnly
     public static byte[] encodeRoster(List<RosterEntry> entries) {
         if (entries == null || entries.size() > Protocol.MAX_PLAYERS_RELAY) {
             throw new ProtocolViolationException("roster entry count");
@@ -233,6 +278,7 @@ public final class GhostPackets {
         return out.array();
     }
 
+    @EngineOnly
     public static List<RosterEntry> decodeRoster(byte[] packet) {
         ByteBuffer in = checked(packet, TYPE_ROSTER, 3);
         int count = in.getShort() & 0xFFFF;
@@ -255,6 +301,7 @@ public final class GhostPackets {
         return List.copyOf(entries);
     }
 
+    @EngineOnly
     public static byte[] encodeRelayGuestBinary(int guestId, byte[] payload) {
         requireRange(guestId, 0xFFFF, "relay guest id");
         if (payload == null || payload.length == 0
@@ -267,6 +314,7 @@ public final class GhostPackets {
         return out.array();
     }
 
+    @EngineOnly
     public static RelayGuestBinary decodeRelayGuestBinary(byte[] packet) {
         ByteBuffer in = checked(packet, TYPE_RELAY_GUEST_BINARY, 4,
                 MAX_RELAY_GUEST_BINARY_BYTES);
@@ -279,6 +327,7 @@ public final class GhostPackets {
         return new RelayGuestBinary(guestId, payload);
     }
 
+    @EngineOnly
     public static boolean hasRelayGuestBinaryHeader(byte[] packet) {
         return packet != null && packet.length > RELAY_GUEST_HEADER_BYTES
                 && packet.length <= MAX_RELAY_GUEST_BINARY_BYTES

@@ -71,6 +71,31 @@ public class TestSonic1PatternAnimatorRewindSnapshot {
     }
 
     @Test
+    void ghzTileTransfersStopTheRemainingHandlersUntilTheNextPass() throws IOException {
+        Sonic1PatternAnimator anim = buildAnimator(Sonic1Constants.ZONE_GHZ);
+        var untouched = new PatternAnimatorSnapshot.HandlerCounter(0, 0, 0);
+        anim.update();
+        assertArrayEquals(new PatternAnimatorSnapshot.HandlerCounter[]{
+                new PatternAnimatorSnapshot.HandlerCounter(5, 1, 0), untouched, untouched
+        }, anim.capture().handlerCounters());
+        anim.update();
+        assertArrayEquals(new PatternAnimatorSnapshot.HandlerCounter[]{
+                new PatternAnimatorSnapshot.HandlerCounter(4, 1, 0),
+                new PatternAnimatorSnapshot.HandlerCounter(15, 1, 0), untouched
+        }, anim.capture().handlerCounters());
+        anim.update();
+        var waiting = new PatternAnimatorSnapshot.HandlerCounter(127, 1, 0);
+        assertEquals(waiting, anim.capture().handlerCounters()[2]);
+
+        anim.advancePasses(4);
+        assertArrayEquals(new PatternAnimatorSnapshot.HandlerCounter[]{
+                new PatternAnimatorSnapshot.HandlerCounter(5, 2, 0),
+                new PatternAnimatorSnapshot.HandlerCounter(11, 1, 0),
+                new PatternAnimatorSnapshot.HandlerCounter(124, 1, 0)
+        }, anim.capture().handlerCounters());
+    }
+
+    @Test
     void roundTripGhzHandlerCounters() throws IOException {
         Sonic1PatternAnimator anim = buildAnimator(Sonic1Constants.ZONE_GHZ);
         PatternAnimatorSnapshot before = anim.capture();

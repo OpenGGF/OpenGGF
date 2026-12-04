@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects.badniks;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
@@ -24,6 +25,7 @@ public final class Flybot767BadnikInstance extends AbstractS3kBadnikInstance imp
 
     private static final int COLLISION_SIZE_INDEX = 0x1A; // ObjSlot_Flybot767 collision_flags.
     private static final int PRIORITY_BUCKET = 5;         // ObjSlot_Flybot767 priority $280.
+    private static final int ART_SLOT_COUNT = 3;          // ObjSlot_Flybot767 (sonic3k.asm:192222-192228).
 
     private static final int CHASE_X_MAX_SPEED = 0x200;   // loc_8C9B2 d0.
     private static final int CHASE_Y_MAX_SPEED = 0x100;   // loc_8C9B2 d0.
@@ -124,7 +126,9 @@ public final class Flybot767BadnikInstance extends AbstractS3kBadnikInstance imp
             enterExit();
         }
         switch (state) {
-            case INIT -> initialize();
+            case INIT -> {
+                if (!initialize()) return;
+            }
             case CHASE -> updateChase(player1, false);
             case ATTACK_WINDUP -> updateWindup(player1);
             case DIVE -> updateDive(player1);
@@ -155,10 +159,22 @@ public final class Flybot767BadnikInstance extends AbstractS3kBadnikInstance imp
         }
     }
 
-    private void initialize() {
+    private boolean initialize() {
+        // loc_8C994 (sonic3k.asm:192098-192104) calls
+        // SetUp_ObjAttributesSlotted (sonic3k.asm:178941-178974).
+        // Initializing bodies acquire a slot in dispatch order. Waiting placeholders
+        // still have INIT state, and a defeated or offscreen body releases its art slot.
+        long occupied = services().objectQuery().activeObjectsOfType(Flybot767BadnikInstance.class).stream()
+                .filter(flybot -> flybot.state != State.INIT && !flybot.isDestroyed())
+                .count();
+        if (occupied >= ART_SLOT_COUNT) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return false;
+        }
         state = State.CHASE;
         mappingFrame = 0;
         resetAnimation();
+        return true;
     }
 
     private void updateChase(PlayableEntity player, boolean waitBeforeReturn) {

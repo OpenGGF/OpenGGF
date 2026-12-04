@@ -4,6 +4,7 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance;
 import com.openggf.tests.TestablePlayableSprite;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 import org.junit.jupiter.api.Test;
 
@@ -51,5 +52,29 @@ class TestS3kUprightCapsuleEndingPose {
         objects.processImmediateInlineSolidCheckpoint(capsule, leader, List.of(sidekick));
         assertEquals(Sonic3kAnimationIds.VICTORY.id(), sidekick.getAnimationId());
         assertFalse(sidekick.getPushing());
+    }
+
+    @Test
+    void endingPoseKeepsTheLeaderPadLiveForFollowerHistory() {
+        var leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        leader.setGameRulesForTest(GameRules.SONIC_3K);
+        leader.setAir(false);
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        var capsule = new MhzEndBossEggCapsuleInstance(0x4640, 0x0320);
+        capsule.setServices(services);
+        services.objectManager().addDynamicObject(capsule);
+
+        capsule.onPieceContact(1, leader, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x45; dispatch++) {
+            capsule.update(dispatch, leader);
+        }
+        assertTrue(leader.isObjectControlSuppressesMovement(), "Set_PlayerEndingPose still pins Sonic");
+
+        leader.setLogicalInputState(false, false, false, true, true, true);
+        leader.recordFollowerHistoryForTick();
+
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP,
+                leader.getInputHistory(0), "Sonic_RecordPos keeps Ctrl_1_logical live during the ending pose");
+        assertTrue(leader.getJumpPressHistory(0), "the jump edge remains available to the delayed follower");
     }
 }

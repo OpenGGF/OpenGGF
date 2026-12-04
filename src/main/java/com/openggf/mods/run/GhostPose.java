@@ -17,16 +17,22 @@ import java.util.Objects;
  * @param opacity       0 (invisible) to 1 (the engine's normal ghost translucency)
  * @param appearance    the player's colours; {@link PlayerAppearance#STOCK} draws the usual
  *                      desaturated ghost, any other look draws it in that palette
+ * @param retiring      a held pose fading out, admitted in a separate set of up to eight poses
  */
 @ModApi
 public record GhostPose(String slotId, String characterCode, PlayerPose pose, String nameplate,
-                        float opacity, PlayerAppearance appearance) {
+                        float opacity, PlayerAppearance appearance, boolean retiring) {
     public GhostPose {
         Objects.requireNonNull(slotId, "slotId");
         Objects.requireNonNull(characterCode, "characterCode");
         Objects.requireNonNull(pose, "pose");
         Objects.requireNonNull(appearance, "appearance");
         opacity = Math.clamp(opacity, 0f, 1f);
+    }
+
+    public GhostPose(String slotId, String characterCode, PlayerPose pose, String nameplate,
+                     float opacity, PlayerAppearance appearance) {
+        this(slotId, characterCode, pose, nameplate, opacity, appearance, false);
     }
 
     /** A stock-coloured ghost. */

@@ -4,6 +4,7 @@ import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 
 import javax.sound.sampled.AudioFileFormat;
@@ -26,7 +27,7 @@ public final class AizFadeListeningProbe {
             if (!rom.open(args[0])) throw new IllegalArgumentException("Cannot open ROM");
             var profile = new Sonic3kAudioProfile();
             audio.setRom(rom);
-            audio.setAudioProfile(profile);
+            audio.setAudio(profile, Sonic3kAudioRules.RULES);
             audio.setSoundMap(profile.getSoundMap());
             audio.beginCaptureMode(48_000, 60);
             audio.playMusic(Sonic3kMusic.KNUCKLES.id);

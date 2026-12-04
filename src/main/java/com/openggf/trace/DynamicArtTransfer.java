@@ -1,8 +1,7 @@
 package com.openggf.trace;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.openggf.data.RomIdentity;
-import com.openggf.data.RomIdentityTable;
+import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -609,8 +608,7 @@ public final class DynamicArtTransfer {
     }
 
     private static boolean isKis2Profile(String game, String romChecksum) {
-        return "s2".equals(game) && RomIdentityTable.knownImages(RomIdentity.KIS2).stream()
-                .anyMatch(known -> known.sha1Hex().equalsIgnoreCase(romChecksum));
+        return "s2".equals(game) && Kis2GamePatch.matchesVerifiedDump(romChecksum);
     }
 
     private static void validateCallback(String game, boolean kis2, String owner, String phase, int pc) {

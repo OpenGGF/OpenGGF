@@ -1,5 +1,6 @@
 package example.platformer;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.game.*;
 import com.openggf.game.rules.GamePolicies;
 import com.openggf.game.rules.GameRules;
@@ -15,7 +16,7 @@ public final class PlatformerModule extends AbstractStandaloneGameModule {
                 .supportsSidekick(false)
                 .physics(PhysicsProvider.fixed(BoltCharacter.physicsSpec().profile(),
                         PhysicsModifiers.STANDARD))
-                .policies(new GamePolicies(GameRules.SONIC_2))
+                .policies(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT))
                 .touchResponses((byte) 0, (byte) 0, (byte) 8, (byte) 8)
                 .object(owner + ":zapbug", (spawn, registry) -> new ZapBug(spawn))
                 .object(owner + ":springpad", (spawn, registry) -> new SpringPad(spawn)).build());
