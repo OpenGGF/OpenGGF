@@ -35,7 +35,11 @@ public class TestS3kMgzTwistingLoopSpindashRouteRegression {
     private static final int MIN_EXPECTED_RELEASE_Y = 775;
     private static final int MAX_EXPECTED_RELEASE_Y = 810;
     private static final int MIN_EXPECTED_RELEASE_CENTER_X = LOOP_CENTER_X + 6;
-    private static final int MIN_EXPECTED_FIRST_FREE_FRAME_Y = 790;
+    // The former 790 floor encoded the retired extra $10 release pitch for
+    // rolling entries. loc_33DFE (sonic3k.asm:70368-70372) releases at the
+    // subtype*$10 threshold for every entry, which the Tails full-chain MGZ3
+    // native trace confirms on this same loop at frame 4559.
+    private static final int MIN_EXPECTED_FIRST_FREE_FRAME_Y = MIN_EXPECTED_RELEASE_Y;
     private static final int MAX_POST_RELEASE_UPWARD_SNAP = 8;
     private static final int MIN_POST_RELEASE_Y_SPEED = -0x400;
     private static final int POST_RELEASE_GROUNDED_FRAMES = 4;

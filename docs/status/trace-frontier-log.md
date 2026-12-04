@@ -136936,3 +136936,26 @@ A static census finds 47 changed S3K entries. The matched pair over their
 | Knuckles LRZ3 | ring gap f49 on both arms; first gameplay f1028 → f3237 | −41,977 / +3,139, all on already-red rows |
 
 The FBZ4 and LRZ3 additions fall under the 2026-12-04 gate amendment.
+
+## 2026-12-04 — MGZ twisting loop release threshold and radius
+
+`MGZTwistingLoopObjectInstance` no longer adds a fitted $10 "turn pitch" to
+the release threshold for rolling entries. loc_33DFE compares the live
+`y_pos` minus the loop's `y_pos` with `$3C(a0)` (subtype × $10) for every
+entry (sonic3k.asm:70368-70372). The release also writes `y_radius` $13 and
+`x_radius` 9 for any character (loc_33E88, sonic3k.asm:70419-70422); Java had
+restored Tails' standing $0F, which put him 4 px off the wall in left-wall
+mode on the next frame.
+
+Matched pair on the nine MGZ trace classes, with the twisting-loop unit and
+route tests and the four S3K keep-green tests:
+
+| Replay | First mismatch | Pairs |
+| --- | --- | --- |
+| Tails full-chain MGZ3 | f4559 → f6469 | −8,780 / +55 |
+| Other eight MGZ replays | unchanged | byte-identical reports |
+
+Zero newly divergent rows. `TestS3kMgzTwistingLoopSpindashRouteRegression`
+had a 790 first-free-frame floor that encoded the retired pitch; it now uses
+the existing 775 release floor. The native MGZ3 trace on the same loop
+($0980,$0240, subtype $0C) is the frame-exact evidence.
