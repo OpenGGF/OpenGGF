@@ -12,7 +12,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:enableOnBackInvokedCallback="true"
-            android:screenOrientation="landscape">
+            android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
