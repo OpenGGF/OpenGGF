@@ -136991,3 +136991,30 @@ Matched pair against cc4df594b7: 0 newly divergent rows. The 85-class S3K
 selection had 67 byte-identical reports. The 36 extra S3K
 MGZ/FBZ/SOZ/SSZ/HPZ/MHZ segments, the 6 S2/KiS2 WFZ/DEZ classes and 11 Sonic CD
 boss/act-end classes (run locally with the disc and native root) matched too.
+
+## 2026-12-04 — S3K air abilities accept a fresh press over a held jump button
+
+`GameRules.SONIC_3K` now sets `airAbilityAcceptsOverlappingJumpPress`. Each
+air ability reads the pressed byte of the logical pad word:
+Sonic_ShieldMoves (sonic3k.asm:23435), Tails_Test_For_Flight (28663-28668)
+and Knux_Test_For_Glide (32582). A new A edge therefore starts flight while
+the B that began the jump is still held; Java had waited for every jump
+button to be released first. KiS2 already used this rule.
+
+The first attempt (r4) sent Sonic+Tails MHZ9 from green to f6915. The MHZ end
+boss's held-only C (loc_76404) had been published as a press every frame.
+The forced held/pressed split above removes that press, and MHZ9 stays green.
+
+Matched pair against 528202bfcf, over the 67-fixture overlap census (85
+classes) plus 36 MGZ/FBZ/SOZ/SSZ/HPZ/MHZ segments: 0 newly divergent rows.
+
+| Replay | Result | Pairs |
+| --- | --- | --- |
+| Tails full-chain FBZ3 | f4342 → green | −38,884 / +0 |
+| Tails full-chain MGZ3 | f6469 → f14353 | −171,258 / +1,326 |
+| Tails full-chain SSZ | first f7566 unchanged | −122,084 / +10 |
+| Tails full-chain LRZ2 | first f1004 unchanged | −10,266 / +6,004 |
+| Tails full-chain SOZ2 | first f976 unchanged | −449 / +1,526 |
+
+All additions are on rows that were already red (the 2026-12-04 gate
+amendment). Every other report is byte-identical.
