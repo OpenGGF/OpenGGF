@@ -40,8 +40,8 @@ public final class AudioManagerInternalAccess {
 
     /** Installs one selected world source without decoding either transient cross-pair. */
     public static void installMatchedSource(
-            AudioManager manager, Rom rom, GameAudioProfile profile) {
-        Objects.requireNonNull(manager, "manager").installMatchedSource(rom, profile);
+            AudioManager manager, Rom rom, GameAudioProfile profile, AudioRules rules) {
+        Objects.requireNonNull(manager, "manager").installMatchedSource(rom, profile, rules);
     }
 
     /** Submits a ring award through its native owner, retaining ordinary music as the default. */

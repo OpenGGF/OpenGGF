@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -258,7 +259,7 @@ class TestLiveRewindManagerAudioCleanup {
             loader.musicResults.put(
                     extraLifeMusicId, persistentSource(extraLifeMusicId));
             SmpsSequencerConfig sourceConfig = smpsConfig();
-            audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader) {
+            installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader) {
                 @Override public SmpsSequencerConfig getSequencerConfig() {
                     return sourceConfig;
                 }
@@ -300,7 +301,7 @@ class TestLiveRewindManagerAudioCleanup {
             assertFalse(after.pendingRestore(),
                     "release cleanup must not queue a music-stack pop while the override is still legitimately active");
         } finally {
-            audio.setAudioProfile(null);
+            installAudio(audio, null);
             audio.setBackend(backend);
         }
     }
@@ -470,7 +471,7 @@ class TestLiveRewindManagerAudioCleanup {
                         return sourceConfig;
                     }
                 };
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRom(new Rom());
         audio.setBackend(new HeadlessSmpsAudioBackend(config, null, audio));
         applyAndPresentSourcePair(oldMusic, oldSfx);

@@ -104,6 +104,50 @@ class TestDynamicArtTransferTrace {
     }
 
     @Test
+    void validatesTornadoTailsCallbacksOnlyForTheKiS2Rom() {
+        String kis2 = "6CD0537A3AEE0E012BB86D5837DDFF9342595004";
+        String stock = "8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9";
+        var requests = List.of(
+                new DynamicArtTransfer.Request(0x264320, 0, -1, 0xF400, 0xC0),
+                new DynamicArtTransfer.Request(0x2643E0, 6, -1, 0xF4C0, 0xC0));
+        var submitted = new DynamicArtTransfer.SegmentEdge(0, 1, "submitted", "tails",
+                "segment", 1, 0, 0, 0, false, 0x31768C, requests);
+        var completed = new DynamicArtTransfer.SegmentEdge(1, 1, "completed", "tails",
+                "segment", 1, 1, 0, 1, false, 0x3011B6, requests);
+        var envelopes = List.of(
+                new TraceEvent.DynamicArtTransferState(0, List.of(submitted), List.of(1L)),
+                new TraceEvent.DynamicArtTransferState(1, List.of(completed), List.of()));
+        var domain = new StoredPhysicsFrameDomain(List.of(0, 1));
+        assertTrue(DynamicArtTransfer.validateSegment(envelopes, domain, "s2", kis2,
+                new DynamicArtTransfer.LifecycleIdentity(), List.of()).isEmpty());
+        assertThrows(IllegalArgumentException.class,
+                () -> DynamicArtTransfer.validateSegment(envelopes, domain, "s2", stock,
+                        new DynamicArtTransfer.LifecycleIdentity(), List.of()));
+
+        var stockSubmit = new DynamicArtTransfer.SegmentEdge(0, 1, "submitted", "tails",
+                "segment", 1, 0, 0, 0, false, 0x1D1FE, requests);
+        var stockEnvelopes = List.of(
+                new TraceEvent.DynamicArtTransferState(0, List.of(stockSubmit), List.of(1L)));
+        var stockDomain = new StoredPhysicsFrameDomain(List.of(0));
+        assertEquals(DynamicArtTransfer.validateSegment(stockEnvelopes, stockDomain, "s2",
+                        new DynamicArtTransfer.LifecycleIdentity()),
+                DynamicArtTransfer.validateSegment(stockEnvelopes, stockDomain, "s2", stock,
+                        new DynamicArtTransfer.LifecycleIdentity(), List.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> DynamicArtTransfer.validateSegment(stockEnvelopes, stockDomain, "s2", kis2,
+                        new DynamicArtTransfer.LifecycleIdentity(), List.of()));
+
+        var gap = new DynamicArtTransfer.GapEdge(0, 1, "submitted", "tails",
+                "run_gap", 1, 10, 0, 0x31768C, requests);
+        var transition = new DynamicArtTransfer.GapTransition(gap,
+                DynamicArtTransfer.ledgerHash(List.of()), List.of(gap.submissionDescriptor()));
+        assertEquals(List.of(gap.submissionDescriptor()), DynamicArtTransfer.validateGaps(
+                List.of(transition), List.of(), "s2", kis2, new DynamicArtTransfer.LifecycleIdentity()));
+        assertThrows(IllegalArgumentException.class, () -> DynamicArtTransfer.validateGaps(
+                List.of(transition), List.of(), "s2", stock, new DynamicArtTransfer.LifecycleIdentity()));
+    }
+
+    @Test
     void parsesNativeEnvelopeAndReproducesDescriptorFingerprint()
             throws Exception {
         TraceEvent event = TraceEvent.parseJsonLine(envelope(7,

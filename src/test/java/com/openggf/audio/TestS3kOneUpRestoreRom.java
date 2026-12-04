@@ -24,6 +24,7 @@ import java.util.logging.Logger;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -433,7 +434,7 @@ class TestS3kOneUpRestoreRom {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         return audio;
     }

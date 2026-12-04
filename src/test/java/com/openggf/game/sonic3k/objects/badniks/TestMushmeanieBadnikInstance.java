@@ -201,7 +201,7 @@ class TestMushmeanieBadnikInstance {
             mushmeanie.update(frame, player);
         }
 
-        assertEquals(0x0FA, mushmeanie.getY());
+        assertEquals(0x0F7, mushmeanie.getY());
         assertEquals("JUMPING", mushmeanie.getStateName());
         assertEquals(-0x100, mushmeanie.getXVelocity());
         assertEquals(-0x300, mushmeanie.getYVelocity());
@@ -225,8 +225,8 @@ class TestMushmeanieBadnikInstance {
 
         assertEquals("JUMPING", mushmeanie.getStateName(),
                 "byte_8DCE6 terminates through loc_8DB76 on the fifth animated update");
-        assertEquals(0x0FA, mushmeanie.getY(),
-                "the wake script raises y_pos by 3 on frames 1 and 4 before starting the jump");
+        assertEquals(0x0F7, mushmeanie.getY(),
+                "loc_8DB70 raises y_pos on two frame changes and the terminal $F4 callback");
         assertEquals(-0x100, mushmeanie.getXVelocity());
         assertEquals(-0x300, mushmeanie.getYVelocity());
     }
@@ -264,7 +264,7 @@ class TestMushmeanieBadnikInstance {
         assertEquals(0x100, mushmeanie.getXVelocity());
 
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-            terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(0x129, 0x0F7))
+            terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(0x129, 0x0F4))
                     .thenReturn(new TerrainCheckResult(-4, (byte) 0, 0));
 
             mushmeanie.update(12, player);
@@ -284,7 +284,7 @@ class TestMushmeanieBadnikInstance {
         assertEquals(-0x100, mushmeanie.getXVelocity());
 
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-            terrain.when(() -> ObjectTerrainUtils.checkLeftWallDist(0x117, 0x0F7))
+            terrain.when(() -> ObjectTerrainUtils.checkLeftWallDist(0x117, 0x0F4))
                     .thenReturn(new TerrainCheckResult(-4, (byte) 0, 0));
             mushmeanie.update(12, player);
         }
@@ -314,7 +314,7 @@ class TestMushmeanieBadnikInstance {
 
         assertEquals(0x121, mushmeanie.getX(),
                 "MoveSprite_LightGravity applies x_vel=$100 before any floor check");
-        assertEquals(0x0F7, mushmeanie.getY(),
+        assertEquals(0x0F4, mushmeanie.getY(),
                 "MoveSprite_LightGravity applies old y_vel=-$300 before gravity");
         assertEquals(-0x2E0, mushmeanie.getYVelocity(),
                 "MoveSprite_LightGravity adds #$20 to y_vel after moving");
@@ -391,12 +391,15 @@ class TestMushmeanieBadnikInstance {
             }
             assertEquals("LANDING", mushmeanie.getStateName());
 
+            int landedY = mushmeanie.getY();
             for (int frame = 45; frame <= 55; frame++) {
                 mushmeanie.update(frame, player);
             }
 
             assertEquals("JUMPING", mushmeanie.getStateName(),
                     "byte_8DCED terminates through loc_8DB76, directly starting the next jump");
+            assertEquals(landedY - 3, mushmeanie.getY(),
+                    "loc_8DBF8 applies word_8DC08[0] after the terminal callback resets anim_frame");
             assertEquals(-0x300, mushmeanie.getYVelocity());
             assertEquals(-0x100, mushmeanie.getXVelocity());
         }

@@ -10,7 +10,7 @@ public class NullAudioBackend implements AudioBackend {
     }
 
     @Override
-    public void setAudioProfile(GameAudioProfile profile) {
+    public void setAudio(GameAudioProfile profile, AudioRules rules) {
     }
 
     @Override

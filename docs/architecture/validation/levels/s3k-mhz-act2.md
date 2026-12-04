@@ -1637,3 +1637,99 @@ verifies that Victory survives. The MHZ9 replay exercises the boss-to-capsule
 handoff from recorded input. MHZ5, MHZ6 and the Mushroom Hill zone slice are
 matched controls. The [trace record](../../../status/trace-frontier-log.md)
 contains the comparison counts and the remaining MHZ9 frontier.
+
+### Arena pillar and spike art — 2026-12-02
+
+The arena background event submits the Pillar archive at `loc_5535A`
+(sonic3k.asm:113053-113062). The encounter's one-shot Spikes producer
+follows at `loc_76896` (sonic3k.asm:157738-157744). Both requests use the
+physical KosM queue and publish to their native pattern destinations.
+`TestSonic3kMHZEvents` checks order, both sides of the camera gates, and
+one submission per archive for Sonic, Tails, Knuckles and the native pair.
+It also checks the resident Pillar pattern after DMA. These are bounded
+arena checks. The inherited cold-route, donor and whole-scene presentation
+obligations remain open.
+
+### Mushmeanie relaunch — 2026-12-02
+
+The Knuckles MHZ4 segment observes the corrected landing and relaunch at
+f1752 and f1763. The encounter matches through the former f1795 attack,
+and the next reported mismatch is the f2696 routine at the `$1701`
+handoff. See the [focused jump and shell checks](s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+for the shared object. Inherited route and display obligations remain open.
+
+### Leaf-blower Switch and lift dispatch — 2026-12-03
+
+Both route variants reach `loc_632F8` (sonic3k.asm:130502-130516) on
+the switch object's initial dispatch. The child submits the Switch
+archive at `$16A072` to VRAM `$A500` and returns. The carrier allocation
+at `loc_63280` (sonic3k.asm:130477-130488) leaves the pose to the carrier's
+first dispatch at `loc_6338E` (sonic3k.asm:130565-130582). Its next pass
+at `loc_633D6` (sonic3k.asm:130585-130594) moves the player.
+`TestMhz1CutsceneObjects` checks both Switch paths and the carrier's
+first-pose and restart effects. `TestS3kMhzCutsceneGraphRewind` checks
+the first-motion boundary and restored player identity.
+
+### Ship escape facing — 2026-12-03
+
+`loc_76356` (sonic3k.asm:157261-157273) runs the native facing helper
+before applying ship motion. `TestMhzBossObjects` exercises the
+ship crossing Player 2's X and changing the facing on the subsequent
+pass while preserving vertical flip. The strict MHZ9 replay covers
+the same dispatch through the ship escape.
+
+### Ship foreground redraw — 2026-12-03
+
+`loc_54DBE` (sonic3k.asm:112516-112524) sets the delayed redraw position
+to `$0320` and the row count to `$000A`. The first pass starts on that
+dispatch. `Draw_PlaneVertBottomUp` (sonic3k.asm:103475-103503) subtracts
+one row at a time and runs its second row only if the first leaves a
+nonnegative count. At `loc_54E9C` (sonic3k.asm:112597-112627), ship setup
+starts after the sixth pass. The resulting controller raises the launch
+signal at `loc_55888` (sonic3k.asm:113545-113555). The boss waits for it at
+`loc_763D8` (sonic3k.asm:157304-157314).
+
+`TestSonic3kMHZEvents` checks the row and position words, rewind during
+the redraw, controller admission, and the background threshold. The
+scope is the foreground event and its launch timing. Native row pixels,
+wider viewports, and full-route presentation remain open.
+
+### Ship propeller art — 2026-12-03
+
+The foreground hands off at `loc_54F2A` (sonic3k.asm:112638-112643)
+after trying to allocate the controller and the two propeller objects.
+It submits `ArtKosM_MHZShipPropeller` from `$159F10` to VRAM `$A000`
+before activating the ship foreground. `TestSonic3kMHZEvents` checks
+physical and logical queue admission on the last redraw pass and its
+one-shot lifetime. The strict MHZ9 replay verifies the recorded work
+identity through the Flying Battery handoff. Native presentation
+and broader route coverage remain open.
+
+### Arena layout and pollen retirement — 2026-12-03
+
+`loc_5528A` (sonic3k.asm:112987-113005) copies the complete layout
+workspace before submitting the terrain jobs. `Find_Tile_FG`
+(sonic3k.asm:19177-19198) uses the installed row pointer for collision.
+The original foreground row 13 points to `$87D8` and has block `$68`
+at column `$6F`. In the replacement layout, the pointer is zero. The
+cartridge reads block zero from ROM `$006F` and both Tails floor probes
+return `+$19` on ZoneSlice f23231. The full layout swap restores Tails'
+descent and the ring pickup at `($3834,$028C)` on f23835. The additional
+ring keeps the results tally running through f26982.
+
+Cluckoid breath debris can enter the shared pollen retirement without a
+spawner increment at `loc_8E294` (sonic3k.asm:194272-194285).
+`loc_3DBE0` (sonic3k.asm:81828-81843) decrements the byte, so retirement
+at zero produces `$FF`. The cartridge's unsigned gate in
+`Obj_MHZ_Pollen_Spawner` (sonic3k.asm:81657-81667) observes that value at
+f26501 and skips the landing burst. The freed slot 6 receives results
+before the boss in slot 14. Results first dispatches at f26502 and
+publishes completion before the boss on f27090.
+
+The propeller archive enters the module queue on redraw pass six, f27095
+in ZoneSlice and f6131 in MHZ9. `LevelLoop` (sonic3k.asm:7917-7941)
+runs the object pass before ScreenEvents and admits module work in the
+same loop tail. `Process_Kos_Module_Queue` (sonic3k.asm:2758-2772)
+prepares the direct request there. `TestSonic3kMHZEvents` checks
+the omitted row across the swap and rewind, and verifies that pollen
+retirement at zero closes the spawn gate.

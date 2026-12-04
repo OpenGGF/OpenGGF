@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestAudioCommandTimeline {
@@ -95,7 +96,7 @@ class TestAudioCommandTimeline {
 
     @Test
     void gameAudioProfileCanNormalizeGameSoundPitchBeforeRouting() {
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(new AudioTestFixtures.StubSmpsLoader()) {
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(new AudioTestFixtures.StubSmpsLoader()) {
             @Override
             public java.util.Map<GameSound, Integer> getSoundMap() {
                 return java.util.Map.of(GameSound.SPINDASH_CHARGE, 0xAB);
@@ -137,7 +138,7 @@ class TestAudioCommandTimeline {
     void observesRawRingRequestOnceBeforeResolvedAlternationWithoutEnteringSnapshots() {
         AudioTestFixtures.StubSmpsLoader loader = new AudioTestFixtures.StubSmpsLoader();
         loader.sfxResults.put(0xCE, new AudioTestFixtures.StubSmpsData("left-ring"));
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader));
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader));
         audio.setRom(null);
         EnumMap<GameSound, Integer> map = new EnumMap<>(GameSound.class);
         map.put(GameSound.RING_RIGHT, 0xB5);

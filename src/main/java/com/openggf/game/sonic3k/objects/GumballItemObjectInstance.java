@@ -426,8 +426,13 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        if (collected || !ringRewardAllowed()) {
-            return 0; // No collision after collection
+        // sub_4A384 (sonic3k.asm:96944-96950) installs the Pachinko
+        // reward's delete routine without clearing collision_flags.
+        // loc_4A34C (sonic3k.asm:96910-96918) still reaches loc_4A31A
+        // (sonic3k.asm:96890-96897), so the next player pass can hit it
+        // before its own slot dispatch deletes it.
+        if ((collected && (rewardMode != RewardMode.PACHINKO || isDestroyed())) || !ringRewardAllowed()) {
+            return 0;
         }
         if (motionMode == MotionMode.GUMBALL_EJECT) {
             // ROM: machine-ejected balls are polled via Check_PlayerInRange (sub_610E0),

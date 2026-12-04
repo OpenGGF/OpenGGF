@@ -459,7 +459,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
                     // S3K monitor code writes 8 directly to zTempoSpeedup;
                     // E2/E3 are unrelated driver commands.
                     services.audioManager().setSpeedMultiplier(
-                            audioProfile.getSpeedMultiplierValue());
+                            services.audioManager().getAudioRules().speedShoesMultiplier());
                 }
             }
             case FIRE_SHIELD -> {
@@ -619,6 +619,15 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     @Override
     public SolidObjectParams getSolidParams() {
         return SolidObjectParams.of(SOLID_WIDTH, SOLID_D2, SOLID_D3);
+    }
+
+    @Override
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // Monitor_ChkOverEdge (sonic3k.asm:40640-40660) keeps a grounded
+        // rider inside the span. loc_1E1CA (sonic3k.asm:41712-41726) then
+        // skips position writes while the rider has signed object control.
+        return !broken && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.openggf.mods.scene.host.music;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.output.NoDeviceAudioSink;
@@ -23,6 +24,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,7 +47,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT, config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(8_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var rom = GameServices.rom().getRom();
@@ -97,7 +99,7 @@ class TestSceneMusicRom {
     void sonic3kPartCuesRetainRealInstrumentAudioAndPauseOwnership() throws Exception { partCues("s3k",new Sonic3kAudioProfile(),1); }
     private void partCues(String game,GameAudioProfile profile,int id) throws Exception {
         var config=SonicConfigurationService.createStandalone();config.setConfigValue(SonicConfiguration.FPS,60);config.setConfigValue(SonicConfiguration.REGION,"NTSC");
-        var audio=AudioManager.createStandalonePresentation(game,profile,config,PerformanceProfiler.getInstance(),new NoDeviceAudioSink(8000),
+        var audio=AudioManager.createStandalonePresentation(game,profile, rulesFor(profile),config,PerformanceProfiler.getInstance(),new NoDeviceAudioSink(8000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var rom=GameServices.rom().getRom();
         try(var music=new ManagedSceneMusic(audio,ignored->rom)) {
@@ -196,7 +198,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT, config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(8_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var rom = GameServices.rom().getRom();
@@ -219,7 +221,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT, config,
                 PerformanceProfiler.getInstance(), sink,
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var actualRom = GameServices.rom().getRom();
@@ -258,7 +260,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT, config,
                 PerformanceProfiler.getInstance(), sink,
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var actualRom = GameServices.rom().getRom();
@@ -304,7 +306,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT, config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(48_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var actualRom = GameServices.rom().getRom();
@@ -360,7 +362,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT, config,
                 PerformanceProfiler.getInstance(), sink,
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var actualRom = GameServices.rom().getRom();
@@ -409,7 +411,7 @@ class TestSceneMusicRom {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60);
         config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation(game, profile, config,
+        var audio = AudioManager.createStandalonePresentation(game, profile, rulesFor(profile), config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(48_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         var actualRom = GameServices.rom().getRom();

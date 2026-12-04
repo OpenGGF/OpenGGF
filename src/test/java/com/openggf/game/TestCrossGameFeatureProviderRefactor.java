@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.game.rules.GameRules;
 
 import com.openggf.game.session.EngineContext;
@@ -354,7 +355,7 @@ class TestCrossGameFeatureProviderRefactor {
     private static GameRules composeHybridRules(DonorCapabilities capabilities) {
         return com.openggf.game.rules.CrossGamePolicyComposer.donatePlayerCapabilities(
                 GameServices.module().getPolicies(),
-                new com.openggf.game.rules.GamePolicies(GameRules.SONIC_3K),
+                new com.openggf.game.rules.GamePolicies(GameRules.SONIC_3K, Sonic3kAudioRules.RULES),
                 capabilities).rules();
     }
 

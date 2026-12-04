@@ -1,5 +1,6 @@
 package com.openggf.net.hub;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.flow.WorkBudget;
 import com.openggf.net.protocol.ControlJsonCodec;
@@ -194,6 +195,7 @@ public final class RoomHost {
     }
 
     /** Lets a process hosting many rooms share one thread-safe control codec. */
+    @EngineOnly
     public RoomHost(RoomHostConfig config, PlayerIdentity hostIdentity,
                     LongSupplier wallClockMillis,
                     TrackValidationProfileSource profiles,
@@ -434,6 +436,13 @@ public final class RoomHost {
             // Lobby poses outside the between-round phases are a transition race, not abuse.
             if (betweenRounds() && lobby.onFrames(member.slot, data) == LobbyPresenceRelay.Verdict.KICK) {
                 drop(member, "lobby presence violations");
+            }
+            return;
+        }
+        if (data != null && data.length > 0 && (data[0] & 0xFF) == GhostPackets.TYPE_GHOST_VIEWPORT) {
+            // The camera can keep moving after an attempt finishes.
+            if (round.phase() == HostRoundEngine.Phase.RUNNING && !round.competition()) {
+                hub.onViewport(member.slot, data);
             }
             return;
         }
@@ -1124,6 +1133,10 @@ public final class RoomHost {
         member.connection.sendText(codec.encode(null,
                 new ControlMessage.JoinAccepted(member.token, slot, descriptor(),
                         snapshot)));
+        if (hooks.relevanceFiltering()) {
+            member.connection.sendBinary(GhostPackets.encodeAggregate(
+                    GhostPackets.VIEWPORT_CAPABILITY_TICK, List.of()));
+        }
         send(member, accessState());
         send(member, new ControlMessage.ChatModeState(chatMode.name()));
         round.sendVoteState(message -> send(member, message));

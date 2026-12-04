@@ -4,5 +4,10 @@ package com.openggf.game.internal;
 public interface OrdinarySuperControl {
     boolean runsBeforeAnimation();
 
+    /** Publish transformation control before the player's local animation and touch. */
+    default boolean usesPlayerSlotTransformationLock() {
+        return false;
+    }
+
     void updateAfterControl();
 }

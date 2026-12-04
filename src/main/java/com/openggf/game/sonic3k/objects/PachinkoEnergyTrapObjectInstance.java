@@ -105,7 +105,11 @@ public class PachinkoEnergyTrapObjectInstance extends AbstractObjectInstance
             spawnChild(() -> new EnergyTrapColumnChild(createColumnSpawn(), this));
         }
 
-        if ((vIntRunCount & (BEAM_SPAWN_PERIOD - 1)) == 0) {
+        var level = services().levelManager();
+        // loc_49F5C (sonic3k.asm:96645-96655) and loc_49FAE
+        // (sonic3k.asm:96671-96682) read Level_frame_counter. The two clocks diverge across lag.
+        int levelFrame = level != null ? level.getFrameCounter() : vIntRunCount;
+        if ((levelFrame & (BEAM_SPAWN_PERIOD - 1)) == 0) {
             beamSpawnCount++;
             spawnChild(() -> new EnergyTrapBeamChild(createBeamSpawn(), this, beamAngle));
         }
@@ -121,7 +125,7 @@ public class PachinkoEnergyTrapObjectInstance extends AbstractObjectInstance
 
         updateDynamicSpawn(currentX, currentY);
 
-        maybePlayTransporterSfx(vIntRunCount, playerEntity);
+        maybePlayTransporterSfx(levelFrame, playerEntity);
         // ROM loc_49FD6 (docs/skdisasm/sonic3k.asm:96684-96688) runs sub_49FE4 once for
         // Player_1 and once for Player_2, so the sidekick is captured by exactly the same
         // subroutine. Only the tail after `cmpa.w #Player_1,a1` is main-player-only.
@@ -270,7 +274,7 @@ public class PachinkoEnergyTrapObjectInstance extends AbstractObjectInstance
                 + " destroyed=" + isDestroyed() + " slot=" + getSlotIndex());
     }
 
-    private void maybePlayTransporterSfx(int vIntRunCount, PlayableEntity playerEntity) {
+    private void maybePlayTransporterSfx(int levelFrame, PlayableEntity playerEntity) {
         if (!(playerEntity instanceof AbstractPlayableSprite player)) {
             return;
         }
@@ -278,7 +282,7 @@ public class PachinkoEnergyTrapObjectInstance extends AbstractObjectInstance
         if (relativeY < -0x180 || relativeY >= 0) {
             return;
         }
-        if ((vIntRunCount & (TRANSPORTER_PERIOD - 1)) == 0) {
+        if ((levelFrame & (TRANSPORTER_PERIOD - 1)) == 0) {
             playSfx(Sonic3kSfx.TRANSPORTER);
         }
     }

@@ -505,7 +505,8 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                         LevelLoadRuntimeAccess.recordPrimaryPlayerAssemblyY(ctx, startY, tails.getCentreY());
                     }
                 }
-                levelEventManager.applyZonePlayerStateForLoad(savedEntry);
+                levelEventManager.applyZonePlayerStateForLoad(savedEntry,
+                        ctx.permitsInitialProcessSpritesRequest());
             });
     }
 
