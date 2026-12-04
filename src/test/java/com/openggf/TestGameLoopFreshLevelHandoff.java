@@ -3,12 +3,15 @@ package com.openggf;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.ResultsScreen;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.MhzPollenSpawnerInstance;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GLCommand;
@@ -34,7 +37,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestGameLoopFreshLevelHandoff {
@@ -83,6 +92,27 @@ class TestGameLoopFreshLevelHandoff {
         assertTrue(completed.get());
         assertEquals(22, rows);
         assertEquals(incomingClock + 22, objects.getVblaCounter());
+    }
+
+    @Test
+    void nativeLevelFadeDoesNotDispatchTheFinishedResultsBackdrop() throws Exception {
+        var objects = context.getLevelManager().getObjectManager();
+        int incomingClock = objects.getVblaCounter();
+        var results = mock(ResultsScreen.class);
+        when(results.isComplete()).thenReturn(true);
+        doAnswer(invocation -> {
+            objects.advanceVblaCounter();
+            return null;
+        }).when(results).update(anyInt(), any());
+        set(get(loop, "specialStageLifecycle"), "resultsScreen", results);
+        loop.changeGameModeWithoutRewindBoundary(GameMode.SPECIAL_STAGE_RESULTS);
+
+        var fade = context.getFadeManager();
+        GameLoopPlcLifecycle.startToBlack(context, fade, () -> { });
+        loop.step();
+
+        assertEquals(incomingClock + 1, objects.getVblaCounter());
+        verify(results, never()).update(anyInt(), any());
     }
 
     @Test
@@ -248,6 +278,84 @@ class TestGameLoopFreshLevelHandoff {
         assertEquals(3, observer.playerPositions.size(), "initial setup is consumed exactly once");
         assertEquals(new PlayerPass(0x0020, 0x3800, 0x0070), observer.playerPasses.get(2),
                 "the second ordinary pass integrates the preceding $38 velocity");
+    }
+
+    @Test
+    void representedLevelSetupInstallsMushroomHillPollenOnceBeforePlacement() throws Exception {
+        var level = context.getLevelManager();
+        var placement = new AtomicBoolean();
+        NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> {
+            if (phase.phase() == NativeLevelLoadPhaseAdmission.Phase.INITIAL_PLACEMENT) {
+                var pollen = level.getObjectManager().activeObjectsOfType(MhzPollenSpawnerInstance.class);
+                assertEquals(1, pollen.size(), "loc_63A4 installs a single spawner before Load_Sprites");
+                assertEquals(4, pollen.getFirst().getSlotIndex());
+                placement.set(true);
+            }
+            return NativeLevelLoadPhaseAdmission.Decision.RESUME;
+        });
+
+        invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class},
+                Sonic3kZoneIds.ZONE_MHZ, 0, -1, false);
+        for (int row = 0; row < 2_000 && !placement.get(); row++) {
+            loop.step();
+        }
+        assertTrue(placement.get(), "the titled load reaches initial placement");
+    }
+
+    @Test
+    void titlelessContinuationServicesTerrainWaitsBeforeItsFirstOrdinaryRow() throws Exception {
+        var level = context.getLevelManager();
+        var displayClear = NativeLevelLoadPhaseAdmission.Phase.DISPLAY_CLEAR;
+        var dataDecode = NativeLevelLoadPhaseAdmission.Phase.LEVEL_DATA_DECODE;
+        var releaseDisplay = new AtomicBoolean();
+        var releaseDecode = new AtomicBoolean();
+        NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> {
+            boolean held = (phase.phase() == displayClear && !releaseDisplay.get())
+                    || (phase.phase() == dataDecode && !releaseDecode.get());
+            return held ? NativeLevelLoadPhaseAdmission.Decision.HOLD : NativeLevelLoadPhaseAdmission.Decision.RESUME;
+        });
+        int incomingClock = level.getObjectManager().getVblaCounter();
+
+        int destination = Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA;
+        invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class}, destination, 1, -1, false);
+
+        assertTrue(NativeLevelLoadAccess.isTitlelessPending(level));
+        assertEquals(displayClear, NativeLevelLoadAccess.pendingPhase(level).phase());
+        loop.step();
+        assertEquals(incomingClock, level.getObjectManager().getVblaCounter(), "a held clear services no ordinary VInt");
+        releaseDisplay.set(true);
+        loop.step();
+        assertNull(NativeLevelLoadAccess.pendingPhase(level), "returning from display clear arms the first terrain wait");
+        assertEquals(incomingClock, level.getObjectManager().getVblaCounter());
+        assertFalse(level.getTransitions().isTitleCardRequested());
+
+        for (int row = 0; row < 2_000 && NativeLevelLoadAccess.pendingPhase(level) == null; row++) {
+            loop.step();
+            assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            assertEquals(0, level.getFrameCounter(), "VInt_C services terrain without entering LevelLoop");
+            assertEquals(++incomingClock, level.getObjectManager().getVblaCounter());
+        }
+        var decode = NativeLevelLoadAccess.pendingPhase(level);
+        assertNotNull(decode, "terrain service reaches LevelLoadBlock2");
+        assertEquals(dataDecode, decode.phase());
+
+        releaseDecode.set(true);
+        loop.step();
+        assertFalse(NativeLevelLoadAccess.isPending(level));
+        assertFalse(level.hasPendingFreshLevelTransitionBoundary());
+        assertEquals(incomingClock, level.getObjectManager().getVblaCounter());
+        assertEquals(0, level.getFrameCounter(), "the final load row cannot also enter LevelLoop");
+        var entryArchives = context.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE && !job.claimed())
+                .filter(job -> job.romSourceAddress() == Sonic3kConstants.ART_KOSM_HPZ_SMALL_EMERALDS_ADDR
+                        || job.romSourceAddress() == Sonic3kConstants.ART_KOSM_TELEPORTER_ADDR)
+                .toList();
+        assertEquals(2, entryArchives.size(), "the initial pass queues both sanctuary archives");
+        assertTrue(entryArchives.stream().allMatch(job -> job.exportableAcrossSegment() && !job.ready()),
+                "entry art remains pending and eligible for exact destination completion");
+        loop.step();
+        assertEquals(incomingClock + 1, level.getObjectManager().getVblaCounter());
+        assertEquals(1, level.getFrameCounter());
     }
 
     @Test

@@ -3406,6 +3406,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         return LevelTitleRequestPolicy.select(this, ctx, activeGameModule().getZoneFeatureProvider()).keepPresentation();
     }
 
+    boolean skipsNativeInitialTitle(LevelLoadContext ctx) {
+        var selection = LevelTitleRequestPolicy.select(this, ctx, activeGameModule().getZoneFeatureProvider());
+        return selection.bypass() || selection.suppressed();
+    }
+
     private void requestTitleCardIfNeeded(LevelLoadContext ctx, LevelTitleRequestPolicy selected) {
         initialPresentationPlcsCompleted = false;
         initialPresentationOmitted = false;

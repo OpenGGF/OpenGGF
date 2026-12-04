@@ -6,6 +6,7 @@ import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.ActualBoundary;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.ExpectedBoundary;
+import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.RecordedSuperEmeraldReward;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -126,6 +127,21 @@ class TestTraceRunBoundaryComparator {
     }
 
     @Test
+    void sanctuaryReturnVerifiesSuperAwardAndPreservesRecordedChaosBank() {
+        var entry = transition("giant_ring", 320, 170, null, 42, 7, null);
+        var actual = new ActualBoundary(320, 173, 0, 0, 0, 0, 0, false, ROW_ZERO_RUN);
+        var correct = new ExpectedBoundary(entry, stageExit(0, 7), level(23, 2), level(7, 1),
+                frame(320, 173), 7, ARM_X, ARM_Y, new RecordedSuperEmeraldReward(0, 1));
+        var wrongBank = new ExpectedBoundary(entry, stageExit(0, 8), level(23, 2), level(7, 1),
+                frame(320, 173), 7, ARM_X, ARM_Y, new RecordedSuperEmeraldReward(0, 0));
+
+        assertFalse(TraceRunBoundaryComparator.compare(200, correct, actual).hasError());
+        var mismatch = TraceRunBoundaryComparator.compare(200, wrongBank, actual);
+        assertTrue(mismatch.hasErrorInField("run_boundary.emeralds.recorded_progression"));
+        assertTrue(mismatch.hasErrorInField("run_boundary.emeralds.recorded_chaos_carry"));
+    }
+
+    @Test
     void boundarySampledOnTheArmFrameComparesTheRecordedArmFramePosition() {
         // Same expectation record; only the number of destination rows the
         // engine has run differs. On the arm frame the recorded row 0 has not
@@ -165,7 +181,7 @@ class TestTraceRunBoundaryComparator {
             TraceFrame returnFrameZero,
             int resolvedReturnZone) {
         return new ExpectedBoundary(entry, exit, preEntry, returned,
-                returnFrameZero, resolvedReturnZone, ARM_X, ARM_Y);
+                returnFrameZero, resolvedReturnZone, ARM_X, ARM_Y, null);
     }
 
     private static TraceRunManifest.Transition transition(

@@ -4164,15 +4164,8 @@ abstract class AbstractRunChainTest {
         assertNotNull(sprite,
                 "Focused sprite missing on special-stage return for " + runDir);
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
-                        entry,
-                        exit,
-                        preEntry.segment(),
-                        returnLevel.segment(),
-                        returnLevel.openingFrame(),
-                        resolvedReturnZone,
-                        returnLevel.metadata().startX() & 0xFFFF,
-                        returnLevel.metadata().startY() & 0xFFFF);
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
+                        entry, exit, preEntry, returnLevel, resolvedReturnZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         (int) sprite.getCentreX(),

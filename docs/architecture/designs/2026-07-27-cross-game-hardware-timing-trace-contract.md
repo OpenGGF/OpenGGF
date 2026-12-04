@@ -219,7 +219,7 @@ activating dedicated readiness, already-claimed prefix work must satisfy its
 existing ordinal/fingerprint receipts. Captured queue identities split those
 receipts into prefix, explicitly serviced work and remaining suffix; no identity
 is consumed twice. The remaining suffix is reconciled at the next structural
-handoff. Its provenance frame never selects readiness.
+handoff. The frame remains provenance-only in both plain and gzip receipts.
 
 This authorizes the bounded extension; it is not an implementation or fixture
 coverage claim. Production, parser, recorder and replay wiring are under implementation.
@@ -274,6 +274,36 @@ The phase stays held until the standalone fixture is torn down. This
 verification supplies no additional service, readiness, or release and
 does not apply to continuous runs. `TestStandaloneInitializationTimingClosureGuard`
 checks both invalid boundaries against the same pending phase.
+
+#### Fresh Level without a title owner
+
+S3K's `loc_62B6` can branch straight to `loc_62FE`, bypassing title object
+installation and the locked title loop (sonic3k.asm:7762-7786). On this path,
+`loc_62FE` closes the active `display_clear`. The titled path already closed
+it at `loc_62CC`. Both paths reach `loc_6310` and `LoadLevelLoadBlock`. Its
+`loc_7870` loop services the ordinary C interrupt and the Nemesis and
+Kosinski queues at least once before checking terrain readiness
+(sonic3k.asm:7788-7795,9763-9780).
+
+The production Level plan uses the existing native title selection and its
+own terrain queue. The titleless path services the terrain wait directly.
+Initial object dispatch and sprite-table preparation remain under
+`loc_6468` (sonic3k.asm:7880-7887). The reveal belongs to `loc_64DC` and
+`LevelLoop` (sonic3k.asm:7906-7921). When that routine clears the loading
+bit, it leaves the existing Kosinski module FIFO intact. The recorder retains
+the original pending queue identities across the clear. The timing port admits
+only observed services and matching queue completions.
+
+When a routine-zero interrupt lands between `sub_1AAFC` callbacks
+(sonic3k.asm:36024-36032), the recorder may place its service in
+`initial_presentation` only after qualifying the rest of the object pass.
+The dry `VInt_0_NoWater` path (633-670) preserves the object inputs and
+pending DMA used by the Insta-Shield, Fire Shield and Lightning Shield
+initializers (34606-34726,34747-34813,34851-34883). The recorder verifies
+dry state at interrupt and dispatch, checks the elemental shields’
+parent and rejects their underwater branches. Each later live callback
+must still pass the existing closure check. These are observation
+conditions for the same phase timing stream.
 
 ### 2026-11-13 approved extension: unserviced VBlank (lost V-INT) admission
 
@@ -1399,6 +1429,12 @@ timeline; runtime code never infers a boundary from row contents.
 - The first raw row has no synthetic predecessor. An edge on it must match a
   job submitted by the represented structural prefix or fails.
 - At segment end, any unconsumed edge or pending non-exportable job fails.
+  A pending export with an exact next-segment edge leaves native fallback
+  when the handoff succeeds. Only the destination edge can release readiness.
+  S3K's initial `Process_Sprites` can submit the sanctuary's two art jobs
+  before the destination's first gameplay row (`loc_6468`, sonic3k.asm:7880-7887,
+  `Obj_HPZSSEntryControl`, sonic3k.asm:197849-197855). Those jobs retain their
+  original preparation and identity across the handoff.
 - Rewind restores the compiled-edge cursor, so the same edge is consumed once
   again on replaying the restored boundary.
 

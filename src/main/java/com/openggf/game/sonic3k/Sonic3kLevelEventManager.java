@@ -73,6 +73,7 @@ import com.openggf.game.sonic3k.objects.MhzPollenSpawnerInstance;
 import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2Instance;
 import com.openggf.camera.Camera;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -588,7 +589,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             return;
         }
         ObjectManager objectManager = GameServices.level().getObjectManager();
-        if (objectManager == null) {
+        // A native Level continuation installs the pollen after setup.
+        // loc_63A4 (sonic3k.asm:7821-7824) owns that slot. This fallback
+        // serves callers that initialize events outside the continuation.
+        if (objectManager == null || ObjectManagerInternalAccess.defersFixedLevelObjects(objectManager)) {
             return;
         }
         boolean alreadyInstalled = objectManager.getActiveObjects().stream()

@@ -236,6 +236,15 @@ class TestCommittedHardwareTimingFixtures {
     }
 
     @Test
+    void sonicAndTailsInitializationCompanionsMatchNativeRecapture() throws Exception {
+        Path run = FIXTURE_ROOT.resolve("runs/s3k-sonic-tails-complete-emeralds");
+        assertFile(run.resolve("initialization_timing.jsonl.gz"),
+                "79e71bdd0afc13fa23af169b9e9f51738ca008a107d9040565230f8677e322c7", 17489);
+        assertFile(run.resolve("initialization_hardware_timing.jsonl.gz"),
+                "c34f12970d279f16dccf126bf000e3b5659a647f6ed7bde18731c4437b6fff51", 4765);
+    }
+
+    @Test
     void approvedFleetMatchesFrozenPublicationEvidence() throws Exception {
         Set<String> observedDestinations = new HashSet<>();
         List<RunManifestExpectation> runManifests = new ArrayList<>();

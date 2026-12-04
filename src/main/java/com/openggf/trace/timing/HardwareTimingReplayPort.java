@@ -389,6 +389,9 @@ public final class HardwareTimingReplayPort
             consumedIdentities.addAll(interstitialIdentities);
         }
 
+        if (!pending.isEmpty()) {
+            authority.retainPendingExports(pending);
+        }
         schedule = checkedNext;
         initializationGap = false;
         initializationGapLoad = null;

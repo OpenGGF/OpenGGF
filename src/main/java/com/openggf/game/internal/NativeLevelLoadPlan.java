@@ -7,8 +7,12 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /** Selected real operations and native queue waits, retained without any open execution scope. */
-public record NativeLevelLoadPlan(List<Section> sections) {
+public record NativeLevelLoadPlan(List<Section> sections, Runnable titlelessTerrainWaitServiced) {
     public NativeLevelLoadPlan { sections = List.copyOf(sections); }
+
+    public NativeLevelLoadPlan(List<Section> sections) {
+        this(sections, null);
+    }
 
     public record Section(NativeLevelLoadPhaseAdmission.Phase phase,
                           Supplier<NativeLevelLoadInputs> inputs,
