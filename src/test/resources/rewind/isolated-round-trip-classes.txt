@@ -252,6 +252,7 @@ com.openggf.game.sonic2.objects.WFZShipFireObjectInstance
 com.openggf.game.sonic2.objects.WFZWheelObjectInstance
 com.openggf.game.sonic2.objects.WallTurretObjectInstance
 com.openggf.game.sonic2.objects.WallTurretShotInstance
+com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance
 com.openggf.game.sonic2.objects.badniks.AquisBadnikInstance
 com.openggf.game.sonic2.objects.badniks.AsteronBadnikInstance
 com.openggf.game.sonic2.objects.badniks.BadnikProjectileInstance
