@@ -584,9 +584,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     private static com.openggf.game.timing.LoadTimeProfile manifest(String resource,
                                                                    java.util.function.Consumer<String> warningSink) {
-        try (var input = SonicCdGameModule.class.getResourceAsStream(resource)) {
-            if (input == null) throw new IllegalStateException("missing Sonic CD load-time manifest " + resource);
-            return com.openggf.game.timing.ProfiledLoadTimeManifest.load(input, warningSink);
+        var url = SonicCdGameModule.class.getResource(resource);
+        if (url == null) throw new IllegalStateException("missing Sonic CD load-time manifest " + resource);
+        try {
+            return com.openggf.game.timing.ProfiledLoadTimeManifest.loadResource(url, warningSink);
         } catch (java.io.IOException e) {
             throw new IllegalStateException("failed to load Sonic CD load-time manifest " + resource, e);
         }

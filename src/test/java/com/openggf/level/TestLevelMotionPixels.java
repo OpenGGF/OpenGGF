@@ -220,10 +220,12 @@ class TestLevelMotionPixels {
         var graphics = GameServices.graphics(); var camera = GameServices.camera();
         var capture = SpriteMotionInternalAccess.collect(graphics, camera.getXWithShake(), camera.getYWithShake(),
                 () -> level.spritePresentationRenderer().captureSceneSpriteTable(GameServices.sprites()));
-        var tiles = capture.frame().tiles().stream().filter(tile -> {
-            var owner = capture.motion().owner(tile);
-            return owner != null && owner.key() instanceof LevelMotionOwners.PlayerKey key && key.incarnation() == session.player();
-        }).toList();
+        var tiles = new java.util.ArrayList<SpritePresentation.Tile>();
+        for (int index = 0; index < capture.frame().tileCount(); index++) {
+            var owner = capture.motion().owner(index);
+            if (owner != null && owner.key() instanceof LevelMotionOwners.PlayerKey key && key.incarnation() == session.player())
+                tiles.add(capture.frame().tile(index));
+        }
         assertFalse(tiles.isEmpty(), "Native focused player owns admitted tiles");
         glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         SpritePresentationRenderer.drawNative(graphics,

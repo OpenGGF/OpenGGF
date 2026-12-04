@@ -30,12 +30,31 @@ class TestSpriteFrameRewindPack {
     @Test void roundTripReproducesEveryTileFieldSubjectIdentityAndPatternVersion() {
         var frame = richFrame(0);
         var decoded = new SpriteFrameRewindPack().pack(frame).decode();
-        assertEquals(frame, decoded);
+        assertSame(frame, decoded, "First pack already owns the frame's immutable columns");
         assertSubjectsSame(frame, decoded);
         assertEquals(frame.patternVersions(), decoded.patternVersions());
         assertSame(frame.primitives().getFirst().primitive(), decoded.primitives().getFirst().primitive());
-        assertEquals(SpritePresentation.Frame.empty(), new SpriteFrameRewindPack().pack(
-                SpritePresentation.Frame.empty()).decode());
+        assertSame(SpritePresentation.Frame.empty(), new SpriteFrameRewindPack().pack(
+                new SpritePresentation.Frame(List.of())).decode());
+    }
+
+    @Test void equalColumnsDeduplicateWithoutRebuildingTilesOrChangingSubjectIdentity() {
+        var packer = new SpriteFrameRewindPack();
+        var a = packer.pack(richFrame(0));
+        var b = packer.pack(richFrame(0), a);
+        assertTrue(a.sharesStorageWith(b));
+        assertSame(b.decode(), b.decode());
+        var source = a.decode();
+        var tile = source.tile(0);
+        var twin = new Tile(tile.layer(), tile.patternId(), tile.palette(), tile.hFlip(), tile.vFlip(),
+                tile.priority(), tile.x(), tile.y(), tile.width(), tile.height(), tile.priorityShader(),
+                tile.occlusionMask(), tile.ghost(), tile.ghostAlpha(), tile.rowStart(), tile.rowEnd(),
+                LEADER_TWIN, tile.ghostColour(), tile.pixelOperation());
+        var all = packer.pack(new SpritePresentation.Frame(List.of(tile)));
+        var other = packer.pack(new SpritePresentation.Frame(List.of(twin)), all);
+        assertEquals(all, other);
+        assertFalse(all.sharesStorageWith(other));
+        assertSame(LEADER_TWIN, other.decode().tile(0).subject());
     }
 
     @Test void everyFieldIsPacked() {
@@ -66,7 +85,7 @@ class TestSpriteFrameRewindPack {
             assertNotEquals(base, variant);
             var frame = new SpritePresentation.Frame(List.of(base, variant));
             var decoded = new SpriteFrameRewindPack().pack(frame).decode();
-            assertEquals(frame, decoded, () -> "packing lost a field of " + variant);
+            assertEquals(List.of(base, variant), decoded.tiles(), () -> "packing lost a field of " + variant);
         }
         // Raw float bits: negative zero is a distinct record value.
         var negativeZero = new SpritePresentation.Frame(List.of(tile(Layer.OBJECT, 1, 0, false, false, false,

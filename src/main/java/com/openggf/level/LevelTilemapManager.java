@@ -11,6 +11,7 @@ import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.game.rewind.snapshot.LevelTilemapSnapshot;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlas;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
 
@@ -738,12 +739,12 @@ public class LevelTilemapManager {
             }
         }
         PatternAtlas atlas = graphicsManager.getPatternAtlas();
-        if (!multiAtlasWarningLogged && atlas != null && atlas.getAtlasCount() > 1) {
+        if (!multiAtlasWarningLogged && PatternAtlasInternalAccess.usesMultiplePages(atlas)) {
             LOGGER.warning("Pattern atlas overflow: using multiple atlases (count="
                     + atlas.getAtlasCount()
                     + ", slotsPerAtlas=" + atlas.getMaxSlotsPerAtlas()
                     + ", atlasSize=" + atlas.getAtlasWidth() + "x" + atlas.getAtlasHeight()
-                    + ") for this level.");
+                    + ") for this level. " + PatternAtlasInternalAccess.describeOccupancy(atlas));
             multiAtlasWarningLogged = true;
         }
         patternLookupDirty = false;

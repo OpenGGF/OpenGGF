@@ -1,10 +1,16 @@
 package com.openggf.graphics;
 
-import java.util.Map;
-import java.util.HashMap;
+import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.RandomAccess;
 import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
 
 /** CPU sprite-table presentation. Contains logical ROM-cache addresses, never GL commands or atlas UVs. */
 public final class SpritePresentation {
@@ -202,64 +208,251 @@ public final class SpritePresentation {
         }
     }
 
-    public record Frame(List<Tile> tiles, List<Primitive> primitives, Map<Integer, PatternVersion> patternVersions) {
-        public Frame { tiles = List.copyOf(tiles); primitives = List.copyOf(primitives); patternVersions = Map.copyOf(patternVersions); }
+    /** Immutable CPU picture. The engine can replay these columns without expanding tile records. */
+    public static final class Frame {
+        private static final SpriteSatEntry.PixelOperation[] OPERATIONS = SpriteSatEntry.PixelOperation.values();
+        static final int TILE_INTS = 4;
+        static final int STYLE_INTS = 9;
+        private static final int[] NO_INTS = {};
+        private static final long[] NO_WORDS = {};
+        private static final Subject[] NO_SUBJECTS = {};
+        private static final Frame EMPTY = new Frame(NO_INTS, NO_INTS, NO_SUBJECTS, List.of(), NO_INTS, NO_WORDS, null);
+
+        // Tiles: pattern id, x bits, y bits, style index.
+        // Styles: palette, occlusion mask, width/height/alpha bits, first/end row, subject index, flags.
+        private final int[] tiles, styles;
+        private final Subject[] subjects;
+        private final List<Primitive> primitives;
+        private final int[] patternIds;
+        private final long[] patternWords;
+        final MotionPacket.TileBindings motion;
+        private volatile List<Tile> tileView;
+        private volatile Map<Integer, PatternVersion> versionView;
+
+        private Frame(int[] tiles, int[] styles, Subject[] subjects, List<Primitive> primitives,
+                      int[] patternIds, long[] patternWords, MotionPacket.TileBindings motion) {
+            this.tiles = tiles;
+            this.styles = styles;
+            this.subjects = subjects;
+            this.primitives = primitives;
+            this.patternIds = patternIds;
+            this.patternWords = patternWords;
+            this.motion = motion;
+        }
+
+        Frame(SpriteFrameScratch scratch, List<Primitive> primitives, MotionPacket.TileBindings motion) {
+            this(scratch.tileCount == 0 ? NO_INTS : Arrays.copyOf(scratch.tiles, scratch.tileCount * TILE_INTS),
+                    scratch.styleCount == 0 ? NO_INTS : Arrays.copyOf(scratch.styles, scratch.styleCount * STYLE_INTS),
+                    scratch.subjectCount == 0 ? NO_SUBJECTS : Arrays.copyOf(scratch.subjects, scratch.subjectCount),
+                    List.copyOf(primitives),
+                    scratch.referencedCount == 0 ? NO_INTS : Arrays.copyOf(scratch.sortedIds, scratch.referencedCount),
+                    scratch.referencedCount == 0 ? NO_WORDS : scratch.freezePatternWords(), motion);
+        }
+
+        Frame(List<Tile> tiles, List<Primitive> primitives, Map<Integer, PatternVersion> versions,
+              MotionPacket.TileBindings motion) {
+            this(pack(tiles, versions), primitives, motion);
+        }
+
+        public Frame(List<Tile> tiles, List<Primitive> primitives, Map<Integer, PatternVersion> versions) {
+            this(tiles, primitives, versions, null);
+        }
+
         public Frame(List<Tile> tiles) { this(tiles, List.of(), Map.of()); }
-        public static Frame empty() { return new Frame(List.of()); }
+        public static Frame empty() { return EMPTY; }
+
+        private static SpriteFrameScratch pack(List<Tile> tiles, Map<Integer, PatternVersion> versions) {
+            var scratch = new SpriteFrameScratch();
+            for (Tile tile : tiles) scratch.add(tile, tile.x(), tile.y());
+            versions.forEach((id, version) -> scratch.bind(id, Objects.requireNonNull(version)));
+            scratch.sortPatterns(false);
+            return scratch;
+        }
+
+        public List<Tile> tiles() {
+            var view = tileView;
+            if (view == null) tileView = view = tileCount() == 0 ? List.of() : new TileView();
+            return view;
+        }
+
+        private final class TileView extends AbstractList<Tile> implements RandomAccess {
+            @Override public int size() { return tileCount(); }
+            @Override public Tile get(int index) { return tile(index); }
+        }
+
+        public List<Primitive> primitives() { return primitives; }
+
+        public Map<Integer, PatternVersion> patternVersions() {
+            var view = versionView;
+            if (view == null) {
+                if (patternIds.length == 0) view = Map.of();
+                else {
+                    var versions = HashMap.<Integer, PatternVersion>newHashMap(patternIds.length);
+                    for (int i = 0; i < patternIds.length; i++) versions.put(patternIds[i], versionAt(i));
+                    view = Map.copyOf(versions);
+                }
+                versionView = view;
+            }
+            return view;
+        }
+
+        public PatternVersion patternVersion(int id) {
+            int index = Arrays.binarySearch(patternIds, id);
+            return index < 0 ? null : versionAt(index);
+        }
+
+        int patternCount() { return patternIds.length; }
+        int patternIdAt(int index) { return patternIds[index]; }
+        long patternWord(int index, int word) { return patternWords[index * 4 + word]; }
+
+        private PatternVersion versionAt(int index) {
+            int row = index * 4;
+            return new PatternVersion(patternWords[row], patternWords[row + 1], patternWords[row + 2], patternWords[row + 3]);
+        }
+
+        public int tileCount() { return tiles.length / TILE_INTS; }
+
+        /** Tests the layers used by tiles without materializing the tile view. */
+        public boolean hasLayer(Predicate<Layer> test) {
+            // Every packed style is referenced by at least one tile.
+            for (int flags = 8; flags < styles.length; flags += STYLE_INTS) {
+                if (test.test(LAYERS[styles[flags] & 0xF])) return true;
+            }
+            return false;
+        }
+
+        public int patternId(int index) { return tiles[index * TILE_INTS]; }
+        public float x(int index) { return Float.intBitsToFloat(tiles[index * TILE_INTS + 1]); }
+        public float y(int index) { return Float.intBitsToFloat(tiles[index * TILE_INTS + 2]); }
+        private int style(int index) { return tiles[index * TILE_INTS + 3] * STYLE_INTS; }
+        private int flags(int index) { return styles[style(index) + 8]; }
+        public int palette(int index) { return styles[style(index)]; }
+        public int occlusionMask(int index) { return styles[style(index) + 1]; }
+        public float width(int index) { return Float.intBitsToFloat(styles[style(index) + 2]); }
+        public float height(int index) { return Float.intBitsToFloat(styles[style(index) + 3]); }
+        public float ghostAlpha(int index) { return Float.intBitsToFloat(styles[style(index) + 4]); }
+        public int rowStart(int index) { return styles[style(index) + 5]; }
+        public int rowEnd(int index) { return styles[style(index) + 6]; }
+        public Subject subject(int index) { return subjects[styles[style(index) + 7]]; }
+        public Layer layer(int index) { return LAYERS[flags(index) & 0xF]; }
+        public boolean hFlip(int index) { return (flags(index) & 1 << 4) != 0; }
+        public boolean vFlip(int index) { return (flags(index) & 1 << 5) != 0; }
+        public boolean priority(int index) { return (flags(index) & 1 << 6) != 0; }
+        public boolean priorityShader(int index) { return (flags(index) & 1 << 7) != 0; }
+        public boolean ghost(int index) { return (flags(index) & 1 << 8) != 0; }
+        public boolean ghostColour(int index) { return (flags(index) & 1 << 9) != 0; }
+        public SpriteSatEntry.PixelOperation pixelOperation(int index) { return OPERATIONS[flags(index) >>> 10]; }
+
+        public Tile tile(int index) {
+            Objects.checkIndex(index, tileCount());
+            return new Tile(layer(index), patternId(index), palette(index), hFlip(index), vFlip(index),
+                    priority(index), x(index), y(index), width(index), height(index), priorityShader(index),
+                    occlusionMask(index), ghost(index), ghostAlpha(index), rowStart(index), rowEnd(index),
+                    subject(index), ghostColour(index), pixelOperation(index));
+        }
+
+        public boolean hasHeadTransforms() {
+            for (Subject subject : subjects) if (subject.head() != null) return true;
+            return false;
+        }
+
+        /**
+         * Rewind keeps the visual payload and can share equal columns with an older checkpoint.
+         * Subjects retain producer identity, including distinct subjects that compare equal.
+         */
+        public Frame forRewind(int previousCount, IntFunction<Frame> previousAt) {
+            if (tileCount() == 0 && primitives.isEmpty() && patternIds.length == 0) return EMPTY;
+            int[] sharedTiles = null, sharedStyles = null, sharedIds = null;
+            Subject[] sharedSubjects = null;
+            long[] sharedWords = null;
+            for (int i = 0; i < previousCount; i++) {
+                Frame previous = previousAt.apply(i);
+                if (previous == null) continue;
+                if (sharedTiles == null && Arrays.equals(tiles, previous.tiles)) sharedTiles = previous.tiles;
+                if (sharedStyles == null && Arrays.equals(styles, previous.styles)) sharedStyles = previous.styles;
+                if (sharedSubjects == null && sameSubjectIdentities(previous.subjects))
+                    sharedSubjects = previous.subjects;
+                if (sharedIds == null && Arrays.equals(patternIds, previous.patternIds)) sharedIds = previous.patternIds;
+                if (sharedWords == null && Arrays.equals(patternWords, previous.patternWords)) sharedWords = previous.patternWords;
+                if (sharedTiles != null && sharedStyles != null && sharedSubjects != null
+                        && sharedIds != null && sharedWords != null) break;
+            }
+            if (sharedTiles == null) sharedTiles = tiles;
+            if (sharedStyles == null) sharedStyles = styles;
+            if (sharedSubjects == null) sharedSubjects = subjects;
+            if (sharedIds == null) sharedIds = patternIds;
+            if (sharedWords == null) sharedWords = patternWords;
+            if (motion == null && sharedTiles == tiles && sharedStyles == styles && sharedSubjects == subjects
+                    && sharedIds == patternIds && sharedWords == patternWords) return this;
+            return new Frame(sharedTiles, sharedStyles, sharedSubjects, primitives, sharedIds, sharedWords, null);
+        }
+
+        private boolean sameSubjectIdentities(Subject[] other) {
+            if (subjects.length != other.length) return false;
+            for (int i = 0; i < subjects.length; i++) {
+                if (subjects[i] != other[i]) return false;
+            }
+            return true;
+        }
+
+        public boolean sharesStorageWith(Frame other) {
+            return tiles == other.tiles && styles == other.styles && subjects == other.subjects
+                    && patternIds == other.patternIds && patternWords == other.patternWords;
+        }
+
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            return other instanceof Frame frame && Arrays.equals(tiles, frame.tiles) && Arrays.equals(styles, frame.styles)
+                    && Arrays.equals(subjects, frame.subjects) && primitives.equals(frame.primitives)
+                    && Arrays.equals(patternIds, frame.patternIds) && Arrays.equals(patternWords, frame.patternWords);
+        }
+
+        @Override public int hashCode() {
+            return 31 * Arrays.hashCode(tiles) + Arrays.hashCode(patternIds);
+        }
     }
 
-    /** Mutable only while the loop-tail producer runs; finish makes a defensive immutable copy. */
+    /** Mutable only while the loop-tail producer runs. */
     static final class Builder {
-        final ArrayList<Tile> tiles;
         final List<Primitive> primitives = new ArrayList<>();
-        final HashMap<Integer, PatternVersion> patternVersions;
-        int firstPatternVersion = Integer.MAX_VALUE;
-        int lastPatternVersion = Integer.MIN_VALUE;
+        final SpriteFrameScratch scratch;
         final int cameraX, cameraY;
         final Function<Object, Attributes> descriptorDecoder;
         Layer layer = Layer.OBJECT;
-        Builder(int cameraX, int cameraY, Function<Object, Attributes> descriptorDecoder, Scratch scratch) {
-            this.cameraX = cameraX; this.cameraY = cameraY; this.descriptorDecoder = descriptorDecoder;
-            this.tiles = scratch.tiles; this.patternVersions = scratch.patternVersions;
+
+        Builder(int cameraX, int cameraY, Function<Object, Attributes> descriptorDecoder, SpriteFrameScratch scratch) {
+            this.cameraX = cameraX;
+            this.cameraY = cameraY;
+            this.descriptorDecoder = descriptorDecoder;
+            this.scratch = scratch;
         }
+
+        int tileCount() { return scratch.tileCount; }
 
         void add(GraphicsManager graphics, int id, Object descriptor,
                  float x, float y, float width, float height) {
-            Attributes desc = descriptorDecoder.apply(descriptor);
-            tiles.add(new Tile(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(),
-                    desc.priority(), x - cameraX, y - cameraY, width, height,
-                    graphics.isUseSpritePriorityShader(), graphics.getCurrentSpriteTileOcclusionPaletteMask(),
-                    graphics.isGhostRenderEffectActive(), graphics.getGhostRenderAlpha(), 0, 8,
-                    graphics.spritePresentationSubject, graphics.isGhostRenderColourPreserved(),
-                    graphics.currentSpritePixelOperation));
-            SpriteMotionInternalAccess.emitted(graphics, tiles.getLast());
-            if (graphics.currentSpritePixelOperation == SpriteSatEntry.PixelOperation.SHADOW_15)
-                bindPatternVersion(graphics, id, graphics.scenePatternSample(id));
+            add(graphics, id, descriptor, x - cameraX, y - cameraY, width, height, 0, 8);
         }
+
         void addRows(GraphicsManager graphics, int id, Object descriptor,
                      int x, int y, int rowStart, int rowEnd) {
-            Attributes desc = descriptorDecoder.apply(descriptor);
-            tiles.add(new Tile(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(),
-                    desc.priority(), x - cameraX, y - cameraY, 8, 8,
-                    graphics.isUseSpritePriorityShader(), graphics.getCurrentSpriteTileOcclusionPaletteMask(),
-                    graphics.isGhostRenderEffectActive(), graphics.getGhostRenderAlpha(), rowStart, rowEnd,
-                    graphics.spritePresentationSubject, graphics.isGhostRenderColourPreserved(),
-                    graphics.currentSpritePixelOperation));
-            SpriteMotionInternalAccess.emitted(graphics, tiles.getLast());
-            if (graphics.currentSpritePixelOperation == SpriteSatEntry.PixelOperation.SHADOW_15)
-                bindPatternVersion(graphics, id, graphics.scenePatternSample(id));
+            add(graphics, id, descriptor, x - cameraX, y - cameraY, 8, 8, rowStart, rowEnd);
         }
-    }
 
-    /**
-     * Renderer-owned working storage for one preparation at a time. Preparation runs every
-     * frame and only publishes defensive immutable copies, so its growable buffers are reused.
-     */
-    static final class Scratch {
-        final ArrayList<Tile> tiles = new ArrayList<>();
-        final HashMap<Integer, PatternVersion> patternVersions = new HashMap<>();
-        final java.util.BitSet referenced = new java.util.BitSet();
-        void clear() { tiles.clear(); patternVersions.clear(); referenced.clear(); }
+        private void add(GraphicsManager graphics, int id, Object descriptor, float x, float y,
+                         float width, float height, int rowStart, int rowEnd) {
+            Attributes desc = descriptorDecoder.apply(descriptor);
+            boolean ghost = graphics.isGhostRenderEffectActive();
+            var operation = graphics.currentSpritePixelOperation;
+            scratch.add(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(), desc.priority(),
+                    x, y, width, height, graphics.isUseSpritePriorityShader(),
+                    graphics.getCurrentSpriteTileOcclusionPaletteMask(), ghost, graphics.getGhostRenderAlpha(),
+                    rowStart, rowEnd, graphics.spritePresentationSubject, graphics.isGhostRenderColourPreserved(), operation);
+            if (!ghost && graphics.spriteMotionOwner != null)
+                scratch.bindMotion(graphics.spriteMotionOwner);
+            if (operation == SpriteSatEntry.PixelOperation.SHADOW_15)
+                scratch.bind(id, graphics.scenePatternSample(id));
+        }
     }
 
     private SpritePresentation() { }
@@ -270,7 +463,8 @@ public final class SpritePresentation {
         if (graphics.spritePresentationBuilder != null || graphics.isSpriteSatCollectionActive())
             throw new IllegalStateException("nested sprite preparation");
         // Preparation is never nested; a reentrant caller would still get private storage.
-        Scratch scratch = graphics.spritePresentationScratch != null ? graphics.spritePresentationScratch : new Scratch();
+        SpriteFrameScratch scratch = graphics.spritePresentationScratch != null
+                ? graphics.spritePresentationScratch : new SpriteFrameScratch();
         graphics.spritePresentationScratch = null;
         scratch.clear();
         Builder builder = new Builder(cameraX, cameraY, descriptorDecoder, scratch);
@@ -285,7 +479,9 @@ public final class SpritePresentation {
             // This is the displayed sprite table's art, not a snapshot of every
             // staging-bank slot. Unreferenced DPLC tails retain arbitrary older
             // animation data and cannot affect this frame's presentation.
-            return new Frame(builder.tiles, builder.primitives, referencedPatterns(builder, scratch.referenced));
+            scratch.sortPatterns(true);
+            // An empty preparation is still a distinct publication for motion and scroll pairing.
+            return new Frame(scratch, builder.primitives, scratch.freezeMotion(graphics.spriteMotionCollection));
         } finally {
             scratch.clear();
             graphics.spritePresentationScratch = scratch;
@@ -295,38 +491,6 @@ public final class SpritePresentation {
             graphics.setUseSpritePriorityShader(priority);
             graphics.setCurrentSpriteTileOcclusionPaletteMask(mask);
         }
-    }
-
-    private static final long MAX_REFERENCED_RANGE = 1 << 20;
-
-    private static Map<Integer, PatternVersion> referencedPatterns(Builder builder, java.util.BitSet referenced) {
-        Map<Integer, PatternVersion> referencedPatterns = new HashMap<>();
-        int first = builder.firstPatternVersion, last = builder.lastPatternVersion;
-        if (first > last) return referencedPatterns;
-        List<Tile> tiles = builder.tiles;
-        if ((long) last - first < MAX_REFERENCED_RANGE) {
-            // Mark referenced versioned addresses, then publish the already boxed keys:
-            // tiles repeat addresses, and static ROM art has no mutable DPLC generation.
-            for (int i = 0, n = tiles.size(); i < n; i++) {
-                int id = tiles.get(i).patternId();
-                if (id >= first && id <= last) referenced.set(id - first);
-            }
-            if (referenced.isEmpty()) return referencedPatterns;
-            for (Map.Entry<Integer, PatternVersion> entry : builder.patternVersions.entrySet()) {
-                if (entry.getValue() != null && referenced.get(entry.getKey() - first))
-                    referencedPatterns.put(entry.getKey(), entry.getValue());
-            }
-            return referencedPatterns;
-        }
-        for (int i = 0, n = tiles.size(); i < n; i++) {
-            // Most tiles reference static ROM art. Avoid boxing every static
-            // address merely to discover it has no mutable DPLC generation.
-            int id = tiles.get(i).patternId();
-            if (id < first || id > last) continue;
-            PatternVersion version = builder.patternVersions.get(id);
-            if (version != null) referencedPatterns.put(id, version);
-        }
-        return referencedPatterns;
     }
 
     /** Draws the visible pixel rows of a prepared 8x8 tile whose top is at {@code y}. */
@@ -350,23 +514,18 @@ public final class SpritePresentation {
 
     public static void bindPatternVersions(GraphicsManager graphics, Map<Integer, PatternVersion> versions) {
         Builder builder = graphics.spritePresentationBuilder;
-        if (builder != null) {
-            builder.patternVersions.putAll(versions);
-            for (int id : versions.keySet()) {
-                builder.firstPatternVersion = Math.min(builder.firstPatternVersion, id);
-                builder.lastPatternVersion = Math.max(builder.lastPatternVersion, id);
-            }
-        }
+        if (builder != null) versions.forEach(builder.scratch::bind);
     }
 
     /** Bind directly into the current producer, without an intermediate bank map. */
     public static void bindPatternVersion(GraphicsManager graphics, int id, PatternVersion version) {
         Builder builder = graphics.spritePresentationBuilder;
-        if (builder != null) {
-            builder.patternVersions.put(id, version);
-            builder.firstPatternVersion = Math.min(builder.firstPatternVersion, id);
-            builder.lastPatternVersion = Math.max(builder.lastPatternVersion, id);
-        }
+        if (builder != null) builder.scratch.bind(id, version);
+    }
+
+    public static void bindPatternVersion(GraphicsManager graphics, int id, long a, long b, long c, long d) {
+        Builder builder = graphics.spritePresentationBuilder;
+        if (builder != null) builder.scratch.bind(id, a, b, c, d);
     }
 
     /**

@@ -21,6 +21,8 @@ import static com.openggf.level.LevelConstants.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL13.*;
 import static org.lwjgl.opengl.GL20.*;
+import static org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING;
+import static org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING;
 
 import java.util.Queue;
 import java.util.ArrayList;
@@ -56,8 +58,7 @@ public class GraphicsManager {
     private PatternAtlas patternAtlas;
     private com.openggf.debug.PerformanceProfiler profiler;
 
-	private static final int ATLAS_WIDTH = 1024;
-	private static final int ATLAS_HEIGHT = 1024;
+	private static final int ATLAS_PAGE_SIZE = 256 * PatternAtlas.TILE_SIZE;
 
 	// Lazily fetched to avoid initialization chain issues in headless tests
 	private Camera camera;
@@ -166,20 +167,62 @@ public class GraphicsManager {
 	 * This enables testing game logic without requiring an OpenGL context.
 	 */
     private final ArenaMaskRenderer arenaMaskRenderer = new ArenaMaskRenderer();
+    private final int[] hostSceneViewport = new int[4];
+    private boolean stockLevelQueued, foreignTargetQueued, hostSceneActive;
+
+    /** Record the actual viewport for this queued level. Picture passes keep their own GL state. */
+    void noteLevelViewport(int[] viewport, boolean foreignTarget) {
+        if (commandCaptureTarget != null) return;
+        System.arraycopy(viewport, 0, hostSceneViewport, 0, 4);
+        stockLevelQueued = true;
+        foreignTargetQueued |= foreignTarget;
+    }
+
+    /** Host boundary for stock level commands targeting the host's default framebuffer. */
+    void flushHostScene() {
+        flush(canOwnSceneTarget());
+    }
+
+    void flushHostSceneWithCamera(short x, short y, short width, short height) {
+        flushScene(x, y, width, height, canOwnSceneTarget());
+    }
+
+    private boolean canOwnSceneTarget() {
+        return glInitialized && !headlessMode && !commands.isEmpty() && stockLevelQueued && !foreignTargetQueued
+                && (projectionSource == null || !projectionSource.isFBOProjectionActive())
+                && nativeSpriteScratch.ownsDefaultStencil()
+                // Check both bindings once at admission. The individual passes borrow the admitted target.
+                && glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) == 0
+                && glGetInteger(GL_READ_FRAMEBUFFER_BINDING) == 0
+                && nativeSpriteScratch.defaultStencilBits() == 8;
+    }
+
+    /** Borrowed, read-only viewport for the executing pass. Null for caller-owned state. */
+    int[] ownedSceneViewport() {
+        return hostSceneActive ? hostSceneViewport : null;
+    }
+
+    void beginSceneTilePriorityPass(TilePriorityFBO fbo) {
+        if (hostSceneActive) fbo.beginOnDefaultTarget(hostSceneViewport);
+        else fbo.begin();
+    }
 
     /** Queue a frozen presentation sample so later simulation cannot alter this frame. */
     void drawArenaMask(ArenaMaskState state) {
         if (headlessMode || !state.visible(getProjectionWidth())) return;
         flushPatternBatch();
         registerCommand((cameraX, cameraY, width, height) -> {
-            arenaMaskRenderer.draw(width, height, state);
+            int[] viewport = ownedSceneViewport();
+            if (viewport != null && state.visible(width)) PatternRenderCommand.cleanupFrameState(this);
+            arenaMaskRenderer.draw(width, height, state, viewport);
         });
     }
 
 	private boolean headlessMode = false;
 	SpritePresentation.Builder spritePresentationBuilder;
 	// Reused per-frame preparation storage; null while a preparation holds it.
-	SpritePresentation.Scratch spritePresentationScratch = new SpritePresentation.Scratch();
+	private final long[] shadowSampleWords = new long[4];
+	SpriteFrameScratch spritePresentationScratch = new SpriteFrameScratch();
 	SpritePresentation.Subject spritePresentationSubject = SpritePresentation.Subject.WORLD;
     SpriteMotionInternalAccess.Collection spriteMotionCollection;
     MotionPacket.Binding spriteMotionOwner;
@@ -228,7 +271,7 @@ public class GraphicsManager {
 							+ command.getClass().getName());
 				}
 				spritePresentationBuilder.primitives.add(new SpritePresentation.Primitive(
-						spritePresentationBuilder.tiles.size(), spritePresentationBuilder.layer, geometry, spritePresentationSubject));
+						spritePresentationBuilder.tileCount(), spritePresentationBuilder.layer, geometry, spritePresentationSubject));
 			} finally { command.discard(); }
 			return;
 		}
@@ -241,6 +284,8 @@ public class GraphicsManager {
 
 	public void executeCapturedCommands(Runnable producer, int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
 		List<GLCommandable> previousCaptureTarget = commandCaptureTarget;
+        boolean previousHostScene = hostSceneActive;
+        hostSceneActive = false;
 		// Reuse capture lists via a small pool (a stack, so nested captures each
 		// get their own list); returned to the pool cleared in the finally block.
 		List<GLCommandable> capturedCommands = captureListPool.pollLast();
@@ -275,6 +320,7 @@ public class GraphicsManager {
 			}
 			discardCommands(capturedCommands, nextUnexecuted);
 			commandCaptureTarget = previousCaptureTarget;
+            hostSceneActive = previousHostScene;
 			capturedCommands.clear();
 			captureListPool.addLast(capturedCommands);
 		}
@@ -428,7 +474,7 @@ public class GraphicsManager {
 		forgetObjectsOfPreviousContext();
 		// Names from any earlier context are meaningless on this one.
 		this.nativeSpriteScratch = new NativeSpriteScratch();
-		this.patternAtlas = new PatternAtlas(ATLAS_WIDTH, ATLAS_HEIGHT, profiler);
+		this.patternAtlas = createPatternAtlas(true);
 		this.patternAtlas.init();
 		this.defaultShaderProgram = new ShaderProgram(BASIC_VERTEX_SHADER_PATH, pixelShaderPath); // Load default shader
 		this.defaultShaderProgram.cacheUniformLocations();
@@ -446,6 +492,7 @@ public class GraphicsManager {
         this.nativeShadowShaderProgram.cacheUniformLocations();
 		SonicConfigurationService cfg = GameServices.configuration();
 		this.tilemapGpuRenderer = new TilemapGpuRenderer(cfg.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+		this.tilemapGpuRenderer.setAtlasSource(() -> patternAtlas);
 		this.tilemapGpuRenderer.init(TILEMAP_SHADER_PATH);
 		this.instancedPatternRenderer = new InstancedPatternRenderer(this, cfg);
 		this.instancedPatternRenderer.init(INSTANCED_VERTEX_SHADER_PATH, pixelShaderPath, WATER_SHADER_PATH);
@@ -482,6 +529,9 @@ public class GraphicsManager {
 		batchedRenderer = null;
 		backgroundRenderer = null;
 		arenaMaskRenderer.forgetObjectsOfPreviousContext();
+        stockLevelQueued = false;
+        foreignTargetQueued = false;
+        hostSceneActive = false;
 	}
 
 	/**
@@ -493,7 +543,7 @@ public class GraphicsManager {
 		this.headlessMode = true;
 		this.glInitialized = false;
 		if (this.patternAtlas == null) {
-			this.patternAtlas = new PatternAtlas(ATLAS_WIDTH, ATLAS_HEIGHT, profiler);
+			this.patternAtlas = createPatternAtlas(false);
 		}
 		this.tilemapGpuRenderer = null;
 		this.instancedPatternRenderer = null;
@@ -606,6 +656,10 @@ public class GraphicsManager {
 	 * Uses shake-adjusted camera positions so sprites shake in sync with FG tiles.
 	 */
 	public void flush() {
+        flush(false);
+    }
+
+    private void flush(boolean hostOwnsTarget) {
 		if (spritePresentationBuilder != null) return;
 		Camera cam = getCamera();
         var offset = sceneMotionOffset;
@@ -613,13 +667,16 @@ public class GraphicsManager {
         int displayedX = cam.getX() + (offset == null ? 0 : offset.x());
         flushScene(cam.getXWithShake() + (offset == null ? 0 : offset.x())
                         - CameraPresentationAccess.inset(cam, displayedX),
-                cam.getYWithShake() + (offset == null ? 0 : offset.y()), CameraPresentationAccess.width(cam), cam.getHeight());
+                cam.getYWithShake() + (offset == null ? 0 : offset.y()), CameraPresentationAccess.width(cam), cam.getHeight(),
+                hostOwnsTarget);
 	}
 
 	/** Discards queued draw commands after an aborted frame without executing them. */
 	public void discardQueuedCommands() {
 		discardCommands(commands, 0);
 		commands.clear();
+        stockLevelQueued = false;
+        foreignTargetQueued = false;
         if (!spriteSatCollectionActive && spriteSatEntries.isEmpty()) objectHeadFragmentBanks.reset();
 	}
 
@@ -628,10 +685,12 @@ public class GraphicsManager {
 	 * Use this for screen-space rendering by passing (0, 0) for camera position.
 	 */
 	public void flushWithCamera(short cameraX, short cameraY, short cameraWidth, short cameraHeight) {
-        flushScene(cameraX, cameraY, cameraWidth, cameraHeight);
+        flushScene(cameraX, cameraY, cameraWidth, cameraHeight, false);
     }
 
-    private void flushScene(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
+    private void flushScene(int cameraX, int cameraY, int cameraWidth, int cameraHeight, boolean hostOwnsTarget) {
+        stockLevelQueued = false;
+        foreignTargetQueued = false;
         // Never recycle companions still referenced by native SAT entries awaiting admission.
         boolean retireHeadBanks=!spriteSatCollectionActive && spriteSatEntries.isEmpty();
 		if (headlessMode || commands.isEmpty() || !glInitialized) {
@@ -645,7 +704,15 @@ public class GraphicsManager {
 		paletteTextures.refreshScopedUnderwaterResidency();
 		PatternRenderCommand.resetFrameState();
 		int nextUnexecuted = 0;
+        boolean previousHostScene = hostSceneActive;
+        hostSceneActive = hostOwnsTarget;
 		try {
+            if (hostOwnsTarget) {
+                glDisable(GL_SCISSOR_TEST);
+                glDisable(GL_STENCIL_TEST);
+                glDisable(GL_DEPTH_TEST);
+                glDepthMask(true);
+            }
 			for (int i = 0, n = commands.size(); i < n; i++) {
 				commands.get(i).execute(cameraX, cameraY, cameraWidth, cameraHeight);
 				nextUnexecuted = i + 1;
@@ -656,6 +723,7 @@ public class GraphicsManager {
 			nextUnexecuted = commands.size();
 			throw failure;
 		} finally {
+            hostSceneActive = previousHostScene;
 			// Cleanup pattern render state even if a custom command throws.
 			PatternRenderCommand.cleanupFrameState(this);
 			discardCommands(commands, nextUnexecuted);
@@ -725,6 +793,16 @@ public class GraphicsManager {
     void restoreFrozenPattern(SpritePresentation.PatternVersion version, int patternId) {
         ensurePatternAtlas();
         patternAtlas.restoreFrozenPattern(version, patternId, headlessMode || !glInitialized);
+    }
+
+    void restoreFrozenPatterns(SpritePresentation.Frame frame) {
+        if (frame.patternCount() == 0) return;
+        ensurePatternAtlas();
+        boolean headless = headlessMode || !glInitialized;
+        for (int i = 0; i < frame.patternCount(); i++) {
+            patternAtlas.restoreFrozenPattern(frame.patternIdAt(i), headless,
+                    frame.patternWord(i, 0), frame.patternWord(i, 1), frame.patternWord(i, 2), frame.patternWord(i, 3), null);
+        }
     }
 
     boolean presentationMaskIsPerInstance() {
@@ -1498,13 +1576,15 @@ public class GraphicsManager {
 		}
 		if (patternAtlas != null) {
 			patternAtlas.cleanup();
-			patternAtlas = new PatternAtlas(ATLAS_WIDTH, ATLAS_HEIGHT, profiler);
+			patternAtlas = createPatternAtlas(true);
 			patternAtlas.init();
 		}
 		// Reset palette textures so they're rebuilt from scratch
 		clearPaletteTextures();
 		discardCommands(commands, 0);
 		commands.clear();
+        stockLevelQueued = false;
+        foreignTargetQueued = false;
 	}
 
 	/**
@@ -1518,6 +1598,8 @@ public class GraphicsManager {
 		clearPendingRenderThreadTasks();
 		discardCommands(commands, 0);
 		commands.clear();
+        stockLevelQueued = false;
+        foreignTargetQueued = false;
 		if (headlessMode || !glInitialized) {
 			nativeSpriteScratch.forget();
 			// In headless mode, just clear the tracking maps
@@ -1587,9 +1669,16 @@ public class GraphicsManager {
 		glInitialized = false;
 	}
 
+	private PatternAtlas createPatternAtlas(boolean withGl) {
+		// Tilemap lookup stores each tile coordinate as an unsigned byte.
+		int size = withGl ? Math.min(ATLAS_PAGE_SIZE, glGetInteger(GL_MAX_TEXTURE_SIZE)) : ATLAS_PAGE_SIZE;
+		size -= size % PatternAtlas.TILE_SIZE;
+		return new PatternAtlas(size, size, profiler);
+	}
+
 	private void ensurePatternAtlas() {
 		if (patternAtlas == null) {
-			patternAtlas = new PatternAtlas(ATLAS_WIDTH, ATLAS_HEIGHT, profiler);
+			patternAtlas = createPatternAtlas(glInitialized);
 		}
 		if (!patternAtlas.isInitialized() && glInitialized) {
 			patternAtlas.init();
@@ -1615,6 +1704,8 @@ public class GraphicsManager {
 	public void resetState() {
 		discardCommands(commands, 0);
 		commands.clear();
+        stockLevelQueued = false;
+        foreignTargetQueued = false;
 		clearPendingRenderThreadTasks();
 		releasePerLevelResources();
 		camera = null;
@@ -1806,9 +1897,12 @@ public class GraphicsManager {
 
     private void validateShadowPattern(int patternId, int palette) {
         if (palette != 3) throw new IllegalArgumentException("SHADOW_15 requires native palette line 3");
-        var version = scenePatternSample(patternId);
-        if (version == null) throw new IllegalArgumentException("SHADOW_15 has no resident indexed source: " + patternId);
-        for (long word : new long[]{version.a(), version.b(), version.c(), version.d()}) {
+        if (patternAtlas == null || !patternAtlas.sampleWords(patternId, shadowSampleWords)) {
+            throw new IllegalArgumentException("SHADOW_15 has no resident indexed source: " + patternId);
+        }
+        for (long word : shadowSampleWords) {
+            // Within every nibble the adjacent bits must agree (0000 or 1111).
+            if (((word ^ (word >>> 1)) & 0x7777777777777777L) == 0) continue;
             for (int pixel = 0; pixel < 16; pixel++) {
                 int index = (int) ((word >>> (pixel * 4)) & 15);
                 if (index != 0 && index != 15) throw new IllegalArgumentException(
@@ -1830,11 +1924,7 @@ public class GraphicsManager {
         validateShadowPattern(tile.patternId(), tile.palette());
         if (spritePresentationBuilder != null) {
             var builder = spritePresentationBuilder;
-            builder.tiles.add(new SpritePresentation.Tile(tile.layer(), tile.patternId(), tile.palette(),
-                    tile.hFlip(), tile.vFlip(), tile.priority(), tile.x() + cameraX - builder.cameraX,
-                    tile.y() + cameraY - builder.cameraY, tile.width(), tile.height(), tile.priorityShader(),
-                    tile.occlusionMask(), tile.ghost(), tile.ghostAlpha(), tile.rowStart(), tile.rowEnd(),
-                    tile.subject(), tile.ghostColour(), tile.pixelOperation()));
+            builder.scratch.add(tile, tile.x() + cameraX - builder.cameraX, tile.y() + cameraY - builder.cameraY);
             SpritePresentation.bindPatternVersion(this, tile.patternId(), scenePatternSample(tile.patternId()));
             return;
         }
@@ -1882,16 +1972,40 @@ public class GraphicsManager {
                                java.util.function.Consumer<List<T>> emitter) {
         java.util.Objects.requireNonNull(emitter, "native layer emitter");
         var layers = NativeSpriteOwnership.layers(frontToBack, isGhost);
-        if (layers.isEmpty()) {
-            withNativeSpriteOwnership(() -> emitter.accept(frontToBack));
+        replayNativeLayers(layers.isEmpty(), () -> emitter.accept(frontToBack),
+                selection -> NativeSpriteOwnership.replayLayers(layers, selection, emitter));
+    }
+
+    void replayNativePicture(SpritePresentation.Frame frame, SpriteSatInternalAccess.TileSpan emitter) {
+        int last = frame.tileCount() - 1;
+        var ranges = NativeSpriteOwnership.ranges(frame.tileCount(), index -> frame.ghost(last - index));
+        replayNativeLayers(ranges.isEmpty(), () -> emitter.draw(last, -1, -1), selection -> {
+            for (var range : ranges) {
+                if (range.ghost()) continue;
+                selection.select(range.rank(), false);
+                emitter.draw(last - range.start(), last - range.end(), -1);
+            }
+            for (int index = ranges.size() - 1; index >= 0; index--) {
+                var range = ranges.get(index);
+                if (!range.ghost()) continue;
+                selection.select(range.rank(), true);
+                emitter.draw(last - range.end() + 1, last - range.start() + 1, 1);
+            }
+        });
+    }
+
+    private void replayNativeLayers(boolean plain, Runnable emitAll,
+                                    java.util.function.Consumer<NativeSpriteOwnership.LayerSelection> emitLayers) {
+        if (plain) {
+            withNativeSpriteOwnership(emitAll);
             return;
         }
         if (submittingNativeSpriteOwnership) throw new IllegalStateException("Nested native sprite ownership");
-        if (spritePresentationBuilder != null) { emitter.accept(frontToBack); return; }
+        if (spritePresentationBuilder != null) { emitAll.run(); return; }
         boolean previousPriorityShader = useSpritePriorityShader;
         if (headlessMode) {
             submittingNativeSpriteOwnership = true;
-            try { NativeSpriteOwnership.replayLayers(layers, (rank, ghost) -> { }, emitter); }
+            try { emitLayers.accept((rank, ghost) -> { }); }
             finally {
                 submittingNativeSpriteOwnership = false;
                 useSpritePriorityShader = previousPriorityShader;
@@ -1903,10 +2017,10 @@ public class GraphicsManager {
         registerCommand(state.begin);
         submittingNativeSpriteOwnership = true;
         try {
-            NativeSpriteOwnership.replayLayers(layers, (rank, ghost) -> {
+            emitLayers.accept((rank, ghost) -> {
                 flushPatternBatch();
                 registerCommand(state.layer(rank, ghost));
-            }, emitter);
+            });
         } finally {
             try { flushPatternBatch(); }
             finally {

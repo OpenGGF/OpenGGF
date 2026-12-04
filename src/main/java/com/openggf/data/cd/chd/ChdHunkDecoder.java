@@ -65,6 +65,7 @@ public final class ChdHunkDecoder {
     public static final int FRAME_BYTES = 2448;
     private static final int SECTOR_BYTES = 2352;
     private static final int SUBCODE_BYTES = 96;
+    private static final byte[] DEFLATE_PADDING = {0};
 
     private static final int TYPE_0 = 0;
     private static final int TYPE_3 = 3;
@@ -101,6 +102,16 @@ public final class ChdHunkDecoder {
 
     /** Codec state and scratch for one decoding thread. */
     private final class Workspace {
+        private ByteBuffer compressed = ByteBuffer.allocate(0);
+
+        ByteBuffer compressedInput(int length) {
+            if (compressed.capacity() < length) {
+                compressed = ByteBuffer.allocate(Math.min(hunkBytes * 2,
+                        Math.max(length, Math.max(hunkBytes, compressed.capacity() * 2))));
+            }
+            return compressed.clear().limit(length);
+        }
+
         final Inflater inflater = new Inflater(true);
         final LzmaDecoder lzma = new LzmaDecoder();
         final FlacDecoder flac = new FlacDecoder();
@@ -335,8 +346,7 @@ public final class ChdHunkDecoder {
         if (map == null) {
             long offset = uncompressedOffsets[hunk];
             if (offset != 0) {
-                byte[] data = read(channel, fileSize, Math.multiplyExact(offset, (long) hunkBytes), hunkBytes);
-                System.arraycopy(data, 0, out, 0, hunkBytes);
+                readInto(channel, fileSize, Math.multiplyExact(offset, (long) hunkBytes), ByteBuffer.wrap(out));
             }
             return out;
         }
@@ -361,8 +371,7 @@ public final class ChdHunkDecoder {
                 throw new ChdFormatException("CHD hunk " + target + " needs a parent CHD, which is not supported");
             }
             if (type == NONE) {
-                byte[] data = read(channel, fileSize, offset, hunkBytes);
-                System.arraycopy(data, 0, out, 0, hunkBytes);
+                readInto(channel, fileSize, offset, ByteBuffer.wrap(out));
             } else if (type >= TYPE_0 && type <= TYPE_3) {
                 int compressor = compressors[type];
                 if (compressor == 0) {
@@ -371,8 +380,9 @@ public final class ChdHunkDecoder {
                 if (length > (long) hunkBytes * 2) {
                     throw new ChdFormatException("CHD hunk " + target + " is implausibly large");
                 }
-                byte[] data = read(channel, fileSize, offset, (int) length);
-                decompress(workspace, compressor, data, out);
+                ByteBuffer input = workspace.compressedInput((int) length);
+                readInto(channel, fileSize, offset, input);
+                decompress(workspace, compressor, input.array(), (int) length, out);
             } else {
                 throw new ChdFormatException("CHD map has invalid hunk type " + type);
             }
@@ -383,31 +393,31 @@ public final class ChdHunkDecoder {
         }
     }
 
-    private void decompress(Workspace w, int compressor, byte[] src, byte[] out) throws ChdFormatException {
+    private void decompress(Workspace w, int compressor, byte[] src, int srcLength, byte[] out) throws ChdFormatException {
         int frames = hunkBytes / FRAME_BYTES;
         int sectorBytes = frames * SECTOR_BYTES;
         int subcodeBytes = frames * SUBCODE_BYTES;
         if (compressor == CDFL) {
-            int used = w.flac.decode(src, 0, src.length, w.sectors, sectorBytes);
-            inflate(w.inflater, src, used, src.length - used, w.subcodes, subcodeBytes);
+            int used = w.flac.decode(src, 0, srcLength, w.sectors, sectorBytes);
+            inflate(w.inflater, src, used, srcLength - used, w.subcodes, subcodeBytes);
             interleave(w, frames, out, null);
             return;
         }
         int lengthBytes = hunkBytes < 65536 ? 2 : 3;
         int eccBytes = (frames + 7) / 8;
         int headerBytes = eccBytes + lengthBytes;
-        if (src.length < headerBytes) {
+        if (srcLength < headerBytes) {
             throw new ChdFormatException("CHD CD hunk header is truncated");
         }
         int baseLength = 0;
         for (int i = 0; i < lengthBytes; i++) {
             baseLength = (baseLength << 8) | (src[eccBytes + i] & 0xFF);
         }
-        if (baseLength > src.length - headerBytes) {
+        if (baseLength > srcLength - headerBytes) {
             throw new ChdFormatException("CHD CD hunk base stream runs past the hunk");
         }
         int subStart = headerBytes + baseLength;
-        int subLength = src.length - subStart;
+        int subLength = srcLength - subStart;
         if (compressor == CDZL) {
             inflate(w.inflater, src, headerBytes, baseLength, w.sectors, sectorBytes);
             inflate(w.inflater, src, subStart, subLength, w.subcodes, subcodeBytes);
@@ -448,15 +458,24 @@ public final class ChdHunkDecoder {
     private static void inflate(Inflater inflater, byte[] src, int offset, int length, byte[] out, int outLength)
             throws ChdFormatException {
         inflater.reset();
-        byte[] input = new byte[length + 1];
-        System.arraycopy(src, offset, input, 0, length);
-        inflater.setInput(input);
+        inflater.setInput(src, offset, length);
+        boolean padded = false;
         int produced = 0;
         try {
             while (produced < outLength) {
                 int count = inflater.inflate(out, produced, outLength - produced);
-                if (count == 0 && (inflater.finished() || inflater.needsInput() || inflater.needsDictionary())) {
-                    break;
+                if (count == 0) {
+                    if (inflater.finished() || inflater.needsDictionary()) {
+                        break;
+                    }
+                    if (inflater.needsInput()) {
+                        if (padded) {
+                            break;
+                        }
+                        // The raw inflater may need a dummy byte past the end of the stream.
+                        inflater.setInput(DEFLATE_PADDING);
+                        padded = true;
+                    }
                 }
                 produced += count;
             }
@@ -469,17 +488,32 @@ public final class ChdHunkDecoder {
     }
 
     private static byte[] read(FileChannel channel, long fileSize, long position, int length) throws IOException {
+        checkReadRange(fileSize, position, length);
+        ByteBuffer buffer = ByteBuffer.allocate(length);
+        readFully(channel, position, buffer);
+        return buffer.array();
+    }
+
+    private static void readInto(FileChannel channel, long fileSize, long position, ByteBuffer buffer)
+            throws IOException {
+        checkReadRange(fileSize, position, buffer.remaining());
+        readFully(channel, position, buffer);
+    }
+
+    private static void checkReadRange(long fileSize, long position, int length) throws ChdFormatException {
         if (position < 0 || length < 0 || position > fileSize || length > fileSize - position) {
             throw new ChdFormatException("CHD data lies outside the file");
         }
-        ByteBuffer buffer = ByteBuffer.allocate(length);
+    }
+
+    private static void readFully(FileChannel channel, long position, ByteBuffer buffer) throws IOException {
         while (buffer.hasRemaining()) {
-            int count = channel.read(buffer, position + buffer.position());
+            int count = channel.read(buffer, position);
             if (count <= 0) {
                 throw new IOException("Truncated or unreadable CHD file");
             }
+            position += count;
         }
-        return buffer.array();
     }
 
     private static int tag(String text) {

@@ -296,7 +296,7 @@ public final class ObjectSolidContactController {
         if (key instanceof ObjectSpawn) {
             for (ObjectInstance other : objectManager.contactRetirementCandidates()) {
                 if (other == instance || !(other instanceof SolidObjectProvider)) continue;
-                if (callbacks.call(other, other::isDestroyed)) continue;
+                if (callbacks.isDestroyed(other)) continue;
                 Object otherKey = callbacks.call(other, () -> contactState.resolvedOwnerKey(other));
                 if (java.util.Objects.equals(key, otherKey)
                         && objectManager.containsContactRetirementCandidate(other)) return;
@@ -436,7 +436,7 @@ public final class ObjectSolidContactController {
         for (Collection<ObjectInstance> group : List.of(placed, dynamic)) {
             for (ObjectInstance candidate : group) {
                 if (candidate instanceof AbstractObjectInstance aoi
-                        && callbacks.call(candidate, aoi::getSlotIndex) == slotIndex) {
+                        && callbacks.slotIndex(aoi) == slotIndex) {
                     return candidate;
                 }
             }
@@ -789,12 +789,11 @@ public final class ObjectSolidContactController {
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         if (ObjectDirectionAccess.suspended(objectManager, instance))
             return new SolidCheckpointBatch(instance, java.util.Map.of());
-        return objectManager.callObjectCallback(instance,
-                () -> resolveCheckpointBatchInternal(instance, player, sidekicks,
-                        postMovement, compatibilityCallbacks, registers));
+        return objectManager.objectCallbacks().resolveCheckpoint(this, instance, player, sidekicks,
+                postMovement, compatibilityCallbacks, registers);
     }
 
-    private SolidCheckpointBatch resolveCheckpointBatchInternal(ObjectInstance instance, PlayableEntity player,
+    SolidCheckpointBatch resolveCheckpointBatchInternal(ObjectInstance instance, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks, boolean postMovement,
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);

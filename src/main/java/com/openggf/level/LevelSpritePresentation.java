@@ -81,7 +81,7 @@ public final class LevelSpritePresentation {
     static final class Tables implements RewindSnapshottable<Tables.State> {
         /**
          * One checkpoint of the CPU tables. Frames are held packed (see {@link SpriteFrameRewindPack});
-         * the accessors decode equal frames whose tiles keep their subject identities. Aliased
+         * the accessors return the frames directly, retaining each tile's subject identity. Aliased
          * tables (a lag frame's prepared and published SAT) share one packed frame.
          */
         record State(SpriteFrameRewindPack.Packed preparedTiles, SpriteFrameRewindPack.Packed publishedTiles,
@@ -172,16 +172,8 @@ public final class LevelSpritePresentation {
             java.util.Arrays.fill(packedFrames, SLOTS, SLOTS * 2, null);
             java.util.Arrays.fill(packs, SLOTS, SLOTS * 2, null);
         }
-        /**
-         * Held rewind restores consecutive checkpoints: the frame published by one was the
-         * frame prepared by the one before, so a pack already decoded (or captured) is reused.
-         */
         private SpritePresentation.Frame unpack(int slot, SpriteFrameRewindPack.Packed packed) {
-            SpritePresentation.Frame frame = null;
-            for (int i = 0; i < SLOTS + slot && frame == null; i++) {
-                if (packs[i] == packed) frame = packedFrames[i];
-            }
-            if (frame == null) frame = packed.decode();
+            var frame = packed.decode();
             packedFrames[SLOTS + slot] = frame;
             packs[SLOTS + slot] = packed;
             return frame;

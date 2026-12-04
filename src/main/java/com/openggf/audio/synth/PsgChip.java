@@ -331,9 +331,17 @@ public class PsgChip {
         }
         int ticks = blip.clocksNeeded(len);
         blip.ensureCapacity(len);
-        for (int t = 0; t < ticks; t++) {
-            emitLevelChanges(t);
-            tick();
+        if (ticks > 0) {
+            int audible = emitInitialLevels();
+            int rate = noiseControl & 0x3;
+            int noiseReload = rate == 3 ? linkedNoiseReload(tonePeriod[2]) : NOISE_RELOAD[rate];
+            // A generator change is observed at the start of the following tick.
+            for (int time = 1; time < ticks; time++) {
+                tick(time, audible, noiseReload);
+            }
+            // Leave the last tick's changes pending until the next render, when
+            // intervening register writes can affect the level first observed.
+            tick(ticks, 0, noiseReload);
         }
         physicalTick += ticks;
         blip.endFrame(ticks);
@@ -341,49 +349,62 @@ public class PsgChip {
     }
 
     /**
-     * Compares each channel's present output with what the delta buffer has
-     * already been told and places the difference at tick {@code time} of the
-     * current frame. Attenuation writes, mutes and configuration changes reach
-     * the output here at the boundary the write landed on (§5: attenuation is
-     * not synchronised to the polarity flip).
+     * Applies boundary writes and any pending generator changes at tick zero
+     * (§5: attenuation is not synchronised to the polarity flip). Returns the
+     * channels with nonzero amplitude, which stays fixed for this render.
      */
-    private void emitLevelChanges(int time) {
+    private int emitInitialLevels() {
+        int audible = 0;
         for (int ch = 0; ch < CHANNELS; ch++) {
             boolean high = ch == NOISE_CHANNEL ? (lfsr & 1) != 0 : polarity[ch];
-            int outL = high ? ampLeft[ch] : 0;
-            int outR = high ? ampRight[ch] : 0;
-            int dL = outL - emittedLeft[ch];
-            int dR = outR - emittedRight[ch];
-            if ((dL | dR) != 0) {
-                blip.addDelta(time, dL, dR);
-                emittedLeft[ch] = outL;
-                emittedRight[ch] = outR;
+            emitLevel(0, ch, high);
+            if ((ampLeft[ch] | ampRight[ch]) != 0) {
+                audible |= 1 << ch;
             }
+        }
+        return audible;
+    }
+
+    private void emitLevel(int time, int ch, boolean high) {
+        int outL = high ? ampLeft[ch] : 0;
+        int outR = high ? ampRight[ch] : 0;
+        int dL = outL - emittedLeft[ch];
+        int dR = outR - emittedRight[ch];
+        if ((dL | dR) != 0) {
+            blip.addDelta(time, dL, dR);
+            emittedLeft[ch] = outL;
+            emittedRight[ch] = outR;
         }
     }
 
+    /** One ÷16 tick for all four generators (§3.1, §4.1). */
+    private void tick(int time, int audible, int noiseReload) {
+        tickTone(time, audible, 0);
+        tickTone(time, audible, 1);
+        tickTone(time, audible, 2);
+        tickNoise(time, audible, noiseReload);
+    }
+
     /**
-     * One ÷16 tick for all four generators (§3.1, §4.1). A counter at zero is
-     * the reset condition "reload on the first tick" (§7): it takes its period
-     * without flipping, so a channel written while its counter sits at zero
-     * first flips one full period later, as the §9.3 vectors state. From
-     * there each decrement that reaches zero reloads and flips.
+     * A counter at zero reloads without toggling (§7). Each decrement that
+     * reaches zero reloads and toggles. On the Sega part N <= 1 forces the
+     * output high on either kind of reload (§3.2).
      */
-    private void tick() {
-        for (int ch = 0; ch < TONE_CHANNELS; ch++) {
-            int period = tonePeriod[ch];
-            if (counter[ch] == 0) {
-                counter[ch] = reloadFor(period);
-                if (holdsHigh(period)) {
-                    polarity[ch] = true;
-                }
-            } else if (--counter[ch] == 0) {
-                counter[ch] = reloadFor(period);
-                // §3.2: on the Sega variant N <= 1 is a constant "high" level.
-                polarity[ch] = holdsHigh(period) || !polarity[ch];
+    private void tickTone(int time, int audible, int ch) {
+        int remaining = counter[ch];
+        if (remaining != 0 && --counter[ch] != 0) {
+            return;
+        }
+        int period = tonePeriod[ch];
+        counter[ch] = reloadFor(period);
+        boolean wasHigh = polarity[ch];
+        boolean high = holdsHigh(period) || (remaining == 0 ? wasHigh : !wasHigh);
+        if (high != wasHigh) {
+            polarity[ch] = high;
+            if ((audible & (1 << ch)) != 0) {
+                emitLevel(time, ch, high);
             }
         }
-        tickNoise();
     }
 
     /**
@@ -400,9 +421,7 @@ public class PsgChip {
      * noise pitch rather than silence (§4.1, §10.5, resolved by the capture
      * comparison of 2026-08-29).
      */
-    private void tickNoise() {
-        int rate = noiseControl & 0x3;
-        int reload = rate == 3 ? linkedNoiseReload(tonePeriod[2]) : NOISE_RELOAD[rate];
+    private void tickNoise(int time, int audible, int reload) {
         if (counter[NOISE_CHANNEL] == 0) {
             counter[NOISE_CHANNEL] = reload;
         } else if (--counter[NOISE_CHANNEL] == 0) {
@@ -412,7 +431,11 @@ public class PsgChip {
             // libvgm sn76489: the LFSR shifts once per rising edge of the
             // noise square wave (§4.1), never on the falling edge.
             if (rising) {
+                int previous = lfsr;
                 shiftLfsr();
+                if ((audible & (1 << NOISE_CHANNEL)) != 0 && ((previous ^ lfsr) & 1) != 0) {
+                    emitLevel(time, NOISE_CHANNEL, (lfsr & 1) != 0);
+                }
             }
         }
     }

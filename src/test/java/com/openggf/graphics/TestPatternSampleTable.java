@@ -57,6 +57,31 @@ class TestPatternSampleTable {
     }
 
     @Test
+    void bothTiersSupportWordReadsAndZeroSampleReinsertion() {
+        PatternSampleTable table = new PatternSampleTable();
+        int low = PatternAtlas.FAST_ENTRIES_SIZE - 1;
+        int high = PatternAtlas.FAST_ENTRIES_SIZE;
+        var frozen = new SpritePresentation.PatternVersion(1, 2, 3, 4);
+        long[] out = new long[4];
+        for (int id : new int[] {low, high}) {
+            assertFalse(table.copyWords(id, out));
+            table.put(id, frozen);
+            assertTrue(table.copyWords(id, out));
+            assertArrayEquals(new long[] {1, 2, 3, 4}, out);
+            assertTrue(table.matches(id, frozen.a(), frozen.b(), frozen.c(), frozen.d()));
+            assertSame(frozen, table.get(id));
+            table.remove(id);
+            assertFalse(table.matches(id, frozen.a(), frozen.b(), frozen.c(), frozen.d()));
+            assertFalse(table.copyWords(id, out));
+            table.put(id, new byte[64]);
+            assertTrue(table.copyWords(id, out));
+            assertArrayEquals(new long[4], out);
+            assertEquals(new SpritePresentation.PatternVersion(0, 0, 0, 0), table.get(id));
+        }
+        assertEquals(2, table.size());
+    }
+
+    @Test
     void matchesAHashMapAcrossGrowthCollisionsAndRemoval() {
         PatternSampleTable table = new PatternSampleTable();
         Map<Integer, SpritePresentation.PatternVersion> model = new HashMap<>();
@@ -65,7 +90,7 @@ class TestPatternSampleTable {
             // Clustered ids (multiples of 1024 collide under small masks) and a few negatives.
             int id = switch (random.nextInt(3)) {
                 case 0 -> random.nextInt(600);
-                case 1 -> random.nextInt(64) * 1024;
+                case 1 -> PatternAtlas.FAST_ENTRIES_SIZE + random.nextInt(350) * 1024;
                 default -> -random.nextInt(50);
             };
             int action = random.nextInt(10);

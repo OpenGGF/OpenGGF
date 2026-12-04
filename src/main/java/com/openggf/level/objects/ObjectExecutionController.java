@@ -56,7 +56,7 @@ final class ObjectExecutionController {
         SolidExecutionMode mode = null;
         SolidEntryRegisters entry = null;
         if (instance instanceof SolidObjectProvider provider) {
-            SolidExecutionMode providerMode = objects.callObjectCallback(instance, provider::solidExecutionMode);
+            SolidExecutionMode providerMode = objects.objectCallbacks().solidExecutionMode(instance, provider);
             if (inlineSolidResolution || providerMode == SolidExecutionMode.MANUAL_CHECKPOINT) {
                 mode = providerMode;
                 // d4 for every solid call this routine makes: x_pos when the
@@ -122,8 +122,7 @@ final class ObjectExecutionController {
             boolean permitted = policies == null || policies.permitsRoutine(instance, player);
             InitialObjectDispatchController.requireCurrent(original);
             if (permitted) {
-                objects.runObjectCallback(instance,
-                        () -> instance.update(objects.vblaCounter(), player));
+                objects.objectCallbacks().update(objects, instance, player);
                 InitialObjectDispatchController.requireCurrent(original);
                 if (policies != null) policies.afterRoutine(instance, player);
                 InitialObjectDispatchController.requireCurrent(original);
@@ -132,7 +131,7 @@ final class ObjectExecutionController {
                 object.clearAwaitingFirstTouchExecution();
             }
             if (mode == SolidExecutionMode.AUTO_AFTER_UPDATE
-                    && !objects.callObjectCallback(instance, instance::isDestroyed)) {
+                    && !objects.objectCallbacks().isDestroyed(instance)) {
                 var checkpoint = objects.processCompatibilitySolidCheckpoint(
                         instance, player, sidekicks, solidPostMovement, entryRegisters.forTailCall());
                 InitialObjectDispatchController.requireCurrent(original);

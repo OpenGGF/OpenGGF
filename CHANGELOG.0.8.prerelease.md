@@ -6,6 +6,16 @@ under the matching area heading; see the
 
 ## Frame-deadline performance
 
+- **Frame allocations:** Packed sprite and rewind data, faster native object callbacks,
+  and reuse of atlas samples reduce allocation during gameplay with rewind enabled.
+  The Angel Island rewind benchmarks allocated 26–28% less.
+- **Audio and loading:** The PSG emits level changes as they occur, FM resampling
+  processes ready samples in pairs, and cartridge decompression and Sonic CD media
+  decoding do less work. Level object art loads on first use.
+- **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
+  level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
+  the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the
+  Palmtree Panic benchmarks ran without atlas overflow warnings.
 - Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
 - Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
 - Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.

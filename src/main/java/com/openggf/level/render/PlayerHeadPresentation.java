@@ -1,30 +1,26 @@
 package com.openggf.level.render;
 
-import com.openggf.graphics.SpritePresentation;
+import com.openggf.graphics.SpriteMotionInternalAccess.Replacements;
 import com.openggf.graphics.SpritePresentation.*;
 import com.openggf.level.Pattern;
-import java.util.ArrayList;
 import java.util.HashMap;
 
 /** Anatomy composition after native SAT admission, using only frozen production indexed pixels. */
 final class PlayerHeadPresentation {
     private PlayerHeadPresentation() { }
     static Frame compose(Frame nativeFrame, int cameraX, int cameraY) {
-        return compose(null, nativeFrame, cameraX, cameraY);
-    }
-    static Frame compose(com.openggf.graphics.GraphicsManager graphics, Frame nativeFrame, int cameraX, int cameraY) {
-        if (nativeFrame.tiles().stream().noneMatch(t -> t.subject().head() != null)) return nativeFrame;
-        var tiles = new ArrayList<Tile>();
-        var headTiles = new ArrayList<Tile>();
-        var foregroundTiles = new ArrayList<Tile>();
+        if (!nativeFrame.hasHeadTransforms()) return nativeFrame;
+        var tiles = new Replacements(nativeFrame);
+        var headTiles = new Replacements(nativeFrame);
+        var foregroundTiles = new Replacements(nativeFrame);
         var versions = new HashMap<>(nativeFrame.patternVersions());
-        int[] before = new int[nativeFrame.tiles().size() + 1];
+        int[] before = new int[nativeFrame.tileCount() + 1];
         var generatedByBank = new HashMap<Integer,Integer>();
         var primitiveBoundaries = nativeFrame.primitives().stream().map(Primitive::beforeTile)
                 .collect(java.util.stream.Collectors.toSet());
         Tile occurrence = null;
-        for (int index = 0; index < nativeFrame.tiles().size(); index++) {
-            Tile tile = nativeFrame.tiles().get(index);
+        for (int index = 0; index < nativeFrame.tileCount(); index++) {
+            Tile tile = nativeFrame.tile(index);
             HeadTransform head = tile.subject().head();
             if (primitiveBoundaries.contains(index) || !sameDraw(occurrence, tile)) {
                 tiles.addAll(headTiles); headTiles.clear();
@@ -32,7 +28,7 @@ final class PlayerHeadPresentation {
                 occurrence = head == null ? null : tile;
             }
             before[index] = tiles.size();
-            if (head == null || tile.subject().suppressed()) { tiles.add(tile); continue; }
+            if (head == null || tile.subject().suppressed()) { tiles.replacement(index, tile); continue; }
             PatternVersion source = nativeFrame.patternVersions().get(tile.patternId());
             if (source == null) source = head.patterns().get(tile.patternId());
             if (source == null) throw new IllegalStateException("Head presentation lacks admitted ROM pixels");
@@ -52,34 +48,34 @@ final class PlayerHeadPresentation {
                     body.setPixel(sourceX, sourceY, (byte) 0);
                 }
             }
-            if (!changed && !foregroundChanged) { tiles.add(withoutHead(graphics, tile)); continue; }
+            if (!changed && !foregroundChanged) { tiles.replacement(index, withoutHead(tile)); continue; }
             int generated = generatedByBank.getOrDefault(head.fragmentBase(), head.fragmentBase());
             // Each draw owns 256 cutout companions; native admission still determines source pixels.
             if (generated + 1 + (changed ? 1 : 0) + (foregroundChanged ? 1 : 0) > head.fragmentBase() + 256)
                 throw new IllegalStateException("Head presentation fragment limit exceeded");
             Subject subject = new Subject(tile.subject().id(), tile.subject().part(), false, 100, null, tile.subject().body());
             versions.put(generated, SpritePresentationRenderer.version(body));
-            tiles.add(copy(graphics, tile, generated++, tile.x(), tile.y(), 8, 8, tile.rowStart(), tile.rowEnd(), subject));
+            tiles.replacement(index, copy(tile, generated++, tile.x(), tile.y(), 8, 8, tile.rowStart(), tile.rowEnd(), subject));
             if (changed) {
                 versions.put(generated, SpritePresentationRenderer.version(enlarged));
                 float scale = head.percent() / 100f;
                 float anchorX = head.originX() - cameraX + (head.hFlip() ? -head.mask().anchorX() : head.mask().anchorX());
                 float anchorY = head.originY() - cameraY + (head.vFlip() ? -head.mask().anchorY() : head.mask().anchorY());
-                headTiles.add(copy(graphics, tile, generated++, anchorX + (tile.x() - anchorX) * scale,
+                headTiles.replacement(index, copy(tile, generated++, anchorX + (tile.x() - anchorX) * scale,
                         anchorY + (tile.y() - anchorY) * scale, 8 * scale, 8 * scale, 0, 8, subject));
             }
             if (foregroundChanged) {
                 versions.put(generated, SpritePresentationRenderer.version(foreground));
-                foregroundTiles.add(copy(graphics, tile, generated++, tile.x(), tile.y(), 8, 8, tile.rowStart(), tile.rowEnd(), subject));
+                foregroundTiles.replacement(index, copy(tile, generated++, tile.x(), tile.y(), 8, 8, tile.rowStart(), tile.rowEnd(), subject));
             }
             generatedByBank.put(head.fragmentBase(), generated);
         }
         tiles.addAll(headTiles);
         tiles.addAll(foregroundTiles);
-        before[nativeFrame.tiles().size()] = tiles.size();
+        before[nativeFrame.tileCount()] = tiles.size();
         var primitives = nativeFrame.primitives().stream().map(p -> new Primitive(before[p.beforeTile()],
                 p.layer(), p.primitive(), p.subject())).toList();
-        return new Frame(tiles, primitives, versions);
+        return tiles.frame(primitives, versions);
     }
     /** Enlargement makes disjoint native tiles overlap. Finish this draw's body before its head,
      * then its native foreground limbs. No fragment crosses an actor, render bucket or draw occurrence. */
@@ -94,14 +90,14 @@ final class PlayerHeadPresentation {
                 && x.originX() == y.originX() && x.originY() == y.originY()
                 && x.hFlip() == y.hFlip() && x.vFlip() == y.vFlip();
     }
-    private static Tile withoutHead(com.openggf.graphics.GraphicsManager graphics, Tile tile) {
-        return copy(graphics, tile, tile.patternId(), tile.x(), tile.y(), tile.width(), tile.height(), tile.rowStart(), tile.rowEnd(),
+    private static Tile withoutHead(Tile tile) {
+        return copy(tile, tile.patternId(), tile.x(), tile.y(), tile.width(), tile.height(), tile.rowStart(), tile.rowEnd(),
                 new Subject(tile.subject().id(), tile.subject().part(), tile.subject().suppressed(), 100, null, tile.subject().body()));
     }
-    private static Tile copy(com.openggf.graphics.GraphicsManager graphics, Tile source, int id, float x, float y, float width, float height,
+    private static Tile copy(Tile source, int id, float x, float y, float width, float height,
                              int rowStart, int rowEnd, Subject subject) {
-        return com.openggf.graphics.SpriteMotionInternalAccess.replacement(graphics, source, new Tile(source.layer(), id, source.palette(), source.hFlip(), source.vFlip(), source.priority(),
+        return new Tile(source.layer(), id, source.palette(), source.hFlip(), source.vFlip(), source.priority(),
                 x, y, width, height, source.priorityShader(), source.occlusionMask(), source.ghost(), source.ghostAlpha(),
-                rowStart, rowEnd, subject, source.ghostColour(), source.pixelOperation()));
+                rowStart, rowEnd, subject, source.ghostColour(), source.pixelOperation());
     }
 }

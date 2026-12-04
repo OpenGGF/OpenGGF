@@ -9,6 +9,10 @@ public record ArenaMaskState(int left, int right, int noiseFrame, float[] opacit
     public ArenaMaskState(int left, int right, int noiseFrame) { this(left, right, noiseFrame, null); }
     public ArenaMaskState { opacity = opacity == null ? null : Rows.share(opacity); }
     @Override public float[] opacity() { return opacity == null ? null : opacity.clone(); }
+    /** Refresh metadata while reusing the cached immutable opacity row. */
+    public ArenaMaskState withGeometry(ArenaMaskState geometry) {
+        return new ArenaMaskState(geometry.left, geometry.right, geometry.noiseFrame, opacity);
+    }
     public float opacityAt(int x) { return opacity == null ? targetOpacity(x) : opacity[x]; }
     public float targetOpacity(int x) {
         // Exact pixel boundary. A 12px spatial feather made the apparent left edge
@@ -58,6 +62,11 @@ public record ArenaMaskState(int left, int right, int noiseFrame, float[] opacit
                 new java.util.concurrent.atomic.AtomicInteger();
 
         static float[] share(float[] source) {
+            // Metadata-only updates pass in a row we already own. Find it
+            // by identity before comparing any pixels in the cache.
+            for (int i = 0; i < RECENT.length(); i++) {
+                if (RECENT.get(i) == source) return source;
+            }
             for (int i = 0; i < RECENT.length(); i++) {
                 float[] row = RECENT.get(i);
                 // Arrays.equals(float[]) compares floatToIntBits, so a shared row is bitwise identical.

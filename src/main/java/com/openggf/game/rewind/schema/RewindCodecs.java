@@ -604,15 +604,7 @@ public final class RewindCodecs {
                 List<Object> opaqueValues,
                 RewindCaptureContext context) {
 
-            Object array = get(field, target);
-            scalarData.writeInt(array == null ? -1 : Array.getLength(array));
-            if (array == null) {
-                return;
-            }
-            int length = Array.getLength(array);
-            for (int i = 0; i < length; i++) {
-                writeArrayValue(componentType, Array.get(array, i), scalarData, opaqueValues, context);
-            }
+            writeArrayBody(componentType, get(field, target), scalarData, opaqueValues, context);
         }
 
         @Override
@@ -645,11 +637,7 @@ public final class RewindCodecs {
                 array = Array.newInstance(componentType, length);
                 set(field, target, array);
             }
-            for (int i = 0; i < length; i++) {
-                Object existing = Array.get(array, i);
-                Object value = readArrayValue(componentType, existing, scalarData, opaqueValues, opaqueIndex, context);
-                Array.set(array, i, value);
-            }
+            restoreArrayElements(componentType, array, scalarData, opaqueValues, opaqueIndex, context);
         }
 
         @Override
@@ -1677,8 +1665,36 @@ public final class RewindCodecs {
         if (array == null) {
             return;
         }
-        for (int i = 0; i < Array.getLength(array); i++) {
-            writeArrayValue(componentType, Array.get(array, i), scalarData, opaqueValues, context);
+        // Match the scalar encoding, including two-byte chars and raw floating-point bits.
+        switch (array) {
+            case byte[] values -> scalarData.writeBytes(values);
+            case boolean[] values -> {
+                for (boolean value : values) scalarData.writeBoolean(value);
+            }
+            case char[] values -> {
+                for (char value : values) scalarData.writeShort(value);
+            }
+            case short[] values -> {
+                for (short value : values) scalarData.writeShort(value);
+            }
+            case int[] values -> {
+                for (int value : values) scalarData.writeInt(value);
+            }
+            case long[] values -> {
+                for (long value : values) scalarData.writeLong(value);
+            }
+            case float[] values -> {
+                for (float value : values) scalarData.writeFloat(value);
+            }
+            case double[] values -> {
+                for (double value : values) scalarData.writeDouble(value);
+            }
+            case Object[] values -> {
+                for (Object value : values) {
+                    writeArrayValue(componentType, value, scalarData, opaqueValues, context);
+                }
+            }
+            default -> throw new IllegalArgumentException("Expected rewind array: " + array.getClass());
         }
     }
 
@@ -1697,16 +1713,48 @@ public final class RewindCodecs {
         Object array = existingArray != null && Array.getLength(existingArray) == length
                 ? existingArray
                 : Array.newInstance(componentType, length);
-        for (int i = 0; i < length; i++) {
-            Array.set(array, i, readArrayValue(
-                    componentType,
-                    Array.get(array, i),
-                    scalarData,
-                    opaqueValues,
-                    opaqueIndex,
-                    context));
-        }
+        restoreArrayElements(componentType, array, scalarData, opaqueValues, opaqueIndex, context);
         return array;
+    }
+
+    private static void restoreArrayElements(
+            Class<?> componentType,
+            Object array,
+            RewindStateBuffer.Reader scalarData,
+            Object[] opaqueValues,
+            RewindCodec.OpaqueIndex opaqueIndex,
+            RewindCaptureContext context) {
+
+        switch (array) {
+            case byte[] values -> scalarData.readBytesInto(values);
+            case boolean[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readBoolean();
+            }
+            case char[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = (char) scalarData.readShort();
+            }
+            case short[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readShort();
+            }
+            case int[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readInt();
+            }
+            case long[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readLong();
+            }
+            case float[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readFloat();
+            }
+            case double[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readDouble();
+            }
+            case Object[] values -> {
+                for (int i = 0; i < values.length; i++) {
+                    values[i] = readArrayValue(componentType, values[i], scalarData, opaqueValues, opaqueIndex, context);
+                }
+            }
+            default -> throw new IllegalArgumentException("Expected rewind array: " + array.getClass());
+        }
     }
 
     private static void writePaletteColor(Palette.Color color, RewindStateBuffer scalarData) {

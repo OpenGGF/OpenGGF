@@ -29,6 +29,22 @@ public class TestPatternAtlasSlotReclamation {
     }
 
     @Test
+    void firstFitReusesPageZeroWhenBothPagesHaveCapacity() {
+        PatternAtlas atlas = new PatternAtlas(16, 16);
+        for (int id = 0; id < 5; id++) {
+            atlas.cachePatternHeadless(null, id);
+        }
+        assertEquals(1, atlas.getEntry(4).atlasIndex());
+
+        Entry freed = atlas.getEntry(1);
+        assertTrue(atlas.removeEntry(1));
+        Entry replacement = atlas.cachePatternHeadless(null, 5);
+        assertEquals(0, replacement.atlasIndex());
+        assertEquals(freed.slot(), replacement.slot());
+        assertEquals(1, atlas.cachePatternHeadless(null, 6).atlasIndex());
+    }
+
+    @Test
     public void aliasRemovalDoesNotFreeSharedSlot() {
         PatternAtlas atlas = new PatternAtlas(256, 256);
 

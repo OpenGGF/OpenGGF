@@ -50,10 +50,14 @@ public final class SpriteSatInternalAccess {
                                      float opacity) {
             graphics.renderShadowTile(tile, cameraX, cameraY, quad, opacity);
         }
-        public <T> void replayNativeLayers(List<T> frontToBack, java.util.function.Predicate<T> isGhost,
-                                           java.util.function.Consumer<List<T>> emitter) {
-            graphics.replayNativeLayers(frontToBack, isGhost, emitter);
+        public void replayNativePicture(SpritePresentation.Frame frame, TileSpan emitter) {
+            graphics.replayNativePicture(frame, emitter);
         }
+    }
+
+    @FunctionalInterface
+    public interface TileSpan {
+        void draw(int first, int end, int step);
     }
 
     public static void beginCollection(GraphicsManager graphics, SpriteSatMaskPostProcessor.Raster raster) {

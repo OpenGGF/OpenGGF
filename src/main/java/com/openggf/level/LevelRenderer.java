@@ -27,6 +27,7 @@ import com.openggf.game.render.SpecialRenderEffectStage;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.RenderPriority;
@@ -391,11 +392,8 @@ public final class LevelRenderer {
             return;
         }
 
-        int drawFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int readFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int[] viewport = new int[4]; glGetIntegerv(GL_VIEWPORT, viewport);
         try {
-            tileFbo.begin();
+            GraphicsSceneInternalAccess.beginSceneTilePriorityPass(lm.graphicsManager, tileFbo);
 
             glEnable(GL_BLEND);
             glBlendEquation(GL_MAX);
@@ -439,8 +437,6 @@ public final class LevelRenderer {
         } finally {
             try { tileFbo.end(); }
             finally {
-                restoreFramebufferBindings(drawFbo, readFbo);
-                org.lwjgl.opengl.GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
                 glBlendEquation(GL_FUNC_ADD); glDisable(GL_BLEND);
             }
         }
@@ -456,15 +452,10 @@ public final class LevelRenderer {
         }
         int savedShimmerStyle = tilemapRenderer.getShimmerStyle();
         try {
-            int tileHeight = pendingBgTilePassRenderHeight;
-            int tileViewportY = 0;
-            if (pendingBgProjectionPeriod > 0) {
-                tileHeight = pendingBgProjectionHeight;
-                tileViewportY = BackgroundRendererInternalAccess.beginProjectedTilePass(
-                        bgRenderer, pendingBgTilePassRenderWidth, tileHeight);
-            } else {
-                bgRenderer.beginTilePass(pendingBgTilePassRenderWidth, tileHeight, true);
-            }
+            boolean projected = pendingBgProjectionPeriod > 0;
+            int tileHeight = projected ? pendingBgProjectionHeight : pendingBgTilePassRenderHeight;
+            int tileViewportY = BackgroundRendererInternalAccess.beginSceneTilePass(
+                    bgRenderer, pendingBgTilePassRenderWidth, tileHeight, projected);
             tilemapRenderer.setShimmerState(pendingFrameCounter, 0);
             try {
                 Integer atlasId = lm.graphicsManager.getPatternAtlasTextureId();
@@ -472,7 +463,7 @@ public final class LevelRenderer {
                 Integer underwaterPaletteId = lm.graphicsManager.getUnderwaterPaletteTextureId();
                 boolean useUnderwaterPalette = pendingBgTilePassHasWater && underwaterPaletteId != null;
                 if (atlasId != null && paletteId != null) {
-                    if (pendingBgProjectionPeriod > 0) {
+                    if (projected) {
                         BackgroundRendererInternalAccess.prepareTileProjection(
                                 bgRenderer, tilemapRenderer, pendingBgTilePassHScrollView,
                                 pendingBgVScrollView, pendingBgVScrollColumnView,
@@ -523,11 +514,6 @@ public final class LevelRenderer {
             }
         }
     });
-
-    private static void restoreFramebufferBindings(int drawFbo, int readFbo) {
-        org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
-        org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, readFbo);
-    }
 
     static final class FrameCommandPool {
         private final ArrayDeque<FrameCommand> available = new ArrayDeque<>();
@@ -1682,6 +1668,8 @@ public final class LevelRenderer {
         if (sceneFrame.active() && runtime != null) runtime.registerRenderResource(scenePresentationPass, scenePresentationPass::cleanup);
         ScenePresentationPass.Scope sceneScope = sceneFrame.active() && !lm.graphicsManager.isHeadlessMode()
                 ? scenePresentationPass.open(lm.graphicsManager, sceneFrame, scenery, lm.cachedScreenWidth, lm.cachedScreenHeight) : null;
+        GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer,
+                sceneScope != null || cinematicDraw || cinematicFullScroll != null);
         int viewportX = viewportBuffer[0], viewportY = viewportBuffer[1];
         if (sceneScope != null) {
             lm.graphicsManager.registerCommand(sceneScope.beginCommand());
@@ -1707,7 +1695,7 @@ public final class LevelRenderer {
                 && (TraceGhostHook.active() == null || currentTraceVisibility.showGameHud())) {
             if (LevelSpritePresentation.enabled(lm)) {
                 drawPublishedSprites(layer -> layer == SpritePresentation.Layer.HUD);
-                if (spriteTables.published().tiles().stream().anyMatch(tile -> tile.layer().isHud())) {
+                if (spriteTables.published().hasLayer(SpritePresentation.Layer::isHud)) {
                     drawPresentedSprites(spriteTables.counters(), camera.getXWithShake(), camera.getYWithShake(),
                             layer -> layer == SpritePresentation.Layer.HUD_COUNTERS);
                 }
@@ -2563,13 +2551,7 @@ public final class LevelRenderer {
      */
     private void renderHighPriorityTilesToFBO(boolean suppressFrontScenery) {
         pendingFboSuppressFrontScenery = suppressFrontScenery;
-        TilePriorityFBO fbo;
-        if (lm.graphicsManager.isGlInitialized()) {
-            int drawFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            int readFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
-            try { fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight); }
-            finally { restoreFramebufferBindings(drawFbo, readFbo); }
-        } else fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight);
+        TilePriorityFBO fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight);
         if (fbo == null || !fbo.isInitialized()) {
             return;
         }
