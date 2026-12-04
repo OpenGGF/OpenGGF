@@ -124,6 +124,7 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
     private final RiderSlot playerOneSlot = new RiderSlot();
     private final RiderSlot playerTwoSlot = new RiderSlot();
     private final Map<PlayableEntity, ExtensionRiderState> extensionRiderStates = new IdentityHashMap<>();
+    /** Rider released by a jump or invalid state this pass; loc_1DC98 makes no new contact. */
     private AbstractPlayableSprite releasedJumpSolidSkipPlayer;
 
     private int routeQuadrant;
@@ -631,7 +632,11 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
 
     private void updateRiderSlot(RiderSlot slot, int frameCounter) {
         AbstractPlayableSprite player = slot.player;
-        if (isInvalidRider(player)) {
+        // Only loc_32538's active-rider branch tests routine(a1) >= 4. The
+        // (a2)==0 capture path tests just the cylinder standing bit, so a
+        // player who landed while hurt is still captured (sonic3k.asm:
+        // 68030-68056,68064-68068).
+        if (player == null || player.getDead() || (slot.active && isInvalidRider(player))) {
             if (slot.active) {
                 beginPlayerTwoDiagnostic(slot, "release_invalid", player);
                 releaseInvalidSlot(slot, frameCounter);
@@ -1006,6 +1011,10 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
         AbstractPlayableSprite player = slot.player;
         if (player != null) {
             clearCylinderReleaseSupport(player);
+            // The cylinder standing bit is still set for this pass, so
+            // SolidObjectFull_1P takes loc_1DC98 for the airborne rider and
+            // makes no new contact (sonic3k.asm:41061-41079).
+            releasedJumpSolidSkipPlayer = player;
         }
         releaseSlot(slot, frameCounter, false);
     }
@@ -1156,8 +1165,9 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return player != releasedJumpSolidSkipPlayer
-                && (!(player instanceof AbstractPlayableSprite sprite) || !isInvalidRider(sprite));
+        // SolidObject_cont rejects only routine >= 6 (sonic3k.asm:41483-41487);
+        // a hurt player can land on the cylinder once its rider has been released.
+        return player != releasedJumpSolidSkipPlayer && !player.getDead();
     }
 
     @Override

@@ -136668,3 +136668,21 @@ The solo Tails segment moves from f26317 (869 groups) to f31765 `g_speed`
 reports are byte-identical. The Sonic complete run (27 cases), the Sonic
 and Tails segment and the zone slice stay green with identical reports.
 
+## 2026-12-04 — Hurt players ride CNZ cylinders
+
+After the Sparkle fix, the solo Tails CNZ segment first differed at
+f31765 `g_speed`. Natively, hurt Tails lands on cylinder slot 9
+(`loc_32188`, subtype `$49`) at Y `$03EB`, and `object_control` becomes
+`$03` on f31766. The engine treated every hurt player as an invalid
+rider, so Tails fell through. `SolidObject_cont` rejects only
+`routine >= 6` (sonic3k.asm:41483-41487). The `sub_324C0` capture path has
+no routine check (68030-68056); only `loc_32538` releases an active rider
+at `routine >= 4` (68064-68068).
+
+The solo Tails segment moves from f31765 (459 groups) to f32005
+`camera_y` (`$0321` against `$031E`) with zero newly divergent rows.
+Removed pairs total 41,545 and added pairs 1,839, all on rows that were
+already divergent; the group count rises to 811 because the old long runs
+split. Knuckles Super CNZ and CNZ2 reports are byte-identical. The Sonic
+complete run (27 cases), the Sonic
+and Tails segment and the zone slice stay green with identical reports.
