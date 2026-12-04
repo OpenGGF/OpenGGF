@@ -103,6 +103,11 @@ public final class LevelRenderer {
 
     // Pre-allocated viewport buffer to avoid per-frame int[4] allocations inside GL commands.
     private final int[] viewportBuffer = new int[4];
+    // GraphicsManager's published viewport, last confirmed equal to the live GL viewport.
+    private final int[] verifiedViewportMirror = new int[4];
+    private boolean verifiedViewportMirrorValid;
+    /** Diagnostic opt-out of the published-viewport reuse in {@link #cacheViewportForFrame()}. */
+    private static final boolean QUERY_VIEWPORT_EVERY_FRAME = Boolean.getBoolean("openggf.gl.queryViewportEveryFrame");
     private final FrameCommandPool frameCommandPool = new FrameCommandPool();
     private int pendingFrameCounter;
     private int[] pendingFgHScrollData;
@@ -1510,10 +1515,31 @@ public final class LevelRenderer {
      * Skipped in headless mode where there is no GL context.
      */
     private void cacheViewportForFrame() {
-        if (lm.graphicsManager == null || !lm.graphicsManager.isGlInitialized()) {
+        GraphicsManager graphics = lm.graphicsManager;
+        if (graphics == null || !graphics.isGlInitialized()) {
+            return;
+        }
+        int x = graphics.getViewportX(), y = graphics.getViewportY();
+        int width = graphics.getViewportWidth(), height = graphics.getViewportHeight();
+        // Hosts that set the GL viewport also publish it through GraphicsManager.setViewport.
+        // Once a query has shown that this published viewport is the live GL viewport, the
+        // same published value is trusted without another glGetIntegerv (a driver round trip
+        // that drains Mesa's command thread). Any newly published value, a disagreeing query,
+        // or a cinematic/foreign target falls back to the exact query.
+        boolean foreignTarget = cinematicDraw || cinematicFullScroll != null || QUERY_VIEWPORT_EVERY_FRAME;
+        if (!foreignTarget && verifiedViewportMirrorValid
+                && verifiedViewportMirror[0] == x && verifiedViewportMirror[1] == y
+                && verifiedViewportMirror[2] == width && verifiedViewportMirror[3] == height) {
+            viewportBuffer[0] = x; viewportBuffer[1] = y;
+            viewportBuffer[2] = width; viewportBuffer[3] = height;
             return;
         }
         glGetIntegerv(GL_VIEWPORT, viewportBuffer);
+        verifiedViewportMirrorValid = !foreignTarget && width > 0 && height > 0
+                && viewportBuffer[0] == x && viewportBuffer[1] == y
+                && viewportBuffer[2] == width && viewportBuffer[3] == height;
+        verifiedViewportMirror[0] = x; verifiedViewportMirror[1] = y;
+        verifiedViewportMirror[2] = width; verifiedViewportMirror[3] = height;
     }
 
     private void applyForegroundScrollFeatures(TilemapGpuRenderer tilemapRenderer) {

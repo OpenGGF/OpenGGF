@@ -23,6 +23,12 @@ public final class ArenaMaskRenderer {
     private int viewportLocation, logicalSizeLocation, noiseFrameLocation, opacityLocation;
     // Reused upload staging: a direct buffer per frame was allocated and left for the cleaner.
     private java.nio.FloatBuffer opacityUpload;
+    // Texture storage is allocated once per width; the opacity texels change only when a
+    // mask fades or its interval moves, so unchanged frames skip the upload entirely.
+    private int allocatedWidth;
+    private float[] stagedOpacity = new float[0];
+    private float[] uploadedOpacity = new float[0];
+    private boolean uploadedValid;
     private final int[] viewport = new int[4];
     void draw(int width, int height, int left, int right, int noiseFrame) {
         draw(width, height, new ArenaMaskState(left, right, noiseFrame));
@@ -83,18 +89,15 @@ public final class ArenaMaskRenderer {
                 glBindTexture(GL_TEXTURE_1D, opacityTexture);
                 glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                allocatedWidth = 0;
+                uploadedValid = false;
             }
             shader.use();
             glUniform4f(viewportLocation, viewport[0], viewport[1], viewport[2], viewport[3]);
             glUniform2f(logicalSizeLocation, width, height);
             glUniform1ui(noiseFrameLocation, state.noiseFrame());
-            if (opacityUpload == null || opacityUpload.capacity() < width)
-                opacityUpload = org.lwjgl.BufferUtils.createFloatBuffer(width);
-            var opacity = opacityUpload.clear();
-            for (int x = 0; x < width; x++) opacity.put(state.opacityAt(x));
-            opacity.flip();
             glBindTexture(GL_TEXTURE_1D, opacityTexture);
-            glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, width, 0, GL_RED, GL_FLOAT, opacity);
+            uploadOpacity(width, state);
             glUniform1i(opacityLocation, 0);
             glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND);
             glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
@@ -105,15 +108,39 @@ public final class ArenaMaskRenderer {
         }
     }
 
+    private void uploadOpacity(int width, ArenaMaskState state) {
+        if (stagedOpacity.length != width) stagedOpacity = new float[width];
+        for (int x = 0; x < width; x++) stagedOpacity[x] = state.opacityAt(x);
+        if (allocatedWidth != width) {
+            glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, width, 0, GL_RED, GL_FLOAT, (java.nio.FloatBuffer) null);
+            allocatedWidth = width;
+            uploadedValid = false;
+        }
+        if (uploadedValid && java.util.Arrays.equals(uploadedOpacity, stagedOpacity)) return;
+        if (opacityUpload == null || opacityUpload.capacity() < width)
+            opacityUpload = org.lwjgl.BufferUtils.createFloatBuffer(width);
+        var opacity = opacityUpload.clear();
+        opacity.put(stagedOpacity, 0, width);
+        opacity.flip();
+        glTexSubImage1D(GL_TEXTURE_1D, 0, 0, width, GL_RED, GL_FLOAT, opacity);
+        if (uploadedOpacity.length != width) uploadedOpacity = new float[width];
+        System.arraycopy(stagedOpacity, 0, uploadedOpacity, 0, width);
+        uploadedValid = true;
+    }
+
     /** A closed context's names: dropped without GL calls, recreated on the next draw. */
     void forgetObjectsOfPreviousContext() {
         shader = null;
         opacityTexture = 0;
         vao = 0;
+        allocatedWidth = 0;
+        uploadedValid = false;
     }
     void cleanup() {
         if (shader != null) { shader.cleanup(); shader = null; }
         if (opacityTexture != 0) { glDeleteTextures(opacityTexture); opacityTexture = 0; }
+        allocatedWidth = 0;
+        uploadedValid = false;
         if (vao != 0) { glDeleteVertexArrays(vao); vao = 0; }
     }
 }

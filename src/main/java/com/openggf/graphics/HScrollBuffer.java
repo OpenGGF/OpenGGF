@@ -3,6 +3,7 @@ package com.openggf.graphics;
 import com.openggf.util.IntIndexedView;
 import org.lwjgl.system.MemoryUtil;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 import static org.lwjgl.opengl.GL11.*;
@@ -44,7 +45,13 @@ public final class HScrollBuffer {
     // Persistent native staging buffer, reused across frames (BG HScroll uploads
     // every frame). Lazily allocated on first upload (after GL init, so headless
     // code paths never touch native memory); freed in cleanup().
+    private ByteBuffer uploadBytes;
     private FloatBuffer uploadBuffer;
+    // Changed lines reach the texture through a pixel-unpack buffer: a client-memory
+    // texture upload makes the driver consume the pointer before returning, which
+    // serialises the frame thread with the driver queue (see PixelUnpackStream).
+    private final PixelUnpackStream unpackStream = new PixelUnpackStream(UNPACK_STREAM_CAPACITY);
+    private static final int UNPACK_STREAM_CAPACITY = 256 * 1024;
     // What the texture currently holds. A stationary camera re-stages identical lines every
     // frame; only this class writes the texture, so equal staged data needs no upload.
     private float[] uploadedData = new float[0];
@@ -136,26 +143,25 @@ public final class HScrollBuffer {
             return;
         }
         if (uploadBuffer == null || uploadBuffer.capacity() < scrollData.length) {
-            if (uploadBuffer != null) MemoryUtil.memFree(uploadBuffer);
-            uploadBuffer = MemoryUtil.memAllocFloat(scrollData.length);
+            if (uploadBytes != null) MemoryUtil.memFree(uploadBytes);
+            uploadBytes = MemoryUtil.memAlloc(scrollData.length * Float.BYTES);
+            uploadBuffer = uploadBytes.asFloatBuffer();
         }
         uploadBuffer.clear();
         uploadBuffer.put(scrollData);
-        uploadBuffer.flip();
+        uploadBytes.clear().limit(scrollData.length * Float.BYTES);
 
         glBindTexture(GL_TEXTURE_1D, textureId);
         if (allocatedLines != scrollData.length) {
             glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, scrollData.length, 0, GL_RED, GL_FLOAT, (FloatBuffer) null);
             allocatedLines = scrollData.length;
         }
-        glTexSubImage1D(
-                GL_TEXTURE_1D,
-                0,
-                0,
-                scrollData.length,
-                GL_RED,
-                GL_FLOAT,
-                uploadBuffer);
+        long offset = unpackStream.stage(uploadBytes);
+        try {
+            glTexSubImage1D(GL_TEXTURE_1D, 0, 0, scrollData.length, GL_RED, GL_FLOAT, offset);
+        } finally {
+            PixelUnpackStream.unbind();
+        }
         glBindTexture(GL_TEXTURE_1D, 0);
         if (uploadedData.length != scrollData.length) uploadedData = new float[scrollData.length];
         System.arraycopy(scrollData, 0, uploadedData, 0, scrollData.length);
@@ -220,8 +226,10 @@ public final class HScrollBuffer {
         }
         initialized = false;
         uploadedValid = false;
-        if (uploadBuffer != null) {
-            MemoryUtil.memFree(uploadBuffer);
+        unpackStream.delete();
+        if (uploadBytes != null) {
+            MemoryUtil.memFree(uploadBytes);
+            uploadBytes = null;
             uploadBuffer = null;
         }
     }
