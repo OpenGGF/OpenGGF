@@ -96,8 +96,19 @@ supporting artifacts with the task. Do not create loose planning documents.
 - **REQUIRED** if a trace frontier **moved**, a previously passing trace
   **regressed**, a trace fix was committed, or a full `*TraceReplay` sweep was used
   to **choose the next target**.
-- Record: the command run, commit/worktree context, pass/fail status, error count,
-  and the first-error frame/field.
+- The file is a compact live ledger. Add a dated entry at the end of its
+  **Recent entries (post-rotation)** section, in the format shown there: tested
+  `SHA`, `command`, verdict with error count and first-error frame/field
+  (before → after), and next owner. Update the game's row in **Active
+  frontiers** when the latest state changes. Keep causal analysis in the owning
+  audit or validation document and link it.
+- The pre-rotation history is pinned in Git at
+  `7e8a3a0337e1fca64d2bbce995bc57f60abfb379`; the ledger's **Historical
+  archive** section gives the `git show` command. Do not restore archived
+  entries into the live file. Its headings under **Archived entries still
+  linked from live docs** exist only to keep inbound links resolving.
+- Use repository-relative paths, `<abs>` placeholders or environment variables.
+  The policy hooks reject any machine-local user-home path in this file.
 - **JUSTIFIED SKIP** if no trace frontier changed and no sweep drove target
   selection. There is **no dedicated trailer** for this file — it is policy, not a
   trailer gate. Stage the log edit alongside your change; do not defer it.
