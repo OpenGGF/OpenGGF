@@ -1172,7 +1172,10 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             // explosions can crowd it out. FixBugs=1 uses PlayMusic instead.
             services().playSfx(0xF9);
             releaseAllEndingSidekicks();
-            services().requestCreditsTransition();
+            // loc_3D9D6 (s2.asm:83196-83225) sets GameModeID_EndingSequence, DEZ's exit;
+            // an isolated act completes here instead.
+            com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                    () -> services().requestCreditsTransition());
             defeatPhase = 10;
             setDestroyed(true);
         }

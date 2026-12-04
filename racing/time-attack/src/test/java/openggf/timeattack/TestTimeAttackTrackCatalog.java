@@ -50,21 +50,34 @@ class TestTimeAttackTrackCatalog {
                 assertEquals(track, TimeAttackTrackCatalog.forKey(track.key()).orElseThrow());
             }
         }
-        assertEquals(17, TimeAttackTrackCatalog.eligibleFor("s1").size());
-        assertEquals(17, TimeAttackTrackCatalog.eligibleFor("s2").size());
+        assertEquals(19, TimeAttackTrackCatalog.eligibleFor("s1").size());
+        assertEquals(20, TimeAttackTrackCatalog.eligibleFor("s2").size());
         assertEquals(28, TimeAttackTrackCatalog.eligibleFor("s3k").size());
     }
 
     @Test
-    void bossAndCapsuleActsAreEligibleAndS1S2ActsWithoutATallyAreNot() {
+    void bossAndCapsuleActsAreEligibleAndMalformedKeysAreNot() {
         for (String key : List.of("s1:0:2", "s1:3:2", "s1:5:1", "s2:0:1", "s2:7:2", "s3k:0:1",
                 "s3k:6:1", "s3k:22:0", "s3k:10:0", "s3k:11:0")) {
             assertTrue(TimeAttackTrackCatalog.isEligibleKey(key), key);
         }
-        // S1 SBZ3 (restart into FZ) and FZ (ending); S2 SCZ, WFZ, DEZ; malformed S3K keys.
-        for (String key : List.of("s1:5:2", "s1:6:0", "s2:8:0", "s2:9:0", "s2:10:0",
-                "s3k:1:2", "s3k:x:0", "s3k:0")) {
+        // Malformed S3K keys.
+        for (String key : List.of("s3k:1:2", "s3k:x:0", "s3k:0")) {
             assertFalse(TimeAttackTrackCatalog.isEligibleKey(key), key);
+        }
+    }
+
+    @Test
+    void actsThatEndAtTheirOwnExitAreExitTracksOutsideTheCuratedList() {
+        // S1 SBZ3 (DLE_SBZ3's restart into FZ) and FZ (the ending); S2 SCZ, WFZ and DEZ.
+        for (String key : List.of("s1:5:2", "s1:6:0", "s2:8:0", "s2:9:0", "s2:10:0")) {
+            TimeAttackTrackCatalog.Track track = TimeAttackTrackCatalog.forKey(key).orElseThrow(() -> new AssertionError(key));
+            assertEquals(TimeAttackTrackCatalog.Finish.EXIT, track.finish(), key);
+            assertFalse(TimeAttackTrackCatalog.tracksFor(track.gameId()).contains(track), key + " is not curated");
+        }
+        assertEquals(List.of("sonic"), TimeAttackTrackCatalog.forKey("s1:6:0").orElseThrow().characters());
+        for (String key : List.of("s2:8:0", "s2:9:0", "s2:10:0")) {
+            assertEquals(List.of("sonic", "tails"), TimeAttackTrackCatalog.forKey(key).orElseThrow().characters(), key);
         }
     }
 

@@ -1027,7 +1027,10 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
                 : ENDING_ACT_NO_EMERALDS;
         // ROM: move.b #id_Ending,(v_gamemode).w
         // Engine parity path: transition to the dedicated ending zone/act variant.
-        services().requestZoneAndAct(Sonic1ZoneConstants.ZONE_ENDING, endingAct, true);
+        // .ending (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:559-569)
+        // is FZ's exit; an isolated act completes here instead.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                () -> services().requestZoneAndAct(Sonic1ZoneConstants.ZONE_ENDING, endingAct, true));
     }
 
     // === SolidObjectProvider interface ===

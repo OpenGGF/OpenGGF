@@ -102,6 +102,18 @@
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60
   }, {
+    "key" : "s1:5:2",
+    "levelWidthPx" : 8192,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
+    "key" : "s1:6:0",
+    "levelWidthPx" : 15360,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
     "key" : "s2:0:0",
     "levelWidthPx" : 16384,
     "levelHeightPx" : 2048,
@@ -220,6 +232,27 @@
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60,
     "maxSwapSources" : 11
+  }, {
+    "key" : "s2:8:0",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60,
+    "maxSwapSources" : 0
+  }, {
+    "key" : "s2:9:0",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60,
+    "maxSwapSources" : 19
+  }, {
+    "key" : "s2:10:0",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60,
+    "maxSwapSources" : 0
   }, {
     "key" : "s3k:0:0",
     "levelWidthPx" : 12416,
