@@ -1,5 +1,8 @@
 package com.openggf.control;
 
+import com.openggf.platform.text.Composition;
+import com.openggf.platform.HostWindow;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -26,7 +29,7 @@ public final class WindowTextInput implements AutoCloseable {
         this.filters = Objects.requireNonNull(filters);
     }
 
-    public void attach(TextInputSession.NativeHost nativeHost) { session.attach(nativeHost); }
+    public void attach(HostWindow.TextInput nativeHost) { session.attach(nativeHost); }
 
     public void key(int code, int action, int mods) {
         if (action == RELEASE || session.windowFocused()) events.add(new Key(code, action, mods));

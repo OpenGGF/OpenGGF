@@ -1,4 +1,4 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 import com.openggf.platform.PcmDevice;
 import org.lwjgl.openal.AL;
@@ -17,7 +17,7 @@ import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.util.Arrays;
 
-import static com.openggf.audio.output.QueuedPcmSink.DEVICE_BUFFER_FRAMES;
+import static com.openggf.platform.PcmDevice.BUFFER_STEREO_FRAMES;
 
 public final class OpenAlDevice implements PcmDevice {
     private final boolean isolated;
@@ -87,7 +87,7 @@ public final class OpenAlDevice implements PcmDevice {
         }
         freeCount = buffers.length;
         uploadScratch = MemoryUtil.memAllocShort(
-                DEVICE_BUFFER_FRAMES * 2);
+                BUFFER_STEREO_FRAMES * 2);
         int negotiated = ALC10.alcGetInteger(
                 device, ALC10.ALC_FREQUENCY);
         initialized = true;

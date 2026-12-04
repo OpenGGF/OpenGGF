@@ -1,7 +1,7 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
-import com.openggf.DisplayWindowController;
-import com.openggf.DisplayWindowController.*;
+import com.openggf.desktop.DisplayWindowController;
+import com.openggf.desktop.DisplayWindowController.*;
 
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.system.MemoryUtil.NULL;

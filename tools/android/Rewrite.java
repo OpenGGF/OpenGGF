@@ -24,7 +24,7 @@ class Rewrite {
             "reversed()Ljava/util/List;");
     private static final Set<String> CLAMPS = Set.of("(JII)I", "(JJJ)J", "(FFF)F", "(DDD)D");
     private static final Pattern EXCLUDED = Pattern.compile(
-            "com/openggf/(?:tools|bench|platform/desktop)/[A-Za-z0-9_$/]+");
+            "com/openggf/(?:tools|bench|desktop)/[A-Za-z0-9_$/]+");
 
     private record Declaration(String parent, String[] interfaces, Set<String> methods) {}
 

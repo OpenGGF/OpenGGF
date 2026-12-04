@@ -1,7 +1,6 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
-import com.openggf.DisplayWindowController;
-import com.openggf.control.TextInputSession;
+import com.openggf.platform.HostWindow.TextInput;
 import com.openggf.platform.HostWindow;
 import org.lwjgl.glfw.GLFWDropCallback;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -109,8 +108,7 @@ final class GlfwHostWindow implements HostWindow {
     }
 
     @Override public Output output() {
-        var output = display.output();
-        return new Output(output.epoch(), output.advertisedRefreshHz());
+        return display.output();
     }
     @Override public void pollEvents() { glfwPollEvents(); }
     @Override public void swapBuffers() { glfwSwapBuffers(handle); }
@@ -127,7 +125,7 @@ final class GlfwHostWindow implements HostWindow {
         glfwSetClipboardString(window, text);
         return glfwGetError(null) == GLFW_NO_ERROR;
     }
-    @Override public TextInputSession.NativeHost textInput(Supplier<TextViewport> viewport) {
+    @Override public TextInput textInput(Supplier<TextViewport> viewport) {
         return GlfwTextInputAdapter.attach(handle, events, viewport);
     }
     @Override public boolean applyDisplayMode(String mode) { return display.apply(mode); }

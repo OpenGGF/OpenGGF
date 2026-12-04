@@ -1,5 +1,7 @@
 package com.openggf.control;
 
+import com.openggf.platform.text.Composition;
+
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;

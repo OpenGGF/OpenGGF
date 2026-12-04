@@ -1,6 +1,8 @@
 package com.openggf.graphics;
 
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PngPixels;
+
+import com.openggf.platform.image.PngCodec;
 import com.openggf.tests.TestTempFiles;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

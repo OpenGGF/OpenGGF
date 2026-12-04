@@ -1,4 +1,4 @@
-package com.openggf.control;
+package com.openggf.desktop;
 
 import java.io.IOException;
 import java.io.InputStream;

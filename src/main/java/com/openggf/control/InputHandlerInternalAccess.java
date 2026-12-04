@@ -2,6 +2,14 @@ package com.openggf.control;
 
 /** Host-only player edge bridge; these operations are not the creator InputHandler API. */
 public final class InputHandlerInternalAccess {
+    public static GamepadStateSource hostGamepads() {
+        var source = com.openggf.platform.PlatformRuntime.hostOrDesktop().gamepads();
+        return () -> source.pollDevices().stream()
+                .map(sample -> GamepadStateSource.DeviceState.connected(
+                        sample.id(), sample.name(), sample.buttons(), sample.axes()))
+                .toList();
+    }
+
     private InputHandlerInternalAccess() { }
     public static long acknowledgedFrames(InputHandler input) { return input.menuFrame; }
 

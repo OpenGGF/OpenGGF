@@ -3,7 +3,7 @@ package com.openggf.stageplay.runtime;
 import com.openggf.stageplay.StageplayDocument.Facing;
 
 import com.openggf.level.Level;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.stageplay.StageplayDialogue;
 import com.openggf.level.render.DetachedLevelKit;
 import com.openggf.level.resources.AuthoredLevelResources;

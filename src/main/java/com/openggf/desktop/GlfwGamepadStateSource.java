@@ -1,8 +1,7 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 import org.lwjgl.glfw.GLFWGamepadState;
-import com.openggf.control.GamepadStateSource;
-import com.openggf.control.GamepadMappings;
+import com.openggf.platform.HostGamepads;
 import com.openggf.platform.memory.MemoryStack;
 import com.openggf.platform.memory.MemoryUtil;
 
@@ -27,7 +26,7 @@ import static org.lwjgl.glfw.GLFW.glfwJoystickPresent;
 import static org.lwjgl.glfw.GLFW.glfwUpdateGamepadMappings;
 import static com.openggf.platform.memory.MemoryStack.stackPush;
 
-public class GlfwGamepadStateSource implements GamepadStateSource {
+public class GlfwGamepadStateSource implements HostGamepads {
 
     private static final Logger LOGGER = Logger.getLogger(GlfwGamepadStateSource.class.getName());
 
@@ -37,9 +36,9 @@ public class GlfwGamepadStateSource implements GamepadStateSource {
     private final Set<String> examinedGuids = new HashSet<>();
 
     @Override
-    public List<DeviceState> pollDevices() {
+    public List<Sample> pollDevices() {
         installMappingsOnce();
-        List<DeviceState> devices = new ArrayList<>();
+        List<Sample> devices = new ArrayList<>();
         try (MemoryStack stack = stackPush()) {
             GLFWGamepadState state = new GLFWGamepadState(stack.malloc(GLFWGamepadState.SIZEOF));
             for (int joystickId = GLFW_JOYSTICK_1; joystickId <= GLFW_JOYSTICK_LAST; joystickId++) {
@@ -60,7 +59,7 @@ public class GlfwGamepadStateSource implements GamepadStateSource {
                 for (int axis = 0; axis <= GLFW_GAMEPAD_AXIS_LAST; axis++) {
                     axes[axis] = state.axes(axis);
                 }
-                devices.add(DeviceState.connected(
+                devices.add(new Sample(
                         joystickId,
                         glfwGetGamepadName(joystickId),
                         buttons,

@@ -1,6 +1,6 @@
 package com.openggf.net.client;
 
-import com.openggf.platform.EngineThreads;
+import com.openggf.net.NetworkThreads;
 
 import javax.naming.Context;
 import javax.naming.NameNotFoundException;
@@ -58,7 +58,7 @@ final class JndiSrvLookup implements MasterAddressResolver.SrvLookup {
         long millis = Objects.requireNonNull(budget, "budget").toMillis();
         if (millis <= 0) throw new SocketTimeoutException("DNS budget exhausted");
         CompletableFuture<List<MasterAddressResolver.Srv>> lookup = new CompletableFuture<>();
-        Thread worker = EngineThreads.start("master-srv-lookup", () -> {
+        Thread worker = NetworkThreads.start("master-srv-lookup", () -> {
             try {
                 lookup.complete(lookupNow(owner));
             } catch (Throwable failure) {

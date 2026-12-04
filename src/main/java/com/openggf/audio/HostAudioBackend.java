@@ -1,6 +1,7 @@
 package com.openggf.audio;
 
 import com.openggf.audio.output.AudioPresentationSink;
+import com.openggf.audio.output.QueuedPcmSink;
 import com.openggf.platform.PlatformHost;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.PerformanceProfiler;
@@ -27,8 +28,8 @@ public class HostAudioBackend extends AbstractSmpsAudioBackend {
     public AudioPresentationSink createPresentationSink(
             Consumer<Throwable> failureHandler,
             Consumer<String> warningHandler) {
-        AudioPresentationSink sink = host.openSound(
-                failureHandler, warningHandler);
+        AudioPresentationSink sink = new QueuedPcmSink(
+                host.openPcmDevice(false), failureHandler, System::nanoTime, warningHandler);
         deviceSampleRate = sink.sampleRate();
         return sink;
     }

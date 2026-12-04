@@ -192,15 +192,15 @@ class TestOpenAlPcmSink {
     @Test
     void audibleClockSubtractsDeviceLatencyAndPreservesFractionalSampleOffset() {
         long tenAndAHalf = (10L << 32) + (1L << 31);
-        assertEquals(109, OpenAlPcmSink.audibleSampleFrame(100, tenAndAHalf, 1_500_000, 1_000, 1.0));
-        assertEquals(0, OpenAlPcmSink.audibleSampleFrame(0, tenAndAHalf, 20_000_000, 1_000, 1.0));
-        assertEquals(110, OpenAlPcmSink.audibleSampleFrame(100, tenAndAHalf, 0, 1_000, 1.0));
+        assertEquals(109, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(100, tenAndAHalf, 1_500_000, 1_000, 1.0));
+        assertEquals(0, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0, tenAndAHalf, 20_000_000, 1_000, 1.0));
+        assertEquals(110, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(100, tenAndAHalf, 0, 1_000, 1.0));
     }
     @Test
     void audibleLatencyUsesPitchAndTheSlewApproximationIsSubFrame() {
         long offset = 10_000L << 32;
-        assertEquals(5_176, OpenAlPcmSink.audibleSampleFrame(0, offset, 100_000_000, 48_000, 1.005));
-        assertEquals(5_224, OpenAlPcmSink.audibleSampleFrame(0, offset, 100_000_000, 48_000, 0.995));
+        assertEquals(5_176, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0, offset, 100_000_000, 48_000, 1.005));
+        assertEquals(5_224, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0, offset, 100_000_000, 48_000, 0.995));
         double latencySeconds = 0.1;
         double sourceFrameError = 0.5 * 48_000 * 0.0005 * latencySeconds * latencySeconds;
         assertEquals(0.12, sourceFrameError, 1e-12,
@@ -208,7 +208,7 @@ class TestOpenAlPcmSink {
         long previous = 0;
         for (int observation = 0; observation < 1_000; observation++) {
             double ratio = 0.995 + Math.min(0.01, observation * 0.000001);
-            long cursor = OpenAlPcmSink.audibleSampleFrame(0,
+            long cursor = com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0,
                     (10_000L + observation * 480L) << 32, 100_000_000, 48_000, ratio);
             assertTrue(cursor >= previous);
             previous = cursor;
@@ -622,7 +622,7 @@ class TestOpenAlPcmSink {
         @Override public void setPlaybackRate(double ratio) { this.ratio = ratio; }
 
         @Override public long consumedStereoFrames() {
-            return latencyNanos == 0 ? consumed : OpenAlPcmSink.audibleSampleFrame(
+            return latencyNanos == 0 ? consumed : com.openggf.desktop.OpenAlDevice.audibleSampleFrame(
                     0, consumed << 32, latencyNanos, sampleRate, ratio);
         }
         @Override public long underrunCount() { return underruns; }

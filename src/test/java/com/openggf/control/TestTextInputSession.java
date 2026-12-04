@@ -1,7 +1,9 @@
 package com.openggf.control;
 
+import com.openggf.platform.text.Composition;
+
 import com.openggf.platform.HostWindow.TextViewport;
-import com.openggf.platform.desktop.GlfwTextInputAdapter;
+import com.openggf.desktop.GlfwTextInputAdapter;
 
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryStack;
@@ -82,7 +84,7 @@ class TestTextInputSession {
             var input = new InputHandler(); var session = InputHandlerInternalAccess.textInput(input);
             var first = session.claim(new Object());
             int[] resets = {0};
-            session.attach(new TextInputSession.NativeHost() {
+            session.attach(new com.openggf.platform.HostWindow.TextInput() {
                 public void reset() { resets[0]++; }
                 public void caretRectangle(int x, int y, int w, int h) { }
             });
@@ -178,7 +180,7 @@ class TestTextInputSession {
         var input = new InputHandler();
         var session = InputHandlerInternalAccess.textInput(input);
         int[] resets = {0};
-        session.attach(new TextInputSession.NativeHost() {
+        session.attach(new com.openggf.platform.HostWindow.TextInput() {
             public void reset() { resets[0]++; }
             public void caretRectangle(int x, int y, int width, int height) { }
         });
@@ -281,7 +283,7 @@ class TestTextInputSession {
         org.mockito.Mockito.when(chrome.character(org.mockito.ArgumentMatchers.anyInt())).thenReturn(false);
         var input = new InputHandler(); var session = InputHandlerInternalAccess.textInput(input);
         int[] resets = {0};
-        session.attach(new TextInputSession.NativeHost() {
+        session.attach(new com.openggf.platform.HostWindow.TextInput() {
             public void reset() { resets[0]++; }
             public void caretRectangle(int x, int y, int width, int height) { }
         });

@@ -1,4 +1,4 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 import com.openggf.platform.VorbisDecoder;
 import org.lwjgl.stb.STBVorbis;

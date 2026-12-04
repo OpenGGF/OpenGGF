@@ -1,7 +1,7 @@
 package com.openggf.graphics.shaderlib;
 
 import com.openggf.control.InputHandler;
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 
 import java.util.List;
 import java.util.Objects;

@@ -504,13 +504,19 @@ class TestEngineLiveCapturePresentation {
     @Test
     void bothWindowCallbacksRouteThroughTheSharedActivationBody() throws Exception {
         String source = Files.readString(Path.of("src/main/java/com/openggf/Engine.java"));
-        int focus = source.indexOf("glfwSetWindowFocusCallback(window");
-        int iconify = source.indexOf("glfwSetWindowIconifyCallback(window", Math.max(focus, 0));
-        int afterCallbacks = source.indexOf("private void installEditorTextInputCallback()", Math.max(iconify, 0));
-        assertTrue(source.contains("installWindowActivationCallbacks();"),
-                "window initialization must install the activation callbacks");
-        assertTrue(focus >= 0 && iconify > focus && afterCallbacks > iconify,
-                "the window focus/iconify callbacks were reordered or renamed; re-point this guard");
+        String desktop = Files.readString(Path.of("src/main/java/com/openggf/desktop/GlfwHostWindow.java"));
+        assertTrue(source.contains("PlatformRuntime.host().openWindow(buildWindowTitle(), windowWidth, windowHeight, windowEvents())"),
+                "window initialization must install the shared events");
+        assertTrue(desktop.contains("glfwSetWindowFocusCallback(handle, (window, focused) -> {")
+                && desktop.contains("events.focused(focused);"));
+        assertTrue(desktop.contains("glfwSetWindowIconifyCallback(handle, (window, iconified) -> events.iconified(iconified))"));
+
+        int events = source.indexOf("private HostWindow.Events windowEvents()");
+        int focus = source.indexOf("public void focused(boolean focused)", Math.max(events, 0));
+        int iconify = source.indexOf("public void iconified(boolean iconified)", Math.max(focus, 0));
+        int afterCallbacks = source.indexOf("public void key(", Math.max(iconify, 0));
+        assertTrue(events >= 0 && focus > events && iconify > focus && afterCallbacks > iconify,
+                "the window focus and iconify events must be wired inside the shared event adapter");
 
         assertEquals(1, occurrences(source.substring(focus, iconify), "applyWindowActivation("),
                 "the focus callback must gate the loop through the shared activation body");

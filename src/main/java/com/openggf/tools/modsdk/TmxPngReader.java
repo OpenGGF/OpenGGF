@@ -1,8 +1,8 @@
 package com.openggf.tools.modsdk;
 
 import com.openggf.io.ModInputLimits;
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 
 import java.io.IOException;
 import java.nio.file.Files;

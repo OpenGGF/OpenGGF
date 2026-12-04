@@ -721,7 +721,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Desktop convenience entry for callers that already constructed an engine. */
 	public void run() {
-		PlatformRuntime.install(new com.openggf.platform.desktop.DesktopHost());
+		PlatformRuntime.install(PlatformRuntime.desktopHost());
 		try {
 			runLive();
 		} finally {
@@ -794,7 +794,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		// Create input handler and set it
 		if (PlatformRuntime.capabilities().touch()) {
-			touchControls = new TouchControls(PlatformRuntime.host().gamepads());
+			touchControls = new TouchControls(com.openggf.control.InputHandlerInternalAccess.hostGamepads());
 			inputHandler = new InputHandler(InputBindingFactory.supplier(configService), touchControls);
 		} else {
 			inputHandler = InputHandler.live(InputBindingFactory.supplier(configService));
@@ -878,7 +878,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void character(int codepoint) {
 				if (textInputWindow != null) textInputWindow.character(codepoint);
 			}
-			public void composition(com.openggf.control.Composition composition) {
+			public void composition(com.openggf.platform.text.Composition composition) {
 				if (textInputWindow != null) textInputWindow.preedit(composition);
 			}
 			public void malformedComposition() {
@@ -1007,7 +1007,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
                     public boolean character(int codepoint) {
                         return editorChrome == null || editorChrome.character(codepoint);
                     }
-                    public boolean preedit(com.openggf.control.Composition composition) {
+                    public boolean preedit(com.openggf.platform.text.Composition composition) {
                         return editorChrome == null || editorChrome.preedit(composition);
                     }
                 });
@@ -5053,13 +5053,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				System.setProperty("org.lwjgl.librarypath", libPath);
 			}
 		}
-		run(new com.openggf.platform.desktop.DesktopHost());
+		run(PlatformRuntime.desktopHost());
 	}
 
 	private static String findNativeLibsDir() {
 		return findNativeLibsDirForTesting(
 				System.getenv("SONIC_NATIVE_LIBS_DIR"),
-				ProcessHandle.current().info().command().orElse(""));
+				PlatformRuntime.desktopHost().executableCommand());
 	}
 
 	static String findNativeLibsDirForTesting(String envDir, String command) {

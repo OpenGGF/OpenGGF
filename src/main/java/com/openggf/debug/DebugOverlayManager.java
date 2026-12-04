@@ -218,7 +218,7 @@ public class DebugOverlayManager {
         var window = com.openggf.platform.PlatformRuntime.window();
         boolean written = window != null ? window.writeClipboard(text)
                 : legacyClipboardWindow != 0
-                        && com.openggf.platform.desktop.DesktopHost.writeLegacyClipboard(legacyClipboardWindow, text);
+                        && com.openggf.platform.PlatformRuntime.hostOrDesktop().writeLegacyClipboard(legacyClipboardWindow, text);
         if (written) LOGGER.info("Performance stats copied to clipboard");
         else LOGGER.warning("Cannot copy to clipboard");
     }

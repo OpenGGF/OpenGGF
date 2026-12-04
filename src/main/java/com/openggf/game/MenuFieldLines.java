@@ -1,7 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.graphics.PixelFont;
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 
 import java.util.ArrayList;
 import java.util.List;

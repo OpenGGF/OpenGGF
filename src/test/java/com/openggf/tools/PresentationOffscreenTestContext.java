@@ -1,6 +1,6 @@
 package com.openggf.tools;
 
-import com.openggf.platform.desktop.LwjglGlesDriver;
+import com.openggf.desktop.LwjglGlesDriver;
 import com.openggf.platform.gl.GlDriver;
 import org.junit.jupiter.api.Assumptions;
 import org.lwjgl.opengles.GLES;

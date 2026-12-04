@@ -12,7 +12,7 @@ import java.util.function.LongSupplier;
  * buffers and never owns a mixer voice, decoder, or presentation cursor.
  */
 public class QueuedPcmSink implements AudioPresentationSink {
-    public static final int DEVICE_BUFFER_FRAMES = 1_024;
+    public static final int DEVICE_BUFFER_FRAMES = PcmDevice.BUFFER_STEREO_FRAMES;
     private static final long WARNING_INTERVAL_NANOS = 1_000_000_000L;
     // Match the former streamer: one 21 ms buffer is not enough to absorb
     // ordinary game-loop scheduling jitter without stopping the AL source.

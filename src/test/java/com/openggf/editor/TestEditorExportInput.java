@@ -27,7 +27,7 @@ class TestEditorExportInput {
         assertEquals(true, source.contains("PlatformRuntime.storage().files().resolve(\"exports\").resolve(\"editor\").resolve(module.getGameId().code()"));
         assertEquals(true, source.contains("createObjectRegistry().hasObjectKey(objectKey)"));
         assertEquals(true, source.contains("new com.openggf.control.WindowTextInput"));
-        String adapter = Files.readString(Path.of("src/main/java/com/openggf/platform/desktop/GlfwTextInputAdapter.java"));
+        String adapter = Files.readString(Path.of("src/main/java/com/openggf/desktop/GlfwTextInputAdapter.java"));
         assertEquals(true, adapter.contains("glfwSetCharCallback"));
         assertEquals(true, source.contains("editorChrome.character(codepoint)"));
     }

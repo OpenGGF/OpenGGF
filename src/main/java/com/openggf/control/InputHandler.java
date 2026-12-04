@@ -195,9 +195,7 @@ public class InputHandler {
 	}
 
 	public static InputHandler live(Supplier<InputBindings> inputBindingsSource) {
-		var host = com.openggf.platform.PlatformRuntime.host();
-		return new InputHandler(inputBindingsSource, host == null
-				? new com.openggf.platform.desktop.DesktopHost().gamepads() : host.gamepads());
+		return new InputHandler(inputBindingsSource, InputHandlerInternalAccess.hostGamepads());
 	}
 
 	InputHandler(Supplier<InputBindings> inputBindingsSource, GamepadInputManager gamepadInputManager) {

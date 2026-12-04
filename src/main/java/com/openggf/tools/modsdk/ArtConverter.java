@@ -12,8 +12,8 @@ import com.openggf.level.objects.BakedSheetReader;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

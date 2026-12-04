@@ -1,4 +1,4 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 import com.openggf.platform.RuntimeMemory;
 import java.lang.management.GarbageCollectorMXBean;

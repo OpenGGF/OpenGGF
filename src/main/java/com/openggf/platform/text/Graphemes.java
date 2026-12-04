@@ -1,4 +1,4 @@
-package com.openggf.util;
+package com.openggf.platform.text;
 
 import java.text.BreakIterator;
 

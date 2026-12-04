@@ -28,7 +28,7 @@ public final class EditorWindowChromes {
             }
             try {
                 return providers.next();
-            } catch (java.util.ServiceConfigurationError | RuntimeException | LinkageError failure) {
+            } catch (java.util.ServiceConfigurationError failure) {
                 LOGGER.log(Level.WARNING, "Editor window chrome failed to load", failure);
             }
         }

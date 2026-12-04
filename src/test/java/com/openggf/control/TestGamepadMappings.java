@@ -1,5 +1,7 @@
 package com.openggf.control;
 
+import com.openggf.desktop.GamepadMappings;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
