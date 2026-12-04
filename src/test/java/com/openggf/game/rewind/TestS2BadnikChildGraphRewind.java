@@ -13,6 +13,8 @@ import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
 import com.openggf.game.sonic2.objects.badniks.AquisBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.BalkiryBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.BalkiryJetObjectInstance;
+import com.openggf.game.sonic2.objects.badniks.GrabberBadnikInstance;
+import com.openggf.game.sonic2.objects.badniks.GrabberChildInstance;
 import com.openggf.game.sonic2.objects.badniks.GrounderBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.RexonBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.RexonHeadObjectInstance;
@@ -154,6 +156,62 @@ class TestS2BadnikChildGraphRewind {
         assertEquals(AQUIS_WING_CLASS, restoredWing.getClass().getName());
         manager.update(0x200, null, List.of(), 3, false);
         assertNull(NativeSstSlotAccess.currentOwner(manager, wingSlot));
+    }
+
+    /**
+     * ObjA7_Init (s2.asm:76775-76790) puts ObjA9, ObjA8 and ObjAA in the first free
+     * slots after the Grabber with three child loads, and each runs its own callback in
+     * the same pass. Each child retires only at its own dispatch after the parent is
+     * gone, as in loc_38F88 (s2.asm:76963-76966).
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void grabberChildrenAreRealSlotOwnersThatRetireAtTheirOwnDispatch(boolean allowInPlaceReuse) {
+        ObjectManager manager = Harness.createWithoutParents().objectManager();
+        manager.setRewindInPlaceRestoreEnabledForTest(allowInPlaceReuse);
+        ObjectSpawn spawn = new ObjectSpawn(0x100, 0x120, Sonic2ObjectIds.GRABBER, 0, 0, false, 0x120);
+        GrabberBadnikInstance parent = manager.createDynamicObject(() -> new GrabberBadnikInstance(spawn));
+        int parentSlot = parent.getSlotIndex();
+
+        manager.update(0, null, List.of(), 1, false);
+        int[] expectedIds = {Sonic2ObjectIds.GRABBER_BOX, Sonic2ObjectIds.GRABBER_LEGS, Sonic2ObjectIds.GRABBER_STRING};
+        for (int i = 0; i < expectedIds.length; i++) {
+            AbstractObjectInstance child = NativeSstSlotAccess.currentOwner(manager, parentSlot + 1 + i);
+            assertTrue(child instanceof GrabberChildInstance, "LoadChildObject fills the next free slot " + i);
+            assertEquals(expectedIds[i], child.getLiveObjectId(), "ChildObject_391E0/E4/E8 order");
+        }
+
+        manager.postCameraPlacementUpdate(0x400);
+        manager.update(0x400, null, List.of(), 2, false);
+        assertNull(NativeSstSlotAccess.currentOwner(manager, parentSlot), "the Grabber executes MarkObjGone");
+        for (int i = 1; i <= 3; i++) {
+            assertNull(NativeSstSlotAccess.currentOwner(manager, parentSlot + i),
+                    "a later child notices the retired parent in the same pass");
+        }
+    }
+
+    @Test
+    void grabberChildrenRestoreToTheirCapturedParent() {
+        ObjectManager manager = Harness.createWithoutParents().objectManager();
+        ObjectSpawn spawn = new ObjectSpawn(0x100, 0x120, Sonic2ObjectIds.GRABBER, 0, 0, false, 0x120);
+        GrabberBadnikInstance parent = manager.createDynamicObject(() -> new GrabberBadnikInstance(spawn));
+        int parentSlot = parent.getSlotIndex();
+        manager.update(0, null, List.of(), 1, false);
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(manager.rewindSnapshottable());
+        CompositeSnapshot snapshot = registry.capture();
+
+        manager.update(0, null, List.of(), 2, false);
+        registry.restore(snapshot);
+        for (int i = 1; i <= 3; i++) {
+            assertTrue(NativeSstSlotAccess.currentOwner(manager, parentSlot + i) instanceof GrabberChildInstance);
+        }
+        manager.update(0, null, List.of(), 2, false);
+        for (int i = 1; i <= 3; i++) {
+            assertTrue(NativeSstSlotAccess.currentOwner(manager, parentSlot + i) instanceof GrabberChildInstance,
+                    "restored children keep a live parent and are not re-spawned");
+        }
+        assertEquals(3, manager.getActiveObjects().stream().filter(GrabberChildInstance.class::isInstance).count());
     }
 
     @Test

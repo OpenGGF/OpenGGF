@@ -17,6 +17,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 
 import java.util.List;
 
@@ -103,8 +104,11 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
     private int xSubpixel;          // X subpixel position (0-255)
     private int ySubpixel;          // Y subpixel position (0-255)
 
-    // ObjA7_Init's three LoadChildObject calls (see reserveRomChildSlots).
-    private boolean childSlotsReserved;
+    // ObjA7_Init's three LoadChildObject calls (see spawnRomChildren).
+    private boolean childrenSpawned;
+    private GrabberChildInstance boxChild;
+    private GrabberChildInstance legsChild;
+    private GrabberChildInstance stringChild;
 
     public GrabberBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Grabber", Sonic2BadnikConfig.DESTRUCTION);
@@ -140,21 +144,51 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
     /**
      * ROM {@code ObjA7_Init} calls {@code LoadChildObject} three times, for
      * {@code ChildObject_391E0} (ObjID_GrabberBox, $A9), {@code ChildObject_391E4}
-     * (ObjID_GrabberLegs, $A8) and {@code ChildObject_391E8}
-     * (ObjID_GrabberString, $AA) — s2.asm:76659-76675 and the child-object data at
-     * s2.asm:77129-77131. {@code LoadChildObject} allocates via
-     * {@code AllocateObjectAfterCurrent} (s2.asm:73012-73023), an ascending
-     * first-free scan that starts after the parent's own slot.
-     * <p>
-     * The engine draws the legs, box and string from this instance rather than as
-     * separate objects, so the three SST slots the ROM consumes must still be
-     * reserved: every later {@code AllocateObject} in the level lands on a
-     * different slot otherwise, which shifts the {@code d7} spreading term that
-     * gates Obj37's floor probe (s2.asm:25209-25217) and the ascending
-     * {@code RunObjects} execution order.
+     * (ObjID_GrabberLegs, $A8) and {@code ChildObject_391E8} (ObjID_GrabberString,
+     * $AA) (s2.asm:76775-76790, 77241-77243). {@code LoadChildObject}
+     * (s2.asm:73128-73139) allocates with {@code AllocateObjectAfterCurrent}, an
+     * ascending first-free scan after the parent's slot, and copies the parent's
+     * position. Each child is a real object: it runs its own callback in the
+     * {@code RunObjects} pass and frees its slot only when it sees the parent gone.
+     * This instance still draws all three and owns the legs' grab response.
      */
-    private int reservedChildSlotCount() {
-        return 3;
+    private void spawnRomChildren() {
+        if (childrenSpawned) {
+            return;
+        }
+        childrenSpawned = true;
+        var optionalServices = tryServices();
+        if (optionalServices == null || optionalServices.objectManager() == null || getSlotIndex() < 0) {
+            return;
+        }
+        boxChild = spawnRomChild(Sonic2ObjectIds.GRABBER_BOX, 0x3A);
+        legsChild = spawnRomChild(Sonic2ObjectIds.GRABBER_LEGS, 0x38);
+        stringChild = spawnRomChild(Sonic2ObjectIds.GRABBER_STRING, 0x3C);
+    }
+
+    private GrabberChildInstance spawnRomChild(int objectId, int subtype) {
+        ObjectSpawn childSpawn = new ObjectSpawn(currentX, currentY, objectId, subtype,
+                spawn.renderFlags(), false, spawn.rawYWord());
+        return spawnChild(() -> new GrabberChildInstance(childSpawn, this));
+    }
+
+    void attachChildForRewind(GrabberChildInstance child) {
+        childrenSpawned = true;
+        switch (child.getSpawn().objectId() & 0xFF) {
+            case Sonic2ObjectIds.GRABBER_BOX -> boxChild = child;
+            case Sonic2ObjectIds.GRABBER_LEGS -> legsChild = child;
+            case Sonic2ObjectIds.GRABBER_STRING -> stringChild = child;
+            default -> { }
+        }
+    }
+
+    @Override
+    public void onUnload() {
+        // RunObjects visits slots in ascending order; a child notices the retired
+        // parent at its own later dispatch (s2.asm:76963-76966, 77049-77052).
+        for (GrabberChildInstance child : new GrabberChildInstance[] {boxChild, legsChild, stringChild}) {
+            if (child != null) child.markParentUnloaded();
+        }
     }
 
     @Override
@@ -163,25 +197,8 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
     }
 
     @Override
-    public int getReservedChildSlotCount() {
-        return reservedChildSlotCount();
-    }
-
-    private void reserveRomChildSlots() {
-        if (childSlotsReserved) {
-            return;
-        }
-        childSlotsReserved = true;
-        var optionalServices = tryServices();
-        var objectManager = optionalServices != null ? optionalServices.objectManager() : null;
-        if (objectManager != null && spawn != null && getSlotIndex() >= 0) {
-            objectManager.allocateChildSlotsAfter(spawn, reservedChildSlotCount(), getSlotIndex());
-        }
-    }
-
-    @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        reserveRomChildSlots();
+        spawnRomChildren();
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
             case PATROL -> updatePatrol(player);

@@ -968,6 +968,9 @@ under the matching area heading; see the
   which gloop sounds to queue, matching the cartridge at screen edges and
   on the first launch. The sound driver handles alternating playback. The
   foreground pylon keeps its reserved slot, preserving spin-tube handoff order.
+  A Grabber's box, legs and string are now separate objects in their own
+  slots. They run in the same object pass as the cartridge and clear their
+  slots when the Grabber is gone.
 
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
