@@ -131,7 +131,10 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
         // moveq #cmd_FadeOut / SaveGame / move.w #$A01,d0 / StartNewLevel
         services().fadeOutMusic();
         S3kFullSaveGame.complete(services());
-        services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 1, true);
+        // loc_45B94 (sonic3k.asm:91560-91573): Knuckles' Hidden Palace exit; an isolated act
+        // completes here instead.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                () -> services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 1, true));
     }
 
     /** {@code loc_45BF4}. */
@@ -268,7 +271,10 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
                 exitRequested = true;
                 services().fadeOutMusic();
                 S3kFullSaveGame.complete(services());
-                services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 0, true);
+                // loc_45D8A (sonic3k.asm:91758-91766): Sonic and Tails' Hidden Palace exit; an
+                // isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                        () -> services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 0, true));
                 return true;
             }
         }

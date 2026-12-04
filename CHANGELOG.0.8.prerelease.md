@@ -44,6 +44,13 @@ under the matching area heading; see the
   widescreen picture's edges, and widescreen nameplates clear the stock HUD with
   either HUD anchor. Large rooms retain the eight-stream forwarding limit per player.
 
+- **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
+  tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
+  Death Egg boss act and Doomsday. Each run finishes on the frame the act reaches
+  its own exit, such as the end of Sonic's boulder ride in Lava Reef 2 or Knuckles'
+  teleporter in Hidden Palace, and does not continue into the next act or the
+  ending. Campaign play is unchanged.
+
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
   PSG volume and signed modulation envelopes follow the cartridge driver,

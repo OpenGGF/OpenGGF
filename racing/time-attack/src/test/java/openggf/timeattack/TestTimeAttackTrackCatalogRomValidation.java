@@ -26,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>For S1 and S2 the act's tally object is placed in the ROM object layout, so the loaded layout
  * must contain it: the signpost ({@code $0D}) for a signpost act, the prison capsule
  * ({@code $3E}) for a boss act. S3K spawns its signposts and capsules from minibosses and bosses
- * at run time (see {@code s3kEligible()}), so S3K entries are checked for zone/act only.
+ * at run time (see {@code s3kEligible()}), so S3K tally entries are checked for zone/act only.
+ * An S3K {@link TimeAttackTrackCatalog.Finish#EXIT} act must place the object whose code raises
+ * its ROM exit for each of its characters ({@link #S3K_EXIT_OWNERS}); the hosted completion at
+ * each exit is {@code TestS3kIsolatedActExitsHeadless}.
  *
  * <p>One {@code @Test} per game so a missing ROM skips only that game's validation via
  * {@link Assumptions#assumeTrue}.
@@ -40,6 +43,23 @@ class TestTimeAttackTrackCatalogRomValidation {
     /** Sonic2ZoneConstants ROM_ZONE_*; MTZ act 3 is its own ROM zone (metropolis_zone_2). */
     private static final Map<Integer, Integer> S2_ROM_ZONES = Map.of(
             0, 0x00, 1, 0x0D, 2, 0x0F, 3, 0x0C, 4, 0x07, 5, 0x0B, 6, 0x0A, 7, 0x04);
+    /**
+     * S3K exit acts: the SKL layout objects whose code raises the act's exit. LRZ2: {@code $AE}
+     * {@code Obj_LRZ2CutsceneKnuckles} (Sonic/Tails boulder ride to {@code loc_63C14}) and
+     * {@code $B3} {@code Obj_StartNewLevel} (Knuckles); HPZ: {@code $79} {@code Obj_SSZHPZTeleporter},
+     * whose helper ({@code loc_45B94}) owns both exits; SSZ2: {@code $B2}
+     * {@code Obj_KnuxFinalBossCrane}, which brings in the Mecha Sonic fight that ends at
+     * {@code loc_7BCFC}; the Death Egg boss act's owners are created by its screen events, not
+     * placed; DEZ2: {@code $A7} {@code Obj_DEZEndBoss}
+     * ({@code loc_7F310}); DDZ: {@code $B6} {@code Obj_DDZEndBoss} ({@code loc_81CA4}).
+     */
+    private static final Map<String, java.util.List<Integer>> S3K_EXIT_OWNERS = Map.of(
+            "s3k:9:1", java.util.List.of(0xAE, 0xB3),
+            "s3k:22:1", java.util.List.of(0x79),
+            "s3k:10:1", java.util.List.of(0xB2),
+            "s3k:11:1", java.util.List.of(0xA7),
+            "s3k:23:0", java.util.List.of(),
+            "s3k:12:0", java.util.List.of(0xB6));
 
     @Test
     void s1TracksAllLoad() throws Exception {
@@ -85,6 +105,9 @@ class TestTimeAttackTrackCatalogRomValidation {
                     default -> {
                         assertEquals(track.zone(), levels.getRomZoneId(), what);
                         assertEquals(track.act(), levels.getRomActId(), what);
+                        if (track.finish() == TimeAttackTrackCatalog.Finish.EXIT) {
+                            assertExitOwnersPlaced(shared, track, what);
+                        }
                     }
                 }
             } finally {
@@ -97,5 +120,17 @@ class TestTimeAttackTrackCatalogRomValidation {
         int id = track.finish() == TimeAttackTrackCatalog.Finish.SIGNPOST ? SIGNPOST_ID : PRISON_ID;
         boolean placed = shared.level().getObjects().stream().mapToInt(ObjectSpawn::objectId).anyMatch(o -> o == id);
         assertTrue(placed, what + " should place its tally object $" + Integer.toHexString(id).toUpperCase());
+    }
+
+    private static void assertExitOwnersPlaced(SharedLevel shared, TimeAttackTrackCatalog.Track track, String what) {
+        var owners = S3K_EXIT_OWNERS.get(track.key());
+        assertNotNull(owners, what + " needs its exit owner recorded");
+        var placed = shared.level().getObjects().stream().map(ObjectSpawn::objectId)
+                .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        for (int owner : owners) {
+            assertTrue(placed.contains(owner), what + " should place its exit owner $"
+                    + Integer.toHexString(owner).toUpperCase() + "; placed "
+                    + placed.stream().map(Integer::toHexString).toList());
+        }
     }
 }

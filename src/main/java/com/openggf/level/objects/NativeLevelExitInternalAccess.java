@@ -18,6 +18,36 @@ public final class NativeLevelExitInternalAccess {
     }
 
     /**
+     * The act's own ROM exit: the level change or ending request an act raises instead of a
+     * results tally. Under a run policy that returns to its host on act completion the exit
+     * completes the act instead of leaving it: the act-completion signal is raised for the step
+     * that is executing, so the host sees the act complete on the frame the shipped game exits,
+     * and a host return is requested for the next boundary, where the run ends or retries as it
+     * does after a tally. {@code romExit} (the level request, continuation or ending objects) does
+     * not run then, so nothing of the next act or the ending is left pending. Under any other
+     * policy {@code romExit} runs as the shipped game does.
+     *
+     * <p>Tallied acts never come here: their results exit already returns to the host. Stage
+     * entries share the level-request path with exits (a Super Emerald arena restart, a stage
+     * origin restore), so the exit owner names itself here instead of the request path deciding.
+     *
+     * @return true when the run's host takes over and {@code romExit} did not run
+     */
+    public static boolean exitAct(ObjectServices services, Runnable romExit) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(NativeLevelExitInternalAccess.class);
+        if (caller.getClassLoader() != NativeLevelExitInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native act exits belong to the engine object owner");
+        }
+        if (services.runPolicy().returnsToHostOnActCompletion()) {
+            services.gameState().setActCompletionSignalActive(true);
+            services.requestHostReturn();
+            return true;
+        }
+        romExit.run();
+        return false;
+    }
+
+    /**
      * Notifies only the world captured by these injected services. Standalone
      * object hosts without an owned comparison context have nothing to close.
      * This changes diagnostic publication ownership, never physical art work.
