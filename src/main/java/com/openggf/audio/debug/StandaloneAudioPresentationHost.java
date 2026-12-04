@@ -2,6 +2,7 @@ package com.openggf.audio.debug;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.ChannelType;
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.output.AudioPresentationSink;
 import com.openggf.audio.output.NoDeviceAudioSink;
@@ -93,21 +94,22 @@ public final class StandaloneAudioPresentationHost
     public static StandaloneAudioPresentationHost open(
             String gameId,
             GameAudioProfile profile,
+            AudioRules rules,
             SonicConfigurationService config,
             PerformanceProfiler profiler,
             boolean noDevice) {
-        return open(gameId, profile, config, profiler, noDevice, java.util.function.UnaryOperator.identity(), false);
+        return open(gameId, profile, rules, config, profiler, noDevice, java.util.function.UnaryOperator.identity(), false);
     }
 
     /** Decorates the final PCM sink without changing synthesis or gameplay audio ownership. */
     public static StandaloneAudioPresentationHost open(
-            String gameId, GameAudioProfile profile, SonicConfigurationService config, PerformanceProfiler profiler,
+            String gameId, GameAudioProfile profile, AudioRules rules, SonicConfigurationService config, PerformanceProfiler profiler,
             boolean noDevice, java.util.function.UnaryOperator<AudioPresentationSink> decorateSink) {
-        return open(gameId, profile, config, profiler, noDevice, decorateSink, true);
+        return open(gameId, profile, rules, config, profiler, noDevice, decorateSink, true);
     }
 
     private static StandaloneAudioPresentationHost open(
-            String gameId, GameAudioProfile profile, SonicConfigurationService config, PerformanceProfiler profiler,
+            String gameId, GameAudioProfile profile, AudioRules rules, SonicConfigurationService config, PerformanceProfiler profiler,
             boolean noDevice, java.util.function.UnaryOperator<AudioPresentationSink> decorateSink, boolean isolateDevice) {
         ExecutorService ownerExecutor = Executors.newSingleThreadExecutor(
                 runnable -> {
@@ -121,7 +123,7 @@ public final class StandaloneAudioPresentationHost
                     return thread;
                 });
         Future<StandaloneAudioPresentationHost> creation = ownerExecutor.submit(
-                () -> create(gameId, profile, config, profiler, noDevice, ownerExecutor, decorateSink, isolateDevice));
+                () -> create(gameId, profile, rules, config, profiler, noDevice, ownerExecutor, decorateSink, isolateDevice));
         try {
             return creation.get(OWNER_CALL_TIMEOUT_SECONDS,
                     TimeUnit.SECONDS);
@@ -149,6 +151,7 @@ public final class StandaloneAudioPresentationHost
     private static StandaloneAudioPresentationHost create(
             String gameId,
             GameAudioProfile profile,
+            AudioRules rules,
             SonicConfigurationService config,
             PerformanceProfiler profiler,
             boolean noDevice,
@@ -204,7 +207,7 @@ public final class StandaloneAudioPresentationHost
         AudioManager manager;
         try {
             manager = AudioManager.createStandalonePresentation(
-                    boundGameId, profile, config, profiler, sink, owner);
+                    boundGameId, profile, rules, config, profiler, sink, owner);
         } catch (Throwable failure) {
             try {
                 sink.close();

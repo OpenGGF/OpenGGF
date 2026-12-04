@@ -3,6 +3,7 @@ package com.openggf.game.sonic1;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.game.AbstractLevelInitProfile;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.GameServices;
@@ -41,6 +42,9 @@ public class Sonic1LevelInitProfile extends AbstractLevelInitProfile
         implements com.openggf.game.internal.LevelMotionPresentation, com.openggf.game.internal.BlockingLevelEntryFade,
         com.openggf.game.internal.NativeFreshLevelLoadProfile, com.openggf.game.internal.NativeTitlelessLevelLoad,
         com.openggf.game.internal.NativeEndingDemoLoadProfile {
+    // Level_Delay (docs/s1disasm/sonic.asm:2957-2966).
+    private static final int LEVEL_ENTRY_DELAY_PASSES = 4;
+
     private final Sonic1LevelEventManager levelEventManager;
     private final Sonic1SwitchManager switchManager;
     private final Sonic1ConveyorState conveyorState;
@@ -187,7 +191,7 @@ public class Sonic1LevelInitProfile extends AbstractLevelInitProfile
         // (docs/s1disasm/sonic.asm:2895-2897) sits immediately before the
         // delay loop, so the V-int that performs the transfer is the tail's
         // first row: the level's first main-loop row minus 26.
-        return 4 + 22;
+        return LEVEL_ENTRY_DELAY_PASSES + 22;
     }
 
     @Override
@@ -226,10 +230,45 @@ public class Sonic1LevelInitProfile extends AbstractLevelInitProfile
                     }));
             steps.add(initLevelEventsStep());
             if (!isPreviewCapture(ctx)) {
+                steps.add(new InitStep("PrimeLevelEntryPresentation",
+                        "S1: Level_TtlCardLoop and Level_Delay presentation state",
+                        () -> primeLevelEntryPresentation(ctx)));
                 steps.add(requestTitleCardStep(ctx));
             }
         }
         return List.copyOf(steps);
+    }
+
+    private void primeLevelEntryPresentation(LevelLoadContext ctx) {
+        if (titlelessLoadSelected() || !(ctx.getLevel() instanceof Sonic1Level source)
+                || !(GameServices.module() instanceof Sonic1GameModule module)
+                || !module.getRetailRomRevision().belongsTo(com.openggf.data.RomIdentity.S1)) {
+            return;
+        }
+        var level = GameServices.level();
+        var state = level.getLevelGamestate();
+        if (state != null) {
+            // Level_SkipClr (docs/s1disasm/sonic.asm:2907-2919) enables the
+            // timer before the four Level_Delay passes. VBlank_PaletteFade
+            // (docs/s1disasm/sonic.asm:967-971) leaves it held.
+            for (int pass = 0; pass < LEVEL_ENTRY_DELAY_PASSES; pass++) state.update();
+        }
+        if (source.getZoneIndex() == Sonic1Constants.ZONE_GHZ
+                && level.getAnimatedPatternManager() instanceof Sonic1PatternAnimator animator) {
+            // VBlank_TitleCards runs AnimateLevelGfx (docs/s1disasm/sonic.asm:912-947).
+            // The shipped FixBugs=0 branch waits for the ACT piece and the
+            // initial PLCs. In retail GHZ, the initial PLCs outlast card travel.
+            // The fixed branch also waits for every piece and inserts another pass.
+            try {
+                int titlePasses = Sonic1PlcService.initialTitleQueuePasses(
+                        RomByteReader.fromRom(GameServices.rom().getRom()), source.getZoneIndex());
+                // Level_MainLoop services its first screen update before the
+                // first object pass (docs/s1disasm/sonic.asm:2998-3006).
+                animator.advancePasses(titlePasses + LEVEL_ENTRY_DELAY_PASSES + 1);
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+        }
     }
 
     private void queueInitialPlcs(LevelLoadContext ctx) {

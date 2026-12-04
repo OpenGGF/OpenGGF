@@ -2,21 +2,21 @@ package com.openggf.level;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 
-/** Rewind owner for sanctuary state and deferred fresh-level publication. */
+/** Rewind owner for apparent act, sanctuary state and deferred fresh-level publication. */
 final class LevelTransitionRewindAdapter
         implements RewindSnapshottable<LevelTransitionRewindAdapter.Snapshot> {
     static final String KEY = "level-transition";
 
     private final LevelTransitionCoordinator transitions;
     private final FreshLevelTransitionBoundaryController freshBoundary;
-    private final InitialProcessSpritesLevelManagerBase initialLevel;
+    private final LevelManager level;
 
     LevelTransitionRewindAdapter(LevelTransitionCoordinator transitions,
                                  FreshLevelTransitionBoundaryController freshBoundary,
-                                 InitialProcessSpritesLevelManagerBase initialLevel) {
+                                 LevelManager level) {
         this.transitions = transitions;
         this.freshBoundary = freshBoundary;
-        this.initialLevel = initialLevel;
+        this.level = level;
     }
 
     @Override
@@ -28,7 +28,7 @@ final class LevelTransitionRewindAdapter
     public Snapshot capture() {
         return new Snapshot(transitions.captureSanctuaryRewindState(),
                 freshBoundary.captureForRewind(), transitions.sceneActExit,
-                initialLevel.isInitialControllerPollPrimed());
+                level.isInitialControllerPollPrimed(), level.getApparentAct());
     }
 
     @Override
@@ -36,10 +36,12 @@ final class LevelTransitionRewindAdapter
         transitions.restoreSanctuaryRewindState(snapshot.sanctuary());
         freshBoundary.restoreForRewind(snapshot.freshBoundary());
         transitions.sceneActExit = snapshot.actExit();
-        initialLevel.setInitialControllerPollPrimed(snapshot.initialControllerPollPrimed());
+        level.setInitialControllerPollPrimed(snapshot.initialControllerPollPrimed());
+        level.setApparentAct(snapshot.apparentAct());
     }
 
     record Snapshot(LevelTransitionCoordinator.SanctuaryRewindState sanctuary,
                     FreshLevelTransitionBoundaryController.RewindState freshBoundary,
-                    LevelSceneActAccess.Exit actExit, boolean initialControllerPollPrimed) {}
+                    LevelSceneActAccess.Exit actExit, boolean initialControllerPollPrimed,
+                    int apparentAct) {}
 }

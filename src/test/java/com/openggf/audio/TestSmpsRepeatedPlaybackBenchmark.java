@@ -28,6 +28,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -453,7 +454,7 @@ class TestSmpsRepeatedPlaybackBenchmark {
             audio = AudioManager.getInstance();
             audio.resetState();
             audio.setBackend(new NullAudioBackend());
-            audio.setAudioProfile(new BenchmarkProfile(loader));
+            installAudio(audio, new BenchmarkProfile(loader));
             audio.setRom(new Rom());
             if (scenario.route == Route.SFX) {
                 audio.playMusic(MUSIC_ID);

@@ -174,6 +174,17 @@ public final class Sonic3kTitleCardTeardownModel {
         return STANDARD_ELEMENTS[index];
     }
 
+    // ObjArray_TtlCardBonus (sonic3k.asm:62527-62541) has two horizontal
+    // elements at their resting targets, both with exit stagger 1.
+    private static final ElementSeed[] BONUS_ELEMENTS = {
+            new ElementSeed(0xC8, 0xE8, 0x80, 0, 1, false),
+            new ElementSeed(0x128, 0xE8, 0x80, 0, 1, false)
+    };
+
+    public static ElementSeed bonusElementSeed(int index) {
+        return BONUS_ELEMENTS[index];
+    }
+
     /**
      * Render_Sprites' $40 screen-coordinate bounds, also used without visual presentation.
      * Its result ends the card and fires LoadEnemyArt, so it reads the gameplay screen width,

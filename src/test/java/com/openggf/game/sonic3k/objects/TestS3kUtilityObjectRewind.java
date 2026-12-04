@@ -155,6 +155,44 @@ class TestS3kUtilityObjectRewind {
         assertTrue(readBooleanField(restored, "placeholderRenderedOnscreen"));
     }
 
+    @Test
+    void flybotArtCapacityRejectsTheFourthInitializedBodyAndReopensOnRetirement() {
+        ObjectManager manager = Harness.create().objectManager();
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        ObjectSpawn spawn = new ObjectSpawn(
+                0x300, 0x180, Sonic3kObjectIds.FLYBOT_767, 0, 0, false, 91);
+        for (int i = 0; i < 4; i++) {
+            Flybot767BadnikInstance flybot = manager.createDynamicObject(
+                    () -> new Flybot767BadnikInstance(spawn));
+            flybot.refreshPostCameraRenderState();
+        }
+        manager.update(0, null, List.of(), 1);
+        List<Flybot767BadnikInstance> awake = liveObjects(manager, Flybot767BadnikInstance.class);
+        assertEquals(4, awake.size(), "waiting placeholders do not consume their art slots");
+        List<Integer> acceptedSlots = awake.subList(0, 3).stream()
+                .map(TestS3kUtilityObjectRewind::slotIndex).toList();
+        RewindRegistry registry = registryFor(manager);
+        CompositeSnapshot beforeAdmission = registry.capture();
+
+        manager.update(0, null, List.of(), 2);
+        List<Flybot767BadnikInstance> admitted = liveObjects(manager, Flybot767BadnikInstance.class);
+        assertEquals(acceptedSlots, admitted.stream().map(TestS3kUtilityObjectRewind::slotIndex).toList(),
+                "ObjSlot_Flybot767 allocates only the first three initializers");
+
+        registry.restore(beforeAdmission);
+        manager.update(0, null, List.of(), 2);
+        admitted = liveObjects(manager, Flybot767BadnikInstance.class);
+        assertEquals(acceptedSlots, admitted.stream().map(TestS3kUtilityObjectRewind::slotIndex).toList());
+
+        manager.removeDynamicObject(admitted.getFirst());
+        Flybot767BadnikInstance replacement = manager.createDynamicObject(
+                () -> new Flybot767BadnikInstance(spawn));
+        replacement.refreshPostCameraRenderState();
+        manager.update(0, null, List.of(), 3);
+        manager.update(0, null, List.of(), 4);
+        assertTrue(liveObjects(manager, Flybot767BadnikInstance.class).contains(replacement));
+    }
+
     private record Harness(ObjectManager objectManager) {
         static Harness create() {
             ObjectManager[] holder = new ObjectManager[1];

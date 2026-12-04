@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -132,7 +134,7 @@ class TestSonic3kCartridgeAudio {
         drain();
         AudioLogicalSnapshot before = audio.captureLogicalSnapshot();
         audio.setRom(roms.get(resources));
-        audio.setAudioProfile(profiles.get(resources));
+        installAudio(audio, profiles.get(resources));
         present(16);
         short[] expected = drain();
         assertSounds(expected, "restore reference " + resources);
@@ -385,7 +387,7 @@ class TestSonic3kCartridgeAudio {
     }
 
     private void install(Sonic3kAudioResourceProfile resources) {
-        audio.installMatchedSource(roms.get(resources), profiles.get(resources));
+        audio.installMatchedSource(roms.get(resources), profiles.get(resources), rulesFor(profiles.get(resources)));
         audio.setSoundMap(profiles.get(resources).getSoundMap());
     }
 

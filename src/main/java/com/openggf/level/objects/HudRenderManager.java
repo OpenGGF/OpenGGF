@@ -336,7 +336,7 @@ public class HudRenderManager {
             var source = com.openggf.level.render.SpritePresentationRenderer.prepare(graphicsManager, cameraX, cameraY,
                     () -> draw(levelGamestate, player));
             com.openggf.level.render.SpritePresentationRenderer.draw(graphicsManager, source, cameraX, cameraY,
-                    SpritePresentation.Layer::isHud);
+                    SpritePresentation.Layer::isHud, null, com.openggf.camera.CameraPresentationAccess.inset(camera));
             return;
         }
 
@@ -485,6 +485,7 @@ public class HudRenderManager {
         var player = camera.getFocusedSprite();
         boolean debug = player != null && player.isDebugMode();
         List<HudRow> rows = bonusStageHudLayout ? bonusStageRows() : debug ? HudProfile.stock().rows() : currentProfile().rows();
+        int origin = nativeOriginX(graphicsManager.getProjectionWidth());
         var readouts = new java.util.ArrayList<com.openggf.game.mutators.HudPresentationRuntime.Readout>();
         for (int index = 0; index < rows.size(); index++) {
             var row = rows.get(index); if (!row.visible()) continue;
@@ -505,7 +506,7 @@ public class HudRenderManager {
                     : row.metric() == HudMetric.TIME ? timeDisplayWidth() : row.maxDigits() * 8;
             int valueHeight = row.metric() == HudMetric.LIVES ? 8 : 16;
             readouts.add(new com.openggf.game.mutators.HudPresentationRuntime.Readout(index,
-                    row.labelX() + (hasLabel ? minX : 0), row.labelY() + (hasLabel ? minY : 0),
+                    origin + row.labelX() + (hasLabel ? minX : 0), row.labelY() + (hasLabel ? minY : 0),
                     hasLabel ? maxX - minX : 0, hasLabel ? maxY - minY : 0, row.valueY(), valueWidth, valueHeight));
         }
         return List.copyOf(readouts);

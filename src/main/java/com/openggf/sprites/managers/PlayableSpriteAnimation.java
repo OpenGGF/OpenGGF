@@ -431,7 +431,7 @@ public class PlayableSpriteAnimation {
             return;
         }
 
-        if (!walkRunDelayLatchesRenderOrientation(script)) {
+        if (!scriptDelayLatchesRenderOrientation(script)) {
             applyDefaultFacingRenderFlips();
         }
 
@@ -465,7 +465,7 @@ public class PlayableSpriteAnimation {
         return script != null && (script.delay() & 0xFF) != 0xFF;
     }
 
-    private boolean walkRunDelayLatchesRenderOrientation(SpriteAnimationScript script) {
+    private boolean scriptDelayLatchesRenderOrientation(SpriteAnimationScript script) {
         PlayerAnimationRules rules = playerAnimationRulesOrNull();
         SpriteAnimationProfile profile = sprite.getAnimationProfile();
         // TAnim_WalkRunZoom decrements anim_frame_duration and returns before
@@ -476,10 +476,13 @@ public class PlayableSpriteAnimation {
         boolean timerGatePrecedesOrientation =
                 profile instanceof ScriptedVelocityAnimationProfile velocityProfile
                         && !velocityProfile.isWalkRunPublishesFrameBeforeTimerAdvance();
-        return (timerGatePrecedesOrientation
-                || (rules != null && rules.walkRunDelayLatchesRenderOrientation()))
-                && (script.delay() & 0xFF) == 0xFF
-                && sprite.getAnimationTick() > 0;
+        int flag = script.delay() & 0xFF;
+        // S1 Sonic_Animate's .walkrunroll (2254-2259) gates all three velocity
+        // scripts before they copy logical facing to the render flags.
+        boolean specialScriptDelay = rules != null && rules.walkRunDelayLatchesRenderOrientation()
+                && (flag == 0xFF || flag == 0xFE || flag == 0xFD);
+        return sprite.getAnimationTick() > 0
+                && ((flag == 0xFF && timerGatePrecedesOrientation) || specialScriptDelay);
     }
 
     private boolean walkRunPublishesFrameBeforeTimerAdvance(int delayOrFlag) {

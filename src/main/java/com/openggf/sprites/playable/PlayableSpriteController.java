@@ -14,7 +14,6 @@ import com.openggf.sprites.managers.SpindashDustController;
 import com.openggf.sprites.managers.TailsFlightController;
 import com.openggf.sprites.managers.TailsTailsController;
 
-@com.openggf.game.ModApi
 public class PlayableSpriteController {
     private final AbstractPlayableSprite sprite;
     private final PlayableSpriteMovement movement;

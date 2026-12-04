@@ -187,6 +187,8 @@ class TestEngineSceneFocusPresentation {
             SuspensionTestAccess.set(loop, "camera", camera);
             try (var visit = new Visit(loop.modSceneHost)) {
                 when(graphics.isGlInitialized()).thenReturn(true);
+                when(graphics.getProjectionWidth()).thenReturn(WIDTH);
+                when(graphics.getConfiguredScreenHeightPx()).thenReturn(HEIGHT);
                 when(graphics.getViewportWidth()).thenReturn(WIDTH);
                 when(graphics.getViewportHeight()).thenReturn(HEIGHT);
                 when(graphics.getProjectionMatrixBuffer()).thenReturn(visit.projection);

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class TestSonic2LevelInitProfile {
@@ -218,7 +219,7 @@ public class TestSonic2LevelInitProfile {
         audioRom = new Rom();
         assertTrue(audioRom.open(requireSonic2Rom().getAbsolutePath()));
         audio.setRom(audioRom);
-        audio.setAudioProfile(audioProfile);
+        installAudio(audio, audioProfile);
         audio.setSoundMap(audioProfile.getSoundMap());
 
         List<InitStep> steps = profile.levelLoadSteps(new LevelLoadContext());

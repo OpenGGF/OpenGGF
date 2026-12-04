@@ -36,6 +36,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.CELL_BLUE;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.COLLISION_QUEUE_SIZE;
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,7 +75,7 @@ class TestS3kBlueSphereAudioRom {
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
         Sonic3kAudioProfile profile = new Sonic3kAudioProfile();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
     }
 

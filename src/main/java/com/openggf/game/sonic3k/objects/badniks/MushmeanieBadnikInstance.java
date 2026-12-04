@@ -229,6 +229,9 @@ public final class MushmeanieBadnikInstance extends AbstractS3kBadnikInstance
         if (pairIndex >= WAKE_ANIM_FRAMES.length) {
             wakeAnimOffset = 0;
             startJump(playerEntity);
+            // loc_84600 (sonic3k.asm:177706-177711) returns d2=-1 after $F4,
+            // so loc_8DB64 still applies the three-pixel rise on launch (sonic3k.asm:193668-193677).
+            currentY -= 3;
             return;
         }
 
@@ -294,6 +297,9 @@ public final class MushmeanieBadnikInstance extends AbstractS3kBadnikInstance
         int pairIndex = landingAnimIndex >> 1;
         if (pairIndex >= LANDING_ANIM_FRAMES.length) {
             startJump(playerEntity);
+            // Animate_RawMultiDelay resets anim_frame after the callback, then
+            // loc_8DBF8 (sonic3k.asm:193727-193734) applies word_8DC08[0].
+            currentY += LANDING_Y_OFFSETS[0];
             return;
         }
 

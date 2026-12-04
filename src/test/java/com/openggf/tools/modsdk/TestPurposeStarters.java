@@ -117,6 +117,11 @@ class TestPurposeStarters {
     @Test void everyPurposeHasCompleteCompilableSourcesAndRepeatedBuildConfiguration() throws Exception {
         for (String kind : List.of("music", "reskin", "object", "character", "zone", "scene", "standalone")) {
             Path project = new ProjectScaffolder().scaffold(temp.resolve(kind), "my-" + kind, "example." + kind, kind);
+            var manifest = new com.openggf.mods.ModManifestParser().parse(Files.readAllBytes(
+                    project.resolve("src/main/resources/META-INF/openggf-mod.yaml")));
+            assertEquals(com.openggf.mods.VersionRange.parse(ProjectScaffolder.starterApiRange()),
+                    manifest.engineApiRange(), kind);
+            assertTrue(manifest.engineApiRange().contains(com.openggf.mods.ModApiVersion.CURRENT), kind);
             String pom = Files.readString(project.resolve("pom.xml"));
             assertTrue(pom.contains("<version>3.14.0</version>"), kind);
             assertTrue(pom.contains("<phase>initialize</phase>"), kind);

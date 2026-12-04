@@ -38,6 +38,8 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -71,7 +73,7 @@ class TestSceneDonorMusic {
             assertEquals(70, audio.captureLogicalSnapshot().presentation().smpsSession().musicTempoPercent());
             host.suspend();
             audio.setRom(GameServices.rom().getRom());
-            audio.setAudioProfile(new Sonic3kAudioProfile()); // Real level entry rebuilds the base source.
+            installAudio(audio, new Sonic3kAudioProfile()); // Real level entry rebuilds the base source.
             audio.playMusic(0x20); // Native retained act owns the S3K base track.
             present(capture, 30);
             var nativeState = audio.captureLogicalSnapshot().presentation();
@@ -174,7 +176,7 @@ class TestSceneDonorMusic {
         Sonic1AudioProfile s1Profile = new Sonic1AudioProfile();
         SmpsLoader crossGame = mock(SmpsLoader.class);
         audio.registerDonorLoader("s1", crossGame, new DacData(Map.of(), Map.of()),
-                s1Profile.getSequencerConfig(), s1Profile);
+                s1Profile.getSequencerConfig(), s1Profile, rulesFor(s1Profile));
         try (var capture = audio.beginLiveCaptureAudio(60)) {
             SceneContext ctx = openScene();
             assertFalse(ctx.audio().playMusic("s2", 0x82), "Sonic 2 was not supplied to this scene");
@@ -263,7 +265,7 @@ class TestSceneDonorMusic {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         return audio;
     }

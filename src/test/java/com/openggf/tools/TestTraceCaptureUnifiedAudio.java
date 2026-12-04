@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.IntSupplier;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -506,7 +507,7 @@ class TestTraceCaptureUnifiedAudio {
         byte[] segaPcm = rampPcm(2_000);
         Rom rom = mock(Rom.class);
         when(rom.readBytes(PCM_ADDRESS, segaPcm.length)).thenReturn(segaPcm);
-        audio.setAudioProfile(new TraceCaptureProfile(
+        installAudio(audio, new TraceCaptureProfile(
                 loader, new SegaPcmSpec(PCM_ADDRESS, segaPcm.length, 8_000)));
         audio.setRom(rom);
         AudioManagerTestDiagnostics.registerFallbackSfxAsset(
@@ -567,7 +568,7 @@ class TestTraceCaptureUnifiedAudio {
         byte[] segaPcm = rampPcm(4_000);
         Rom rom = mock(Rom.class);
         when(rom.readBytes(PCM_ADDRESS, segaPcm.length)).thenReturn(segaPcm);
-        audio.setAudioProfile(new TraceCaptureProfile(
+        installAudio(audio, new TraceCaptureProfile(
                 null, new SegaPcmSpec(PCM_ADDRESS, segaPcm.length, SAMPLE_RATE)));
         audio.setRom(rom);
 

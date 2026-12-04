@@ -19,6 +19,7 @@ import com.openggf.net.protocol.QuickChatPhrase;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.RunLevelStart;
+import com.openggf.net.protocol.GhostPackets;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 
@@ -62,6 +63,10 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     private final GhostStore ghostStore;
 
     private TimeAttackRuntime runtime;
+    private final RemoteGhostVisibility ghostVisibility = new RemoteGhostVisibility();
+    private boolean viewportSupported;
+    private GhostPackets.Viewport lastViewport;
+    private int viewportCooldown;
     private GhostStreamPublisher publisher;
     private boolean publisherActive;
     private int pendingAttemptOrdinal = -1;
@@ -160,6 +165,9 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         leaveRequested = false;
         stepPending = false;
         publisher = null;
+        ghostVisibility.clear();
+        lastViewport = null;
+        viewportCooldown = 0;
         remoteGhosts = List.of();
     }
 
@@ -212,6 +220,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         accessListener.accept(control.message());
                     }
                     if (control.message() instanceof ControlMessage.RoomState state) {
+                        ghostVisibility.clear();
                         registry.onRoomState(state.players());
                         lobbyRegistry.onRoomState(state.players());
                     } else if (control.message() instanceof ControlMessage.PlayerUpsert upsert) {
@@ -232,6 +241,9 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         latestGhostFrames.clear();
                         levelLoaded = false;
                         competitionFieldSize = session.players().size();
+                        ghostVisibility.clear();
+                        lastViewport = null;
+                        viewportCooldown = 0;
                         registry.reset();
                         lobbyRegistry.reset();
                         lobbyGhosts = List.of();
@@ -300,6 +312,11 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                     }
                 }
                 case RaceClient.GhostData ghost -> {
+                    if (ghost.aggregate().hubTick() == GhostPackets.VIEWPORT_CAPABILITY_TICK
+                            && ghost.aggregate().entries().isEmpty()) {
+                        viewportSupported = true;
+                        break;
+                    }
                     registry.onAggregate(ghost.aggregate());
                     for (var entry : ghost.aggregate().entries()) {
                         if (entry.frameCount() > 0) latestGhostFrames.put(entry.playerSlot(),
@@ -358,13 +375,15 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         pump();
         if (terminal) return false;
         // The previous admitted frame took no step: other racers' presentation still advances.
-        if (stepPending) advancePresentation();
+        boolean advanced = stepPending;
+        if (advanced) advancePresentation();
         leaveIfRoundOver();
         pollLocalInput(input);
         boolean released = !holdGameplay();
         if (released && competition() && !publisherActive && pendingAttemptOrdinal >= 0) {
             startPublisher(pendingAttemptOrdinal);
         }
+        if (!released && !advanced) advancePresentation();
         stepPending = released;
         return released;
     }
@@ -418,6 +437,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
 
     @Override
     public void afterStep() {
+        reportViewport();
         afterLevelFrame();
     }
 
@@ -428,6 +448,28 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         quickChat.resetRaceInput();
         if (levelReadyHook != null) {
             levelReadyHook.accept(start);
+        }
+    }
+
+    private void reportViewport() {
+        if (!viewportSupported || runtime == null || competition() || !isAttachedRoundCurrent()
+                || session.phase() != ClientRaceSession.Phase.RUNNING || !transport.isOpen()) {
+            return;
+        }
+        if (viewportCooldown > 0) {
+            viewportCooldown--;
+            return;
+        }
+        var camera = runtime.viewport();
+        if (camera == null) {
+            return;
+        }
+        var viewport = new GhostPackets.Viewport(camera.left(), camera.top(), camera.width(), camera.height());
+        if (!viewport.equals(lastViewport)) {
+            transport.sendBinary(GhostPackets.encodeViewport(viewport));
+            lastViewport = viewport;
+            // Match the cadence of the three-frame upstream pose batches.
+            viewportCooldown = GhostPackets.MAX_UPSTREAM_FRAMES_PER_PACKET - 1;
         }
     }
 
@@ -517,8 +559,12 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     /** One display frame of the remote ghosts and hurt flashes. */
     private void advancePresentation() {
         stepPending = false;
-        remoteGhosts = presentRemoteGhosts("net:",
-                registry.advanceAll(session.localSlot()), session::appearance);
+        if (competition()) {
+            remoteGhosts = presentRemoteGhosts(registry.advanceAll(session.localSlot()), session::appearance);
+        } else {
+            remoteGhosts = ghostVisibility.advance(presentRemoteGhosts(
+                    registry.advanceStreaming(session.localSlot()), session::appearance));
+        }
         trackHurt();
     }
 
@@ -531,7 +577,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         hurtFlash.replaceAll((slot, frames) -> frames - 1);
         hurtFlash.values().removeIf(frames -> frames <= 0);
         for (GhostPose ghost : remoteGhosts) {
-            if (!ghost.pose().hurt()) continue;
+            if (ghost.retiring() || !ghost.pose().hurt()) continue;
             try {
                 hurtFlash.put(Integer.parseInt(ghost.slotId().substring("net:".length())), HURT_FLASH_FRAMES);
             } catch (RuntimeException ignored) {
@@ -553,6 +599,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         List<RemoteGhostRegistry.FarPlayer> minimapPlayers = new ArrayList<>(
                 registry.farPlayers(session.localSlot()));
         for (GhostPose ghost : remoteGhosts) {
+            if (ghost.retiring()) continue;
             int slot;
             try {
                 slot = Integer.parseInt(ghost.slotId().substring("net:".length()));

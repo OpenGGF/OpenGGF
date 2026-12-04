@@ -473,3 +473,35 @@ route with the final actorless-load admission, native camera units and resource
 worlds: all199 ordinary/guard cases pass; only two separately selected existing
 ICZ trace assertions remain red. No FBZ assertion is relaxed beyond replacing
 the stale intermediate camera pin with the native completed-load value.
+
+### Subboss body touch ends at the draw-wait dispatch (2026-12-03)
+
+On the defeat transition, `loc_6FE6E` (sonic3k.asm:148222-148230)
+installs `Wait_Draw` (sonic3k.asm:179742-179744). The active
+`Obj_FBZ2Subboss` call still completes its hit-flash and touch tail
+(sonic3k.asm:148098-148106). The next dispatch only waits and draws.
+The focused regression starts defeat with an active hit flash and
+checks that draw-wait passes leave its timer frozen and publish no
+body collision.
+
+### Final capsule's first edge contact (2026-12-03)
+
+`ObjDat_EggCapsule` (sonic3k.asm:182246-182250) gives the body
+$20-pixel render half-extents. The preceding sprite pass can
+publish the visible bit while the body is still partly offscreen.
+`Obj_EggCapsule` (sonic3k.asm:181592-181603) uses a separate
+$2B-wide solid check, which stops an airborne Tails moving into
+its left side. The focused regression checks the horizontal stop,
+unchanged vertical speed and preserved airborne status at the
+right edge of a 320-pixel view.
+
+### Boss platform support during the victory pose (2026-12-03)
+
+The boss-event platform calls `SolidObjectTop` through `loc_533B8`
+(sonic3k.asm:109942-109955). `SolidObjectTop_1P` checks an existing
+rider's airborne state and horizontal bounds before entering the carry
+routine (sonic3k.asm:41838-41864). After `Set_PlayerEndingPose`
+(sonic3k.asm:182073-182083) sets signed object control, the rider stays
+attached and `loc_1E1CA` (sonic3k.asm:41712-41726) skips both position
+writes. The focused `TestFbzPlaneTransition` regression checks that
+Tails keeps his grounded ride and resumes normal carry on release.

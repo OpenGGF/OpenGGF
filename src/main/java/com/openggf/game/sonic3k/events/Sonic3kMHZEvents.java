@@ -5,6 +5,7 @@ import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
@@ -17,6 +18,7 @@ import static com.openggf.level.scroll.M68KMath.negWord;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.StillSpriteInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
@@ -28,14 +30,13 @@ import com.openggf.level.Chunk;
 import com.openggf.level.Level;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelTilemapRewindAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.game.RuntimeArtAdmissionPolicy;
 import com.openggf.game.TitleCardResetGates;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.resources.KosinskiModuleQueue;
-import com.openggf.level.resources.LoadOp;
-import com.openggf.level.resources.ResourceLoader;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -68,6 +69,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private static final int ACT1_MINIBOSS_REPEAT_THRESHOLD_X = 0x4400;
     private static final int ACT1_MINIBOSS_REPEAT_OFFSET_X = 0x0200;
     private static final int ACT1_TO_ACT2_TRANSITION_OFFSET_X = -0x4200;
+    // sub_54CF4 (sonic3k.asm:112428-112452): Dynamic_object_RAM + object_size to Breathing_bubbles.
+    private static final int ACT1_TO_ACT2_FIRST_OFFSET_SLOT = 4;
+    private static final int ACT1_TO_ACT2_END_OFFSET_SLOT = 94;
     private static final int ACT2_INITIAL_ROUTINE = 0x04;
     private static final int ACT2_INIT_AUTUMN_X = 0x09C0;
     private static final int ACT2_INIT_GOLD_X = 0x2940;
@@ -420,6 +424,15 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         int postTransitionMaxX = offsetCameraBoundWord(
                 camera.getMaxX(), ACT1_TO_ACT2_TRANSITION_OFFSET_X);
         var level = levelManager();
+        // sub_54CF4 replaces loc_2B962 with Delete_Current_Sprite. Keep its
+        // slot occupied until Process_Sprites dispatches it in the new act.
+        // The target placement controller starts with a cleared respawn table.
+        for (var sprite : level.getObjectManager().activeObjectsOfType(StillSpriteInstance.class)) {
+            int slot = sprite.getSlotIndex();
+            if (slot >= ACT1_TO_ACT2_FIRST_OFFSET_SLOT && slot < ACT1_TO_ACT2_END_OFFSET_SLOT) {
+                sprite.deleteOnNextDispatch();
+            }
+        }
         initializeBackgroundAtLoad();
         var handoff = seamlessTransitionResourceHandoffs().register(
                 new MhzActTransitionHandoff(level.getCurrentLevel(), this, loopAdjustedCameraX));
@@ -439,7 +452,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                         // remain global work RAM until the title-card handoff.
                         .preserveLevelGamestate(true)
                         .objectSurvivalPolicy(
-                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_EXACT_SST)
+                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                        .romWorldObjectOffsetRange(ACT1_TO_ACT2_FIRST_OFFSET_SLOT,
+                                ACT1_TO_ACT2_END_OFFSET_SLOT)
                         .preserveEndOfLevelState(true)
                         // MHZ1_BackgroundEvent reloads the terrain during results.
                         // loc_2DD06 (sonic3k.asm:62753-62765) later replaces the
@@ -510,7 +525,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             updateAct2Routine4CameraBounds();
             updateAct2SeasonTriggers();
         } else if (eventRoutine == ACT2_SHIP_START_ROUTINE) {
-            completeAct2ShipSetup();
+            advanceAct2ShipRedraw();
         } else if (eventRoutine == ACT2_SHIP_ACTIVE_ROUTINE) {
             updateAct2ShipActiveScrollState();
         }
@@ -591,11 +606,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             return;
         }
 
-        byte[] customLayout;
         try {
             var rom = rom();
-            customLayout = rom.readBytes(Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR,
-                    Sonic3kConstants.LEVEL_LAYOUT_TOTAL_SIZE);
             // loc_5528A copies the layout and submits chunks, blocks, then tile
             // patterns to their native owners (sonic3k.asm:112987-113005).
             var direct = directKosQueue();
@@ -623,12 +635,19 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         }
 
         zoneLayoutMutationPipeline().queue(context -> {
-            int fgCols = readWord(customLayout, 0);
-            int bgCols = readWord(customLayout, 2);
-            int fgRows = readWord(customLayout, 4);
-            int bgRows = readWord(customLayout, 6);
-            copyCustomLayoutLayer(context.surface(), customLayout, 0, 8, fgCols, fgRows);
-            copyCustomLayoutLayer(context.surface(), customLayout, 1, 10, bgCols, bgRows);
+            LevelManager manager = levelManager();
+            if (!(manager.getCurrentLevel() instanceof Sonic3kLevel level)) {
+                throw new IllegalStateException("MHZ custom terrain requires the active S3K level");
+            }
+            try {
+                // loc_5528A (sonic3k.asm:112987-112995) replaces the full
+                // layout workspace, including zero row pointers. Find_Tile_FG
+                // (sonic3k.asm:19177-19196) resolves those pointers as written.
+                level.applySceneLayout(rom(), Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Unable to install the MHZ end-boss custom layout", ex);
+            }
+            LevelTilemapRewindAccess.rebindCurrentLevelGeometryAfterLayoutChange(manager);
             return MutationEffects.redrawAllTilemaps();
         });
     }
@@ -697,60 +716,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             effects = mergeEffects(effects, surface.restoreBlockState(blockIndex, state));
         }
         return effects;
-    }
-
-    private MutationEffects copyArtToPatternTile(LayoutMutationContext context, byte[] art, int startPatternIndex) {
-        LevelMutationSurface surface = context.surface();
-        MutationEffects effects = MutationEffects.NONE;
-        int patternCount = art.length / Pattern.PATTERN_SIZE_IN_ROM;
-        for (int i = 0; i < patternCount; i++) {
-            int patternIndex = startPatternIndex + i;
-            int srcOffset = i * Pattern.PATTERN_SIZE_IN_ROM;
-            Pattern pattern = new Pattern();
-            pattern.fromSegaFormat(Arrays.copyOfRange(art, srcOffset,
-                    srcOffset + Pattern.PATTERN_SIZE_IN_ROM));
-            effects = mergeEffects(effects, surface.setPattern(patternIndex, pattern));
-        }
-        return effects;
-    }
-
-    private void copyCustomLayoutLayer(LevelMutationSurface surface, byte[] layoutData, int layer, int rowPtrOffset,
-                                       int cols, int rows) {
-        LevelManager manager = levelManager();
-        if (manager == null || manager.getCurrentLevel() == null || manager.getCurrentLevel().getMap() == null) {
-            return;
-        }
-        com.openggf.level.Map map = manager.getCurrentLevel().getMap();
-        int maxRows = Math.min(rows, map.getHeight());
-        int maxCols = Math.min(cols, map.getWidth());
-        for (int row = 0; row < maxRows; row++) {
-            int ptrPos = rowPtrOffset + row * 4;
-            if (ptrPos + 1 >= layoutData.length) {
-                break;
-            }
-            int rowDataAddr = decodeLayoutRowOffset(readWord(layoutData, ptrPos));
-            if (rowDataAddr < 0 || rowDataAddr >= layoutData.length) {
-                continue;
-            }
-            for (int col = 0; col < maxCols; col++) {
-                int srcIdx = rowDataAddr + col;
-                if (srcIdx >= layoutData.length) {
-                    break;
-                }
-                surface.setBlockInMapWithoutRedraw(layer, col, row, layoutData[srcIdx] & 0xFF);
-            }
-        }
-    }
-
-    private static int decodeLayoutRowOffset(int rowPointerWord) {
-        int pointer = rowPointerWord & Sonic3kConstants.LEVEL_LAYOUT_ROW_POINTER_MASK;
-        if (pointer == 0) {
-            return -1;
-        }
-        if (pointer >= Sonic3kConstants.LEVEL_LAYOUT_RAM_BASE) {
-            return pointer - Sonic3kConstants.LEVEL_LAYOUT_RAM_BASE;
-        }
-        return pointer;
     }
 
     private static int readWord(byte[] data, int offset) {
@@ -825,26 +790,22 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaScrollDataByte = currentEndBossScrollData()[endBossArenaScrollDataIndex];
         camera().setFrozen(true);
         specialEventsRoutine = ACT2_BG_END_BOSS_SPECIAL_EVENTS_ROUTINE;
-        endBossPillarArtQueued = true;
-        queueEndBossPillarArtMutation();
+        queueEndBossPillarArt();
     }
 
-    private void queueEndBossPillarArtMutation() {
-        if (zoneLayoutMutationPipelineOrNull() == null) {
-            return;
-        }
-
-        byte[] pillarArt;
+    private void queueEndBossPillarArt() {
+        // loc_5535A (sonic3k.asm:113053-113062) submits the Pillar archive
+        // when the background event freezes the arena scroll.
         try {
-            ResourceLoader loader = new ResourceLoader(rom());
-            pillarArt = loader.loadSingle(
-                    LoadOp.kosinskiMBase(Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_PILLAR_ADDR));
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(objectServices(),
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_PILLAR_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR * Pattern.PATTERN_SIZE_IN_ROM)) {
+                throw new IllegalStateException("MHZ end-boss pillar art was rejected");
+            }
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to read MHZ end-boss pillar art from S3K ROM", ex);
+            throw new IllegalStateException("Unable to submit MHZ end-boss pillar art", ex);
         }
-
-        zoneLayoutMutationPipeline().queue(context ->
-                copyArtToPatternTile(context, pillarArt, Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR));
+        endBossPillarArtQueued = true;
     }
 
     private void advanceAct2EndBossArenaBottomUpDraw() {
@@ -1264,17 +1225,46 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipRedrawPosition = ACT2_SHIP_REDRAW_POSITION;
         shipRedrawRowCount = ACT2_SHIP_REDRAW_ROWCOUNT;
         eventRoutine = ACT2_SHIP_START_ROUTINE;
-        completeAct2ShipSetup();
+        advanceAct2ShipRedraw();
+    }
+
+    private void advanceAct2ShipRedraw() {
+        // loc_54E9C (sonic3k.asm:112597-112606) waits for the signed row count.
+        // Draw_PlaneVertBottomUp (:103475-103503) advances its second row only
+        // if the first did not underflow. The event owns both rewindable words.
+        shipRedrawPosition -= 0x10;
+        if (--shipRedrawRowCount >= 0) {
+            shipRedrawPosition -= 0x10;
+            --shipRedrawRowCount;
+        }
+        if (shipRedrawRowCount < 0) {
+            completeAct2ShipSetup();
+        }
     }
 
     private void completeAct2ShipSetup() {
         loadPalette(ACT2_SHIP_PALETTE_LINE, Sonic3kConstants.PAL_MHZ2_SHIP_ADDR);
         spawnShipSequenceObjects();
+        queueShipPropellerArt();
         shipHIntActive = true;
         shipHIntCounter = ACT2_SHIP_H_INT_COUNTER;
         shipSecondaryBgCameraXFixed = ACT2_SHIP_SECONDARY_BG_X_FIXED;
         shipEffectiveBgY = ACT2_SHIP_SECONDARY_BG_Y;
         eventRoutine = ACT2_SHIP_ACTIVE_ROUTINE;
+    }
+
+    private void queueShipPropellerArt() {
+        // loc_54F2A (sonic3k.asm:112638-112643) submits the physical archive
+        // after the allocation attempts and before the ship foreground activates.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(objectServices(),
+                    Sonic3kConstants.ART_KOSM_MHZ_SHIP_PROPELLER_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_SHIP_PROPELLER * Pattern.PATTERN_SIZE_IN_ROM)) {
+                throw new IllegalStateException("MHZ ship propeller art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ ship propeller art", ex);
+        }
     }
 
     private void spawnShipSequenceObjects() {
@@ -1289,6 +1279,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipSecondaryBgCameraXFixed -= motionAccumulator;
         shipEffectiveBgY = (ACT2_SHIP_SECONDARY_BG_Y + swingOffset + 5) & 0xFFFF;
         int highWord = (short) (shipSecondaryBgCameraXFixed >> 16);
+        // loc_55888 (sonic3k.asm:113545-113555) raises _unkFAA9 at the
+        // signed background threshold. loc_763D8 (:157304-157314) waits on it.
         if (!shipScrollLockSet && highWord <= ACT2_SHIP_SCROLL_LOCK_BG_X_HIGH_WORD) {
             shipScrollLockSet = true;
             shipControllerSignalFlag = true;
