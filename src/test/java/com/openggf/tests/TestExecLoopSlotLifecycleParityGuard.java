@@ -56,6 +56,13 @@ class TestExecLoopSlotLifecycleParityGuard {
     // Follow the extracted execution phases. Their names describe call structure;
     // the lifecycle operations inside them are what the lanes must share.
     private static final Set<String> EXEC_LOOP_HELPERS = Set.of(
+            // The standard lane drains the same cursor used by the resumable pass.
+            "ObjectSlotWalk",
+            "finish",
+            "dispatchNextSlot",
+            "finishFallbacks",
+            "requireCurrent",
+            "close",
             "prepareExecutionOrder",
             "scheduleDestroyedPlacementChildReleases",
             "prepareExecutionSlot",
@@ -100,6 +107,9 @@ class TestExecLoopSlotLifecycleParityGuard {
                         + "mechanism; the counter lane is S1 and uses cameraX unchanged.");
         ALLOWED_ASYMMETRIES.put("unloadCameraX",
                 "Local holding the result of objectUnloadCameraX; see above.");
+        ALLOWED_ASYMMETRIES.put("activeObjectSlotWalk",
+                "The resumable standard lane verifies cursor ownership at each cut. "
+                        + "The counter lane runs synchronously without a cursor handle.");
     }
 
     @Test

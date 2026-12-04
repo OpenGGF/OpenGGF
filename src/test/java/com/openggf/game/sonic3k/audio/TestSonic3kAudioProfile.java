@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 class TestSonic3kAudioProfile {
@@ -41,10 +42,14 @@ class TestSonic3kAudioProfile {
     @Test
     void nativeZ80CommandMapUsesShippedIdentities() {
         Sonic3kAudioProfile profile = new Sonic3kAudioProfile();
-        AudioManager manager = mock(AudioManager.class);
-
-        assertTrue(profile.handleSystemCommand(Sonic3kSmpsConstants.CMD_FADE_OUT, manager));
-        verify(manager).fadeOutMusic(0x28, 6);
+        AudioManager manager = spy(AudioManager.class);
+        try {
+            manager.setAudio(profile, Sonic3kAudioRules.RULES);
+            assertTrue(profile.handleSystemCommand(Sonic3kSmpsConstants.CMD_FADE_OUT, manager));
+            verify(manager).fadeOutMusic(0x28, 6);
+        } finally {
+            manager.destroy();
+        }
 
         AudioManager globalStop = mock(AudioManager.class);
         assertTrue(profile.handleSystemCommand(

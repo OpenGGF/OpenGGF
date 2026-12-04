@@ -1,10 +1,13 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.PlayerCharacter;
+import com.openggf.game.LevelEventProvider;
 import com.openggf.game.rewind.identity.PlayerRefId;
 import com.openggf.game.rewind.identity.RewindIdentityTable;
 import com.openggf.game.rewind.schema.CompactFieldCapturer;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.rewind.schema.RewindObjectStateBlob;
+import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -20,12 +23,15 @@ import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.managers.PlayableSpriteAnimation;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -170,6 +176,25 @@ class TestLbzTubeElevatorInstance {
 
         assertEquals(0x0578, elevator.getY() & 0xFFFF,
                 "AutoTunnel_GetPath's temporary first waypoint is overwritten by loc_29EE2 using saved $46");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"TAILS_ALONE, 16, 0", "SONIC_ALONE, 16, 16", "TAILS_ALONE, 48, 16", "TAILS_ALONE, 144, 16"})
+    void tubeUsesSharedAutoTunnelModeAndRawSubtype(PlayerCharacter mode, int subtype, int pathId) throws Exception {
+        ObjectInstance instance = elevator(0x0F60, 0x0578, subtype);
+        var tube = (LbzTubeElevatorInstance) instance;
+        var events = mock(Sonic3kLevelEventManager.class);
+        when(events.getPlayerCharacter()).thenReturn(mode);
+        tube.setServices(new TestObjectServices() {
+            @Override public LevelEventProvider levelEventProvider() { return events; }
+        });
+        setField(tube, "state", 2);
+        setField(tube, "spinSpeed", 0x180);
+
+        tube.update(0, playerAt(0x1000, 0x0578));
+
+        assertSame(AutomaticTunnelObjectInstance.PATHS[pathId], field(tube, "path").get(tube),
+                "loc_29F1C delegates mode and subtype selection to AutoTunnel_GetPath");
     }
 
     @Test

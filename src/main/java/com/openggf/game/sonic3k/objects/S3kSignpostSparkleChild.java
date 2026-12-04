@@ -5,6 +5,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.rings.RingManager;
 
@@ -14,7 +15,8 @@ import java.util.logging.Logger;
 /**
  * Short-lived sparkle effect spawned by the S3K signpost during its fall.
  */
-public class S3kSignpostSparkleChild extends AbstractObjectInstance implements SpawnRewindRecreatable {
+public class S3kSignpostSparkleChild extends AbstractObjectInstance
+        implements SpawnRewindRecreatable, RomWorldPositionedObject {
 
     private static final Logger LOG = Logger.getLogger(S3kSignpostSparkleChild.class.getName());
 
@@ -44,6 +46,14 @@ public class S3kSignpostSparkleChild extends AbstractObjectInstance implements S
     @Override
     public int getY() {
         return worldY;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_SignpostSparkle (sonic3k.asm:176382-176384) calls SetUp_ObjAttributes
+        // (sonic3k.asm:176992-177005), setting render_flags bit 2.
+        worldX = (worldX + offsetX) & 0xFFFF;
+        worldY = (worldY + offsetY) & 0xFFFF;
     }
 
     @Override

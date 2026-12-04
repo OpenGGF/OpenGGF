@@ -44,7 +44,6 @@ public final class ObjectRewindDynamicCodecs {
      * {@link ObjectRefId} and SST slot must be retained exactly. This lives with
      * the rewind recreate machinery rather than growing the ObjectManager facade.
      */
-    @com.openggf.game.ModApi
     public static final class ExactAdoptionSurface {
         private final ObjectServices services;
         private final ObjectSlotLayout slots;

@@ -167,8 +167,7 @@ public final class SpritePresentationRenderer {
             return;
         }
         try {
-            frame = runtime == null ? com.openggf.level.objects.HudProfileAccess.projectPresentation(graphics, frame)
-                    : com.openggf.level.objects.HudProfileAccess.projectPresentation(runtime.world(), graphics, frame);
+            frame = projectHud(graphics, frame, runtime, inset);
             if (runtime != null && !runtime.trails().isEmpty()) drawTrails(graphics, frame, cameraX, cameraY, visible, runtime, inset);
             // The frame's tile list is immutable: draw through a reversed view instead of
             // copying it into a second Frame (and copying each native layer span again).
@@ -192,15 +191,28 @@ public final class SpritePresentationRenderer {
     /** Presentation state is sampled by the logical loop; draw consumes immutable values only. */
     public static void draw(GraphicsManager graphics, Frame frame, int cameraX, int cameraY,
                             Predicate<Layer> visible,com.openggf.game.mutators.LivePresentationRuntime runtime) {
+        draw(graphics, frame, cameraX, cameraY, visible, runtime, 0);
+    }
+
+    public static void draw(GraphicsManager graphics, Frame frame, int cameraX, int cameraY,
+                            Predicate<Layer> visible, com.openggf.game.mutators.LivePresentationRuntime runtime, int inset) {
         try {
-            frame=runtime==null?com.openggf.level.objects.HudProfileAccess.projectPresentation(graphics,frame):
-                    com.openggf.level.objects.HudProfileAccess.projectPresentation(runtime.world(),graphics,frame);
-            if(runtime!=null&&!runtime.trails().isEmpty())drawTrails(graphics,frame,cameraX,cameraY,visible,runtime,0);
-            drawPicture(graphics,frame,cameraX,cameraY,visible,runtime,1,0);
+            frame = projectHud(graphics, frame, runtime, inset);
+            if (runtime != null && !runtime.trails().isEmpty())
+                drawTrails(graphics, frame, cameraX, cameraY, visible, runtime, inset);
+            drawPicture(graphics, frame, cameraX, cameraY, visible, runtime, 1, inset);
         } catch(RuntimeException|Error failure) {
             if(runtime!=null)runtime.releaseTrailArt();
             throw failure;
         }
+    }
+
+    private static Frame projectHud(GraphicsManager graphics, Frame frame,
+                                    com.openggf.game.mutators.LivePresentationRuntime runtime, int inset) {
+        int rasterOffsetX = com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(graphics).x() - inset;
+        return runtime == null
+                ? com.openggf.level.objects.HudProfileAccess.projectPresentation(graphics, frame, rasterOffsetX)
+                : com.openggf.level.objects.HudProfileAccess.projectPresentation(runtime.world(), frame, rasterOffsetX);
     }
 
     private static void drawTrails(GraphicsManager graphics,Frame current,int cameraX,int cameraY,Predicate<Layer> visible,

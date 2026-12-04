@@ -27,11 +27,13 @@ public final class SceneRomAudioSources implements AutoCloseable {
         }
         Entry entry = epoch.sources.get(game);
         if (entry == null) {
-            var donor = library.module(game).getAudioProfile();
+            var module = library.module(game);
+            var donor = module.getAudioProfile();
             var loader = donor instanceof com.openggf.audio.RomlessSmpsSource media
                     ? media.createRomlessSmpsLoader() : donor.createSmpsLoader(library.sourceRom(game));
             if (loader == null) throw new IllegalArgumentException("Scene ROM has no native sound loader: " + game);
-            entry = new Entry(ScopedDonorAudio.register(audio,game,loader,loader.loadDacData(),donor.getSequencerConfig(),donor));
+            entry = new Entry(ScopedDonorAudio.register(audio, game, loader, loader.loadDacData(),
+                    donor.getSequencerConfig(), donor, module.getPolicies().audio()));
             epoch.sources.put(game,entry);
         }
         entry.references++;

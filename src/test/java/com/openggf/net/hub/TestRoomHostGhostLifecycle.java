@@ -62,6 +62,27 @@ class TestRoomHostGhostLifecycle {
     }
 
     @Test
+    void negotiatedSpectatorViewportReceivesTheDistantEdgeWithoutAnAttempt() throws Exception {
+        FakeHubConnection runner = new FakeHubConnection();
+        FakeHubConnection watcher = new FakeHubConnection();
+        var runnerJoin = admit(runner, "A", dir.resolve("a"));
+        admit(watcher, "B", dir.resolve("b"));
+        assertEquals(new GhostPackets.Aggregate(GhostPackets.VIEWPORT_CAPABILITY_TICK, List.of()),
+                GhostPackets.decodeAggregate(watcher.binary.getFirst()));
+        room.requestStartRound(new ControlMessage.RoundConfig("s3k", 0, 0, 300, "OPEN", null));
+        now += HostRoundEngine.COUNTDOWN_MILLIS;
+        room.tick();
+
+        room.onBinary(watcher, GhostPackets.encodeViewport(new GhostPackets.Viewport(-32, 100, 800, 224)));
+        streamAttempt(runner, runnerJoin.sessionToken(), new GhostStreamPublisher(
+                packet -> room.onBinary(runner, packet)), 1);
+        room.tick();
+        var aggregate = GhostPackets.decodeAggregate(watcher.binary.getLast());
+        assertEquals(List.of(runnerJoin.playerSlot()),
+                aggregate.entries().stream().map(GhostPackets.AggregateEntry::playerSlot).toList());
+    }
+
+    @Test
     void unverifiedRoomPublishesLabelledClientClaimedStandings() throws Exception {
         FakeHubConnection runner = new FakeHubConnection();
         FakeHubConnection watcher = new FakeHubConnection();

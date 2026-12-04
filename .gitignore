@@ -85,6 +85,7 @@ stable-retro-*.zip
 
 # Debug tools (uncompiled standalone scripts)
 tools/*
+!tools/README.md
 !tools/git/
 !tools/parity/
 /tools/parity/__pycache__/

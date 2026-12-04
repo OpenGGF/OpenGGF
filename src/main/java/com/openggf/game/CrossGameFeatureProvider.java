@@ -2,6 +2,7 @@ package com.openggf.game;
 
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
@@ -211,7 +212,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
             donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
             syncDonorRenderPalette(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
 
-            initializeDonorAudio(donorRom);
+            initializeDonorAudio(donorRom, donorModule.getPolicies().audio());
             loadInstaShieldArt();
 
             active = true;
@@ -436,7 +437,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      * Base game's sound map always takes priority at playback time, so
      * shared sounds (JUMP, RING) still use the base game's versions.
      */
-    private void initializeDonorAudio(Rom donorRom) {
+    private void initializeDonorAudio(Rom donorRom, AudioRules rules) {
         GameAudioProfile donorProfile = hostedDonor == null ? donorProvider.getAudioProfile() : hostedDonor.audio();
         if (donorProfile == null) {
             LOGGER.warning("No donor audio profile for: " + donorGameId.code());
@@ -448,7 +449,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
         AudioManager am = GameServices.audio();
         am.registerDonorLoader(donorGameId.code(), donorSmpsLoader, donorDacData,
-                donorProfile.getSequencerConfig(), donorProfile);
+                donorProfile.getSequencerConfig(), donorProfile, rules);
         Map<GameMusic, Integer> donorMusic = hostedDonor == null ? donorProfile.getMusicMap() : Map.of();
         am.registerDonorMusicMap(donorGameId.code(), donorMusic);
 

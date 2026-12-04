@@ -1035,6 +1035,24 @@ public class TestTouchResponseManager {
     }
 
     @Test
+    public void s3kPoweredAirAbilityKeepsNormalTouchBounds() {
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        when(player.isSuperSonic()).thenReturn(true);
+        when(player.getDoubleJumpFlag()).thenReturn(1);
+        setupTableSize(8, 8, 8);
+
+        var outsideBody = new MockAttackableEnemy(160, 82, 0x08);
+        objectManager.addDynamicObject(outsideBody);
+        objectManager.update(0, player, List.of(), 1);
+        assertFalse(outsideBody.wasAttacked, "Powered Sonic uses the normal TouchResponse box");
+
+        var insideBody = new MockAttackableEnemy(160, 96, 0x08);
+        objectManager.addDynamicObject(insideBody);
+        objectManager.update(0, player, List.of(), 2);
+        assertTrue(insideBody.wasAttacked, "The ordinary powered attack still hits inside the body box");
+    }
+
+    @Test
     public void s3kDoubleJumpFlagOnlyExpandsInstaShieldForInstaShieldCharacters() {
         // Recorded s3k-tails-full-chain-all-emeralds SOZ1 row 6553: flying Tails
         // (double_jump_flag=1) is hurt by a Skorp tail. TouchResponse branches to

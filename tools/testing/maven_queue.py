@@ -492,7 +492,7 @@ def build_only(args):
     after_tests = {'test', 'prepare-package', 'package', 'pre-integration-test',
                    'integration-test', 'post-integration-test', 'verify', 'install', 'deploy'}
     profiles = SHARED_PROFILES | {'tracechaser-integration', 'benchmarks', 'test-concurrent',
-        'audio-stress', 'native', 'universal-jar', 'dev-run', 'lwjgl-natives-linux',
+        'audio-stress', 'native', 'universal-jar', 'all-builtin-mods', 'dev-run', 'lwjgl-natives-linux',
         'lwjgl-natives-macos', 'lwjgl-natives-macos-arm64', 'lwjgl-natives-windows'}
     switches = {'-B', '--batch-mode', '-q', '--quiet', '-e', '--errors', '-X', '--debug',
                 '-U', '--update-snapshots', '-o', '--offline', '-ntp', '--no-transfer-progress',

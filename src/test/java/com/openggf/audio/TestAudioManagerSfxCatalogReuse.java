@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -372,7 +373,7 @@ class TestAudioManagerSfxCatalogReuse {
         SwitchingProfile profile = new SwitchingProfile();
         profile.loaders.put(firstRom, firstLoader);
         profile.loaders.put(secondRom, secondLoader);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRom(firstRom);
         firstLoader.afterIdLoad = () -> audio.setRom(secondRom);
 
@@ -486,7 +487,7 @@ class TestAudioManagerSfxCatalogReuse {
                 () -> new CountingSfxData(
                         BASE_ID, (byte) 0x70, new AtomicInteger()));
         MutatingPolicyProfile profile = new MutatingPolicyProfile(loader);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRom(new Rom());
 
         assertTrue(audio.playSfx(BASE_ID));
@@ -519,7 +520,7 @@ class TestAudioManagerSfxCatalogReuse {
         firstLoader.idResults.put(BASE_ID,
                 () -> new CountingSfxData(
                         BASE_ID, (byte) 0x71, new AtomicInteger()));
-        audio.setAudioProfile(new PolicyProfile(
+        installAudio(audio, new PolicyProfile(
                 firstLoader, firstConfig, 0x23));
         audio.setRom(new Rom());
 
@@ -541,7 +542,7 @@ class TestAudioManagerSfxCatalogReuse {
                         .build();
         CountingLoader replacementLoader =
                 new CountingLoader(replacementDac);
-        audio.setAudioProfile(new PolicyProfile(
+        installAudio(audio, new PolicyProfile(
                 replacementLoader, replacementConfig, 0x66));
         audio.setRom(new Rom());
 
@@ -567,7 +568,7 @@ class TestAudioManagerSfxCatalogReuse {
         firstLoader.idResults.put(BASE_ID,
                 () -> new CountingSfxData(
                         BASE_ID, (byte) 0x73, new AtomicInteger()));
-        audio.setAudioProfile(new PolicyProfile(
+        installAudio(audio, new PolicyProfile(
                 firstLoader, TestProfile.CONFIG, 0x23, true, true));
         audio.setRom(new Rom());
 
@@ -585,7 +586,7 @@ class TestAudioManagerSfxCatalogReuse {
         backend.stopAllSfx();
 
         CountingLoader replacementLoader = new CountingLoader(EMPTY_DAC);
-        audio.setAudioProfile(new PolicyProfile(
+        installAudio(audio, new PolicyProfile(
                 replacementLoader, TestProfile.CONFIG,
                 0x66, false, false));
         audio.setRom(new Rom());
@@ -716,7 +717,7 @@ class TestAudioManagerSfxCatalogReuse {
     }
 
     private void installBase(CountingLoader loader) {
-        audio.setAudioProfile(new TestProfile(loader));
+        installAudio(audio, new TestProfile(loader));
         audio.setRom(new Rom());
     }
 

@@ -1,6 +1,5 @@
 package com.openggf.level.objects;
 
-import com.openggf.game.ModApi;
 
 /**
  * A snapshot of the engine's persistent respawn-remember state (its model of
@@ -51,7 +50,6 @@ import com.openggf.game.ModApi;
  * @param objectStateBits lower seven bits of each layout respawn byte; placement
  *     rebuilds the active bit separately. These include SOZ cork activation.
  */
-@ModApi
 public record PersistentRespawnState(
         long[] rememberedBits, long[] stayActiveBits, long[] destroyedInWindowBits,
         long[] ringStatusBits, byte[] objectStateBits) {

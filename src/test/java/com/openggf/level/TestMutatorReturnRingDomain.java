@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.camera.Camera;
 import com.openggf.game.*;
 import com.openggf.game.mutators.*;
@@ -43,7 +44,7 @@ class TestMutatorReturnRingDomain {
         var module = mock(GameModule.class);
         var rules = mock(GameRules.class);
         var ringRules = mock(RingRules.class);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules, AudioRules.DEFAULT));
         when(rules.ring()).thenReturn(ringRules);
         when(ringRules.checkpointRestoresSavedRings()).thenReturn(true);
         try (var globals = mockStatic(GameServices.class)) {

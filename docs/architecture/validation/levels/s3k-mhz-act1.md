@@ -837,6 +837,24 @@ platform through to its inherited Hidden Palace load mismatch. This
 covers the selected Act 1 placement and focused drop cases. Cold routes,
 other viewports and teams, native pixels and the shrine load remain open.
 
+### Mushmeanie terminal animation — 2026-12-02
+
+`TestMushmeanieBadnikInstance` and `TestS3kMushmeanieShellRewind` cover
+initial jump, relaunch, and the shell's captured state. The Knuckles MHZ3
+segment observes Mushmeanie's launch at f1471 and matches the native jump
+through the former f1483 hit. The next reported disagreement is a
+miniboss flame touch at f3246. The cold-route and other configuration
+obligations remain open.
+
+### Miniboss interrupt seed — 2026-12-03
+
+`loc_75220` (sonic3k.asm:155713-155725) copies the full interrupt count
+into the RNG before allocating flames. `TestS3kKosPatternPublication`
+checks that the first dispatch samples the full unsigned clock and later
+dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
+qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
+slice qualification uses L12's published clock change `d001ceef59`.
+
 ### Miniboss flame shield reaction — 2026-12-01
 
 `TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
@@ -845,3 +863,23 @@ their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
 standalone replay exercises the shielded overlap at frame 616 and agrees
 through frame 1078. Full act, other teams and widths, native pixels and
 broader boss lifecycle coverage remain inherited obligations.
+
+## 2026-12-03 — Solo Sonic 320 native requalification
+
+The solo 320 tape predates the native MHZ carry placement in #603
+(`SpawnLevelMainSprites` reaches `loc_68D8`, sonic3k.asm:8222–8229) and the
+subsequent Madmole dispatch correction in #605. On the same cold, locked-on
+solo Sonic inlet, BizHawk 2.11 replayed all 9,471 old inputs and ended at
+(6453,1451) without meeting the solo pulley assertion. The replacement keeps
+inputs 0–9470 and appends shared StageplayRoutePlanner rows. The inlet and
+gameplay and rewind assertions are the same.
+
+Headless BizHawk observes the exact pulley window at input 9,751, sticky-vine
+spindash at 11,141, first hit at 13,295, one hit remaining at 13,723, defeat at
+13,993, and the Act 2 change at 14,424. It sees free movement past X700 at
+15,286. The 15,382-input tape ends in Act 2 at X1157, with no death or
+armed-flame margin breach. The engine and ROM agree on Sonic's position and
+velocity throughout the tape. The title ring reset differs for one input at
+14,989, and at 15,272 BizHawk collects the opening Act 2 rings while the
+engine ring count remains zero. These ring differences do not affect any
+route milestone. No carried state was imported.

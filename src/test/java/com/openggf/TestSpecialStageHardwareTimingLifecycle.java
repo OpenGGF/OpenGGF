@@ -67,6 +67,7 @@ import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -409,7 +410,7 @@ class TestSpecialStageHardwareTimingLifecycle {
         try {
             audio.resetState();
             audio.setBackend(new NullAudioBackend());
-            audio.setAudioProfile(previousProfile);
+            installAudio(audio, previousProfile);
             audio.setRom(previousRom);
             previousProfile.attempts.clear();
             return setup;

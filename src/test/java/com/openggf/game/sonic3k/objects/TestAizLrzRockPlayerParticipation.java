@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.PlayableEntity;
@@ -9,7 +10,11 @@ import com.openggf.game.solid.PreContactState;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.ObjectRegistry;
+import com.openggf.level.objects.ObjectSlotLayout;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.physics.Direction;
@@ -19,11 +24,15 @@ import com.openggf.sprites.playable.Tails;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
 
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestAizLrzRockPlayerParticipation {
@@ -225,6 +234,76 @@ class TestAizLrzRockPlayerParticipation {
         assertEquals(0x1000, rock.getX(),
                 "sub_200A2 must stop when the concrete player's saved pre-helper Status_Push is clear");
         assertEquals(0x1100, tails.getCentreX() & 0xFFFF);
+    }
+
+    @Test
+    void placedRockKeepsItsDebrisSlotUntilRetirementAndReplaysThatEdgeAfterRewind() {
+        var player = player("sonic", 0x00E0, 0x0080);
+        var spawn = new ObjectSpawn(0x0100, 0x0080, Sonic3kObjectIds.AIZLRZ_ROCK, 0x04, 0, false, 1);
+        var earlier = new ObjectSpawn(0x0080, 0x0080, 0x01, 0, 0, false, 0);
+        var services = new QueryOnlyPlayerServices(player, List.of());
+        var camera = new Camera(services.configuration());
+        services.withCamera(camera);
+        ObjectRegistry registry = new ObjectRegistry() {
+            @Override public ObjectInstance create(ObjectSpawn entry) {
+                return entry.equals(spawn)
+                        ? new TestableAizLrzRockObjectInstance(entry) : new StillSpriteInstance(entry);
+            }
+            @Override public void reportCoverage(List<ObjectSpawn> entries) { }
+            @Override public String getPrimaryName(int id) { return "rock"; }
+            @Override public ObjectSlotLayout objectSlotLayout() { return ObjectSlotLayout.SONIC_3K; }
+        };
+        var manager = new ObjectManager(List.of(earlier, spawn), registry, -1, null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.enableExecThenLoadPlacement();
+        manager.enablePermanentDestroyLatch();
+        manager.reset(0);
+        var root = assertInstanceOf(TestableAizLrzRockObjectInstance.class, manager.getActiveObjectForRewind(spawn));
+        manager.refreshPostCameraRenderState();
+        int slot = root.getSlotIndex();
+        int respawn = root.getRespawnStateIndex();
+        assertTrue(slot > ObjectSlotLayout.SONIC_3K.firstDynamicSlot(),
+                "Clear_SpriteRingMem visits the rock slot");
+
+        root.setCheckpointBatch(new SolidCheckpointBatch(root, Map.of(player, sideContact(0x0480, true, 2))));
+        manager.update(0, player, List.of(), 1, false);
+
+        assertSame(root, manager.getActiveObjectForRewind(spawn));
+        assertEquals(slot, root.getSlotIndex());
+        assertEquals(respawn, root.getRespawnStateIndex());
+        assertFalse(root.isSolidFor(player));
+        assertEquals(0x00FA, root.getX(), "the first rightward fragment moves in the break dispatch");
+        assertEquals(0x0065, root.getY());
+        var live = manager.capturePersistentRespawn();
+        assertFalse(BitSet.valueOf(live.destroyedInWindowBits()).get(1));
+        var rewind = manager.rewindSnapshottable();
+        var breaking = rewind.capture();
+
+        camera.setX((short) 0x0400);
+        camera.setXCopy((short) 0x0400);
+        manager.refreshPostCameraRenderState();
+        manager.update(0x0400, player, List.of(), 2, false);
+        assertNull(manager.getActiveObjectForRewind(spawn));
+        var retired = manager.capturePersistentRespawn();
+        assertTrue(BitSet.valueOf(retired.destroyedInWindowBits()).get(1));
+
+        rewind.restore(breaking);
+        var restored = assertInstanceOf(AizLrzRockObjectInstance.class, manager.getActiveObjectForRewind(spawn));
+        assertFalse(restored.isSolidFor(player));
+        assertEquals(slot, restored.getSlotIndex());
+        assertEquals(0x00FA, restored.getX());
+        assertFalse(BitSet.valueOf(manager.capturePersistentRespawn().destroyedInWindowBits()).get(1));
+
+        camera.setX((short) 0);
+        camera.setXCopy((short) 0);
+        manager.update(0, player, List.of(), 2, false);
+        assertEquals(0x00FD, restored.getX());
+        assertEquals(0x0063, restored.getY());
+        manager.reset(0, live);
+        assertTrue(assertInstanceOf(AizLrzRockObjectInstance.class,
+                manager.getActiveObjectForRewind(spawn)).isSolidFor(player));
+        manager.reset(0, retired);
+        assertNull(manager.getActiveObjectForRewind(spawn));
     }
 
     private static TestablePlayableSprite player(String code, int x, int y) {
