@@ -8,7 +8,6 @@ import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 
-import com.openggf.control.TextInputSession;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.gl.GL;
 
@@ -142,7 +141,7 @@ final class AndroidWindow implements HostWindow {
         @Override public void backRequested() { events.backRequested(); }
         @Override public void key(int key, int action, int modifiers) { events.key(key, action, modifiers); }
         @Override public void character(int cp) { events.character(cp); }
-        @Override public void composition(com.openggf.control.Composition value) { events.composition(value); }
+        @Override public void composition(com.openggf.platform.text.Composition value) { events.composition(value); }
         @Override public void malformedComposition() { events.malformedComposition(); }
         @Override public void touch(int id, TouchAction action, double x, double y) { events.touch(id, action, x, y); }
     };
@@ -186,8 +185,8 @@ final class AndroidWindow implements HostWindow {
         return true;
     }
 
-    @Override public TextInputSession.NativeHost textInput(Supplier<TextViewport> viewport) {
-        return new TextInputSession.NativeHost() {
+    @Override public TextInput textInput(Supplier<TextViewport> viewport) {
+        return new TextInput() {
             @Override public void editing(boolean editing) {
                 session.withActivity(activity -> activity.editText(editing));
             }

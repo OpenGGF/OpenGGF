@@ -1,4 +1,6 @@
 package com.openggf.io;
+
+import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
 import java.io.*;import java.nio.*;import java.util.zip.*;
 import static org.junit.jupiter.api.Assertions.*;

@@ -49,10 +49,10 @@ All new interfaces live in `com.openggf.platform` and mention neither LWJGL nor 
 | --- | --- |
 | `platform.gl.GL` | Static methods and constants with the names the engine already uses. Delegates to one installed `GlDriver`. Semantics are the subset shared by desktop GL 4.1 core and ES 3.0 |
 | `platform.memory` | Stands in for the `MemoryStack`, `MemoryUtil` and `BufferUtils` calls engine code makes |
-| `platform.PlatformHost` | Installed once before the engine starts. Supplies the window, storage locations, capabilities, sound sink and gamepad source. Desktop is the default |
+| `platform.PlatformHost` | Installed once before the engine starts. Supplies the window, storage locations, capabilities, PCM device and gamepad source. Desktop is the default |
 | `platform.HostWindow` | Everything `Engine` asks of GLFW: events, sizes, safe area, refresh rate, swap, focus, clipboard, text input. Key codes keep their GLFW values |
 | `platform.StorageLocations` | Resolves `saves`, `mods`, `config.yaml`, ROMs and similar. Desktop results stay exactly as they are |
-| `platform.desktop` | The only runtime package, besides `tools`, that links to LWJGL |
+| `com.openggf.desktop` | GLFW windows, desktop GL, OpenAL, and desktop runtime services |
 | `android/` | Gradle project with the Android host. Consumes Maven's classes |
 
 ## What was measured
@@ -105,7 +105,7 @@ The engine already has several of the seams this needs:
 ```text
 pom.xml, src/main/java        the engine and desktop host (Maven, as today)
   com/openggf/platform/         new: host interfaces, no LWJGL or Android types
-  com/openggf/platform/desktop/ new: GLFW, desktop GL, OpenAL, JDK HTTP
+  com/openggf/desktop/          new: GLFW, desktop GL, OpenAL, desktop runtime services
 android/                      new: Gradle build and Android host only
 ```
 
@@ -125,7 +125,10 @@ test runner, mod SDK and release scripts without helping Android.
    the two hosts is a bug.
 4. `android/` contains no game logic. Anything useful on desktop, including the
    touch overlay, lives in the shared engine.
-5. The Mod API surface does not change. No shipped example mod links to LWJGL at
+5. The platform slice depends only on Java and its own types. Desktop providers
+   live in a separate slice and are selected through service descriptors. Android
+   supplies its host and GL driver at startup.
+6. The Mod API surface does not change. No shipped example mod links to LWJGL at
    run time; only test code does.
 
 ### Portability checks on every pull request

@@ -2,6 +2,8 @@ package com.openggf.platform;
 
 /** Host device for the shared bounded stereo PCM queue. */
 public interface PcmDevice {
+    int BUFFER_STEREO_FRAMES = 1024;
+
     int initialize();
 
     void enqueue(short[] stereoPcm, int stereoFrames, int sampleRate);

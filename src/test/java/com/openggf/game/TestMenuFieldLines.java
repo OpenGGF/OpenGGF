@@ -77,7 +77,7 @@ class TestMenuFieldLines {
             int index = 0;
             for (String line : lines) {
                 index += line.length();
-                assertTrue(com.openggf.util.Graphemes.isBoundary(text, index), text + " at " + index);
+                assertTrue(com.openggf.platform.text.Graphemes.isBoundary(text, index), text + " at " + index);
             }
         }
     }

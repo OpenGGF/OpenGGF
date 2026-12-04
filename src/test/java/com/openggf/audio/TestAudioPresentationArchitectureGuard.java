@@ -125,7 +125,7 @@ class TestAudioPresentationArchitectureGuard {
             "audio/runtime/PcmHistoryRing.java");
 
     private static final Set<String> DESKTOP_PCM_DEVICE = Set.of(
-            "platform/desktop/OpenAlDevice.java");
+            "desktop/OpenAlDevice.java");
 
     /** The one production site allowed to publish a presented packet. */
     private static final Set<String> PRESENTATION_FAN_OUT_OWNER = Set.of(
@@ -2330,7 +2330,7 @@ class TestAudioPresentationArchitectureGuard {
                             throw new IllegalStateException(failure);
                         }
                     })
-                    .filter(path -> !path.endsWith("platform/desktop/OpenAlDevice.java"))
+                    .filter(path -> !path.endsWith("desktop/OpenAlDevice.java"))
                     .toList();
             assertTrue(offenders.isEmpty(), offenders::toString);
         }
@@ -2340,7 +2340,7 @@ class TestAudioPresentationArchitectureGuard {
     void finalPcmSinkOwnsOneStereoPresentationSource()
             throws IOException {
         String sink = Files.readString(AUDIO_ROOT.resolve("output/QueuedPcmSink.java"));
-        String source = Files.readString(AUDIO_ROOT.resolve("../platform/desktop/OpenAlDevice.java"));
+        String source = Files.readString(AUDIO_ROOT.resolve("../desktop/OpenAlDevice.java"));
         assertEquals(1, Pattern.compile(
                         "\\bint\\s+presentationSource\\b")
                 .matcher(source).results().count());

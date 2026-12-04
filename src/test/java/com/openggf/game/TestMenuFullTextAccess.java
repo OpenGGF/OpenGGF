@@ -88,7 +88,7 @@ class TestMenuFullTextAccess {
         var input = new InputHandler();
         var session = InputHandlerInternalAccess.textInput(input);
         int[] rectangle = new int[4];
-        session.attach(new TextInputSession.NativeHost() {
+        session.attach(new com.openggf.platform.HostWindow.TextInput() {
             public void reset() { }
             public void caretRectangle(int x, int y, int width, int height) {
                 rectangle[0] = x; rectangle[1] = y; rectangle[2] = width; rectangle[3] = height;

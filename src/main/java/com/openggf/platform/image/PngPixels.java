@@ -1,6 +1,5 @@
-package com.openggf.graphics;
+package com.openggf.platform.image;
 
-import com.openggf.io.PixelImage;
 
 import java.nio.ByteBuffer;
 

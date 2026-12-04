@@ -1,4 +1,4 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 /** Process information for desktop-only integrations. */
 public final class DesktopProcess {

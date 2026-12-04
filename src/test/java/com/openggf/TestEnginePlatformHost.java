@@ -1,7 +1,5 @@
 package com.openggf;
 
-import com.openggf.audio.output.AudioPresentationSink;
-import com.openggf.audio.output.QueuedPcmSink;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
@@ -18,7 +16,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -64,9 +61,7 @@ class TestEnginePlatformHost {
 
         public StorageLocations storage() { return storage; }
         public HostCapabilities capabilities() { return HostCapabilities.BASIC; }
-        public AudioPresentationSink openSound(Consumer<Throwable> failure, Consumer<String> warning) {
-            return new QueuedPcmSink(device, failure, System::nanoTime, warning);
-        }
+        public PcmDevice openPcmDevice(boolean isolated) { return device; }
 
         private final class FakeWindow implements HostWindow {
             final HostWindow.Events events;

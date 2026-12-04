@@ -1,7 +1,6 @@
 package com.openggf.platform;
 
-import com.openggf.control.Composition;
-import com.openggf.control.TextInputSession;
+import com.openggf.platform.text.Composition;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -17,6 +16,12 @@ public interface HostWindow extends AutoCloseable {
     record TextViewport(int x, int y, int width, int height, int logicalWidth, int logicalHeight) { }
     enum TouchAction { DOWN, MOVE, UP, CANCEL }
     enum Lifecycle { SURFACE_LOST, SURFACE_REGAINED, PAUSE, RESUME, CONTEXT_LOST }
+
+    interface TextInput {
+        default void editing(boolean active) { }
+        void reset();
+        void caretRectangle(int x, int y, int width, int height);
+    }
 
     interface Events {
         default void filesDropped(List<String> paths) { }
@@ -56,7 +61,7 @@ public interface HostWindow extends AutoCloseable {
     default boolean iconified() { return false; }
     default String readClipboard() { return null; }
     default boolean writeClipboard(String text) { return false; }
-    default TextInputSession.NativeHost textInput(Supplier<TextViewport> viewport) { return new TextInputSession.NativeHost() {
+    default TextInput textInput(Supplier<TextViewport> viewport) { return new TextInput() {
         public void reset() { }
         public void caretRectangle(int x, int y, int width, int height) { }
     }; }

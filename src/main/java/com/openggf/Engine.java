@@ -115,6 +115,7 @@ import java.security.cert.X509Certificate;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.TouchControls;
 import com.openggf.control.TouchMenuPointer;
+import com.openggf.game.TouchControlsRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
@@ -723,7 +724,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Desktop convenience entry for callers that already constructed an engine. */
 	public void run() {
-		PlatformRuntime.install(new com.openggf.platform.desktop.DesktopHost());
+		PlatformRuntime.install(PlatformRuntime.desktopHost());
 		try {
 			runLive();
 		} finally {
@@ -824,7 +825,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void initializeWindowInput() {
 		if (PlatformRuntime.capabilities().touch()) {
-			touchControls = new TouchControls(PlatformRuntime.host().gamepads());
+			touchControls = new TouchControls(InputHandlerInternalAccess.hostGamepads());
 			inputHandler = new InputHandler(InputBindingFactory.supplier(configService), touchControls);
 			if (window.edgeToEdge()) InputHandlerInternalAccess.noteTouch(inputHandler);
 		} else {
@@ -885,7 +886,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void character(int codepoint) {
 				if (textInputWindow != null) textInputWindow.character(codepoint);
 			}
-			public void composition(com.openggf.control.Composition composition) {
+			public void composition(com.openggf.platform.text.Composition composition) {
 				if (textInputWindow != null) textInputWindow.preedit(composition);
 			}
 			public void malformedComposition() {
@@ -1032,7 +1033,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
                     public boolean character(int codepoint) {
                         return editorChrome == null || editorChrome.character(codepoint);
                     }
-                    public boolean preedit(com.openggf.control.Composition composition) {
+                    public boolean preedit(com.openggf.platform.text.Composition composition) {
                         return editorChrome == null || editorChrome.preedit(composition);
                     }
                 });
@@ -4462,8 +4463,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		prepareOverlayState();
 		glViewport(0, 0, windowWidth, windowHeight);
 		try {
-			touchControls.draw(layout, menuOverlayTextRenderer, GameLoopPauseInput.userPauseAllowed(getCurrentGameMode()),
-					getCurrentGameMode() == GameMode.TITLE_SCREEN);
+			TouchControlsRenderer.draw(layout, touchControls.appearance(layout), menuOverlayTextRenderer,
+					GameLoopPauseInput.userPauseAllowed(getCurrentGameMode()), getCurrentGameMode() == GameMode.TITLE_SCREEN);
 		} finally {
 			glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 		}
@@ -5108,13 +5109,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				System.setProperty("org.lwjgl.librarypath", libPath);
 			}
 		}
-		run(new com.openggf.platform.desktop.DesktopHost());
+		run(PlatformRuntime.desktopHost());
 	}
 
 	private static String findNativeLibsDir() {
 		return findNativeLibsDirForTesting(
 				System.getenv("SONIC_NATIVE_LIBS_DIR"),
-				ProcessHandle.current().info().command().orElse(""));
+				PlatformRuntime.desktopHost().executableCommand());
 	}
 
 	static String findNativeLibsDirForTesting(String envDir, String command) {

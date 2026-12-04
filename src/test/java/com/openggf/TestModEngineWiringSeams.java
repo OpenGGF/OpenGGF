@@ -116,7 +116,7 @@ class TestModEngineWiringSeams {
     void engineChoosesBootPolicyBeforeWindowOrModRootWork() throws IOException {
         String source = source("Engine.java");
         assertMethodOrder(source, "private void init()",
-                "initializeExternalContentAtBoot()", "glfwInit()");
+                "initializeExternalContentAtBoot()", "PlatformRuntime.host().openWindow(");
         assertMethodOrder(source, "private void initializeExternalContentAtBoot()",
                 "new ExternalContentPolicy(", "ModSubsystem.normalBootLoader(");
     }

@@ -1,9 +1,5 @@
 package com.openggf.control;
 
-import com.openggf.game.MenuChrome;
-import com.openggf.graphics.OrthoMatrix;
-import com.openggf.graphics.PixelFont;
-import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 
 import java.util.HashMap;
@@ -243,47 +239,17 @@ public final class TouchControls implements GamepadStateSource {
 
     private static int bit(int index) { return 1 << index; }
 
-    public void draw(Layout layout, PixelFontTextRenderer renderer, boolean pause, boolean title) {
-        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, layout.width(), 224 - layout.height(), 224));
-        PixelFont font = renderer.font();
-        font.beginMegaBatch();
-        try {
-            Disc pad = floatingPad ? layout.floatingPad(anchorX, anchorY) : layout.pad();
-            drawDisc(font, pad, DIRECTIONS);
-            int offset = pad.radius() * 3 / 5;
-            if (offset >= 6) {
-                icon(font, MenuChrome.Icon.UP, pad.x(), pad.y() - offset, UP, 1);
-                icon(font, MenuChrome.Icon.DOWN, pad.x(), pad.y() + offset, DOWN, 1);
-                icon(font, MenuChrome.Icon.LEFT, pad.x() - offset, pad.y(), LEFT, 1);
-                icon(font, MenuChrome.Icon.RIGHT, pad.x() + offset, pad.y(), RIGHT, 1);
-            }
-            if (!title) {
-                Disc jump = layout.jump();
-                drawDisc(font, jump, JUMP);
-                if (jump.radius() >= 7) icon(font, MenuChrome.Icon.UP, jump.x(), jump.y(),
-                        JUMP, Math.max(1, jump.radius() / 8));
-            }
-            drawControl(font, layout.pause(), PAUSE, pause ? MenuChrome.Icon.PAUSE : MenuChrome.Icon.PLAY);
-            drawControl(font, layout.rewind(), REWIND, MenuChrome.Icon.REWIND);
-        } finally {
-            font.endMegaBatch();
-        }
+    /** The visible pad center and button highlights at the current input sample. */
+    public record Appearance(Disc pad, boolean up, boolean down, boolean left, boolean right,
+                             boolean jump, boolean pause, boolean rewind) { }
+
+    public Appearance appearance(Layout layout) {
+        Disc pad = floatingPad ? layout.floatingPad(anchorX, anchorY) : layout.pad();
+        return new Appearance(pad, selected(UP), selected(DOWN), selected(LEFT), selected(RIGHT),
+                selected(JUMP), selected(PAUSE), selected(REWIND));
     }
 
-    private void drawControl(PixelFont font, Disc disc, int mask, MenuChrome.Icon glyph) {
-        drawDisc(font, disc, mask);
-        if (disc.radius() >= 5) icon(font, glyph, disc.x(), disc.y(), mask, 1);
-    }
-
-    private void drawDisc(PixelFont font, Disc disc, int mask) {
-        boolean selected = ((held | latched) & mask) != 0;
-        MenuChrome.disc(font, disc.x(), disc.y(), disc.radius(), selected);
-    }
-
-    private void icon(PixelFont font, MenuChrome.Icon glyph, int x, int y, int mask, int scale) {
-        boolean selected = ((held | latched) & mask) != 0;
-        int half = MenuChrome.ICON_SIZE * scale / 2;
-        MenuChrome.icon(font, glyph, x - half, y - half,
-                selected ? MenuChrome.GOLD : MenuChrome.TEXT, selected ? 1f : .65f, scale);
+    private boolean selected(int mask) {
+        return ((held | latched) & mask) != 0;
     }
 }

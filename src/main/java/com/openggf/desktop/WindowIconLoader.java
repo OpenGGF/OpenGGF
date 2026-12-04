@@ -1,9 +1,9 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 import org.lwjgl.glfw.GLFWImage;
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
-import com.openggf.graphics.PngPixels;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+import com.openggf.platform.image.PngPixels;
 import com.openggf.platform.memory.MemoryStack;
 import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.system.Platform;

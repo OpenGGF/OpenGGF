@@ -12,7 +12,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 
-import com.openggf.control.Composition;
+import com.openggf.platform.text.Composition;
 import com.openggf.platform.HostWindow;
 
 final class GameView extends SurfaceView {

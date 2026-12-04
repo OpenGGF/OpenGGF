@@ -1,6 +1,5 @@
-package com.openggf.control;
+package com.openggf.platform.text;
 
-import com.openggf.util.Graphemes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

@@ -27,7 +27,7 @@ class TestPlatformNativeLinkGuard {
         try (var paths = Files.walk(root)) {
             for (Path path : paths.filter(candidate -> candidate.toString().endsWith(".class")).toList()) {
                 String name = root.relativize(path).toString().replace('\\', '/');
-                if (name.startsWith("tools/") || name.startsWith("bench/") || name.startsWith("platform/desktop/"))
+                if (name.startsWith("tools/") || name.startsWith("bench/") || name.startsWith("desktop/"))
                     continue;
                 int nestedClass = name.indexOf('$');
                 String owner = name.substring(0, nestedClass >= 0 ? nestedClass : name.length() - ".class".length());

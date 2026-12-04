@@ -1,7 +1,6 @@
 package com.openggf.platform;
 
-import com.openggf.audio.output.AudioPresentationSink;
-import com.openggf.control.GamepadStateSource;
+import com.openggf.platform.memory.NativePointers;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -12,9 +11,23 @@ public interface PlatformHost {
     HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
     StorageLocations storage();
     HostCapabilities capabilities();
-    AudioPresentationSink openSound(Consumer<Throwable> failure, Consumer<String> warning);
+    PcmDevice openPcmDevice(boolean isolated);
 
-    default GamepadStateSource gamepads() { return GamepadStateSource.noop(); }
+    default NativePointers nativePointers() {
+        throw new UnsupportedOperationException("No host native pointer operations are installed");
+    }
+    default RuntimeMemory runtimeMemory() { return new RuntimeMemory() { }; }
+    default String executableCommand() { return ""; }
+    default long processId() { return -1; }
+    default boolean writeLegacyClipboard(long window, String text) { return false; }
+    default VorbisDecoder vorbisDecoder() {
+        throw new UnsupportedOperationException("No host Vorbis decoder is installed");
+    }
+
+    /** Create a host worker when the runtime supports virtual threads. */
+    default Thread virtualWorker(String name, Runnable task) { return null; }
+
+    default HostGamepads gamepads() { return List::of; }
 
     /**
      * Starts the host file picker if available. Deliver private local copies, or an empty

@@ -1,4 +1,4 @@
-# Remaining host-lane dependencies. Delete entries as those lanes move to platform.desktop.
+# Remaining host-lane dependencies. Delete entries as those lanes move to com.openggf.desktop.
 # OpenAL and STB now live there. The remaining exceptions cover GLFW and FreeType/HarfBuzz.
 Engine org/lwjgl/glfw/GLFW
 EscapeToMasterTitleController org/lwjgl/glfw/GLFW

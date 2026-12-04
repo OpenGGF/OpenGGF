@@ -105,7 +105,7 @@ final class ObjectHeadAnatomyInventory {
     private static void writeReview(ObjectSpriteSheet sheet,PatternSpriteRenderer renderer,
                                     com.openggf.graphics.GraphicsManager graphics,Path out) throws Exception {
         int cell=256,columns=Math.min(4,sheet.getFrameCount()),rows=(sheet.getFrameCount()+columns-1)/columns;
-        var image=com.openggf.io.PixelImage.blank(columns*cell*2,rows*(cell+12));
+        var image=com.openggf.platform.image.PixelImage.blank(columns*cell*2,rows*(cell+12));
         int[] palette=new int[64];
         for(int i=0;i<64;i++) palette[i]=0xFF000000|((i&15)*71&255)<<16|((i&15)*43&255)<<8|((i&15)*109&255);
         for(int f=0;f<sheet.getFrameCount();f++) {
@@ -121,7 +121,7 @@ final class ObjectHeadAnatomyInventory {
             PlayerHeadMaskReview.paint(image,freezeStaticArt(stock,sheet),palette,x,y,cell,t->true);
             PlayerHeadMaskReview.paint(image,freezeStaticArt(head,sheet),palette,x+cell,y,cell,t->true);
         }
-        com.openggf.io.PngCodec.write(out,image);
+        com.openggf.platform.image.PngCodec.write(out,image);
     }
     private static com.openggf.graphics.SpritePresentation.Frame freezeStaticArt(
             com.openggf.graphics.SpritePresentation.Frame frame,ObjectSpriteSheet sheet) {

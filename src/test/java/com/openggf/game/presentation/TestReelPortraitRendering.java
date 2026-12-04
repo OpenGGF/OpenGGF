@@ -2,7 +2,7 @@ package com.openggf.game.presentation;
 
 import com.openggf.game.CharacterPresentation;
 import com.openggf.graphics.*;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tests.rules.*;
 import org.junit.jupiter.api.Test;

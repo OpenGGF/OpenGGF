@@ -1,28 +1,27 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
+import com.openggf.platform.memory.NativePointers;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.Pointer;
 
 /** Pointer operations for the desktop native window and font adapters. */
-public final class LwjglNativeMemory {
-    private LwjglNativeMemory() {}
-
-    public static int pointerSize() {
+final class LwjglNativeMemory implements NativePointers {
+    @Override public int pointerSize() {
         return Pointer.POINTER_SIZE;
     }
 
-    public static long address(ByteBuffer buffer) {
+    @Override public long address(IntBuffer buffer) {
         return MemoryUtil.memAddress(buffer);
     }
 
-    public static long address(IntBuffer buffer) {
+    static long address(ByteBuffer buffer) {
         return MemoryUtil.memAddress(buffer);
     }
 
-    public static IntBuffer intView(long address, int count) {
+    static IntBuffer intView(long address, int count) {
         return MemoryUtil.memIntBuffer(address, count);
     }
 }

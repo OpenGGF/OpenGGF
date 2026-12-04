@@ -1,6 +1,6 @@
 package com.openggf.net.host.jdk;
 
-import com.openggf.platform.EngineThreads;
+import com.openggf.net.NetworkThreads;
 
 import com.openggf.net.host.ConnectionHygiene;
 import com.openggf.net.flow.WorkBudget;
@@ -249,7 +249,7 @@ final class WebSocketConnection implements HubConnection, com.openggf.net.hub.Ha
         }
         try { socket.close(); }
         catch (IOException ignored) { }
-        EngineThreads.start(null, this::abort);
+        NetworkThreads.start(null, this::abort);
     }
 
     private void finish(boolean registered) {

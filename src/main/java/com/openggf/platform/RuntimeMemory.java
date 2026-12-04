@@ -1,7 +1,5 @@
 package com.openggf.platform;
 
-import com.openggf.platform.desktop.DesktopRuntimeMemory;
-
 /** Optional VM counters used by the debug overlays. */
 public interface RuntimeMemory {
     default long heapUsed() {
@@ -15,10 +13,6 @@ public interface RuntimeMemory {
     default long threadAllocatedBytes() { return 0; }
 
     static RuntimeMemory create() {
-        try {
-            return new DesktopRuntimeMemory();
-        } catch (LinkageError unavailable) {
-            return new RuntimeMemory() { };
-        }
+        return PlatformRuntime.runtimeMemory();
     }
 }

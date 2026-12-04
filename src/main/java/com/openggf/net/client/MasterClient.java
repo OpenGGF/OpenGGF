@@ -1,6 +1,6 @@
 package com.openggf.net.client;
 
-import com.openggf.platform.EngineThreads;
+import com.openggf.net.NetworkThreads;
 
 import com.openggf.net.host.HostMasterLink;
 import com.openggf.net.host.RaceRoomHost;
@@ -78,7 +78,7 @@ public final class MasterClient implements AutoCloseable {
     private volatile Supplier<String> transportBinding = () -> AuthenticationTranscript.LOCAL_PLAINTEXT;
     private final Object powLock = new Object();
     private final ThreadPoolExecutor powExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(1), EngineThreads.virtualFactory("master-pow-"));
+            new ArrayBlockingQueue<>(1), NetworkThreads.virtualFactory("master-pow-"));
     private FutureTask<Void> powTask;
     private volatile long powGeneration;
     /** Under sendLock: one replaceable proof behind the current transport write. */
@@ -167,7 +167,7 @@ public final class MasterClient implements AutoCloseable {
             CompletableFuture<MasterClient> attempt = current.get();
             if (failure != null && attempt != null) attempt.cancel(true);
         });
-        EngineThreads.start("master-discovery", () -> {
+        NetworkThreads.start("master-discovery", () -> {
             try {
                 List<MasterAddressResolver.Srv> answer;
                 try {
@@ -775,7 +775,7 @@ public final class MasterClient implements AutoCloseable {
         CompletableFuture<RaceConnection> joined = new CompletableFuture<>();
         ClientAccessGate gate = new ClientAccessGate(options);
         joined.whenComplete((value, failure) -> gate.close());
-        EngineThreads.start("relay-room-handshake", () -> {
+        NetworkThreads.start("relay-room-handshake", () -> {
             ClientHandshake handshake = new ClientHandshake(
                     identity, displayName, appearance, determinismFingerprint, expectedServerId,
                     AuthenticationTranscript.Role.ROOM_RELAY,

@@ -2,9 +2,8 @@ package com.openggf.android;
 
 import android.app.Application;
 
-import com.openggf.audio.output.AudioPresentationSink;
-import com.openggf.audio.output.QueuedPcmSink;
-import com.openggf.control.GamepadStateSource;
+import com.openggf.platform.HostGamepads;
+import com.openggf.platform.PcmDevice;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
@@ -30,12 +29,12 @@ final class AndroidHost implements PlatformHost {
     @Override public HostCapabilities capabilities() {
         return new HostCapabilities(false, false, false, false, false, false, true);
     }
-    @Override public GamepadStateSource gamepads() { return session.gamepads; }
+    @Override public HostGamepads gamepads() { return session.gamepads; }
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
         return new AndroidWindow(session, application, events);
     }
-    @Override public AudioPresentationSink openSound(Consumer<Throwable> failure, Consumer<String> warning) {
-        return new QueuedPcmSink(new AudioTrackDevice(application, session.ui), failure, System::nanoTime, warning);
+    @Override public PcmDevice openPcmDevice(boolean isolated) {
+        return new AudioTrackDevice(application, session.ui);
     }
 
     @Override public boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) {

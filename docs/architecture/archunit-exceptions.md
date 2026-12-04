@@ -79,6 +79,45 @@ grouped records can be substituted for member dependencies when evaluating
 this migration. On 2026-10-23, moving menu animation to `game.menu` removed the four
 animator members, meeting the target of 10 while preserving explicit host-ROM donation.
 
+## Android host boundary (2026-12-04)
+
+`com.openggf.platform` is a leaf. Its contracts and portable primitives may
+depend on Java and other platform types. Desktop window, graphics, PCM and VM
+providers live in `com.openggf.desktop`. Service discovery selects them on
+desktop, and the Android app installs its own providers. ArchUnit verifies the
+platform leaf and rejects static dependencies on the desktop slice from
+outside that slice.
+
+The core-runtime ratchet admits the measured platform edges from `audio`,
+`control`, `data`, `debug`, `editor`, `game`, `graphics`, `level`, `tools`
+and `util`. The `tools` edge is shared PNG I/O. The `control -> util` row
+retires because text composition shares the platform grapheme boundary code.
+Touch rendering belongs to the menu presentation owner and consumes a
+snapshot from control. The network stack owns its worker creation.
+
+The Stageplay guard admits platform GL and memory in `StageplayLiveWorld`,
+`StageplayWorldPresentation` and `StageplayEditorSession`, platform workers
+in `StageplayOfflinePreview`, `StageplayExportJob` and `StageplayRouteJob`,
+and the relocated PNG codec in `StageplayResources`. The codec replaces
+that owner's `io` permission. Stageplay file values retain their existing
+independence rule.
+
+The broad-catch inventory retains the legacy recovery sites in
+`SonicConfigurationService.findConfigNextToExecutable`, both
+`WindowIconLoader` handlers, `Sonic2SpecialStageTerrainPass.OwnedCommand.execute`,
+`DisplayShaderPipeline.activate`, `RewindVhsEffectPass.prewarm`,
+`OpenTypeFace.library` and `open`, `MasterClient.discover`, and
+`JdkRaceHostServer.guarded`, `runPeerAction` and `startIoThread`. Their
+fingerprints reflect the migration of host calls, GL operations, or logging.
+The thread-allocation handler moves from `MemoryStats` to
+`DesktopRuntimeMemory`. The `EditorWindowChromes.discover` row retires when
+the handler narrows to the service loader's configuration error.
+
+The clean Android DEX scan retired 125 portability exceptions. The APK no
+longer contains 16 JVM management references, four virtual-thread references,
+one executable-command reference and 104 unused compiler or documentation
+tooling references. No new portability exceptions were added.
+
 ## Active Migration Queue
 
 Keep this queue small. Close one ownership boundary, prove its behavior, then
@@ -376,7 +415,7 @@ are unchanged.
 `package_slices_are_free_of_cycles`: 0 committed cycle records after the
 explicit dependency-pair ignores below. This does not prove the full dependency
 graph is acyclic; the rule description still names one historical core-runtime cluster.
-`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 167 allowed
+`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 176 allowed
 source/target top-level package pairs inside or adjacent to that cluster.
 `TestArchitecturalReviewGuard` checks this permission count against the executable
 set. The live dependency census on 2026-10-23 found seven unused permissions:

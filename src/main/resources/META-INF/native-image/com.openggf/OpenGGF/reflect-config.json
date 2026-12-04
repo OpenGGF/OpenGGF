@@ -1,4 +1,6 @@
 [
+  { "name": "java.lang.Thread", "methods": [{ "name": "ofVirtual", "parameterTypes": [] }] },
+  { "name": "java.lang.Thread$Builder", "methods": [{ "name": "unstarted", "parameterTypes": ["java.lang.Runnable"] }] },
   { "name": "com.ibm.icu.text.NumberFormatServiceShim", "allDeclaredConstructors": true },
   { "name": "java.util.HashMap", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
   { "name": "java.util.LinkedHashMap", "methods": [{ "name": "<init>", "parameterTypes": [] }] },

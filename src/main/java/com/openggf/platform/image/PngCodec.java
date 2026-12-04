@@ -1,4 +1,4 @@
-package com.openggf.io;
+package com.openggf.platform.image;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

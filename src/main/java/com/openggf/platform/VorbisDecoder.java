@@ -1,7 +1,5 @@
 package com.openggf.platform;
 
-import com.openggf.platform.desktop.StbVorbisDecoder;
-
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.util.Objects;
@@ -17,17 +15,13 @@ public interface VorbisDecoder {
 
     static VorbisDecoder current() {
         VorbisDecoder installed = Selection.installed;
-        return installed != null ? installed : Selection.desktop();
+        return installed != null ? installed : PlatformRuntime.hostOrDesktop().vorbisDecoder();
     }
 
     final class Selection {
         private static volatile VorbisDecoder installed;
 
         private Selection() { }
-
-        private static VorbisDecoder desktop() {
-            return new StbVorbisDecoder();
-        }
     }
 
     ByteBuffer allocateInput(int bytes);

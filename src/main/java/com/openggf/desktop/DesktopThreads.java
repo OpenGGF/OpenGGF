@@ -1,4 +1,4 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
 public final class DesktopThreads {
     private DesktopThreads() { }

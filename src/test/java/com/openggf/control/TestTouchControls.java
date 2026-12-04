@@ -1,5 +1,6 @@
 package com.openggf.control;
 
+import com.openggf.game.TouchControlsRenderer;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.tools.PresentationOffscreenTestContext;
@@ -12,9 +13,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.openggf.platform.HostWindow.TouchAction.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.*;
 
 class TestTouchControls {
     @ParameterizedTest
@@ -164,7 +165,7 @@ class TestTouchControls {
                 glViewport(0, 0, 480, 240);
                 glClearColor(0, 0, 0, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
-                controls.draw(layout, renderer, true, false);
+                TouchControlsRenderer.draw(layout, controls.appearance(layout), renderer, true, false);
                 assertTrue(channelAt(pad.x(), pad.y(), 2) > 0);
                 assertEquals(0, channelAt(pad.x() - pad.radius(), pad.y() - pad.radius(), 2));
                 assertEquals(0, channelAt(240, pad.y(), 2));

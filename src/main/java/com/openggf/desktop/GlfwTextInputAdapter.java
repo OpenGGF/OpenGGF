@@ -1,7 +1,7 @@
-package com.openggf.platform.desktop;
+package com.openggf.desktop;
 
-import com.openggf.control.Composition;
-import com.openggf.control.TextInputSession;
+import com.openggf.platform.text.Composition;
+import com.openggf.platform.HostWindow.TextInput;
 import com.openggf.platform.HostWindow.Events;
 import com.openggf.platform.HostWindow.TextViewport;
 import org.lwjgl.glfw.GLFW;
@@ -19,7 +19,7 @@ public final class GlfwTextInputAdapter {
         }
     }
 
-    static TextInputSession.NativeHost attach(long window, Events events, Supplier<TextViewport> viewport) {
+    static TextInput attach(long window, Events events, Supplier<TextViewport> viewport) {
         glfwSetKeyCallback(window, (handle, key, scan, action, mods) -> events.key(key, action, mods));
         glfwSetCharCallback(window, (handle, cp) -> events.character(cp));
         if (GLFW.Functions.SetPreeditCallback != 0) {
@@ -28,7 +28,7 @@ public final class GlfwTextInputAdapter {
                 catch (IllegalArgumentException malformed) { events.malformedComposition(); }
             });
         }
-        return new TextInputSession.NativeHost() {
+        return new TextInput() {
             public void reset() { if (GLFW.Functions.ResetPreeditText != 0) glfwResetPreeditText(window); }
             public void caretRectangle(int x, int y, int width, int height) {
                 if (GLFW.Functions.SetPreeditCursorRectangle == 0) return;

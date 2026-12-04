@@ -1,4 +1,6 @@
-package com.openggf;
+package com.openggf.desktop;
+
+import com.openggf.platform.HostWindow;
 
 /** Owns desktop mode transitions on the GLFW thread, retaining the normal window placement. */
 public final class DisplayWindowController {
@@ -24,20 +26,20 @@ public final class DisplayWindowController {
     private Mode mode = Mode.WINDOWED;
     private Placement saved;
     // Each controller belongs to one window context; its first observation opens an epoch.
-    private DisplayOutput output = DisplayOutput.UNKNOWN;
+    private HostWindow.Output output = new HostWindow.Output(0, 0);
     private Monitor observed;
 
     public DisplayWindowController(Desktop desktop) { this.desktop = desktop; }
     public boolean isWindowed() { return mode == Mode.WINDOWED; }
 
     /** Latest output; re-applying an unchanged mode on the same monitor keeps its epoch. */
-    public DisplayOutput output() { return output; }
+    public HostWindow.Output output() { return output; }
 
     public boolean apply(String setting) {
         boolean changed = applyMode(setting);
         Monitor monitor = desktop.monitor();
         if (changed || output.epoch() == 0 || !sameOutput(observed, monitor)) {
-            output = new DisplayOutput(output.epoch() + 1, monitor == null ? 0 : Math.max(0, monitor.refreshRate()));
+            output = new HostWindow.Output(output.epoch() + 1, monitor == null ? 0 : Math.max(0, monitor.refreshRate()));
         }
         observed = monitor;
         return changed;
