@@ -37,6 +37,8 @@ class TestFbzPolePropellerPistonAndBlocks {
       assertEquals((s >>> 4) & 7, b.mappingFrame());
       assertEquals(new int[] {0x10, 0x20, 0x30, 0x40}[(s >>> 4) & 7],
                    b.nativeWidth());
+      assertEquals(b.nativeWidth(), b.getBalanceWidthPixels(),
+          "loc_14A16 balance reads the block's width_pixels byte");
       assertEquals((s & 0xF) << 4, b.travel());
     }
   }

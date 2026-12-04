@@ -32,6 +32,13 @@ public final class FbzPlatformBlocksObjectInstance
   }
   int mappingFrame() { return frame; }
   int nativeWidth() { return width; }
+  @Override
+  public int getBalanceWidthPixels() {
+    // Obj_FBZPlatformBlocks writes width_pixels from byte_3C344
+    // (sonic3k.asm:80079-80085); Tails_Move's balance test reads that byte
+    // at loc_14A16 (sonic3k.asm:27847-27866), not the +$B solid width.
+    return width;
+  }
   int travel() { return travel; }
   public int getX() {
     int d = (spawn.renderFlags() & 1) != 0 ? -offset : offset;
