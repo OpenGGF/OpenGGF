@@ -412,6 +412,13 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return new Sonic1RuntimeArtCoordinator(timing, () -> plcService);
     }
 
+    @Override
+    public boolean projectsHudTimerAtPublication() {
+        // VBlank_UpdateScreen runs HUD_Update when it publishes the prepared picture
+        // (docs/s1disasm/sonic.asm:816-866).
+        return retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1);
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {

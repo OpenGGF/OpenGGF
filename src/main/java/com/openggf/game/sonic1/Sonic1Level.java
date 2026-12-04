@@ -148,6 +148,10 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         setRingSpawnMapping(java.util.Map.copyOf(ringMapping));
     }
 
+    boolean hasRev01GreenHillBackground() {
+        return rev01GhzBackground;
+    }
+
     // ===== Level interface overrides =====
 
     @Override
