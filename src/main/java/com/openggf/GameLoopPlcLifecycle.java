@@ -148,6 +148,16 @@ final class GameLoopPlcLifecycle {
         completeMenu.run();
     }
 
+    static boolean isPreTitleDisplayPending(LevelManager level) {
+        return level != null && com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(level);
+    }
+
+    /** The resumed display wait finished in Level mode and consumed the pending title request. */
+    static boolean releasedPreTitleDisplay(LevelManager level, boolean displayWasPending, GameMode mode) {
+        return displayWasPending && !isPreTitleDisplayPending(level)
+                && mode == GameMode.LEVEL && level.consumeTitleCardRequest();
+    }
+
     static boolean resumeNativeInitialization(LevelManager level, boolean beforeTitleMode,
             Supplier<GameplayModeContext> context, PlcLifecycleFrame frame) {
         return level != null && (com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)

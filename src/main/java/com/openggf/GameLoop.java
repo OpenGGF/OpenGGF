@@ -1516,13 +1516,10 @@ public class GameLoop {
     }
 
     private boolean prepareAdmittedIteration(boolean doFrameStep, boolean overlayOwnsPause) {
-        boolean displayPending = levelManager != null
-                && com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(levelManager);
+        boolean displayPending = GameLoopPlcLifecycle.isPreTitleDisplayPending(levelManager);
         if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager, currentGameMode == GameMode.LEVEL,
                 this::resolveGameplayModeContext, activePlcLifecycleFrame)) {
-            if (displayPending
-                    && !com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(levelManager)
-                    && currentGameMode == GameMode.LEVEL && levelManager.consumeTitleCardRequest()) {
+            if (GameLoopPlcLifecycle.releasedPreTitleDisplay(levelManager, displayPending, currentGameMode)) {
                 // Level installs Obj34 before entering Level_TtlCard (s2.asm:4913-4915).
                 // Bind the production title now; its first V-int belongs to the next row.
                 enterTitleCard(levelManager.getTitleCardZone(), levelManager.getTitleCardAct());
