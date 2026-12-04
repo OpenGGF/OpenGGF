@@ -1,4 +1,4 @@
-package com.openggf.graphics;
+package com.openggf.platform.desktop;
 
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.stb.STBImage;

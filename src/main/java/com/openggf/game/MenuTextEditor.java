@@ -67,8 +67,8 @@ public final class MenuTextEditor {
     private java.util.List<MenuChrome.FooterTarget> footerTargets = java.util.List.of();
     private int pointerX = Integer.MIN_VALUE, pointerY = Integer.MIN_VALUE;
     private Supplier<String> clipboardReader = () -> {
-        long window = glfwGetCurrentContext();
-        return window == 0 ? null : glfwGetClipboardString(window);
+        var window = com.openggf.platform.PlatformRuntime.window();
+        return window == null ? null : window.readClipboard();
     };
 
     /** Allows the address editor to paste a complete LAN invite with Ctrl/Cmd+V. */

@@ -639,7 +639,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager getDataSelectImageCacheManager() {
         if (dataSelectImageCacheManager == null) {
             dataSelectImageCacheManager = new WarmupAwareS1DataSelectImageCacheManager(
-                    Path.of("saves", "image-cache", "s1"),
+                    com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s1"),
                     GameServices.configuration(),
                     this::romSha256,
                     new ObjectMapper());

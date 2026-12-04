@@ -78,7 +78,7 @@ class TestFirstBootModScene {
             }
             @Override public void draw(SceneContext ctx, SceneCanvas canvas) { draws[0]++; }
         }, boundary);
-        ModSceneLauncher.openTitleEntryScene(loop, 0, graphics, 320, 224,
+        ModSceneLauncher.openTitleEntryScene(loop, null, graphics, 320, 224,
                 new OwnedTitleEntry("first-boot", "First boot", scene), null);
         drainFade();
 

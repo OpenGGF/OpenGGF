@@ -1084,10 +1084,8 @@ public class SonicConfigurationService {
 			if (configDirectoryOverride != null) {
 				return configDirectoryOverride.resolve(name).toFile();
 			}
-			String userDir = System.getProperty("user.dir");
-			if (userDir != null) {
-				return new File(userDir, name);
-			}
+			var storage = com.openggf.platform.PlatformRuntime.storage();
+			return name.equals("config.yaml") ? storage.configuration().toFile() : storage.userPath(f.toPath()).toFile();
 		}
 		return f;
 	}

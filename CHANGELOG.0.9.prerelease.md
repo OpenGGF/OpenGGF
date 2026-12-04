@@ -20,3 +20,7 @@ matching area heading; see the
 ## Modding and tools
 
 ## Maintenance and release preparation
+
+- Run the live engine through a platform host for windowing, input, storage,
+  ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
+  desktop implementations.

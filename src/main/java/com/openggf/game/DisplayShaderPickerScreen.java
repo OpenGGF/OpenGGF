@@ -62,7 +62,11 @@ public final class DisplayShaderPickerScreen {
         line(font, title(), 6, y, width - 12, .5f, .9f, 1); y += pitch;
         line(font, folderText(picker, root), 6, y, width - 12, .5f, .9f, 1); y += pitch;
         line(font, picker.query(), 6, y, width - 12, 1, 1, 1); y += pitch;
-        line(font, DisplayShaderPickerController.downloadHintText(), 6, y, width - 12, .78f, .83f, .9f); y += pitch;
+        String downloadHint = DisplayShaderPickerController.downloadHintText();
+        if (!downloadHint.isEmpty()) {
+            line(font, downloadHint, 6, y, width - 12, .78f, .83f, .9f);
+            y += pitch;
+        }
         if (status != null && !status.isBlank()) {
             line(font, status, 6, y, width - 12, downloading ? .5f : .78f, .9f, 1); y += pitch;
         }

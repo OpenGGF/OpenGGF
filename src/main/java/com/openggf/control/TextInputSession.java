@@ -7,6 +7,7 @@ import static org.lwjgl.glfw.GLFW.*;
 /** One window's host text lease. Native reset requests never stand in for native acknowledgment. */
 public final class TextInputSession {
     public interface NativeHost {
+        default void editing(boolean active) { }
         void reset();
         void caretRectangle(int x, int y, int width, int height);
     }
@@ -54,6 +55,7 @@ public final class TextInputSession {
             if (owner != null) input.discardMenuText();
             if (oldComposition) drain();
             hostPresentation = false;
+            if (owner == null) nativeHost.editing(true);
             owner = identity;
             lease = new Lease(identity, ++epoch);
             if (phase != Phase.DRAINING) phase = Phase.ACTIVE;
@@ -138,6 +140,7 @@ public final class TextInputSession {
     private void withdraw() {
         if (!composition.isEmpty() || phase == Phase.DRAINING) drain();
         else phase = Phase.INACTIVE;
+        if (owner != null) nativeHost.editing(false);
         owner = null;
         lease = null;
         hostPresentation = false;

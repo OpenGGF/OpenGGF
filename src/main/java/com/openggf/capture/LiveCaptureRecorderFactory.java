@@ -59,7 +59,7 @@ public final class LiveCaptureRecorderFactory {
         int queueFrames = queueFrames(
                 config.getInt(SonicConfiguration.CAPTURE_QUEUE_BUDGET_MB), viewport);
         return new CaptureRecorder(encoder, BackpressurePolicy.BLOCK, queueFrames,
-                Path.of(config.getString(SonicConfiguration.CAPTURE_OUTPUT_DIR)),
+                com.openggf.platform.PlatformRuntime.storage().runtimePath(config.getString(SonicConfiguration.CAPTURE_OUTPUT_DIR)),
                 "live", TIMESTAMP.format(clock.instant()),
                 config.getString(SonicConfiguration.CAPTURE_CONTAINER));
     }

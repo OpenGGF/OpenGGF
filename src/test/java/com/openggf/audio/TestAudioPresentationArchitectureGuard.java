@@ -125,7 +125,7 @@ class TestAudioPresentationArchitectureGuard {
             "audio/runtime/PcmHistoryRing.java");
 
     private static final Set<String> FINAL_PCM_SINK = Set.of(
-            "audio/output/OpenAlPcmSink.java");
+            "audio/output/QueuedPcmSink.java");
 
     /** The one production site allowed to publish a presented packet. */
     private static final Set<String> PRESENTATION_FAN_OUT_OWNER = Set.of(
@@ -2309,7 +2309,7 @@ class TestAudioPresentationArchitectureGuard {
     void lwjglBackendDoesNotOwnIndependentMusicOrSfxSources()
             throws IOException {
         String source = Files.readString(
-                AUDIO_ROOT.resolve("LWJGLAudioBackend.java"));
+                AUDIO_ROOT.resolve("HostAudioBackend.java"));
         for (String forbidden : List.of(
                 "sfxSources", "musicSource", "playWav(",
                 "AL_LOOPING", "AL_PITCH", "alSourcei(source, AL_BUFFER")) {
@@ -2318,8 +2318,8 @@ class TestAudioPresentationArchitectureGuard {
     }
 
     @Test
-    void openAlImportsExistOnlyInTheFinalPcmSink() throws IOException {
-        try (var files = Files.walk(AUDIO_ROOT)) {
+    void openAlImportsExistOnlyInTheDesktopDevice() throws IOException {
+        try (var files = Files.walk(AUDIO_ROOT.getParent())) {
             List<Path> offenders = files
                     .filter(path -> path.toString().endsWith(".java"))
                     .filter(path -> {
@@ -2330,7 +2330,7 @@ class TestAudioPresentationArchitectureGuard {
                             throw new IllegalStateException(failure);
                         }
                     })
-                    .filter(path -> !path.endsWith("OpenAlPcmSink.java"))
+                    .filter(path -> !path.endsWith("platform/desktop/OpenAlDevice.java"))
                     .toList();
             assertTrue(offenders.isEmpty(), offenders::toString);
         }
@@ -2339,14 +2339,14 @@ class TestAudioPresentationArchitectureGuard {
     @Test
     void finalPcmSinkOwnsOneStereoPresentationSource()
             throws IOException {
-        String source = Files.readString(
-                AUDIO_ROOT.resolve("output/OpenAlPcmSink.java"));
+        String sink = Files.readString(AUDIO_ROOT.resolve("output/QueuedPcmSink.java"));
+        String source = Files.readString(AUDIO_ROOT.resolve("../platform/desktop/OpenAlDevice.java"));
         assertEquals(1, Pattern.compile(
                         "\\bint\\s+presentationSource\\b")
                 .matcher(source).results().count());
-        assertTrue(source.contains(
+        assertTrue(sink.contains(
                 "import com.openggf.audio.presentation.AudioPresentationFrameView;"));
-        assertTrue(source.contains(
+        assertTrue(sink.contains(
                 "void accept(AudioPresentationFrameView frame)"));
         assertTrue(source.contains("AL_FORMAT_STEREO16"));
         assertFalse(source.contains("AL_FORMAT_MONO"));
@@ -2441,6 +2441,7 @@ class TestAudioPresentationArchitectureGuard {
                 "AudioBackend.java",
                 "AbstractSmpsAudioBackend.java",
                 "LWJGLAudioBackend.java",
+                "HostAudioBackend.java",
                 "HeadlessSmpsAudioBackend.java",
                 "NullAudioBackend.java")) {
             String source = Files.readString(AUDIO_ROOT.resolve(backendFile));
