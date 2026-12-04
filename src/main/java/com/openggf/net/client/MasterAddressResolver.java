@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TreeMap;
-import java.util.random.RandomGenerator;
+import java.util.function.LongUnaryOperator;
 
 /**
  * Pure master-address policy behind {@link MasterClient#connect(String,
@@ -123,7 +123,7 @@ final class MasterAddressResolver {
      * The validated answer as dial order: ascending priority, then RFC 2782 weighted selection
      * within a priority. Duplicate ports collapse to their first position.
      */
-    static List<URI> candidates(Named host, List<Srv> answer, RandomGenerator random)
+    static List<URI> candidates(Named host, List<Srv> answer, LongUnaryOperator random)
             throws MasterDiscoveryException {
         Objects.requireNonNull(host, "host");
         Objects.requireNonNull(random, "random");
@@ -178,7 +178,7 @@ final class MasterAddressResolver {
     }
 
     /** RFC 2782 selection without replacement: zero weights first, then a running-sum draw. */
-    static List<Srv> weightedOrder(List<Srv> group, RandomGenerator random) {
+    static List<Srv> weightedOrder(List<Srv> group, LongUnaryOperator random) {
         List<Srv> remaining = new ArrayList<>();
         for (Srv record : group) if (record.weight() == 0) remaining.add(record);
         for (Srv record : group) if (record.weight() != 0) remaining.add(record);
@@ -186,7 +186,7 @@ final class MasterAddressResolver {
         while (!remaining.isEmpty()) {
             long total = 0;
             for (Srv record : remaining) total += record.weight();
-            long draw = random.nextLong(total + 1);
+            long draw = random.applyAsLong(total + 1);
             long running = 0;
             int pick = remaining.size() - 1;
             for (int i = 0; i < remaining.size(); i++) {

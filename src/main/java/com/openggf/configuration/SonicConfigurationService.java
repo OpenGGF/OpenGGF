@@ -1005,7 +1005,7 @@ public class SonicConfigurationService {
 	 */
 	private static File findConfigNextToExecutable() {
 		try {
-			String cmd = ProcessHandle.current().info().command().orElse("");
+			String cmd = com.openggf.platform.desktop.DesktopProcess.command();
 			if (!cmd.isEmpty()) {
 				return resolveNativeConfigForExecutable(new File(cmd));
 			}

@@ -1,5 +1,7 @@
 package com.openggf.stageplay.runtime;
 
+import com.openggf.platform.EngineThreads;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.data.RomIdentity;
 import com.openggf.game.session.EngineServices;
@@ -144,7 +146,7 @@ final class StageplayOfflinePreview implements AutoCloseable {
         var builder=new ProcessBuilder(command); builder.environment().remove("DISPLAY"); builder.environment().remove("WAYLAND_DISPLAY");
         process=builder.start();
         Process owned=process;
-        Thread.ofVirtual().name("stageplay-live-diagnostics").start(()-> {
+        EngineThreads.start("stageplay-live-diagnostics", ()-> {
             try(var reader=new BufferedReader(new InputStreamReader(owned.getErrorStream(),StandardCharsets.UTF_8))) {
                 String line; while((line=reader.readLine())!=null) synchronized(diagnostics) {
                     if(diagnostics.size()==8) diagnostics.removeFirst(); diagnostics.addLast(line.substring(0,Math.min(512,line.length())));

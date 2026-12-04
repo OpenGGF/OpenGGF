@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.platform.LookupAccess;
+
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
@@ -141,7 +143,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
                         java.lang.invoke.MethodHandles.Lookup lookup,
                         com.openggf.game.session.WorldSession world) {
                     Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(getClass());
-                    if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+                    if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                             || caller != com.openggf.game.session.WorldSession.class
                             || com.openggf.game.rewind.NativeRewindAdapterPublication.nativeRoot(
                                     world.rootGameModule()) != Sonic3kGameModule.this)

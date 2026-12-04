@@ -1,5 +1,7 @@
 package com.openggf.game.rewind;
 
+import com.openggf.platform.LookupAccess;
+
 import com.openggf.game.GameModule;
 import com.openggf.game.internal.InheritedGameModuleProvider;
 import com.openggf.game.internal.NativeRewindPublicationOwner;
@@ -157,7 +159,7 @@ public final class NativeRewindAdapterPublication {
         Objects.requireNonNull(world); Objects.requireNonNull(factory); Objects.requireNonNull(owner);
         Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(NativeRewindAdapterPublication.class);
         GameModule root = nativeRoot(world.rootGameModule());
-        if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+        if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                 || caller != factory.getClass() || caller.getClassLoader() != GameModule.class.getClassLoader()
                 || root == null || root.getGameService(com.openggf.game.internal.WorldRewindAdapterFactory.class) != factory
                 || com.openggf.game.session.WorldRewindAdapterAccess.owned(java.lang.invoke.MethodHandles.lookup(), world) != null
