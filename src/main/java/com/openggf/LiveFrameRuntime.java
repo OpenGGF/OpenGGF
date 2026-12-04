@@ -61,6 +61,7 @@ final class LiveFrameRuntime {
     private Cadence cadence = EXACT;
     private FixedSimulationScheduler scheduler;
     private Object boundary;
+    private DisplayOutput output;
     private boolean suspended;
     private boolean unpresented;
     private boolean latestBarrier;
@@ -101,13 +102,17 @@ final class LiveFrameRuntime {
         HostState host = owner.hostState();
         boolean first = scheduler == null;
         boolean changed = configure(host);
-        if (changed || !host.interpolation()) load.reset();
+        // Load history belongs to one output; a new monitor, mode or rate starts fresh even at a fixed cap.
+        boolean outputChanged = output != null && !output.equals(host.output());
+        output = host.output();
+        if (changed || outputChanged || !host.interpolation()) load.reset();
         long elapsed = first || changed ? 0 : now - anchor;
         anchor = now;
         sampleRates(now);
         if (swapInterval == 0) applySwapInterval(1);
         if (!host.focused()) {
             interpolationStatus = InterpolationStatus.UNFOCUSED;
+            load.interrupt();
             toExact();
             scheduler.reset();
             suspended = true;
@@ -133,6 +138,7 @@ final class LiveFrameRuntime {
             }
         }
         if (cadence instanceof Locked) {
+            load.interrupt();
             interpolationStatus = Objects.requireNonNullElse(inactiveStatus(host), InterpolationStatus.DISPLAY_LOCKED);
             return runLocked(host);
         }
@@ -158,6 +164,7 @@ final class LiveFrameRuntime {
         }
         // Host load may suspend interpolation, never a service or its required picture.
         boolean governed = usable(host) && !changed && cadence instanceof Exact;
+        if (!governed) load.interrupt();
         if (governed && batch.ticks() > 0) {
             boolean late = batch.discardedWallNanos() > 0
                     || batch.tickRemainderUnits() / regionHz >= SECOND / (2L * regionHz);
@@ -195,6 +202,10 @@ final class LiveFrameRuntime {
             }
         }
         if (changed) policy.boundaryChanged();
+        // Only a batch that stayed governed measures headroom; a boundary, pause or capture
+        // that began during it is a gap in the eligible streak.
+        boolean eligible = governed && !changed && usable(host);
+        if (governed && !eligible) load.interrupt();
         boolean probing = cadence instanceof Probing;
         // At full rate, a completed service needs a picture even between render deadlines.
         // A probe measures every swap, so it presents on each paced return.
@@ -207,7 +218,8 @@ final class LiveFrameRuntime {
         if (!present) return new Step(completed, false, wake, reanchorDelay);
         // An optional redraw between services yields when it would delay the next one.
         if (active && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
-                && !load.optionalFits(anchor + tickDelay - clock.getAsLong())) {
+                && !load.optionalFits(anchor + tickDelay - clock.getAsLong(),
+                        refreshPeriod(host), ceilingPeriod(regionHz))) {
             skippedPictures++;
             return new Step(0, false, anchor + tickDelay, reanchorDelay);
         }
@@ -217,6 +229,8 @@ final class LiveFrameRuntime {
         var paced = !active && !drawn && !latestBarrier ? pacingPicture(host, 0) : null;
         if (paced != null) {
             picture = windowPicture(paced);
+            // Fractional Game Speed keeps its native phase; the host blend is still suspended.
+            if (governed && load.suspended()) interpolationStatus = InterpolationStatus.LOAD;
         } else if (!active || inactive != null) {
             interpolationStatus = inactive != null ? inactive
                     : changed ? InterpolationStatus.BOUNDARY
@@ -241,6 +255,7 @@ final class LiveFrameRuntime {
         }
         long drawStarted = clock.getAsLong();
         if (!drawn && !owner.draw(picture)) return aborted(completed);
+        long drawEnded = clock.getAsLong();
         if (!drawn) pictures++;
         if (picture.selection() instanceof PictureSelection.Latest) {
             // Once latest is shown, another blend of this pair would move backwards.
@@ -249,8 +264,11 @@ final class LiveFrameRuntime {
             wake = anchor + tickDelay;
         }
         long returned = swap();
-        if (governed && !drawn) load.observePicture(returned - drawStarted);
-        if (governed && completed > 0) load.observeHeadroom(returned, anchor + tickDelay - returned);
+        if (eligible && !drawn) {
+            load.observeDraw(drawEnded - drawStarted);
+            load.observeSwap(returned - drawEnded, ceilingPeriod(regionHz));
+        }
+        if (eligible && completed > 0) load.observeHeadroom(returned, anchor + tickDelay - returned);
         // The picture consumed any forced request; compare later samples with this state.
         if (changed) boundary = owner.hostState().boundary();
         switch (policy.observeSwap(returned)) {
@@ -396,6 +414,7 @@ final class LiveFrameRuntime {
     }
 
     private Step aborted(int completed) {
+        load.interrupt();
         toExact();
         scheduler.reset();
         scheduler.invalidatePhase();
@@ -415,6 +434,12 @@ final class LiveFrameRuntime {
         return new Statistics(regionHz, pictureCap, name, policy.reason().name(), policy.measuredHz(),
                 swapInterval, services, pictures, swaps, pendingTicks, discardedWallNanos,
                 lateServices, skippedPictures, interpolationStatus, servicesPerSecond, picturesPerSecond, blendedPerSecond, lastAlpha);
+    }
+
+    /** Longest a blocking swap may hold after a draw at the advertised refresh, or zero when unknown. */
+    private static long refreshPeriod(HostState host) {
+        int refresh = host.output().advertisedRefreshHz();
+        return refresh > 0 ? ceilingPeriod(refresh) : 0;
     }
 
     private static long ceilingPeriod(int hz) { return (SECOND + hz - 1) / hz; }

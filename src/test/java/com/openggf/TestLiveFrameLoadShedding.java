@@ -21,7 +21,12 @@ class TestLiveFrameLoadShedding {
 
     /** Region services, picture work and the costs the host spends on each, in fake host time. */
     private final class LoadedHost implements LiveFrameRuntime.Owner {
-        final int hz = 60, cap = 144;
+        final int hz = 60;
+        int cap = 144;
+        /** Advertised output; a blocking swap returns on the first vblank of {@code vblankPeriod} after the draw. */
+        DisplayOutput output = DisplayOutput.UNKNOWN;
+        long vblankPhase, vblankPeriod;
+        boolean focused = true, paused;
         /** Tick cost from the service index; interpolation history adds {@code historyCost} when active. */
         IntUnaryOperator tickMs = tick -> 0;
         long historyCost, drawCost;
@@ -33,8 +38,8 @@ class TestLiveFrameLoadShedding {
         final List<LivePictureRequest> requests = new ArrayList<>();
 
         public LiveFrameRuntime.HostState hostState() {
-            return new LiveFrameRuntime.HostState(hz, cap, true, false, "visit", capture, false,
-                    DisplayPacing.EXACT, DisplayOutput.UNKNOWN, true, true, screenshot, false);
+            return new LiveFrameRuntime.HostState(hz, cap, focused, paused, "visit", capture, false,
+                    DisplayPacing.EXACT, output, true, true, screenshot, false);
         }
         public boolean tick(boolean active) {
             tickStarts.add(now);
@@ -53,13 +58,16 @@ class TestLiveFrameLoadShedding {
             now += drawCost;
             return true;
         }
-        public void swap() { }
+        public void swap() {
+            if (vblankPeriod > 0) now = vblankPhase + (Math.floorDiv(now - vblankPhase, vblankPeriod) + 1) * vblankPeriod;
+        }
         public void swapInterval(int interval) { assertEquals(1, interval); }
         public void serviceDevice() { }
     }
 
     /** Host-observable outcome of one timeline. */
-    record Outcome(int services, int lostServices, int lateServices, int unorderedServices, int blended) { }
+    record Outcome(int services, int lostServices, int lateServices, int unorderedServices, int blended,
+                   int optionalPictures, int delayedServices, long maxServiceDelayNanos) { }
 
     private Outcome run(LoadedHost host, long span) {
         now = 0;
@@ -81,7 +89,22 @@ class TestLiveFrameLoadShedding {
             if (events.charAt(i) == 'T' && events.charAt(i + 1) == 'T') unordered++;
         }
         int blended = (int) events.chars().filter(c -> c == 'b').count();
-        var outcome = new Outcome(host.ticks, (int) (span / period) - host.ticks, late, unordered, blended);
+        // A picture that does not directly follow a service is optional.
+        int optional = 0;
+        for (int i = 1; i < events.length(); i++) {
+            if (events.charAt(i) != 'T' && events.charAt(i - 1) != 'T') optional++;
+        }
+        // Delay of each service start past its due time on the unbroken region grid.
+        long maxDelay = 0;
+        int delayed = 0;
+        for (int i = 0; i < host.tickStarts.size(); i++) {
+            long due = host.tickStarts.getFirst() + Math.round(i * (double) SECOND / host.hz);
+            long delay = host.tickStarts.get(i) - due;
+            if (delay > MS / 10) delayed++;
+            maxDelay = Math.max(maxDelay, delay);
+        }
+        var outcome = new Outcome(host.ticks, (int) (span / period) - host.ticks, late, unordered, blended,
+                optional, delayed, maxDelay);
         System.out.println("load-shedding " + outcome + " " + runtime.statistics());
         return outcome;
     }
@@ -137,6 +160,8 @@ class TestLiveFrameLoadShedding {
             last = runtime.iterate();
         }
         assertFalse(host.retained.getLast());
+        assertEquals(LiveFrameRuntime.InterpolationStatus.LOAD, runtime.statistics().interpolation(),
+                "a native Game Speed picture does not hide the load suspension");
         // Native Game Speed phase still selects each suspended service's required picture.
         var selection = assertInstanceOf(PictureSelection.Between.class, host.requests.getLast().selection());
         assertEquals(0, (selection.alpha() * 4) % 1, 1e-9);
@@ -158,6 +183,109 @@ class TestLiveFrameLoadShedding {
         }
     }
 
+    /** Reviewed repro: a 75 Hz blocking swap made an admitted optional picture return after the next service. */
+    @Test void blockingSwapsNeverDelayTheNextService() {
+        for (var output : List.of(new DisplayOutput(1, 75), DisplayOutput.UNKNOWN)) {
+            var host = new LoadedHost();
+            host.cap = 130;
+            host.output = output;
+            host.vblankPhase = 4 * MS;
+            host.vblankPeriod = SECOND / 75;
+            host.tickMs = tick -> 0;
+            host.historyCost = 300_000;
+            host.drawCost = 300_000;
+            var outcome = run(host, 5 * SECOND);
+            assertEquals(0, outcome.unorderedServices());
+            if (output.advertisedRefreshHz() > 0) {
+                assertEquals(0, outcome.delayedServices(),
+                        () -> output + ": an optional picture's blocking swap delayed a service: " + outcome);
+            } else {
+                // An unknown refresh learns its longest hold; one learning step may cost under a vblank once.
+                assertTrue(outcome.delayedServices() <= 1 && outcome.maxServiceDelayNanos() < host.vblankPeriod,
+                        () -> "unknown refresh kept underestimating its blocking swap: " + outcome);
+            }
+            assertTrue(host.retained.getLast(), "no host load, so interpolation stays active");
+        }
+    }
+
+    @Test void fastBlockingPanelsKeepOptionalPictures() {
+        for (int refresh : new int[] {144, 240}) {
+            var host = new LoadedHost();
+            host.cap = refresh;
+            host.output = new DisplayOutput(1, refresh);
+            host.vblankPeriod = SECOND / refresh;
+            host.tickMs = tick -> 1;
+            host.drawCost = 300_000;
+            var outcome = run(host, 5 * SECOND);
+            assertTrue(outcome.maxServiceDelayNanos() < MS / 10, () -> refresh + " Hz: " + outcome);
+            // One region period holds at least one optional picture between required pictures.
+            assertTrue(outcome.optionalPictures() >= outcome.services() - 1, () -> refresh + " Hz: " + outcome);
+        }
+    }
+
+    @Test void outputChangeWithAFixedCapStartsLoadHistoryAfresh() {
+        var host = new LoadedHost();
+        host.output = new DisplayOutput(1, 144);
+        host.tickMs = tick -> tick % 4 == 0 ? 15 : 11;
+        host.historyCost = 3 * MS;
+        host.drawCost = 4 * MS;
+        var runtime = start(host);
+        drive(runtime, host, 3 * SECOND);
+        assertFalse(host.retained.getLast(), "load suspended interpolation");
+        host.tickMs = tick -> 2;
+        host.output = new DisplayOutput(2, 240);
+        int first = host.retained.size();
+        drive(runtime, host, now + 100 * MS);
+        assertTrue(host.retained.get(first), "a new output does not inherit the old suspension");
+    }
+
+    @Test void unfocusedPausedOrCapturedTimeIsNotHeadroom() {
+        for (String gap : List.of("unfocused", "paused", "capture")) {
+            var host = new LoadedHost();
+            host.tickMs = tick -> tick % 4 == 0 ? 15 : 11;
+            host.historyCost = 3 * MS;
+            host.drawCost = 4 * MS;
+            var runtime = start(host);
+            drive(runtime, host, 3 * SECOND);
+            assertFalse(host.retained.getLast(), gap + ": load suspended interpolation");
+            host.tickMs = tick -> 2;
+            setGap(host, gap, true);
+            drive(runtime, host, now + 3 * SECOND);
+            setGap(host, gap, false);
+            int resumed = host.retained.size();
+            long resumedAt = now;
+            drive(runtime, host, resumedAt + InterpolationLoadPolicy.FIRST_HOLD_NANOS - 100 * MS);
+            assertFalse(host.retained.subList(resumed, host.retained.size()).contains(true),
+                    gap + ": interpolation restored without a full eligible hold");
+            drive(runtime, host, resumedAt + 3 * SECOND);
+            assertTrue(host.retained.getLast(), gap + ": sustained eligible headroom restores interpolation");
+        }
+    }
+
+    private static void setGap(LoadedHost host, String gap, boolean on) {
+        switch (gap) {
+            case "unfocused" -> host.focused = !on;
+            case "paused" -> host.paused = on;
+            default -> host.capture = on;
+        }
+    }
+
+    private LiveFrameRuntime.Iteration last;
+
+    private LiveFrameRuntime start(LoadedHost host) {
+        now = 0;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        last = runtime.iterate();
+        return runtime;
+    }
+
+    private void drive(LiveFrameRuntime runtime, LoadedHost host, long until) {
+        while (last.wakeAtNanos() <= until) {
+            now = Math.max(now, last.wakeAtNanos());
+            last = runtime.iterate();
+        }
+    }
+
     @Test void policySuspendsOnRepeatMissesOnly() {
         var policy = new InterpolationLoadPolicy();
         policy.observeService(0, true);
@@ -170,7 +298,7 @@ class TestLiveFrameLoadShedding {
 
     @Test void policyRestoresAfterSustainedHeadroomAndBacksOffWhenRestorationFails() {
         var policy = new InterpolationLoadPolicy();
-        policy.observePicture(4 * MS);
+        policy.observeDraw(4 * MS);
         suspend(policy, 0);
         long hold = InterpolationLoadPolicy.FIRST_HOLD_NANOS;
         policy.observeHeadroom(MS, 3 * MS);
@@ -203,12 +331,47 @@ class TestLiveFrameLoadShedding {
         assertEquals(InterpolationLoadPolicy.FIRST_HOLD_NANOS, policy.holdNanos(), "a clean probation resets backoff");
     }
 
-    @Test void optionalPictureFitsOnlyBeforeTheNextService() {
+    @Test void optionalPictureFitsOnlyWhenDrawPlusABlockingSwapEndsBeforeTheNextService() {
         var policy = new InterpolationLoadPolicy();
-        assertTrue(policy.optionalFits(1), "no measurement yet");
-        policy.observePicture(4 * MS);
-        assertFalse(policy.optionalFits(4 * MS));
-        assertTrue(policy.optionalFits(4 * MS + 1));
+        long period = 7 * MS, region = SECOND / 60;
+        assertFalse(policy.optionalFits(period, period, region), "an unmeasured draw still pays a blocking swap");
+        assertTrue(policy.optionalFits(period + 1, period, region));
+        policy.observeDraw(MS);
+        policy.observeSwap(100_000, region);
+        assertFalse(policy.optionalFits(8 * MS, period, region), "a short measured swap does not shrink the vblank bound");
+        assertTrue(policy.optionalFits(8 * MS + 1, period, region));
+        policy.observeSwap(12 * MS, region);
+        assertFalse(policy.optionalFits(13 * MS, period, region), "a longer measured hold replaces the vblank bound");
+        assertTrue(policy.optionalFits(13 * MS + 1, period, region));
+    }
+
+    @Test void unknownRefreshLearnsItsLongestHoldBeforeAdmittingOptionalPictures() {
+        var policy = new InterpolationLoadPolicy();
+        long region = SECOND / 60;
+        assertFalse(policy.optionalFits(region, 0, region), "unknown refresh starts with a whole region period");
+        for (int i = 0; i < InterpolationLoadPolicy.LEARN_SWAPS - 1; i++) policy.observeSwap(i == 0 ? 5 * MS : 0, region);
+        assertFalse(policy.optionalFits(region, 0, region), "too few holds seen");
+        policy.observeSwap(0, region);
+        // The decaying recent peak has fallen; the 5 ms hold is still the bound.
+        assertFalse(policy.optionalFits(5 * MS, 0, region));
+        assertTrue(policy.optionalFits(5 * MS + 1, 0, region));
+        policy.reset();
+        assertFalse(policy.optionalFits(region, 0, region), "a new output learns again");
+    }
+
+    @Test void interruptedTimeNeitherCountsAsHeadroomNorAgesTheHold() {
+        var policy = new InterpolationLoadPolicy();
+        policy.observeDraw(MS);
+        suspend(policy, 0);
+        long hold = InterpolationLoadPolicy.FIRST_HOLD_NANOS;
+        policy.observeHeadroom(hold / 2, 6 * MS);
+        policy.interrupt();
+        // A long gap and its first sample restart the streak.
+        policy.observeHeadroom(10 * hold, 6 * MS);
+        policy.observeHeadroom(10 * hold + hold - MS, 6 * MS);
+        assertTrue(policy.suspended(), "the gap counted as headroom");
+        policy.observeHeadroom(11 * hold, 6 * MS);
+        assertFalse(policy.suspended());
     }
 
     private static void suspend(InterpolationLoadPolicy policy, long at) {
