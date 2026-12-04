@@ -18,7 +18,7 @@ import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** ROM-native options product; the host consumes typed exits and owns mode transitions. */
 public final class Sonic2OptionsScreen implements NativeMenuScreen {

@@ -1,11 +1,10 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * 1D texture that maps pattern index to atlas tile coordinates.

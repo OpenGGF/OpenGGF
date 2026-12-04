@@ -1,12 +1,10 @@
 package com.openggf.capture;
 
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.gl.GL;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL21.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Two ordered pixel-pack buffers allow the GPU to read frame N while the game
@@ -22,7 +20,7 @@ public final class GlPboFrameGrabber implements VideoFrameGrabber {
     private boolean closed;
 
     public static VideoFrameGrabber create(CaptureViewport viewport) {
-        if (!GL.getCapabilities().OpenGL21) {
+        if (!GL.supportsPixelPackBuffers()) {
             return new GlReadPixelsGrabber(viewport.x(), viewport.y(), viewport.width(), viewport.height());
         }
         return new GlPboFrameGrabber(viewport, new GlBackend());

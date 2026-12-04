@@ -10,11 +10,9 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.logging.Logger;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.GL_R32F;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * GPU renderer that draws a tilemap texture into the current framebuffer.
@@ -856,9 +854,9 @@ public class TilemapGpuRenderer {
         shader.use();
         if (columnPhaseShader != shader) {
             columnPhaseShader = shader;
-            columnPhaseLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
+            columnPhaseLocation = com.openggf.platform.gl.GL.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
         }
-        org.lwjgl.opengl.GL20.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
+        com.openggf.platform.gl.GL.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
         shader.cacheUniformLocations();
         shader.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
 

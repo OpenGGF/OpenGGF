@@ -10,16 +10,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.util.List;
-import org.lwjgl.BufferUtils;
+import com.openggf.platform.memory.BufferUtils;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER_BINDING;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Private world composition. Terrain filtering finishes before the sprite pass; HUD is outside it. */
 public final class ScenePresentationPass {
@@ -384,7 +377,7 @@ public final class ScenePresentationPass {
             glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
 
             glBindVertexArray(vao);
-            org.lwjgl.opengl.GL15.glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
+            com.openggf.platform.gl.GL.glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
             glUseProgram(program);
             glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer);

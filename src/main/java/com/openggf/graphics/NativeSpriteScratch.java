@@ -1,10 +1,8 @@
 package com.openggf.graphics;
 
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GLCapabilities;
+import com.openggf.platform.gl.GL;
 
-import static org.lwjgl.opengl.GL11.GL_NONE;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Context-lifetime scratch images for {@link NativeSpriteOwnership} scopes. Creating and
@@ -16,7 +14,7 @@ import static org.lwjgl.opengl.GL30.*;
  * from one scope to the next.
  */
 final class NativeSpriteScratch {
-    private GLCapabilities defaultStencilOwner;
+    private Object defaultStencilOwner;
     private int renderbuffer;
     private int framebuffer;
     private int format;

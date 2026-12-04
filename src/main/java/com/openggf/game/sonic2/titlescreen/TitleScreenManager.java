@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 

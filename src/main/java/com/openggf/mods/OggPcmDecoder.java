@@ -3,8 +3,8 @@ package com.openggf.mods;
 import com.openggf.io.ModInputLimits;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.stb.STBVorbisInfo;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -96,7 +96,7 @@ public final class OggPcmDecoder {
                 }
             }
             public Info info(long handle) {
-                try (MemoryStack stack = MemoryStack.stackPush()) {
+                try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
                     STBVorbisInfo info = STBVorbisInfo.malloc(stack);
                     STBVorbis.stb_vorbis_get_info(handle, info);
                     return new Info(info.sample_rate(), info.channels());

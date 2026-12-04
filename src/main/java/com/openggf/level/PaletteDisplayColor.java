@@ -3,7 +3,7 @@ package com.openggf.level;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.color.DisplayColorConverter;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * Palette colours shown outside the palette texture (the CRAM colour-0 backdrop

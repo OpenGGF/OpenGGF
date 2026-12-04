@@ -2,10 +2,7 @@ package com.openggf.graphics;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Shared shader overlay, after world composition and before HUD. Draws into the
  * currently bound framebuffer (including capture FBOs); never captures framebuffer 0.
@@ -27,8 +24,8 @@ public final class ArenaMaskRenderer {
     }
     void draw(int width, int height, ArenaMaskState state) {
         if (!state.visible(width)) return;
-        int activeTexture = glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
-        org.lwjgl.opengl.GL13.glActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        int activeTexture = glGetInteger(com.openggf.platform.gl.GL.GL_ACTIVE_TEXTURE);
+        com.openggf.platform.gl.GL.glActiveTexture(com.openggf.platform.gl.GL.GL_TEXTURE0);
         int oldTexture = glGetInteger(GL_TEXTURE_BINDING_1D);
         int program = glGetInteger(GL_CURRENT_PROGRAM), oldVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         boolean blend = glIsEnabled(GL_BLEND), depth = glIsEnabled(GL_DEPTH_TEST);
@@ -48,7 +45,7 @@ public final class ArenaMaskRenderer {
             glUniform2f(glGetUniformLocation(id, "LogicalSize"), width, height);
             glUniform1ui(glGetUniformLocation(id, "NoiseFrame"), state.noiseFrame());
             if (opacityUpload == null || opacityUpload.capacity() < width)
-                opacityUpload = org.lwjgl.BufferUtils.createFloatBuffer(width);
+                opacityUpload = com.openggf.platform.memory.BufferUtils.createFloatBuffer(width);
             var opacity = opacityUpload.clear();
             for (int x = 0; x < width; x++) opacity.put(state.opacityAt(x));
             opacity.flip();
@@ -65,7 +62,7 @@ public final class ArenaMaskRenderer {
             cleanup(); throw new UncheckedIOException(e);
         } finally {
             glBindTexture(GL_TEXTURE_1D, oldTexture);
-            org.lwjgl.opengl.GL13.glActiveTexture(activeTexture);
+            com.openggf.platform.gl.GL.glActiveTexture(activeTexture);
             glBindVertexArray(oldVao); glUseProgram(program);
             glBlendEquationSeparate(eqRgb, eqAlpha);
             glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);

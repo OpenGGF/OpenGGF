@@ -1,15 +1,12 @@
 package com.openggf.graphics;
 
 import java.nio.ByteBuffer;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL20.glGetUniformLocation;
-import static org.lwjgl.opengl.GL20.glGetUniformf;
-import static org.lwjgl.opengl.GL20.glGetUniformi;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Read-only GPU sampling provenance for the FBZ completion investigation.

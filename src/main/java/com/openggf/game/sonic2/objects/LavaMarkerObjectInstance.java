@@ -15,7 +15,7 @@ import com.openggf.game.PlayableEntity;
 
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.GL_TRIANGLE_FAN;
+import static com.openggf.platform.gl.GL.GL_TRIANGLE_FAN;
 
 /**
  * HTZ/MTZ Lava Marker Object (Obj31) - Invisible collision hazard marker.

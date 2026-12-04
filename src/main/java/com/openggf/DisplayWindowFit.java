@@ -8,7 +8,7 @@ import static org.lwjgl.glfw.GLFW.glfwGetWindowAttrib;
 import static org.lwjgl.glfw.GLFW.glfwGetWindowMonitor;
 import static org.lwjgl.glfw.GLFW.glfwGetWindowSize;
 import static org.lwjgl.glfw.GLFW.glfwSetWindowSize;
-import static org.lwjgl.system.MemoryUtil.NULL;
+import static com.openggf.platform.memory.MemoryUtil.NULL;
 
 import java.util.logging.Logger;
 

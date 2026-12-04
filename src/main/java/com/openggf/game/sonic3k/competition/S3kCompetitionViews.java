@@ -16,7 +16,7 @@ import com.openggf.level.render.SpritePresentationRenderer;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** GPU consumer of the domain's retained planes, physical SAT pages, and native split registers. */
 public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views,

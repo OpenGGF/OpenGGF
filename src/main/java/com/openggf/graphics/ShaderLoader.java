@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 public class ShaderLoader {
     private static final Logger LOGGER = Logger.getLogger(ShaderLoader.class.getName());

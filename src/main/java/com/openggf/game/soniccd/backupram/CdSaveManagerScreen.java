@@ -17,11 +17,11 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.GL_BLEND;
-import static org.lwjgl.opengl.GL11.glClearColor;
-import static org.lwjgl.opengl.GL11.glDisable;
-import static org.lwjgl.opengl.GL11.glEnable;
-import static org.lwjgl.opengl.GL11.glIsEnabled;
+import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.glClearColor;
+import static com.openggf.platform.gl.GL.glDisable;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glIsEnabled;
 
 /** OpenGGF's single-save reset prompt, reached from the Sonic CD title. */
 final class CdSaveManagerScreen implements NativeMenuScreen {

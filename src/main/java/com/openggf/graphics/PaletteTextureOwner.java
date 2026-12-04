@@ -3,7 +3,7 @@ package com.openggf.graphics;
 import com.openggf.graphics.color.DisplayColorConverter;
 import com.openggf.graphics.color.DisplayColorExpansion;
 import com.openggf.graphics.color.DisplayColorProfile;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -12,8 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import static com.openggf.level.LevelConstants.COLORS_PER_PALETTE;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * One rendering host's complete palette texture/publication/residency lifetime.

@@ -2,7 +2,6 @@ package com.openggf.level;
 
 import com.openggf.game.GameOverExit;
 
-import com.openggf.game.GameOverExit;
 
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.*;
@@ -42,7 +41,6 @@ import com.openggf.game.rules.CameraRules;
 import com.openggf.game.rules.CollisionRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
-import com.openggf.game.rewind.RewindBoundary;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplayInputFilterAccess;
@@ -103,7 +101,7 @@ import java.util.List;
 import java.util.logging.Logger;
 
 import static java.util.logging.Level.SEVERE;
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * Manages the loading and rendering of game levels.

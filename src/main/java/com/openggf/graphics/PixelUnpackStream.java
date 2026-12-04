@@ -2,19 +2,19 @@ package com.openggf.graphics;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL15.GL_STREAM_DRAW;
-import static org.lwjgl.opengl.GL15.glBindBuffer;
-import static org.lwjgl.opengl.GL15.glBufferData;
-import static org.lwjgl.opengl.GL15.glBufferSubData;
-import static org.lwjgl.opengl.GL15.glDeleteBuffers;
-import static org.lwjgl.opengl.GL15.glGenBuffers;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER;
-import static org.lwjgl.opengl.GL32.GL_ALREADY_SIGNALED;
-import static org.lwjgl.opengl.GL32.GL_CONDITION_SATISFIED;
-import static org.lwjgl.opengl.GL32.GL_SYNC_GPU_COMMANDS_COMPLETE;
-import static org.lwjgl.opengl.GL32.glClientWaitSync;
-import static org.lwjgl.opengl.GL32.glDeleteSync;
-import static org.lwjgl.opengl.GL32.glFenceSync;
+import static com.openggf.platform.gl.GL.GL_STREAM_DRAW;
+import static com.openggf.platform.gl.GL.glBindBuffer;
+import static com.openggf.platform.gl.GL.glBufferData;
+import static com.openggf.platform.gl.GL.glBufferSubData;
+import static com.openggf.platform.gl.GL.glDeleteBuffers;
+import static com.openggf.platform.gl.GL.glGenBuffers;
+import static com.openggf.platform.gl.GL.GL_PIXEL_UNPACK_BUFFER;
+import static com.openggf.platform.gl.GL.GL_ALREADY_SIGNALED;
+import static com.openggf.platform.gl.GL.GL_CONDITION_SATISFIED;
+import static com.openggf.platform.gl.GL.GL_SYNC_GPU_COMMANDS_COMPLETE;
+import static com.openggf.platform.gl.GL.glClientWaitSync;
+import static com.openggf.platform.gl.GL.glDeleteSync;
+import static com.openggf.platform.gl.GL.glFenceSync;
 
 /**
  * Append-only pixel-unpack staging for asynchronous texture uploads. A fresh

@@ -11,21 +11,15 @@ import com.openggf.graphics.PixelFontVariant;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.SolidColorTexture;
 import com.openggf.graphics.TexturedQuadRenderer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL14.GL_BLEND_DST_ALPHA;
-import static org.lwjgl.opengl.GL14.GL_BLEND_DST_RGB;
-import static org.lwjgl.opengl.GL14.GL_BLEND_SRC_ALPHA;
-import static org.lwjgl.opengl.GL14.GL_BLEND_SRC_RGB;
-import static org.lwjgl.opengl.GL14.glBlendFuncSeparate;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Immediate-mode drawing for the editor HUD at window resolution. Coordinates are top-left UI

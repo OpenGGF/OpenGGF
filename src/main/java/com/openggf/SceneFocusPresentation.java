@@ -2,10 +2,9 @@ package com.openggf;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
-import org.lwjgl.system.MemoryStack;
+import com.openggf.platform.memory.MemoryStack;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Tracks scene pixels in the last swapped frame, including scenes drawn over gameplay. */
 final class SceneFocusPresentation {

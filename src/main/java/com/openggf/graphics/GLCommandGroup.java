@@ -1,6 +1,6 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.FloatBuffer;
 import java.util.List;

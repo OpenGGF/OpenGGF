@@ -17,8 +17,8 @@ import com.openggf.graphics.*;
 import com.openggf.graphics.pipeline.RenderOrderRecorder;
 import com.openggf.version.AppVersion;
 import org.lwjgl.glfw.*;
-import org.lwjgl.opengl.*;
-import org.lwjgl.system.MemoryStack;
+import com.openggf.platform.gl.GL;
+import com.openggf.platform.memory.MemoryStack;
 
 import com.openggf.control.InputHandler;
 import com.openggf.editor.EditorInputHandler;
@@ -119,13 +119,9 @@ import java.security.cert.X509Certificate;
 
 import static org.lwjgl.glfw.Callbacks.*;
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.system.MemoryStack.*;
-import static org.lwjgl.system.MemoryUtil.*;
+import static com.openggf.platform.gl.GL.*;
+import static com.openggf.platform.memory.MemoryStack.*;
+import static com.openggf.platform.memory.MemoryUtil.*;
 
 /**
  * Controls the game.

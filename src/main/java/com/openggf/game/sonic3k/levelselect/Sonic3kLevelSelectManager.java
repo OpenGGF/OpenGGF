@@ -31,7 +31,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.control.InputActionMasks.ACTION_A;
 import static com.openggf.control.InputActionMasks.ACTION_B;

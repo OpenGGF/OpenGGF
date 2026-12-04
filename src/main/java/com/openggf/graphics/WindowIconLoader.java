@@ -3,7 +3,8 @@ package com.openggf.graphics;
 import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.desktop.LwjglNativeMemory;
+import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.system.Platform;
 import org.lwjgl.system.SharedLibrary;
 import org.lwjgl.system.macosx.ObjCRuntime;
@@ -159,7 +160,7 @@ public final class WindowIconLoader {
             }
 
             long data = invokePPPPP(nsDataClass, sel_registerName("dataWithBytes:length:"),
-                    MemoryUtil.memAddress(encoded), bytes.length, objcMsgSend);
+                    LwjglNativeMemory.address(encoded), bytes.length, objcMsgSend);
             long image = invokePPP(nsImageClass, sel_registerName("alloc"), objcMsgSend);
             image = invokePPPP(image, sel_registerName("initWithData:"), data, objcMsgSend);
             long application = invokePPP(nsApplicationClass,

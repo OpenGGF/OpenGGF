@@ -21,7 +21,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.GL_TRIANGLE_FAN;
+import static com.openggf.platform.gl.GL.GL_TRIANGLE_FAN;
 
 /**
  * Object 30 - Large rising lava platform during earthquake in HTZ.

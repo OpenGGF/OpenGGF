@@ -17,10 +17,7 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Two-pass background renderer implementing GPU-based per-scanline scrolling.
@@ -154,13 +151,13 @@ public class BackgroundRenderer {
         // Load parallax shader
         parallaxShader = new ParallaxShaderProgram(shaderPath);
         parallaxShader.cacheUniformLocations();
-        remapEnabledLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "UseColumnRemap");
-        cinematicColumnPhaseLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnPhaseX");
-        remapXLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapX");
-        remapYLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapY");
-        remapEndYLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapEndY");
-        priorityMetadataLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMetadata");
-        priorityMaskLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMaskOutput");
+        remapEnabledLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "UseColumnRemap");
+        cinematicColumnPhaseLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnPhaseX");
+        remapXLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapX");
+        remapYLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapY");
+        remapEndYLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapEndY");
+        priorityMetadataLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMetadata");
+        priorityMaskLocation = com.openggf.platform.gl.GL.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMaskOutput");
         quadRenderer.init();
 
         // Create FBO for background tile rendering.
@@ -495,13 +492,13 @@ public class BackgroundRenderer {
 
         // Bind shader and set uniforms
         parallaxShader.use();
-        org.lwjgl.opengl.GL20.glUniform1f(cinematicColumnPhaseLocation, cinematicColumnPhaseX);
-        org.lwjgl.opengl.GL20.glUniform1i(priorityMetadataLocation, priorityMetadata ? 1 : 0);
-        org.lwjgl.opengl.GL20.glUniform1i(priorityMaskLocation, priorityMask ? 1 : 0);
-        org.lwjgl.opengl.GL20.glUniform1i(remapEnabledLocation, columns != null ? 1 : 0);
-        org.lwjgl.opengl.GL20.glUniform1i(remapXLocation, 4);
-        org.lwjgl.opengl.GL20.glUniform1i(remapYLocation, 5);
-        org.lwjgl.opengl.GL20.glUniform1f(remapEndYLocation,
+        com.openggf.platform.gl.GL.glUniform1f(cinematicColumnPhaseLocation, cinematicColumnPhaseX);
+        com.openggf.platform.gl.GL.glUniform1i(priorityMetadataLocation, priorityMetadata ? 1 : 0);
+        com.openggf.platform.gl.GL.glUniform1i(priorityMaskLocation, priorityMask ? 1 : 0);
+        com.openggf.platform.gl.GL.glUniform1i(remapEnabledLocation, columns != null ? 1 : 0);
+        com.openggf.platform.gl.GL.glUniform1i(remapXLocation, 4);
+        com.openggf.platform.gl.GL.glUniform1i(remapYLocation, 5);
+        com.openggf.platform.gl.GL.glUniform1f(remapEndYLocation,
                 columns != null ? columns.sourceYEndExclusive() : 0);
         parallaxShader.cacheUniformLocations();
 

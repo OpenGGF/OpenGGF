@@ -1,15 +1,11 @@
 package com.openggf.graphics;
 
 import com.openggf.util.ShortIndexedView;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.FloatBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
-import static org.lwjgl.opengl.GL13.glActiveTexture;
-import static org.lwjgl.opengl.GL30.GL_R32F;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * GPU-side per-scanline vertical scroll buffer.

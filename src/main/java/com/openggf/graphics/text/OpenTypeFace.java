@@ -4,7 +4,8 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.desktop.LwjglNativeMemory;
+import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.util.freetype.FT_Bitmap;
 import org.lwjgl.util.freetype.FT_Face;
 import org.lwjgl.util.freetype.FT_GlyphSlot;
@@ -220,7 +221,7 @@ final class OpenTypeFace extends HostFace {
                     IntBuffer count = stack.ints(MAX_CARETS);
                     IntBuffer values = stack.mallocInt(MAX_CARETS);
                     int total = JNI.invokePPPI(font, HB_DIRECTION_LTR, glyph, 0,
-                            MemoryUtil.memAddress(count), MemoryUtil.memAddress(values), function);
+                            LwjglNativeMemory.address(count), LwjglNativeMemory.address(values), function);
                     int written = Math.min(count.get(0), MAX_CARETS);
                     if (total > 0 && total == written) {
                         carets = new int[written];

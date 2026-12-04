@@ -2,7 +2,7 @@ package com.openggf.control;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWPreeditCallback;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.desktop.LwjglNativeMemory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -116,8 +116,8 @@ public final class GlfwTextInputAdapter implements AutoCloseable {
         if (text == 0 || (text & 3) != 0 || blocks > 0 && (sizes == 0 || (sizes & 3) != 0))
             throw new IllegalArgumentException("Missing native preedit arrays");
         int[] codepoints = new int[count], blockSizes = new int[blocks];
-        MemoryUtil.memIntBuffer(text, count).get(codepoints);
-        if (blocks > 0) MemoryUtil.memIntBuffer(sizes, blocks).get(blockSizes);
+        LwjglNativeMemory.intView(text, count).get(codepoints);
+        if (blocks > 0) LwjglNativeMemory.intView(sizes, blocks).get(blockSizes);
         return Composition.fromCodepoints(codepoints, blockSizes, focused, caret);
     }
 

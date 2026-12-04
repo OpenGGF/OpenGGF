@@ -1,10 +1,6 @@
 package com.openggf.graphics;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL33.glBindSampler;
+import static com.openggf.platform.gl.GL.*;
 
 /** A draw-local borrowed texture; never placed in a CPU presentation or rewind snapshot. */
 record Shadow15Backdrop(int texture, int originX, int originY, int width, int height) {

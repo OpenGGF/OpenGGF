@@ -1,10 +1,10 @@
 package com.openggf.capture;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * {@link VideoFrameGrabber} that reads the back buffer via {@code glReadPixels}.

@@ -1,7 +1,7 @@
 package com.openggf;
 
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.system.MemoryUtil.NULL;
+import static com.openggf.platform.memory.MemoryUtil.NULL;
 
 /** Owns desktop mode transitions on the GLFW thread, retaining the normal window placement. */
 final class DisplayWindowController {

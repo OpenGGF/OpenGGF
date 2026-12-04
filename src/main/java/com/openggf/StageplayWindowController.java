@@ -1,7 +1,7 @@
 package com.openggf;
 
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.system.MemoryUtil.NULL;
+import static com.openggf.platform.memory.MemoryUtil.NULL;
 
 /** Temporary authoring-window policy; it never changes gameplay or persisted display settings. */
 final class StageplayWindowController {

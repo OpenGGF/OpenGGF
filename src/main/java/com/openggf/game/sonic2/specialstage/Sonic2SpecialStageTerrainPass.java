@@ -15,7 +15,7 @@ import com.openggf.graphics.ScopedPaletteGraphicsAccess;
 import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.WaterShaderProgram;
 import com.openggf.level.Palette;
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.gl.GL;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -24,14 +24,7 @@ import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Set;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL33.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * S2's projected, native-shadow terrain companion for palette-3/color-15 SAT operators.
@@ -532,7 +525,7 @@ final class Sonic2SpecialStageTerrainPass {
             glGetIntegerv(GL_SCISSOR_BOX, scissor);
             glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
             boolean[] mask = new boolean[4];
-            var maskBytes = org.lwjgl.BufferUtils.createByteBuffer(4);
+            var maskBytes = com.openggf.platform.memory.BufferUtils.createByteBuffer(4);
             glGetBooleanv(GL_COLOR_WRITEMASK, maskBytes);
             for (int i = 0; i < 4; i++) mask[i] = maskBytes.get(i) != 0;
             boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);

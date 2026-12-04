@@ -5,16 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL32.GL_TEXTURE_2D_MULTISAMPLE;
-import static org.lwjgl.opengl.GL32.GL_TEXTURE_BINDING_2D_MULTISAMPLE;
-import static org.lwjgl.opengl.GL33.GL_SAMPLER_BINDING;
-import static org.lwjgl.opengl.GL33.glBindSampler;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * One native SAT draw's opaque-source coverage. An opted-in host's default stencil is

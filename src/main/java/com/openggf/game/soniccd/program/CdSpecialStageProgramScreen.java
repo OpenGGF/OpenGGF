@@ -4,7 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
-import org.lwjgl.opengl.GL11;
+import com.openggf.platform.gl.GL;
 
 /** Hands a stage requested by the title to the existing special-stage runtime. */
 final class CdSpecialStageProgramScreen implements NativeMenuScreen {
@@ -30,7 +30,7 @@ final class CdSpecialStageProgramScreen implements NativeMenuScreen {
     @Override public void update(InputHandler input) { }
     @Override public void draw() { }
     @Override public void setClearColor() {
-        if (!GameServices.graphics().isHeadlessMode()) GL11.glClearColor(0f, 0f, 0f, 1f);
+        if (!GameServices.graphics().isHeadlessMode()) GL.glClearColor(0f, 0f, 0f, 1f);
     }
     @Override public void reset() { exit = Exit.NONE; }
 
