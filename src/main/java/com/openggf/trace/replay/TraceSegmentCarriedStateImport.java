@@ -232,10 +232,63 @@ public final class TraceSegmentCarriedStateImport {
             if (hasRings || shield != null) {
                 LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
             }
-        } else if (primaryBubble && player != null) {
-            player.giveShield(ShieldType.BUBBLE);
+            return primaryBubble && player != null;
         }
-        return primaryBubble && player != null;
+        ShieldType shield = carriedShieldForLoad(level.getRomZoneId(), level.getRomActId(),
+                metadata.lastStarPostHit(), ram);
+        if (shield != null && player != null) {
+            player.giveShield(shield);
+        }
+        return shield != null && player != null;
+    }
+
+    /**
+     * The shield loc_69E0 restores, except Lightning on a load that keeps
+     * predecessor ring state. loc_6A28 (sonic3k.asm:8337-8345) restores
+     * Lightning, which attracts rings. No segment can import Ring_status_table,
+     * so Lightning is carried only where the destination starts with no
+     * predecessor ring state. Pachinko keeps its rings in Ring_status_table_2,
+     * which loc_EB30 clears on every load (sonic3k.asm:18610-18623).
+     * Gumball_Rings holds only the terminator (sonic3k.asm:203769-203770).
+     */
+    static ShieldType carriedShieldForLoad(int zone, int act, Integer lastStarPostHit,
+                                           Map<String, Integer> ram) {
+        ShieldType primary = primaryShieldForLoad(zone, act, lastStarPostHit, ram);
+        ShieldType shield = primary != null ? primary : saved2ShieldForLoad(zone, act, lastStarPostHit, ram);
+        boolean freshRingState =
+                zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE || zone == Sonic3kZoneIds.ZONE_GUMBALL;
+        return shield == ShieldType.LIGHTNING && !freshRingState ? null : shield;
+    }
+
+    /**
+     * loc_69E0 reads Saved2 only when the surviving primary byte has no
+     * elemental shield (sonic3k.asm:8311-8322). With Last_star_post_hit zero,
+     * loc_63B4 clears Saved2 at loc_63FC unless the load is $1600, $1700, $1701
+     * or a bonus stage below $16 (sonic3k.asm:7826-7849).
+     */
+    static ShieldType saved2ShieldForLoad(int zone, int act, Integer lastStarPostHit,
+                                          Map<String, Integer> ram) {
+        if (!reachesPowerupRestore(zone, act)) {
+            return null;
+        }
+        Integer saved2 = ram.get("saved2_status_secondary");
+        if (saved2 == null || saved2 < 0 || saved2 > 0xFF) {
+            return null;
+        }
+        int zoneAndAct = (zone << 8) | act;
+        boolean cleared = !primarySavedShieldSurvivesLevelLoad(lastStarPostHit, ram)
+                && zoneAndAct != 0x1600 && zoneAndAct != 0x1700 && zoneAndAct != 0x1701
+                && (zone >= Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ || zone < Sonic3kZoneIds.ZONE_GUMBALL);
+        return cleared ? null : savedShield(saved2);
+    }
+
+    /** The zone gate in SpawnLevelMainSprites_SpawnPowerup (sonic3k.asm:8299-8310). */
+    private static boolean reachesPowerupRestore(int zone, int act) {
+        boolean bonusPowerupLoad =
+                zone == Sonic3kZoneIds.ZONE_GUMBALL || zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
+        return zone >= 0 && !(zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1)
+                && !(zone >= Sonic3kZoneIds.ZONE_ALZ && zone < Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
+                && !bonusPowerupLoad);
     }
 
     /**
@@ -251,11 +304,7 @@ public final class TraceSegmentCarriedStateImport {
     /** The elemental shield loc_69E0 reads from a primary bank that survives the load, or null. */
     static ShieldType primaryShieldForLoad(int zone, int act, Integer lastStarPostHit,
                                            Map<String, Integer> ram) {
-        boolean bonusPowerupLoad =
-                zone == Sonic3kZoneIds.ZONE_GUMBALL || zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
-        if (zone < 0 || (zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1)
-                || (zone >= Sonic3kZoneIds.ZONE_ALZ && zone < Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
-                && !bonusPowerupLoad)) {
+        if (!reachesPowerupRestore(zone, act)) {
             return null;
         }
         Integer primary = ram.get("saved_status_secondary");

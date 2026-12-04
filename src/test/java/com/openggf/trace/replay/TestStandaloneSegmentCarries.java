@@ -214,6 +214,46 @@ class TestStandaloneSegmentCarries {
         assertNull(fixture.sprite().getShieldType());
     }
 
+    /** loc_69E0 restores these and the destination starts with no predecessor ring state. */
+    @ParameterizedTest
+    @CsvSource({
+            "s3k/runs/s3k-sonic-tails-complete-emeralds/dez23_6,23,1,FIRE",
+            "s3k/runs/s3k-sonic-tails-complete-emeralds/pachinko,20,0,LIGHTNING"
+    })
+    @RequiresRom(SonicGame.SONIC_3K)
+    void savedShieldIsCarriedOnce(String segment, int zone, int act, ShieldType expected) throws Exception {
+        var trace = boot(segment, zone, act);
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertEquals(expected, fixture.sprite().getShieldType());
+
+        fixture.sprite().removeShield();
+        TraceReplaySessionBootstrap.applyBootstrap(withoutHardwareTiming(trace), fixture, -1);
+        assertNull(fixture.sprite().getShieldType(), "nothing re-imports the shield after entry");
+    }
+
+    /** Zone, act, Last_star_post_hit, primary, Saved2, carried shield (empty for none). */
+    @ParameterizedTest
+    @CsvSource({
+            "0,1,7,0,33,",
+            "1,0,2,33,0,",
+            "20,0,0,33,33,LIGHTNING",
+            "19,0,0,33,33,LIGHTNING",
+            "23,1,0,0,19,FIRE",
+            "23,0,0,0,19,FIRE",
+            "22,0,0,0,65,BUBBLE",
+            "0,1,0,0,19,",
+            "24,0,0,0,19,",
+            "7,0,6,17,0,FIRE",
+            "1,0,3,0,65,BUBBLE",
+            "21,0,0,17,17,"
+    })
+    void carriedShieldFollowsTheLoadAndDeclinesKeptRingState(
+            int zone, int act, int lastPost, int primary, int saved2, ShieldType expected) {
+        var ram = Map.of("saved_status_secondary", primary, "saved2_status_secondary", saved2,
+                "saved_last_star_post_hit", lastPost, "special_bonus_entry_flag", 0);
+        assertEquals(expected, TraceSegmentCarriedStateImport.carriedShieldForLoad(zone, act, lastPost, ram));
+    }
+
     @Test
     void survivingPrimaryLightningOutranksSaved2() {
         var ram = Map.of("saved_status_secondary", 0x21, "saved2_status_secondary", 0x41,
