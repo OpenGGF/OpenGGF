@@ -379,7 +379,8 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         private int slamVelocity;
         private int slamTimer;
         private boolean deleteOnNextDispatch;
-        @RewindTransient(reason = "The collision head is recreated independently and relinks by pivot slot.")
+        // Central structural name (DefaultObjectRewindPolicies): the head is recreated from its
+        // captured construction family and relinks itself here in recreateForRewind.
         private SpikebonkerMaceHead head;
 
         SpikebonkerMace(ObjectSpawn spawn, SpikebonkerBadnikInstance body) {
@@ -532,25 +533,26 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         private static final int COLLISION_FLAGS = 0x9A; // word_91C26
         private static final int HALF_SIZE = 0x10;
 
-        @RewindTransient(reason = "Structural pivot link resolved from the captured construction family.")
-        private final SpikebonkerMace pivot;
+        // The pivot. Central structural name (DefaultObjectRewindPolicies): a constructor link
+        // resolved from the captured construction family in recreateForRewind.
+        private final SpikebonkerMace parent;
         private int mappingFrame = 1;
         private int priorityBucket = 4;
         private boolean initialized;
         private boolean deleteOnNextDispatch;
 
-        SpikebonkerMaceHead(SpikebonkerMace pivot) {
-            this(pivot, pivot.getSpawn().withPosition(pivot.getX(), pivot.getY()));
+        SpikebonkerMaceHead(SpikebonkerMace parent) {
+            this(parent, parent.getSpawn().withPosition(parent.getX(), parent.getY()));
         }
 
-        private SpikebonkerMaceHead(SpikebonkerMace pivot, ObjectSpawn spawn) {
+        private SpikebonkerMaceHead(SpikebonkerMace parent, ObjectSpawn spawn) {
             super(spawn, "SpikebonkerMaceHead");
-            this.pivot = pivot;
+            this.parent = parent;
         }
 
         @Override
         public ObjectVisualFacing.Basis nativeFacing() {
-            return pivot.body.nativeFacing();
+            return parent.body.nativeFacing();
         }
 
         @Override
@@ -559,7 +561,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
                 ObjectLifetimeOps.deleteNoRespawn(this);
                 return;
             }
-            if (pivot.isDestroyed() || pivot.deleteOnNextDispatch) {
+            if (parent.isDestroyed() || parent.deleteOnNextDispatch) {
                 deleteOnNextDispatch = true;
                 return;
             }
@@ -567,11 +569,11 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
                 initialized = true;
                 return;
             }
-            int angle = pivot.angle;
+            int angle = parent.angle;
             mappingFrame = SpikebonkerMace.frameForAngle(angle);
             priorityBucket = (byte) (angle + 0x40) >= 0 ? 4 : 5;
             int offset = SpikebonkerMace.angleOffset(angle);
-            updateDynamicSpawn(pivot.getX() + (pivot.body.isFacingLeftForTest() ? offset : -offset), pivot.getY());
+            updateDynamicSpawn(parent.getX() + (parent.body.isFacingLeftForTest() ? offset : -offset), parent.getY());
         }
 
         @Override
@@ -581,9 +583,9 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public int getCollisionFlags() {
-            return initialized && !isDestroyed() && !deleteOnNextDispatch && !pivot.isDestroyed()
-                    && !pivot.deleteOnNextDispatch && !pivot.body.isDestroyed()
-                    && !pivot.body.deleteOnNextDispatch ? COLLISION_FLAGS : 0;
+            return initialized && !isDestroyed() && !deleteOnNextDispatch && !parent.isDestroyed()
+                    && !parent.deleteOnNextDispatch && !parent.body.isDestroyed()
+                    && !parent.body.deleteOnNextDispatch ? COLLISION_FLAGS : 0;
         }
 
         @Override
@@ -625,7 +627,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
             }
             PatternSpriteRenderer renderer = renderManager.getRenderer(Sonic3kObjectArtKeys.SPIKEBONKER);
             if (renderer != null && renderer.isReady()) {
-                renderer.drawFrameIndex(mappingFrame, getX(), getY(), !pivot.body.isFacingLeftForTest(), false);
+                renderer.drawFrameIndex(mappingFrame, getX(), getY(), !parent.body.isFacingLeftForTest(), false);
             }
         }
     }
