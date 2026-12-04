@@ -95,6 +95,34 @@ class TestLrzRockCrusher {
     }
 
     @Test
+    void piecesBreakAwayOnTheFallingCrushersStatusBit7NotItsDeletion() {
+        // loc_90338 sets status bit 7 when $2E reaches $40 (sonic3k.asm:197279-197283);
+        // Child_DrawTouch_Sprite_FlickerMove reads it in the same object pass
+        // (178227-178232), while the parent still has its $BF-frame wait to run.
+        var h = harness(0, 0xE40, 0x680);
+        toRumble(h);
+        var piece = new LrzRockCrusherPieceInstance(8, 0, 0);
+        piece.setServices(h.services);
+        piece.attachTo(h.crusher);
+        int tick = 3;
+        while (!h.crusher.flickering() && tick < 600) {
+            h.crusher.update(tick, null);
+            piece.update(tick++, null);
+            if (!h.crusher.flickering()) {
+                assertEquals(0x12, piece.getCollisionFlags(), "attached before bit 7 at tick " + tick);
+            }
+        }
+        assertTrue(h.crusher.flickering(), "reached loc_90338's $40 compare");
+        assertEquals(8, h.crusher.routine());
+        assertFalse(h.crusher.isDestroyed(), "the parent is not yet deleted");
+        assertEquals(0, piece.getCollisionFlags(), "loc_849D8 clears damage in the same pass");
+        int x = piece.getCentreX(), y = piece.getCentreY();
+        h.crusher.update(tick, null);
+        piece.update(tick, null);
+        assertTrue(x != piece.getCentreX() || y != piece.getCentreY(), "Obj_FlickerMove moves next pass");
+    }
+
+    @Test
     void bodyAndUpperPiecesSuppressFurtherHitsForThirtyTwoObjectTicks() {
         var harness = harness(0, 0xE40, 0x680);
         harness.crusher.update(0, null);
