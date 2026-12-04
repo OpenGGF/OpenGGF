@@ -136910,3 +136910,29 @@ starts within a few pixels of predecessor ring pickups. For example, Mega
 AIZ4 enters at `($2060,$069A)` and its AIZ3 predecessor collected a ring at
 `($205F,$069A)`. `TestStandaloneSegmentCarries` keeps three of those Lightning
 entries shieldless and fails when the gate is widened.
+
+## 2026-12-04 — Standalone Fire, Bubble and bonus-stage Lightning shields
+
+The standalone import now follows loc_69E0's own bank selection
+(sonic3k.asm:8311-8322). A primary byte that survives loc_63B4 wins.
+Otherwise Saved2 is read unless loc_63FC clears it
+(sonic3k.asm:7826-7849). Fire and Bubble are carried wherever the load
+restores them. Lightning is carried only into Pachinko and Gumball.
+Pachinko keeps its rings in `Ring_status_table_2`, which loc_EB30 clears on
+every load (sonic3k.asm:18610-18623). Gumball's ring layout holds no rings.
+Act 3 entries keep their existing carry.
+
+A static census finds 47 changed S3K entries. The matched pair over their
+51 classes has zero newly divergent rows and 40 byte-identical reports.
+
+| Standalone replay | Before → after | Field/row pairs |
+| --- | --- | --- |
+| Sonic and Tails DEZ236 | f105 → green | −2,200 / +0 |
+| Sonic and Tails Pachinko | f122 → green | −439 / +0 |
+| Pachinko (third arm) | f151 → green | −2,439 / +0 |
+| Tails MGZ3 | f692 → f4559 | −48,518 / +19,714 |
+| MHZ | f3246 → f4730 | −61,660 / +44,619 |
+| Knuckles FBZ4 | f4348 unchanged | −10,891 / +8,259, all on already-red rows |
+| Knuckles LRZ3 | ring gap f49 on both arms; first gameplay f1028 → f3237 | −41,977 / +3,139, all on already-red rows |
+
+The FBZ4 and LRZ3 additions fall under the 2026-12-04 gate amendment.
