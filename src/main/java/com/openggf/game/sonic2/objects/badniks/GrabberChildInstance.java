@@ -1,7 +1,6 @@
 package com.openggf.game.sonic2.objects.badniks;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.rewind.RewindTransient;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -27,7 +26,7 @@ import java.util.List;
  * and {@code ObjAA_Main} (s2.asm:77077-77080). None of them calls {@code MarkObjGone}.
  */
 public final class GrabberChildInstance extends AbstractObjectInstance implements RewindRecreatable {
-    @RewindTransient(reason = "ROM child keeps its parent SST pointer (objoff_2C); the graph relinks it")
+    // ROM objoff_2C parent SST pointer.
     private final GrabberBadnikInstance parent;
     private boolean parentUnloaded;
 

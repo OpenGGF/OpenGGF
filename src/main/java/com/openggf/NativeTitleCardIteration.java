@@ -27,14 +27,7 @@ public final class NativeTitleCardIteration {
             Runnable publishHeldInput, Runnable playerUpdate, Runnable playerPrelude,
             IntConsumer release) {
         var loadScan = GameLoopPlcLifecycle.scanTitleLoad(titleCard, frame, gameplayMode, levelManager);
-        if (loadScan.parked()) {
-            // The upload wait already claimed this token even if native setup
-            // now suspends its caller. A later routine-zero row has no token.
-            if (!loadScan.preparedByFrameStep() && frame.isOwnedBy(PlcLifecyclePhase.LEVEL_TITLE_CARD)) {
-                preparePhase.accept(PlcLifecyclePhase.LEVEL_TITLE_CARD);
-            }
-            return false;
-        }
+        if (loadScan.parkAfterPreparing(frame, preparePhase)) return false;
         boolean preparedByFrameStep = loadScan.preparedByFrameStep();
 
         // Publish while the provider still owns its fresh mode; completing

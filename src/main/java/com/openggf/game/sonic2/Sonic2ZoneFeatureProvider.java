@@ -266,23 +266,15 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
     /** Installs the parallax pylon in its level-owned SST slot. */
     private void initCPZPylon() {
-        try {
-            // Create a synthetic ObjectSpawn for the pylon
-            // Position doesn't matter - pylon uses camera-relative positioning
-            // ObjectSpawn(x, y, objectId, subtype, renderFlags, respawnTracked, rawYWord)
-            ObjectSpawn spawn = new ObjectSpawn(0, 0, Sonic2ObjectIds.CPZ_PYLON, 0, 0, false, 0);
-            cpzPylon = new CPZPylonObjectInstance(spawn, "CPZPylon");
+        // Position doesn't matter - the pylon uses camera-relative positioning.
+        ObjectSpawn spawn = new ObjectSpawn(0, 0, Sonic2ObjectIds.CPZ_PYLON, 0, 0, false, 0);
+        cpzPylon = new CPZPylonObjectInstance(spawn, "CPZPylon");
 
-            LevelManager levelManager = GameServices.level();
-            if (levelManager != null && levelManager.getObjectManager() != null) {
-                // Before Level_ClrHUD (s2.asm:4961-4969), Level writes Obj7C to $FFFFB340,
-                // reserved slot $0D, before ObjectsManager fills the dynamic window.
-                levelManager.getObjectManager().addDynamicObjectAtSlot(cpzPylon, 0x0D);
-                LOGGER.info("Initialized CPZ pylon");
-            }
-        } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to initialize CPZ pylon", e);
-            cpzPylon = null;
+        LevelManager levelManager = GameServices.level();
+        if (levelManager != null && levelManager.getObjectManager() != null) {
+            // Before Level_ClrHUD (s2.asm:4961-4969), Level writes Obj7C to $FFFFB340,
+            // reserved slot $0D, before ObjectsManager fills the dynamic window.
+            levelManager.getObjectManager().addDynamicObjectAtSlot(cpzPylon, 0x0D);
         }
     }
 

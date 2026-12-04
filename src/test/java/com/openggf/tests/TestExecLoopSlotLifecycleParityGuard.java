@@ -60,6 +60,10 @@ class TestExecLoopSlotLifecycleParityGuard {
             "ObjectSlotWalk",
             "finish",
             "dispatchNextSlot",
+            // dispatchNextSlot's phases, also driven separately at initialization cuts.
+            "beginNextSlot",
+            "prepareSlotBody",
+            "executeSlotBody",
             "finishFallbacks",
             "requireCurrent",
             "close",

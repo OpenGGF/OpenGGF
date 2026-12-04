@@ -16,13 +16,27 @@ import com.openggf.graphics.FadeManager;
 import com.openggf.level.LevelManager;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** Bridges GameLoop-owned modes and fades to the session PLC lifecycle. */
 final class GameLoopPlcLifecycle {
     record TitleLoadScan(boolean parked, boolean preparedByFrameStep,
-                         boolean clockOwned, boolean titleOnlyWaitServiced, LevelFrameContext frameContext) { }
+                         boolean clockOwned, boolean titleOnlyWaitServiced, LevelFrameContext frameContext) {
+        /**
+         * True when the scan parked. The upload wait already claimed this token
+         * even if native setup now suspends its caller, so prepare it here; a
+         * later routine-zero row has no token.
+         */
+        boolean parkAfterPreparing(PlcLifecycleFrame frame, Consumer<PlcLifecyclePhase> preparePhase) {
+            if (!parked) return false;
+            if (!preparedByFrameStep && frame.isOwnedBy(PlcLifecyclePhase.LEVEL_TITLE_CARD)) {
+                preparePhase.accept(PlcLifecyclePhase.LEVEL_TITLE_CARD);
+            }
+            return true;
+        }
+    }
 
     /** Services the title scan around native load work; title release remains with its lifecycle owner. */
     static TitleLoadScan scanTitleLoad(TitleCardProvider titleCard, PlcLifecycleFrame frame,
@@ -130,11 +144,23 @@ final class GameLoopPlcLifecycle {
         completeMenu.run();
     }
 
+    /**
+     * Resumes held native setup. When that resume ends the pre-title display,
+     * Level installs Obj34 before entering Level_TtlCard (s2.asm:4913-4915), so
+     * {@code bindTitleCard} binds the production title now; its first V-int
+     * belongs to the next row.
+     */
     static boolean resumeNativeInitialization(LevelManager level,
-            Supplier<GameplayModeContext> context, PlcLifecycleFrame frame) {
-        return level != null && (com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)
+            Supplier<GameplayModeContext> context, PlcLifecycleFrame frame, Runnable bindTitleCard) {
+        if (level == null) return false;
+        boolean displayPending = com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(level);
+        boolean resumed = com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)
                 || com.openggf.level.NativeLevelLoadAccess.resumeBeforeGameplay(level)
-                || com.openggf.level.NativeLevelLoadAccess.resumeTitleless(level, context.get(), frame));
+                || com.openggf.level.NativeLevelLoadAccess.resumeTitleless(level, context.get(), frame);
+        if (resumed && displayPending && !com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(level)) {
+            bindTitleCard.run();
+        }
+        return resumed;
     }
 
     /** The completed native continuation or existing title owner chooses its reveal. */
