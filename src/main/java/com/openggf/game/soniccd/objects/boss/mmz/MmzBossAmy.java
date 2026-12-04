@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.boss.mmz;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.boss.CdBossPart;
@@ -212,7 +213,10 @@ final class MmzBossAmy extends MmzBossPiece {
         if ((hold & 0x70) != 0) mask |= AbstractPlayableSprite.INPUT_JUMP;
         AbstractPlayableSprite held = heldPlayers.acquire(player);
         held.setControlLocked(true);
-        held.setForcedInputMask(mask);
+        // playerCtrlHold is the held byte, playerCtrlTap the pressed byte; the ROM's forced
+        // writes set both (Level/_Objects/Level End/Main.asm:501, 831-834).
+        int pressed = (flags.playerCtrlHold & 0x70) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+        PlayableSpriteInternalAccess.setForcedInputMasks(held, mask, pressed);
     }
 
     @Override

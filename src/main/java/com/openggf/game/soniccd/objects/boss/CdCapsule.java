@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.boss;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
@@ -102,7 +103,10 @@ public final class CdCapsule extends CdBossPart {
         if ((hold & 0x70) != 0) mask |= AbstractPlayableSprite.INPUT_JUMP;   // A, B or C
         AbstractPlayableSprite held = heldPlayers.acquire(sonic);
         held.setControlLocked(true);
-        held.setForcedInputMask(mask);
+        // playerCtrlHold is the held byte, playerCtrlTap the pressed byte; the ROM's forced
+        // writes set both (Level/_Objects/Level End/Main.asm:501, 831-834).
+        int pressed = (flags.playerCtrlHold & 0x70) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+        PlayableSpriteInternalAccess.setForcedInputMasks(held, mask, pressed);
     }
 
     @Override

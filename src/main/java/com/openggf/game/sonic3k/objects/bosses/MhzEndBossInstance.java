@@ -877,7 +877,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
         player.setXSpeed((short) 0x200);
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+            // loc_763D8 (sonic3k.asm:157304-157314) writes $2020: C held and pressed.
+            PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite),
+                    AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
         }
     }
 
@@ -885,7 +887,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+        // loc_76404 (sonic3k.asm:157316-157317) writes $2000 every frame: C held,
+        // empty pressed byte, so Sonic_ShieldMoves sees no fresh press.
+        PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite), AbstractPlayableSprite.INPUT_JUMP, 0);
         if (player.getYSpeed() < 0) {
             return;
         }

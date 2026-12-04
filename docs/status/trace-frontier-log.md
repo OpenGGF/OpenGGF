@@ -136959,3 +136959,35 @@ Zero newly divergent rows. `TestS3kMgzTwistingLoopSpindashRouteRegression`
 had a 790 first-free-frame floor that encoded the retired pitch; it now uses
 the existing 775 release floor. The native MGZ3 trace on the same loop
 ($0980,$0240, subtype $0C) is the frame-exact evidence.
+
+## 2026-12-04 — Forced input keeps separate held and pressed bytes
+
+`SpriteManager.publishInputState` treated a forced held jump as a fresh
+press on every frame. Scripts that write only the held byte therefore
+published a stale press. loc_76404 (sonic3k.asm:157316-157317), for example,
+writes `$2000` every frame. With the S3K air-ability overlap rule, that press
+reached Tails' flight check (sonic3k.asm:28663-28668).
+
+`AbstractPlayableSprite` now stores a forced pressed mask beside the held
+mask and captures it for rewind. `setForcedInputMask` keeps held = pressed for
+scripts that write `(mask<<8)|mask`. `setForcedInputMasks(held, pressed)`
+serves the callers whose routines write different bytes:
+
+| Caller | ROM write |
+| --- | --- |
+| MHZ end boss walk-off | loc_763D8 `$2020` once, loc_76404 `$2000` (157304-157317) |
+| SSZ launch controller | sub_58002 `$2020`, loc_58034/loc_58044 `$2800`/`$2400` (117154-117182) |
+| SOZ/FBZ end boss walk-off, MGZ Knuckles post-results | loc_86334 A held+pressed while pushing, held only on the $1F timer (181382-181396) |
+| HPZ teleporter helper | `$2424` (91715), `$2404` (91754) |
+| HPZ emerald theft | latched held word, empty pressed byte |
+| S2 WFZ lock, DEZ robot defeat | Control_Locked latches the whole logical word, pressed byte included |
+| Sonic CD stage/capsule/Amy | playerCtrlHold/playerCtrlTap; ROM writes `$0808` or 0 (Level End/Main.asm:501, 831-834) |
+
+The CNZ end boss (loc_6E7E4 `$7070`), SOZ miniboss, DEZ transport and S2
+Tornado (s2.asm:79163, 79178, 79235) write equal bytes, so they keep their
+existing behaviour.
+
+Matched pair against cc4df594b7: 0 newly divergent rows. The 85-class S3K
+selection had 67 byte-identical reports. The 36 extra S3K
+MGZ/FBZ/SOZ/SSZ/HPZ/MHZ segments, the 6 S2/KiS2 WFZ/DEZ classes and 11 Sonic CD
+boss/act-end classes (run locally with the disc and native root) matched too.
