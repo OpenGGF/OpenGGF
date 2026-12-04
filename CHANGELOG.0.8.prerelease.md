@@ -191,6 +191,8 @@ under the matching area heading; see the
   height, and spike balls hold still until the magnet switches.
   Knuckles keeps his gliding height when he lands on a platform top from a
   climb, so a Flying Battery trap spring launches him from the right place.
+  Flying Battery's sliding platform blocks stay loaded while they slide
+  ahead of the camera.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
   The final capsule becomes solid as its body enters the camera's view.

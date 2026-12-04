@@ -57,6 +57,8 @@ class TestFbzPolePropellerPistonAndBlocks {
     for (int i = 0; i < 8; i++)
       b.update(i, main);
     assertEquals(0x1040, b.getX());
+    assertEquals(0x1000, b.getOutOfRangeReferenceX(),
+        "loc_3C3EE culls on the $44 anchor, not the slid x_pos");
     main.setCentreY((short)0x700);
     for (int i = 0; i < 8; i++)
       b.update(i, main);

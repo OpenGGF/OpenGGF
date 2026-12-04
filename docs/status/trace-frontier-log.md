@@ -137119,3 +137119,16 @@ override recomputed the snap after the radius restore, with $13.
   13,990-row gate.
 - The other 47 reports (every Knuckles Super segment, the Knuckles LBZ2
   arm and the FBZ set) are byte identical.
+
+## 2026-12-04 - FBZ sliding platform blocks cull on their anchor
+
+Knuckles Super FBZ3 stopped at f8891 (y $01EC/$01EE): native lands Knuckles
+on Obj_FBZPlatformBlocks slot $0C, which the engine no longer had. The slot
+occupancy probe (`OGGF_SLOT_PROBE`) showed the engine spawning the block at
+f8444 and deleting it by f8451. The block's tail culls on its `$44` anchor;
+the engine's unload used the slid X, $1020, which is $300 past the camera's
+coarse back edge.
+
+- Lane alone: f8891 -> f14005 routine $00/$02, 908 -> 14 errors,
+  -47,362/+0 field/row pairs, zero newly divergent rows, same 13,990-row gate.
+- The other 47 reports are byte identical.

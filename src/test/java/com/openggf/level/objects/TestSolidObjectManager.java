@@ -2433,7 +2433,7 @@ public class TestSolidObjectManager {
             assertTrue(player.isOnObject(), "rolling=" + rolling);
             assertEquals(standRadius, player.getYRadius(), "Player_TouchFloor restores the default radius");
             // loc_1E45A (sonic3k.asm:42044-42062) snaps with the live radius;
-            // Knux_TouchFloor (32829-32852) moves y only under Status_Roll.
+            // Knux_TouchFloor (32869-32894) moves y only under Status_Roll.
             int expected = 100 - 0x11 - (rolling ? standRadius : liveRadius) - 1;
             assertEquals(expected, player.getCentreY(), "rolling=" + rolling);
         }
