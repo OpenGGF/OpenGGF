@@ -8,9 +8,40 @@ import java.lang.reflect.Field;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTitleCardManagerNativeExitTiming {
+
+    @Test
+    void preparedPassOnlyChangesTheTitleSlotItDispatches() {
+        var card = new Obj34();
+        card.init(0, 0x12, false);
+        var pass = card.prepareInitialObjectPass();
+
+        // The zone-name slot creates the remaining five slots when its callback runs.
+        Runnable init = pass.prepareNextCallback();
+        assertFalse(card.parts[Obj34.ZONE].alive);
+        init.run();
+        assertTrue(card.parts[Obj34.ZONE].alive);
+        assertEquals(27 << 8, card.parts[Obj34.NAME].duration);
+
+        pass.prepareNextCallback().run();
+        pass.prepareNextCallback().run();
+        pass.prepareNextCallback().run();
+        assertEquals(1, card.parts[Obj34.BACKGROUND].location);
+
+        Runnable bottom = pass.prepareNextCallback();
+        assertEquals(8 << 8, card.parts[Obj34.BOTTOM].duration);
+        assertEquals(21 << 8, card.parts[Obj34.LEFT].duration);
+        bottom.run();
+        assertEquals(7 << 8, card.parts[Obj34.BOTTOM].duration);
+        assertEquals(21 << 8, card.parts[Obj34.LEFT].duration);
+
+        pass.prepareNextCallback().run();
+        assertEquals(20 << 8, card.parts[Obj34.LEFT].duration);
+        assertNull(pass.prepareNextCallback());
+    }
 
     @Test
     void spriteTablePublicationRetainsTheLastCompletedPassAndLeavesFillsPending() {

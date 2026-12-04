@@ -136794,3 +136794,27 @@ cases passed with zero skips. The chain itself stops at load six phase
 10 at BK2 57004, where the engine batches Obj34 while the ROM dispatches
 each title slot separately. This checkpoint delivers the verified
 ordinary handoff alone.
+
+## 2026-12-04 — S2 title-card slots dispatch one callback at a time
+
+The stock Sonic-and-Tails replay stopped at load 6, BK2 57004, initial-object
+phase 10. The engine ran all six Obj34 slots as one grouped step. The ROM's
+`RunObject` (s2.asm:29833-29846) dispatches each live title slot separately.
+On the original REV01 movie, a dry routine-zero interrupt lands on BK2 57005
+before the fifth slot (`$B180`). The first four callbacks and both player
+DPLC submissions have already run on 57004. `Obj34_Init`
+(s2.asm:27328-27353) fills the later slots, and the walk then continues to
+them. The prepared title pass now gives each live slot its own
+`initial_objects` phase under the existing callback fingerprint. No timing
+kind, recorder or fixture changed.
+
+BizHawk 2.11 recaptured KiS2 loads 1–9 with per-slot observations. Each
+load records six Obj34 callbacks. Collapsing them gives back all 1208 prior
+observations exactly. In matched Java 25 `-Ptrace-replay` arms, the
+`TestSonic2NativeTitleStart` witness fails with 6/1 on the parent and passes
+on the candidate. All 55 stock S2, KiS2 and S3K chain reports are
+byte-identical, and the three inherited chain assertions keep their
+identities. On the off-tree stock projection, load 6 now completes. All 12
+reached stock reports match canonical, and all 11 strict gaps are exact,
+including SS5 to EHZ2 (submitted 57004, drained 57006). The replay then
+fails closed at load 7, whose decode phases are not in the bounded packet.

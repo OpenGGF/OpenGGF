@@ -791,11 +791,15 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
                 && state == TitleCardState.ZONE_TILE_UPLOAD && zoneTileUploadFramesLeft == 0;
     }
 
-    /** Invoke the Obj34 slots after players and before the dynamic slot walk. */
-    public void dispatchDeferredInitialTitleObjects() {
+    public interface InitialTitleObjectPass {
+        Runnable prepareNextCallback();
+    }
+
+    /** The leading pass reaches the live Obj34 slots after the player callbacks. */
+    public InitialTitleObjectPass prepareDeferredInitialTitleObjects() {
         if (!finalTileUploadReturned()) throw new IllegalStateException("Title tile upload has not returned");
         deferredInitialSetup = false;
-        beginLeadingObjectPass();
+        return prepareLeadingObjectPass().prepareInitialObjectPass();
     }
 
     /** Retire a failed or superseded load's title wait. */
@@ -805,13 +809,17 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     }
 
     private void beginLeadingObjectPass() {
+        prepareLeadingObjectPass().runObjectPass();
+    }
+
+    private Obj34 prepareLeadingObjectPass() {
         state = TitleCardState.EXIT_LEFT_SWOOSH;
         stateTimer = 0;
         // LoadZoneTiles has returned. The caller runs the leading RunObjects
         // (s2.asm:5003-5007) before Level_StartGame arms the leave flags.
         leavePass = LEAVE_PRELOOP_PASSES;
         if (obj34 == null) { createElements(); obj34.settle(); }
-        obj34.runObjectPass();
+        return obj34;
     }
 
     /** Models {@code tst.l (Plc_Buffer).w} (docs/s2disasm/s2.asm:4923). */

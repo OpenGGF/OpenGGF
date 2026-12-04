@@ -362,6 +362,8 @@ under the matching area heading; see the
   both position fractions cleared.
   The continuous replay preserves the native title loop’s player-art
   submissions after an ordinary act load.
+  The first object pass after a prepared act load dispatches each title-card
+  slot as its own callback, so an interrupt can land between them.
 - Sonic 2 Obj98 projectiles share the original retained visibility check.
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
