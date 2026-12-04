@@ -6,6 +6,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.objects.FbzDezPlayerLauncherObjectInstance;
+import com.openggf.game.sonic3k.objects.S3kDezEnergyBridgeObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kDezGravityTubeObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
@@ -15,6 +16,7 @@ import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -112,6 +114,45 @@ class TestS3kDezGravityTubeInteractWord {
         assertEquals(0x7F00, tails.getCentreX() & 0xFFFF);
         assertEquals(4, tails.getCpuController().getDiagnosticInteractId(),
                 "marker entry preserves the prior word after the live SST becomes empty");
+    }
+
+    /**
+     * Obj_DEZEnergyBridge's routines are all $0004xxxx (sonic3k.asm:93955-93988). A visible
+     * CPU pass on the bridge refreshes Tails_CPU_interact to 4 (sub_13EFC :26856-26883), so a
+     * later off-screen catch by a gravity tube, also word 4, keeps Tails in play.
+     */
+    @Test
+    void theEnergyBridgeRefreshesTheCpuWordThatAnOffscreenTubeCatchCompares() {
+        var tails = player();
+        var manager = GameServices.level().getObjectManager();
+        var launcher = new FbzDezPlayerLauncherObjectInstance(
+                new ObjectSpawn(X, Y, 0x78, 0, 0, false, Y, -1));
+        manager.addDynamicObject(launcher);
+        tails.setLatchedSolidObject(0x78, launcher);
+        tails.setOnObject(true);
+        tails.setRenderFlagOnScreen(true);
+        tails.getCpuController().update(1);
+        assertEquals(3, tails.getCpuController().getDiagnosticInteractId(), "precondition: word 3");
+
+        var bridge = new S3kDezEnergyBridgeObjectInstance(
+                new ObjectSpawn(X, Y + 0x40, 0x55, 0x01, 0, false, Y + 0x40, -1));
+        manager.addDynamicObject(bridge);
+        tails.setLatchedSolidObject(0x55, bridge);
+        tails.setOnObject(true);
+        tails.getCpuController().update(2);
+        assertEquals(4, tails.getCpuController().getDiagnosticInteractId(),
+                "the visible pass copies the bridge's code word");
+
+        tails.setOnObject(false);
+        var tube = tube(0x98);
+        position(tails);
+        tube.update(3, GameServices.sprites().getMainPlayable());
+        assertSame(tube, tails.getLatchedSolidObjectInstance());
+        tails.setRenderFlagOnScreen(false);
+        tails.getCpuController().update(4);
+        assertEquals(SidekickCpuController.State.NORMAL, tails.getCpuController().getState(),
+                "word 4 against word 4 does not despawn");
+        assertNotEquals(0x7F00, tails.getCentreX() & 0xFFFF);
     }
 
     private void consumeChangedWord(AbstractPlayableSprite tails, S3kDezGravityTubeObjectInstance tube) {

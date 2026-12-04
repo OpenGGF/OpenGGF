@@ -136800,3 +136800,26 @@ Tails there. Groups go from 2,094 to 2,190, with 2,616 field-row pairs
 removed and 5,173 added. All added pairs are on rows that were already
 divergent, so there are no newly divergent rows. Both arms compare the
 same planned rows. The other 39 classes in the selection are unchanged.
+
+
+## 2026-12-04 — DEZ energy bridge publishes its code word to the Tails CPU
+
+At f20314 native Tails lands on a DEZ energy bridge (`loc_47E8C`), and the
+next visible CPU pass copies its code high word $0004 into
+`Tails_CPU_interact` (`sub_13EFC`, sonic3k.asm:26856-26883). The engine's
+bridge exposed no ROM code word, so the latch kept the $0003 it held from
+earlier. The comparison ignores that field while neither Tails is on an
+object, so the stale word stayed hidden until f21477. There a gravity tube
+(word 4) catches Tails off screen, and the engine compared 3 against 4 and
+despawned Tails. `Obj_DEZEnergyBridge` (sonic3k.asm:93955) installs only
+`$0004xxxx` routines, so the bridge now reports $0004.
+
+On `5b245e4c75` with the same measurement-only overlays in both arms,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21477 Tails X
+$0C31/$7F00 to f21529 Tails X $0C50/$0C4D, where Tails swings in the
+tube one pose step out of phase. Groups go from 2,190 to 3,960, with 107,117
+field-row pairs removed and 68,321 added. The group count rises because
+long despawn runs split into shorter ones. All added pairs are on rows
+that were already divergent, so there are no newly divergent rows. The
+other 39 classes in the selection are unchanged. About 19 other DEZ
+object classes still expose no ROM code word.
