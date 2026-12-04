@@ -641,7 +641,8 @@ public final class ObjectSolidContactController {
         contactState.clearRidingObject(player);
     }
 
-    void setPushLatch(PlayableEntity player, ObjectInstance instance) {
+    /** Sets one player's object-side pushing bit without changing player state. */
+    public void setPushLatch(PlayableEntity player, ObjectInstance instance) {
         contactState.setObjectPushingBit(player, instance);
     }
 

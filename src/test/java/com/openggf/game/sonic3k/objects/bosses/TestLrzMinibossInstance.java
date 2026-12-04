@@ -1,12 +1,17 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.solid.DefaultSolidExecutionRegistry;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.objects.S3kBossDefeatSignpostFlow;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.boss.BossChildComponent;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -126,7 +131,7 @@ class TestLrzMinibossInstance {
         camera.setX((short) SPAWN_X);
         camera.setY((short) SPAWN_Y);
         boss = new LrzMinibossInstance(new ObjectSpawn(SPAWN_X, SPAWN_Y, 0x9D, 0, 0, false, 0));
-        services = new TestObjectServices().withIsolatedObjectManager().withCamera(camera)
+        services = new TestObjectServices().withCamera(camera).withIsolatedObjectManager()
                 .withGameState(new com.openggf.game.GameStateManager());
         boss.setServices(services);
         // Every test below this line is about the fight itself, which loc_78528 does not install
@@ -406,6 +411,42 @@ class TestLrzMinibossInstance {
         assertEquals(0x00, boss.getAttackerMarker(),
                 "the main character's object address is $FFFFB000");
         assertFalse(boss.isStatusBit7Set(), "five hits left, so no kill marker yet");
+    }
+
+    @Test
+    void hitFlashBitLetsTheNextSlamMissReleaseTailsPush() {
+        advanceTo(ROUTINE_SLAM, 0x400);
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var tails = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        sonic.setGameRulesForTest(GameRules.SONIC_3K);
+        tails.setGameRulesForTest(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        sonic.setCentreX((short) (boss.getX() + 0x60));
+        tails.setCentreX((short) (boss.getX() - 0x54));
+        tails.setCentreY((short) (boss.getY() - 0x25));
+        tails.setAir(true);
+        tails.setHurt(true);
+        tails.setAnimationId(Sonic3kAnimationIds.HURT.id());
+        tails.setRenderFlagOnScreen(true);
+        services.withGameModule(new Sonic3kGameModule())
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(tails));
+        var manager = services.objectManager();
+        manager.addDynamicObject(boss);
+
+        boss.onPlayerAttack(sonic, null);
+        boss.update(nextFrame(), sonic);
+        assertEquals(Sonic3kAnimationIds.HURT.id(), tails.getAnimationId());
+
+        manager.update(camera.getX(), sonic, List.of(tails), nextFrame(), false, true, false);
+        assertEquals(Sonic3kAnimationIds.WALK.id(), tails.getAnimationId(),
+                "loc_1E0A2 consumes the hit flash's Player 2 push bit");
+        assertTrue(tails.isHurt());
+
+        tails.setAnimationId(Sonic3kAnimationIds.HURT.id());
+        manager.update(camera.getX(), sonic, List.of(tails), nextFrame(), false, true, false);
+        assertEquals(Sonic3kAnimationIds.HURT.id(), tails.getAnimationId(),
+                "the active flash timer does not set the spent push bit again");
     }
 
     /**

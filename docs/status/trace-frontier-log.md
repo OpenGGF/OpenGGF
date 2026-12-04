@@ -136970,3 +136970,38 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-04 — Lava Reef drill position and hit flash
+
+The older LRZ reproduction omitted the powered-Sonic touch guard from
+`c2e342951f` (bundle 4's `795961029f`). Upward `Sonic_HyperDash`
+(sonic3k.asm:23553-23574) sets the secondary-ability flag. The
+regular touch scan still uses the body box because
+`TouchResponse` (sonic3k.asm:20650-20667) checks the invincibility
+status before that flag. Without this guard Java uses the $30-wide
+Insta-Shield box, hits the drill hand, and reverses Sonic's Y velocity
+two rows early. Restoring only that existing hunk moves the old
+reproduction from row 24183 to row 24580.
+
+The joint parent is `6a62188fd5` merged with develop `7e8a3a0337` (merge `4d7e2a9156`), with the released rock, spike, hand-shot,
+and completed cloud allocation changes through `74c4754971` and the
+`c69301ef24` Tails flight hunk. The candidate adds only the drill's
+Y-word stores and the native hit-flash push latch.
+
+- Complete LRZ advances from row 18819 (Tails animation) to row 19208
+  (rings, 1 expected and 0 actual). The matched 38,637-row gate clears
+  45 rows and removes 54 field pairs. Groups go from 2,731 to 2,729.
+- Sonic + Tails LRZ advances from row 24580 (Tails Y) to row 24581
+  (Tails animation, `$1A` expected and `$00` actual). The matched
+  38,813-row gate clears 71 rows and removes 154 field pairs. The two
+  added pairs are animation on row 24581 and mapping on row 24582.
+  Both rows already diverged. Groups go from 2,034 to 2,036.
+- Solo Tails LRZ2 remains at row 8404 with a byte-identical report at
+  the 9,405-row gate. No replay has a newly divergent row.
+
+Java 25 ordinary qualification uses
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments`
+with the three replays, focused Lava Reef and contact tests, and the
+S3K keep-green set. It passes 318 of 321 tests. The
+three strict replay assertions show the remaining frontiers above,
+with zero execution errors or skips.
