@@ -25,7 +25,10 @@ Maintainers publishing a release should start with
 - [Agent workflow](agent-workflow/) contains agent procedures, runbooks, and
   reusable prompts.
 - [Architecture](architecture/) contains current architecture references and
-  dated engineering artifacts.
+  dated engineering artifacts that are still cited.
+- [Archive](archive/) contains frozen historical plans, audits, research and
+  validation records moved out of the active architecture tree. Disassembly
+  citation checks and the live documentation link check leave them alone.
 - [Assets](assets/) contains presentation and documentation assets.
 - [Changelog](changelog/) contains detailed release history.
 - [Guide](guide/) contains player, level-author, contributor, and ROM cross-referencing
