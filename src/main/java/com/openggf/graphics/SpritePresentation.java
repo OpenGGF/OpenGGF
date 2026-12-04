@@ -241,11 +241,12 @@ public final class SpritePresentation {
         }
 
         Frame(SpriteFrameScratch scratch, List<Primitive> primitives, MotionPacket.TileBindings motion) {
-            this(scratch.tileCount == 0 ? NO_INTS : Arrays.copyOf(scratch.tiles, scratch.tileCount * TILE_INTS),
-                    scratch.styleCount == 0 ? NO_INTS : Arrays.copyOf(scratch.styles, scratch.styleCount * STYLE_INTS),
-                    scratch.subjectCount == 0 ? NO_SUBJECTS : Arrays.copyOf(scratch.subjects, scratch.subjectCount),
+            // Columns equal to ones this scratch published recently are shared, not copied again.
+            this(scratch.tileCount == 0 ? NO_INTS : scratch.freezeTiles(),
+                    scratch.styleCount == 0 ? NO_INTS : scratch.freezeStyles(),
+                    scratch.subjectCount == 0 ? NO_SUBJECTS : scratch.freezeSubjects(),
                     List.copyOf(primitives),
-                    scratch.referencedCount == 0 ? NO_INTS : Arrays.copyOf(scratch.sortedIds, scratch.referencedCount),
+                    scratch.referencedCount == 0 ? NO_INTS : scratch.freezePatternIds(),
                     scratch.referencedCount == 0 ? NO_WORDS : scratch.freezePatternWords(), motion);
         }
 

@@ -196,6 +196,32 @@ class TestSpritePresentation {
         assertNotSame(SpritePresentation.Frame.empty(), emptyPublication);
     }
 
+    @Test void equalLivePreparationsShareImmutableColumnsWithoutAliasingChanges() {
+        Runnable stable = () -> {
+            SpritePresentation.bindPatternVersion(graphics, 7, 1, 2, 3, 4);
+            graphics.renderPatternWithId(7, new PatternDesc(), 10, 20);
+            graphics.renderPatternWithId(8, new PatternDesc(), 18, 20);
+        };
+        var first = SpritePresentationRenderer.prepare(graphics, 0, 0, stable);
+        var hud = SpritePresentationRenderer.prepare(graphics, 0, 0,
+                () -> graphics.renderPatternWithId(3, new PatternDesc(), 1, 1));
+        var second = SpritePresentationRenderer.prepare(graphics, 0, 0, stable);
+        assertEquals(first, second);
+        assertTrue(first.sharesStorageWith(second), "an interleaved producer does not defeat column reuse");
+        var expected = new SpritePresentation.Frame(java.util.List.copyOf(first.tiles()), first.primitives(),
+                java.util.Map.copyOf(first.patternVersions()));
+        var moved = SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+            SpritePresentation.bindPatternVersion(graphics, 7, 1, 2, 3, 4);
+            graphics.renderPatternWithId(7, new PatternDesc(), 11, 20);
+            graphics.renderPatternWithId(8, new PatternDesc(), 18, 20);
+        });
+        assertNotEquals(first, moved);
+        assertFalse(first.sharesStorageWith(moved));
+        assertEquals(expected, first, "a later preparation never rewrites a published column");
+        assertEquals(expected, second);
+        assertNotEquals(hud, first);
+    }
+
     @Test void unusedDplcTailDoesNotBecomeDisplayedOrRewindState() {
         var used = new com.openggf.level.Pattern();
         var unused = new com.openggf.level.Pattern();
