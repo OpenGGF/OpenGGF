@@ -258,7 +258,8 @@ under the matching area heading; see the
   slowing on the pass that reaches alignment and hands off
   on the pass after reaching its final offset. The Act 1 end sign appears on
   the frame its foreground refresh finishes, so it falls, sparkles and lands
-  in step with the cartridge. The Act 2 boss's four arms
+  in step with the cartridge. Sparkle badniks only fire their lightning
+  projectiles when they were drawn on screen. The Act 2 boss's four arms
   carry their own magnetic hazards
   alongside the two fixed fields. Rewind preserves each field's parent,
   collision centre and lifetime. The Act 2 boss stops the timer on its

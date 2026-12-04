@@ -542,3 +542,20 @@ position and that the stored event minimum retains its own value.
 The standalone Sonic and Tails replay passes all 36,495 comparisons.
 The [native comparison](../../../status/trace-frontier-log.md#2026-12-03--cnz2-retains-the-released-camera-minimum)
 records which routines own the bound and the next scroll.
+
+## Off-screen Sparkle projectiles — 2026-12-04
+
+`loc_89212` teleports the Sparkle and plays its lightning sound on every
+fire pass. It creates `ChildObjDat_SparkleProjectiles` only when
+`render_flags` bit 7 is set (sonic3k.asm:186206-186222). That bit still
+reflects the previous `Render_Sprites` pass at the pre-teleport `y_pos`,
+using the `$C`-by-`$C` `ObjDat_Sparkle` box (186334-186338). In the solo
+Tails full-chain movie the Sparkle's warning child is at X `$2370` while
+the camera's left edge is `$239E`, and no projectile appears natively.
+The engine used to fire anyway, and one projectile drifted into Tails at
+f26317.
+
+`TestSparkleBadnikInstance#offscreenSparkleTeleportsWithoutFiringProjectiles`
+pins the gate. The existing projectile-direction test now places its
+Sparkle inside an explicit camera window.
+

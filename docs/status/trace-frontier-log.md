@@ -136651,3 +136651,20 @@ ending pose came one frame early at f10593. That is the removed catch-up.
 Knuckles Super CNZ and CNZ2 reports are byte-identical. The Sonic
 complete run (27 cases), the Sonic and Tails segment and the zone slice
 stay green with identical reports.
+
+## 2026-12-04 — Off-screen Sparkle fires no projectiles
+
+After the end-sign fix, the solo Tails CNZ segment first differed at
+f26317, where the engine hurt Tails while he hovered at X `$242A`. The
+engine had a Sparkle projectile drifting into him, but the native movie
+records no projectile object in that window. The Sparkle's warning child
+appears natively at f26183 at X `$2370` with the camera's left edge at
+`$239E`-`$23A1`. `loc_89212` fires only when `render_flags` bit 7 is set
+(sonic3k.asm:186206-186222), and the `$C`-wide box (186334-186338) was off
+screen. The engine now applies that gate using the pre-teleport position.
+
+The solo Tails segment moves from f26317 (869 groups) to f31765 `g_speed`
+(459 groups) with zero newly divergent rows. Knuckles Super CNZ and CNZ2
+reports are byte-identical. The Sonic complete run (27 cases), the Sonic
+and Tails segment and the zone slice stay green with identical reports.
+
