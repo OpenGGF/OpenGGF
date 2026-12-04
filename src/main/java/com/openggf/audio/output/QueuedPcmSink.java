@@ -8,8 +8,8 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
- * Bounded final-PCM speaker sink. The device receives fixed-size stereo
- * buffers and never owns a mixer voice, decoder, or presentation cursor.
+ * Bounded final-PCM speaker sink. The device receives stereo frames
+ * and never owns a mixer voice, decoder, or presentation cursor.
  */
 public class QueuedPcmSink implements AudioPresentationSink {
     public static final int DEVICE_BUFFER_FRAMES = PcmDevice.BUFFER_STEREO_FRAMES;
@@ -112,17 +112,23 @@ public class QueuedPcmSink implements AudioPresentationSink {
         }
         try {
             PcmDevice.QueueState queue = device.update();
+            PcmDevice.StreamBuffering streaming = device.streamBuffering();
             int deviceQueuedBuffers = queue.queuedBuffers();
             backlogStereoFrames = fifo.queuedStereoFrames() + queue.queuedSourceFrames();
             if (device.supportsPlaybackRate()) {
                 double previous = servo.ratio;
-                servo.update(nanoTime.getAsLong(), backlogStereoFrames,
-                        queue.playing() && deviceQueuedBuffers > 0);
+                int target = streaming == null ? DEVICE_PRIME_FRAMES : streaming.primeFrames();
+                boolean hasQueuedAudio = streaming == null ? deviceQueuedBuffers > 0 : queue.queuedSourceFrames() > 0;
+                servo.update(nanoTime.getAsLong(), backlogStereoFrames, target, queue.playing() && hasQueuedAudio);
                 if (previous != servo.ratio) device.setPlaybackRate(servo.ratio);
             }
             // Ordinary playback must retire the ledger even if no scene asks
             // for its audible cursor. An unavailable cursor retires nothing.
             if (sourceGapCount > 0) retireSourceGaps(device.consumedStereoFrames());
+            if (streaming != null) {
+                writeStream(streaming, queue.queuedSourceFrames());
+                return;
+            }
             int requiredFrames = deviceQueuedBuffers == 0
                     ? DEVICE_PRIME_FRAMES : DEVICE_BUFFER_FRAMES;
             while (deviceQueuedBuffers < DEVICE_QUEUE_TARGET
@@ -136,6 +142,22 @@ public class QueuedPcmSink implements AudioPresentationSink {
             }
         } catch (Throwable failure) {
             fail(failure);
+        }
+    }
+
+    private void writeStream(PcmDevice.StreamBuffering buffering, long queuedFrames) {
+        // Only a new source or a rewind flush needs the startup reserve.
+        // Holding playable PCM after starvation extends the audible gap.
+        if (deviceEnqueuedStereoFrames == 0 && fifo.queuedStereoFrames() < buffering.primeFrames()) return;
+        int space = (int) Math.max(0, buffering.targetFrames() - queuedFrames);
+        while (Math.min(space, fifo.queuedStereoFrames()) >= buffering.minimumWriteFrames()) {
+            int pending = fifo.peek(deviceScratch, Math.min(space, DEVICE_BUFFER_FRAMES));
+            int written = device.writeAvailable(deviceScratch, pending, sampleRate);
+            if (written < 0 || written > pending) throw new IllegalStateException("invalid PCM write count");
+            fifo.discard(written);
+            deviceEnqueuedStereoFrames += written;
+            space -= written;
+            if (written < pending) return;
         }
     }
 
@@ -346,12 +368,12 @@ public class QueuedPcmSink implements AudioPresentationSink {
             saturated = false;
         }
 
-        private void update(long now, long backlog, boolean playing) {
+        private void update(long now, long backlog, int target, boolean playing) {
             if (!playing || backlog == 0) {
                 reset();
                 return;
             }
-            double error = (backlog - DEVICE_PRIME_FRAMES) / (double) sampleRate;
+            double error = (backlog - target) / (double) sampleRate;
             if (!observing) {
                 previousNanos = now;
                 filteredError = error;

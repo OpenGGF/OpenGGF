@@ -541,6 +541,66 @@ class TestOpenAlPcmSink {
         control.close();
     }
 
+    @Test
+    void streamingWritesKeepUnacceptedPcmAndRecoverWithoutRepriming() {
+        StreamingDevice device = new StreamingDevice();
+        var sink = new QueuedPcmSink(device, failure -> { throw new AssertionError(failure); },
+                System::nanoTime, ignored -> { });
+        short[] source = stereoRamp(4_800);
+        RecordingSink reference = new RecordingSink(48_000);
+        var producer = producer(sink, 48_000, 60, sourceRegistry(48_000, source));
+        var control = producer(reference, 48_000, 60, sourceRegistry(48_000, source));
+        try {
+            List<Short> expected = new ArrayList<>();
+            for (int frame = 0; frame < 3; frame++) {
+                producer.present(frame, PresentationMode.FORWARD);
+                control.present(frame, PresentationMode.FORWARD);
+                for (short sample : reference.samples) expected.add(sample);
+            }
+            sink.updateDevice();
+            assertEquals(400, device.queued);
+            sink.updateDevice();
+            assertEquals(1_600, device.queued, "fill the frame target even with a partially consumed chunk");
+            assertEquals(expected.subList(0, 3_200), device.written);
+
+            device.queued = 0;
+            sink.updateDevice();
+            assertEquals(800, device.queued, "send the next packet immediately after starvation");
+            assertEquals(expected, device.written);
+
+            sink.onReverseBoundary();
+            producer.present(3, PresentationMode.FORWARD);
+            sink.updateDevice();
+            assertEquals(0, device.queued, "a rewind flush requires a new prime");
+        } finally {
+            producer.close();
+            control.close();
+        }
+    }
+
+    private static final class StreamingDevice implements OpenAlPcmSink.Device {
+        private static final StreamBuffering BUFFERING = new StreamBuffering(1_600, 2_400, 100);
+        private final List<Short> written = new ArrayList<>();
+        private int queued;
+        private boolean partial = true;
+
+        @Override public int initialize() { return 48_000; }
+        @Override public StreamBuffering streamBuffering() { return BUFFERING; }
+        @Override public QueueState update() { return new QueueState(0, queued, queued > 0); }
+        @Override public void enqueue(short[] pcm, int frames, int rate) { throw new AssertionError(); }
+        @Override public int writeAvailable(short[] pcm, int frames, int rate) {
+            int count = partial ? 400 : frames;
+            partial = false;
+            for (int sample = 0; sample < count * 2; sample++) written.add(pcm[sample]);
+            queued += count;
+            return count;
+        }
+        @Override public void flush() { queued = 0; }
+        @Override public void pause() { }
+        @Override public void resume() { }
+        @Override public void close() { }
+    }
+
     private static OpenAlPcmSink sink(FakeDevice device) {
         return new OpenAlPcmSink(device, ignored -> {
         }, System::nanoTime, ignored -> {

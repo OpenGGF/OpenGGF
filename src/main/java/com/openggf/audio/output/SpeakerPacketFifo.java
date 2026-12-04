@@ -58,15 +58,27 @@ public final class SpeakerPacketFifo {
     }
 
     public int drain(short[] target, int maxStereoFrames) {
+        int drained = peek(target, maxStereoFrames);
+        discard(drained);
+        return drained;
+    }
+
+    int peek(short[] target, int maxStereoFrames) {
         if (maxStereoFrames < 0
                 || maxStereoFrames * CHANNELS > target.length) {
             throw new IllegalArgumentException("invalid stereo frame count");
         }
         int drained = Math.min(maxStereoFrames, queuedFrames);
         copyFromRing(target, readFrame, drained);
-        readFrame = (readFrame + drained) % capacityFrames;
-        queuedFrames -= drained;
         return drained;
+    }
+
+    void discard(int stereoFrames) {
+        if (stereoFrames < 0 || stereoFrames > queuedFrames) {
+            throw new IllegalArgumentException("invalid stereo discard count");
+        }
+        readFrame = (readFrame + stereoFrames) % capacityFrames;
+        queuedFrames -= stereoFrames;
     }
 
     public void flush() {
