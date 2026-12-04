@@ -2477,6 +2477,9 @@ under the matching area heading; see the
 - The Sonic and Tails continuous replay uses native initialization timing
   for fresh Level loads, including routes that skip the title card.
 
+- The Sonic and Tails continuous replay preserves native SpecialStage
+  startup interrupt timing across its Chaos and Super Emerald visits.
+
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.
 

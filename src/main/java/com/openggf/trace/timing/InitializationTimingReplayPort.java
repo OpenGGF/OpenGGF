@@ -151,6 +151,8 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
             case INITIAL_PLACEMENT -> Phase.INITIAL_PLACEMENT;
             case INITIAL_OBJECTS -> Phase.INITIAL_OBJECTS;
             case INITIAL_PRESENTATION -> Phase.INITIAL_PRESENTATION;
+            case SPECIAL_STAGE_SETUP -> Phase.SPECIAL_STAGE_SETUP;
+            case SPECIAL_STAGE_ENTRY_TAIL -> Phase.SPECIAL_STAGE_ENTRY_TAIL;
         };
         return event.loadOrdinal() == phase.load() && event.phaseOrdinal() == phase.ordinal()
                 && nativePhase == phase.phase() && event.submissionFingerprint().equals(phase.fingerprint());
