@@ -136848,3 +136848,29 @@ Against the energy-bridge parent with the same measurement-only overlays,
 with 77 field-row pairs removed, none added and no newly divergent rows.
 The first mismatch stays at f21529 Tails X $0C50/$0C4D. The other 39
 classes in the selection are unchanged.
+
+
+## 2026-12-04 — DEZ vertical tube re-catches a dirty-bit Tails in its band
+
+From f21476 native Tails rides the upper vertical tube on a dirty status
+bit. `loc_4906A` (sonic3k.asm:95385-95404) hands Player 2 the d6 that
+Sonic's DPLC load left dirty, and only passes where Sonic's frame changes
+reach that load, whose scratch d6 names bit 1. On clean passes Player 2 tests bit 4, which is clear,
+so `sub_49090` (:95409) falls through to the catch. Above the tube's $C0
+band the Y test rejects it. At f21529 Tails's Y reaches the band, and the
+ROM catches him again. `sub_33C34` sets bit 4 (tube status $1A), and
+`(a2)` restarts at 0 because Tails is right of the tube, which gives Tails
+X $0C50 and frame $6D. The catch rejects only `object_control` bit 7
+(`tst.b object_control(a1)` / `bmi`, :95426-95427), and the tube's own $42
+leaves that bit clear. The engine rejected any object-controlled player,
+so Tails kept swinging from angle $18 ($0C4D, frame $6E).
+
+Against the rideable-objects parent with the same measurement-only
+overlays, `TestS3kSonicTailsSszSegmentTraceReplay` moves from f21529
+Tails X $0C50/$0C4D to f21549 Tails frame $73/$72. Groups go from 3,957
+to 2,190, with 57,646 field-row pairs removed and 128,953 added. All
+added pairs are on rows that were already divergent, so there are no
+newly divergent rows. The other 39 classes in the selection are unchanged
+and fail the same 8 classes as the parent. At f21549 native Tails has
+passed to the lower tube in slot 11 (@$0C40,$0670, status $0A), while the
+engine still holds the upper tube in slot 6.

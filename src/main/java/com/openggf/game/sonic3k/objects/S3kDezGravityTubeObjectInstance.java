@@ -411,7 +411,11 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         if (dy >= regs.d5()) {
             return false;
         }
-        if (isIgnorable(player) || player.isObjectControlled()) {
+        // tst.b object_control(a1) / bmi (:95426-95427) rejects only bit 7. A rider this tube
+        // already holds keeps loc_49120's bits 6 and 1, so a pass whose d6 names a clear bit
+        // catches it again and restarts the swing from (a2) = 0 or $80.
+        if (isIgnorable(player)
+                || (player.isObjectControlled() && !player.isObjectControlAllowsCpu())) {
             return false;
         }
         setRide(player);

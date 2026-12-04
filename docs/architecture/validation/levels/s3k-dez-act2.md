@@ -1748,6 +1748,12 @@ and requires the next pass, where Sonic's frame does not change, to leave
 Tails alone. The Sonic and Tails SSZ replay covers the original catch at
 f21476.
 
+`TestS3kDezGravityTubeHeadless#aCleanPassInsideTheBandCatchesTheDirtyBitRiderAgain`
+moves that rider into the $C0 band, right of the tube, before a clean
+pass. The catch tests only `object_control` bit 7, so it requires bit 4
+to join bit 1 and the swing to restart at angle 0 (`x_pos` = tube + $10,
+frame $6D). The replay covers this re-catch at f21529.
+
 
 ## Energy bridge CPU interact word (2026-12-04)
 
