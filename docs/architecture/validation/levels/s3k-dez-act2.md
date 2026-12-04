@@ -1712,3 +1712,11 @@ checks the ordinary player animation permission at launch and the hub's
 mapping write during the last pass inside the window. The first pass
 outside keeps the mapping written in the player slot. The solo Tails SSZ
 replay exercises the original input through the DEZ2 hub and tube mount.
+
+
+## Reverse-gravity unroll on object landings (2026-12-04)
+
+`TestSolidObjectManager#s3kReverseGravityRollingObjectLandingMirrorsTheRadiusDelta`
+lands a rolling and a standing body on the same object under reverse
+gravity and requires the same final centre. The solo Tails SSZ replay
+covers the original rolling spring landing at f17841.

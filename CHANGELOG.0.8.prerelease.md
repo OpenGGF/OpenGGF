@@ -56,6 +56,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Under Death Egg's reverse gravity, a rolling player who lands on an
+  object uncurls toward the inverted surface, as on the cartridge.
+
 - Death Egg's gravity hub resumes ordinary player animation immediately after
   launch. Its own pose still applies while the player is inside the hub.
 

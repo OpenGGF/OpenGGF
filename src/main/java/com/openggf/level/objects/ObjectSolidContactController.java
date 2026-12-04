@@ -3821,6 +3821,12 @@ public final class ObjectSolidContactController {
                 int centreY = sprite.getCentreY();
                 sprite.setRolling(false);
                 int delta = oldYRadius - sprite.getStandYRadius();
+                // Player_TouchFloor / Tails_TouchFloor negate this word under
+                // Reverse_gravity_flag (sonic3k.asm:24388-24392, 29181-29185).
+                // RideObject_SetRide has already written angle 0 (sonic3k.asm:42075),
+                // so the angle-quadrant negation that follows never applies here.
+                delta = com.openggf.physics.ReverseGravity.mirrorYDelta(
+                        isReverseGravityActive(sprite), delta);
                 NativePositionOps.writeYPosPreserveSubpixel(sprite, centreY + delta);
             } else {
                 player.setRolling(false);
