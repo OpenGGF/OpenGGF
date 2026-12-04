@@ -7,6 +7,9 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
+  Angel Island also avoids allocating a background framebuffer as wide as the level.
+
 - At full picture rate, the live window presents each admitted service before
   starting another. When a stall makes two or more services due, play slows
   instead of catching up by skipping pictures. An Auto refresh report of 59 Hz

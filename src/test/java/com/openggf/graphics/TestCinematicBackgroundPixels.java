@@ -13,10 +13,69 @@ import java.nio.FloatBuffer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static com.openggf.platform.gl.GL.*;
+import static org.lwjgl.opengl.GL30.GL_RGBA32F;
 
 /** Real descriptor textures and both production shaders, without a display connection. */
 @EnabledOnOs(OS.LINUX)
 class TestCinematicBackgroundPixels {
+    @Test void normalizedDescriptorRoundsBeforeDecodingPriorityPaletteAndFlip() throws Exception {
+        try (var context = PresentationOffscreenTestContext.open(8, 8)) {
+            var shader = new TilemapShaderProgram("shaders/shader_tilemap.glsl");
+            var quad = new QuadRenderer();
+            int descriptor = glGenTextures();
+            int lookup = 0, atlas = 0;
+            try {
+                lookup = texture(new byte[]{0, 0, 0, -1}, 1, 1);
+                byte[] atlasBytes = new byte[8 * 8 * 4];
+                for (int y = 0; y < 8; y++) atlasBytes[(y * 8 + 7) * 4] = 1;
+                atlas = texture(atlasBytes, 8, 8);
+
+                glBindTexture(GL_TEXTURE_2D, descriptor);
+                // Preserve the small error seen when an ES sampler normalizes a byte.
+                // 0xA8 encodes high priority, palette 1 and horizontal flip.
+                FloatBuffer data = BufferUtils.createFloatBuffer(4);
+                data.put(new float[]{0, Math.nextDown(0xA8 / 255.0f), 0, 1}).flip();
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1, 1, 0, GL_RGBA, GL_FLOAT, data);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glActiveTexture(GL_TEXTURE1);
+                glBindTexture(GL_TEXTURE_2D, lookup);
+                glActiveTexture(GL_TEXTURE2);
+                glBindTexture(GL_TEXTURE_2D, atlas);
+
+                shader.use();
+                shader.cacheUniformLocations();
+                shader.setTextureUnits(0, 1, 2, 1, 1);
+                shader.setTilemapDimensions(1, 1);
+                shader.setAtlasDimensions(8, 8);
+                shader.setLookupSize(1);
+                shader.setWindowDimensions(8, 8);
+                shader.setViewport(0, 0, 8, 8);
+                shader.setPriorityPass(1);
+                shader.setMaskOutput(true);
+                glViewport(0, 0, 8, 8);
+                glDisable(GL_DITHER);
+                glClearColor(0, 0, 0, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+                quad.draw(0, 0, 8, 8);
+
+                ByteBuffer row = BufferUtils.createByteBuffer(8 * 4);
+                glReadPixels(0, 0, 8, 1, GL_RGBA, GL_UNSIGNED_BYTE, row);
+                assertEquals(255, row.get(0) & 255, "flipped tile writes a high-priority pixel");
+                assertEquals(85, row.get(1) & 255, "priority mask retains palette line 1");
+                assertEquals(0, row.get(7 * 4) & 255, "original edge is now transparent");
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                shader.stop();
+                shader.cleanup();
+                quad.cleanup();
+                glDeleteTextures(descriptor);
+                glDeleteTextures(lookup);
+                glDeleteTextures(atlas);
+            }
+        }
+    }
+
     @Test void cinematicDescriptorTextureNeverOverwritesNativePhysicalImageEvenOnFailure() throws Exception {
         try (var context = PresentationOffscreenTestContext.open(20, 16);
              var privateResidency = new CinematicBackgroundResidency()) {
