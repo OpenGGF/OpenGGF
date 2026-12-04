@@ -38,6 +38,9 @@ public interface HostWindow extends AutoCloseable {
 
     Size size();
     Size framebufferSize();
+    /** Physical display density for touch geometry, or zero when the host cannot report it. */
+    default double pixelsPerMillimetre() { return 0; }
+    default boolean edgeToEdge() { return false; }
     default Insets safeArea() { return Insets.NONE; }
     default Output output() { return new Output(0, 0); }
     /** Requests a panel rate matching simulation, typically 50 or 60 Hz. */

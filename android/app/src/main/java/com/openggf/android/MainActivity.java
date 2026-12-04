@@ -39,7 +39,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         game.getHolder().addCallback(this);
         game.setOnApplyWindowInsetsListener((view, value) -> {
             var area = value.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()
-                    | WindowInsets.Type.mandatorySystemGestures());
+                    | WindowInsets.Type.systemGestures());
             int radiusLeft = cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_LEFT,
                     android.view.RoundedCorner.POSITION_BOTTOM_LEFT);
             int radiusRight = cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_RIGHT,
@@ -121,8 +121,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private void publish() {
         if (surface != null && width > 0 && height > 0) {
             var display = getDisplay();
+            var metrics = getResources().getDisplayMetrics();
+            double dpi = Math.sqrt((double) metrics.xdpi * metrics.ydpi);
+            if (!Double.isFinite(dpi) || dpi <= 0) dpi = metrics.densityDpi;
             session.publish(new AndroidSession.Drawable(surface, new HostWindow.Size(width, height),
-                    insets, display == null ? 0 : display.getRefreshRate()));
+                    insets, display == null ? 0 : display.getRefreshRate(), dpi / 25.4));
         }
     }
 

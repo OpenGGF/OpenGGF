@@ -319,6 +319,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	// Viewport parameters for aspect-ratio-correct rendering
 	private int viewportX = 0;
 	private int viewportY = 0;
+	private boolean safeMenuViewport;
 	private int viewportWidth = 0;
 	private int viewportHeight = 0;
 
@@ -3108,9 +3109,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int nativeH = (int) realHeight;  // 224
 
 		displayScaling = configService.getString(SonicConfiguration.DISPLAY_SCALING);
-		var safe = window == null ? HostWindow.Insets.NONE : window.safeArea();
-		var bounds = DisplayViewport.fit(Math.max(1, width - safe.left() - safe.right()),
-				Math.max(1, height - safe.top() - safe.bottom()), nativeW, nativeH, !"FIT".equals(displayScaling));
+		boolean edgeToEdge = window != null && window.edgeToEdge();
+		safeMenuViewport = edgeToEdge && usesSafeMenuViewport();
+		var safe = window == null || (edgeToEdge && !safeMenuViewport)
+				? HostWindow.Insets.NONE : window.safeArea();
+		int availableWidth = Math.max(1, width - safe.left() - safe.right());
+		int availableHeight = Math.max(1, height - safe.top() - safe.bottom());
+		boolean integer = !"FIT".equals(displayScaling);
+		var bounds = edgeToEdge ? DisplayViewport.fitEdgeToEdge(availableWidth, availableHeight, nativeW, nativeH, integer)
+				: DisplayViewport.fit(availableWidth, availableHeight, nativeW, nativeH, integer);
 		viewportX = safe.left() + bounds.x();
 		viewportY = safe.bottom() + bounds.y();
 		viewportWidth = bounds.width();
@@ -3122,6 +3129,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		// Setup orthographic projection - stored for shader access
 		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
+	}
+
+	private boolean usesSafeMenuViewport() {
+		return getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN || getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER;
 	}
 
 	static Integer computeIntegerScaleUpperBound(int nativeW, int nativeH, HostWindow.Size vidmode) {
@@ -3406,11 +3417,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void renderScheduledFrame(LivePictureRequest picture) {
 		boolean performanceOverlayEnabled = beginPictureProfiling();
 
-		syncEditorChromeViewport();
-		// Clear the entire window to black first (for letterbox/pillarbox bars)
-		glViewport(0, 0, windowWidth, windowHeight);
-		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		prepareWindowPicture();
 
 		// Set the viewport to the aspect-ratio-correct area for game rendering
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
@@ -3433,6 +3440,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		profiler.endFrame();
 		overlayStateReady = false;
+	}
+
+	private void prepareWindowPicture() {
+		if (window != null && window.edgeToEdge() && safeMenuViewport != usesSafeMenuViewport()) {
+			cancelTouch();
+			reshape(windowWidth, windowHeight);
+		}
+		syncEditorChromeViewport();
+
+		// Clear the matte before clipping the scene to its picture viewport.
+		glViewport(0, 0, windowWidth, windowHeight);
+		float[] matte = com.openggf.game.MenuChrome.INK;
+		glClearColor(safeMenuViewport ? matte[0] : 0, safeMenuViewport ? matte[1] : 0, safeMenuViewport ? matte[2] : 0, 1);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	}
 
 	private FrameAdvance advanceWindowFrame() {
