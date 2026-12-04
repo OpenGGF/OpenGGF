@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.logging.Logger;
 
 public class ExplosionObjectInstance extends AbstractObjectInstance implements SpawnServicesRewindRecreatable,
-        ObjectVisualFacing.Container, TouchResponseProvider, TouchResponseAttackable, PoweredScreenAttackable {
+        RomWorldPositionedObject, ObjectVisualFacing.Container, TouchResponseProvider, TouchResponseAttackable,
+        PoweredScreenAttackable {
     // Obj27 owns a radial explosion; optional animal/points children retain independent facing groups and anchors.
 
     private static final Logger LOGGER = Logger.getLogger(ExplosionObjectInstance.class.getName());
@@ -300,8 +301,8 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
             return;
         }
 
-        int x = spawn.x();
-        int y = spawn.y();
+        int x = getX();
+        int y = getY();
         if (pointsAllocatedBeforeAnimal && pointsFactory != null) {
             spawnDestructionChild(objectManager,svc,() -> pointsFactory.create(
                     new ObjectSpawn(x, y, 0x29, 0, 0, false, 0), svc, pointsValue));
@@ -342,13 +343,19 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
     }
 
     @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // loc_1E626 (sonic3k.asm:42229-42243) sets render_flags bit 2.
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed() || animFrame >= FINAL_MAPPING_FRAME)
             return;
         if (renderManager == null || renderManager.getExplosionRenderer() == null) {
             return;
         }
-        renderManager.getExplosionRenderer().drawFrameIndex(animFrame, spawn.x(), spawn.y(), false, false);
+        renderManager.getExplosionRenderer().drawFrameIndex(animFrame, getX(), getY(), false, false);
     }
 
     /**

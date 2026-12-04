@@ -125,7 +125,7 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
     }
 
     private static final class MhzMinibossTreeChipInstance extends AbstractObjectInstance
-            implements TouchResponseProvider, SpawnRewindRecreatable {
+            implements TouchResponseProvider, SpawnRewindRecreatable, RomWorldPositionedObject {
         private static final int[] Y_OFFSETS = { 0x40, 0x20, 0x00, -0x20, -0x40, 0x00 };
         private static final int[] ANIMATION_FRAMES = { 0, 1, 2, 3, 4, 5, 6, 7 };
         private static final int ANIMATION_DELAY = 1;
@@ -175,6 +175,19 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         @Override
         public int getY() {
             return motion.y;
+        }
+
+        @Override
+        public boolean participatesInRomWorldTransitionOffset() {
+            // loc_75AD4 (sonic3k.asm:156456-156459) sets render_flags bit 2 on its birth dispatch.
+            return !initialDispatchPending;
+        }
+
+        @Override
+        public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+            motion.x = (motion.x + offsetX) & 0xFFFF;
+            motion.y = (motion.y + offsetY) & 0xFFFF;
+            updateDynamicSpawn(motion.x, motion.y);
         }
 
         @Override
