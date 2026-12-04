@@ -56,6 +56,7 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Chaos_emerald_count` (S3K), `Emerald_count` (S2/KiS2) | `GameStateManager` emerald states (S3K), `NativeGameStateOps.restoreEmeraldCount` (S2/KiS2) | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
+| `Object_respawn_table` bit 0 of broken monitors (kept table only) | `ObjectManager.markRemembered` on the monitor placement, in `importAfterLevelInit` | **derived, not imported**: monitor breaks recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept respawn table](#kept-respawn-table-broken-monitors) |
 | Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
@@ -144,6 +145,45 @@ The zone visit runs back through special and bonus stages and the shrine
 excursions. A level of another zone that the run left by advancing to the next
 level ends it: the act-2 results' full `SaveGame` clears the array
 (loc_2DCB6 → loc_C4CC).
+
+### Kept respawn table: broken monitors
+
+The 2026-12-01 user ruling says the object respawn and ring-status tables are
+not imported as values; they are reconstructed by replaying the ROM's own
+writes from recorded events. Broken monitors are the part of
+`Object_respawn_table` the fixtures record.
+
+The table is cleared by the object manager's first `Load_Sprites` pass
+(loc_1B6CA, sonic3k.asm:37469-37478) unless `Respawn_table_keep` is still set
+there. The level init clears the flag before that pass when
+`Last_star_post_hit` is zero, except for $1701 and the bonus zones
+(loc_63B4 to loc_6400, sonic3k.asm:7826-7851; `Load_Sprites` at 7882). The
+recorded entry `respawn_table_keep` and `last_star_post_hit` therefore say
+whether a load kept the table. A star-post bonus entry sets the flag and runs
+`Clear_SpriteRingMem`, which clears only bit 7 of live objects
+(sonic3k.asm:61970, 37988-37999), so bit 0 of a broken monitor survives.
+
+`Obj_MonitorBreak` sets that bit 0 (sonic3k.asm:40710), and `Obj_MonitorInit`
+then builds the placement as a broken shell with no collision
+(sonic3k.asm:40510-40518). `Obj_Monitor` dispatches on `routine`: Main is $02
+and Break $04 (sonic3k.asm:40493-40498). A recorded break is a slot whose
+`object_state` steps directly from routine $02 to $04 at the same position.
+Recorder slot sampling is limited to objects near the player, but a break
+needs player contact. Walking back from the target, every earlier level
+segment of the same zone and act contributes its breaks, and the walk stops
+after the first one whose own load cleared the table. Each break is confirmed
+against the loaded level's monitor placements and applied in
+`importAfterLevelInit`, after the entry camera snap re-seats placement and
+before the first object pass builds a monitor. Run-chain continuations keep
+the engine's live table and never come here.
+
+Unresolved, and listed in `unresolved()`:
+
+- Bit 7 of objects deleted without `bclr #7`, such as destroyed badniks, has
+  no recorded deletion cause.
+- `Ring_status_table` has no recorded identity at all. No S3K aux event names
+  a ring, so a reconstruction needs a recorder event carrying the ring's
+  layout index or position when it is consumed.
 
 ## Special stages
 

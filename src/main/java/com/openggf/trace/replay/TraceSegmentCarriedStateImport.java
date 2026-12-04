@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
@@ -180,7 +181,7 @@ public final class TraceSegmentCarriedStateImport {
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
-                List.of(), null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+                List.of(), List.of(), null, null, null, null, null, null, null, null, null, List.of(), unavailable);
         if (derived) {
             applyEmeraldState(carried);
         } else if (count != null && GameServices.gameStateOrNull() != null) {
@@ -416,7 +417,7 @@ public final class TraceSegmentCarriedStateImport {
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(
-                    null, null, null, null, null, List.of(), null, null, null,
+                    null, null, null, null, null, List.of(), List.of(), null, null, null,
                     meta.lastStarPostHit(), null, null, null, null, null, List.of(),
                     List.of("no run manifest names this segment"));
         }
@@ -473,6 +474,10 @@ public final class TraceSegmentCarriedStateImport {
         List<TraceSegmentCarriedState.ConsumedGiantRing> giantRings =
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? consumedGiantRingsThisZoneVisit(run, target, unresolved)
+                        : List.of();
+        List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors =
+                "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
+                        ? brokenMonitorsInKeptRespawnTable(run, target, meta, unresolved)
                         : List.of();
 
         // level_entry_ram: the recorder's PreLevel sample of the saved blocks and
@@ -541,6 +546,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 provenance, rings, chaos, emeraldStates, superCount,
                 ringArray != null ? List.of() : giantRings,
+                brokenMonitors,
                 null, cursor, superSet, meta.lastStarPostHit(), restore, lives,
                 ringArray, recordedCursor,
                 "s3k".equals(run.manifest().game()) && "level".equals(segment.kind())
@@ -774,6 +780,158 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
+     * Monitors broken earlier in the play whose {@code Object_respawn_table} this
+     * load keeps. The table is cleared by the object manager's first
+     * {@code Load_Sprites} pass (loc_1B6CA, sonic3k.asm:37469-37478) unless
+     * {@code Respawn_table_keep} survives the level init, which clears it
+     * before that pass (loc_63B4 to loc_6400, sonic3k.asm:7826-7851, run ahead
+     * of {@code Load_Sprites} at 7882). Walking back from the target, every
+     * earlier level segment of the same zone and act whose load kept the table
+     * contributes its breaks, and the first one whose load cleared it is the
+     * last contributor. Special and bonus stages in between leave the flag set
+     * on their way back (sonic3k.asm:61970, 128465, 128475). A level of
+     * another zone or act ends the walk.
+     */
+    private static List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitorsInKeptRespawnTable(
+            RunContext run, int target, TraceMetadata meta, List<String> unresolved) {
+        List<TraceRunManifest.Segment> segments = run.manifest().segments();
+        TraceRunManifest.Segment destination = segments.get(target);
+        Boolean kept = respawnTableKeptAtLoad(destination, meta);
+        if (kept == null) {
+            unresolved.add("Object_respawn_table: entry Respawn_table_keep not recorded");
+            return List.of();
+        }
+        if (!kept) {
+            return List.of();
+        }
+        List<TraceSegmentCarriedState.BrokenMonitor> broken = new ArrayList<>();
+        boolean reachedClearingLoad = false;
+        for (int i = target - 1; i >= 0; i--) {
+            TraceRunManifest.Segment s = segments.get(i);
+            if (!"level".equals(s.kind())) {
+                continue;
+            }
+            if (!Objects.equals(s.zoneId(), destination.zoneId())
+                    || !Objects.equals(s.act(), destination.act())) {
+                break;
+            }
+            Path dir = run.runDir().resolve(s.dir());
+            broken.addAll(recordedMonitorBreaks(dir, s.dir()));
+            Boolean predecessorKept = respawnTableKeptAtLoad(s, segmentMetadata(dir));
+            if (predecessorKept == null) {
+                unresolved.add("Object_respawn_table: Respawn_table_keep not recorded at "
+                        + s.dir() + "; breaks before it are unknown");
+                break;
+            }
+            if (!predecessorKept) {
+                reachedClearingLoad = true;
+                break;
+            }
+        }
+        if (!reachedClearingLoad && unresolved.stream()
+                .noneMatch(note -> note.startsWith("Object_respawn_table"))) {
+            unresolved.add("Object_respawn_table: no recorded load that cleared the table"
+                    + " precedes this one; earlier breaks are unknown");
+        }
+        unresolved.add("Object_respawn_table: bit 7 of objects deleted without bclr #7"
+                + " (destroyed badniks) has no recorded cause");
+        return List.copyOf(broken);
+    }
+
+    /**
+     * Whether a level load keeps {@code Object_respawn_table}: the recorded
+     * entry {@code Respawn_table_keep}, then the level init's own branch
+     * (loc_63B4, sonic3k.asm:7826-7851). A nonzero {@code Last_star_post_hit}
+     * skips the clear; with zero it is cleared except for $1701 and the bonus
+     * zones $13-$15. {@code null} when the flag was not recorded.
+     */
+    static Boolean respawnTableKeptAtLoad(TraceRunManifest.Segment segment, TraceMetadata meta) {
+        java.util.Map<String, Integer> ram = meta == null ? null : meta.levelEntryRam();
+        Integer keep = ram == null ? null : ram.get("respawn_table_keep");
+        if (keep == null || segment.zoneId() == null || segment.act() == null) {
+            return null;
+        }
+        if (keep == 0) {
+            return false;
+        }
+        Integer starPost = meta.lastStarPostHit();
+        if (starPost != null && starPost != 0) {
+            return true;
+        }
+        int zone = segment.zoneId();
+        int zoneAndAct = (zone << 8) | Math.max(0, segment.act() - 1);
+        if (zoneAndAct == 0x1600 || zoneAndAct == 0x1700) {
+            return false;
+        }
+        if (zoneAndAct == 0x1701) {
+            return true;
+        }
+        return zone < 0x16 && zone >= 0x13;
+    }
+
+    private static TraceMetadata segmentMetadata(Path segmentDir) {
+        Path file = segmentDir.resolve("metadata.json");
+        if (!Files.isRegularFile(file)) {
+            return null;
+        }
+        try {
+            return TraceMetadata.load(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Monitor breaks the recorder observed in a segment. {@code Obj_Monitor}
+     * dispatches on {@code routine}: Init $00, Main $02, Break $04
+     * ({@code Monitor_Index}, sonic3k.asm:40493-40498). A slot that held routine
+     * $02 and then holds $04 at the same position is a monitor that took the
+     * break, which sets its respawn bit 0 (sonic3k.asm:40710); a monitor that
+     * loads broken stays at routine $02 (sonic3k.asm:40510-40518). The
+     * recorder samples slots near the player, and a break needs player
+     * contact. At import each break is confirmed against the loaded level's
+     * monitor placements (same position).
+     */
+    static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
+            Path segmentDir, String dirName) {
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        if (aux == null) {
+            return List.of();
+        }
+        java.util.Map<String, TraceSegmentCarriedState.BrokenMonitor> breaks =
+                new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, String> mainAt = new java.util.HashMap<>();
+        try (BufferedReader reader = TraceFiles.openReader(aux)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.contains("\"object_state\"")) {
+                    continue;
+                }
+                int slot = parseHex(stringValue(line, "slot"));
+                int x = parseHex(stringValue(line, "x"));
+                int y = parseHex(stringValue(line, "y"));
+                int routine = parseHex(stringValue(line, "routine"));
+                if (slot < 0 || x < 0 || y < 0 || routine < 0) {
+                    continue;
+                }
+                String position = x + ":" + y;
+                if (routine == 0x04 && position.equals(mainAt.get(slot))) {
+                    breaks.putIfAbsent(position, new TraceSegmentCarriedState.BrokenMonitor(
+                            dirName, x, y, leadingFrame(line)));
+                }
+                if (routine == 0x02) {
+                    mainAt.put(slot, position);
+                } else {
+                    mainAt.remove(slot);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return List.copyOf(breaks.values());
+    }
+
+    /**
      * Giant-ring touches the recorder observed anywhere in a segment. A touch
      * leaves a signature nothing else at a giant-ring position has:
      * {@code SSEntryFlash_Init} copies the ring's position into
@@ -911,6 +1069,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 base.provenance(), base.ringCount(), base.chaosEmeraldCount(),
                 base.emeraldStates(), base.superEmeraldCount(), base.consumedGiantRings(),
+                base.brokenMonitors(),
                 shield, base.specialStageCursor(), base.superEmeraldStageSet(),
                 base.lastStarPostHit(), base.entryRestore(), base.lifeCount(),
                 base.collectedSpecialRingArray(), base.recordedSpecialStageCursor(),
@@ -1081,7 +1240,13 @@ public final class TraceSegmentCarriedStateImport {
      * entry calls this once, after both and before the first row.
      */
     public static void importAfterLevelInit(TraceSegmentCarriedState carried) {
-        if (carried == null || carried.entryRestore() == null) {
+        if (carried == null) {
+            return;
+        }
+        // After the entry camera snap, which re-seats placement from the load's
+        // kept table, and before the first object pass builds any monitor.
+        applyBrokenMonitors(carried);
+        if (carried.entryRestore() == null) {
             return;
         }
         TraceSegmentCarriedState.LevelEntryRestore restore = carried.entryRestore();
@@ -1141,6 +1306,30 @@ public final class TraceSegmentCarriedStateImport {
         boolean placed = carried.emeraldStates().stream()
                 .anyMatch(s -> s >= S3kSpecialStageSelection.EMERALD_IN_SHRINE);
         gameState.restoreS3kEmeraldProgress(carried.emeraldStates(), placed);
+    }
+
+    /**
+     * Sets the kept respawn bit 0 of each derived broken monitor on its loaded
+     * placement, so {@code Obj_MonitorInit} builds it as a broken shell
+     * (sonic3k.asm:40510-40518). Breaks at a position that is not a monitor
+     * placement are ignored.
+     */
+    private static void applyBrokenMonitors(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        ObjectManager objectManager = level == null ? null : level.getObjectManager();
+        if (carried.brokenMonitors().isEmpty() || level == null
+                || level.getCurrentLevel() == null || objectManager == null) {
+            return;
+        }
+        for (TraceSegmentCarriedState.BrokenMonitor monitor : carried.brokenMonitors()) {
+            for (ObjectSpawn spawn : level.getCurrentLevel().getObjects()) {
+                if (spawn.objectId() == Sonic3kObjectIds.MONITOR
+                        && spawn.x() == monitor.x() && spawn.y() == monitor.y()) {
+                    objectManager.markRemembered(spawn);
+                    break;
+                }
+            }
+        }
     }
 
     private static void applyConsumedGiantRings(TraceSegmentCarriedState carried) {
