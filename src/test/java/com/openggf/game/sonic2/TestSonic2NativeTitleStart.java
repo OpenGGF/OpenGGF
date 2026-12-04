@@ -5,6 +5,8 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Decision;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
 import com.openggf.game.sonic2.titlecard.TitleCardNativeDisplayAccess;
 import com.openggf.graphics.PaletteUploadPresentation;
@@ -129,6 +131,67 @@ class TestSonic2NativeTitleStart {
                 var objects = level.getObjectManager();
                 assertEquals(0x7C, objects.objectIdInSlot(13), "CPZPylon at $FFFFB340");
                 assertEquals(0x19, objects.objectIdInSlot(16), "First layout object at $FFFFB400");
+            } finally {
+                config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldMain);
+                config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, oldSidekick);
+                config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, oldCrossGame);
+            }
+        }
+    }
+
+    @Test
+    void chemicalPlantWaterSurfaceSlotsDispatchAndRewindBeforeDynamicObjects() throws Exception {
+        var path = RomTestUtils.ensureSonic2RomAvailable().toPath();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var config = GameServices.configuration();
+            var oldMain = config.getString(SonicConfiguration.MAIN_CHARACTER_CODE);
+            var oldSidekick = config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
+            var oldCrossGame = config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED);
+            try {
+                config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+                config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+                config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+                var loop = boot.boot(path, 0, 0);
+                var level = GameServices.level();
+                var reader = RomByteReader.fromRom(GameServices.rom().getRom());
+                var inputs = new Sonic2InitialObjectInputs(reader, 0x15FD8);
+                var callbackIds = List.of(Sonic2ObjectIds.CPZ_PYLON, Sonic2ObjectIds.WATER_SURFACE,
+                        Sonic2ObjectIds.GENERIC_PLATFORM_B);
+                var callbacks = callbackIds.stream().map(id ->
+                        inputs.inputs(id, Sonic2InitialObjectInputs.Cut.DISPATCH)
+                                .fingerprint(Phase.INITIAL_OBJECTS.wireName())).toList();
+                var order = new ArrayList<Integer>();
+                NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> {
+                    if (phase.phase() == Phase.INITIAL_OBJECTS) {
+                        int index = callbacks.indexOf(phase.fingerprint());
+                        if (index >= 0) order.add(callbackIds.get(index));
+                    }
+                    return Decision.RESUME;
+                });
+
+                level.loadZoneAndAct(1, 1);
+                for (int row = 0; row < 300 && NativeLevelLoadAccess.isPending(level); row++) {
+                    loop.step();
+                }
+                assertFalse(NativeLevelLoadAccess.isPending(level));
+                assertEquals(List.of(0x7C, 0x04, 0x04, 0x19), order.subList(0, 4));
+                var objects = level.getObjectManager();
+                var surfaces = objects.activeObjectsOfType(WaterSurfaceObjectInstance.class);
+                assertEquals(List.of(14, 15), surfaces.stream().map(WaterSurfaceObjectInstance::getSlotIndex).toList());
+                assertEquals(List.of(0x60, 0x120), surfaces.stream().map(WaterSurfaceObjectInstance::getX).toList());
+                assertTrue(surfaces.stream().allMatch(surface -> surface.getY() > 0));
+                var rewind = objects.rewindSnapshottable();
+                var captured = rewind.capture();
+                surfaces.forEach(surface -> surface.update(0, null));
+                var nextFrames = surfaces.stream().map(WaterSurfaceObjectInstance::mappingFrame).toList();
+                assertEquals(List.of(1, 1), nextFrames);
+                surfaces.forEach(objects::removeDynamicObject);
+                rewind.restore(captured);
+                var restored = objects.activeObjectsOfType(WaterSurfaceObjectInstance.class);
+                assertEquals(List.of(14, 15), restored.stream().map(WaterSurfaceObjectInstance::getSlotIndex).toList());
+                assertNotSame(surfaces.getFirst(), restored.getFirst());
+                restored.forEach(surface -> surface.update(0, null));
+                assertEquals(nextFrames, restored.stream().map(WaterSurfaceObjectInstance::mappingFrame).toList());
             } finally {
                 config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldMain);
                 config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, oldSidekick);
