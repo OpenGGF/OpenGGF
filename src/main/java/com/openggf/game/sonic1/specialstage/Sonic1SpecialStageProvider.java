@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1.specialstage;
 
+import com.openggf.control.TouchStageControls;
+
 import com.openggf.audio.GameMusic;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.SpecialStageAccessType;
@@ -28,9 +30,11 @@ import java.util.Optional;
  * game-mode pipeline as Sonic 2. The underlying stage gameplay is scaffolded
  * and expanded in follow-up parity passes.
  */
-public final class Sonic1SpecialStageProvider implements SpecialStageProvider,
+public final class Sonic1SpecialStageProvider implements SpecialStageProvider, TouchStageControls,
         com.openggf.game.internal.NativeSpecialStagePacing,
         com.openggf.game.internal.NativeSpecialStageResultsClock {
+    @Override public Directions touchDirections() { return Directions.HORIZONTAL; }
+
     private final Sonic1SpecialStageManager manager = new Sonic1SpecialStageManager();
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
     private boolean resultsPlcSubmitted;

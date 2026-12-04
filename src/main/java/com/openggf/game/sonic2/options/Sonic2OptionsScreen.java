@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 import static com.openggf.platform.gl.GL.glClearColor;
 
 /** ROM-native options product; the host consumes typed exits and owns mode transitions. */
-public final class Sonic2OptionsScreen implements NativeMenuScreen {
+public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.control.NativeTouchMenu {
     // Menus are mutually exclusive. Reserve a subrange so retained level-select cache flags are safe.
     static final int PATTERN_BASE = PatternAtlasRange.MENU_AND_DATA_SELECT.base() + 0x1000;
     private final Sonic2OptionsState options;
@@ -39,6 +39,7 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
     private boolean artCached;
     private int fadeFrames;
     private int animationTick;
+    private int lastTappedRow = -1;
     private int cachedBackgroundSource = -1;
 
     Sonic2OptionsScreen(Sonic2OptionsState options) {
@@ -71,6 +72,7 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
             }
         }
         options.enter();
+        lastTappedRow = -1;
         // MenuScreen_Options (s2.asm:12083-12084) clears both counters.
         levelSelectCode.reset();
         continuesCode.reset();
@@ -93,7 +95,9 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
             fadeFrames++;
             return;
         }
+        int before = options.selectedRow();
         exit = options.update(input.logical(), this::playSoundAndCheckCheats);
+        if (options.selectedRow() != before) lastTappedRow = -1;
         animationTick++;
     }
 
@@ -130,6 +134,27 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
         exit = Exit.NONE;
         artCached = false;
         // Player_option, Two_player_items and Sound_test_sound survive a menu reset.
+    }
+
+    @Override public boolean touchConfirmUsesFaceButton() {
+        return options.selectedRow() == 2;
+    }
+
+    @Override public Tap tapChoice(int x, int y) {
+        GraphicsManager gm = graphics.get();
+        if (!active || gm == null || fadeFrames < SegaPaletteFade.ROM_FADE_FRAMES || exit.destination() != Destination.NONE) return Tap.IGNORED;
+        int left = (Math.max(320, gm.getProjectionWidth()) - 320) / 2 + 9 * 8;
+        if (x < left || x >= left + Sonic2OptionsData.BOX_WIDTH * 8 || y < 24 || y >= 216) return Tap.IGNORED;
+        int row = (y - 24) / (8 * Sonic2OptionsData.BOX_HEIGHT);
+        if (row != options.selectedRow() || row != lastTappedRow) {
+            lastTappedRow = row;
+            options.selectRowForTouch(row);
+            return Tap.SELECTED;
+        }
+        lastTappedRow = -1;
+        if (touchConfirmUsesFaceButton()) playSoundAndCheckCheats(options.soundTestValue() + 0x80);
+        else exit = options.confirmCurrentRow();
+        return Tap.CONFIRMED;
     }
 
     @Override

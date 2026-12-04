@@ -10,6 +10,9 @@ import com.openggf.editor.EditorInputHandler;
 import com.openggf.game.*;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.NativeTouchMenu;
+import com.openggf.control.TouchControlContext;
+import com.openggf.control.TouchStageControls;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.RecordedInputOwnership;
 import com.openggf.audio.AudioManager;
@@ -2327,6 +2330,84 @@ public class GameLoop {
                     step.run();
                     profiler.endSection(name);
                 });
+    }
+
+    TouchControlContext touchControlContext(boolean modal) {
+        boolean titleMenu = currentGameMode == GameMode.TITLE_SCREEN
+                && getTitleScreenProviderLazy() instanceof NativeTouchMenu menu
+                && menu.showsChoices();
+        var context = TouchControlContext.resolve(currentGameMode, modal, titleMenu, demoOwnsInput());
+        if (context == TouchControlContext.GAMEPLAY && camera != null && !camera.isLevelStarted()) {
+            var player = camera.getFocusedSprite();
+            if (player != null && player.isControlLocked()) return TouchControlContext.CINEMATIC;
+        }
+        if (!modal && currentGameMode == GameMode.SPECIAL_STAGE_RESULTS && specialStageLifecycle.ownsStartInput()) {
+            return TouchControlContext.CONFIRM;
+        }
+        return context;
+    }
+
+    TouchStageControls.Directions touchDirections() {
+        var provider = switch (currentGameMode) {
+            case SPECIAL_STAGE -> getActiveSpecialStageProvider();
+            case BONUS_STAGE -> bonusSession.provider();
+            default -> null;
+        };
+        return provider instanceof TouchStageControls controls
+                ? controls.touchDirections() : TouchStageControls.Directions.ALL;
+    }
+
+    boolean supportsTouchSuspension() {
+        // Resuming Slots from the shelf can leave its next reward sound behind the
+        // parked audio timeline. Use the confirmed return path for this visit.
+        return currentGameMode != GameMode.BONUS_STAGE || bonusSession.provider() == null
+                || bonusSession.provider().getActiveType() != BonusStageType.SLOT_MACHINE;
+    }
+
+    boolean touchConfirmUsesFaceButton() {
+        return currentGameMode == GameMode.OPTIONS
+                && touchMenuProvider() instanceof NativeTouchMenu menu
+                && menu.touchConfirmUsesFaceButton();
+    }
+
+    private Object touchMenuProvider() {
+        return switch (currentGameMode) {
+            case TITLE_SCREEN -> getTitleScreenProviderLazy();
+            case DATA_SELECT -> {
+                var provider = getDataSelectProviderLazy();
+                yield provider instanceof com.openggf.game.dataselect.DataSelectPresentationProvider presentation
+                        ? presentation.delegate() : provider;
+            }
+            case LEVEL_SELECT -> getLevelSelectProviderLazy();
+            default -> nativeMenuFlow.touchScreen();
+        };
+    }
+
+    NativeTouchMenu.Tap tapNativeChoice(int x, int y) {
+        if (!resolveFadeManager().isActive() && touchMenuProvider() instanceof NativeTouchMenu menu) {
+            return menu.tapChoice(x, y);
+        }
+        return NativeTouchMenu.Tap.IGNORED;
+    }
+
+    void backFromTouchScreen() {
+        if (resolveFadeManager().isActive()) return;
+        if (touchMenuProvider() instanceof NativeTouchMenu menu && menu.back()) return;
+        switch (currentGameMode) {
+            case DATA_SELECT, LEVEL_SELECT -> fadeOutTo(continueScreen::returnToTitleScreen);
+            case OPTIONS, COMPETITION_MENU, BLUE_SPHERES -> fadeOutTo(nativeMenuFlow::backToTitleFromTouch);
+            case TITLE_SCREEN -> suspension.leave();
+            case SPECIAL_STAGE_RESULTS, CONTINUE_SCREEN, COMPETITION_RESULTS -> suspension.leave();
+            default -> { }
+        }
+    }
+
+    void skipTouchSequence(Runnable pressStart) {
+        if (demoOwnsInput()) {
+            pressStart.run();
+        } else if (!resolveFadeManager().isActive()) {
+            endingSession.exitEndingToTitleScreen();
+        }
     }
 
     private boolean demoOwnsInput() {

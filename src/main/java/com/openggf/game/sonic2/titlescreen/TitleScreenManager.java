@@ -58,8 +58,10 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Lines 192-207 (rows 24-25): Scroll + ripple effect</li>
  * </ul>
  */
-public class TitleScreenManager implements TitleScreenProvider,
+public class TitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
         com.openggf.game.internal.TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return state == State.ACTIVE && introComplete; }
+
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;

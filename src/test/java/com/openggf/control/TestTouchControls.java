@@ -95,9 +95,12 @@ class TestTouchControls {
         }
         controls.acknowledge();
         assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
-        controls.touch(1, MOVE, layout, layout.pause().x(), layout.pause().y(), true);
-        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_START));
-        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_DOWN));
+        controls.touch(2, DOWN, layout, jump.x(), jump.y(), true);
+        controls.acknowledge();
+        controls.touch(2, MOVE, layout, jump.x(), jump.y() - jump.radius() - layout.hitPadding() - 1, true);
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        controls.touch(2, MOVE, layout, jump.x(), jump.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
     }
 
     @Test
@@ -165,7 +168,7 @@ class TestTouchControls {
                 glViewport(0, 0, 480, 240);
                 glClearColor(0, 0, 0, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
-                TouchControlsRenderer.draw(layout, controls.appearance(layout), renderer, true, false);
+                TouchControlsRenderer.draw(layout, controls.appearance(layout), renderer, TouchControlContext.GAMEPLAY, TouchStageControls.Directions.ALL, 1f);
                 assertTrue(channelAt(pad.x(), pad.y(), 2) > 0);
                 assertEquals(0, channelAt(pad.x() - pad.radius(), pad.y() - pad.radius(), 2));
                 assertEquals(0, channelAt(240, pad.y(), 2));

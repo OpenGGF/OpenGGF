@@ -29,6 +29,10 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private boolean crashed;
     private HostWindow.Insets insets = HostWindow.Insets.NONE;
 
+    void touchPulse() {
+        game.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         session = AndroidSession.get(getApplication());

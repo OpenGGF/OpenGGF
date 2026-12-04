@@ -99,6 +99,26 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
+    void tappingAVisibleSlotHeaderSelectsBeforeConfirming() {
+        var controller = new DataSelectSessionController(new S3kDataSelectProfile());
+        var presentation = new S3kDataSelectPresentation(controller, new SaveManager(root),
+                EngineServices.current().configuration(), new RecordingAssets(0x2A), new RecordingRenderer(),
+                ignored -> {});
+        presentation.setViewportWidth(400);
+        presentation.initialize();
+        var input = new InputHandler();
+        while (presentation.getState() == DataSelectProvider.State.FADE_IN) presentation.update(input);
+
+        assertEquals(com.openggf.control.NativeTouchMenu.Tap.SELECTED, presentation.tapChoice(184, 40));
+        assertEquals(1, controller.menuModel().getSelectedRow());
+        assertFalse(presentation.isExiting());
+        assertEquals(com.openggf.control.NativeTouchMenu.Tap.CONFIRMED, presentation.tapChoice(184, 40));
+        assertTrue(presentation.isExiting());
+        assertEquals(com.openggf.game.dataselect.DataSelectActionType.NEW_SLOT_START,
+                presentation.consumePendingAction().type());
+    }
+
+    @Test
     void initialize_loadsAssetsAndStartsDataSelectMusic() {
         RecordingAssets assets = new RecordingAssets(0x2A);
         RecordingRenderer renderer = new RecordingRenderer();

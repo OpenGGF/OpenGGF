@@ -48,12 +48,20 @@ Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
 multiple files. The app copies the selections into private storage excluded
 from backup. Settings and saves live in the app's data and survive restarts.
 
-Touch down on the lower left and drag to steer the floating directional pad.
-Jump with the up-arrow on the lower right. Use the top-right button to pause
-and resume. When live rewind is available, hold the top-left button to rewind.
-Tap a game title screen to start, or tap an action in a menu footer. Keyboard
-or controller input restores its button prompts. Android Back pauses gameplay
-or goes back in menus.
+Touch down on the lower left and drag to steer. Jump with the round up-arrow.
+Hold rewind when its button is available. The controls fade when idle and
+brighten as soon as you touch the screen.
+
+Tap the title to start. Native menus show a directional pad, OK and Back.
+On Data Select, tap a slot to select it and tap the same slot again to open it.
+On Android, **Locate a game** can import files from Download. Folder scans need
+a different folder or a subfolder.
+
+During play, tap Pause or use Android Back to open **Paused**. From there you
+can resume, open Settings, or return to the main menu. If OpenGGF can keep the
+game in memory, the shelf offers Resume. When leaving would lose unsaved
+progress, the panel asks before leaving. Use **Settings → Touch controls** to
+change control size, opacity, handedness and vibration.
 
 The default Balanced 16:9 Native preset fills a 20:9 phone's screen
 height and keeps the touch controls outside the central 320 game pixels.

@@ -65,7 +65,9 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  *
  * <p>Singleton pattern, following the same approach as S2's {@code TitleScreenManager}.
  */
-public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock {
+public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu, TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return standaloneTitle == null ? phase == Phase.INTERACTIVE : standaloneTitle.menuReady(); }
+
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;

@@ -46,6 +46,7 @@ public final class GameSupportNoticeDialog {
     private Result result = Result.NONE;
     private int bodyPage;
     private int frame;
+    private Layout drawnLayout;
     private int width = MasterTitleScreen.SCREEN_W;
 
     public GameSupportNoticeDialog(String gameName, GameSupportNotices.Stage stage) {
@@ -72,7 +73,8 @@ public final class GameSupportNoticeDialog {
 
     public void update(InputHandler input, MasterTitlePointer pointer) {
         frame++;
-        Layout layout = layout();
+        Layout layout = drawnLayout != null && com.openggf.control.InputHandlerInternalAccess.touchPresentation(input)
+                ? drawnLayout : layout();
         if (MenuInput.back(input) || pointer != null && (pointer.backClick()
                 || pointer.click() && pointer.over(0, MenuChrome.FOOTER_Y, width, MenuChrome.FOOTER_H))) {
             result = Result.BACK;
@@ -153,6 +155,7 @@ public final class GameSupportNoticeDialog {
 
     public void render(PixelFont font, InputHandler menuInput) {
         Layout l = layout();
+        drawnLayout = l;
         font.beginMegaBatch();
         MenuChrome.fill(font, 0, 0, width, MenuChrome.FOOTER_Y, new float[] {0, 0, 0}, .62f);
         MenuChrome.fill(font, l.x(), l.y(), l.w(), l.h(), MenuChrome.NAVY, .98f);
@@ -206,8 +209,10 @@ public final class GameSupportNoticeDialog {
             String label = UiMessages.text("menu.details.page");
             hints.add(MenuChrome.leftRight(menuInput, links.isEmpty() ? label + " " + pageText : label));
         }
-        hints.add(MenuChrome.hint(MenuChrome.confirmKey(menuInput),
-                UiMessages.text(focusedLink().isPresent() ? "hub.ui.open_caps" : "hub.ui.select_caps")));
+        if (!TouchMenuFooter.labelsOnly()) {
+            hints.add(MenuChrome.hint(MenuChrome.confirmKey(menuInput),
+                    UiMessages.text(focusedLink().isPresent() ? "hub.ui.open_caps" : "hub.ui.select_caps")));
+        }
         hints.add(MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.back_caps")));
         MenuChrome.footer(font, width, null, hints, MenuChrome.controller(menuInput), frame);
         font.endMegaBatch();
