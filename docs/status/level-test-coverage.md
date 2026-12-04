@@ -592,6 +592,10 @@ records both seeded 320 px BizHawk replays and all five engine products
 through the Act 2 control handoff. All 14 completion and rewind cases pass
 with the replacement inputs.
 
+The [CNZ1 end-sign allocation check](../architecture/validation/levels/s3k-cnz-act1.md#end-sign-allocation-frame--2026-12-04)
+pins the post-boss refresh fall-through and the full landing countdown.
+The solo Tails CNZ segment's first mismatch moves from f13088 to f26317.
+
 The [CNZ2 capsule results checks](../architecture/validation/levels/s3k-cnz-act2.md#capsule-results-camera-minimum--2026-12-03)
 cover the retained boss's live camera minimum, player release and cannon
 dispatch. The strict standalone first mismatch moves to f35910, and the
