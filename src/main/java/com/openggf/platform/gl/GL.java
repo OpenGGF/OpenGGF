@@ -53,6 +53,7 @@ public final class GL {
     public static final int GL_ARRAY_BUFFER = 0x8892;
     public static final int GL_ARRAY_BUFFER_BINDING = 0x8894;
     public static final int GL_BACK = 0x405;
+    public static final int GL_BACK_LEFT = 0x402;
     public static final int GL_BLEND = 0xBE2;
     public static final int GL_BLEND_DST_ALPHA = 0x80CA;
     public static final int GL_BLEND_DST_RGB = 0x80C8;

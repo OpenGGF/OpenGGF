@@ -483,7 +483,7 @@ class TestNativeShadow15Pixels {
         byte[] bytes = RgbaTextureTestReadback.read(graphics.getCombinedPaletteTextureId(),
                 16, RenderContext.getTotalPaletteLines());
         int offset = (line * 16 + index) * 4;
-        return new int[]{bytes[offset] & 255, bytes[offset + 1] & 255, bytes[offset + 2] & 255};
+        return new int[]{bytes[offset] & 255, bytes[offset + 1] & 255, bytes[offset + 2] & 255, bytes[offset + 3] & 255};
     }
 
     private static int generateSampler() {

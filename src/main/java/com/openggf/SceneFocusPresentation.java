@@ -52,14 +52,20 @@ final class SceneFocusPresentation {
     }
 
     private static int presentationBuffer() {
-        if (isEmbedded() || glGetBoolean(GL_DOUBLEBUFFER)) return GL_BACK;
+        if (isEmbedded()) return GL_BACK;
+        // The desktop aggregate GL_BACK is not a single clear-buffer image on all drivers.
+        if (glGetBoolean(GL_DOUBLEBUFFER)) return GL_BACK_LEFT;
 
         // Desktop EGL pbuffers can report single buffering yet expose GL_BACK.
         int readFramebuffer = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
         try {
             int readBuffer = glGetInteger(GL_READ_BUFFER);
-            return readBuffer == GL_NONE || readBuffer == GL_FRONT ? GL_FRONT_LEFT : readBuffer;
+            return switch (readBuffer) {
+                case GL_BACK -> GL_BACK_LEFT;
+                case GL_FRONT, GL_NONE -> GL_FRONT_LEFT;
+                default -> readBuffer;
+            };
         } finally {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
         }
