@@ -28,6 +28,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestLrzRockCrusher {
 
     @Test
+    void initializationAllocatesTheMaskAfterTheCrusher() {
+        var harness = harness(0, 0xE40, 0x680);
+        var objects = harness.services.objectManager();
+        int crusherSlot = 43;
+        objects.addDynamicObjectAtSlot(harness.crusher, crusherSlot);
+
+        harness.crusher.update(1, null);
+
+        var masks = objects.activeObjectsOfType(SozSpriteMaskObjectInstance.class);
+        assertEquals(1, masks.size());
+        assertEquals(crusherSlot + 1, masks.getFirst().getSlotIndex(),
+                "CreateChild6_Simple starts after the crusher");
+    }
+
+    @Test
     void detachedPieceRecreatesWithoutItsRetiredParentAndKeepsCopiedPriority() {
         var h = harness(2, 0xE40, 0x680);
         var piece = new LrzRockCrusherPieceInstance(8, 0, 0);

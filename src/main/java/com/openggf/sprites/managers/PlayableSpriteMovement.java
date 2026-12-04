@@ -31,6 +31,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.physics.CollisionSystem;
+import com.openggf.physics.CollisionSystemInternalAccess;
 import com.openggf.physics.Direction;
 import com.openggf.physics.FrameCollisionPlan;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -1475,7 +1476,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * have it advanced by the later animation pass.
 	 */
 	private void advanceAirborneFlipAngle() {
-		advanceAirborneFlipAngle(sprite, sprite.isFlipTurned());
+		// Player_JumpLeftFlip (sonic3k.asm:24049-24058) advances the angle
+		// for negative flip_type, even when inertia is leftward.
+		boolean forward = sprite.isFlipTurned() || (sprite.getFlipType() & 0x80) != 0;
+		advanceAirborneFlipAngle(sprite, forward);
 	}
 
 	static void advanceAirborneFlipAngle(AbstractPlayableSprite sprite, boolean forwardWhileMovingLeft) {
@@ -6200,9 +6204,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * No fallback to gSpeed - ROM uses raw velocity bytes directly.
 	 */
 	private int getSpeedForThreshold() {
-		GroundMode groundMode = sprite.getGroundMode();
-		// ROM uses x_vel for GROUND/CEILING, y_vel for walls (mvabs.b instruction)
-		return (groundMode == GroundMode.LEFTWALL || groundMode == GroundMode.RIGHTWALL)
+		// Player_WalkVertL (sonic3k.asm:19122-19140) uses the Y-speed byte
+		// of the current AnglePos wall dispatch. An object can change angle
+		// before AnglePos has updated the cached ground mode.
+		return CollisionSystemInternalAccess.groundAttachmentUsesYSpeed(sprite)
 				? Math.abs(sprite.getYSpeed() >> 8)
 				: Math.abs(sprite.getXSpeed() >> 8);
 	}

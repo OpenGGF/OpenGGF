@@ -3,12 +3,14 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameRng;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
+import com.openggf.sprites.playable.Tails;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,34 @@ class TestFbzFinalEggCapsule {
                 "ObjDat_EggCapsule width_pixels=$20 is Sonic_Move's balance operand");
         assertEquals(0x2B, capsule.getSolidParams().halfWidth(),
                 "SolidObjectFull retains its separate $B contact padding");
+    }
+
+    @Test
+    void capsuleStopsIncomingTailsAtTheEdgeOfThePublishedRenderWindow() {
+        var tails = new Tails("tails_capsule_edge", (short) 0, (short) 0) {
+            { setGameRulesForTest(GameRules.SONIC_3K); }
+        };
+        tails.setCpuControlled(true);
+        tails.setRenderFlagOnScreen(true);
+        tails.setRolling(true);
+        tails.setAir(true);
+        tails.setCentreX((short) 0x305C);
+        tails.setCentreY((short) 0x0643);
+        tails.setXSpeed((short) 0x04A1);
+        tails.setYSpeed((short) -0x02B0);
+        tails.setGSpeed((short) 0x0596);
+
+        Harness h = harness(tails);
+        var capsule = h.addCapsule(40);
+        AbstractObjectInstance.updateCameraBounds(0x2F25, 0x060C, 0x3065, 0x06EC, 0);
+        capsule.snapshotPreUpdatePosition();
+        h.manager.processImmediateInlineSolidCheckpoint(capsule, h.player, List.of(tails));
+
+        assertEquals(0, tails.getXSpeed(), "the $20 body is visible to SolidObjectFull at the right edge");
+        assertEquals(0, tails.getGSpeed());
+        assertEquals(0x3051, tails.getCentreX());
+        assertEquals(-0x02B0, tails.getYSpeed());
+        assertTrue(tails.getAir());
     }
 
     @Test void finalResultsCapsuleOwnsADedicatedRealSstGraph() {

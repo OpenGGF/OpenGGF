@@ -200,18 +200,18 @@ public final class MhzZoneRuntimeState implements S3kZoneRuntimeState {
         if (pollenParticleCount >= 0x10) {
             return false;
         }
-        pollenParticleCount++;
+        reservePollenParticleAfterSpawnerGate();
         return true;
     }
 
     public void reservePollenParticleAfterSpawnerGate() {
-        pollenParticleCount++;
+        pollenParticleCount = (pollenParticleCount + 1) & 0xFF;
     }
 
     public void releasePollenParticle() {
-        if (pollenParticleCount > 0) {
-            pollenParticleCount--;
-        }
+        // loc_3DBE0 (sonic3k.asm:81828-81843) decrements the byte even when
+        // Cluckoid debris reaches it without registering (loc_8E294, 194272-194285).
+        pollenParticleCount = (pollenParticleCount - 1) & 0xFF;
     }
 
     public boolean isCutsceneDoorLowered() {

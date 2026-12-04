@@ -11,11 +11,8 @@ import java.nio.file.Path;
  * {@code s3k-sonic-tails-complete-emeralds} run -- zone_id 3, act 1,
  * bk2 offset 131870, 36644 rows.
  *
- * <p><b>New frontier harness: expected RED.</b> It was added deliberately, to
- * say WHERE this third S3K route diverges, not as a regression. Nothing is
- * weakened, tolerance-fitted or trimmed to reach a green. The measured stop
- * point and first error for this run are recorded in
- * {@code docs/status/trace-frontier-log.md}.
+ * <p>The standalone replay compares all recorded gameplay fields for this
+ * segment. See {@code docs/status/trace-frontier-log.md} for measured results.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 public class TestS3kSonicTailsCnzSegmentTraceReplay extends AbstractTraceReplayTest {

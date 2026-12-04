@@ -587,6 +587,13 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), sprite, positiveThreshold);
     }
 
+    /** Returns the velocity axis of the upcoming AnglePos probe. */
+    static boolean groundAttachmentUsesYSpeed(AbstractPlayableSprite sprite) {
+        int angle = sprite.getAngle() & 0xFF;
+        int quadrant = anglePosQuadrant(isReverseGravity(sprite) ? ReverseGravity.mirrorAngle(angle) : angle);
+        return quadrant == 0x40 || quadrant == 0xC0;
+    }
+
     /**
      * Tool placement (trace bootstrap, Stageplay, puppets): attach the sprite to
      * terrain regardless of any object support it was seeded with. Not a gameplay

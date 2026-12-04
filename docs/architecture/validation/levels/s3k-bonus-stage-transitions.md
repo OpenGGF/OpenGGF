@@ -2396,6 +2396,22 @@ execution errors. Pachinko 2's first error advances from row 469
 ring award and the third is green. Both complete report bodies equal the
 fleet archive. The opening AIZ replay and forest-loop regression pass.
 
+## Pachinko reward contact during deletion — 2026-12-03
+
+`sub_4A384` (`sonic3k.asm:96944-96950`) awards the reward and installs
+the delete routine. `loc_4A34C` (`sonic3k.asm:96910-96918`) still
+advances the live item and reaches `loc_4A31A` (`sonic3k.asm:96890-96897`),
+which registers the item for the next player pass if it remains in range.
+`Touch_Loop` (`sonic3k.asm:20696-20703`) reads the retained entry's live
+collision byte before the item's delete dispatch. The orb can take that
+pass's touch without awarding the reward again.
+
+In the solo Tails Pachinko 3 recording, slot 30 holds the rewarded orb at
+f2031 and retires at f2032. The attracted ring in slot 43 remains live
+through f2032 and awards the ring at f2033. The orb witness covers the
+converted reward, retained collision flags after payment, and the next
+dispatch's deletion.
+
 ## Pachinko flipper rider transitions — 2026-12-01
 
 `loc_4A4F6` (`sonic3k.asm:97075-97088`) releases a magnet rider into

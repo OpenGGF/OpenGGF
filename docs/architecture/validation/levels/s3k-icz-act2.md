@@ -16,6 +16,12 @@ that state. The ICZ boss fixtures check retained standing and Y for
 Sonic and Tails. The standalone replay covers both ending poses,
 the button's later push release and the subsequent results wait.
 
+The main player's ending pose keeps the controller's logical input live.
+`TestS3kUprightCapsuleEndingPose.endingPoseKeepsTheLeaderPadLiveForFollowerHistory`
+checks both movement suppression and the held input and jump edge written to
+follower history. During the IceCap results wait, Sonic's jump press at frame
+5921 becomes Tails' delayed input at frame 5937.
+
 ## End capsule's landing and results dispatch — 2026-12-02
 
 `Obj_EggCapsule` (sonic3k.asm:181592-181603) runs its capsule routine
@@ -489,3 +495,13 @@ checks the end of the native raw animation. `loc_84600`
 (sonic3k.asm:179227-179231), which installs the delete routine for
 the next dispatch. The slot stays reserved until that dispatch. The
 slice measures the effect on the floor-probe phase of spilled rings.
+
+### Results control while standing on a monitor (2026-12-03)
+
+`Monitor_ChkOverEdge` (sonic3k.asm:40640-40659) keeps the standing
+bit for a grounded rider inside the monitor's half-open horizontal
+span. The continued carry reaches `loc_1E1CA`
+(sonic3k.asm:41712-41727), where signed object control suppresses the
+position writes. The focused regression checks retained standing and
+both position fractions during results control, release at the right
+edge, and rejection of a new signed-control landing.
