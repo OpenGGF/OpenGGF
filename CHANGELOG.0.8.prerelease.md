@@ -22,8 +22,11 @@ under the matching area heading; see the
   capsule follows the original switch flash and fiery explosion timing.
 
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
-  original 512-pixel background strip and matches the cartridge's fixed-point
-  water perspective.
+  original 512-pixel background strip, retains the streamed hills under the
+  water shear and matches the cartridge's fixed-point water perspective.
+  Green Hill flowers follow the original tile update order. Sonic 1 also
+  uses the original TIME and RINGS lettering and publishes the TIME
+  digits on the same frame as the cartridge.
 
 - **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
   supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
