@@ -118,7 +118,9 @@ under the matching area heading; see the
 - **Lava Reef's drill miniboss** publishes contact once the drop starts
   and resolves solid contact on the first slam dispatch after impact.
   Repeated drops retain the drill's fractional height. The hit flash can
-  release Tails's push latch on a following slam pass.
+  release Tails's push latch on a following slam pass. A rising player
+  lifted by a solid's top edge keeps that object's push latch and current
+  animation until a later pass misses.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.

@@ -137005,3 +137005,32 @@ with the three replays, focused Lava Reef and contact tests, and the
 S3K keep-green set. It passes 318 of 321 tests. The
 three strict replay assertions show the remaining frontiers above,
 with zero execution errors or skips.
+
+## 2026-12-04 — Rising top lift keeps the solid's push latch
+
+After the hit-flash latch landed, Sonic + Tails LRZ first differed at row
+24581: Tails's animation was Walk `$00` where the ROM kept Hurt `$1A`. A
+native BizHawk 2.11 probe on the original movie shows Player_2 entering
+`loc_1DF88` for the slam on rows 24580 and 24581 at Y `$07AA` and `$07A1`
+against the boss at `$2C8A,$07B8`. Neither pass reaches `loc_1E0A2` or
+`sub_1E0C2`. With `y_vel` negative, `loc_1E154` lifts him to `$07A4` and
+returns through `loc_1E198` (sonic3k.asm:41651-41681), leaving the
+slam's bit 6 set. The next pass at `$07A0` misses, reaches `loc_1E0A2`
+(41557-41577), and writes Walk on row 24582.
+
+The engine applied the same lift, but its `return null` did not mark the
+push latch as preserved. The caller treated the lift as an ordinary miss
+and released the latch one pass early. The lift now preserves the latch,
+as the narrow-width `loc_1E198` branch already did.
+
+- Sonic + Tails LRZ moves from row 24581 (Tails animation) to row 25454
+  (Sonic animation, `$13` expected and `$09` actual). Groups go from 2,036
+  to 2,031, with six newly matching rows and no added pairs.
+- Complete LRZ, solo Tails LRZ2 and solo Tails LBZ produce byte-identical
+  reports.
+- An observer sweep of all 289 S3K trace replay tests found this branch
+  with a live push latch only in the LRZ slam and once on a spike in solo
+  Tails LBZ. That LBZ report is the one confirmed byte-identical above.
+
+`TestSolidObjectManager` fails on the previous controller at the pushing-bit
+assertion and passes with the change.
