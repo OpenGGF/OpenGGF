@@ -64,6 +64,21 @@ class TestPlayableSpriteMovementTailsFlight {
     }
 
     @Test
+    void nativeS3kFlightAcceptsFreshEdgeWhileAnotherJumpButtonIsHeld() throws Exception {
+        // Tails_Test_For_Flight reads Ctrl_2_pressed_logical (sonic3k.asm:28663-28668):
+        // a new A edge starts flight while the B that began the jump is still held.
+        setField(movement, "jumpReleasedSinceJump", false);
+        setField(movement, "inputJump", true);
+        setField(movement, "inputJumpPress", true);
+        Method jumpHeight = PlayableSpriteMovement.class.getDeclaredMethod("doJumpHeight");
+        jumpHeight.setAccessible(true);
+        jumpHeight.invoke(movement);
+
+        assertTrue(tails.getTailsFlightController().isActive());
+        assertFalse(tails.getRolling(), "Tails_Fly restores standing form on activation");
+    }
+
+    @Test
     void nativeSonic2RulesDoNotActivateTailsFlight() throws Exception {
         tails.useRules(GameRules.SONIC_2);
 

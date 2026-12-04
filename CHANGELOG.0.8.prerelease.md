@@ -193,6 +193,10 @@ under the matching area heading; see the
   Mushroom Hill's final-boss launch, no longer triggers a fresh jump press
   every frame.
 
+- In Sonic 3 & Knuckles, Tails' flight, Knuckles' glide and Sonic's shield
+  moves start on a fresh A, B or C press even while another jump button is
+  still held, as on the cartridge.
+
 
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.
