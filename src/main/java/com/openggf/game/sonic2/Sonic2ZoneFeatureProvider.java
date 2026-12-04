@@ -14,6 +14,7 @@ import com.openggf.game.LevelEventProvider;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.objects.CPZPylonObjectInstance;
+import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.game.sonic2.render.HtzEarthquakeBgOverlayEffect;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
@@ -57,6 +58,9 @@ import com.openggf.game.GameServices;
 public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     private static final Logger LOGGER = Logger.getLogger(Sonic2ZoneFeatureProvider.class.getName());
     private static final String CNZ_SLOTS_SHADER_PATH = "shaders/shader_cnz_slots.glsl";
+    // WaterSurface1/Oil and WaterSurface2 (s2.constants.asm:1132-1139).
+    private static final int FIRST_WATER_SURFACE_SLOT = 0x0E;
+    private static final int SECOND_WATER_SURFACE_SLOT = 0x0F;
 
     private final Sonic2WindTunnelProfile windTunnelProfile;
     private final CNZSlotMachineRenderer.ArtPresentation slotArtPresentation;
@@ -121,7 +125,12 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
         @Override
         public void render(SpecialRenderEffectContext context) {
-            renderWaterSurface(context.camera(), context.frameCounter());
+            var objects = context.levelManager().getObjectManager();
+            if (waterSurfaceManager != null && waterSurfaceManager.isInitialized() && objects != null
+                    && objects.objectIdInSlot(FIRST_WATER_SURFACE_SLOT) == Sonic2ObjectIds.WATER_SURFACE) {
+                // The pair shares one staged renderer to preserve the established surface picture.
+                waterSurfaceManager.render(context.camera(), context.frameCounter());
+            }
         }
     };
 
@@ -308,6 +317,20 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         }
     }
 
+    void installWaterSurfaceObjects(LevelManager level) {
+        if (waterSurfaceManager == null
+                || !GameServices.water().isLiveWaterFlagSet(level.getFeatureZoneId(), level.getFeatureActId())) {
+            return;
+        }
+        // Level_ChkWater (s2.asm:4954-4959) sets the two object IDs and offsets
+        // before Level_FromCheckpoint fills the dynamic slots for RunObjects.
+        var objects = level.getObjectManager();
+        var first = new ObjectSpawn(0x60, 0, Sonic2ObjectIds.WATER_SURFACE, 0, 0, false, 0);
+        var second = new ObjectSpawn(0x120, 0, Sonic2ObjectIds.WATER_SURFACE, 0, 0, false, 0);
+        objects.addDynamicObjectAtSlot(new WaterSurfaceObjectInstance(first), FIRST_WATER_SURFACE_SLOT);
+        objects.addDynamicObjectAtSlot(new WaterSurfaceObjectInstance(second), SECOND_WATER_SURFACE_SLOT);
+    }
+
     /**
      * Request a slot machine display render at the given world position.
      * Called by PointPokey objects during the object render phase.
@@ -356,12 +379,6 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         if ((zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CPZ && actIndex == 1)
                 || zoneIndex == Sonic2ZoneConstants.ROM_ZONE_ARZ) {
             registry.register(waterSurfaceEffect);
-        }
-    }
-
-    private void renderWaterSurface(Camera camera, int frameCounter) {
-        if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()) {
-            waterSurfaceManager.render(camera, frameCounter);
         }
     }
 
@@ -517,6 +534,12 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     public void update(AbstractPlayableSprite player, int cameraX, int zoneIndex) {
         // CNZ map bumpers run from updateAfterPlayablePhysics so their bounce
         // velocity is visible to later playable slots in the same frame.
+        if (waterSurfaceManager != null && GameServices.water().isLiveWaterFlagSet(zoneIndex, currentAct)) {
+            var level = GameServices.level();
+            for (var surface : level.getObjectManager().activeObjectsOfType(WaterSurfaceObjectInstance.class)) {
+                surface.positionForNextFrame(cameraX, level.getFrameCounter());
+            }
+        }
     }
 
     @Override

@@ -275,6 +275,13 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                 }
             }
         }
+        steps.add(new InitStep("InstallWaterSurfaceObjects",
+                "Level_ChkWater (s2.asm:4954-4959) fills the two reserved surface slots", () -> {
+                    var level = GameServices.level();
+                    if (level.getZoneFeatureProvider() instanceof Sonic2ZoneFeatureProvider features) {
+                        features.installWaterSurfaceObjects(level);
+                    }
+                }));
         return List.copyOf(steps);
     }
 

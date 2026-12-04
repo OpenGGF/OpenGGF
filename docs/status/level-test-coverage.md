@@ -1413,6 +1413,12 @@ completion record for commands, commit limits and unexecuted obligations.
 | LTS-08 | Auxiliary arenas, scenes, competition/bonus/special-stage dispositions | Pending | Applicable contracts and timeline policies, including paths outside registries |
 | LTS-09 | Backlog closure and new-act/dimension drift detection | Pending | No unmapped implemented act or missing required evidence |
 
+The S2-family Chemical Plant 2 and Aquatic Ruin water-surface obligation
+covers the two reserved Obj04 slots, their order before the layout objects,
+rewind recreation, and a single staged surface draw. The Chemical Plant
+title-start witness uses the real prepared object pass. Complete act and
+team coverage, including native pause presentation, remains open.
+
 ## Initial registry inventory
 
 The [real configured frontend inlet control](../architecture/validation/levels/s3k-aiz1-sonic.md#configured-frontend-backend-retention--2026-10-21)
