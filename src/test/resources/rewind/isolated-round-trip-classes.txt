@@ -265,6 +265,7 @@ com.openggf.game.sonic2.objects.badniks.CrawlBadnikInstance
 com.openggf.game.sonic2.objects.badniks.CrawltonBadnikInstance
 com.openggf.game.sonic2.objects.badniks.FlasherBadnikInstance
 com.openggf.game.sonic2.objects.badniks.GrabberBadnikInstance
+com.openggf.game.sonic2.objects.badniks.GrabberChildInstance
 com.openggf.game.sonic2.objects.badniks.GrounderBadnikInstance
 com.openggf.game.sonic2.objects.badniks.MasherBadnikInstance
 com.openggf.game.sonic2.objects.badniks.NebulaBadnikInstance
