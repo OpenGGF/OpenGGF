@@ -911,6 +911,13 @@ public class GameLoop {
         return bonusFrames.dispatchPendingEntry(true);
     }
 
+    /** The source fade and the destination title are the pre-gameplay bonus entry. */
+    public boolean isEnteringRecordedBonusStage() {
+        return currentGameMode == GameMode.LEVEL && bonusSession.isTransitionPending()
+                || currentGameMode == GameMode.TITLE_CARD
+                        && titleCardLifecycle.destination() == PostTitleCardDestination.BONUS_STAGE;
+    }
+
     /** Drives a recorded bonus row, or returns null when the recorder owns the row. */
     public LevelFrameResult stepRecordedBonusFrame(LogicalInputSnapshot input, boolean gameplayRow,
             Runnable beforeGameplay, LevelFrameStep.StepWrapper stepWrapper) {
@@ -1377,13 +1384,8 @@ public class GameLoop {
             updateNonGameplayAudio(doFrameStep);
         }
 
-        // Master-title Extras can open a MOD_SCENE before the first gameplay
-        // session. Its menu has no world timers until a run actually loads.
-        if (timerManager != null && !playbackDebugManager.isCurrentGameplayTickSuppressed()) {
-            profiler.beginSection("timers");
-            LevelFrameStep.updateTimers(timerManager, levelManager);
-            profiler.endSection("timers");
-        }
+        GameLoopPlcLifecycle.updateLevelTimers(timerManager, levelManager, currentGameMode,
+                playbackDebugManager, specialStageLifecycle, profiler);
 
         profiler.beginSection("input");
         boolean debugShortcutsEnabled = debugShortcutsEnabled();
@@ -1514,7 +1516,7 @@ public class GameLoop {
     }
 
     private boolean prepareAdmittedIteration(boolean doFrameStep, boolean overlayOwnsPause) {
-        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager,
+        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager, currentGameMode == GameMode.LEVEL,
                 this::resolveGameplayModeContext, activePlcLifecycleFrame)) {
             inputHandler.update();
             updateNonGameplayAudio(doFrameStep);

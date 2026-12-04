@@ -136771,3 +136771,102 @@ Tails MHZ2 and MHZ3, Sonic and Tails MHZ3, MHZ5 and MHZ9, and ZoneSlice.
 The released-vine witness fails on the parent (handle X `$2603`, expected
 `$2606`). The same merged develop also moves Tails MHZ3 from f2667 to
 f5170, through the live-slot handoff in #697.
+
+### 2026-12-03 — Decoded layout owns vertical wrap
+
+`loc_6310` (sonic3k.asm:7788-7797) runs `Get_LevelSizeStart` before
+terrain decode and calls `j_LevelSetup` afterwards. `Get_LevelSizeStart`
+(sonic3k.asm:38108-38147) sets the initial bounds and resets the wrap values.
+IceCap's `loc_53648` (sonic3k.asm:110114-110119) installs `$07FF` during
+ScreenInit. Sonic's `loc_10C26` (sonic3k.asm:22024-22028) uses that mask when
+the minimum camera Y is `-$100`.
+
+The resumable loader had taken the camera wrap range from the 32-row
+placeholder. It now reapplies the existing rule from the decoded foreground
+in `LEVEL_SETUP`, before player and object assembly. Camera bounds and position
+retain their normal owners. The bounded continuous witness at IceCap f224
+(BK2 168739) moves from Sonic `($0535,$0800)` to the native `($052D,$0000)`.
+
+Matched Java 25 Maven runs used `tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay,trace-segments` on `9af6652db0` with and without the
+production change. The fresh-load witness fails at `$0FFF` on the parent and
+passes at `$07FF` with the fix. The IceCap zone slice stays green at
+25,226 of 25,393 rows. The IceCap segment keeps its f11259 camera Y mismatch
+(`$030E` versus `$030A`, 175 error groups) at the same 17,935 of 18,043 rows.
+Both full comparison gates and all ten replay reports are byte-identical.
+The candidate passes 85 of 86 cases, including all S3K keep-greens, the eight
+stock S1 and S2 traces, the Labyrinth wrap checks, and the local Sonic CD terrain
+checks. The inherited IceCap assertion is the sole failure. Zero execution
+errors or skips.
+
+
+## 2026-12-03 - Solo Tails HPZ22 destination initialization
+
+The complete standalone HPZ22 leaf reaches its 12,956-row all-field gate
+with zero divergences on the published L7 results, L6 player assembly and
+L3 camera and flight composition. The previous first mismatch was f8750
+Tails Y, $0AF0 expected and $0AEC observed. The cartridge completes the
+initial object pass at f8749 and enters LevelLoop immediately after that
+row. The BizHawk 2.11 companion records 52 literal phase events from the
+original power-on recording and stops during the retained Gumball
+initial-object phase at BK2 417880.
+
+Both arms run the same gameplay comparisons. The report goes from 12,729
+to 12,717 retained comparison rows because the original had unmatched queue
+completions on f12872–f12879, f12942, f12946, f12949 and f12950. Each is a
+VBlank-only title or load row. The pending-submission error was on f12950
+as well. The replay still drives those rows and services the matched
+production jobs. See the [hardware timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#standalone-leaf-ending-during-a-destination-load).
+
+## 2026-12-03 - Mega AIZ5 fresh Hydrocity display clear
+
+The original continuous Mega run closed the source gameplay loop at BK2
+27538. The recorded fade ends at BK2 27560 with the destination display
+phase held. The accepted standalone-closure runtime reaches that hold at
+the native clock $6B70, then stops on an unconsumed display release before
+BK2 27562. The continuous `LEVEL` driver also calls the existing
+display-clear continuation before the first title wait. It publishes the
+native release at BK2 27561 and reaches the first ordinary Hydrocity
+row at BK2 27683 with level clock $0001 and V-int clock $6BE9.
+
+The paired replay completes all AIZ5 comparisons with zero divergences
+and reaches the first 24 HCZ1 rows. The eight preceding segment reports
+are byte-identical. The focused fresh-level witness fails before the
+dispatch change and passes with it, including the zero-routine tick and
+first title archive submission order.
+
+## 2026-12-04 - Sonic and Tails titleless sanctuary joins the continuous run
+
+The joined Level and SpecialStage timing inputs let the original campaign
+run its own terrain and initial object work when `loc_62B6` bypasses the
+title. The first sanctuary begins ordinary gameplay at BK2 227779. The
+second's initial presentation finishes at BK2 239720 and gameplay starts
+on BK2 239721. The existing recorder treated the loading-bit clear as a
+queue reset and assigned new identities to the two pending sanctuary art
+jobs. The corrected native observer retains each original submission
+across `loc_64DC` (sonic3k.asm:7906-7915). The second visit consumes both
+original jobs on local rows 1 and 4 and compares all 139 rows without
+divergence.
+
+The first Gumball visit still seeds the machine with `$0002D56C` and
+matches the frame 311 rings and frame 323 Tails velocity. IceCap resumes
+ordinary play on BK2 187298. The next second Gumball comparison differs
+at local frame 233, with 116 rings in the native recording and 106 in
+production. Both players still match position and velocity, while V-int
+counts differ by four. The engine reaches the next load's display-clear
+phase at BK2 263283 and the native phase starts at BK2 263330. The
+blocker precedes both MHZ6 at BK2 263465 and Hidden Palace proper at BK2
+448920.
+
+The BizHawk 2.11 recapture retained all 63 segment boundaries and identical
+physics and auxiliary rows. Its 2,066 ordinary phase observations and 245
+readiness edges cover all 539,492 input rows. The module FIFO correction
+changed 497 recorded ordinals while retaining each recorded completion's
+row, service boundary, kind and fingerprint.
+
+The focused Java 25 Maven run against the packed native fixtures passed
+429 of 434 cases, with zero skips or execution errors. The remaining cases
+are the full campaign at the second Gumball return and four unchanged
+standalone assertions. Prefix, reference closure, the S3K keep-greens,
+stock S1/S2 controls and local Sonic CD cases passed. The deep run used
+the published L11 Launch Base and L3 movement prerequisites.

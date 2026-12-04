@@ -70,6 +70,15 @@ under the matching area heading; see the
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
 
+- Standalone Sonic 3 & Knuckles replays can follow the real level
+  initialization through a destination load. Solo Tails starts the next
+  level on the native gameplay frame and retains the final Gumball load row.
+  The continuous Mega route resumes the Hydrocity display clear before
+  issuing the first title wait.
+
+- Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
+  terrain before gameplay. IceCap wraps at the cartridge boundary.
+
 - Terrain attachment uses the wall or floor orientation selected by the
   current terrain probe. This keeps Sonic attached after the vertical
   AutoSpin trigger in IceCap when the wall lies within reach.
@@ -2363,6 +2372,12 @@ under the matching area heading; see the
 
 
 ## Maintenance and release preparation
+
+- The Sonic and Tails continuous replay uses native initialization timing
+  for fresh Level loads, including routes that skip the title card.
+
+- The Sonic and Tails continuous replay preserves native SpecialStage
+  startup interrupt timing across its Chaos and Super Emerald visits.
 
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.

@@ -39,6 +39,15 @@ public interface TraceReplayFixture {
                 com.openggf.game.internal.NativeLevelLoadPhaseAdmission.IMMEDIATE);
     }
 
+    default void installSpecialStageInitializationTimingReplay(
+            com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
+        var provider = gameplayMode().getWorldSession().getGameModule().getSpecialStageProvider();
+        if (!(provider instanceof com.openggf.game.internal.NativeSpecialStageStartup startup)) {
+            throw new IllegalStateException("No production SpecialStage startup owner");
+        }
+        startup.installSpecialStageStartupAdmission(admission);
+    }
+
     /** Activates only the dedicated queue input of a currently matched production load. */
     default void beginInitializationGapReplay(
             com.openggf.trace.timing.InitializationTimingReplayPort.RepresentedLoadRow row,

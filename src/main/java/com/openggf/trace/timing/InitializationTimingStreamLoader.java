@@ -20,6 +20,7 @@ import java.util.Set;
 /** Strict V5 companion stream for ordered initialization phase timing only. */
 public final class InitializationTimingStreamLoader {
     private static final String FILE_NAME = "initialization_timing.jsonl";
+    private static final String SPECIAL_STAGE_FILE_NAME = "special_stage_initialization_timing.jsonl";
     private static final Set<String> FIELDS = Set.of("event", "raw_frame", "sequence", "load_ordinal",
             "phase_ordinal", "phase", "submission_fingerprint", "operation");
     private static final ObjectMapper MAPPER = new ObjectMapper(new JsonFactory()
@@ -34,7 +35,7 @@ public final class InitializationTimingStreamLoader {
             throw rejected(path, "trace_schema must be integer 5");
         }
         if (metadata.traceFrameCount() < 0) throw rejected(path, "trace_frame_count must not be negative");
-        return loadBounded(path, metadata.traceFrameCount());
+        return loadBounded(path, metadata.traceFrameCount(), false);
     }
 
     /** Run-root namespace: absolute zero-based BK2 rows, including segment gaps. */
@@ -46,13 +47,25 @@ public final class InitializationTimingStreamLoader {
         if (movieFrameCount < 0) throw rejected(path, "movie frame count must not be negative");
         // TraceRunManifest's strict reader owns the V5 manifest contract. No
         // metadata row offset or interstitial provenance remaps this stream.
-        return loadBounded(path, movieFrameCount);
+        return loadBounded(path, movieFrameCount, false);
     }
 
-    private static InitializationTimingSchedule loadBounded(Path path, int frameCount) throws IOException {
-        String content = decodeUtf8(path, FILE_NAME);
+    /** Separate SpecialStage ordinal namespace, mapped by the same run coordinator. */
+    public static InitializationTimingSchedule loadSpecialStageRun(Path runDirectory,
+            TraceRunManifest manifest, int movieFrameCount) throws IOException {
+        java.util.Objects.requireNonNull(manifest, "validated V5 manifest");
+        Path path = TraceFiles.resolve(runDirectory, SPECIAL_STAGE_FILE_NAME);
+        if (path == null) return InitializationTimingSchedule.empty();
+        return loadBounded(path, movieFrameCount, true);
+    }
+
+    private static InitializationTimingSchedule loadBounded(Path path, int frameCount,
+            boolean specialStage) throws IOException {
+        if (frameCount < 0) throw rejected(path, "represented frame count must not be negative");
+        String fileName = specialStage ? SPECIAL_STAGE_FILE_NAME : FILE_NAME;
+        String content = decodeUtf8(path, fileName);
         if (!content.isEmpty() && (!content.endsWith("\n") || content.indexOf('\r') >= 0)) {
-            throw rejected(path, FILE_NAME + " must use LF-terminated UTF-8 lines");
+            throw rejected(path, fileName + " must use LF-terminated UTF-8 lines");
         }
         List<InitializationTimingEvent> events = new ArrayList<>();
         String[] lines = content.split("\n", -1);
@@ -62,15 +75,68 @@ public final class InitializationTimingStreamLoader {
                 throw rejected(path, "line " + (index + 1) + " must be one compact JSON event");
             }
             InitializationTimingEvent event = parse(path, index + 1, line);
+            if (event.phase().isSpecialStage() != specialStage) {
+                throw rejected(path, "phase belongs to a different initialization timing stream");
+            }
             if (event.rawFrame() >= frameCount) {
                 throw rejected(path, "raw_frame is outside represented frame count");
             }
             events.add(event);
         }
         try {
-            return new InitializationTimingSchedule(events);
+            var schedule = new InitializationTimingSchedule(events);
+            if (specialStage) validateSpecialStageSchedule(events);
+            return schedule;
         } catch (IllegalArgumentException invalid) {
             throw rejected(path, invalid.getMessage());
+        }
+    }
+
+    private static void validateSpecialStageSchedule(List<InitializationTimingEvent> events) {
+        int cursor = 0;
+        for (long visit = 1; cursor < events.size(); visit++) {
+            var setup = events.get(cursor++);
+            requireSpecialStagePhase(setup, visit, 1, InitializationTimingEvent.Phase.SPECIAL_STAGE_SETUP);
+            while (setup.operation() == InitializationTimingEvent.Operation.HOLD) {
+                var next = specialStageSuccessor(events, cursor++);
+                requireSpecialStagePhase(next, visit, 1, InitializationTimingEvent.Phase.SPECIAL_STAGE_SETUP);
+                if ((long) next.rawFrame() != (long) setup.rawFrame() + 1) {
+                    throw new IllegalArgumentException("SpecialStage setup must retain each physical row");
+                }
+                setup = next;
+            }
+            if (setup.operation() != InitializationTimingEvent.Operation.RESUME) {
+                throw new IllegalArgumentException("masked SpecialStage setup cannot service an interrupt");
+            }
+            var tail = specialStageSuccessor(events, cursor++);
+            requireSpecialStagePhase(tail, visit, 2, InitializationTimingEvent.Phase.SPECIAL_STAGE_ENTRY_TAIL);
+            if ((long) tail.rawFrame() != (long) setup.rawFrame() + 1) {
+                throw new IllegalArgumentException("SpecialStage entry tail must follow setup on the next physical row");
+            }
+            if (tail.operation() == InitializationTimingEvent.Operation.VINT_0) {
+                int serviceRow = tail.rawFrame();
+                tail = specialStageSuccessor(events, cursor++);
+                requireSpecialStagePhase(tail, visit, 2, InitializationTimingEvent.Phase.SPECIAL_STAGE_ENTRY_TAIL);
+                if (tail.rawFrame() != serviceRow) {
+                    throw new IllegalArgumentException("SpecialStage entry tail must complete on its first wait row");
+                }
+            }
+            if (tail.operation() != InitializationTimingEvent.Operation.RESUME) {
+                throw new IllegalArgumentException("SpecialStage entry tail may service at most one routine-zero interrupt");
+            }
+        }
+    }
+
+    private static InitializationTimingEvent specialStageSuccessor(
+            List<InitializationTimingEvent> events, int cursor) {
+        if (cursor >= events.size()) throw new IllegalArgumentException("incomplete SpecialStage initialization");
+        return events.get(cursor);
+    }
+
+    private static void requireSpecialStagePhase(InitializationTimingEvent event, long visit,
+            int phaseOrdinal, InitializationTimingEvent.Phase phase) {
+        if (event.loadOrdinal() != visit || event.phaseOrdinal() != phaseOrdinal || event.phase() != phase) {
+            throw new IllegalArgumentException("SpecialStage startup ordinal or phase is out of order");
         }
     }
 

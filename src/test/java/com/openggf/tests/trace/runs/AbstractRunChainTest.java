@@ -1341,6 +1341,8 @@ abstract class AbstractRunChainTest {
                         com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
                                 runDir, run, movie.getFrameCount()),
                         com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                runDir, run, movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
                                 runDir, run, movie.getFrameCount()));
         activeHardwareTiming = hardwareTiming;
         GameplayModeContext gameplayMode =
@@ -2907,7 +2909,7 @@ abstract class AbstractRunChainTest {
                         public void runProductionLifecycle(
                                 TraceRunFrameDriver.Step step) {
                             hostStepRan[0] = specialRows.admission(localRow)
-                                    .executeGameplay();
+                                    .executeGameplay() || ownsSpecialStageStartup(loop);
                             driveSpecial.accept(localRow);
                         }
 
@@ -4164,15 +4166,8 @@ abstract class AbstractRunChainTest {
         assertNotNull(sprite,
                 "Focused sprite missing on special-stage return for " + runDir);
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
-                        entry,
-                        exit,
-                        preEntry.segment(),
-                        returnLevel.segment(),
-                        returnLevel.openingFrame(),
-                        resolvedReturnZone,
-                        returnLevel.metadata().startX() & 0xFFFF,
-                        returnLevel.metadata().startY() & 0xFFFF);
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
+                        entry, exit, preEntry, returnLevel, resolvedReturnZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         (int) sprite.getCentreX(),
@@ -4551,10 +4546,11 @@ abstract class AbstractRunChainTest {
             // it submits, land outside the compared window entirely. Same rule
             // as S2SpecialStageReplayHarness.stepPasses / observationPhase.
             boolean ownsCompletedPass = !observationPasses.isEmpty();
-            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass;
+            boolean startupOwned = ownsSpecialStageStartup(loop);
+            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass || startupOwned;
             var beforeManager = GameServices.level().getObjectManager();
             int beforeVblank = beforeManager.getVblaCounter();
-            if (!ownsCompletedPass) {
+            if (!ownsCompletedPass && !startupOwned) {
                 admission.syntheticPlcPhase().ifPresent(
                         AbstractRunChainTest::stepUncomparedInteriorLifecycleRow);
             }
@@ -4593,11 +4589,18 @@ abstract class AbstractRunChainTest {
                 }
             }
             var afterManager = GameServices.level().getObjectManager();
-            if (admission.advancePreservedVblankIfUnchanged()
+            if (!startupOwned && admission.advancePreservedVblankIfUnchanged()
                     && afterManager.getVblaCounter() == beforeVblank) {
                 afterManager.advanceVblaCounter();
             }
         };
+    }
+
+    private static boolean ownsSpecialStageStartup(GameLoop loop) {
+        return loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE
+                && loop.getActiveSpecialStageProvider()
+                instanceof com.openggf.game.internal.NativeSpecialStageStartup startup
+                && startup.startupPhase() != com.openggf.game.internal.NativeSpecialStageStartup.Phase.NONE;
     }
 
     /**
