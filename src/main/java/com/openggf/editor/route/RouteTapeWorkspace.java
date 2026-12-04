@@ -39,7 +39,7 @@ public final class RouteTapeWorkspace {
     /** Engine services the workspace needs; defaults describe a host without route support. */
     public interface Host {
         default Path initialDirectory() {
-            return Path.of("src/test/resources/routes").toAbsolutePath().normalize();
+            return com.openggf.platform.PlatformRuntime.storage().runtimePath("src/test/resources/routes").toAbsolutePath().normalize();
         }
 
         default void startJob(RouteTapeJob.Request request) throws IOException {
@@ -1559,7 +1559,7 @@ public final class RouteTapeWorkspace {
         requireRoute();
         if (!exportBlocker().isBlank()) throw new IllegalStateException(exportBlocker());
         String name = stem.getFileName() + ".bk2";
-        Path suggested = Path.of("target", "route-exports", name).toAbsolutePath().normalize();
+        Path suggested = com.openggf.platform.PlatformRuntime.storage().runtimePath("target").resolve("route-exports").resolve(name).toAbsolutePath().normalize();
         menu.showForm(UiMessages.text("editor.route_tape.title_export"), List.of(new EditorProjectMenu.Field("path",
                 UiMessages.text("editor.route_tape.field_movie"), suggested.toString(), MenuTextEditor.Mode.PATH)),
                 UiMessages.text("editor.route_tape.action_export"), values -> io(() -> exportBk2(Path.of(values.get("path")))));

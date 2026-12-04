@@ -837,7 +837,7 @@ public class MasterTitleScreen {
     private int pointerY = Integer.MIN_VALUE;
     /** Window point to {@code {x, y, inside}} menu pixels, or null; tests substitute their own. */
     private java.util.function.BiFunction<Double, Double, int[]> pointerMapper = (wx, wy) ->
-            com.openggf.graphics.LogicalMouse.map(org.lwjgl.glfw.GLFW.glfwGetCurrentContext(),
+            com.openggf.graphics.LogicalMouse.map(com.openggf.platform.PlatformRuntime.window(),
                     GameServices.graphics(), wx, wy, viewportWidth, SCREEN_H);
 
     void setPointerMapperForTest(java.util.function.BiFunction<Double, Double, int[]> mapper) {
@@ -962,7 +962,7 @@ public class MasterTitleScreen {
         var identity = AppVersion.identity();
         var source = playbackLibrarySource != null ? playbackLibrarySource
                 : (java.util.concurrent.Callable<PlaybackLibrary>) () -> {
-                    Path root = Path.of(System.getProperty("user.dir", "."));
+                    Path root = com.openggf.platform.PlatformRuntime.storage().recordingWriteRoot();
                     Path traces = root.resolve(configService.getString(SonicConfiguration.TRACE_CATALOG_DIR)).normalize();
                     String movie = configService.getString(SonicConfiguration.PLAYBACK_MOVIE_PATH);
                     Path moviePath = movie == null || movie.isBlank() ? null : root.resolve(movie).normalize();
@@ -2982,6 +2982,7 @@ public class MasterTitleScreen {
     }
 
     private void openModManager(String gameId) {
+        if (!com.openggf.platform.PlatformRuntime.capabilities().codeMods()) return;
         if (askToEndSuspended(UiMessages.text("hub.ui.changing_mods_ends_it"), () -> openModManager(gameId))) return;
         if (modManagerScreenFactory != null) {
             modManagerScreen = Objects.requireNonNull(

@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.render;
 
+import com.openggf.platform.LookupAccess;
+
 import com.openggf.game.internal.NativePhysicalLevelLoad;
 import com.openggf.game.internal.NativePhysicalWorldData;
 import com.openggf.game.internal.WorldDataRewindPublication;
@@ -34,7 +36,7 @@ public final class S3kPhysicalDisplayWorld implements NativePhysicalWorldData, W
             WorldRewindAdapterFactory factory, WorldSession world) {
         Class<?> caller = EngineCallerAccess.callerOutside(S3kPhysicalDisplayWorld.class);
         var root = NativeRewindAdapterPublication.nativeRoot(Objects.requireNonNull(world).rootGameModule());
-        if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+        if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                 || factory == null || caller != factory.getClass()
                 || caller.getClassLoader() != S3kPhysicalDisplayWorld.class.getClassLoader()
                 || root == null || root.getGameService(WorldRewindAdapterFactory.class) != factory)

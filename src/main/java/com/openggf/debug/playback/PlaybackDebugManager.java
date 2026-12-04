@@ -760,11 +760,7 @@ public final class PlaybackDebugManager {
         if (path.isAbsolute()) {
             return path.normalize();
         }
-        String userDir = System.getProperty("user.dir");
-        if (userDir == null || userDir.isBlank()) {
-            return path.normalize();
-        }
-        return Path.of(userDir).resolve(path).normalize();
+        return com.openggf.platform.PlatformRuntime.storage().userPath(path).normalize();
     }
 
     private static String formatInput(int mask, boolean start) {

@@ -1,14 +1,6 @@
 package com.openggf;
 
-import static org.lwjgl.glfw.GLFW.GLFW_MAXIMIZED;
-import static org.lwjgl.glfw.GLFW.GLFW_TRUE;
-import static org.lwjgl.glfw.GLFW.glfwGetFramebufferSize;
-import static org.lwjgl.glfw.GLFW.glfwGetMonitorWorkarea;
-import static org.lwjgl.glfw.GLFW.glfwGetWindowAttrib;
-import static org.lwjgl.glfw.GLFW.glfwGetWindowMonitor;
-import static org.lwjgl.glfw.GLFW.glfwGetWindowSize;
-import static org.lwjgl.glfw.GLFW.glfwSetWindowSize;
-import static com.openggf.platform.memory.MemoryUtil.NULL;
+import com.openggf.platform.HostWindow;
 
 import java.util.logging.Logger;
 
@@ -42,32 +34,21 @@ final class DisplayWindowFit {
     }
 
     /** Resizes {@code window} for a {@code pixelWidth x pixelHeight} display; returns true when it asked for a new size. */
-    static boolean apply(long window, boolean autosize, int pixelWidth, int pixelHeight) {
-        if (window == NULL || !autosize || pixelWidth <= 0 || pixelHeight <= 0
-                || glfwGetWindowMonitor(window) != NULL || glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE) {
-            return false;
-        }
-        int[] width = new int[1];
-        int[] height = new int[1];
-        glfwGetWindowSize(window, width, height);
-        var monitor = DisplayWindowController.monitorForWindow(window);
-        int[] fbWidth = new int[1], fbHeight = new int[1];
-        glfwGetFramebufferSize(window, fbWidth, fbHeight);
-        if (width[0] <= 0 || height[0] <= 0 || fbWidth[0] <= 0 || fbHeight[0] <= 0) return false;
-        double dpiX = (double) fbWidth[0] / width[0], dpiY = (double) fbHeight[0] / height[0];
-        int[] availableW = new int[1], availableH = new int[1];
-        if (monitor != null) {
-            glfwGetMonitorWorkarea(monitor.handle(), new int[1], new int[1], availableW, availableH);
-        }
-        int[] pixels = fit(fbWidth[0], fbHeight[0], pixelWidth, pixelHeight,
-                (int) (availableW[0] * dpiX), (int) (availableH[0] * dpiY));
-        int[] size = {(int) Math.round(pixels[0] / dpiX), (int) Math.round(pixels[1] / dpiY)};
-        if (size[0] == width[0] && size[1] == height[0]) {
-            return false;
-        }
-        LOG.info("Window " + width[0] + "x" + height[0] + " -> " + size[0] + "x" + size[1] + " for the "
-                + pixelWidth + "x" + pixelHeight + " display");
-        glfwSetWindowSize(window, size[0], size[1]);
+    static boolean apply(HostWindow window, boolean autosize, int pixelWidth, int pixelHeight) {
+        if (window == null || !autosize || pixelWidth <= 0 || pixelHeight <= 0 || window.maximized()) return false;
+        var size = window.size();
+        var framebuffer = window.framebufferSize();
+        if (size.width() <= 0 || size.height() <= 0 || framebuffer.width() <= 0 || framebuffer.height() <= 0) return false;
+        double dpiX = (double) framebuffer.width() / size.width();
+        double dpiY = (double) framebuffer.height() / size.height();
+        var available = window.availableSize();
+        int[] pixels = fit(framebuffer.width(), framebuffer.height(), pixelWidth, pixelHeight,
+                (int) (available.width() * dpiX), (int) (available.height() * dpiY));
+        int width = (int) Math.round(pixels[0] / dpiX), height = (int) Math.round(pixels[1] / dpiY);
+        if (width == size.width() && height == size.height()) return false;
+        LOG.info("Window " + size.width() + "x" + size.height() + " -> " + width + "x" + height
+                + " for the " + pixelWidth + "x" + pixelHeight + " display");
+        window.resize(width, height);
         return true;
     }
 }

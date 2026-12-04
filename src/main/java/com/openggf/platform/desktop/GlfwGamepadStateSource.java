@@ -1,6 +1,8 @@
-package com.openggf.control;
+package com.openggf.platform.desktop;
 
 import org.lwjgl.glfw.GLFWGamepadState;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.GamepadMappings;
 import com.openggf.platform.memory.MemoryStack;
 import com.openggf.platform.memory.MemoryUtil;
 

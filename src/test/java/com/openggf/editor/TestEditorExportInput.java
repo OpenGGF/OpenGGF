@@ -24,10 +24,10 @@ class TestEditorExportInput {
     void productionEngineWiresDeterministicNonOverwritingExportAndEffectiveKeyLookup() throws Exception {
         String source = Files.readString(Path.of("src/main/java/com/openggf/Engine.java"));
         assertEquals(true, source.contains("this::exportCurrentEditorLevel"));
-        assertEquals(true, source.contains("Path.of(\"exports\", \"editor\", module.getGameId().code()"));
+        assertEquals(true, source.contains("PlatformRuntime.storage().files().resolve(\"exports\").resolve(\"editor\").resolve(module.getGameId().code()"));
         assertEquals(true, source.contains("createObjectRegistry().hasObjectKey(objectKey)"));
-        assertEquals(true, source.contains("new com.openggf.control.GlfwTextInputAdapter"));
-        String adapter = Files.readString(Path.of("src/main/java/com/openggf/control/GlfwTextInputAdapter.java"));
+        assertEquals(true, source.contains("new com.openggf.control.WindowTextInput"));
+        String adapter = Files.readString(Path.of("src/main/java/com/openggf/platform/desktop/GlfwTextInputAdapter.java"));
         assertEquals(true, adapter.contains("glfwSetCharCallback"));
         assertEquals(true, source.contains("editorChrome.character(codepoint)"));
     }

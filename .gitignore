@@ -123,6 +123,8 @@ tools/*
 !tools/disasm/
 !tools/disasm/*.py
 /tools/disasm/__pycache__/
+!tools/android/
+/tools/android/__pycache__/
 !tools/soniccd/
 /tools/soniccd/__pycache__/
 /tools/testing/__pycache__/
@@ -254,6 +256,12 @@ tools/bizhawk/NUL
 /sdd/
 /.worktrees/
 /mods/
+
+# Android local SDK/build state
+/android/local.properties
+/android/.gradle/
+/android/build/
+/android/app/build/
 
 # Local credentials and disposable diagnostic output (never commit)
 /identity/

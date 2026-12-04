@@ -17,9 +17,17 @@ matching area heading; see the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
   live diagnostics report late services and skipped pictures.
 
+- Touch-capable hosts provide a shared directional pad, jump and pause for
+  gameplay, with taps and drag scrolling in the hub.
+
 ## Modding and tools
 
 ## Maintenance and release preparation
 
 - The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
   subset. Linux component pixel tests can select either API with surfaceless EGL.
+- Prepared the shared boot, menu, level-load, rewind and save paths for Android
+  14 by isolating desktop runtime services and using the engine PNG codec.
+- Run the live engine through a platform host for windowing, input, storage,
+  ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
+  desktop implementations.

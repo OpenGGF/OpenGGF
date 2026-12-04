@@ -18,18 +18,19 @@ public final class EditorWindowChromes {
 
     /** The first provider that loads, or null; a broken provider is logged and skipped. */
     public static EditorWindowChrome discover() {
-        try {
-            for (ServiceLoader.Provider<EditorWindowChrome> provider
-                    : ServiceLoader.load(EditorWindowChrome.class).stream().toList()) {
-                try {
-                    return provider.get();
-                } catch (java.util.ServiceConfigurationError | RuntimeException | LinkageError failure) {
-                    LOGGER.log(Level.WARNING, "Editor window chrome " + provider.type().getName() + " failed to load", failure);
-                }
+        var providers = ServiceLoader.load(EditorWindowChrome.class).iterator();
+        while (true) {
+            try {
+                if (!providers.hasNext()) return null;
+            } catch (java.util.ServiceConfigurationError failure) {
+                LOGGER.log(Level.WARNING, "Editor window chrome lookup failed", failure);
+                return null;
             }
-        } catch (java.util.ServiceConfigurationError failure) {
-            LOGGER.log(Level.WARNING, "Editor window chrome lookup failed", failure);
+            try {
+                return providers.next();
+            } catch (java.util.ServiceConfigurationError | RuntimeException | LinkageError failure) {
+                LOGGER.log(Level.WARNING, "Editor window chrome failed to load", failure);
+            }
         }
-        return null;
     }
 }

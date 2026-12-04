@@ -1,19 +1,18 @@
-package com.openggf.graphics;
+package com.openggf.platform.desktop;
 
 import org.lwjgl.glfw.GLFWImage;
-import org.lwjgl.stb.STBImage;
+import com.openggf.io.PixelImage;
+import com.openggf.io.PngCodec;
+import com.openggf.graphics.PngPixels;
 import com.openggf.platform.memory.MemoryStack;
-import com.openggf.platform.desktop.LwjglNativeMemory;
 import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.system.Platform;
 import org.lwjgl.system.SharedLibrary;
 import org.lwjgl.system.macosx.ObjCRuntime;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
-import java.util.ArrayList;
-import java.util.List;
 
 
 import static org.lwjgl.glfw.GLFW.GLFW_PLATFORM_WAYLAND;
@@ -33,7 +32,7 @@ import static org.lwjgl.system.macosx.ObjCRuntime.sel_registerName;
 
 /**
  * Applies the application icon to a GLFW window.
- * Decodes the packaged PNG icon set with STBImage (no AWT dependency) and hands the
+ * Decodes the packaged PNG icon set with the engine PNG codec and hands the
  * RGBA buffers to GLFW, which picks whichever size the window manager asks for.
  */
 public final class WindowIconLoader {
@@ -83,7 +82,7 @@ public final class WindowIconLoader {
             return;
         }
 
-        List<ByteBuffer> pixelBuffers = new ArrayList<>();
+        ByteBuffer[] pixelBuffers = new ByteBuffer[ICON_RESOURCES.length];
         try (MemoryStack stack = MemoryStack.stackPush()) {
             GLFWImage.Buffer icons = new GLFWImage.Buffer(stack.malloc(ICON_RESOURCES.length * GLFWImage.SIZEOF));
             int count = 0;
@@ -94,25 +93,17 @@ public final class WindowIconLoader {
                     continue;
                 }
 
-                ByteBuffer encoded = MemoryUtil.memAlloc(bytes.length);
-                encoded.put(bytes).flip();
-
-                IntBuffer pWidth = stack.mallocInt(1);
-                IntBuffer pHeight = stack.mallocInt(1);
-                IntBuffer pChannels = stack.mallocInt(1);
-
-                // GLFW expects top-left origin RGBA, unlike the GL texture path
-                STBImage.stbi_set_flip_vertically_on_load(false);
-                ByteBuffer pixels = STBImage.stbi_load_from_memory(encoded, pWidth, pHeight, pChannels, 4);
-                MemoryUtil.memFree(encoded);
-                if (pixels == null) {
+                PixelImage image;
+                try {
+                    image = PngCodec.decode(bytes);
+                } catch (IOException ignored) {
                     continue;
                 }
-
-                pixelBuffers.add(pixels);
+                ByteBuffer pixels = PngPixels.rgba(image, false);
+                pixelBuffers[count] = pixels;
                 icons.get(count++)
-                        .width(pWidth.get(0))
-                        .height(pHeight.get(0))
+                        .width(image.getWidth())
+                        .height(image.getHeight())
                         .pixels(pixels);
             }
 
@@ -122,10 +113,7 @@ public final class WindowIconLoader {
             icons.limit(count);
             glfwSetWindowIcon(window, icons);
         } finally {
-            // GLFW copies the pixel data, so the decoded buffers can go straight back
-            for (ByteBuffer pixels : pixelBuffers) {
-                STBImage.stbi_image_free(pixels);
-            }
+            java.lang.ref.Reference.reachabilityFence(pixelBuffers);
         }
     }
 

@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+}
+
+def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
+if (!engineJar.exists()) {
+    logger.lifecycle('OpenGGF engine JAR not found at target/android/openggf-engine-android.jar; building the standalone GLES clear-screen shell.')
+}
+
+android {
+    namespace 'com.openggf.android'
+    compileSdk 37
+    buildToolsVersion '37.0.0'
+
+    defaultConfig {
+        applicationId 'com.openggf.android.dev'
+        minSdk 34
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0-dev'
+    }
+
+}
+
+dependencies {
+    if (engineJar.exists()) {
+        implementation files(engineJar)
+    }
+}

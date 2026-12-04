@@ -3,7 +3,7 @@ package com.openggf.mods.scene.host;
 import com.openggf.mods.scene.SceneClipboard.Result;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
-import org.lwjgl.glfw.GLFW;
+import com.openggf.platform.HostWindow;
 
 /** Engine-internal platform owner. Native handles and clipboard reads never enter the scene API. */
 public final class SceneClipboardPlatform {
@@ -22,19 +22,12 @@ public final class SceneClipboardPlatform {
         return new SceneClipboardPlatform(null, System::nanoTime);
     }
 
-    /** Construct on the GLFW event thread, after window creation. */
-    public static SceneClipboardPlatform glfw(long window) {
-        if (window == 0) return unavailable();
+    public static SceneClipboardPlatform forWindow(HostWindow window) {
         var platform = new SceneClipboardPlatform(text -> {
-            // Consume any previous error so it cannot turn this operation into a false failure.
-            GLFW.glfwGetError(null);
-            GLFW.glfwSetClipboardString(window, text);
-            if (GLFW.glfwGetError(null) != GLFW.GLFW_NO_ERROR) {
-                throw new IllegalStateException("Clipboard unavailable");
-            }
+            if (!window.writeClipboard(text)) throw new IllegalStateException("Clipboard unavailable");
         }, System::nanoTime);
-        platform.focused = GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
-        platform.iconified = GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE;
+        platform.focused = window.focused();
+        platform.iconified = window.iconified();
         return platform;
     }
 
