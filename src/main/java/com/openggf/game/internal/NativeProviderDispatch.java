@@ -22,7 +22,7 @@ public final class NativeProviderDispatch {
         Objects.requireNonNull(dispatch, "dispatch");
         Objects.requireNonNull(source, "source");
         if (dispatch.getClass().getClassLoader() != NativeProviderDispatch.class.getClassLoader()
-                || dispatch.getClass().getNestHost() != caller.getNestHost())
+                || (dispatch.getClass() != caller && dispatch.getClass().getDeclaringClass() != caller))
             throw new SecurityException("Provider projection belongs to its actual engine callback host");
         return new PublishedHandler(dispatch, source);
     }

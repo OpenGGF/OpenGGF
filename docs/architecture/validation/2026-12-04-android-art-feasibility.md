@@ -216,3 +216,109 @@ or requiring Gradle.
    after a local memory adapter. The merged engine ran without those adapters
    or a lookup-privilege bypass. The workload does not exercise every optional
    subsystem covered by that lane.
+
+## Production packaging follow-up
+
+The runtime JAR now backports inherited list and deque calls using class
+hierarchy metadata. It also rewrites `Math.clamp` before D8 so the result
+does not depend on the consumer's SDK library stubs. The app's Gradle daemon
+enables DEX record metadata. AGP's default debug D8 merge dropped those
+annotations after creating them in the intermediate DEX. Debug builds with
+the engine therefore use a single R8 conversion from classfiles, with
+shrinking, optimization and obfuscation disabled. The optional desktop
+references remain tracked by the API 34 portability check. Shared native
+load, rewind and provider gates
+use their actual declaring class or exact owner class alongside the existing
+authority checks, which keeps the original ownership contract after dexing.
+The probe consumes the JAR directly without its local bytecode rewriter,
+nest table, clamp shim or GLFW key stub. The packager also excludes the
+desktop javac plugin registration from the app's compile classpath.
+
+Verification used the original API 36 AVD, fast FM with ten seconds of
+rewind, and one 3,600-frame run each of GHZ1, EHZ1 and AIZ1. All 10,800 rows
+matched the same desktop settings. Jackson YAML and JSON, record reflection,
+and the AIZ1 and EHZ1 restore checks passed. The normal
+`cd android && ./gradlew --offline assembleDebug` build on JDK 21 contained
+`dalvik.annotation.Record` in its DEX. The six tests in
+`python3 -m unittest discover -s tools/android` passed.
+
+The queued focused authority and S3K regression selection ran with 57 passes
+and 29 media-dependent skips. The main checkout's S3K image used by the
+probe does not meet the canonical ROM identity required by the tests.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestOwnerBoundGamePatch,TestNativeRewindAdapterPublication,TestS3kPhysicalDisplayWorld,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' test
+ART_PROBE_REWIND=true android/art-feasibility/run.sh desktop "$s1" "$s2" "$s3k" fast
+ART_PROBE_REWIND=true android/art-feasibility/run.sh emulator-5566 "$s1" "$s2" "$s3k" fast
+```
+
+## Android 14 crash investigation
+
+The production package reproduced the native crash with fast FM and rewind
+enabled in all three acts. Two Android 14 images reproduced the failure and
+had byte-identical `libart.so` files. The Android 15 comparison used the same
+APK and ROMs.
+
+| Emulator image | ART APEX version code | Collector | 3,600-frame runs |
+| --- | ---: | --- | --- |
+| Android 14 Google APIs x86-64 rev 14 | 340818082 | Concurrent copying | 0/3 |
+| Android 14 Google Play x86-64 rev 14 | 340818082 | Concurrent copying | 0/3 |
+| Android 15 Google APIs x86-64 rev 9 | 350820300 | Concurrent mark compact | 3/3 |
+
+Both Android 14 images had ART build ID
+`b6dc79e02101ea00827a35a55ab6597a`. Android 15 had build ID
+`62338b1c62e3991543c9b8b8bae2b361`. Android 15 matched all 10,800 desktop
+rows. With fast FM and rewind on, GHZ1, EHZ1 and AIZ1 ran at median / p99
+**1.745 / 8.624**, **2.066 / 6.682**, and **2.310 / 7.322 ms** respectively.
+Peak sampled heap was 116.3 MiB against the 192 MiB cap.
+
+The same engine DEX was also included in a disposable APK with a separate
+instrumentation entry point that never booted a level. An allocation-only
+control survived five collections. A separate control linked 11,262 engine
+classes without initializing them and inspected 3,091 records before
+triggering five collections. Two optional classes could not be linked. A
+third control repeatedly used `ClassValue`, private lookup creation,
+`StackWalker` with hidden frames, and a Java proxy, then survived five
+collections. In a fourth control, a second thread allocated in 4 MiB
+batches and requested GC while the first linked the same classes. It
+completed 5,202 allocation batches and 212 collections without crashing.
+Class count, record reflection, allocation pressure, and ordinary concurrent
+class linking were insufficient to reproduce the failure in these controls.
+
+An app-local `wrap.sh` with `-Xusejit:false` still crashed on Android 14.
+So did S1 with D8 9.5.34 at min API 33 and with the AGP-bundled D8 9.4.24 at
+min API 34. Single-pass R8 using the production debug conversion rules
+also crashed in all three games, with the same class-loader scan on the
+GC stack. With record metadata disabled, the run failed earlier in
+Jackson at `AnimationFamilies.load`. That variant did not reach the
+gameplay workload and cannot establish whether record metadata contributes
+to the GC crash.
+
+The Play image had no module-update activity available to the probe.
+[AOSP identifies ART as an updateable Mainline module](https://source.android.com/docs/core/ota/modular-system/art).
+Google confirms newer ART internals can reach earlier Android versions
+through a Google Play system update. That makes an updated Android 14 phone
+a relevant next control. The passing Android 15 run changed both the ART
+version and collector, and gives no evidence that a particular Mainline
+update fixes this crash on Android 14. [Google's ART compatibility note](https://android-developers.googleblog.com/2025/01/first-beta-android16.html)
+
+Reproduction used `openggf-api34` on port 5564 and disposable AVDs
+`openggf-artcheck-api34-play` and `openggf-artcheck-api35` on ports 5568
+and 5572. Install and select the two additional system images:
+
+```sh
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+  'system-images;android-34;google_apis_playstore;x86_64' \
+  'system-images;android-35;google_apis;x86_64'
+adb -s "emulator-$port" shell getprop ro.build.fingerprint
+adb -s "emulator-$port" shell pm list packages --apex-only --show-versioncode
+ART_PROBE_REWIND=true android/art-feasibility/run.sh "emulator-$port" "$s1" "$s2" "$s3k" fast
+adb -s "emulator-$port" emu kill
+```
+
+The tested Android 14 ART build remains a release blocker. Keep API 34
+as the target minimum and qualify it on a phone with a recorded ART APEX
+version before claiming support. If it reproduces there, a reduced ART
+reproducer or a confirmed upstream fix is needed before selecting an
+engine workaround.

@@ -43,6 +43,23 @@ class RewriteFixture {
         check(deque.getLast().equals("d") && reversedDeque.removeLast().equals("a"));
         check(reversedDeque.reversed() == deque);
 
+        var inherited = new EngineList();
+        inherited.addFirst("x");
+        Supplier<String> inheritedFirst = inherited::getFirst;
+        check(inheritedFirst.get().equals("x"));
+        check(inherited.reversed().getFirst().equals("x"));
+        check(new OverrideList().getFirst().equals("override"));
+        var inheritedDeque = new EngineDeque();
+        inheritedDeque.addFirst("q");
+        check(inheritedDeque.reversed().getFirst().equals("q"));
+
+        IntClamp clamp = Math::clamp;
+        check(clamp.apply(Long.MAX_VALUE, 2, 7) == 7);
+        check(Math.clamp(Long.MIN_VALUE, 2L, 7L) == 2);
+        check(Float.floatToRawIntBits(Math.clamp(-0.0f, 0.0f, 1.0f)) == 0);
+        check(Double.isNaN(Math.clamp(Double.NaN, 0.0, 1.0)));
+        expect(IllegalArgumentException.class, () -> Math.clamp(0L, 2, 1));
+
         Supplier<Boolean> empty = new StringBuilder()::isEmpty;
         check(empty.get());
         check(!new StringBuilder("a").isEmpty());
@@ -61,6 +78,20 @@ class RewriteFixture {
         expect(MalformedInputException.class, () -> Files.writeString(file, "\ud800"));
         Files.write(file, new byte[] {(byte) 0xC3});
         expect(MalformedInputException.class, () -> Files.readString(file));
+    }
+
+    private static class ListBase extends ArrayList<String> {}
+    private interface FirstElement {
+        Object getFirst();
+    }
+    private static final class EngineList extends ListBase implements FirstElement {}
+    private static final class EngineDeque extends ArrayDeque<String> {}
+    private static final class OverrideList extends ListBase {
+        @Override public String getFirst() { return "override"; }
+    }
+
+    private interface IntClamp {
+        int apply(long value, int min, int max);
     }
 
     private static void check(boolean result) {

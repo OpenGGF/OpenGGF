@@ -30,7 +30,7 @@ public final class WorldRewindAdapterAccess {
         Class<?> caller = EngineCallerAccess.callerOutside(WorldRewindAdapterAccess.class);
         if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                 || (caller != GameplayModeContext.class && caller != NativeRewindAdapterPublication.class
-                    && caller.getNestHost() != NativePhysicalLevelLoad.class))
+                    && caller != NativePhysicalLevelLoad.class && caller != NativePhysicalLevelLoad.Clear.class))
             throw new SecurityException("World DATA access belongs to its actual engine composition");
     }
 

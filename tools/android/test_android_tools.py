@@ -25,6 +25,7 @@ class PackagingTest(unittest.TestCase):
             with ZipFile(library, "w") as archive:
                 archive.writestr("META-INF/services/example.Plugin", "example.First\n")
                 archive.writestr("library.properties", "library=true")
+                archive.writestr("META-INF/services/com.sun.source.util.Plugin", "example.DesktopCompiler\n")
             another = work / "another.jar"
             with ZipFile(another, "w") as archive:
                 archive.writestr("META-INF/services/example.Plugin", "# comment\nexample.Second\nexample.First\n")
@@ -62,12 +63,33 @@ class PackagingTest(unittest.TestCase):
                 [jdk("javap"), "-p", "-c", "-classpath", str(output), "RewriteFixture"], text=True)
             for method in ("getFirst", "getLast", "addFirst", "addLast", "removeFirst", "removeLast",
                            "reversed", "isEmpty", "readString", "writeString", "position",
-                           "mark", "reset", "flip", "clear", "limit", "rewind"):
+                           "mark", "reset", "flip", "clear", "limit", "rewind", "clamp"):
                 self.assertIn(f"AndroidCompat.{method}:", bytecode)
             for call in ("java/nio/file/Files.readString", "java/nio/file/Files.writeString",
                          "java/util/List.getFirst", "java/util/ArrayList.removeFirst"):
                 self.assertNotIn(call, bytecode)
+            self.assertNotIn("EngineList.getFirst:", bytecode)
+            self.assertNotIn("EngineList.reversed:", bytecode)
+            self.assertNotIn("EngineDeque.reversed:", bytecode)
+            self.assertIn("OverrideList.getFirst:", bytecode)
             subprocess.run([jdk("java"), "-cp", str(output), "RewriteFixture", str(work / "content")], check=True)
+
+
+    def test_record_metadata_survives_min_api_34_dexing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            record = work / "Payload.java"
+            record.write_text("public record Payload(int count) {}")
+            subprocess.run([jdk("javac"), "-d", str(work), str(record)], check=True)
+            gradle = (HERE.parents[1] / "android/gradle.properties").read_text()
+            flag = "-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true"
+            self.assertIn(flag, gradle)
+            subprocess.run([jdk("java"), flag, "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
+                            "--min-api", "34", "--output", str(work), str(work / "Payload.class")],
+                           check=True)
+            dex = (work / "classes.dex").read_bytes()
+            self.assertIn(b"Ldalvik/annotation/Record;\x00", dex)
+            self.assertIn(("type", "java/lang/Record"), set(dex_references(dex)))
 
 
 class PortabilityTest(unittest.TestCase):

@@ -36,12 +36,14 @@ else
 fi
 
 frames=${ART_PROBE_FRAMES:-3600}
+rewind_modes=(false true)
+if [[ -n ${ART_PROBE_REWIND:-} ]]; then rewind_modes=("$ART_PROBE_REWIND"); fi
 failed=0
 for index in "${!games[@]}"; do
   if [[ -n ${selected:-} && $index != "$selected" ]]; then continue; fi
   game=${games[index]}
   for fm in "${fm_modes[@]}"; do
-    for rewind in false true; do
+    for rewind in "${rewind_modes[@]}"; do
       name="$game-$fm-$rewind"
       log="$result/$name.log"
       if [[ "$mode" == desktop ]]; then

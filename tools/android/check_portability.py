@@ -120,7 +120,7 @@ def main():
         ["which", "java"], text=True).strip()).resolve().parents[1])
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
         work = Path(directory)
-        subprocess.run([jdk("java"), "-Xmx4g", "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
+        subprocess.run([jdk("java"), "-Xmx4g", "-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true", "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
                         "--release", "--min-api", "34", "--lib", str(java_home),
                         "--output", str(work), str(JAR)], check=True)
         dex_files = sorted(work.glob("classes*.dex"))

@@ -20,6 +20,12 @@ android {
         versionName '0.1.0-dev'
     }
 
+    if (engineJar.exists()) {
+        buildTypes.debug {
+            minifyEnabled true
+            proguardFiles 'engine-debug.pro'
+        }
+    }
 }
 
 dependencies {
