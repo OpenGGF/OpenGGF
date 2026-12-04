@@ -137105,3 +137105,17 @@ in the engine; the ROM wait pointers `loc_3B1EA`/`loc_3B1B2` hold it.
 - Lane alone: Knuckles Super FBZ3 moves f6593 -> f6739, -46,444/+1,199
   pairs, zero newly divergent rows. The other eight FBZ reports are byte
   identical.
+
+## 2026-12-04 - Top-solid landings keep the live radius
+
+Knuckles Super FBZ3 stopped at f6739 (y $08E4/$08DB). Climbing Knuckles,
+still on the $A glide radius, lands on `Obj_FBZTrapSpring` through
+SolidObjectTop. `loc_1E45A` snaps with the live radius and
+`Knux_TouchFloor` moves y only when rolling; the engine's final top-solid
+override recomputed the snap after the radius restore, with $13.
+
+- Lane alone: f6739 -> f8891 y $01EC/$01EE, 1034 -> 908 errors,
+  -10,276/+1,382 field/row pairs, zero newly divergent rows, same
+  13,990-row gate.
+- The other 47 reports (every Knuckles Super segment, the Knuckles LBZ2
+  arm and the FBZ set) are byte identical.
