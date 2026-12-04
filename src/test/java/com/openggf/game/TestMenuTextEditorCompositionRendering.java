@@ -51,7 +51,7 @@ class TestMenuTextEditorCompositionRendering {
                     editor.update(input); input.update();
                     var session = InputHandlerInternalAccess.textInput(input);
                     int[] nativeCaret = {-1};
-                    session.attach(new com.openggf.control.com.openggf.platform.HostWindow.TextInput() {
+                    session.attach(new com.openggf.platform.HostWindow.TextInput() {
                         public void reset() { }
                         public void caretRectangle(int x, int y, int width, int height) { nativeCaret[0] = x; }
                     });

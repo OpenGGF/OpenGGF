@@ -8,7 +8,6 @@ import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Handler;
 
-import com.openggf.audio.output.QueuedPcmSink;
 import com.openggf.platform.PcmDevice;
 
 final class AudioTrackDevice implements PcmDevice {
@@ -46,9 +45,9 @@ final class AudioTrackDevice implements PcmDevice {
                 AudioFormat.ENCODING_PCM_16BIT);
         track = new AudioTrack.Builder().setAudioAttributes(attributes).setAudioFormat(format)
                 .setTransferMode(AudioTrack.MODE_STREAM)
-                .setBufferSizeInBytes(Math.max(minimum, 4 * QueuedPcmSink.DEVICE_BUFFER_FRAMES * FRAME_BYTES))
+                .setBufferSizeInBytes(Math.max(minimum, 4 * PcmDevice.BUFFER_STEREO_FRAMES * FRAME_BYTES))
                 .build();
-        track.setStartThresholdInFrames(QueuedPcmSink.DEVICE_BUFFER_FRAMES * 2);
+        track.setStartThresholdInFrames(PcmDevice.BUFFER_STEREO_FRAMES * 2);
         requestFocus();
         return SAMPLE_RATE;
     }
@@ -77,7 +76,7 @@ final class AudioTrackDevice implements PcmDevice {
     @Override public QueueState update() {
         updatePlayback();
         long queued = Math.max(0, written - consumedStereoFrames());
-        int frames = QueuedPcmSink.DEVICE_BUFFER_FRAMES;
+        int frames = PcmDevice.BUFFER_STEREO_FRAMES;
         return new QueueState((int) ((queued + frames - 1) / frames), queued,
                 track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING && focused);
     }

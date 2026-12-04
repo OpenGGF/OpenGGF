@@ -183,7 +183,6 @@ class TestArchUnitRules {
             // Live button labels share the stateless GLFW key-name codec. Control
             // consumes no configuration service; this leaf has no runtime dependencies.
             "control -> configuration",
-            "control -> util",
             "capture -> audio",
             "data -> configuration",
             "data -> game",
