@@ -23,6 +23,31 @@ under the matching area heading; see the
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
+- **GL uploads and state queries:** instanced pattern batches append to one
+  streamed instance buffer and drain `glGetError` only when
+  `-Dopenggf.gl.drainInstancedErrors=true` asks for it. The level renderer reuses
+  a confirmed viewport instead of querying it every frame. H- and V-scroll tables
+  upload changed lines through a pixel-unpack stream and skip unchanged frames;
+  the arena mask and pattern lookup keep persistent storage and skip unchanged
+  uploads.
+- **Sprite tables:** the SAT mask post-pass visits only the entries that cover
+  each scanline, in slot order. Unchanged sprite submissions reuse their admitted
+  pieces per graphics manager, the HUD submits its tiles directly, and published
+  presentation frames share unchanged columns while staying immutable. Output is
+  unchanged.
+- **Solid contact and object dispatch:** solid checkpoints seal one compact
+  contact map instead of copying it, water-schedule calls present a key claimed
+  once instead of walking the caller stack every frame, and native object draw,
+  refresh and mapping loops run without per-object lambdas. Solid routine
+  profiles check a single cached owner before the thread-local lookup.
+- **Sonic CD mapping, disc and PSG cost:** object mapping tables no longer read
+  the neighbouring table as extra frames, and piece counts of `$FF` or 0 draw
+  nothing, as `DrawObjects` does, so blink frames are empty. Palmtree Panic 1
+  (R11A) object art needs 8,912 pattern slots instead of 16,950, and all 70
+  stages 436,143 instead of 1,168,128. CHD verification, identity hashing and
+  CD-DA refills reuse decode buffers (full-disc verification allocates 13 MB
+  instead of 981 MB). The PSG steps each generator between counter events, with
+  bit-identical output.
 
 ## Gameplay and presentation
 

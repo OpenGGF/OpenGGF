@@ -33,6 +33,13 @@ public interface WorldPlcPatternPublication {
     default void retainWaterScheduleSelection(com.openggf.level.Level actualLevel,
                                               int featureZone, int featureAct, boolean freshLoad) { }
 
+    /** Producer-keyed form of {@link #beginWaterScheduleSelection(boolean)}; no stack inspection per frame. */
+    default void beginWaterScheduleSelection(WaterScheduleProducerKey key, boolean freshLoad) { }
+
+    /** Producer-keyed form of {@link #retainWaterScheduleSelection(com.openggf.level.Level, int, int, boolean)}. */
+    default void retainWaterScheduleSelection(WaterScheduleProducerKey key, com.openggf.level.Level actualLevel,
+                                              int featureZone, int featureAct, boolean freshLoad) { }
+
     /** After queued DMA, once for the frame's already claimed ordinary VBlank. */
     void publishOrdinaryPatterns(LevelManager manager, KosinskiModuleQueue journal);
 }

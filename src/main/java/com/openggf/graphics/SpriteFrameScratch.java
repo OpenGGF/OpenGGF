@@ -12,9 +12,16 @@ import java.util.BitSet;
 import static com.openggf.graphics.SpritePresentation.Frame.STYLE_INTS;
 import static com.openggf.graphics.SpritePresentation.Frame.TILE_INTS;
 
-/** Growable producer buffers. A published frame only receives trimmed copies. */
+/**
+ * Growable producer buffers. A published frame only receives trimmed, immutable columns:
+ * each column is either a fresh exact-size copy or an equal column this scratch published
+ * recently. Published columns are never written again, so sharing them is invisible to
+ * frame consumers (rewind already shares equal columns between checkpoints).
+ */
 final class SpriteFrameScratch {
     private static final long MAX_REFERENCED_RANGE = 1 << 20;
+    /** Producers interleave (level sprites, HUD, overlays), so remember a few columns per kind. */
+    private static final int RECENT_COLUMNS = 4;
 
     int[] tiles = new int[256 * TILE_INTS];
     int[] styles = new int[32 * STYLE_INTS];
@@ -35,6 +42,14 @@ final class SpriteFrameScratch {
     private final BitSet referenced = new BitSet();
     int[] sortedIds = new int[64];
     int referencedCount;
+
+    private final IntColumns recentTiles = new IntColumns();
+    private final IntColumns recentStyles = new IntColumns();
+    private final IntColumns recentIds = new IntColumns();
+    private final long[][] recentWords = new long[RECENT_COLUMNS][];
+    private final Subject[][] recentSubjects = new Subject[RECENT_COLUMNS][];
+    private int wordsCursor, subjectsCursor;
+    private long[] wordScratch = new long[64 * 4];
 
     private int[] motionOwner;
     private Binding[] bindings;
@@ -195,12 +210,55 @@ final class SpriteFrameScratch {
     }
 
     long[] freezePatternWords() {
-        long[] result = new long[referencedCount * 4];
+        int length = referencedCount * 4;
+        if (wordScratch.length < length) wordScratch = new long[Math.max(length, wordScratch.length * 2)];
         for (int i = 0; i < referencedCount; i++) {
             int from = (patternTable[findPattern(sortedIds[i])] - 1) * 4;
-            System.arraycopy(patternWords, from, result, i * 4, 4);
+            System.arraycopy(patternWords, from, wordScratch, i * 4, 4);
         }
-        return result;
+        for (long[] recent : recentWords) {
+            if (recent != null && recent.length == length && Arrays.equals(recent, 0, length, wordScratch, 0, length))
+                return recent;
+        }
+        long[] frozen = Arrays.copyOf(wordScratch, length);
+        recentWords[wordsCursor] = frozen;
+        wordsCursor = (wordsCursor + 1) % RECENT_COLUMNS;
+        return frozen;
+    }
+
+    int[] freezeTiles() { return recentTiles.freeze(tiles, tileCount * TILE_INTS); }
+    int[] freezeStyles() { return recentStyles.freeze(styles, styleCount * STYLE_INTS); }
+    int[] freezePatternIds() { return recentIds.freeze(sortedIds, referencedCount); }
+
+    Subject[] freezeSubjects() {
+        // Subjects retain producer identity; equal but distinct subjects are not interchangeable.
+        for (Subject[] recent : recentSubjects) {
+            if (recent == null || recent.length != subjectCount) continue;
+            int i = 0;
+            while (i < subjectCount && recent[i] == subjects[i]) i++;
+            if (i == subjectCount) return recent;
+        }
+        Subject[] frozen = Arrays.copyOf(subjects, subjectCount);
+        recentSubjects[subjectsCursor] = frozen;
+        subjectsCursor = (subjectsCursor + 1) % RECENT_COLUMNS;
+        return frozen;
+    }
+
+    /** Recently published int columns of one kind; an equal column is shared, never rewritten. */
+    private static final class IntColumns {
+        private final int[][] recent = new int[RECENT_COLUMNS][];
+        private int cursor;
+
+        int[] freeze(int[] source, int length) {
+            for (int[] column : recent) {
+                if (column != null && column.length == length && Arrays.equals(column, 0, length, source, 0, length))
+                    return column;
+            }
+            int[] frozen = Arrays.copyOf(source, length);
+            recent[cursor] = frozen;
+            cursor = (cursor + 1) % RECENT_COLUMNS;
+            return frozen;
+        }
     }
 
     void bindMotion(Binding binding) {

@@ -212,6 +212,16 @@ final class ObjectRenderParts {
             ObjectMotionPresentation.draw(entry.instance(), services,
                     () -> ObjectHeadPresentation.draw(entry.instance(), services,
                             () -> appendRenderCommands(entry, commands, bucket)));
-        } else ObjectHeadPresentation.draw(entry.instance(), services, () -> appendRenderCommands(entry, commands, bucket));
+            return;
+        }
+        // An object without head scale or body presentation draws directly:
+        // binding the draw as a lambda cost an allocation per object per frame.
+        long presentation = ObjectHeadPresentation.presentation(entry.instance(), services);
+        if (presentation == ObjectHeadPresentation.NATIVE) {
+            appendRenderCommands(entry, commands, bucket);
+        } else {
+            ObjectHeadPresentation.drawPresented(entry.instance(), services, presentation,
+                    () -> appendRenderCommands(entry, commands, bucket));
+        }
     }
 }

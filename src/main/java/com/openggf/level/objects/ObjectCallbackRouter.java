@@ -265,6 +265,29 @@ final class ObjectCallbackRouter {
         call(instance, () -> { callback.run(); return null; });
     }
 
+    /** A callback whose arguments are passed in, so a non-capturing lambda binds no object. */
+    @FunctionalInterface
+    interface BoundCallback<A, B> {
+        void run(A first, B second, int value);
+    }
+
+    /**
+     * {@link #run(ObjectInstance, Runnable)} for per-frame passes: native
+     * objects run {@code callback} inline with no bound lambda, while creator
+     * objects still cross their fault boundary under their owner. The
+     * reservation check after normal return is the same.
+     */
+    <A, B> void run(ObjectInstance instance, A first, B second, int value, BoundCallback<A, B> callback) {
+        var original = currentReservation();
+        String owner = owners.get(instance);
+        if (owner == null || boundary == null) {
+            callback.run(first, second, value);
+        } else {
+            callWithOwner(owner, () -> { callback.run(first, second, value); return null; });
+        }
+        InitialObjectDispatchController.requireCurrent(original);
+    }
+
     void register(ObjectInstance instance, ObjectSpawn spawn) {
         Objects.requireNonNull(instance, "instance");
         createdOwner.apply(instance);

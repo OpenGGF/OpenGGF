@@ -109,6 +109,13 @@ public class GraphicsManager {
     /** Native SAT scratch stencil/backup images; created once per GL context, deleted by cleanup. */
     private NativeSpriteScratch nativeSpriteScratch = new NativeSpriteScratch();
 	private final List<SpriteSatEntry> spriteSatEntries = new ArrayList<>();
+	// Unchanged submissions reuse recently admitted immutable envelopes instead of
+	// allocating a SpritePiece and SpriteSatEntry per mapping piece per frame.
+	private final SpriteSatEntry.Interner spriteSatInterner = new SpriteSatEntry.Interner();
+	// Recent frozen group fragment lists, reused while their members are identical.
+	@SuppressWarnings("unchecked")
+	private final List<SpriteSatEntry>[] recentSatFragmentLists = new List[4];
+	private int recentSatFragmentListCursor;
 	// Reusable buffers/scratch for endSpriteSatCollectionAndReplay() — avoids per-frame
 	// ArrayList and PatternDesc allocations on the SAT replay hot path.
 	private final ArrayList<PatternRenderCommand> reusableReplayCommands = new ArrayList<>();
@@ -1725,6 +1732,8 @@ public class GraphicsManager {
 		satReplayBatchOpen = false;
 		spriteSatEntries.clear();
 		spriteSatFragments = null;
+		spriteSatInterner.clear();
+		java.util.Arrays.fill(recentSatFragmentLists, null);
 		currentSpriteSatDebugSource = null;
 		spritePresentationSubject = SpritePresentation.Subject.WORLD;
         currentSpritePixelOperation = SpriteSatEntry.PixelOperation.NORMAL;
@@ -2094,6 +2103,7 @@ public class GraphicsManager {
         if (currentSpritePixelOperation != SpriteSatEntry.PixelOperation.NORMAL)
             throw new IllegalStateException("Shadow submissions may only submit prepared pieces, not begin a SAT table");
 		spriteSatViewport = java.util.Objects.requireNonNull(viewport, "SAT viewport");
+		spriteSatInterner.nextGeneration();
 		spriteSatCollectionActive = true;
 		spriteMaskRequested = false;
 		spriteSatEntries.clear();
@@ -2168,18 +2178,21 @@ public class GraphicsManager {
         int biasedX = x - spriteSatViewport.x() + 128;
         if ((spriteSatViewport.width() <= 320 ? biasedX & 0x1FF : biasedX) == 0) x++;
         // Normalize before admission, which can run after the producer's wrap scope ends.
-        SpritePiece admitted = new SpritePiece(x, adjustVerticalWrapY(y), width, height, pattern, rawTileWord,
-                palette, hFlip, vFlip, piecePriority, globalPriority, role, startCol, cols, startRow, rows,
-                source != null ? source : debugSource);
+        int admittedY = adjustVerticalWrapY(y);
+        // SpritePiece validates the source window; check it before consulting the cache.
+        SpritePiece.validateSourceWindow(width, height, startCol, cols, startRow, rows);
         // The composite clip always intersects the fragment's own geometry. Store those bounds
         // now so fully admitted fragments can replay their original envelope.
         boolean fragment = spriteSatFragments != null;
-        SpriteSatEntry entry = new SpriteSatEntry(currentSpriteSatBucket, admitted,
-                fragment ? admitted.y() : SpriteSatEntry.UNCLIPPED_TOP,
-                fragment ? Math.max(admitted.y(), admitted.endYExclusive()) : SpriteSatEntry.UNCLIPPED_BOTTOM,
-                spritePresentationSubject, null, getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
-                ghostRenderEffectActive ? new SpriteSatEntry.Ghost(ghostRenderAlpha, ghostRenderPreservesColour) : null,
-                spriteMotionOwner);
+        SpriteSatEntry entry = spriteSatInterner.intern(currentSpriteSatBucket, x, admittedY, width, height,
+                pattern, rawTileWord, palette, hFlip, vFlip, piecePriority, globalPriority,
+                role, startCol, cols, startRow, rows,
+                source != null ? source : debugSource,
+                fragment ? admittedY : SpriteSatEntry.UNCLIPPED_TOP,
+                fragment ? Math.max(admittedY, admittedY + height * 8) : SpriteSatEntry.UNCLIPPED_BOTTOM,
+                java.util.Objects.requireNonNull(spritePresentationSubject, "presentation subject"),
+                getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
+                ghostRenderEffectActive, ghostRenderAlpha, ghostRenderPreservesColour, spriteMotionOwner);
         if (entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) validateShadowEntry(entry);
 		(spriteSatFragments == null ? spriteSatEntries : spriteSatFragments).add(entry);
 	}
@@ -2197,14 +2210,29 @@ public class GraphicsManager {
         spriteSatFragments = spriteSatFragmentScratch;
         try {
             producer.run();
-            List<SpriteSatEntry> fragments = List.copyOf(spriteSatFragmentScratch);
+            List<SpriteSatEntry> fragments = frozenSatFragments(spriteSatFragmentScratch);
             for (int i = 0, count = geometry.size(); i < count; i++) {
-                spriteSatEntries.add(geometry.get(i).withReplayFragments(fragments));
+                spriteSatEntries.add(spriteSatInterner.withReplayFragments(geometry.get(i), fragments));
             }
         } finally {
             spriteSatFragments = null;
             spriteSatFragmentScratch.clear();
         }
+    }
+
+    /** Immutable copy of the collected fragments, reusing a recent list with identical members. */
+    private List<SpriteSatEntry> frozenSatFragments(List<SpriteSatEntry> collected) {
+        int size = collected.size();
+        for (List<SpriteSatEntry> recent : recentSatFragmentLists) {
+            if (recent == null || recent.size() != size) continue;
+            int i = 0;
+            while (i < size && recent.get(i) == collected.get(i)) i++;
+            if (i == size) return recent;
+        }
+        List<SpriteSatEntry> frozen = List.copyOf(collected);
+        recentSatFragmentLists[recentSatFragmentListCursor] = frozen;
+        recentSatFragmentListCursor = (recentSatFragmentListCursor + 1) % recentSatFragmentLists.length;
+        return frozen;
     }
 
     /** Attach only to the last tile in the currently collecting native art stream. */

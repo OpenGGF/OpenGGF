@@ -335,13 +335,17 @@ public class PsgChip {
             int audible = emitInitialLevels();
             int rate = noiseControl & 0x3;
             int noiseReload = rate == 3 ? linkedNoiseReload(tonePeriod[2]) : NOISE_RELOAD[rate];
-            // A generator change is observed at the start of the following tick.
-            for (int time = 1; time < ticks; time++) {
-                tick(time, audible, noiseReload);
-            }
-            // Leave the last tick's changes pending until the next render, when
+            // Ticks 1..ticks run with registers and amplitudes fixed, so each
+            // generator is advanced independently from one counter expiry to
+            // the next instead of tick by tick; the delta buffer sums integer
+            // deltas, so channel order does not change a sample. A generator
+            // change is observed at the start of the following tick, and the
+            // last tick's change stays pending until the next render, when
             // intervening register writes can affect the level first observed.
-            tick(ticks, 0, noiseReload);
+            advanceTone(ticks, audible, 0);
+            advanceTone(ticks, audible, 1);
+            advanceTone(ticks, audible, 2);
+            advanceNoise(ticks, audible, noiseReload);
         }
         physicalTick += ticks;
         blip.endFrame(ticks);
@@ -377,38 +381,61 @@ public class PsgChip {
         }
     }
 
-    /** One ÷16 tick for all four generators (§3.1, §4.1). */
-    private void tick(int time, int audible, int noiseReload) {
-        tickTone(time, audible, 0);
-        tickTone(time, audible, 1);
-        tickTone(time, audible, 2);
-        tickNoise(time, audible, noiseReload);
-    }
-
     /**
-     * A counter at zero reloads without toggling (§7). Each decrement that
-     * reaches zero reloads and toggles. On the Sega part N <= 1 forces the
-     * output high on either kind of reload (§3.2).
+     * Advances one tone generator through ticks {@code 1..ticks}, jumping from
+     * one counter event to the next (§3.1). A counter at zero reloads without
+     * toggling (§7). Each decrement that reaches zero reloads and toggles. On
+     * the Sega part N <= 1 forces the output high on either kind of reload
+     * (§3.2). Level changes are emitted at the tick they occur, except on the
+     * final tick, whose change is left pending for the next render.
      */
-    private void tickTone(int time, int audible, int ch) {
-        int remaining = counter[ch];
-        if (remaining != 0 && --counter[ch] != 0) {
-            return;
-        }
+    private void advanceTone(int ticks, int audible, int ch) {
         int period = tonePeriod[ch];
-        counter[ch] = reloadFor(period);
-        boolean wasHigh = polarity[ch];
-        boolean high = holdsHigh(period) || (remaining == 0 ? wasHigh : !wasHigh);
-        if (high != wasHigh) {
-            polarity[ch] = high;
-            if ((audible & (1 << ch)) != 0) {
-                emitLevel(time, ch, high);
+        int reload = reloadFor(period);
+        boolean forcedHigh = holdsHigh(period);
+        boolean emits = (audible & (1 << ch)) != 0;
+        int remaining = counter[ch];
+        boolean high = polarity[ch];
+        int time = 1;
+        while (true) {
+            boolean expiry;
+            if (remaining == 0) {
+                expiry = false;
+            } else {
+                int last = time + remaining - 1;
+                if (last > ticks) {
+                    remaining -= ticks - time + 1;
+                    break;
+                }
+                time = last;
+                expiry = true;
+            }
+            remaining = reload;
+            boolean next = forcedHigh || (expiry ? !high : high);
+            if (next != high) {
+                high = next;
+                if (emits && time < ticks) {
+                    polarity[ch] = high;
+                    emitLevel(time, ch, high);
+                }
+            }
+            if (time == ticks) {
+                break;
+            }
+            time++;
+            if (remaining == 0) {
+                // Only the integrated part's period 0 reloads with zero; it is
+                // forced high, so every further tick reloads zero and holds.
+                break;
             }
         }
+        counter[ch] = remaining;
+        polarity[ch] = high;
     }
 
     /**
-     * The noise clock is a fourth counter of the same shape. Rate {@code 11}
+     * Advances the noise clock through ticks {@code 1..ticks}. The noise clock
+     * is a fourth counter of the same shape. Rate {@code 11}
      * is modelled as Maxim describes it — a separate counter reloaded with
      * tone 2's period — rather than the TI datasheet's shared flip-flop; the
      * two differ only in phase (§4.1, §10.13). What that counter borrows from
@@ -419,25 +446,40 @@ public class PsgChip {
      * linked noise square wave keeps flipping once per tick, the LFSR shifts
      * every second tick, and SMPS's top-of-table noise notes are the highest
      * noise pitch rather than silence (§4.1, §10.5, resolved by the capture
-     * comparison of 2026-08-29).
+     * comparison of 2026-08-29). {@code reload} is always at least one.
      */
-    private void tickNoise(int time, int audible, int reload) {
-        if (counter[NOISE_CHANNEL] == 0) {
-            counter[NOISE_CHANNEL] = reload;
-        } else if (--counter[NOISE_CHANNEL] == 0) {
-            counter[NOISE_CHANNEL] = reload;
-            boolean rising = !polarity[NOISE_CHANNEL];
-            polarity[NOISE_CHANNEL] = rising;
+    private void advanceNoise(int ticks, int audible, int reload) {
+        boolean emits = (audible & (1 << NOISE_CHANNEL)) != 0;
+        int remaining = counter[NOISE_CHANNEL];
+        boolean clockHigh = polarity[NOISE_CHANNEL];
+        int time = 1;
+        if (remaining == 0) {
+            // Reload without an edge on the first tick.
+            remaining = reload;
+            time = 2;
+        }
+        while (time <= ticks) {
+            int last = time + remaining - 1;
+            if (last > ticks) {
+                remaining -= ticks - time + 1;
+                break;
+            }
+            time = last;
+            remaining = reload;
+            clockHigh = !clockHigh;
             // libvgm sn76489: the LFSR shifts once per rising edge of the
             // noise square wave (§4.1), never on the falling edge.
-            if (rising) {
+            if (clockHigh) {
                 int previous = lfsr;
                 shiftLfsr();
-                if ((audible & (1 << NOISE_CHANNEL)) != 0 && ((previous ^ lfsr) & 1) != 0) {
+                if (emits && time < ticks && ((previous ^ lfsr) & 1) != 0) {
                     emitLevel(time, NOISE_CHANNEL, (lfsr & 1) != 0);
                 }
             }
+            time++;
         }
+        counter[NOISE_CHANNEL] = remaining;
+        polarity[NOISE_CHANNEL] = clockHigh;
     }
 
     /**
