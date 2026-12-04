@@ -59,12 +59,16 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
         byte[] cueBytes = disc.readDescriptorBytes();
         FileHash cueHash = new FileHash(disc.descriptorPath().toString(), cueBytes.length, hex(sha256().digest(cueBytes)));
         List<FileHash> sources = new ArrayList<>();
+        // One reused chunk buffer: the whole image streams through it rather than through a fresh
+        // allocation per chunk.
+        byte[] chunk = new byte[128 * 1024];
         for (DiscImage.SourceFile source : disc.sourceFiles()) {
             MessageDigest digest = sha256();
             long offset = 0;
             while (offset < source.bytes()) {
-                int count = (int) Math.min(128 * 1024, source.bytes() - offset);
-                digest.update(source.read(offset, count));
+                int count = (int) Math.min(chunk.length, source.bytes() - offset);
+                source.readInto(offset, chunk, 0, count);
+                digest.update(chunk, 0, count);
                 offset += count;
             }
             sources.add(new FileHash(source.path().toString(), offset, hex(digest.digest())));
@@ -77,12 +81,18 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
                 new DigestOutputStream(OutputStream.nullOutputStream(), normalized))) {
             layout.writeUTF(DEFINITION);
             layout.writeInt(disc.tracks().size());
+            byte[] frameBuffer = new byte[0];
             for (DiscTrack track : disc.tracks()) {
                 MessageDigest content = sha256();
+                int frameBytes = track.mode().frameBytes();
+                if (frameBuffer.length < HASH_FRAMES * frameBytes) {
+                    frameBuffer = new byte[HASH_FRAMES * frameBytes];
+                }
                 long first = -track.filePregapFrames();
                 while (first < track.programFrames()) {
                     int frames = (int) Math.min(HASH_FRAMES, track.programFrames() - first);
-                    content.update(disc.readRawFrames(track.number(), first, frames));
+                    disc.readRawFramesInto(track.number(), first, frames, frameBuffer, 0);
+                    content.update(frameBuffer, 0, frames * frameBytes);
                     first += frames;
                 }
                 byte[] digest = content.digest();

@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,6 @@ import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.IntStream;
 
 /**
  * Read-only, positional access to a CD-ROM CHD (MAME "Compressed Hunks of Data", version 5), presented with
@@ -61,6 +61,8 @@ public final class ChdDiscImage implements DiscImage {
     private static final int MAX_METADATA_ENTRIES = 1024;
     private static final int MAX_METADATA_BYTES = 4096;
     private static final int CACHED_HUNKS = 8;
+    /** Hunks decoded together by one multi-hunk read: about 1.2 MB of reused scratch for CD hunks. */
+    private static final int BATCH_HUNKS = 64;
     private static final int TAG_CHT2 = tag("CHT2");
     private static final int TAG_CHTR = tag("CHTR");
     private static final int TAG_CHCD = tag("CHCD");
@@ -94,12 +96,14 @@ public final class ChdDiscImage implements DiscImage {
     private final List<DiscTrack> tracks;
     private final long[] storedStartByTrack;
     private final List<SourceFile> sourceFiles;
-    private final Map<Integer, byte[]> cache = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, byte[]> eldest) {
-            return size() > CACHED_HUNKS;
-        }
-    };
+    /**
+     * Recently decoded hunks in access order, at most {@link #CACHED_HUNKS}. A full cache hands its
+     * least recently used buffer to the next decode, so streaming (CDDA refills, identity hashing)
+     * allocates no hunk buffers once the cache is warm.
+     */
+    private final Map<Integer, byte[]> cache = new LinkedHashMap<>(16, 0.75f, true);
+    /** Bounded scratch for multi-hunk reads, decoded in parallel and copied out before reuse. */
+    private byte[][] batch;
     private boolean closed;
 
     private ChdDiscImage(Path path, Stamp stamp, FileChannel channel, ChdHunkDecoder decoder, byte[] rawSha1,
@@ -465,6 +469,23 @@ public final class ChdDiscImage implements DiscImage {
                 return result;
             }
         }
+
+        @Override
+        public void readInto(long offset, byte[] target, int targetOffset, int length) throws IOException {
+            synchronized (ChdDiscImage.this) {
+                CueDiscImage.checkRange(offset, length, bytes());
+                Objects.checkFromIndexSize(targetOffset, length, target.length);
+                checkOpen();
+                ByteBuffer buffer = ByteBuffer.wrap(target, targetOffset, length);
+                while (buffer.hasRemaining()) {
+                    int count = channel.read(buffer, offset + (buffer.position() - targetOffset));
+                    if (count <= 0) {
+                        throw new IOException("Truncated or unreadable CHD file");
+                    }
+                }
+                checkOpen();
+            }
+        }
     }
 
     @Override
@@ -476,18 +497,27 @@ public final class ChdDiscImage implements DiscImage {
         CueDiscImage.checkRange(byteOffset, length, track.userDataBytes());
         checkOpen();
         byte[] result = new byte[length];
+        int hunkFrames = decoder.hunkBytes() / FRAME_BYTES;
+        long chdFrame = storedFrame(number, track, byteOffset / 2048);
+        int hunkIndex = Math.toIntExact(chdFrame / hunkFrames);
+        int within = (int) (chdFrame % hunkFrames) * FRAME_BYTES;
+        int inSector = (int) (byteOffset % 2048);
+        int dataOffset = track.mode().userDataOffset();
+        boolean raw = track.mode() == DiscTrack.Mode.MODE1_2352;
         int copied = 0;
         while (copied < length) {
-            long userPosition = byteOffset + copied;
-            long frame = userPosition / 2048;
-            int inSector = (int) (userPosition % 2048);
-            byte[] sector = frames(number, track, frame, 1);
-            if (track.mode() == DiscTrack.Mode.MODE1_2352) {
-                validateMode1(sector);
+            byte[] data = hunk(hunkIndex++);
+            while (within < data.length && copied < length) {
+                if (raw) {
+                    validateMode1(data, within);
+                }
+                int count = Math.min(length - copied, 2048 - inSector);
+                System.arraycopy(data, within + dataOffset + inSector, result, copied, count);
+                copied += count;
+                within += FRAME_BYTES;
+                inSector = 0;
             }
-            int count = Math.min(length - copied, 2048 - inSector);
-            System.arraycopy(sector, track.mode().userDataOffset() + inSector, result, copied, count);
-            copied += count;
+            within = 0;
         }
         checkOpen();
         return result;
@@ -512,71 +542,147 @@ public final class ChdDiscImage implements DiscImage {
         }
         checkOpen();
         byte[] result = new byte[frameCount * frameBytes];
+        rawFramesInto(number, track, firstFrame, frameCount, result, 0);
+        checkOpen();
+        return result;
+    }
+
+    @Override
+    public synchronized void readRawFramesInto(int number, long firstFrame, int frameCount, byte[] dest,
+                                               int destOffset) throws IOException {
+        DiscTrack track = track(number);
+        int frameBytes = track.mode().frameBytes();
+        if (frameCount < 0 || frameCount > MAX_READ_BYTES / frameBytes
+                || firstFrame < -track.pregapFrames() || firstFrame > track.programFrames()
+                || frameCount > track.programFrames() - firstFrame) {
+            throw new IllegalArgumentException("Frame range outside track or read limit");
+        }
+        Objects.checkFromIndexSize(destOffset, frameCount * frameBytes, dest.length);
+        checkOpen();
+        rawFramesInto(number, track, firstFrame, frameCount, dest, destOffset);
+        checkOpen();
+    }
+
+    private void rawFramesInto(int number, DiscTrack track, long firstFrame, int frameCount, byte[] dest,
+                               int destOffset) throws IOException {
+        int frameBytes = track.mode().frameBytes();
         long storedStart = -track.filePregapFrames();
         int syntheticFrames = firstFrame < storedStart ? (int) Math.min(frameCount, storedStart - firstFrame) : 0;
         if (syntheticFrames > 0 && track.mode() != DiscTrack.Mode.AUDIO) {
             throw new IOException("Synthetic MODE1 raw frames have no stored representation");
         }
+        // Synthetic pregap frames are silence.
+        Arrays.fill(dest, destOffset, destOffset + syntheticFrames * frameBytes, (byte) 0);
         int remaining = frameCount - syntheticFrames;
         if (remaining > 0) {
-            byte[] bytes = frames(number, track, firstFrame + syntheticFrames, remaining);
-            System.arraycopy(bytes, 0, result, syntheticFrames * frameBytes, bytes.length);
+            framesInto(number, track, firstFrame + syntheticFrames, remaining, dest,
+                    destOffset + syntheticFrames * frameBytes);
         }
-        checkOpen();
-        return result;
     }
 
-    /** Stored frames from INDEX01-relative {@code first}, data bytes only, audio swapped to little-endian. */
-    private byte[] frames(int number, DiscTrack track, long first, int count) throws IOException {
+    private long storedFrame(int number, DiscTrack track, long frame) {
+        return Math.addExact(storedStartByTrack[trackIndex(number)], Math.addExact(track.filePregapFrames(), frame));
+    }
+
+    /** Stored frames from INDEX01-relative first, data bytes only, audio swapped to little-endian. */
+    private void framesInto(int number, DiscTrack track, long first, int count, byte[] dest, int destOffset)
+            throws IOException {
         int frameBytes = track.mode().frameBytes();
         boolean audio = track.mode() == DiscTrack.Mode.AUDIO;
-        long chdFrame = Math.addExact(storedStartByTrack[trackIndex(number)],
-                Math.addExact(track.filePregapFrames(), first));
-        byte[] result = new byte[count * frameBytes];
-        if (count == 0) {
-            return result;
-        }
+        long chdFrame = storedFrame(number, track, first);
         int hunkFrames = decoder.hunkBytes() / FRAME_BYTES;
         int firstHunk = Math.toIntExact(chdFrame / hunkFrames);
-        byte[][] hunks = hunks(firstHunk, Math.toIntExact((chdFrame + count - 1) / hunkFrames) - firstHunk + 1);
-        for (int i = 0; i < count; i++) {
-            long frame = chdFrame + i;
-            int within = (int) (frame % hunkFrames) * FRAME_BYTES;
-            byte[] data = hunks[Math.toIntExact(frame / hunkFrames) - firstHunk];
-            int out = i * frameBytes;
-            if (audio) {
-                for (int b = 0; b < frameBytes; b += 2) {
-                    result[out + b] = data[within + b + 1];
-                    result[out + b + 1] = data[within + b];
-                }
-            } else {
-                System.arraycopy(data, within, result, out, frameBytes);
-            }
+        int lastHunk = Math.toIntExact((chdFrame + count - 1) / hunkFrames);
+        int within = (int) (chdFrame % hunkFrames) * FRAME_BYTES;
+        if (firstHunk == lastHunk) {
+            copyFrames(hunk(firstHunk), within, count, frameBytes, audio, dest, destOffset);
+            return;
         }
-        return result;
+        int hunkBytes = decoder.hunkBytes();
+        byte[][] scratch = batch(Math.min(BATCH_HUNKS, lastHunk - firstHunk + 1));
+        int[] missing = new int[scratch.length];
+        byte[][] data = new byte[scratch.length][];
+        for (int batchFirst = firstHunk; batchFirst <= lastHunk; batchFirst += scratch.length) {
+            int size = Math.min(scratch.length, lastHunk - batchFirst + 1);
+            int missingCount = 0;
+            for (int i = 0; i < size; i++) {
+                data[i] = cache.get(batchFirst + i);
+                if (data[i] == null) {
+                    data[i] = scratch[missingCount];
+                    missing[missingCount++] = batchFirst + i;
+                }
+            }
+            if (missingCount > 0) {
+                decoder.readManyInto(missing, missingCount, scratch);
+            }
+            for (int i = 0; i < size; i++) {
+                int frames = Math.min(count, (hunkBytes - within) / FRAME_BYTES);
+                copyFrames(data[i], within, frames, frameBytes, audio, dest, destOffset);
+                destOffset += frames * frameBytes;
+                count -= frames;
+                within = 0;
+            }
+            // Keep the most recently decoded hunks for the next sequential read.
+            for (int i = Math.max(0, missingCount - CACHED_HUNKS); i < missingCount; i++) {
+                byte[] slot = cacheSlot();
+                System.arraycopy(scratch[i], 0, slot, 0, hunkBytes);
+                cache.put(missing[i], slot);
+            }
+            Arrays.fill(data, null);
+        }
     }
 
-    /** Consecutive decoded hunks: cached ones reused, the rest decoded together (in parallel). */
-    private byte[][] hunks(int first, int count) throws IOException {
-        byte[][] result = new byte[count][];
-        int[] missing = new int[count];
-        int missingCount = 0;
-        for (int i = 0; i < count; i++) {
-            result[i] = cache.get(first + i);
-            if (result[i] == null) {
-                missing[missingCount++] = first + i;
+    private static void copyFrames(byte[] data, int within, int count, int frameBytes, boolean audio,
+                                   byte[] dest, int destOffset) {
+        for (int i = 0; i < count; i++, within += FRAME_BYTES, destOffset += frameBytes) {
+            if (audio) {
+                for (int b = 0; b < frameBytes; b += 2) {
+                    dest[destOffset + b] = data[within + b + 1];
+                    dest[destOffset + b + 1] = data[within + b];
+                }
+            } else {
+                System.arraycopy(data, within, dest, destOffset, frameBytes);
             }
         }
-        if (missingCount > 0) {
-            byte[][] decoded = decoder.readMany(Arrays.copyOf(missing, missingCount));
-            for (int i = 0; i < missingCount; i++) {
-                result[missing[i] - first] = decoded[i];
-            }
-            for (int i = Math.max(0, missingCount - CACHED_HUNKS); i < missingCount; i++) {
-                cache.put(missing[i], decoded[i]);
-            }
+    }
+
+    /** One decoded hunk, valid until the next hunk is decoded into the cache. */
+    private byte[] hunk(int index) throws IOException {
+        byte[] data = cache.get(index);
+        if (data == null) {
+            // A failed decode leaves the evicted slot out of the cache.
+            data = cacheSlot();
+            decoder.readInto(index, data);
+            cache.put(index, data);
         }
-        return result;
+        return data;
+    }
+
+    /** A buffer for a new cache entry: the least recently used entry's once the cache is full. */
+    private byte[] cacheSlot() {
+        if (cache.size() < CACHED_HUNKS) {
+            return new byte[decoder.hunkBytes()];
+        }
+        Iterator<byte[]> eldest = cache.values().iterator();
+        byte[] slot = eldest.next();
+        eldest.remove();
+        return slot;
+    }
+
+    /** The multi-hunk scratch, grown to at least {@code size} buffers and bounded by {@link #BATCH_HUNKS}. */
+    private byte[][] batch(int size) {
+        if (batch == null || batch.length < size) {
+            byte[][] grown = new byte[size][];
+            int kept = batch == null ? 0 : batch.length;
+            if (kept > 0) {
+                System.arraycopy(batch, 0, grown, 0, kept);
+            }
+            for (int i = kept; i < size; i++) {
+                grown[i] = new byte[decoder.hunkBytes()];
+            }
+            batch = grown;
+        }
+        return batch;
     }
 
     /**
@@ -590,13 +696,18 @@ public final class ChdDiscImage implements DiscImage {
         }
         MessageDigest digest = sha1();
         long logical = decoder.logicalBytes();
-        int batch = 256;
-        for (int first = 0; first < decoder.hunkCount(); first += batch) {
-            int[] indices = IntStream.range(first, Math.min(decoder.hunkCount(), first + batch)).toArray();
-            byte[][] decoded = decoder.readMany(indices);
-            for (int i = 0; i < indices.length; i++) {
+        // Decode through one bounded, reused batch: the whole image streams through a few MB.
+        byte[][] scratch = batch(BATCH_HUNKS);
+        int[] indices = new int[scratch.length];
+        for (int first = 0; first < decoder.hunkCount(); first += scratch.length) {
+            int size = Math.min(scratch.length, decoder.hunkCount() - first);
+            for (int i = 0; i < size; i++) {
+                indices[i] = first + i;
+            }
+            decoder.readManyInto(indices, size, scratch);
+            for (int i = 0; i < size; i++) {
                 long remaining = logical - (long) indices[i] * decoder.hunkBytes();
-                digest.update(decoded[i], 0, (int) Math.min(decoded[i].length, remaining));
+                digest.update(scratch[i], 0, (int) Math.min(decoder.hunkBytes(), remaining));
             }
         }
         if (!Arrays.equals(digest.digest(), rawSha1)) {
@@ -618,20 +729,22 @@ public final class ChdDiscImage implements DiscImage {
     }
 
     private void checkOpen() throws IOException {
-        if (closed) {
+        if (closed || !channel.isOpen()) {
             throw new IOException("Disc image is closed");
         }
-        if (!stamp.equals(Stamp.read(path)) || channel.size() != stamp.size()) {
+        // The path stamp covers size, modification time and identity in one metadata read.
+        // Where the provider supplies no file key, also check the size of the retained handle.
+        if (!stamp.equals(Stamp.read(path)) || (stamp.key() == null && channel.size() != stamp.size())) {
             throw new IOException("Disc input changed since open: " + name);
         }
     }
 
-    private static void validateMode1(byte[] sector) throws IOException {
-        if (sector[0] != 0 || sector[11] != 0 || sector[15] != 1) {
+    private static void validateMode1(byte[] sector, int offset) throws IOException {
+        if (sector[offset] != 0 || sector[offset + 11] != 0 || sector[offset + 15] != 1) {
             throw new IOException("Invalid MODE1/2352 sector header");
         }
         for (int i = 1; i <= 10; i++) {
-            if (sector[i] != (byte) 0xff) {
+            if (sector[offset + i] != (byte) 0xff) {
                 throw new IOException("Invalid MODE1/2352 sync pattern");
             }
         }
@@ -644,6 +757,7 @@ public final class ChdDiscImage implements DiscImage {
         }
         closed = true;
         cache.clear();
+        batch = null;
         decoder.close();
         channel.close();
     }

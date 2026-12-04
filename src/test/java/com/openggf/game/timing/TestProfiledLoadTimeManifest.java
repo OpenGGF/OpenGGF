@@ -8,9 +8,31 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestProfiledLoadTimeManifest {
+
+    @Test
+    void cachedResourceSharesMeasuredDataButKeepsSessionWarningsIndependent() throws Exception {
+        var resource = getClass().getResource("/load-time-profiles/s3k-v1.json");
+        List<String> firstWarnings = new ArrayList<>();
+        List<String> secondWarnings = new ArrayList<>();
+        var first = ProfiledLoadTimeManifest.loadResource(resource, firstWarnings::add);
+        var second = ProfiledLoadTimeManifest.loadResource(resource, secondWarnings::add);
+        var measured = new HardwareWorkHandle(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, 0,
+                "sha256:01e474f381b966278dfe7ca8e7714c94c102c399513ae7663feb91ae8d98e65f");
+        assertEquals(LoadTimeDecisionSource.MEASURED, first.assign(null, measured).source());
+        assertSame(first.assign(null, measured), second.assign(null, measured));
+
+        var missing = new HardwareWorkHandle(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, 1, "missing");
+        first.assign(null, missing);
+        first.assign(null, missing);
+        assertEquals(1, firstWarnings.size());
+        assertEquals(0, secondWarnings.size());
+        second.assign(null, missing);
+        assertEquals(firstWarnings, secondWarnings);
+    }
 
     @Test
     void returnsMeasuredDecisionForExactKindFingerprintAndModel() throws Exception {

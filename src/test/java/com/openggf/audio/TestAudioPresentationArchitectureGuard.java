@@ -904,7 +904,7 @@ class TestAudioPresentationArchitectureGuard {
         assertTrue(sessionMix.contains("smpsSession.serviceForward()"),
                 "accelerated playback must interleave source services with synthesis");
         assertTrue(sessionMix.contains("smpsSession.renderFrames("));
-        assertTrue(sessionMix.contains("mixer.mixPcmVoices("));
+        assertTrue(sessionMix.contains("mixer.mixPcmVoicesInPlace("));
         assertFalse(sessionMix.contains("mixer.mix("));
 
         String factory = Files.readString(PRODUCTION_ROOT.resolve(

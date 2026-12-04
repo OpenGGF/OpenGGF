@@ -500,14 +500,19 @@ public final class FastYm2612Chip implements FmChip {
             }
             return;
         }
-        for (int i = 0; i < frames; i++) {
-            while (!resampler.hasOutputSample()) {
+        for (int i = 0; i < frames; ) {
+            int count = Math.min(frames - i, BlipResampler.MAX_OUTPUT_CHUNK);
+            long target = resampler.inputsRequiredFor(count);
+            // Very low output rates need fewer frames to keep the first FIR window in the ring.
+            while (count > 1 && !resampler.canBufferThrough(target)) {
+                count /= 2;
+                target = resampler.inputsRequiredFor(count);
+            }
+            while (resampler.inputIndex() < target) {
                 renderInternalFrame();
             }
-            long packed = resampler.getOutputStereoPacked();
-            left[i] += (int) (packed >> 32);
-            right[i] += (int) packed;
-            resampler.advanceOutput();
+            resampler.accumulateReady(left, right, i, i + count);
+            i += count;
         }
     }
 

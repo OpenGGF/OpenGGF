@@ -511,6 +511,13 @@ class TestS3kHcz1DirectWaterNemesisPublication {
                     inlet.level(), ZONE, ACT, true));
             assertThrows(SecurityException.class, () -> inlet.plc().retainWaterScheduleSelection(
                     inlet.level(), ZONE, ACT, false));
+            // The keyed per-frame path: only the producer's claimed key passes,
+            // and no other caller can claim it.
+            assertThrows(SecurityException.class,
+                    com.openggf.game.internal.WaterScheduleProducerKey::claim);
+            assertThrows(SecurityException.class, () -> inlet.plc().beginWaterScheduleSelection(null, false));
+            assertThrows(SecurityException.class, () -> inlet.plc().retainWaterScheduleSelection(
+                    null, inlet.level(), ZONE, ACT, false));
             assertEquals(schedule, inlet.plc().ordinaryScheduleState().capture());
             assertControlPrefix(control, 0);
             stepOrdinary(inlet, session, control.runner());

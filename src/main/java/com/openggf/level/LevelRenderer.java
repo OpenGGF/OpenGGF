@@ -27,6 +27,7 @@ import com.openggf.game.render.SpecialRenderEffectStage;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.RenderPriority;
@@ -102,6 +103,11 @@ public final class LevelRenderer {
 
     // Pre-allocated viewport buffer to avoid per-frame int[4] allocations inside GL commands.
     private final int[] viewportBuffer = new int[4];
+    // GraphicsManager's published viewport, last confirmed equal to the live GL viewport.
+    private final int[] verifiedViewportMirror = new int[4];
+    private boolean verifiedViewportMirrorValid;
+    /** Diagnostic opt-out of the published-viewport reuse in {@link #cacheViewportForFrame()}. */
+    private static final boolean QUERY_VIEWPORT_EVERY_FRAME = Boolean.getBoolean("openggf.gl.queryViewportEveryFrame");
     private final FrameCommandPool frameCommandPool = new FrameCommandPool();
     private int pendingFrameCounter;
     private int[] pendingFgHScrollData;
@@ -391,11 +397,8 @@ public final class LevelRenderer {
             return;
         }
 
-        int drawFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int readFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int[] viewport = new int[4]; glGetIntegerv(GL_VIEWPORT, viewport);
         try {
-            tileFbo.begin();
+            GraphicsSceneInternalAccess.beginSceneTilePriorityPass(lm.graphicsManager, tileFbo);
 
             glEnable(GL_BLEND);
             glBlendEquation(GL_MAX);
@@ -439,8 +442,6 @@ public final class LevelRenderer {
         } finally {
             try { tileFbo.end(); }
             finally {
-                restoreFramebufferBindings(drawFbo, readFbo);
-                org.lwjgl.opengl.GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
                 glBlendEquation(GL_FUNC_ADD); glDisable(GL_BLEND);
             }
         }
@@ -456,15 +457,10 @@ public final class LevelRenderer {
         }
         int savedShimmerStyle = tilemapRenderer.getShimmerStyle();
         try {
-            int tileHeight = pendingBgTilePassRenderHeight;
-            int tileViewportY = 0;
-            if (pendingBgProjectionPeriod > 0) {
-                tileHeight = pendingBgProjectionHeight;
-                tileViewportY = BackgroundRendererInternalAccess.beginProjectedTilePass(
-                        bgRenderer, pendingBgTilePassRenderWidth, tileHeight);
-            } else {
-                bgRenderer.beginTilePass(pendingBgTilePassRenderWidth, tileHeight, true);
-            }
+            boolean projected = pendingBgProjectionPeriod > 0;
+            int tileHeight = projected ? pendingBgProjectionHeight : pendingBgTilePassRenderHeight;
+            int tileViewportY = BackgroundRendererInternalAccess.beginSceneTilePass(
+                    bgRenderer, pendingBgTilePassRenderWidth, tileHeight, projected);
             tilemapRenderer.setShimmerState(pendingFrameCounter, 0);
             try {
                 Integer atlasId = lm.graphicsManager.getPatternAtlasTextureId();
@@ -472,7 +468,7 @@ public final class LevelRenderer {
                 Integer underwaterPaletteId = lm.graphicsManager.getUnderwaterPaletteTextureId();
                 boolean useUnderwaterPalette = pendingBgTilePassHasWater && underwaterPaletteId != null;
                 if (atlasId != null && paletteId != null) {
-                    if (pendingBgProjectionPeriod > 0) {
+                    if (projected) {
                         BackgroundRendererInternalAccess.prepareTileProjection(
                                 bgRenderer, tilemapRenderer, pendingBgTilePassHScrollView,
                                 pendingBgVScrollView, pendingBgVScrollColumnView,
@@ -523,11 +519,6 @@ public final class LevelRenderer {
             }
         }
     });
-
-    private static void restoreFramebufferBindings(int drawFbo, int readFbo) {
-        org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
-        org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, readFbo);
-    }
 
     static final class FrameCommandPool {
         private final ArrayDeque<FrameCommand> available = new ArrayDeque<>();
@@ -1524,10 +1515,31 @@ public final class LevelRenderer {
      * Skipped in headless mode where there is no GL context.
      */
     private void cacheViewportForFrame() {
-        if (lm.graphicsManager == null || !lm.graphicsManager.isGlInitialized()) {
+        GraphicsManager graphics = lm.graphicsManager;
+        if (graphics == null || !graphics.isGlInitialized()) {
+            return;
+        }
+        int x = graphics.getViewportX(), y = graphics.getViewportY();
+        int width = graphics.getViewportWidth(), height = graphics.getViewportHeight();
+        // Hosts that set the GL viewport also publish it through GraphicsManager.setViewport.
+        // Once a query has shown that this published viewport is the live GL viewport, the
+        // same published value is trusted without another glGetIntegerv (a driver round trip
+        // that drains Mesa's command thread). Any newly published value, a disagreeing query,
+        // or a cinematic/foreign target falls back to the exact query.
+        boolean foreignTarget = cinematicDraw || cinematicFullScroll != null || QUERY_VIEWPORT_EVERY_FRAME;
+        if (!foreignTarget && verifiedViewportMirrorValid
+                && verifiedViewportMirror[0] == x && verifiedViewportMirror[1] == y
+                && verifiedViewportMirror[2] == width && verifiedViewportMirror[3] == height) {
+            viewportBuffer[0] = x; viewportBuffer[1] = y;
+            viewportBuffer[2] = width; viewportBuffer[3] = height;
             return;
         }
         glGetIntegerv(GL_VIEWPORT, viewportBuffer);
+        verifiedViewportMirrorValid = !foreignTarget && width > 0 && height > 0
+                && viewportBuffer[0] == x && viewportBuffer[1] == y
+                && viewportBuffer[2] == width && viewportBuffer[3] == height;
+        verifiedViewportMirror[0] = x; verifiedViewportMirror[1] = y;
+        verifiedViewportMirror[2] = width; verifiedViewportMirror[3] = height;
     }
 
     private void applyForegroundScrollFeatures(TilemapGpuRenderer tilemapRenderer) {
@@ -1682,6 +1694,8 @@ public final class LevelRenderer {
         if (sceneFrame.active() && runtime != null) runtime.registerRenderResource(scenePresentationPass, scenePresentationPass::cleanup);
         ScenePresentationPass.Scope sceneScope = sceneFrame.active() && !lm.graphicsManager.isHeadlessMode()
                 ? scenePresentationPass.open(lm.graphicsManager, sceneFrame, scenery, lm.cachedScreenWidth, lm.cachedScreenHeight) : null;
+        GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer,
+                sceneScope != null || cinematicDraw || cinematicFullScroll != null);
         int viewportX = viewportBuffer[0], viewportY = viewportBuffer[1];
         if (sceneScope != null) {
             lm.graphicsManager.registerCommand(sceneScope.beginCommand());
@@ -1707,7 +1721,7 @@ public final class LevelRenderer {
                 && (TraceGhostHook.active() == null || currentTraceVisibility.showGameHud())) {
             if (LevelSpritePresentation.enabled(lm)) {
                 drawPublishedSprites(layer -> layer == SpritePresentation.Layer.HUD);
-                if (spriteTables.published().tiles().stream().anyMatch(tile -> tile.layer().isHud())) {
+                if (spriteTables.published().hasLayer(SpritePresentation.Layer::isHud)) {
                     drawPresentedSprites(spriteTables.counters(), camera.getXWithShake(), camera.getYWithShake(),
                             layer -> layer == SpritePresentation.Layer.HUD_COUNTERS);
                 }
@@ -2563,13 +2577,7 @@ public final class LevelRenderer {
      */
     private void renderHighPriorityTilesToFBO(boolean suppressFrontScenery) {
         pendingFboSuppressFrontScenery = suppressFrontScenery;
-        TilePriorityFBO fbo;
-        if (lm.graphicsManager.isGlInitialized()) {
-            int drawFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            int readFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
-            try { fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight); }
-            finally { restoreFramebufferBindings(drawFbo, readFbo); }
-        } else fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight);
+        TilePriorityFBO fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight);
         if (fbo == null || !fbo.isInitialized()) {
             return;
         }

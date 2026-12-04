@@ -74,10 +74,9 @@ public record SolidRoutineProfile(
      * per object per player per frame — {@code fromProvider} built a canonical
      * profile and then immediately converted it. Both are now cached.
      */
-    private static final ThreadLocal<
-            com.openggf.game.profiles.solidroutine.SolidRoutineProfileInterner<SolidRoutineProfile>>
-            INTERNER = ThreadLocal.withInitial(
-                    com.openggf.game.profiles.solidroutine.SolidRoutineProfileInterner::new);
+    private static final com.openggf.game.profiles.solidroutine.SolidRoutineProfileInterner
+            .PerThread<SolidRoutineProfile> INTERNER =
+            new com.openggf.game.profiles.solidroutine.SolidRoutineProfileInterner.PerThread<>();
 
     public static SolidRoutineProfile fromCanonical(
             com.openggf.game.profiles.solidroutine.SolidRoutineProfile canonical) {

@@ -14,6 +14,7 @@ public class TilemapShaderProgram extends ShaderProgram {
     private int tilemapTextureLocation = -1;
     private int patternLookupLocation = -1;
     private int atlasTextureLocation = -1;
+    private int secondAtlasTextureLocation = -1;
     private int paletteLocation = -1;
     private int underwaterPaletteLocation = -1;
     private int tilemapWidthLocation = -1;
@@ -73,6 +74,7 @@ public class TilemapShaderProgram extends ShaderProgram {
         tilemapTextureLocation = glGetUniformLocation(programId, "TilemapTexture");
         patternLookupLocation = glGetUniformLocation(programId, "PatternLookup");
         atlasTextureLocation = glGetUniformLocation(programId, "AtlasTexture");
+        secondAtlasTextureLocation = glGetUniformLocation(programId, "SecondAtlasTexture");
         paletteLocation = glGetUniformLocation(programId, "Palette");
         underwaterPaletteLocation = glGetUniformLocation(programId, "UnderwaterPalette");
         tilemapWidthLocation = glGetUniformLocation(programId, "TilemapWidth");
@@ -124,6 +126,10 @@ public class TilemapShaderProgram extends ShaderProgram {
                     projection.sourceX(), projection.fineY());
             glUniform2f(backgroundShimmerLocation, projection.shimmerStyle(), projection.shimmerWaterline());
         }
+    }
+
+    void setSecondAtlasTexture(int textureUnit) {
+        glUniform1i(secondAtlasTextureLocation, textureUnit);
     }
 
     public void setTextureUnits(int tilemapUnit, int lookupUnit, int atlasUnit, int paletteUnit,

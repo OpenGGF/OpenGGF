@@ -36,10 +36,10 @@ class TestObjectMotionPresentation {
                     () -> SpritePresentationRenderer.prepare(graphics, 100, 200,
                             () -> ObjectMotionPresentation.draw(object, services,
                                     () -> graphics.renderPatternWithId(3, new PatternDesc(), 120, 230))));
-            var owner = capture.motion().owner(capture.frame().tiles().getFirst());
+            var owner = capture.motion().owner(0);
             if (object instanceof Screen) {
                 assertNull(owner);
-                assertTrue(capture.motion().screen(capture.frame().tiles().getFirst()));
+                assertTrue(capture.motion().screen(0));
             } else {
                 assertEquals(new LevelMotionOwners.ObjectKey(id), owner.key());
                 assertEquals(120, owner.x()); assertEquals(230, owner.y());

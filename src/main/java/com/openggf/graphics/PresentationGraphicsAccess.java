@@ -68,6 +68,13 @@ public final class PresentationGraphicsAccess {
         public void restoreFrozenPattern(SpritePresentation.PatternVersion version, int id) {
             graphics.restoreFrozenPattern(version, id);
         }
+        public void restoreFrozenPatterns(SpritePresentation.Frame frame) {
+            graphics.restoreFrozenPatterns(frame);
+        }
+        public void renderTileRows(int id, Object descriptor, int palette, boolean hFlip, boolean vFlip,
+                                   boolean priority, int x, int y, int start, int end) {
+            graphics.renderPatternRowsWithId(id, descriptor, palette, hFlip, vFlip, priority, x, y, start, end);
+        }
         public boolean maskIsPerInstance() { return graphics.presentationMaskIsPerInstance(); }
         public Viewport viewport() { return currentViewport(graphics); }
         /** {@code tint} is 0xAARRGGBB: alpha blends the shaded picture toward the RGB colour. */

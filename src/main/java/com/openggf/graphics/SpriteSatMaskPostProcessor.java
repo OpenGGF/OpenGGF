@@ -118,7 +118,7 @@ public final class SpriteSatMaskPostProcessor {
         scratch.processed.clear();
         if (entries == null || entries.isEmpty()) return scratch.processed;
         int size = entries.size();
-        scratch.reset(size, raster.height());
+        scratch.reset(size);
         int firstMarker = -1;
         for (int i = 0; i < size; i++) {
             int companion = spriteMaskEnabled ? maskCompanion(entries, i) : -1;
@@ -155,24 +155,25 @@ public final class SpriteSatMaskPostProcessor {
                 scratch.order[total++] = index;
             }
         }
-        // Hoist admitted geometry into slot-ordered primitive arrays: the scanline loop
-        // below visits every admitted entry on every raster line.
+        // Hoist admitted geometry into slot-ordered primitive arrays, then bucket every
+        // admitted slot by the raster rows it covers. Each row visits only its covering
+        // entries, in slot order, instead of testing every admitted entry on every line.
         int height = raster.height();
         int rasterX = raster.x();
+        int rasterY = raster.y();
         int rasterRight = raster.x() + raster.width();
         int rasterWidth = raster.width();
         int hardwareWidth = raster.hardwareWidth();
         int lineSprites = raster.lineSprites();
-        int firstLine = Integer.MAX_VALUE;
-        int endLine = Integer.MIN_VALUE;
+        scratch.resetRows(height);
+        int[] rowOffsets = scratch.rowOffsets;
+        int firstRow = height;
+        int endRow = 0;
+        int cells = 0;
         for (int slot = 0; slot < total; slot++) {
             int index = scratch.order[slot];
             SpriteSatEntry entry = entries.get(index);
             SpritePiece piece = entry.piece();
-            int top = piece.y();
-            int bottom = piece.endYExclusive();
-            scratch.top[slot] = top;
-            scratch.bottom[slot] = bottom;
             scratch.width[slot] = piece.widthTiles();
             scratch.ghost[slot] = entry.isGhost();
             scratch.inside[slot] = piece.endXExclusive() > rasterX && piece.x() < rasterRight;
@@ -183,57 +184,92 @@ public final class SpriteSatMaskPostProcessor {
                 rawX = rasterWidth <= 320 ? biasedX & 0x1FF : biasedX;
             }
             scratch.rawX[slot] = rawX;
-            if (top < firstLine) firstLine = top;
-            if (bottom > endLine) endLine = bottom;
+            int from = clampRow((long) piece.y() - rasterY, height);
+            int to = Math.max(from, clampRow((long) piece.endYExclusive() - rasterY, height));
+            scratch.rowFrom[slot] = from;
+            scratch.rowTo[slot] = to;
+            // This slot's column results occupy cells [cellBase + from, cellBase + to).
+            scratch.cellBase[slot] = cells - from;
+            cells += to - from;
+            if (to > from) {
+                rowOffsets[from + 1]++;
+                rowOffsets[to + 1]--;
+                if (from < firstRow) firstRow = from;
+                if (to > endRow) endRow = to;
+            }
         }
+        // Difference counts -> per-row counts -> row start offsets into the bucket array.
+        for (int row = 1; row <= height; row++) rowOffsets[row] += rowOffsets[row - 1];
+        for (int row = 1; row <= height; row++) rowOffsets[row] += rowOffsets[row - 1];
+        scratch.resetCells(cells);
+        int[] fill = scratch.rowFill;
+        System.arraycopy(rowOffsets, 0, fill, 0, height);
+        int[] bucket = scratch.bucket;
+        for (int slot = 0; slot < total; slot++) {
+            for (int row = scratch.rowFrom[slot], to = scratch.rowTo[slot]; row < to; row++) {
+                bucket[fill[row]++] = slot;
+            }
+        }
+        int[] columns = scratch.columns;
         // A line no entry covers only clears the carried mask arm, so evaluation may
         // start at the first covered line with nothing carried and stop after the last.
-        int firstRow = (int) Math.max(0L, Math.min(height, (long) firstLine - raster.y()));
-        int endRow = (int) Math.max(0L, Math.min(height, (long) endLine - raster.y()));
         boolean carry = false;
         for (int row = firstRow; row < endRow; row++) {
-            int line = raster.y() + row;
             boolean armed = carry;
             boolean masked = false;
             carry = false;
             int count = 0;
             int pixels = 0;
-            boolean nativeExhausted = false;
-            for (int slot = 0; slot < total; slot++) {
-                if (line < scratch.top[slot] || line >= scratch.bottom[slot]) continue;
-                int index = scratch.order[slot];
+            for (int p = rowOffsets[row], end = rowOffsets[row + 1]; p < end; p++) {
+                int slot = bucket[p];
                 if (scratch.ghost[slot]) {
                     if (!masked && scratch.inside[slot]) {
-                        scratch.columns[index * height + row] = scratch.width[slot];
+                        columns[scratch.cellBase[slot] + row] = scratch.width[slot];
                     }
                     continue;
                 }
-                if (nativeExhausted) continue;
                 if (scanlineLimits && count++ == lineSprites) {
-                    nativeExhausted = true;
-                    continue;
+                    // Native evaluation is exhausted; this entry is dropped, later ghosts still draw.
+                    admitLaterGhosts(scratch, bucket, p + 1, end, masked, row);
+                    break;
                 }
                 if (scratch.rawX[slot] != 0) armed = true;
                 else if (armed) masked = true;
                 int widthTiles = scratch.width[slot];
-                int columns = scanlineLimits
+                int columnCount = scanlineLimits
                         ? Math.min(widthTiles, Math.max(0, (hardwareWidth - pixels) / 8))
                         : widthTiles;
                 pixels += widthTiles * 8;
-                if (!masked && !scratch.control[index] && scratch.inside[slot]) {
-                    scratch.columns[index * height + row] = columns;
+                if (!masked && !scratch.control[scratch.order[slot]] && scratch.inside[slot]) {
+                    columns[scratch.cellBase[slot] + row] = columnCount;
                 }
                 if (scanlineLimits && pixels >= hardwareWidth) {
                     carry = true;
-                    nativeExhausted = true;
+                    admitLaterGhosts(scratch, bucket, p + 1, end, masked, row);
+                    break;
                 }
             }
         }
         for (int slot = 0; slot < total; slot++) {
             int index = scratch.order[slot];
-            if (!scratch.control[index]) appendVisible(entries.get(index), index, raster, scratch);
+            if (!scratch.control[index]) appendVisible(entries.get(index), slot, raster, scratch);
         }
         return scratch.processed;
+    }
+
+    private static int clampRow(long row, int height) {
+        return (int) Math.max(0L, Math.min(height, row));
+    }
+
+    /** After native exhaustion a row still admits later ghosts at their submission position. */
+    private static void admitLaterGhosts(Scratch scratch, int[] bucket, int from, int end, boolean masked, int row) {
+        if (masked) return;
+        for (int p = from; p < end; p++) {
+            int slot = bucket[p];
+            if (scratch.ghost[slot] && scratch.inside[slot]) {
+                scratch.columns[scratch.cellBase[slot] + row] = scratch.width[slot];
+            }
+        }
     }
 
     private static int maskCompanion(List<SpriteSatEntry> entries, int index) {
@@ -247,14 +283,15 @@ public final class SpriteSatMaskPostProcessor {
         return -1;
     }
 
-    private static void appendVisible(SpriteSatEntry entry, int index, LogicalViewport raster, Scratch scratch) {
+    private static void appendVisible(SpriteSatEntry entry, int slot, LogicalViewport raster, Scratch scratch) {
+        int cellBase = scratch.cellBase[slot] - raster.y();
         int top = Math.max(Math.max(entry.piece().y(), entry.visibleTopY()), raster.y());
         int bottom = Math.min(Math.min(entry.piece().endYExclusive(), entry.visibleBottomY()), raster.y() + raster.height());
         int start = top;
         while (start < bottom) {
-            int columns = scratch.columns[index * raster.height() + start - raster.y()];
+            int columns = scratch.columns[cellBase + start];
             int end = start + 1;
-            while (end < bottom && scratch.columns[index * raster.height() + end - raster.y()] == columns) end++;
+            while (end < bottom && scratch.columns[cellBase + end] == columns) end++;
             if (columns > 0) {
                 int left = entry.piece().hFlip() ? entry.piece().widthTiles() - columns : 0;
                 int right = entry.piece().hFlip() ? entry.piece().widthTiles() : columns;
@@ -312,34 +349,52 @@ public final class SpriteSatMaskPostProcessor {
 
     private static final class Scratch {
         final ArrayList<SpriteSatEntry> processed = new ArrayList<>();
+        // Compact per-slot column results; a slot owns only the raster rows it covers.
         int[] columns = new int[0];
         int[] xOverride = new int[0];
         int[] order = new int[0];
         boolean[] control = new boolean[0];
         // Slot-ordered admitted geometry, valid for the current call only.
-        int[] top = new int[0];
-        int[] bottom = new int[0];
         int[] width = new int[0];
         int[] rawX = new int[0];
+        int[] rowFrom = new int[0];
+        int[] rowTo = new int[0];
+        int[] cellBase = new int[0];
         boolean[] ghost = new boolean[0];
         boolean[] inside = new boolean[0];
+        // Row buckets: slots covering row r are bucket[rowOffsets[r] .. rowOffsets[r + 1]).
+        int[] rowOffsets = new int[0];
+        int[] rowFill = new int[0];
+        int[] bucket = new int[0];
 
-        void reset(int size, int height) {
-            int cells = Math.multiplyExact(size, height);
-            if (columns.length < cells) columns = new int[cells];
-            else Arrays.fill(columns, 0, cells, 0);
+        void reset(int size) {
             if (order.length < size) {
                 order = new int[size];
                 xOverride = new int[size];
                 control = new boolean[size];
-                top = new int[size];
-                bottom = new int[size];
                 width = new int[size];
                 rawX = new int[size];
+                rowFrom = new int[size];
+                rowTo = new int[size];
+                cellBase = new int[size];
                 ghost = new boolean[size];
                 inside = new boolean[size];
             } else Arrays.fill(control, 0, size, false);
             Arrays.fill(xOverride, 0, size, -1);
+        }
+
+        void resetRows(int height) {
+            if (rowOffsets.length < height + 2) {
+                rowOffsets = new int[height + 2];
+                rowFill = new int[height + 1];
+            } else Arrays.fill(rowOffsets, 0, height + 2, 0);
+        }
+
+        void resetCells(int cells) {
+            if (columns.length < cells) {
+                columns = new int[cells];
+                bucket = new int[cells];
+            } else Arrays.fill(columns, 0, cells, 0);
         }
     }
 }

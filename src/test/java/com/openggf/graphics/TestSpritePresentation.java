@@ -4,8 +4,10 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.PatternDesc;
+import com.openggf.level.render.SpritePresentationRenderer;
 import org.junit.jupiter.api.*;
 import java.util.ArrayList;
+import java.util.function.Predicate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestSpritePresentation {
@@ -17,6 +19,29 @@ class TestSpritePresentation {
         graphics.initHeadless();
     }
     @AfterEach void cleanup() { SessionManager.clear(); GraphicsManager.destroyForReinit(); }
+
+    @Test void hasLayerFindsOnlyLayersUsedByPackedTiles() {
+        Predicate<SpritePresentation.Layer> isHud = SpritePresentation.Layer::isHud;
+        var desc = new PatternDesc();
+        assertFalse(SpritePresentation.Frame.empty().hasLayer(layer -> true));
+
+        var world = SpritePresentationRenderer.prepare(graphics, 0, 0,
+                () -> graphics.renderPatternWithId(1, desc, 0, 0));
+        assertTrue(world.hasLayer(layer -> layer == SpritePresentation.Layer.OBJECT));
+        assertFalse(world.hasLayer(isHud));
+
+        var mixed = SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+            graphics.renderPatternWithId(1, desc, 0, 0);
+            graphics.renderPatternWithId(2, desc, 8, 0);
+            desc.setPaletteIndex(1);
+            graphics.renderPatternWithId(3, desc, 16, 0);
+            SpritePresentation.layer(graphics, SpritePresentation.Layer.HUD_COUNTERS);
+            graphics.renderPatternWithId(4, desc, 24, 0);
+        });
+        assertTrue(mixed.hasLayer(layer -> layer == SpritePresentation.Layer.OBJECT));
+        assertTrue(mixed.hasLayer(isHud));
+        assertFalse(mixed.hasLayer(layer -> layer == SpritePresentation.Layer.HUD));
+    }
 
     @Test void headlessPreparationCopiesMutableDescriptorsAndCameraCoordinatesWithoutDrawing() {
         PatternDesc desc = new PatternDesc();
@@ -133,6 +158,68 @@ class TestSpritePresentation {
         });
         assertEquals(12, com.openggf.level.render.SpritePresentationRenderer.pattern(second.patternVersions().get(9000)).getPixel(2, 3));
         assertNotEquals(frame.patternVersions(), second.patternVersions());
+    }
+
+    @Test void packedViewsAndRetainedColumnsSurviveScratchReuse() {
+        var first = com.openggf.level.render.SpritePresentationRenderer.prepare(graphics, 100, 200, () -> {
+            // Exercise rehashing, sorting and the wide-id branch of the referenced-pattern filter.
+            for (int id = 100; id > 0; id--) SpritePresentation.bindPatternVersion(graphics, id, id, 2, 3, 4);
+            SpritePresentation.bindPatternVersion(graphics, Integer.MIN_VALUE, 5, 6, 7, 8);
+            graphics.renderPatternWithId(82, new PatternDesc(), 125, 240);
+            graphics.renderPatternRowsWithId(Integer.MIN_VALUE, new PatternDesc(), 0,
+                    false, false, false, 110, 210, 1, 7);
+        });
+        var expected = new SpritePresentation.Frame(java.util.List.copyOf(first.tiles()), first.primitives(),
+                java.util.Map.copyOf(first.patternVersions()));
+        assertEquals(java.util.Map.of(82, new SpritePresentation.PatternVersion(82, 2, 3, 4),
+                Integer.MIN_VALUE, new SpritePresentation.PatternVersion(5, 6, 7, 8)), expected.patternVersions());
+        assertEquals(1, first.tile(1).rowStart());
+        assertEquals(7, first.tile(1).rowEnd());
+        assertInstanceOf(java.util.RandomAccess.class, first.tiles());
+        assertNotSame(first.tile(0), first.tile(0));
+        assertThrows(UnsupportedOperationException.class, () -> first.tiles().set(0, first.tile(1)));
+        assertThrows(UnsupportedOperationException.class, () -> first.patternVersions().clear());
+
+        var scratch = graphics.spritePresentationScratch;
+        com.openggf.level.render.SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+            SpritePresentation.bindPatternVersion(graphics, 82, 9, 8, 7, 6);
+            graphics.renderPatternWithId(82, new PatternDesc(), 1, 2);
+        });
+        assertSame(scratch, graphics.spritePresentationScratch);
+        assertEquals(expected, first);
+        assertEquals(expected.hashCode(), first.hashCode());
+        assertEquals(expected.tiles(), first.tiles());
+        assertEquals(expected.patternVersions(), first.patternVersions());
+        assertSame(SpritePresentation.Frame.empty(), SpritePresentation.Frame.empty());
+        var emptyPublication = com.openggf.level.render.SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {});
+        assertEquals(SpritePresentation.Frame.empty(), emptyPublication);
+        assertNotSame(SpritePresentation.Frame.empty(), emptyPublication);
+    }
+
+    @Test void equalLivePreparationsShareImmutableColumnsWithoutAliasingChanges() {
+        Runnable stable = () -> {
+            SpritePresentation.bindPatternVersion(graphics, 7, 1, 2, 3, 4);
+            graphics.renderPatternWithId(7, new PatternDesc(), 10, 20);
+            graphics.renderPatternWithId(8, new PatternDesc(), 18, 20);
+        };
+        var first = SpritePresentationRenderer.prepare(graphics, 0, 0, stable);
+        var hud = SpritePresentationRenderer.prepare(graphics, 0, 0,
+                () -> graphics.renderPatternWithId(3, new PatternDesc(), 1, 1));
+        var second = SpritePresentationRenderer.prepare(graphics, 0, 0, stable);
+        assertEquals(first, second);
+        assertTrue(first.sharesStorageWith(second), "an interleaved producer does not defeat column reuse");
+        var expected = new SpritePresentation.Frame(java.util.List.copyOf(first.tiles()), first.primitives(),
+                java.util.Map.copyOf(first.patternVersions()));
+        var moved = SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+            SpritePresentation.bindPatternVersion(graphics, 7, 1, 2, 3, 4);
+            graphics.renderPatternWithId(7, new PatternDesc(), 11, 20);
+            graphics.renderPatternWithId(8, new PatternDesc(), 18, 20);
+        });
+        assertNotEquals(first, moved);
+        assertFalse(first.sharesStorageWith(moved));
+        assertEquals(expected, first, "a later preparation never rewrites a published column");
+        assertEquals(expected, second);
+        assertNotEquals(hud, first);
     }
 
     @Test void unusedDplcTailDoesNotBecomeDisplayedOrRewindState() {

@@ -70,10 +70,11 @@ down+jump starts a divebomb.
 | Head | A yellow hooked beak, brown eyes, and amber aviator goggles pushed up on the head. |
 | Gear | A brown courier satchel on a strap across the chest. |
 | Hands and feet | White gloves on the feathered wing-hands. Red-and-white high-top shoes. |
+| Wing-arms | One limb per side: his wings are his arms. He can use a gloved hand at any point along the wingspan, but a hand or arm never extends separately from the wing. The hand and forearm bump in the wing comes from the anthropomorphic design and lets him act out human-like gestures. No pose shows hands forward while the wings stay back. |
 | Wings | Part of his body. He has no separate tail sprite and no rotor; flight is drawn with flapping wings. |
 | Spin-ball | Wings wrapped around the body, with the goggles still showing. |
 | Homing dive | A raptor's stoop with the wings folded back. |
-| Solar form | **Corona Crest** (owner pick, 2026-11-11). The crest becomes three tall flame-feathers, the goggles come down with glowing lenses, and the outer flight feathers and tail fan get flame tips (white, amber, orange, red). His chest bars and moustache stripe stay dark bronze. He keeps one limb per side: the gloved hand is at the end of each wing-arm. Each flap lifts twice as hard. He has no Flickies and no Hyper tier. |
+| Solar form | **Corona Crest** (owner pick, 2026-11-11). The crest becomes three tall flame-feathers, the goggles come down with glowing lenses, and the outer flight feathers and tail fan get flame tips (white, amber, orange, red). His chest bars and moustache stripe stay dark bronze. He keeps one limb per side, with the hands on the wings as in his normal form. Each flap lifts twice as hard. He has no Flickies and no Hyper tier. |
 
 In-game palette, `../art/talon/palette.yaml` (index 0 is transparent):
 

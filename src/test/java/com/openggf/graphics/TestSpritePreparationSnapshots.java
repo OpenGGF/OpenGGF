@@ -61,7 +61,7 @@ class TestSpritePreparationSnapshots {
             assertEquals(7, desc.getPaletteIndex(), "raw bits encode three while cached palette is seven");
             assertTrue(desc.getHFlip()); assertTrue(desc.getVFlip()); assertTrue(desc.getPriority());
             if (!seen.isEmpty()) assertSame(seen.getFirst(), desc, "SAT scratch is reused synchronously");
-            assertTrue(graphics.spritePresentationBuilder.tiles.isEmpty() || seen.size() == 1);
+            assertTrue(graphics.spritePresentationBuilder.tileCount() == 0 || seen.size() == 1);
             seen.add(desc);
             desc.setPaletteIndex(11); desc.setHFlip(false); desc.setPriority(false);
             graphics.beginGhostRenderEffect(.375f, true);
@@ -86,7 +86,7 @@ class TestSpritePreparationSnapshots {
                     assertSame(desc, opaque);
                     assertEquals(0x123, desc.get()); assertEquals(7, desc.getPaletteIndex());
                     desc.setVFlip(true);
-                    assertTrue(graphics.spritePresentationBuilder.tiles.isEmpty());
+                    assertTrue(graphics.spritePresentationBuilder.tileCount() == 0);
                     graphics.beginGhostRenderEffect(.25f);
                     throw expected;
                 })));
@@ -226,12 +226,14 @@ class TestSpritePreparationSnapshots {
             Tile secondNan = replace(firstNan, field, Float.intBitsToFloat(0x7fc00002));
             Frame before = raw(firstNan);
             assertEquals(firstNan, secondNan);
-            assertEquals(before, raw(secondNan), field);
+            Frame sameNan = raw(secondNan);
+            assertEquals(before, sameNan, field);
+            assertEquals(before.hashCode(), sameNan.hashCode(), field);
             Tile positiveZero = replace(seed(), field, 0f);
             Tile negativeZero = replace(positiveZero, field, -0f);
             Frame zero = raw(positiveZero);
             assertNotEquals(positiveZero, negativeZero);
-            assertNotSame(zero.tiles().getFirst(), raw(negativeZero).tiles().getFirst(), field);
+            assertNotEquals(zero, raw(negativeZero), field);
         }
     }
 

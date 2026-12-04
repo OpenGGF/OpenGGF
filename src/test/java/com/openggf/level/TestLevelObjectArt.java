@@ -79,6 +79,35 @@ class TestLevelObjectArt {
         assertEquals(1, LevelObjectArt.sheets(copy).get("test").getPatterns()[0].getPixel(0, 0));
         assertThrows(UnsupportedOperationException.class, () -> LevelObjectArt.sheets(copy).clear());
     }
+    @Test void catalogueCapturesFullPixelBytesAndMappingsBeforeFirstEditorRead() throws Exception {
+        var tile = new Pattern() {
+            @Override public void copyInto(byte[] dst, int offset) {
+                throw new AssertionError("A subclass may override copying without changing its stored pixels");
+            }
+        };
+        tile.setPixel(7, 7, (byte) 0xab);
+        var patterns = new Pattern[] {tile, null};
+        var pieces = new java.util.ArrayList<>(List.of(new SpriteMappingPiece(-3, -5, 1, 1, 0, false, false, 0)));
+        var sheet = new ObjectSpriteSheet(patterns, List.of(new SpriteMappingFrame(pieces)), 1, 4);
+        var provider = art(tile);
+        when(provider.getSheet("test")).thenReturn(sheet);
+        var source = new ArtLevel();
+        LevelObjectArt.publish(source, provider);
+        var copy = LevelObjectArt.inherit(new ArtLevel(), source);
+
+        pieces.clear();
+        tile.clear();
+        patterns[0] = null;
+        when(provider.getSheet("test")).thenReturn(null);
+
+        var captured = LevelObjectArt.sheets(copy).get("test");
+        assertSame(captured, LevelObjectArt.sheets(source).get("test"));
+        assertEquals((byte) 0xab, captured.getPatterns()[0].getPixel(7, 7));
+        assertEquals(0, captured.getPatterns()[1].getPixel(0, 0));
+        assertEquals(1, captured.getFrame(0).pieces().size());
+        assertEquals(1, captured.getPaletteIndex());
+        assertEquals(4, captured.getFrameDelay());
+    }
     @Test void staticPalettePhaseAppliesOnlyAtNativeCopyAndPreservesAuthoredReopen() throws Exception {
         var source = new ArtLevel();
         var provider = mock(ObjectArtProvider.class, withSettings().extraInterfaces(com.openggf.level.metadata.ObjectArtPreviewSource.class));

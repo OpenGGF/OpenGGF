@@ -1,13 +1,10 @@
 package com.openggf.data.compression;
 
 import com.openggf.data.RomByteReader;
-import com.openggf.data.RomChannel;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.SeekableByteChannel;
 import java.util.Arrays;
@@ -17,7 +14,7 @@ import java.util.Arrays;
  */
 public class KosinskiReader {
 
-    // Size of the sliding window buffer (backsearch buffer)
+    // Maximum distance encoded by a long match
     private static final int SLIDING_WINDOW_SIZE = 0x2000; // 8192 bytes
 
     // Maximum decompressed output size (1MB - well above any Mega Drive data)
@@ -52,89 +49,42 @@ public class KosinskiReader {
      * @throws IOException If an I/O error occurs while reading from the input channel.
      */
     public static byte[] decompress(ReadableByteChannel inputChannel, boolean printDebugInformation) throws IOException {
-        // Initialize state variables encapsulated in a final object to ensure thread safety
-        final State state = new State();
-
-        // Initialize the backsearch buffer
-        final byte[] backsearchBuffer = new byte[SLIDING_WINDOW_SIZE];
-
-        final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-
-        final ByteBuffer readBuffer = ByteBuffer.allocate(1);
-
-        // Function to read a single byte from the input channel
-        ReadByteFunction readByte = () -> {
-            readBuffer.clear();
-            int bytesRead = inputChannel.read(readBuffer);
-            if (bytesRead != 1) {
-                throw new IOException("Unexpected end of input data");
-            }
-            readBuffer.flip();
-            int value = readBuffer.get() & 0xFF; // Ensure unsigned byte
-            state.readPosition++;
-            return value;
-        };
-
-        // Function to write a byte to the output stream and update the backsearch buffer
-        WriteByteFunction writeByte = (byte value) -> {
-            if (state.writePosition >= MAX_OUTPUT_SIZE) {
-                throw new IOException("Kosinski decompression exceeded maximum output size (" + MAX_OUTPUT_SIZE + " bytes)");
-            }
-            outputStream.write(value);
-            backsearchBuffer[state.writePosition % SLIDING_WINDOW_SIZE] = value;
-            state.writePosition++;
-        };
-
-        // Helper class for descriptor handling
-        class DescriptorHelper {
-            int descriptor;
-            int bitsRemaining;
-
-            void getDescriptor() throws IOException {
-                int lowByte = readByte.read();
-                int highByte = readByte.read();
-                descriptor = ((highByte << 8) | lowByte) & 0xFFFF;
-                bitsRemaining = 16;
-            }
-
-            boolean popDescriptor() throws IOException {
-                boolean result = (descriptor & 1) != 0;
-                descriptor >>>= 1;
-                bitsRemaining--;
-                if (bitsRemaining == 0) {
-                    getDescriptor();
-                }
-                return result;
-            }
+        var output = new Output(1024);
+        try (var input = new CompressionChannelInput(inputChannel)) {
+            decode(position -> input.read(), 0, output, printDebugInformation);
         }
+        return Arrays.copyOf(output.bytes, output.size);
+    }
 
-        DescriptorHelper descriptorHelper = new DescriptorHelper();
-        descriptorHelper.getDescriptor();
+    private static int decode(ReadByteFunction source, int start, Output output, boolean printDebugInformation)
+            throws IOException {
+        var input = new DescriptorInput(source, start);
+        input.refillDescriptor();
 
         // Main decompression loop
         while (true) {
-            if (descriptorHelper.popDescriptor()) {
+            if (input.popDescriptor()) {
                 // Literal byte
-                int position = state.readPosition;
+                int position = input.position - start;
 
-                int value = readByte.read();
+                int value = input.read();
 
                 if (printDebugInformation) {
-                    System.err.printf("%X - Literal match: At %X, value %X%n", position, state.writePosition, value);
+                    System.err.printf("%X - Literal match: At %X, value %X%n", position, output.size, value);
                 }
 
-                writeByte.write((byte) value);
+                output.write((byte) value);
             } else {
                 // Compressed sequence
                 int distance;
                 int count;
 
-                if (descriptorHelper.popDescriptor()) {
+                if (input.popDescriptor()) {
                     // Full match
-                    int position = state.readPosition;
+                    int position = input.position - start;
 
-                    int lowByte = readByte.read();
-                    int highByte = readByte.read();
+                    int lowByte = input.read();
+                    int highByte = input.read();
 
                     distance = ((highByte & 0xF8) << 5) | lowByte;
                     // Kos_SeparateRLE sign-extends the encoded 13-bit offset:
@@ -148,27 +98,27 @@ public class KosinskiReader {
 
                         if (printDebugInformation) {
                             System.err.printf("%X - Full match: At %X, src %X, len %X%n",
-                                    position, state.writePosition, state.writePosition - distance, count);
+                                    position, output.size, output.size - distance, count);
                         }
                     } else {
-                        count = readByte.read() + 1;
+                        count = input.read() + 1;
 
                         if (count == 1) {
                             if (printDebugInformation) {
                                 System.err.printf("%X - Terminator: At %X, src %X%n",
-                                        position, state.writePosition, state.writePosition - distance);
+                                        position, output.size, output.size - distance);
                             }
                             break; // End of data
                         } else if (count == 2) {
                             if (printDebugInformation) {
                                 System.err.printf("%X - 0xA000 boundary flag: At %X, src %X%n",
-                                        position, state.writePosition, state.writePosition - distance);
+                                        position, output.size, output.size - distance);
                             }
                             continue; // Ignore and continue
                         } else {
                             if (printDebugInformation) {
                                 System.err.printf("%X - Extended full match: At %X, src %X, len %X%n",
-                                        position, state.writePosition, state.writePosition - distance, count);
+                                        position, output.size, output.size - distance, count);
                             }
                         }
                     }
@@ -176,33 +126,28 @@ public class KosinskiReader {
                     // Inline match
                     count = 2;
 
-                    if (descriptorHelper.popDescriptor()) {
+                    if (input.popDescriptor()) {
                         count += 2;
                     }
-                    if (descriptorHelper.popDescriptor()) {
+                    if (input.popDescriptor()) {
                         count += 1;
                     }
 
                     // Kos_RLE .loop2 starts d2 at -1 then replaces its low byte,
                     // so the full short-match range is -256 through -1.
-                    distance = 0x100 - readByte.read();
+                    distance = 0x100 - input.read();
 
                     if (printDebugInformation) {
                         System.err.printf("%X - Inline match: At %X, src %X, len %X%n",
-                                state.readPosition - 1, state.writePosition, state.writePosition - distance, count);
+                                input.position - start - 1, output.size, output.size - distance, count);
                     }
                 }
 
-                // Copy the matched sequence from the backsearch buffer
-                for (int i = 0; i < count; i++) {
-                    byte value = backsearchBuffer[Math.floorMod(state.writePosition - distance, SLIDING_WINDOW_SIZE)];
-                    writeByte.write(value);
-                }
+                output.copy(distance, count);
             }
         }
 
-        // Return the decompressed data
-        return outputStream.toByteArray();
+        return input.position;
     }
 
     /**
@@ -235,15 +180,8 @@ public class KosinskiReader {
      * @throws IOException If an I/O error occurs during decompression.
      */
     public static byte[] decompressModuled(byte[] data, int offset) throws IOException {
-        if (offset + 2 > data.length) {
-            throw new IOException("Not enough data for Kosinski Moduled header");
-        }
-        return decompressModuled(decodeModuledSize(data, offset), offset, data.length, pos -> {
-            int remaining = data.length - pos;
-            ByteArrayInputStream bais = new ByteArrayInputStream(data, pos, remaining);
-            byte[] moduleData = decompress(Channels.newChannel(bais));
-            return new DecodedModule(moduleData, remaining - bais.available());
-        });
+        return decompressModuled(decodeModuledSize(data, offset), offset, data.length,
+                pos -> data[pos] & 0xFF);
     }
 
     /**
@@ -263,61 +201,42 @@ public class KosinskiReader {
         }
         int encoded = reader.readU16BE(address);
         int fullSize = encoded == 0xA000 ? 0x8000 : encoded;
-        return decompressModuled(fullSize, address, reader.size(), pos -> {
-            SeekableByteChannel channel = RomChannel.at(reader, pos);
-            byte[] moduleData = decompress(channel);
-            return new DecodedModule(moduleData, (int) (channel.position() - pos));
-        });
+        return decompressModuled(fullSize, address, reader.size(), reader::readU8);
     }
 
-    private record DecodedModule(byte[] data, int compressedBytesConsumed) {
-    }
-
-    @FunctionalInterface
-    private interface ModuleDecoder {
-        DecodedModule decodeAt(int position) throws IOException;
-    }
-
-    private static byte[] decompressModuled(int fullSize, int offset, int limit, ModuleDecoder decoder)
+    private static byte[] decompressModuled(int fullSize, int offset, int limit, ReadByteFunction input)
             throws IOException {
+        byte[] result = new byte[fullSize];
         if (fullSize == 0) {
-            return new byte[0];
-        }
-        if (fullSize > MAX_OUTPUT_SIZE) {
-            throw new IOException("Kosinski Moduled header declares " + fullSize +
-                    " bytes, exceeding maximum output size (" + MAX_OUTPUT_SIZE + " bytes)");
+            return result;
         }
 
-        ByteArrayOutputStream output = new ByteArrayOutputStream(fullSize);
-        int pos = offset + 2; // current position in the source
+        ReadByteFunction boundedInput = pos -> {
+            if (pos >= limit) {
+                throw new IOException("Unexpected end of input data");
+            }
+            return input.read(pos);
+        };
+        var module = new Output(Math.min(fullSize, KOSM_MODULE_SIZE));
+        int pos = offset + 2;
+        int written = 0;
 
-        while (output.size() < fullSize) {
+        while (written < fullSize) {
             if (pos >= limit) {
                 throw new IOException("Unexpected end of data in Kosinski Moduled stream");
             }
 
-            // Decompress one standard Kosinski module
-            DecodedModule module = decoder.decodeAt(pos);
-            output.write(module.data());
-            pos += module.compressedBytesConsumed();
+            module.size = 0;
+            pos = decode(boundedInput, pos, module, false);
+            int count = Math.min(module.size, fullSize - written);
+            System.arraycopy(module.bytes, 0, result, written, count);
+            written += count;
 
-            if (output.size() >= fullSize) {
-                break;
-            }
-
-            // Pad position to next 16-byte boundary relative to (offset + 2)
-            // Formula from reference: ((pos - 2 + 0xF) & ~0xF) + 2
-            // where positions are relative to the start of the data, so we adjust for our offset
-            int relativePos = pos - offset;
-            int paddedRelative = (((relativePos - 2) + 0xF) & ~0xF) + 2;
-            pos = offset + paddedRelative;
+            // Align relative to the first module, following the two-byte header.
+            int relative = pos - (offset + 2);
+            pos = offset + 2 + ((relative + 0xF) & ~0xF);
         }
 
-        // Truncate to exactly fullSize bytes
-        byte[] result = output.toByteArray();
-        if (result.length > fullSize) {
-            result = Arrays.copyOf(result, fullSize);
-        }
         return result;
     }
 
@@ -397,20 +316,118 @@ public class KosinskiReader {
         return decompressModuled(buffer.toByteArray(), 0);
     }
 
-    // Helper class to encapsulate mutable state
-    private static class State {
-        int readPosition = 0;
-        int writePosition = 0;
-    }
-
-    // Functional interfaces for read and write operations
     @FunctionalInterface
     private interface ReadByteFunction {
-        int read() throws IOException;
+        int read(int position) throws IOException;
     }
 
-    @FunctionalInterface
-    private interface WriteByteFunction {
-        void write(byte value) throws IOException;
+    private static final class DescriptorInput {
+        private final ReadByteFunction source;
+        private int position;
+        private int descriptor;
+        private int bitsRemaining;
+
+        private DescriptorInput(ReadByteFunction source, int position) {
+            this.source = source;
+            this.position = position;
+        }
+
+        private int read() throws IOException {
+            return source.read(position++);
+        }
+
+        private void refillDescriptor() throws IOException {
+            int low = read();
+            descriptor = low | (read() << 8);
+            bitsRemaining = 16;
+        }
+
+        private boolean popDescriptor() throws IOException {
+            boolean result = (descriptor & 1) != 0;
+            descriptor >>>= 1;
+            if (--bitsRemaining == 0) {
+                refillDescriptor();
+            }
+            return result;
+        }
+    }
+
+    private static final class Output {
+        private byte[] bytes;
+        private int size;
+
+        private Output(int capacity) {
+            bytes = new byte[capacity];
+        }
+
+        private void write(byte value) throws IOException {
+            ensureCapacity(size + 1);
+            bytes[size++] = value;
+        }
+
+        private void copy(int distance, int count) throws IOException {
+            int end = size + count;
+            ensureCapacity(end);
+            int from = size - distance;
+            if (from < 0) {
+                // The old zero-filled window returned zero for references before module output.
+                int zeroCount = Math.min(-from, count);
+                Arrays.fill(bytes, size, size + zeroCount, (byte) 0);
+                from += zeroCount;
+                size += zeroCount;
+            }
+            while (size < end) {
+                bytes[size++] = bytes[from++];
+            }
+        }
+
+        private void ensureCapacity(int required) throws IOException {
+            if (required > MAX_OUTPUT_SIZE) {
+                throw new IOException("Kosinski decompression exceeded maximum output size (" + MAX_OUTPUT_SIZE + " bytes)");
+            }
+            if (required > bytes.length) {
+                bytes = Arrays.copyOf(bytes, Math.min(MAX_OUTPUT_SIZE, Math.max(required, bytes.length * 2)));
+            }
+        }
+    }
+}
+
+/** Buffered reads for positioned input, with byte-exact reads for forward-only channels. */
+final class CompressionChannelInput implements AutoCloseable {
+    private static final int READ_AHEAD = 1024;
+
+    private final ReadableByteChannel channel;
+    private final SeekableByteChannel seekable;
+    private final ByteBuffer buffer;
+
+    CompressionChannelInput(ReadableByteChannel channel) {
+        this.channel = channel;
+        seekable = channel instanceof SeekableByteChannel positioned ? positioned : null;
+        buffer = ByteBuffer.allocate(seekable == null ? 1 : READ_AHEAD);
+        buffer.limit(0);
+    }
+
+    int read() throws IOException {
+        if (!buffer.hasRemaining()) {
+            buffer.clear();
+            int count;
+            try {
+                count = channel.read(buffer);
+            } finally {
+                buffer.flip();
+            }
+            if (count <= 0) {
+                throw new IOException("Unexpected end of input data");
+            }
+        }
+        return buffer.get() & 0xFF;
+    }
+
+    @Override
+    public void close() throws IOException {
+        // Keep the caller's channel open and return any unread bytes, including on decode failure.
+        if (seekable != null && buffer.hasRemaining()) {
+            seekable.position(seekable.position() - buffer.remaining());
+        }
     }
 }

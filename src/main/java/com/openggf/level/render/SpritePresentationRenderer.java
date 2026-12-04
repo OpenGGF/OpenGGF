@@ -1,10 +1,22 @@
 package com.openggf.level.render;
 
+import com.openggf.game.mutators.LivePresentationRuntime;
+import com.openggf.game.mutators.SpritePictureTransform;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpriteMotionInternalAccess;
+import com.openggf.graphics.SpriteMotionInternalAccess.Replacements;
+import com.openggf.graphics.SpriteMotionProjection;
+import com.openggf.graphics.SpriteSatEntry;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.SpritePresentation.*;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
+import com.openggf.level.PatternPackedInternalAccess;
+import com.openggf.level.objects.HudProfileAccess;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /** Level-owned conversion between runtime ROM patterns and immutable graphics presentation values. */
@@ -36,7 +48,7 @@ public final class SpritePresentationRenderer {
     public static SpritePresentation.HeadSatReplay headSatReplay() { return HEAD_SAT_REPLAY; }
 
     public static Frame prepare(GraphicsManager graphics, int cameraX, int cameraY, Runnable producer) {
-        return PlayerHeadPresentation.compose(graphics, SpritePresentation.prepare(graphics, cameraX, cameraY, producer, descriptor -> {
+        return PlayerHeadPresentation.compose(SpritePresentation.prepare(graphics, cameraX, cameraY, producer, descriptor -> {
             PatternDesc desc = (PatternDesc) descriptor;
             return Attributes.of(desc.getPaletteIndex(), desc.getHFlip(), desc.getVFlip(), desc.getPriority());
         }), cameraX, cameraY);
@@ -45,7 +57,7 @@ public final class SpritePresentationRenderer {
     public static void bindPatternBank(GraphicsManager graphics, int base, Pattern[] patterns) {
         if (!SpritePresentation.isPreparing(graphics)) return;
         for (int index = 0; index < patterns.length; index++) {
-            SpritePresentation.bindPatternVersion(graphics, base + index, version(patterns[index]));
+            bindPattern(graphics, base + index, patterns[index]);
         }
     }
 
@@ -56,24 +68,46 @@ public final class SpritePresentationRenderer {
         for (SpriteMappingPiece piece : frame.pieces()) {
             int end = Math.min(patterns.length, piece.tileIndex() + piece.widthTiles() * piece.heightTiles());
             for (int index = Math.max(0, piece.tileIndex()); index < end; index++) {
-                SpritePresentation.bindPatternVersion(graphics, base + index, version(patterns[index]));
+                bindPattern(graphics, base + index, patterns[index]);
             }
         }
     }
 
+    private static void bindPattern(GraphicsManager graphics, int id, Pattern pattern) {
+        SpritePresentation.bindPatternVersion(graphics, id, PatternPackedInternalAccess.word(pattern, 0),
+                PatternPackedInternalAccess.word(pattern, 1), PatternPackedInternalAccess.word(pattern, 2),
+                PatternPackedInternalAccess.word(pattern, 3));
+    }
+
     public static PatternVersion version(Pattern pattern) {
-        return new PatternVersion(packWord(pattern, 0), packWord(pattern, 16),
-                packWord(pattern, 32), packWord(pattern, 48));
+        return new PatternVersion(PatternPackedInternalAccess.word(pattern, 0),
+                PatternPackedInternalAccess.word(pattern, 1), PatternPackedInternalAccess.word(pattern, 2),
+                PatternPackedInternalAccess.word(pattern, 3));
     }
 
     /** Exact mapping-owned slots, frozen before later draws can reuse their virtual addresses. */
-    public static java.util.Map<Integer, PatternVersion> patternVersions(int base, Pattern[] patterns, SpriteMappingFrame frame) {
-        var versions = new java.util.HashMap<Integer, PatternVersion>();
+    public static Map<Integer, PatternVersion> patternVersions(int base, Pattern[] patterns, SpriteMappingFrame frame) {
+        Map<Integer, PatternVersion> versions = null;
+        int first = -1;
         for (var piece : frame.pieces()) {
             int end = Math.min(patterns.length, piece.tileIndex() + piece.widthTiles() * piece.heightTiles());
-            for (int index = Math.max(0, piece.tileIndex()); index < end; index++) versions.put(base + index, version(patterns[index]));
+            for (int index = Math.max(0, piece.tileIndex()); index < end; index++) {
+                if (first == -1) {
+                    first = index;
+                } else if (index != first) {
+                    if (versions == null) {
+                        versions = new HashMap<>();
+                        versions.put(base + first, version(patterns[first]));
+                    }
+                    Integer id = base + index;
+                    if (!versions.containsKey(id)) {
+                        versions.put(id, version(patterns[index]));
+                    }
+                }
+            }
         }
-        return java.util.Map.copyOf(versions);
+        if (versions != null) return Map.copyOf(versions);
+        return first < 0 ? Map.of() : Map.of(base + first, version(patterns[first]));
     }
 
     /** Live SAT path: native admission is already finished; freeze and compose its replay only. */
@@ -105,14 +139,6 @@ public final class SpritePresentationRenderer {
             graphics.setCurrentSpriteHighPriority(false);
             graphics.setUseSpritePriorityShader(priorityShader);
         }
-    }
-
-    private static long packWord(Pattern pattern, int start) {
-        long word = 0;
-        for (int i = 0; i < 16; i++) {
-            word |= (long) (pattern.getPixel((start + i) % 8, (start + i) / 8) & 15) << (i * 4);
-        }
-        return word;
     }
 
     public static Pattern pattern(PatternVersion version) {
@@ -169,18 +195,15 @@ public final class SpritePresentationRenderer {
         try {
             frame = projectHud(graphics, frame, runtime, inset);
             if (runtime != null && !runtime.trails().isEmpty()) drawTrails(graphics, frame, cameraX, cameraY, visible, runtime, inset);
-            // The frame's tile list is immutable: draw through a reversed view instead of
-            // copying it into a second Frame (and copying each native layer span again).
-            var nativeTiles = frame.tiles().reversed();
-            var versions = frame.patternVersions();
-            satAccess(graphics).replayNativeLayers(nativeTiles, Tile::ghost,
-                    tiles -> drawPicture(graphics, tiles, java.util.List.of(), versions,
-                            cameraX, cameraY, visible, runtime, 1, inset));
+            Frame picture = frame;
+            satAccess(graphics).replayNativePicture(picture, (first, end, step) ->
+                    drawPicture(graphics, picture, first, end, step, List.of(),
+                            cameraX, cameraY, visible, runtime, 1, inset, true));
             if (!frame.primitives().isEmpty()) {
                 var overlays = frame.primitives().stream()
                         .map(primitive -> new Primitive(0, primitive.layer(), primitive.primitive(), primitive.subject())).toList();
-                drawPicture(graphics, java.util.List.of(), overlays, java.util.Map.of(),
-                        cameraX, cameraY, visible, runtime, 1, inset);
+                drawPicture(graphics, Frame.empty(), 0, 0, 1, overlays,
+                        cameraX, cameraY, visible, runtime, 1, inset, true);
             }
         } catch (RuntimeException | Error failure) {
             if (runtime != null) runtime.releaseTrailArt();
@@ -208,51 +231,63 @@ public final class SpritePresentationRenderer {
     }
 
     private static Frame projectHud(GraphicsManager graphics, Frame frame,
-                                    com.openggf.game.mutators.LivePresentationRuntime runtime, int inset) {
-        int rasterOffsetX = com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(graphics).x() - inset;
+                                    LivePresentationRuntime runtime, int inset) {
+        int rasterOffsetX = SpriteMotionInternalAccess.cameraOffset(graphics).x() - inset;
         return runtime == null
-                ? com.openggf.level.objects.HudProfileAccess.projectPresentation(graphics, frame, rasterOffsetX)
-                : com.openggf.level.objects.HudProfileAccess.projectPresentation(runtime.world(), frame, rasterOffsetX);
+                ? HudProfileAccess.projectPresentation(graphics, frame, rasterOffsetX)
+                : HudProfileAccess.projectPresentation(runtime.world(), frame, rasterOffsetX);
     }
 
-    private static void drawTrails(GraphicsManager graphics,Frame current,int cameraX,int cameraY,Predicate<Layer> visible,
-                                    com.openggf.game.mutators.LivePresentationRuntime runtime, int inset) {
-        var displayed=current.tiles().stream().filter(t->!t.subject().suppressed()&&t.subject().body()!=null
-                &&(t.subject().part()==Part.BODY||t.subject().part()==Part.APPENDAGE))
-                .map(t->new DisplayPart(t.subject().id(),t.subject().part())).collect(java.util.stream.Collectors.toSet());
-        if(displayed.isEmpty())return;
-        int bank=runtime.trailBank(graphics),poseIndex=0;
-        var poses=runtime.trails();
-        for(var pose:poses) {
-            int poseSlot=poseIndex;
-            var versions=new java.util.HashMap<Integer,PatternVersion>();
-            var tiles=new java.util.ArrayList<Tile>();
-            var ids=new java.util.HashMap<Integer,Integer>();
-            for(var tile:pose.frame().tiles()) {
-                if(!displayed.contains(new DisplayPart(tile.subject().id(),tile.subject().part())))continue;
-                int id=ids.computeIfAbsent(tile.patternId(),source->bank+poseSlot*com.openggf.game.mutators.LivePresentationRuntime.MAX_TRAIL_TILES+ids.size());
-                versions.put(id,pose.frame().patternVersions().get(tile.patternId()));
-                tiles.add(new Tile(tile.layer(),id,tile.palette(),tile.hFlip(),tile.vFlip(),tile.priority(),
-                        tile.x()+pose.cameraX()-cameraX,tile.y()+pose.cameraY()-cameraY,tile.width(),tile.height(),
-                        tile.priorityShader(),tile.occlusionMask(),tile.ghost(),tile.ghostAlpha(),tile.rowStart(),tile.rowEnd(),tile.subject(),
-                        tile.ghostColour(),tile.pixelOperation()));
+    private static void drawTrails(GraphicsManager graphics, Frame current, int cameraX, int cameraY,
+                                   Predicate<Layer> visible, LivePresentationRuntime runtime, int inset) {
+        var displayed = new java.util.HashSet<DisplayPart>();
+        for (int i = 0; i < current.tileCount(); i++) {
+            var subject = current.subject(i);
+            if (!subject.suppressed() && subject.body() != null
+                    && (subject.part() == Part.BODY || subject.part() == Part.APPENDAGE))
+                displayed.add(new DisplayPart(subject.id(), subject.part()));
+        }
+        if (displayed.isEmpty()) return;
+        int bank = runtime.trailBank(graphics), poseIndex = 0;
+        var poses = runtime.trails();
+        for (var pose : poses) {
+            int poseSlot = poseIndex;
+            var versions = new java.util.HashMap<Integer, PatternVersion>();
+            var source = pose.frame();
+            var tiles = new Replacements(source);
+            var ids = new java.util.HashMap<Integer, Integer>();
+            for (int index = 0; index < source.tileCount(); index++) {
+                var subject = source.subject(index);
+                if (!displayed.contains(new DisplayPart(subject.id(), subject.part()))) continue;
+                var tile = source.tile(index);
+                int id = ids.computeIfAbsent(tile.patternId(),
+                        key -> bank + poseSlot * LivePresentationRuntime.MAX_TRAIL_TILES + ids.size());
+                if (!versions.containsKey(id)) versions.put(id, source.patternVersion(tile.patternId()));
+                tiles.replacement(index, new Tile(tile.layer(), id, tile.palette(), tile.hFlip(), tile.vFlip(), tile.priority(),
+                        tile.x() + pose.cameraX() - cameraX, tile.y() + pose.cameraY() - cameraY, tile.width(), tile.height(),
+                        tile.priorityShader(), tile.occlusionMask(), tile.ghost(), tile.ghostAlpha(), tile.rowStart(), tile.rowEnd(),
+                        subject, tile.ghostColour(), tile.pixelOperation()));
             }
             // Every retained actor stays clearly readable; the newest echoes are nearly opaque.
-            float opacity=.65f+.30f*poseIndex++/Math.max(1,poses.size()-1);
-            drawPicture(graphics,new Frame(tiles,java.util.List.of(),versions),cameraX,cameraY,visible,runtime,opacity,inset);
+            float opacity = .65f + .30f * poseIndex++ / Math.max(1, poses.size() - 1);
+            Frame echo = tiles.frame(List.of(), versions);
+            // Historical poses retain their captured world position during interpolation.
+            drawPicture(graphics, echo, 0, echo.tileCount(), 1, List.of(),
+                    cameraX, cameraY, visible, runtime, opacity, inset, false);
         }
     }
-    private record DisplayPart(String id,Part part) { }
-    private static void drawPicture(GraphicsManager graphics,Frame frame,int cameraX,int cameraY,Predicate<Layer> visible,
-                                     com.openggf.game.mutators.LivePresentationRuntime runtime,float opacity,int inset) {
-        drawPicture(graphics, frame.tiles(), frame.primitives(), frame.patternVersions(),
-                cameraX, cameraY, visible, runtime, opacity, inset);
+
+    private record DisplayPart(String id, Part part) { }
+
+    private static void drawPicture(GraphicsManager graphics, Frame frame, int cameraX, int cameraY, Predicate<Layer> visible,
+                                    LivePresentationRuntime runtime, float opacity, int inset) {
+        drawPicture(graphics, frame, 0, frame.tileCount(), 1, frame.primitives(),
+                cameraX, cameraY, visible, runtime, opacity, inset, true);
     }
 
-    private static void drawPicture(GraphicsManager graphics, java.util.List<Tile> tiles, java.util.List<Primitive> primitives,
-                                    java.util.Map<Integer, PatternVersion> patternVersions, int cameraX, int cameraY,
-                                    Predicate<Layer> visible, com.openggf.game.mutators.LivePresentationRuntime runtime,
-                                    float opacity, int inset) {
+    private static void drawPicture(GraphicsManager graphics, Frame frame, int first, int end, int step,
+                                    List<Primitive> primitives, int cameraX, int cameraY, Predicate<Layer> visible,
+                                    LivePresentationRuntime runtime, float opacity, int inset, boolean applyMotion) {
         boolean priority = graphics.isUseSpritePriorityShader();
         int mask = graphics.getCurrentSpriteTileOcclusionPaletteMask();
         boolean ghost = graphics.isGhostRenderEffectActive();
@@ -263,108 +298,118 @@ public final class SpritePresentationRenderer {
         var presentation = presentationAccess(graphics);
         graphics.beginPatternAtlasBatch();
         try {
-            for (var entry : patternVersions.entrySet())
-                presentation.restoreFrozenPattern(entry.getValue(), entry.getKey());
+            presentation.restoreFrozenPatterns(frame);
         } finally { graphics.endPatternAtlasBatch(); }
         var viewport = presentation.viewport();
-        var cameraMotion = com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(graphics);
+        var cameraMotion = SpriteMotionInternalAccess.cameraOffset(graphics);
         // Deferred drawing subtracts the picture's left edge (camera X minus
         // inset). Cull in the same coordinate system before submitting tiles.
         int rasterOffsetX = cameraMotion.x() - inset;
-        Tile previous = null;
+        int previous = -1, previousMask = 0;
         boolean previousPictureGeometry = false;
-        var policies = runtime == null ? java.util.List.<com.openggf.game.mutators.TransientMutatorPolicySource.Entry>of()
+        var policies = runtime == null ? List.<com.openggf.game.mutators.TransientMutatorPolicySource.Entry>of()
                 : runtime.spritePolicies();
-        java.util.Map<Body, com.openggf.game.mutators.SpritePictureTransform> transforms = policies.isEmpty()
+        java.util.Map<Body, SpritePictureTransform> transforms = policies.isEmpty()
                 ? java.util.Map.of() : new java.util.HashMap<>();
         graphics.flushPatternBatch();
         try {
             int primitiveIndex = 0;
-            for (int index = 0; index <= tiles.size(); index++) {
-                while (primitiveIndex < primitives.size()
-                        && primitives.get(primitiveIndex).beforeTile() == index) {
+            for (int index = first, position = 0; ; index += step, position++) {
+                while (primitiveIndex < primitives.size() && primitives.get(primitiveIndex).beforeTile() == position) {
                     var primitive = primitives.get(primitiveIndex++);
                     if (visible.test(primitive.layer()) && !primitive.subject().suppressed()) {
                         graphics.flushPatternBatch();
                         graphics.enqueueDebugLineState();
                         graphics.registerCommand(primitive.primitive().command(graphics, cameraX, cameraY));
                         graphics.enqueueDefaultShaderState();
-                        previous = null;
+                        previous = -1;
                     }
                 }
-                if (index == tiles.size()) break;
-                Tile tile = tiles.get(index);
-                if (!visible.test(tile.layer()) || tile.subject().suppressed()) continue;
-                var body = tile.subject().body();
-                var transform = policies.isEmpty() || body == null
-                        ? com.openggf.game.mutators.SpritePictureTransform.IDENTITY
-                        : transforms.computeIfAbsent(body, ignored ->
-                            com.openggf.game.mutators.SpritePictureTransform.forTile(tile, cameraX, cameraY, policies));
+                if (index == end) break;
+                var subject = frame.subject(index);
+                if (!visible.test(frame.layer(index)) || subject.suppressed()) continue;
+                var body = subject.body();
+                var transform = policies.isEmpty() || body == null ? SpritePictureTransform.IDENTITY
+                        : transforms.computeIfAbsent(body,
+                                anchor -> SpritePictureTransform.forBody(anchor, cameraX, cameraY, policies));
                 boolean pictureGeometry = !transform.identity() || opacity != 1;
-                boolean shadow = tile.pixelOperation() == com.openggf.graphics.SpriteSatEntry.PixelOperation.SHADOW_15;
-                float[] quad = pictureGeometry || shadow ? transform.quad(tile, cameraX, cameraY) : null;
-                var motion = com.openggf.graphics.SpriteMotionInternalAccess.offset(graphics, tile);
+                var operation = frame.pixelOperation(index);
+                boolean shadow = operation == SpriteSatEntry.PixelOperation.SHADOW_15;
+                float left = frame.x(index), top = frame.y(index), width = frame.width(index), height = frame.height(index);
+                int rowStart = frame.rowStart(index), rowEnd = frame.rowEnd(index);
+                boolean clipped = rowStart > 0 || rowEnd < 8;
+                float[] quad = pictureGeometry || shadow
+                        ? transform.quad(left, top, width, height, rowStart, rowEnd, cameraX, cameraY) : null;
+                var motion = applyMotion ? SpriteMotionInternalAccess.offset(graphics, frame, index)
+                        : SpriteMotionProjection.Offset.ZERO;
                 if (quad != null && (motion.x() != 0 || motion.y() != 0)) {
                     for (int vertex = 0; vertex < quad.length; vertex += 2) {
-                        quad[vertex] += motion.x(); quad[vertex + 1] += motion.y();
+                        quad[vertex] += motion.x();
+                        quad[vertex + 1] += motion.y();
                     }
                 }
+                float x = left + cameraX + motion.x(), y = top + cameraY + motion.y();
                 if (viewport != null) {
                     boolean outside;
-                    if (pictureGeometry || shadow) outside = viewport.outside(quad, cameraX + rasterOffsetX, cameraY + cameraMotion.y());
-                    else if (tile.rowClipped()) {
+                    if (quad != null) outside = viewport.outside(quad, cameraX + rasterOffsetX, cameraY + cameraMotion.y());
+                    else if (clipped) {
                         // The native row path emits integer-positioned 8-pixel strips.
-                        float left = (int) (tile.x() + cameraX + motion.x()) - cameraX - rasterOffsetX;
-                        float top = (int) (tile.y() + cameraY + motion.y()) - cameraY - cameraMotion.y();
-                        outside = viewport.outside(left, top + tile.rowStart(), left + 8, top + tile.rowEnd());
-                    } else outside = viewport.outside(tile.x() + motion.x() - rasterOffsetX, tile.y() + motion.y() - cameraMotion.y(),
-                            tile.x() + motion.x() - rasterOffsetX + tile.width(),
-                            tile.y() + motion.y() - cameraMotion.y() + tile.height());
+                        float rowLeft = (int) x - cameraX - rasterOffsetX;
+                        float rowTop = (int) y - cameraY - cameraMotion.y();
+                        outside = viewport.outside(rowLeft, rowTop + rowStart, rowLeft + 8, rowTop + rowEnd);
+                    } else {
+                        float rasterLeft = left + motion.x() - rasterOffsetX;
+                        float rasterTop = top + motion.y() - cameraMotion.y();
+                        outside = viewport.outside(rasterLeft, rasterTop, rasterLeft + width, rasterTop + height);
+                    }
                     if (outside) continue;
                 }
                 // Native high-priority tiles bypass terrain palettes. Only actual
                 // instancing carries each tile's effective mask inside the batch.
-                int tileMask = tile.priority() ? 0 : tile.occlusionMask();
-                if (previous == null || previousPictureGeometry != pictureGeometry || previous.priorityShader() != tile.priorityShader()
-                        || previous.pixelOperation() != tile.pixelOperation()
-                        || ((previous.priority() ? 0 : previous.occlusionMask()) != tileMask
-                            && !presentation.maskIsPerInstance())
-                        || previous.ghost() != tile.ghost() || previous.ghostAlpha() != tile.ghostAlpha()
-                        || previous.ghostColour() != tile.ghostColour()) {
+                boolean high = frame.priority(index), priorityShader = frame.priorityShader(index);
+                int tileMask = high ? 0 : frame.occlusionMask(index);
+                boolean tileGhost = frame.ghost(index), tileGhostColour = frame.ghostColour(index);
+                float tileAlpha = frame.ghostAlpha(index);
+                if (previous < 0 || previousPictureGeometry != pictureGeometry || frame.priorityShader(previous) != priorityShader
+                        || frame.pixelOperation(previous) != operation
+                        || (previousMask != tileMask && !presentation.maskIsPerInstance())
+                        || frame.ghost(previous) != tileGhost || frame.ghostAlpha(previous) != tileAlpha
+                        || frame.ghostColour(previous) != tileGhostColour) {
                     graphics.flushPatternBatch();
-                    graphics.setUseSpritePriorityShader(tile.priorityShader());
+                    graphics.setUseSpritePriorityShader(priorityShader);
                     graphics.setCurrentSpriteTileOcclusionPaletteMask(tileMask);
-                    if (tile.ghost()) graphics.beginGhostRenderEffect(tile.ghostAlpha(), tile.ghostColour());
+                    if (tileGhost) graphics.beginGhostRenderEffect(tileAlpha, tileGhostColour);
                     else graphics.endGhostRenderEffect();
                     graphics.beginPatternBatch();
                 }
-                previous = tile;
+                previous = index;
+                previousMask = tileMask;
                 previousPictureGeometry = pictureGeometry;
-                graphics.setUseSpritePriorityShader(tile.priorityShader());
+                graphics.setUseSpritePriorityShader(priorityShader);
                 graphics.setCurrentSpriteTileOcclusionPaletteMask(tileMask);
-                if (tile.ghost()) graphics.beginGhostRenderEffect(tile.ghostAlpha(), tile.ghostColour());
+                if (tileGhost) graphics.beginGhostRenderEffect(tileAlpha, tileGhostColour);
                 else graphics.endGhostRenderEffect();
-                desc.setPaletteIndex(tile.palette());
-                desc.setHFlip(tile.hFlip());
-                desc.setVFlip(tile.vFlip());
-                desc.setPriority(tile.priority());
-                float x = tile.x() + cameraX + motion.x(), y = tile.y() + cameraY + motion.y();
+                int id = frame.patternId(index), palette = frame.palette(index);
+                boolean hFlip = frame.hFlip(index), vFlip = frame.vFlip(index);
+                desc.setPaletteIndex(palette);
+                desc.setHFlip(hFlip);
+                desc.setVFlip(vFlip);
+                desc.setPriority(high);
                 // SpritePresentation.withSubject without a per-tile capturing lambda.
-                var previousSubject = SpritePresentation.enterSubject(graphics, tile.subject());
+                var previousSubject = SpritePresentation.enterSubject(graphics, subject);
                 try {
-                if (shadow) {
-                    satAccess(graphics).renderShadowTile(tile, cameraX, cameraY, quad, opacity);
-                } else if(pictureGeometry) {
-                    presentation.render(tile.patternId(), tile.palette(),
-                            tile.hFlip(), tile.vFlip(), tile.priority(), tile.rowStart(), tile.rowEnd(),
-                            quad,transform.hue(),opacity,0);
-                } else if (tile.rowClipped()) {
-                    SpritePresentation.renderTileRows(graphics, tile, desc, (int) x, (int) y);
-                } else if (tile.width() == 8 && tile.height() == 8 && x == (int) x && y == (int) y) {
-                    graphics.renderPatternWithId(tile.patternId(), desc, (int) x, (int) y);
-                } else {
-                    graphics.renderPatternWithIdScaled(tile.patternId(), desc, x, y, tile.width(), tile.height());
-                }
+                    if (shadow) {
+                        satAccess(graphics).renderShadowTile(frame.tile(index), cameraX, cameraY, quad, opacity);
+                    } else if (pictureGeometry) {
+                        presentation.render(id, palette, hFlip, vFlip, high, rowStart, rowEnd,
+                                quad, transform.hue(), opacity, 0);
+                    } else if (clipped) {
+                        presentation.renderTileRows(id, desc, palette, hFlip, vFlip, high, (int) x, (int) y, rowStart, rowEnd);
+                    } else if (width == 8 && height == 8 && x == (int) x && y == (int) y) {
+                        graphics.renderPatternWithId(id, desc, (int) x, (int) y);
+                    } else {
+                        graphics.renderPatternWithIdScaled(id, desc, x, y, width, height);
+                    }
                 } finally {
                     SpritePresentation.restoreSubject(graphics, previousSubject);
                 }

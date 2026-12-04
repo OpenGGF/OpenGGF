@@ -842,10 +842,11 @@ public class HudRenderManager {
 
     private void renderSafe(int patternId, PatternDesc desc, int x, int y) {
         if (graphicsManager.isSpriteSatCollectionActive()) {
-            graphicsManager.submitSpriteSatPiece(new SpritePieceRenderer.PreparedPiece(
-                    x, y, 1, 1, patternId, patternId & 0x7FF, desc.getPaletteIndex(),
+            // Direct SAT ingress: same 1x1 piece as a PreparedPiece submission, without the snapshot.
+            if (satAccess == null) satAccess = com.openggf.graphics.SpriteSatInternalAccess.engine(graphicsManager);
+            satAccess.submitMappedPiece(x, y, 1, 1, patternId, patternId & 0x7FF, desc.getPaletteIndex(),
                     desc.getHFlip(), desc.getVFlip(), desc.getPriority(), true,
-                    com.openggf.graphics.SpriteMaskReplayRole.NORMAL, 0, 1, 0, 1, null));
+                    com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
         } else graphicsManager.renderPatternWithId(patternId, desc, x, y);
     }
 }

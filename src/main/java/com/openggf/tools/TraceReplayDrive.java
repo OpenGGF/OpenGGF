@@ -9,6 +9,7 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceFrame;
@@ -174,7 +175,8 @@ final class TraceReplayDrive {
             camera.setXAfterRenderCopy((short) (liveX - slide));
             camera.setXCopy((short) (copyX - slide));
             levelManager.drawWithSpritePriority(GameServices.sprites());
-            graphicsManager.flushWithCamera(camera.getXWithShake(), camera.getYWithShake(),
+            GraphicsSceneInternalAccess.flushHostSceneWithCamera(graphicsManager,
+                    camera.getXWithShake(), camera.getYWithShake(),
                     (short) presentationWidth, camera.getHeight());
         } finally {
             camera.setXAfterRenderCopy(liveX);

@@ -327,7 +327,7 @@ final class ObjectCollisionResponseList {
 
     private int physicalSlot(ObjectInstance instance, ObjectCallbackRouter callbacks) {
         if (!(instance instanceof AbstractObjectInstance object)) return -1;
-        return callbacks != null ? callbacks.call(instance, object::getSlotIndex) : object.getSlotIndex();
+        return callbacks != null ? callbacks.slotIndex(object) : object.getSlotIndex();
     }
 
     Object captureNativePointers() {
@@ -403,8 +403,8 @@ final class ObjectCollisionResponseList {
             return !instance.isDestroyed()
                     && instance.publishesTouchResponseListEntryThisFrame();
         }
-        return !callbacks.call(instance, instance::isDestroyed)
-                && callbacks.call(instance, instance::publishesTouchResponseListEntryThisFrame);
+        return !callbacks.isDestroyed(instance)
+                && callbacks.publishesTouchResponse(instance);
     }
 
     private static List<ObjectRefId> encode(

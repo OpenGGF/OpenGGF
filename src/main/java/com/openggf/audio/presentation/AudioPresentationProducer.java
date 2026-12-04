@@ -65,6 +65,11 @@ public final class AudioPresentationProducer {
     private final AudioPresentationCommandResolver forwardResolver;
     private final AudioCommandTimeline forwardTimeline;
     private final AudioPresentationParityProbe forwardParity;
+    // Used only during the synchronous boundary service inside non-reentrant present().
+    private final Consumer<AudioCommand> resolveRequestSink = this::resolveForwardRequest;
+    private AudioPresentationForwardService.ForwardBoundary resolvingBoundary;
+    private AudioPresentationCommandResolver.ResolutionBatch resolvingBatch;
+    private AudioPresentationCommandResolver.ResolutionResult resolvingResult;
 
     private AudioPresentationSink sink;
     private PcmHistoryRing.ReverseCursor reverseCursor;
@@ -1186,6 +1191,29 @@ public final class AudioPresentationProducer {
         }
     }
 
+    private void resolveForwardRequest(AudioCommand command) {
+        if (resolvingBoundary == null || resolvingBatch != null) {
+            throw new IllegalStateException("one request boundary produced multiple consequences");
+        }
+        AudioPresentationCommandResolver.ResolutionBatch candidate = forwardResolver.beginResolutionBatch();
+        resolvingBatch = candidate;
+        try {
+            resolvingResult = candidate.resolve(command);
+            if (resolvingResult instanceof AudioPresentationCommandResolver.CompleteSuccess) {
+                resolvingBoundary.reserveOutcome(candidate.reservation());
+            }
+        } catch (RuntimeException failure) {
+            try {
+                candidate.rollback();
+            } catch (RuntimeException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+            }
+            resolvingBatch = null;
+            resolvingResult = null;
+            throw failure;
+        }
+    }
+
     private short[] presentSessionForward(int stereoFrames) {
         double phaseBefore = sourceFramePhase;
         int samplesBefore = sourceFrameSamples;
@@ -1212,41 +1240,18 @@ public final class AudioPresentationProducer {
                 if (forwardResolver == null) {
                     forwardBoundary.service(forwardCommandSink);
                 } else {
-                    AudioPresentationForwardService.ForwardBoundary
-                            activeBoundary = forwardBoundary;
-                    AudioPresentationCommandResolver.ResolutionBatch[] holder =
-                            new AudioPresentationCommandResolver.ResolutionBatch[1];
-                    AudioPresentationCommandResolver.ResolutionResult[] result =
-                            new AudioPresentationCommandResolver.ResolutionResult[1];
-                    forwardBoundary.service(command -> {
-                        if (holder[0] != null) {
-                            throw new IllegalStateException(
-                                    "one request boundary produced multiple consequences");
-                        }
-                        AudioPresentationCommandResolver.ResolutionBatch candidate =
-                                forwardResolver.beginResolutionBatch();
-                        holder[0] = candidate;
-                        try {
-                            result[0] = candidate.resolve(command);
-                            if (result[0] instanceof AudioPresentationCommandResolver
-                                    .CompleteSuccess) {
-                                activeBoundary.reserveOutcome(
-                                        candidate.reservation());
-                            }
-                        } catch (RuntimeException failure) {
-                            try {
-                                candidate.rollback();
-                            } catch (RuntimeException rollbackFailure) {
-                                failure.addSuppressed(rollbackFailure);
-                            }
-                            holder[0] = null;
-                            result[0] = null;
-                            throw failure;
-                        }
-                    });
-                    requestBatch = holder[0];
-                    if (result[0] instanceof AudioPresentationCommandResolver
-                            .Failure) {
+                    AudioPresentationCommandResolver.ResolutionResult result;
+                    resolvingBoundary = forwardBoundary;
+                    try {
+                        forwardBoundary.service(resolveRequestSink);
+                    } finally {
+                        requestBatch = resolvingBatch;
+                        result = resolvingResult;
+                        resolvingBoundary = null;
+                        resolvingBatch = null;
+                        resolvingResult = null;
+                    }
+                    if (result instanceof AudioPresentationCommandResolver.Failure) {
                         requestBatch.rollback();
                         forwardBoundary.rollback();
                         Arrays.fill(silence, 0,
@@ -1521,9 +1526,7 @@ public final class AudioPresentationProducer {
                     Arrays.fill(smpsSourcePcm, sourceFrames * CHANNELS,
                             (sourceFrames + frames) * CHANNELS, (short) 0);
                 }
-                short[] chunk = mixer.mixPcmVoices(
-                        registry, frames, smpsSourcePcm, sourceFrames * CHANNELS);
-                System.arraycopy(chunk, 0, smpsSourcePcm, sourceFrames * CHANNELS, frames * CHANNELS);
+                mixer.mixPcmVoicesInPlace(registry, frames, smpsSourcePcm, sourceFrames * CHANNELS);
                 sourceFrames += frames;
             }
             sourceFramePhase = boundary ? 0 : end;
@@ -1532,6 +1535,10 @@ public final class AudioPresentationProducer {
         // The final packet is always one wall-clock frame long. Consume the
         // entire source interval, including the tail after the last picked
         // sample, so accelerated playback cannot lose time at every packet.
+        if (sourceFrames == stereoFrames) {
+            System.arraycopy(smpsSourcePcm, 0, forwardPcm, 0, stereoFrames * CHANNELS);
+            return forwardPcm;
+        }
         for (int output = 0; output < stereoFrames; output++) {
             int source = sourceFrames == 0 ? 0
                     : (int) ((long) output * sourceFrames / stereoFrames) * CHANNELS;

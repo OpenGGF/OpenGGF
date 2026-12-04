@@ -51,8 +51,9 @@ flicker), walk and run (with derived slopes), roll, spindash, spring, duck, look
 skid, balance, push, free flight and the transformation (wings wrapped, goggles drop,
 white flash, wings thrown open as the crest ignites). They are recorded in
 [`powered-concepts-generation.json`](../../production/talon/powered-concepts-generation.json).
-Every frame keeps the one-limb canon: a gloved hand at the end of each feathered
-wing-arm, with feathers folding along a forearm that reaches out. Slot 2 stays dark bronze
+Every frame keeps the one-limb canon from the
+[character reference](../../concept/README.md): the wings are the arms, a gloved hand
+can sit anywhere along the wingspan, and no hand or arm extends separately from the wing. Slot 2 stays dark bronze
 for the chest bars, moustache and feather breaks; 3–5 are white-gold plumage, 6 the cycling
 orange tip, and fixed amber 14/15 and red 10 finish the flames. Each frame is locked to his
 skull and registered to his normal frame for the same pose, so the crest rises above his

@@ -1,5 +1,8 @@
 package com.openggf.data.compression;
 
+import com.openggf.data.RomByteReader;
+import com.openggf.data.RomChannel;
+
 import java.io.ByteArrayInputStream;
 import java.nio.channels.Channels;
 import java.util.Arrays;
@@ -49,6 +52,10 @@ class TestKosinskiWindowBoundaries {
 
         assertArrayEquals(expected, KosinskiReader.decompress(
                 Channels.newChannel(new ByteArrayInputStream(encoded))), "synchronous decoder");
+        try (var channel = RomChannel.at(RomByteReader.fromBytes(Arrays.copyOf(encoded, encoded.length + 16)), 0)) {
+            assertArrayEquals(expected, KosinskiReader.decompress(channel), "buffered decoder");
+            assertEquals(encoded.length, channel.position());
+        }
         ResumableKosinskiDecoder decoder = new ResumableKosinskiDecoder(encoded);
         while (!decoder.complete()) decoder.step(31);
         assertArrayEquals(expected, decoder.output(), "resumable decoder");

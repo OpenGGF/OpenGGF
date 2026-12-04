@@ -149,20 +149,26 @@ public final class LivePresentationRuntime implements WorldSessionPolicyState, R
     }
     /** Snapshot only admitted body/appendage pixels. Transparent/masked rows and art generations remain exact. */
     public void remember(SpritePresentation.Frame frame,int cameraX,int cameraY) {
-        var tiles=frame.tiles().stream().filter(t->t.subject().body()!=null && !t.subject().suppressed()
-                && (t.subject().part()==SpritePresentation.Part.BODY||t.subject().part()==SpritePresentation.Part.APPENDAGE)
-                && spritePolicies().stream().anyMatch(e->e.remainingPresentations()>0&&e.policy() instanceof SpritePresentationPolicy p
-                && p.mode()==SpritePresentationPolicy.Mode.TRAIL&&targets(p.target(),t.subject().body().role())))
-                .limit(MAX_TRAIL_TILES).toList();
-        if(tiles.isEmpty()) return;
-        var versions=new HashMap<Integer,SpritePresentation.PatternVersion>();
-        for(var tile:tiles) {
-            var version=frame.patternVersions().get(tile.patternId());
+        var tiles = new com.openggf.graphics.SpriteMotionInternalAccess.Replacements(frame);
+        var versions = new HashMap<Integer, SpritePresentation.PatternVersion>();
+        var policies = spritePolicies();
+        for (int index = 0; index < frame.tileCount() && tiles.size() < MAX_TRAIL_TILES; index++) {
+            var subject = frame.subject(index);
+            if (subject.body() == null || subject.suppressed()
+                    || (subject.part() != SpritePresentation.Part.BODY && subject.part() != SpritePresentation.Part.APPENDAGE))
+                continue;
+            if (policies.stream().noneMatch(e -> e.remainingPresentations() > 0
+                    && e.policy() instanceof SpritePresentationPolicy p && p.mode() == SpritePresentationPolicy.Mode.TRAIL
+                    && targets(p.target(), subject.body().role()))) continue;
+            int id = frame.patternId(index);
+            var version = frame.patternVersion(id);
             // Standard native player producers bind every referenced DPLC slot. Never retain a mutable address alone.
-            if(version==null) return;
-            versions.put(tile.patternId(),version);
+            if (version == null) return;
+            versions.put(id, version);
+            tiles.replacement(index, frame.tile(index));
         }
-        trails.addLast(new Pose(new SpritePresentation.Frame(tiles,List.of(),versions),cameraX,cameraY));
+        if (tiles.size() == 0) return;
+        trails.addLast(new Pose(tiles.frame(List.of(), versions), cameraX, cameraY));
         while(trails.size()>MAX_TRAIL_POSES) trails.removeFirst();
     }
     @Override public <T>T getService(Class<T> type) { return type==LivePresentationRuntime.class?type.cast(this):hud.getService(type); }

@@ -18,6 +18,7 @@ import com.openggf.game.solid.PlayerStandingState;
 import com.openggf.game.solid.PostContactState;
 import com.openggf.game.solid.PreContactState;
 import com.openggf.game.solid.SolidCheckpointBatch;
+import com.openggf.game.solid.SolidContactResultMap;
 import com.openggf.physics.CollisionTrace;
 import com.openggf.physics.NoOpCollisionTrace;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -41,15 +42,6 @@ import java.util.logging.Logger;
 
 /** Applies solid-contact rules and player writes; {@link SolidContactMemory} owns contact memory. */
 public final class ObjectSolidContactController {
-    /**
-     * Expected entry count for the per-player maps built in the solid path:
-     * a leader plus its sidekicks. {@code IdentityHashMap}'s no-arg constructor
-     * expects 21 entries and sizes a 64-slot backing table accordingly, which is
-     * an order of magnitude more than these maps ever hold — and they are built
-     * for every solid object every frame. Exceeding the hint is merely a resize,
-     * never a correctness problem.
-     */
-    private static final int TEAM_SIZE_HINT = 4;
     private static final Runnable NO_DISPATCH_GUARD = () -> { };
 
     private static final Logger LOGGER = Logger.getLogger(ObjectSolidContactController.class.getName());
@@ -296,7 +288,7 @@ public final class ObjectSolidContactController {
         if (key instanceof ObjectSpawn) {
             for (ObjectInstance other : objectManager.contactRetirementCandidates()) {
                 if (other == instance || !(other instanceof SolidObjectProvider)) continue;
-                if (callbacks.call(other, other::isDestroyed)) continue;
+                if (callbacks.isDestroyed(other)) continue;
                 Object otherKey = callbacks.call(other, () -> contactState.resolvedOwnerKey(other));
                 if (java.util.Objects.equals(key, otherKey)
                         && objectManager.containsContactRetirementCandidate(other)) return;
@@ -436,7 +428,7 @@ public final class ObjectSolidContactController {
         for (Collection<ObjectInstance> group : List.of(placed, dynamic)) {
             for (ObjectInstance candidate : group) {
                 if (candidate instanceof AbstractObjectInstance aoi
-                        && callbacks.call(candidate, aoi::getSlotIndex) == slotIndex) {
+                        && callbacks.slotIndex(aoi) == slotIndex) {
                     return candidate;
                 }
             }
@@ -789,36 +781,40 @@ public final class ObjectSolidContactController {
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         if (ObjectDirectionAccess.suspended(objectManager, instance))
             return new SolidCheckpointBatch(instance, java.util.Map.of());
-        return objectManager.callObjectCallback(instance,
-                () -> resolveCheckpointBatchInternal(instance, player, sidekicks,
-                        postMovement, compatibilityCallbacks, registers));
+        return objectManager.objectCallbacks().resolveCheckpoint(this, instance, player, sidekicks,
+                postMovement, compatibilityCallbacks, registers);
     }
 
-    private SolidCheckpointBatch resolveCheckpointBatchInternal(ObjectInstance instance, PlayableEntity player,
+    SolidCheckpointBatch resolveCheckpointBatchInternal(ObjectInstance instance, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks, boolean postMovement,
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         this.postMovement = postMovement;
-        // Sized for a team, not IdentityHashMap's default expectation of 21
-        // entries: the default allocates a 64-slot backing table for a map
-        // that holds a leader plus its sidekicks, and this is built for every
-        // solid object every frame.
-        IdentityHashMap<PlayableEntity, PlayerSolidContactResult> perPlayer =
-                new IdentityHashMap<>(TEAM_SIZE_HINT);
+        // Built for every solid object every frame: the compact identity map
+        // keeps a leader and one sidekick in fields, and the batch seals it in
+        // place instead of copying it into a second table.
+        SolidContactResultMap perPlayer = new SolidContactResultMap();
         CollisionTrace trace = collisionTrace();
         trace.onSolidCheckpointStart(instance.getClass().getSimpleName(), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getX()), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getY()));
         // One call's registers for every participant: the helper resolves P1,
         // then P2 and the extension sidekicks, from the same d1-d4.
         resolveCheckpointForPlayer(instance, player, perPlayer, compatibilityCallbacks, registers);
-        for (PlayableEntity sidekick : sidekicks) {
-            resolveCheckpointForPlayer(instance, sidekick, perPlayer, compatibilityCallbacks, registers);
+        if (sidekicks instanceof java.util.RandomAccess) {
+            // Indexed: no iterator for every solid object every frame.
+            for (int i = 0, n = sidekicks.size(); i < n; i++) {
+                resolveCheckpointForPlayer(instance, sidekicks.get(i), perPlayer, compatibilityCallbacks, registers);
+            }
+        } else {
+            for (PlayableEntity sidekick : sidekicks) {
+                resolveCheckpointForPlayer(instance, sidekick, perPlayer, compatibilityCallbacks, registers);
+            }
         }
         SolidCheckpointBatch batch = new SolidCheckpointBatch(instance, perPlayer);
         return batch;
     }
 
     private void resolveCheckpointForPlayer(ObjectInstance instance, PlayableEntity player,
-            IdentityHashMap<PlayableEntity, PlayerSolidContactResult> perPlayer,
+            SolidContactResultMap perPlayer,
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         if (player == null) {
