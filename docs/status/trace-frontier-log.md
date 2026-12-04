@@ -136742,3 +136742,20 @@ byte-identical. `TestS3kSonicTailsSszSegmentTraceReplay` keeps its
 first mismatch at f21187. It removes 62,068 pairs and adds 99,835, all
 from f22032 on rows that were already divergent (18,805 in both arms),
 which the 2026-12-04 gate amendment allows.
+
+
+## 2026-12-04 — Reverse-gravity Tails catch-up teleport
+
+In the Sonic and Tails SSZ segment at f21187, the CPU Tails re-enters
+flight in DEZ2 under reverse gravity. `loc_13B50`
+(sonic3k.asm:26534-26537) subtracts $C0 from the player's Y and adds
+2*$C0 back under `Reverse_gravity_flag`, so Tails starts at $0491,
+$C0 below Sonic's $03D1. The catch-up teleport now mirrors the offset.
+
+On `5f176bef35` with the same measurement-only overlays in both arms,
+`TestS3kSonicTailsSszSegmentTraceReplay` advances from f21187 Tails Y
+$0491/$0311 to f21476 Tails X speed $0000/-$02DE. It goes from 2,192 to
+2,178 groups, removing 15,901 field-row pairs and adding 841 on rows
+that were already divergent, with no newly divergent rows. Both arms
+compare 40,049 planned rows. The 27 other DEZ and SSZ replays in the
+selection are byte-identical.

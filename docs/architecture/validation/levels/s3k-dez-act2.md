@@ -1720,3 +1720,11 @@ replay exercises the original input through the DEZ2 hub and tube mount.
 lands a rolling and a standing body on the same object under reverse
 gravity and requires the same final centre. The solo Tails SSZ replay
 covers the original rolling spring landing at f17841.
+
+
+## Reverse-gravity Tails catch-up (2026-12-04)
+
+`TestSidekickCpuControllerCatchUpFlight#reverseGravityCatchUpTeleportsTailsBelowSonic`
+requires the catch-up teleport to place Tails $C0 below the player while
+reverse gravity is active. The Sonic and Tails SSZ replay covers the
+original re-entry at f21187.
