@@ -136626,3 +136626,28 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-04 — CNZ1 end sign allocated on the native frame
+
+The solo Tails full-chain CNZ segment first differed at f13088, where an
+underwater balloon missed Tails because its bob phase was one
+`Random_Number` draw ahead. The recorded frame-end `rng_seed` and a Java
+seed observer agree through f10526 and split at f10530. There, Java's end
+sign spawned one more sparkle. The native first balloon takes seed
+`$3E46E243` (angle `$15` plus one step, recorded as `$16`).
+
+Native slot 4 allocates `Obj_EndSign` at f10457 and lands it at f10528.
+The engine allocated it at f10458 and its whole fall ran one frame late.
+`loc_51DAE` falls through into `CNZ1BGE_FGRefresh2` and draws that pass's
+first row in the same frame (sonic3k.asm:107593-107651). The engine waited
+one more frame. Its landing-sparkle gate and one-entry post-land catch-up
+made up for that delay and are removed. `loc_838AA` arms the full `$40`
+countdown (sonic3k.asm:176282-176285).
+
+On develop `7e8a3a0337`, the solo Tails segment moves from f13088 (2199
+groups) to f26317 X speed (869 groups) with zero newly divergent rows,
+all 40,090 compared rows retained. With the fall-through alone, Tails'
+ending pose came one frame early at f10593. That is the removed catch-up.
+Knuckles Super CNZ and CNZ2 reports are byte-identical. The Sonic
+complete run (27 cases), the Sonic and Tails segment and the zone slice
+stay green with identical reports.
