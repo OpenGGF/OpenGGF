@@ -170,7 +170,7 @@ public final class TouchControls implements GamepadStateSource {
     private static int bit(int index) { return 1 << index; }
 
     public void draw(Layout layout, PixelFontTextRenderer renderer) {
-        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, layout.width(), 0, layout.height()));
+        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, layout.width(), 224 - layout.height(), 224));
         PixelFont font = renderer.font();
         font.beginMegaBatch();
         try {

@@ -124,8 +124,8 @@ class TestAudioPresentationArchitectureGuard {
     private static final Set<String> PCM_HISTORY_ITSELF = Set.of(
             "audio/runtime/PcmHistoryRing.java");
 
-    private static final Set<String> FINAL_PCM_SINK = Set.of(
-            "audio/output/QueuedPcmSink.java");
+    private static final Set<String> DESKTOP_PCM_DEVICE = Set.of(
+            "platform/desktop/OpenAlDevice.java");
 
     /** The one production site allowed to publish a presented packet. */
     private static final Set<String> PRESENTATION_FAN_OUT_OWNER = Set.of(
@@ -2493,7 +2493,7 @@ class TestAudioPresentationArchitectureGuard {
         List<String> offenders = new ArrayList<>();
         for (String token : OPENAL_TOKENS) {
             offenders.addAll(productionOffenders(
-                    token, FINAL_PCM_SINK, Set.of()));
+                    token, DESKTOP_PCM_DEVICE, Set.of()));
         }
         assertEquals(List.of(), offenders.stream().sorted().distinct().toList(),
                 "OpenAL is written to only by the single final-PCM sink");

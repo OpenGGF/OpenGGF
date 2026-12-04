@@ -76,14 +76,14 @@ class TestTouchControls {
 
     @Test
     void overlayKeepsTheCentreClearAndCanUsePillarboxPixels() {
-        var layout = geometry(480, 40);
+        var layout = TouchControls.Layout.fit(480, 240, 40, 8, 400, 224, 320, HostWindow.Insets.NONE);
         assertTrue(layout.pad().x() + layout.pad().width() <= 80);
         assertTrue(layout.jump().x() >= 400);
-        try (var context = PresentationOffscreenTestContext.openConfigured(480, 224,
+        try (var context = PresentationOffscreenTestContext.openConfigured(480, 240,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
             var renderer = PixelFontTextRenderer.menu();
             try {
-                glViewport(0, 0, 480, 224);
+                glViewport(0, 0, 480, 240);
                 glClearColor(0, 0, 0, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
                 new TouchControls(GamepadStateSource.noop()).draw(layout, renderer);
@@ -101,7 +101,7 @@ class TestTouchControls {
 
     private static int blueAt(int x, int topY) {
         ByteBuffer pixel = ByteBuffer.allocateDirect(4);
-        glReadPixels(x, 223 - topY, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+        glReadPixels(x, 239 - topY, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
         return Byte.toUnsignedInt(pixel.get(2));
     }
 }

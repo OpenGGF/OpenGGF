@@ -894,7 +894,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void backRequested() {
 				if (hostSuspended() || inputHandler == null) return;
-				if (gameplayTouchMode()) gameLoop.toggleUserPause();
+				if (GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) gameLoop.toggleUserPause();
 				else InputHandlerInternalAccess.backPointerPress(inputHandler);
 			}
 			public void lifecycle(HostWindow.Lifecycle event) { handleHostLifecycle(event); }
@@ -911,7 +911,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean usesTouchPad() {
 		if (gameplayTouchMode()) return true;
 		return switch (getCurrentGameMode()) {
-			case TITLE_SCREEN, DATA_SELECT, LEVEL_SELECT, OPTIONS, CONTINUE_SCREEN, COMPETITION_MENU, BLUE_SPHERES -> true;
+			case TITLE_CARD, TITLE_SCREEN, DATA_SELECT, LEVEL_SELECT, OPTIONS, CONTINUE_SCREEN,
+					SPECIAL_STAGE_RESULTS, COMPETITION_MENU, BLUE_SPHERES -> true;
 			default -> false;
 		};
 	}
@@ -986,9 +987,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			gameLoop.pause();
 			audioManager.pause();
 			com.openggf.game.save.SessionSaveRequests.flushPendingSaves();
-			var mode = getCurrentGameMode();
-			if ((mode == GameMode.LEVEL || mode == GameMode.SPECIAL_STAGE || mode == GameMode.BONUS_STAGE)
-					&& !gameLoop.isUserPaused()) gameLoop.toggleUserPause();
+			if (GameLoopPauseInput.userPauseAllowed(getCurrentGameMode()) && !gameLoop.isUserPaused()) {
+				gameLoop.toggleUserPause();
+			}
 		}
 		if (wasSuspended && !hostSuspended()) {
 			if (inputHandler != null) inputHandler.clearKeyState();
@@ -4981,6 +4982,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		cleanupStep("crash screen renderer", crashBoundary::close);
 		cleanupStep("display shader picker", displayShaderPickerRenderer::close);
 		cleanupStep("trace HUD renderer", traceHudTextRenderer::cleanup);
+		cleanupStep("menu overlay renderer", menuOverlayTextRenderer::cleanup);
 		cleanupStep("VHS rewind effect", () -> {
 			if (rewindVhsEffectPass != null) {
 				rewindVhsEffectPass.dispose();
