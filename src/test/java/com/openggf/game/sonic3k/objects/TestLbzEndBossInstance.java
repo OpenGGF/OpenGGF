@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameStateManager;
@@ -257,6 +259,7 @@ class TestLbzEndBossInstance {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot() {
         int cameraX = 0x3A20;
         Camera camera = cameraAt(cameraX, 0x05A0);

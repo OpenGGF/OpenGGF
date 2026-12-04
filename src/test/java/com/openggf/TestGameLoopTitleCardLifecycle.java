@@ -58,7 +58,11 @@ class TestGameLoopTitleCardLifecycle {
                     audio, audio, phase -> org.junit.jupiter.api.Assertions.fail("title service before Wait_VSync"),
                     (name, step) -> org.junit.jupiter.api.Assertions.fail("object pass before Wait_VSync")));
             nativeLoad.verify(() -> com.openggf.level.NativeLevelLoadAccess.beginTitleScan(level));
-            org.mockito.Mockito.verifyNoInteractions(frame, title, gameplay, audio);
+            // A parked load only asks whether the upload wait already owns the title token.
+            org.mockito.Mockito.verify(frame).isOwnedBy(
+                    com.openggf.game.resources.PlcLifecyclePhase.LEVEL_TITLE_CARD);
+            org.mockito.Mockito.verifyNoMoreInteractions(frame);
+            org.mockito.Mockito.verifyNoInteractions(title, gameplay, audio);
         }
     }
 
