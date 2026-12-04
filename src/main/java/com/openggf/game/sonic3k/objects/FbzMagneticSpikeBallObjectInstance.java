@@ -30,6 +30,7 @@ public final class FbzMagneticSpikeBallObjectInstance extends AbstractObjectInst
     private int yVelocity;
     private int mappingFrame;
     private boolean rising;
+    private boolean settled;
     private boolean lastMagneticActive;
 
     public FbzMagneticSpikeBallObjectInstance(ObjectSpawn spawn) {
@@ -48,26 +49,44 @@ public final class FbzMagneticSpikeBallObjectInstance extends AbstractObjectInst
         boolean active = magneticActive();
         lastMagneticActive = active;
         if (kind == Kind.BALL) {
+            // The ball's code pointer selects loc_3B1C4/loc_3B18C while moving and
+            // loc_3B1EA/loc_3B1B2 once it has touched (sonic3k.asm:78885-78919).
+            // The wait states run no MoveSprite2 or probe, so the ball holds its
+            // position, fraction and zero speed until _unkF7C1 flips.
             if (rising) {
-                moveVertical();
-                yVelocity -= 0x18;
-                TerrainCheckResult ceiling = ObjectTerrainUtils.checkCeilingDist(spawn.x(), y, 0xA);
-                if (ceiling.foundSurface() && ceiling.distance() < 0) {
-                    y -= ceiling.distance();
-                    yFixed += (-ceiling.distance()) << 16;
-                    yVelocity = 0;
+                if (!settled) {
+                    moveVertical();
+                    yVelocity -= 0x18;
+                    // ObjCheckCeilingDist: upward FindFloor at (y - y_radius) ^ $F.
+                    TerrainCheckResult ceiling =
+                            ObjectTerrainUtils.checkNativeUpwardCeilingDist(spawn.x(), y, 0xA);
+                    if (ceiling.foundSurface() && ceiling.distance() < 0) {
+                        y -= ceiling.distance();
+                        yFixed += (-ceiling.distance()) << 16;
+                        yVelocity = 0;
+                        settled = true;
+                    }
                 }
-                if (!active) rising = false;
+                if (!active) {
+                    rising = false;
+                    settled = false;
+                }
             } else {
-                moveVertical();
-                yVelocity += 0x58;
-                TerrainCheckResult floor = ObjectTerrainUtils.checkFloorDist(spawn.x(), y, 0xA);
-                if (floor.foundSurface() && floor.distance() < 0) {
-                    y += floor.distance();
-                    yFixed += floor.distance() << 16;
-                    yVelocity = 0;
+                if (!settled) {
+                    moveVertical();
+                    yVelocity += 0x58;
+                    TerrainCheckResult floor = ObjectTerrainUtils.checkFloorDist(spawn.x(), y, 0xA);
+                    if (floor.foundSurface() && floor.distance() < 0) {
+                        y += floor.distance();
+                        yFixed += floor.distance() << 16;
+                        yVelocity = 0;
+                        settled = true;
+                    }
                 }
-                if (active) rising = true;
+                if (active) {
+                    rising = true;
+                    settled = false;
+                }
             }
             updateDynamicSpawn(spawn.x(), y);
         } else if (kind == Kind.FIELD_WIDE && active) {
@@ -96,6 +115,7 @@ public final class FbzMagneticSpikeBallObjectInstance extends AbstractObjectInst
     public Kind kind() { return kind; }
     public int mappingFrame() { return mappingFrame; }
     public boolean rising() { return rising; }
+    boolean settled() { return settled; }
     boolean lastMagneticActive() { return lastMagneticActive; }
     int yFraction() { return yFixed & 0xFFFF; }
     @Override public int getX() { return spawn.x(); }
