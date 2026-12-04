@@ -1040,7 +1040,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (touchPauseSettings.consumeCloseRequested()) touchPauseSettings = null;
 			return;
 		}
-		var action = touchPause.update(inputHandler, (int) projectionWidth, suspension.canPreserveVisit());
+		boolean preserveVisit = gameLoop.supportsTouchSuspension() && suspension.canPreserveVisit();
+		var action = touchPause.update(inputHandler, (int) projectionWidth, preserveVisit);
 		switch (action) {
 			case NONE -> { }
 			case SETTINGS -> {
@@ -1052,7 +1053,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				touchPause = null;
 				if (gameLoop.isUserPaused()) gameLoop.toggleUserPause();
 				syncTouchContext();
-				if (action == TouchPauseMenu.Action.LEAVE) suspension.leave();
+				if (action == TouchPauseMenu.Action.LEAVE) {
+					if (preserveVisit) suspension.leave();
+					else gameLoop.fadeOutTo(gameLoop::returnToMasterTitle);
+				}
 			}
 		}
 	}

@@ -2357,6 +2357,13 @@ public class GameLoop {
                 ? controls.touchDirections() : TouchStageControls.Directions.ALL;
     }
 
+    boolean supportsTouchSuspension() {
+        // Resuming Slots from the shelf can leave its next reward sound behind the
+        // parked audio timeline. Use the confirmed return path for this visit.
+        return currentGameMode != GameMode.BONUS_STAGE || bonusSession.provider() == null
+                || bonusSession.provider().getActiveType() != BonusStageType.SLOT_MACHINE;
+    }
+
     boolean touchConfirmUsesFaceButton() {
         return currentGameMode == GameMode.OPTIONS
                 && touchMenuProvider() instanceof NativeTouchMenu menu
