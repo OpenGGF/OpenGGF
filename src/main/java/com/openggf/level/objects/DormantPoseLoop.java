@@ -71,7 +71,13 @@ final class DormantPoseLoop {
                 break;
             }
             outputs.add(output);
-            while (period <= tick && !periodic(outputs, period)) period++;
+            // The surviving period matched every earlier pair. Only the new
+            // output can invalidate it. New candidates still compare the whole window.
+            if (period <= tick && !output.equals(outputs.get(tick - period))) {
+                do {
+                    period++;
+                } while (period <= tick && !periodic(outputs, period));
+            }
             if (period > 1 && period <= tick && tick + 1 >= 2 * period) break;
         }
         int observed = outputs.size();
