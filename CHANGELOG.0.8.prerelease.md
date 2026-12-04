@@ -1824,6 +1824,15 @@ under the matching area heading; see the
     racers keep moving and the standings and cutoff keep counting. When the
     host ends the round, you return to the lobby: an arena has no results
     tally to end the run, so a finisher used to stay on the finish screen.
+  - Engine support for solo arena runs and shorter or longer arena races: a
+    hosted arena can run the original solo Time Attack rules (no items) as well
+    as solo Match Race, over 1 to 9 laps instead of always five. The lap total
+    is the original's own lap-total value, so the lap counter, finish, time
+    limit and Chrome Gadget's background follow it as the original code does.
+    Above five laps every lap is still timed, where the original's five-entry
+    lap table would stop the clock. Hosted runs never save cartridge records
+    or open the original menus, and the title-screen Competition mode keeps
+    five laps.
 
 ## Modding and tools
 

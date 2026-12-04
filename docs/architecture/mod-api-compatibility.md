@@ -13,6 +13,15 @@ reconcile current desired identities after checkpoint removal without restoring 
 The descriptor and `ModApiVersion` description remain unpublished candidate `0.7.0`;
 the normalized signature pin includes these additions. No published baseline changes.
 
+Hosted arena runs gain `ArenaOptions` and `ArenaMode` in `com.openggf.game.arena`.
+`RunSpec` appends an `arenaOptions` component: a native solo mode (`MATCH_RACE` or
+`TIME_ATTACK`) and a lap total from 1 to 9. Every previous `RunSpec` constructor remains and
+supplies `ArenaOptions.DEFAULT` (`MATCH_RACE`, five laps); act runs must keep that default.
+`TrackValidationProfile` accepts lap counts up to `MAX_LAP_COUNT` (9) instead of 5.
+The former eight-argument canonical constructor keeps its descriptor as a delegating
+constructor; `equals` and `hashCode` now include the new component. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin is regenerated.
+
 `EndingSpriteSet.Surface` gains four constants, appended to preserve existing ordinals:
 `S2_SOLO_PHOTOS` (a solo lead's companion search photos), `S3K_MINI_TORNADO_PILOT` and
 `S3K_SOLO_MINI_TORNADO_PILOT` (the mid-size Tornado's cockpit head, native selectors 12 and 13),
