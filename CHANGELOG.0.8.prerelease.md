@@ -879,6 +879,8 @@ under the matching area heading; see the
   cartridge skips writing a new one.
   Swing-vine segments and handles now occupy their own object slots, which
   preserves spilled-ring bounce timing.
+  A released swing vine keeps returning through its rest angle before it
+  damps, so its handle reaches the original position for the next grab.
   Sonic 3 & Knuckles spilled rings use the live V-int counter for floor probes.
   Rings lost during the player touch pass enter the collision list before
   the next pass, where their overlap can end the scan before a badnik.

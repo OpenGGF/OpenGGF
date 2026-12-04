@@ -1782,3 +1782,19 @@ ship timer, a push while A is already held, hardware-copy suppression,
 timer expiry and the threshold clear. ZoneSlice f27719–27720 covers the
 recorded press and the following jump. MHZ9 covers the walkoff without
 the capsule push.
+
+### Swing-vine return through rest — 2026-12-04
+
+The released vine's return oscillator starts in `loc_22748`
+(sonic3k.asm:47135-47157) and crosses rest when the signed high byte of
+its `$42` accumulator becomes non-negative. The return stroke at
+`loc_227AC` (sonic3k.asm:47166-47177) branches with `ble` on the same
+byte. It damps only after the accumulator becomes negative, so a pass
+that lands exactly on zero keeps moving. `sub_22898`
+(sonic3k.asm:47250-47265) places the handle from the resulting angle.
+
+`TestMhzSwingVineObjectInstance` releases a vine and runs 193 return
+passes, through the exact zero on pass 188. It checks the handle X
+where the two predicates first round to different angles. The solo
+Tails MHZ4 segment covers the next grab at f3731 and the following
+ride. Cold-route, other teams and native pixels remain open.

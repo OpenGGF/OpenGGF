@@ -136743,3 +136743,31 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+
+## 2026-12-04 — Solo Tails MHZ4 swing-vine return through rest
+
+`TestS3kTailsFullChainMhz4SegmentTraceReplay` first failed at f3731 with
+Tails X speed `$097B/$0000`: Java let Tails grab a released swing vine one
+handle position early. The original V5 row has the handle at `$23AB,$058B`
+with Tails at `$2393,$05B1`, so the grab range check in `loc_22B06`
+(sonic3k.asm:47496-47510) rejects. Java had the handle at `$23A3,$0590`.
+
+The vine's return oscillator compares the signed high byte of its `$42`
+accumulator. `loc_22748` (sonic3k.asm:47135-47157) crosses on a
+non-negative byte. `loc_227AC` (sonic3k.asm:47166-47177) branches with
+`ble` and crosses only on a negative byte. Java crossed the return stroke
+at zero. From the return entry (accumulator 0, velocity `-$300`, strength
+`$1000`) both rules reach exactly zero on return pass 188. The ROM keeps
+moving, and by pass 700 (f3731) it reaches angle `$E1A9`, which places the
+handle at the recorded X through `sub_22898` (sonic3k.asm:47250-47265).
+Java's early damping reached `$F929`.
+
+On the branch merged with develop `7e8a3a0337`, MHZ4 advances to f5946
+Y `$03AC/$03B0`, the same Hidden Palace load stop as Tails MHZ2 f4750 and
+MHZ3 f5170. The report falls from 287 to 11 error groups, removing 28,812
+field-row pairs with no additions and no newly divergent rows. Both arms
+retain 5,933 of 6,007 rows. The other six MHZ reports are byte-identical:
+Tails MHZ2 and MHZ3, Sonic and Tails MHZ3, MHZ5 and MHZ9, and ZoneSlice.
+The released-vine witness fails on the parent (handle X `$2603`, expected
+`$2606`). The same merged develop also moves Tails MHZ3 from f2667 to
+f5170, through the live-slot handoff in #697.
