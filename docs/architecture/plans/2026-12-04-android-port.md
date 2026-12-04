@@ -1,6 +1,6 @@
 # Android version of OpenGGF
 
-Date: 2026-12-04. Status: proposed; Phase 0 has not started.
+Date: 2026-12-04. Status: round 1 in progress on `feature/ai-android-port`.
 Measured on `next` at `426db5ecc7`.
 
 ## Summary
@@ -24,6 +24,36 @@ The plan is:
 
 Phase 0 answers the main open question, whether Android's runtime is fast
 enough and has enough memory. Nothing else should start until it does.
+
+## Round 1: an APK for the emulator
+
+Round 1 takes the shortest path through Phases 0 to 5. Phase 0's checks run alongside the other
+work instead of before it. The phase exit checks still apply before any public build.
+
+**Done when** a debug APK, on Android 14 and Android 16 emulators:
+
+1. Opens the real OpenGGF hub, drawn by the engine through OpenGL ES.
+2. Adds a ROM with Android's file picker.
+3. Starts and plays the first level of Sonic 1, Sonic 2 and Sonic 3 & Knuckles, with sound.
+4. Can be played with simple touch controls and with the emulator's keyboard.
+5. Survives going to the background and returning.
+
+Not in round 1: multiplayer, separate mods, editors, video capture, Sonic CD, text shaping for
+scripts that need FreeType, layout editing for touch controls.
+
+### Shared contract
+
+All new interfaces live in `com.openggf.platform` and mention neither LWJGL nor Android types.
+
+| Piece | Contract |
+| --- | --- |
+| `platform.gl.GL` | Static methods and constants with the names the engine already uses. Delegates to one installed `GlDriver`. Semantics are the subset shared by desktop GL 4.1 core and ES 3.0 |
+| `platform.memory` | Stands in for the `MemoryStack`, `MemoryUtil` and `BufferUtils` calls engine code makes |
+| `platform.PlatformHost` | Installed once before the engine starts. Supplies the window, storage locations, capabilities, sound sink and gamepad source. Desktop is the default |
+| `platform.HostWindow` | Everything `Engine` asks of GLFW: events, sizes, safe area, refresh rate, swap, focus, clipboard, text input. Key codes keep their GLFW values |
+| `platform.StorageLocations` | Resolves `saves`, `mods`, `config.yaml`, ROMs and similar. Desktop results stay exactly as they are |
+| `platform.desktop` | The only runtime package, besides `tools`, that links to LWJGL |
+| `android/` | Gradle project with the Android host. Consumes Maven's classes |
 
 ## What was measured
 
@@ -415,15 +445,13 @@ for normal installs in four countries, and globally from 2027. Unregistered apps
 installed through a longer warning flow or by ADB. Registering means verifying an identity and
 claiming a permanent app ID.
 
-## Decisions for the project owner
+## Owner decisions (2026-12-04)
 
-None of these block Phase 0 except the first.
-
-1. **Which phone is the performance baseline?** It should be mid-range, not a flagship.
-2. **Android 14 or 13 as the minimum?** Recommended: 14, reviewed after Phase 0.
-3. **Who registers as the verified developer, and under which app ID?** Needed by Phase 5.
-   The ID and signing key cannot change later.
-4. **Is bundled-mods-only acceptable for the first release?** Recommended: yes.
+- No baseline phone. The emulator gates round 1; the engine should suit most phones.
+- Minimum version is Android 14.
+- Separate mods are out of scope. The app may ship bundled mods later.
+- Developer verification and the permanent app ID wait until public distribution. Debug-signed
+  APKs are enough for now.
 
 ## Reproducing the measurements
 
