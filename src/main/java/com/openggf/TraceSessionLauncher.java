@@ -2507,12 +2507,9 @@ public final class TraceSessionLauncher {
         AbstractPlayableSprite sprite = Engine.currentGameLoop()
                 .getMainPlayableSprite();
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
                         interior.entryBoundary(), interior.exitBoundary(),
-                        preEntry.segment(), destination.segment(),
-                        destination.openingFrame(), resolvedZone,
-                        destination.metadata().startX() & 0xFFFF,
-                        destination.metadata().startY() & 0xFFFF);
+                        preEntry, destination, resolvedZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         sprite != null ? (int) sprite.getCentreX() : null,

@@ -2474,6 +2474,8 @@ under the matching area heading; see the
 - Sonic 3 & Knuckles run replay validates the recorded Chaos Emerald
   count against each special stage's finish, including losses and Super
   Emerald clears.
+- The Sonic and Tails continuous replay uses native initialization timing
+  for fresh Level loads, including routes that skip the title card.
 
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.

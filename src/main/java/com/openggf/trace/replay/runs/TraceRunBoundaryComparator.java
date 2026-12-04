@@ -24,6 +24,9 @@ public final class TraceRunBoundaryComparator {
     private TraceRunBoundaryComparator() {
     }
 
+    /** The native Super Emerald bank sampled on either side of a sanctuary stage. */
+    public record RecordedSuperEmeraldReward(int before, int after) { }
+
     /** Manifest and return-frame facts that define one interior return. */
     public record ExpectedBoundary(
             TraceRunManifest.Transition entry,
@@ -33,13 +36,35 @@ public final class TraceRunBoundaryComparator {
             TraceFrame returnFrameZero,
             Integer resolvedReturnZone,
             Integer returnArmFrameX,
-            Integer returnArmFrameY) {
+            Integer returnArmFrameY,
+            RecordedSuperEmeraldReward superEmeraldReward) {
         public ExpectedBoundary {
             Objects.requireNonNull(entry, "entry");
             Objects.requireNonNull(exit, "exit");
             Objects.requireNonNull(preEntryLevel, "preEntryLevel");
             Objects.requireNonNull(returnLevel, "returnLevel");
             Objects.requireNonNull(returnFrameZero, "returnFrameZero");
+        }
+
+        public static ExpectedBoundary fromDescriptors(
+                TraceRunManifest.Transition entry, TraceRunManifest.Transition exit,
+                TraceRunSegmentDescriptor preEntry, TraceRunSegmentDescriptor destination,
+                Integer resolvedReturnZone) {
+            var before = preEntry.metadata().levelEntryRam();
+            var after = destination.metadata().levelEntryRam();
+            RecordedSuperEmeraldReward reward = null;
+            // V5's S3K manifest transition count is Chaos only. The native
+            // loc_9CCE (sonic3k.asm:12684-12698) advances the bank selected by SK_special_stage_flag.
+            if (before != null && after != null && after.getOrDefault("sk_special_stage_flag", 0) != 0) {
+                Integer superBefore = before.get("super_emerald_count");
+                Integer superAfter = after.get("super_emerald_count");
+                if (superBefore != null && superAfter != null) {
+                    reward = new RecordedSuperEmeraldReward(superBefore, superAfter);
+                }
+            }
+            return new ExpectedBoundary(entry, exit, preEntry.segment(), destination.segment(),
+                    destination.openingFrame(), resolvedReturnZone,
+                    destination.metadata().startX() & 0xFFFF, destination.metadata().startY() & 0xFFFF, reward);
         }
     }
 
@@ -204,6 +229,12 @@ public final class TraceRunBoundaryComparator {
         Integer before = expected.entry().emeraldsBefore();
         Integer after = expected.exit().emeraldsAfter();
         if (before == null || after == null) {
+            return;
+        }
+        var superReward = expected.superEmeraldReward();
+        if (superReward != null) {
+            put(fields, PREFIX + "emeralds.recorded_progression", superReward.before() + 1, superReward.after());
+            put(fields, PREFIX + "emeralds.recorded_chaos_carry", before, after);
             return;
         }
         if (interior != null && "s3k_special_stage".equals(interior.metadata().traceProfile())) {

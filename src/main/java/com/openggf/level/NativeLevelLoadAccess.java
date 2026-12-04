@@ -74,7 +74,7 @@ public final class NativeLevelLoadAccess {
     /** Returns from display clear before the destination's first title VBlank. */
     public static boolean resumeFreshTitleDisplayClear(LevelManager level) {
         var phase = pendingPhase(level);
-        if (!level.hasPendingFreshLevelTransitionBoundary()
+        if (titlelessTerrainWait(level) != null || !level.hasPendingFreshLevelTransitionBoundary()
                 || phase == null || phase.phase() != NativeLevelLoadPhaseAdmission.Phase.DISPLAY_CLEAR) {
             return false;
         }
@@ -147,17 +147,45 @@ public final class NativeLevelLoadAccess {
     }
 
     public static boolean isTitlelessPending(LevelManager level) {
-        return isPending(level) && titlelessOwner(level) != null;
+        return titlelessTerrainWait(level) != null || (isPending(level) && titlelessOwner(level) != null);
     }
     public static boolean titlelessOwnsEntryReveal(LevelManager level) {
+        if (titlelessTerrainWait(level) != null) return true;
         var owner = titlelessOwner(level);
         return owner != null && owner.ownsEntryReveal();
     }
+
+    private static Runnable titlelessTerrainWait(LevelManager level) {
+        var pending = state(level).pending;
+        return pending == null ? null : pending.attempt.titlelessTerrainWaitServiced();
+    }
+
     /** Actual no-title entry loop; timing input never services or invokes this owner. */
     public static boolean resumeTitleless(LevelManager level,
             com.openggf.game.session.GameplayModeContext context,
             com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame frame) {
         if (!isPending(level)) return false;
+        Runnable terrainWaitServiced = titlelessTerrainWait(level);
+        if (terrainWaitServiced != null) {
+            if (frame.ownerPhase() != null) return true;
+            var phase = pendingPhase(level);
+            if (phase == null) {
+                // loc_7870 uses the same VInt_C and queue tail as the title
+                // loop, without its Process_Sprites or Render_Sprites calls.
+                com.openggf.LevelFrameStep.executeNativeLevelTerrainWait(
+                        com.openggf.LevelFrameContext.from(context), frame,
+                        () -> frame.serviceAlternateNativeVBlankClock(level::advanceTitleCardVblankOnly));
+                terrainWaitServiced.run();
+            }
+            resume(level);
+            if (phase != null && phase.phase() == NativeLevelLoadPhaseAdmission.Phase.DISPLAY_CLEAR
+                    && !phase.equals(pendingPhase(level))) {
+                // loc_61DA loads the immediate palette (sonic3k.asm:7697-7699).
+                // loc_64DC owns the LevelLoop reveal (7906-7921).
+                context.getFadeManager().clearOverlayForImmediatePaletteLoad();
+            }
+            return true;
+        }
         var owner = titlelessOwner(level);
         if (owner == null) return false;
         boolean phaseAtEntry = pendingPhase(level) != null;
@@ -265,6 +293,9 @@ public final class NativeLevelLoadAccess {
     public static boolean retainsTitlePresentation(LevelManager level, LevelLoadContext context) {
         return level.retainsNativeTitlePresentation(context);
     }
+    public static boolean skipsInitialTitle(LevelManager level, LevelLoadContext context) {
+        return level.skipsNativeInitialTitle(context);
+    }
     public static void playerAssemblyReady(LevelManager level) {
         if (state(level).pending == null) return;
         Runnable action = state(level).pending.playerAssemblyReady;
@@ -281,8 +312,16 @@ public final class NativeLevelLoadAccess {
     public static void applyDecodedVerticalWrap(LevelManager manager) {
         manager.applyLevelVerticalWrap(manager.getCurrentLevel(), GameServices.camera());
     }
-    /** Clear inherited body geometry before writing native centre coordinates. */
-    public static void preparePlayerStart(LevelManager manager) { manager.resetPlayerState(); }
+    /** Clear inherited body geometry before Get_PlayerStart writes the main player's centre. */
+    public static void preparePlayerStart(LevelManager manager) {
+        manager.resetPlayerState();
+        // Get_LevelSizeStart precedes SpawnLevelMainSprites, which installs
+        // Player_2 even when its Java sprite was retained (sonic3k.asm:
+        // 7790-7799,7880-7882,8386-8401).
+        for (var sidekick : manager.spriteManager.getSidekicks()) {
+            sidekick.setNativeSlotPresent(false);
+        }
+    }
     public static void initializeObjectArt(LevelManager manager) { manager.initObjectArt(); }
     public static void initializePlayableArt(LevelManager manager) { manager.initPlayableArt(); }
     /** Actual CPU sprite construction of an initialization operation, without VInt publication. */

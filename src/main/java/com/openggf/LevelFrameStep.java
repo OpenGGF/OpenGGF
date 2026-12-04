@@ -280,6 +280,13 @@ public final class LevelFrameStep {
         executeHardwareTimedObjectScan(context, frame, phase, false, objectScan);
     }
 
+    /** The native terrain wait uses the title VInt without building a new sprite table. */
+    public static void executeNativeLevelTerrainWait(LevelFrameContext context, PlcLifecycleFrame frame,
+                                                       Runnable serviceClock) {
+        executeHardwareTimedLoop(context, frame, PlcLifecyclePhase.LEVEL_TITLE_CARD,
+                false, false, serviceClock);
+    }
+
     /** The live stage and its rewind stepper service the same finish-loop wait. */
     /**
      * Demo exit loops can keep RunObjects, sprite publication and placement running
@@ -319,7 +326,14 @@ public final class LevelFrameStep {
     static void executeHardwareTimedObjectScan(
             LevelFrameContext context, PlcLifecycleFrame frame,
             PlcLifecyclePhase phase, boolean advancesObjectClock, Runnable objectScan) {
-        Objects.requireNonNull(objectScan, "objectScan");
+        executeHardwareTimedLoop(context, frame, phase, advancesObjectClock,
+                phase == PlcLifecyclePhase.LEVEL_TITLE_CARD, objectScan);
+    }
+
+    private static void executeHardwareTimedLoop(
+            LevelFrameContext context, PlcLifecycleFrame frame, PlcLifecyclePhase phase,
+            boolean advancesObjectClock, boolean prepareSpriteTable, Runnable afterVBlank) {
+        Objects.requireNonNull(afterVBlank, "afterVBlank");
         boolean claimed = frame.claim(phase);
         if (frame.consumedHeldLoopTailPreparation()) {
             context.runtimeArtCoordinator()
@@ -334,8 +348,8 @@ public final class LevelFrameStep {
         if (claimed && advancesObjectClock) {
             advanceObjectVblankClock(context);
         }
-        objectScan.run();
-        if (phase == PlcLifecyclePhase.LEVEL_TITLE_CARD) {
+        afterVBlank.run();
+        if (prepareSpriteTable) {
             // Special stages own a separate scene/table; never scan the parked
             // level's renderers as a side effect of their hardware-only loop.
             LevelSpritePresentation.prepare(

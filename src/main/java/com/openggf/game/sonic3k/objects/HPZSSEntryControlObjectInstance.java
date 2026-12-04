@@ -204,11 +204,13 @@ public final class HPZSSEntryControlObjectInstance extends AbstractObjectInstanc
         }
         // Obj_HPZSSEntryControl (sonic3k.asm:197849-197855) submits both
         // modules before publishing the palette or taking the results path.
+        // The loc_6468 first pass runs before LevelLoop starts servicing the
+        // queue (7880-7887,7916-7921,7937-7943).
         try {
-            boolean smallEmeraldsQueued = S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+            boolean smallEmeraldsQueued = S3kRuntimeArtCoordinator.queueLevelEntryPatternModule(
                     services, Sonic3kConstants.ART_KOSM_HPZ_SMALL_EMERALDS_ADDR,
                     Sonic3kConstants.ARTTILE_HPZ_SMALL_EMERALDS * Pattern.PATTERN_SIZE_IN_ROM);
-            boolean teleporterQueued = S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+            boolean teleporterQueued = S3kRuntimeArtCoordinator.queueLevelEntryPatternModule(
                     services, Sonic3kConstants.ART_KOSM_TELEPORTER_ADDR,
                     Sonic3kConstants.ARTTILE_HPZ_ENTRY_TELEPORTER * Pattern.PATTERN_SIZE_IN_ROM);
             if (!smallEmeraldsQueued || !teleporterQueued) {

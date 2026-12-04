@@ -164,6 +164,10 @@ final class LevelLoadAttempt {
     boolean isComplete() { return complete; }
     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase preparedPhase() { return preparedPhase; }
 
+    Runnable titlelessTerrainWaitServiced() {
+        return continuation == null ? null : continuation.titlelessTerrainWaitServiced();
+    }
+
     IOException failure(Exception failure, Supplier<GameModule> moduleSource, Runnable discardSetup, int levelIndex) {
         failed = true;
         preparedPhase = null;

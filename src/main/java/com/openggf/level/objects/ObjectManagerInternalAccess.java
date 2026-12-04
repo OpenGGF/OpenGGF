@@ -2,6 +2,7 @@ package com.openggf.level.objects;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.competition.NativeCompetitionRoster;
+import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -229,6 +230,17 @@ public final class ObjectManagerInternalAccess {
 
     public static void installDeferredFixedLevelObjects(ObjectManager manager) {
         manager.installDeferredFixedLevelObjects();
+    }
+
+    /** Whether the native load continuation still owns fixed slot publication. */
+    public static boolean defersFixedLevelObjects(ObjectManager manager) {
+        return manager.registry instanceof DeferredLevelFixedObjectInstallation deferred
+                && deferred.defersFixedLevelObjects();
+    }
+
+    /** The real pre-LevelLoop Process_Sprites pass owns the current object dispatch. */
+    public static boolean isInitialObjectDispatchActive(ObjectManager manager) {
+        return manager != null && manager.initialDispatch().isActive();
     }
 
     /** Native chain arithmetic input; internal gameplay state, outside the creator API. */

@@ -138005,3 +138005,39 @@ and reaches the first 24 HCZ1 rows. The eight preceding segment reports
 are byte-identical. The focused fresh-level witness fails before the
 dispatch change and passes with it, including the zero-routine tick and
 first title archive submission order.
+
+## 2026-12-04 - Sonic and Tails titleless sanctuary joins the continuous run
+
+The joined Level and SpecialStage timing inputs let the original campaign
+run its own terrain and initial object work when `loc_62B6` bypasses the
+title. The first sanctuary begins ordinary gameplay at BK2 227779. The
+second's initial presentation finishes at BK2 239720 and gameplay starts
+on BK2 239721. The existing recorder treated the loading-bit clear as a
+queue reset and assigned new identities to the two pending sanctuary art
+jobs. The corrected native observer retains each original submission
+across `loc_64DC` (sonic3k.asm:7906-7915). The second visit consumes both
+original jobs on local rows 1 and 4 and compares all 139 rows without
+divergence.
+
+The first Gumball visit still seeds the machine with `$0002D56C` and
+matches the frame 311 rings and frame 323 Tails velocity. IceCap resumes
+ordinary play on BK2 187298. The next second Gumball comparison differs
+at local frame 233, with 116 rings in the native recording and 106 in
+production. Both players still match position and velocity, while V-int
+counts differ by four. The engine reaches the next load's display-clear
+phase at BK2 263283 and the native phase starts at BK2 263330. The
+blocker precedes both MHZ6 at BK2 263465 and Hidden Palace proper at BK2
+448920.
+
+The BizHawk 2.11 recapture retained all 63 segment boundaries and identical
+physics and auxiliary rows. Its 2,066 ordinary phase observations and 245
+readiness edges cover all 539,492 input rows. The module FIFO correction
+changed 497 recorded ordinals while retaining each recorded completion's
+row, service boundary, kind and fingerprint.
+
+The focused Java 25 Maven run against the packed native fixtures passed
+429 of 434 cases, with zero skips or execution errors. The remaining cases
+are the full campaign at the second Gumball return and four unchanged
+standalone assertions. Prefix, reference closure, the S3K keep-greens,
+stock S1/S2 controls and local Sonic CD cases passed. The deep run used
+the published L11 Launch Base and L3 movement prerequisites.
