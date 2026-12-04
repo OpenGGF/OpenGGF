@@ -170,6 +170,15 @@ public final class Sonic3kLevelTitlePlcService
         clearWaterScheduleSelection(freshLoad);
     }
 
+    @Override public void beginWaterScheduleSelection(
+            com.openggf.game.internal.WaterScheduleProducerKey key, boolean freshLoad) {
+        // The producer's key was claimed once by its own initializer; identity
+        // replaces the per-frame caller walk with the same owner decision.
+        if (!com.openggf.game.internal.WaterScheduleProducerKey.isProducerKey(key))
+            throw new SecurityException("Water selection belongs to its actual engine producer");
+        clearWaterScheduleSelection(freshLoad);
+    }
+
     private void clearWaterScheduleSelection(boolean freshLoad) {
         waterSchedule = WaterSchedule.UNOWNED;
         loadedWaterSelection = null;
@@ -183,6 +192,19 @@ public final class Sonic3kLevelTitlePlcService
         if (!isWaterSelectionOwner(com.openggf.util.EngineCallerAccess.callerOutside(
                 Sonic3kLevelTitlePlcService.class)))
             throw new SecurityException("Only the actual water owner can retain its selected identity");
+        retainOwnedWaterScheduleSelection(actualLevel, featureZone, featureAct, freshLoad);
+    }
+
+    @Override public void retainWaterScheduleSelection(
+            com.openggf.game.internal.WaterScheduleProducerKey key, com.openggf.level.Level actualLevel,
+            int featureZone, int featureAct, boolean freshLoad) {
+        if (!com.openggf.game.internal.WaterScheduleProducerKey.isProducerKey(key))
+            throw new SecurityException("Only the actual water owner can retain its selected identity");
+        retainOwnedWaterScheduleSelection(actualLevel, featureZone, featureAct, freshLoad);
+    }
+
+    private void retainOwnedWaterScheduleSelection(com.openggf.level.Level actualLevel,
+                                                   int featureZone, int featureAct, boolean freshLoad) {
         // Called only after the original water operation returns. InitWater
         // may stage a selection inside a pending assembly, but neither it nor
         // an ordinary producer creates or completes target admission.
@@ -199,8 +221,7 @@ public final class Sonic3kLevelTitlePlcService
     private static boolean isWaterSelectionOwner(Class<?> caller) {
         // The owner is package-private, so compare its exact loaded engine
         // class identity by loader/name without exposing or discovering it.
-        return caller.getClassLoader() == Sonic3kLevelTitlePlcService.class.getClassLoader()
-                && caller.getName().equals("com.openggf.level.LevelWaterCoordinator");
+        return com.openggf.game.internal.WaterScheduleProducerKey.isWaterProducer(caller);
     }
 
     private boolean waterTargetIsComplete(com.openggf.level.LevelManager manager) {

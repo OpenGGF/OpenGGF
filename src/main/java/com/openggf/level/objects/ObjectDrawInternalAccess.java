@@ -219,8 +219,7 @@ public final class ObjectDrawInternalAccess {
                     if (callback != null) {
                         callback.beforeDraw(entry.instance(), entry.high());
                     }
-                    objectCallbacks.run(entry.instance(),
-                            () -> ObjectRenderParts.appendRenderCommands(entry, renderCommands, bucket, objectServices));
+                    objectCallbacks.run(entry.instance(), this, entry, bucket, APPEND_ENTRY);
                 }
 
                 if (!renderCommands.isEmpty()) {
@@ -273,13 +272,19 @@ public final class ObjectDrawInternalAccess {
 
             // Native queue entries already resolve reserved ring slots through the live resolver.
             // Legacy anchoring cannot emit those slots twice or sort an explicit FIFO by SST.
-            var nativeSlots = new java.util.HashSet<Integer>();
+            // Reused per pass (a nested pass takes a fresh set): this runs for
+            // every bucket every frame.
+            var nativeSlots = nativeSlotScratch != null ? nativeSlotScratch : new java.util.HashSet<Integer>();
+            nativeSlotScratch = null;
+            nativeSlots.clear();
             var queue = manager.nativeSpriteSubmissions();
             for (int ordinal = 0; ordinal < queue.size(); ordinal++) nativeSlots.add(queue.slotAt(ordinal));
-            if (!nativeSlots.isEmpty()) {
+            if (!nativeSlots.isEmpty() && !external.isEmpty()) {
                 external = external.stream().filter(emission -> !nativeSlots.contains(emission.slot())).toList();
             }
 
+            GraphicsManager outerPriorityGraphics = priorityGraphics;
+            priorityGraphics = gfx;
             enableVerticalWrapIfNeeded();
             try {
                 renderCommands.clear();
@@ -309,16 +314,7 @@ public final class ObjectDrawInternalAccess {
                     // A queued pointer owns this slot's presentation even when conversion/reuse
                     // changes the current object's inferred bucket. Preserve every native repeat.
                     if (!entry.nativeSubmission() && nativeSlots.contains(entry.slot())) continue;
-                    objectCallbacks.run(entry.instance(), () -> {
-                        int mask = ObjectRenderParts.tileOcclusionPaletteMask(entry);
-                        if (gfx.getCurrentSpriteTileOcclusionPaletteMask() != mask) {
-                            boolean perInstance = maskIsPerInstance(gfx);
-                            if (!perInstance) gfx.flushPatternBatch();
-                            gfx.setCurrentSpriteTileOcclusionPaletteMask(mask);
-                            if (!perInstance) gfx.beginPatternBatch();
-                        }
-                        ObjectRenderParts.appendRenderCommands(entry, renderCommands, bucket, objectServices);
-                    });
+                    objectCallbacks.run(entry.instance(), this, entry, bucket, DRAW_PRIORITY_ENTRY);
                 }
 
                 if (!renderCommands.isEmpty()) {
@@ -328,7 +324,34 @@ public final class ObjectDrawInternalAccess {
                 }
             } finally {
                 graphicsManager.disableVerticalWrapAdjust();
+                priorityGraphics = outerPriorityGraphics;
+                nativeSlots.clear();
+                nativeSlotScratch = nativeSlots;
             }
+        }
+
+        /** Graphics of the innermost priority pass; read by {@link #DRAW_PRIORITY_ENTRY}. */
+        private GraphicsManager priorityGraphics;
+        /** Idle native-slot set, reused by the next priority pass. */
+        private java.util.HashSet<Integer> nativeSlotScratch;
+
+        // Non-capturing per-entry draws: a native object binds no lambda per frame.
+        private static final ObjectCallbackRouter.BoundCallback<Drawing, ObjectRenderParts.RenderEntry>
+                APPEND_ENTRY = (drawing, entry, bucket) -> ObjectRenderParts.appendRenderCommands(
+                        entry, drawing.renderCommands, bucket, drawing.objectServices);
+        private static final ObjectCallbackRouter.BoundCallback<Drawing, ObjectRenderParts.RenderEntry>
+                DRAW_PRIORITY_ENTRY = Drawing::drawPriorityEntry;
+
+        private void drawPriorityEntry(ObjectRenderParts.RenderEntry entry, int bucket) {
+            GraphicsManager gfx = priorityGraphics;
+            int mask = ObjectRenderParts.tileOcclusionPaletteMask(entry);
+            if (gfx.getCurrentSpriteTileOcclusionPaletteMask() != mask) {
+                boolean perInstance = maskIsPerInstance(gfx);
+                if (!perInstance) gfx.flushPatternBatch();
+                gfx.setCurrentSpriteTileOcclusionPaletteMask(mask);
+                if (!perInstance) gfx.beginPatternBatch();
+            }
+            ObjectRenderParts.appendRenderCommands(entry, renderCommands, bucket, objectServices);
         }
 
         private void enableVerticalWrapIfNeeded() {

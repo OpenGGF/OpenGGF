@@ -790,6 +790,12 @@ public class ObjectManager {
         }
     }
 
+    private static final ObjectCallbackRouter.BoundCallback<AbstractObjectInstance, Void>
+            CAPTURE_RENDER_FLAG_ON_SCREEN = (object, unused, heightPixels) ->
+                    object.captureRenderFlagOnScreen(heightPixels != 0);
+    private static final ObjectCallbackRouter.BoundCallback<ObjectInstance, Void>
+            REFRESH_POST_CAMERA_RENDER_STATE = (object, unused, ignored) -> object.refreshPostCameraRenderState();
+
     private void refreshPostCameraRenderState(ObjectInstance inst, boolean heightPixelsTest) {
         if (ObjectDirectionAccess.suspended(this, inst)) {
             return;
@@ -797,10 +803,11 @@ public class ObjectManager {
         boolean displayOnly = usesDisplayOnlyDynamicWindow(inst);
         if (inst instanceof AbstractObjectInstance aoi
                 && (!displayOnly || aoi.wasVisibleInCompletedSpritePass())) {
-            objectCallbacks.run(inst, () -> aoi.captureRenderFlagOnScreen(heightPixelsTest));
+            // Non-capturing callbacks: native objects bind no lambda per frame.
+            objectCallbacks.run(inst, aoi, null, heightPixelsTest ? 1 : 0, CAPTURE_RENDER_FLAG_ON_SCREEN);
         }
         if (!displayOnly) {
-            objectCallbacks.run(inst, inst::refreshPostCameraRenderState);
+            objectCallbacks.run(inst, inst, null, 0, REFRESH_POST_CAMERA_RENDER_STATE);
         }
     }
 

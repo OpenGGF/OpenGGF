@@ -50,7 +50,8 @@ public final class ObjectSolidExecutionContext {
         this.owner = owner;
         this.object = object;
         this.resolver = resolver;
-        this.lastCheckpoint = emptyBatchFor(object);
+        // The empty checkpoint is created on first read: most objects resolve
+        // their own solid call before anything asks for the last checkpoint.
     }
 
     public static ObjectSolidExecutionContext inert() {
@@ -138,8 +139,8 @@ public final class ObjectSolidExecutionContext {
             fresh = PlayerSolidContactResult.noContact(
                     previousStanding, PreContactState.ZERO, PostContactState.ZERO);
         }
-        java.util.IdentityHashMap<PlayableEntity, PlayerSolidContactResult> merged =
-                new java.util.IdentityHashMap<>(lastCheckpoint.perPlayer());
+        SolidContactResultMap merged = new SolidContactResultMap();
+        merged.putAll(lastCheckpoint().perPlayer());
         merged.put(player, fresh);
         lastCheckpoint = new SolidCheckpointBatch(object, merged);
         owner.publishCheckpoint(lastCheckpoint);
@@ -154,7 +155,12 @@ public final class ObjectSolidExecutionContext {
     }
 
     public SolidCheckpointBatch lastCheckpoint() {
-        return lastCheckpoint;
+        SolidCheckpointBatch checkpoint = lastCheckpoint;
+        if (checkpoint == null) {
+            checkpoint = emptyBatchFor(object);
+            lastCheckpoint = checkpoint;
+        }
+        return checkpoint;
     }
 
     private static SolidCheckpointBatch emptyBatchFor(ObjectInstance object) {

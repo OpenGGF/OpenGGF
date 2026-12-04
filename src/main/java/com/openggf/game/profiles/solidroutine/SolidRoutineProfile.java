@@ -31,8 +31,8 @@ public record SolidRoutineProfile(
      * change; see {@link SolidRoutineProfileInterner} for why this is sound and
      * why it is thread-confined rather than shared.
      */
-    private static final ThreadLocal<SolidRoutineProfileInterner<SolidRoutineProfile>> INTERNER =
-            ThreadLocal.withInitial(SolidRoutineProfileInterner::new);
+    private static final SolidRoutineProfileInterner.PerThread<SolidRoutineProfile> INTERNER =
+            new SolidRoutineProfileInterner.PerThread<>();
 
     public static SolidRoutineProfile fromProvider(SolidObjectProvider provider) {
         Objects.requireNonNull(provider, "provider");
