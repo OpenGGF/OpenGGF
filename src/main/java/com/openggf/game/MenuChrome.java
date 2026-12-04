@@ -399,11 +399,40 @@ public final class MenuChrome {
         }
     }
 
+    /** A one-pixel keyline outside the authored icon, leaving its interior untouched. */
+    static void outlinedIcon(PixelFont font, Icon icon, int x, int y, float[] colour, float alpha, int scale) {
+        int size = ICON_SIZE * scale;
+        for (int row = -1; row <= size; row++) {
+            for (int col = -1; col <= size; col++) {
+                if (!iconPixel(icon, col, row, scale)
+                        && (iconPixel(icon, col - 1, row, scale) || iconPixel(icon, col + 1, row, scale)
+                        || iconPixel(icon, col, row - 1, scale) || iconPixel(icon, col, row + 1, scale))) {
+                    fill(font, x + col, y + row, 1, 1, INK);
+                }
+            }
+        }
+        icon(font, icon, x, y, colour, alpha, scale);
+    }
+
+    private static boolean iconPixel(Icon icon, int x, int y, int scale) {
+        return x >= 0 && y >= 0 && x < ICON_SIZE * scale && y < ICON_SIZE * scale
+                && (icon.rows[y / scale] & (1 << (ICON_SIZE - 1 - x / scale))) != 0;
+    }
+
+    /** Menu actions keep a solid plate on both sides of the viewport edge. */
+    static void touchMenuDisc(PixelFont font, int x, int y, int radius, boolean primary, boolean pressed) {
+        disc(font, x, y, radius, primary ? GOLD : MUTED, 1f, pressed ? BUTTON : NAVY, 1f);
+    }
+
     /** Translucent touch plate with a one-pixel ring. */
     public static void disc(PixelFont font, int x, int y, int radius, boolean pressed, float opacity) {
+        disc(font, x, y, radius, pressed ? GOLD : TEXT, opacity * (pressed ? 1f : .68f),
+                NAVY, opacity * (pressed ? .82f : .48f));
+    }
+
+    private static void disc(PixelFont font, int x, int y, int radius, float[] rim, float rimAlpha,
+                             float[] center, float centerAlpha) {
         if (radius <= 0) return;
-        float[] rim = pressed ? GOLD : TEXT;
-        float rimAlpha = opacity * (pressed ? 1f : .68f);
         for (int dy = 1 - radius; dy < radius; dy++) {
             int outer = (int) Math.sqrt(radius * radius - dy * dy);
             int innerRadius = radius - 1;
@@ -417,7 +446,7 @@ public final class MenuChrome {
                     fill(font, x - outer, y + dy, edge, 1, rim, rimAlpha);
                     fill(font, x + inner + 1, y + dy, edge, 1, rim, rimAlpha);
                 }
-                fill(font, x - inner, y + dy, 2 * inner + 1, 1, NAVY, opacity * (pressed ? .82f : .48f));
+                fill(font, x - inner, y + dy, 2 * inner + 1, 1, center, centerAlpha);
             }
         }
     }

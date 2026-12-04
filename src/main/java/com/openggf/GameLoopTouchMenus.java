@@ -1,0 +1,130 @@
+package com.openggf;
+
+import com.openggf.camera.Camera;
+import com.openggf.control.NativeTouchMenu;
+import com.openggf.control.TouchControlContext;
+import com.openggf.control.TouchStageControls;
+import com.openggf.game.BonusStageType;
+import com.openggf.game.DataSelectProvider;
+import com.openggf.game.GameMode;
+import com.openggf.game.LevelSelectProvider;
+import com.openggf.game.TouchControlContexts;
+import com.openggf.game.dataselect.DataSelectPresentationProvider;
+
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+
+/** Resolves touch controls and routes commands to the active native menu or visit owner. */
+final class GameLoopTouchMenus {
+    private final GameLoop loop;
+    private final Supplier<Camera> camera;
+    private final Supplier<DataSelectProvider> dataSelect;
+    private final Supplier<LevelSelectProvider> levelSelect;
+    private final BooleanSupplier demoOwnsInput;
+    private final GameLoopContinueCoordinator continueScreen;
+    private final GameLoopNativeMenus nativeMenuFlow;
+    private final GameLoopBonusStageSession bonusSession;
+    private final GameLoopSpecialStageLifecycle specialStageLifecycle;
+    private final GameLoopEndingSession endingSession;
+
+    GameLoopTouchMenus(GameLoop loop, Supplier<Camera> camera, Supplier<DataSelectProvider> dataSelect, Supplier<LevelSelectProvider> levelSelect,
+                       BooleanSupplier demoOwnsInput, GameLoopContinueCoordinator continueScreen,
+                       GameLoopNativeMenus nativeMenuFlow, GameLoopBonusStageSession bonusSession,
+                       GameLoopSpecialStageLifecycle specialStageLifecycle, GameLoopEndingSession endingSession) {
+        this.loop = loop;
+        this.camera = camera;
+        this.dataSelect = dataSelect;
+        this.levelSelect = levelSelect;
+        this.demoOwnsInput = demoOwnsInput;
+        this.continueScreen = continueScreen;
+        this.nativeMenuFlow = nativeMenuFlow;
+        this.bonusSession = bonusSession;
+        this.specialStageLifecycle = specialStageLifecycle;
+        this.endingSession = endingSession;
+    }
+
+    TouchControlContext touchControlContext(boolean modal) {
+        var currentGameMode = loop.getCurrentGameMode();
+        boolean titleMenu = currentGameMode == GameMode.TITLE_SCREEN
+                && loop.getTitleScreenProviderLazy() instanceof NativeTouchMenu menu
+                && menu.showsChoices();
+        var context = TouchControlContexts.resolve(currentGameMode, modal, titleMenu, demoOwnsInput.getAsBoolean());
+        Camera view = camera.get();
+        if (context == TouchControlContext.GAMEPLAY && view != null && !view.isLevelStarted()) {
+            var player = view.getFocusedSprite();
+            if (player != null && player.isControlLocked()) return TouchControlContext.CINEMATIC;
+        }
+        if (!modal && currentGameMode == GameMode.SPECIAL_STAGE_RESULTS && specialStageLifecycle.ownsStartInput()) {
+            return TouchControlContext.CONFIRM;
+        }
+        return context;
+    }
+
+    TouchStageControls.Directions touchDirections() {
+        var provider = switch (loop.getCurrentGameMode()) {
+            case SPECIAL_STAGE -> loop.getActiveSpecialStageProvider();
+            case BONUS_STAGE -> bonusSession.provider();
+            default -> null;
+        };
+        return provider instanceof TouchStageControls controls
+                ? controls.touchDirections() : TouchStageControls.Directions.ALL;
+    }
+
+    boolean canPreservePausedVisit() {
+        // Resuming Slots from the shelf can leave its next reward sound behind the
+        // parked audio timeline. Use the confirmed return path for this visit.
+        var bonus = loop.getCurrentGameMode() == GameMode.BONUS_STAGE ? bonusSession.provider() : null;
+        return (bonus == null || bonus.getActiveType() != BonusStageType.SLOT_MACHINE)
+                && loop.suspension.canPreserveVisit();
+    }
+
+    void leavePause(boolean preserveVisit) {
+        if (preserveVisit) loop.suspension.leave();
+        else loop.fadeOutTo(loop::returnToMasterTitle);
+    }
+
+    boolean touchConfirmUsesFaceButton() {
+        return loop.getCurrentGameMode() == GameMode.OPTIONS
+                && touchMenuProvider() instanceof NativeTouchMenu menu
+                && menu.touchConfirmUsesFaceButton();
+    }
+
+    private Object touchMenuProvider() {
+        return switch (loop.getCurrentGameMode()) {
+            case TITLE_SCREEN -> loop.getTitleScreenProviderLazy();
+            case DATA_SELECT -> {
+                var provider = dataSelect.get();
+                yield provider instanceof DataSelectPresentationProvider presentation
+                        ? presentation.delegate() : provider;
+            }
+            case LEVEL_SELECT -> levelSelect.get();
+            default -> nativeMenuFlow.touchScreen();
+        };
+    }
+
+    NativeTouchMenu.Tap tapNativeChoice(int x, int y) {
+        if (!loop.resolveFadeManager().isActive() && touchMenuProvider() instanceof NativeTouchMenu menu) {
+            return menu.tapChoice(x, y);
+        }
+        return NativeTouchMenu.Tap.IGNORED;
+    }
+
+    void backFromTouchScreen() {
+        if (loop.resolveFadeManager().isActive()) return;
+        if (touchMenuProvider() instanceof NativeTouchMenu menu && menu.back()) return;
+        switch (loop.getCurrentGameMode()) {
+            case DATA_SELECT, LEVEL_SELECT -> loop.fadeOutTo(continueScreen::returnToTitleScreen);
+            case OPTIONS, COMPETITION_MENU, BLUE_SPHERES -> loop.fadeOutTo(nativeMenuFlow::backToTitleFromTouch);
+            case TITLE_SCREEN, SPECIAL_STAGE_RESULTS, CONTINUE_SCREEN, COMPETITION_RESULTS -> loop.suspension.leave();
+            default -> { }
+        }
+    }
+
+    void skipTouchSequence(Runnable pressStart) {
+        if (demoOwnsInput.getAsBoolean()) {
+            pressStart.run();
+        } else if (!loop.resolveFadeManager().isActive()) {
+            endingSession.exitEndingToTitleScreen();
+        }
+    }
+}

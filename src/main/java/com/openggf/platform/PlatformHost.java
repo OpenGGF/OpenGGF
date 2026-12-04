@@ -1,7 +1,6 @@
 package com.openggf.platform;
 
 import com.openggf.platform.memory.NativePointers;
-import com.openggf.control.TouchPreferences;
 
 import java.nio.file.Path;
 import java.util.List;

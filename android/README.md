@@ -49,11 +49,13 @@ multiple files. The app copies the selections into private storage excluded
 from backup. Settings and saves live in the app's data and survive restarts.
 
 Touch down on the lower left and drag to steer. Jump with the round up-arrow.
-Hold rewind when its button is available. The controls fade when idle and
+Hold rewind when its button is available. Gameplay controls fade when idle and
 brighten as soon as you touch the screen.
 
-Tap the title to start. Native menus show a directional pad, OK and Back.
-On Data Select, tap a slot to select it and tap the same slot again to open it.
+Tap the title to start. Native menus show a directional pad, a gold check to
+confirm, and Back where available. Tap a Data Select slot, a visible title
+choice, a level row or a Sonic 2 Competition card to select it, then tap the
+same choice again to confirm.
 On Android, **Locate a game** can import files from Download. Folder scans need
 a different folder or a subfolder.
 

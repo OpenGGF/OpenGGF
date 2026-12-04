@@ -116,7 +116,7 @@ import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.NativeTouchMenu;
 import com.openggf.control.TouchControls;
-import com.openggf.control.TouchPreferences;
+import com.openggf.platform.TouchPreferences;
 import com.openggf.game.EngineSettingsScreen;
 import com.openggf.game.TouchPauseMenu;
 import com.openggf.control.TouchMenuPointer;
@@ -918,13 +918,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean modal = touchPause != null || globalShortcutInputClaimed()
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
-		TouchControlContext next = gameLoop.touchControlContext(modal);
+		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
 			touchControls.context(next);
 		}
-		touchControls.mapControls(gameLoop.touchDirections(), gameLoop.touchConfirmUsesFaceButton());
+		touchControls.mapControls(gameLoop.touchMenus.touchDirections(), gameLoop.touchMenus.touchConfirmUsesFaceButton());
 		return next;
 	}
 
@@ -996,8 +996,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int[] point = com.openggf.graphics.LogicalMouse.map(window, graphicsManager, x, y, width, (int) realHeight);
 		if (point == null || point[2] == 0) return false;
 		if (context == TouchControlContext.MENU) {
-			var result = gameLoop.tapNativeChoice(point[0], point[1]);
-			if (result == NativeTouchMenu.Tap.CONFIRMED) touchPulse();
+			var result = gameLoop.touchMenus.tapNativeChoice(point[0], point[1]);
+			if (result == NativeTouchMenu.Tap.CONFIRM_WITH_START) touchControls.tapStart();
+			if (result == NativeTouchMenu.Tap.CONFIRMED || result == NativeTouchMenu.Tap.CONFIRM_WITH_START) {
+				touchPulse();
+			}
 			return result != NativeTouchMenu.Tap.IGNORED;
 		}
 		return touchFooter.tap(inputHandler, width, point[0], point[1]);
@@ -1013,15 +1016,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				&& GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
 			openTouchPause();
 		} else {
-			gameLoop.backFromTouchScreen();
+			gameLoop.touchMenus.backFromTouchScreen();
 		}
 	}
 
 	private void dispatchTouchCommand(TouchControlContext context) {
 		switch (context.secondary) {
 			case PAUSE -> openTouchPause();
-			case BACK -> gameLoop.backFromTouchScreen();
-			case SKIP -> gameLoop.skipTouchSequence(touchControls::tapStart);
+			case BACK -> gameLoop.touchMenus.backFromTouchScreen();
+			case SKIP -> gameLoop.touchMenus.skipTouchSequence(touchControls::tapStart);
 			default -> { }
 		}
 	}
@@ -1040,7 +1043,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (touchPauseSettings.consumeCloseRequested()) touchPauseSettings = null;
 			return;
 		}
-		boolean preserveVisit = gameLoop.supportsTouchSuspension() && suspension.canPreserveVisit();
+		boolean preserveVisit = gameLoop.touchMenus.canPreservePausedVisit();
 		var action = touchPause.update(inputHandler, (int) projectionWidth, preserveVisit);
 		switch (action) {
 			case NONE -> { }
@@ -1053,10 +1056,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				touchPause = null;
 				if (gameLoop.isUserPaused()) gameLoop.toggleUserPause();
 				syncTouchContext();
-				if (action == TouchPauseMenu.Action.LEAVE) {
-					if (preserveVisit) suspension.leave();
-					else gameLoop.fadeOutTo(gameLoop::returnToMasterTitle);
-				}
+				if (action == TouchPauseMenu.Action.LEAVE) gameLoop.touchMenus.leavePause(preserveVisit);
 			}
 		}
 	}
@@ -3628,12 +3628,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			liveCaptureFailureReporter.observe(liveCaptureController);
 			frameStepPresentation = gameLoop != null && gameLoop.isUserPaused()
 					&& inputHandler.isKeyPressed(configService.getInt(SonicConfiguration.FRAME_STEP_KEY));
-			if (touchPause != null) {
-				updateTouchPause();
-				displayShaderPickerHandledInput = true;
-			} else {
-				displayShaderPickerHandledInput = routeDisplayInput();
-			}
+			displayShaderPickerHandledInput = routeHostMenuInput();
 			if (displayShaderPickerHandledInput) inputHandler.update();
 			else hostInput.handoff(this::update);
 		}
@@ -3642,6 +3637,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		liveStepPicturePending |= frameStepPresentation;
 		return new FrameAdvance(uiPipeline, displayShaderPickerHandledInput, frameStepPresentation);
+	}
+
+	private boolean routeHostMenuInput() {
+		if (touchPause == null) return routeDisplayInput();
+		updateTouchPause();
+		return true;
 	}
 
 	private void observeScreenshotRequests() {
@@ -4579,7 +4580,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glViewport(0, 0, windowWidth, windowHeight);
 		try {
 			TouchControlsRenderer.draw(layout, touchControls.appearance(layout), menuOverlayTextRenderer,
-					context, gameLoop.touchDirections(), touchControls.opacity(touchPreferences().opacity() / 100f));
+					context, gameLoop.touchMenus.touchDirections(), touchControls.opacity(touchPreferences().opacity() / 100f));
 		} finally {
 			glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 		}

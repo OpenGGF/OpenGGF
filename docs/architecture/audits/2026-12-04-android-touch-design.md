@@ -150,3 +150,93 @@ A dash means the baseline lacked the surface.
   results or every bonus-stage variant. The scores apply to the pictured
   states. The requested complete bright/dark comparison across both shapes
   remains open.
+
+## Owner follow-up
+
+The owner reviewed the merged build at `7e1a726cf3`. The table records that
+review's overall scores and this pass's 3× assessment. Original 2400 × 1080
+phone captures are under `target/touch-finish/` and the 3× copies under
+`target/touch-finish/3x/`. The isolated tablet used 1920 × 1440. The
+`contrast-*.png` captures use the production renderer over controlled white
+and navy test fields or the recorded Angel Island intro backdrop. The black
+side mattes expose seams through translucent controls.
+
+| Surface | Pass | Type | Hierarchy | Spacing | Colour | Icons | Consistency | Clarity | Overall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Menu controls | Merged | 7 | 7 | 8.5 | 6.5 | 7 | 7.5 | 6.5 | **7** |
+| Menu controls | Finish | 8.5 | 9 | 8.5 | 9 | 9 | 9 | 9 | **9** |
+| Gameplay resting | Merged | 8.5 | 9 | 8.5 | 8 | 8 | 9 | 7.5 | **8** |
+| Gameplay resting | Finish | 8.5 | 9 | 8.5 | 9 | 9 | 9 | 8.5 | **9** |
+| Hub footer | Merged | 8.5 | 7.5 | 7 | 8.5 | 8.5 | 7 | 7.5 | **7.5** |
+| Hub footer | Finish | 8.5 | 9 | 9 | 9 | 8.5 | 9 | 9 | **9** |
+| Leave-game warning | Merged | 8.5 | 8 | 7.5 | 8.5 | 8.5 | 8 | 8 | **8** |
+| Leave-game warning | Finish | 9 | 9 | 9 | 9 | 8.5 | 9 | 9 | **9** |
+
+- **Menu controls.** The previous label was small and thin, and its grey
+  fill and transparent disc lost contrast over both the title blue and
+  the last save card. A gold authored check now reads as the primary action.
+  Solid matching navy discs carry the check and the smaller Back arrow across
+  the matte. Neither action fades at rest. Back has the same arrow silhouette
+  as the pad's left direction. The pad itself can still cross the picture edge.
+  Native examples are `s3k-data-select-bright` and `s2-menu-final-blue`.
+  `contrast-menu-white` and `contrast-menu-dark` isolate the plate edges.
+  The check and disc measured 12.96:1 on the white split-field capture.
+- **Gameplay resting.** A fine ink keyline keeps the right and down arrows
+  legible over grass and sky at the existing idle opacity. The light glyph
+  stays visible over dark terrain. Across the controlled right-arrow samples,
+  the keyline measured 13.85:1 against the plate on white and the interior
+  measured 2.38:1 against the plate on navy. The latter limits dark-state
+  clarity. The small pause and rewind marks have less internal clearance than
+  the pad arrows. The fixed positions can put the pad over textured terrain.
+  See `green-hill-rest`, `emerald-hill-rest`, `s3k-angel-rest` and `slots-rest`.
+  `green-hill-pressed` and `emerald-hill-pressed` show the gold jump feedback.
+- **Hub footer.** The single Help target floated beyond the hub's content
+  edge and competed with the top navigation. Touch Help now lives with the
+  other Advanced actions. The shelf keeps its compact text-only navigation
+  and existing card spacing. Compare the bright Green Hill thumbnail in
+  `hub-shelf-green-hill` with the navy title thumbnail in `hub-final-s2`.
+- **Leave-game warning.** The single consequence line now shares the
+  title's centre and closes the gap before the two choices. Amber links the
+  consequence to the leaving action; the safe default keeps the gold focus
+  frame. The authored warning icon still relies on text for the specific
+  consequence. `leave-slots-dark` and `tablet-leave-slots` show the live
+  warning. `contrast-leave-bright-scene` renders the same panel over the bright
+  Angel Island intro as a controlled comparison.
+
+Direct taps use the selection highlight already supplied by each game. The first
+tap moves the highlight, and a second tap on the selected row confirms. The
+gold check also confirms the selected choice. Hidden title choices still use the
+pad to become visible. The S3&K Competition picker needs per-player selection
+and animated arena hit targets, and the supplied dump cannot enter that mode.
+Standalone Sonic 3 and Knuckles in Sonic 2 use separate title layouts and
+retain pad navigation. The captures `s2-menu-final-row`, `s3k-title-row`,
+`s1-level-row-selected`, `s2-level-row-selected`, `s3k-level-row-selected`,
+and `s2-competition-mystic-highlight` show the resulting native focus.
+The S1 and S2 level rows loaded their chosen Green Hill and Emerald Hill acts.
+The S3&K row entered Slots, where Stay paused and Main menu were both exercised.
+In Sonic 2 Competition, direct taps highlighted and confirmed Mystic Cave.
+The same launch failed through the pad and check, at
+`Sonic2CompetitionScroll.rows` with index 24 in an array of length 24.
+The matching crash reports are `s2-competition-mystic-crash.txt` and
+`s2-competition-pad-crash.txt`. The competition renderer stays outside this pass.
+
+The Slots failure predates the Android touch pass. On an unmodified source
+archive at `426db5ecc7`, the desktop build ran with Java assertions enabled on an
+isolated X11 display. Open Slots from the debug level select, hold Escape as the
+cage begins, wait about nine seconds at the shelf, then resume. The next reward
+cage sound failed with the same `AudioCommandTimeline.record` frame-order
+assertion. An earlier, faster resume logged a DAC snapshot warning and continued.
+See `target/touch-finish/baseline-slots-assertions.log` and
+`baseline-slots-shelf-long.png`. A resumed Sonic 2 title also hit the
+frame-order assertion on its next music fade on Android. That separate
+observation is in `android-s2-shelf-crash.txt`. No audio timeline fix is part of
+this pass.
+
+The implementation build at `1bc2f7bd51` passed all 867 cases in the full
+`-Pguards` profile. The first run identified seven ownership, size and
+package-boundary failures. The touch dispatcher now lives outside the
+GameLoop root, the host preferences type lives with the platform, and the
+mode table lives with the game layer. The guard rules were left intact. The
+focused menu run recorded 127 passes and 13 cartridge skips in 140 cases,
+including all 12 Mod API signature cases. Logs are `guards-first.log`,
+`guards-final.log` and `focused-final.log`.

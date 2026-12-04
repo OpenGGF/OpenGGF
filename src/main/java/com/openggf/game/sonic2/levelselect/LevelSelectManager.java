@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.levelselect;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.NativeTouchMenu;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.sonic2.audio.Sonic2Music;
@@ -34,7 +35,7 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  * INACTIVE → FADE_IN → ACTIVE → EXITING
  * </pre>
  */
-public class LevelSelectManager implements LevelSelectProvider {
+public class LevelSelectManager implements LevelSelectProvider, NativeTouchMenu {
     private static final Logger LOGGER = Logger.getLogger(LevelSelectManager.class.getName());
 
     private static LevelSelectManager instance;
@@ -49,6 +50,29 @@ public class LevelSelectManager implements LevelSelectProvider {
     private final PatternDesc highlightDesc = new PatternDesc();
 
     private State state = State.INACTIVE;
+    private final RowTap rowTap = new RowTap();
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (state != State.ACTIVE || x < xOffset() || y < 0) return Tap.IGNORED;
+        int column = (x - xOffset()) / 8;
+        for (int row = 0; row < LevelSelectConstants.MARK_TABLE.length; row++) {
+            int[] mark = LevelSelectConstants.MARK_TABLE[row];
+            int labelColumn = mark[1] / 2;
+            int actColumn = mark[3] / 2;
+            int tileRow = actColumn == 0 ? mark[0] : mark[2];
+            int endColumn = actColumn == 0 ? labelColumn + 15 : actColumn + 1;
+            if (y / 8 != tileRow || column < labelColumn || column >= endColumn) continue;
+            if (rowTap.confirms(row, selectedIndex)) {
+                handleSelect();
+                return Tap.CONFIRMED;
+            }
+            selectedIndex = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
     private int selectedIndex = 0;      // Menu selection (0-21)
     private int soundTestValue = 0;     // Sound test value (0x00-0x7F)
 
@@ -139,6 +163,7 @@ public class LevelSelectManager implements LevelSelectProvider {
         // Reset state
         state = State.FADE_IN;
         fadeTimer = 0;
+        rowTap.clear();
         selectedIndex = 0;
         soundTestValue = 0;
         resetHoldTimers();
@@ -155,12 +180,14 @@ public class LevelSelectManager implements LevelSelectProvider {
      * @param input Input handler for keyboard input
      */
     public void update(InputHandler input) {
+        int previousSelection = selectedIndex;
         if (menuBackgroundAnimator != null) menuBackgroundAnimator.update();
         switch (state) {
             case FADE_IN -> updateFadeIn();
             case ACTIVE -> updateActive(input);
             case INACTIVE, EXITING -> { }
         }
+        if (selectedIndex != previousSelection) rowTap.clear();
     }
 
     private void updateFadeIn() {
@@ -749,6 +776,7 @@ public class LevelSelectManager implements LevelSelectProvider {
      */
     public void reset() {
         state = State.INACTIVE;
+        rowTap.clear();
         selectedIndex = 0;
         soundTestValue = 0;
         fadeTimer = 0;

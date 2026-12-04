@@ -28,9 +28,10 @@ matching area heading; see the
 
 - Android fills the screen height during Balanced gameplay on 20:9 phones.
   Touch controls scale with the display and use a floating directional pad,
-  jump, pause and held rewind when available. Native menus show OK and Back,
-  Data Select slots can be tapped directly, and the touch pause panel can return
-  to the game shelf. Touch settings control size, opacity, handedness and
+  jump, pause and held rewind when available. Native menus show a gold check and
+  Back. Tap a Data Select slot, title choice, level row or Sonic 2 Competition
+  card to select it, then tap it again to confirm. The touch pause panel can
+  return to the game shelf. Touch settings control size, opacity, handedness and
   vibration. The Android setup guide leads with individual ROM import and
   explains the Download folder restriction before opening the folder picker.
   Keyboard and controller input restores their prompts.

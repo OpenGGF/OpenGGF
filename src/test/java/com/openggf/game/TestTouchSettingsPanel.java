@@ -2,7 +2,7 @@ package com.openggf.game;
 
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
-import com.openggf.control.TouchPreferences;
+import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.PlatformHost;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

@@ -1,4 +1,4 @@
-package com.openggf.control;
+package com.openggf.platform;
 
 import java.util.List;
 
