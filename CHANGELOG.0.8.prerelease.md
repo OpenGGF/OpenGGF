@@ -21,6 +21,10 @@ under the matching area heading; see the
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
   capsule follows the original switch flash and fiery explosion timing.
 
+- **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
+  original 512-pixel background strip and matches the cartridge's fixed-point
+  water perspective.
+
 - **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
   supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
   fade in and out as their live streams appear or stop. The race HUD follows the

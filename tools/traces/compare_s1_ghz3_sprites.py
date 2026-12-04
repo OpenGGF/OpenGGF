@@ -1,4 +1,4 @@
-"""Compare gameplay sprite pixels from the Sonic 1 Green Hill Act 3 replay.
+"""Compare gameplay sprites and optionally the full Sonic 1 Green Hill Act 3 picture.
 
 Inputs are GPGX lossless PNGs, VRAM, CRAM and end-of-update RAM named by replay
 row, plus 320x224 OpenGGF full and tiles-only lossless PNGs and a states.csv.
@@ -16,6 +16,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+
+SCORE = np.s_[6:22, 13:122]
 
 
 CATEGORIES = (
@@ -112,7 +115,7 @@ def linked_entries(table):
     return entries
 
 
-def compare(native, engine, rows, endian):
+def compare(native, engine, rows, endian, full_picture=False):
     with (native / "frames.csv").open() as stream:
         native_states = {int(row["row"]): row for row in csv.DictReader(stream)}
     with (engine / "states.csv").open() as stream:
@@ -137,14 +140,17 @@ def compare(native, engine, rows, endian):
             raise ValueError(f"Published SAT does not match prior object pass at row {row}")
 
         native_rgb = image(stem.with_suffix(".png"))[8:232, 14:334]
+        engine_rgb = image(engine / "full" / f"{row:05}.png")
+        if native_rgb.shape != (224, 320, 3) or engine_rgb.shape != native_rgb.shape:
+            raise ValueError(f"Unexpected active picture dimensions at row {row}")
         native_colors = quantize(native_rgb, 34)
-        engine_colors = quantize(image(engine / "full" / f"{row:05}.png"), 255 / 7)
+        engine_colors = quantize(engine_rgb, 255 / 7)
         tile_colors = quantize(image(engine / "tiles" / f"{row:05}.png"), 255 / 7)
         native_visible = decode(stem, endian, native_colors)
-        native_visible[6:22, 13:122] = 0  # Same SCORE exclusion as the original audit.
+        native_visible[SCORE] = 0  # Same SCORE exclusion as the original audit.
         native_mask = (native_visible != 0) & (native_visible != 9)
         engine_mask = (engine_colors != tile_colors) & (native_visible != 9)
-        engine_mask[6:22, 13:122] = False
+        engine_mask[SCORE] = False
         engine_mask[22:54, 13:104] = False  # Time/rings.
         engine_mask[199:224, 10:67] = False  # Lives.
         different = engine_colors != native_colors
@@ -159,6 +165,9 @@ def compare(native, engine, rows, endian):
         }
         for category, name in enumerate(CATEGORIES, start=1):
             result[name] = int(np.count_nonzero(different & (native_visible == category)))
+        if full_picture:
+            different[SCORE] = False
+            result["full_picture_pixels_differing"] = int(np.count_nonzero(different))
         yield result
 
 
@@ -169,12 +178,15 @@ def main():
     parser.add_argument("--first", required=True, type=int)
     parser.add_argument("--last", required=True, type=int, help="Last row, inclusive")
     parser.add_argument("--vram-endian", choices=("big", "little"), required=True)
+    parser.add_argument("--full-picture", action="store_true",
+                        help="Also compare the complete picture with only SCORE masked; exit 1 on differences")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     if args.first > args.last:
         parser.error("first row must precede or equal last row")
 
-    results = list(compare(args.native, args.engine, range(args.first, args.last + 1), args.vram_endian))
+    results = list(compare(args.native, args.engine, range(args.first, args.last + 1),
+                           args.vram_endian, args.full_picture))
     differing_rows = Counter(key for result in results for key, count in result.items()
                              if count and key not in ("row", "native_movie_frame"))
     with args.out.open("w") as stream:
@@ -183,7 +195,8 @@ def main():
         writer.writerows(results)
     for key in list(results[0])[2:]:
         print(f"{key}: {differing_rows[key]}/{len(results)} rows")
+    return int(differing_rows["full_picture_pixels_differing"] > 0)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
