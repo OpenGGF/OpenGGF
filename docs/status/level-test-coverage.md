@@ -1158,7 +1158,7 @@ The SOZ1 [Rockn shell left-side check](../architecture/validation/levels/s3k-soz
 
 The SOZ1 [Sandworm retirement check](../architecture/validation/levels/s3k-soz-act1.md#sandworm-slot-retirement-2026-12-02) covers parent and body slot ownership, the live delete marker and its next dispatch after rewind.
 
-The SOZ2 [seamless fade release check](../architecture/validation/levels/s3k-soz-act2.md#seamless-fade-release-clock-2026-12-02)
+The SOZ2 [seamless fade release check](../architecture/validation/levels/s3k-soz-act2.md#seamless-fade-release-clock--2026-12-02)
 covers the retained clock and the frame that releases the controller locks.
 
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
