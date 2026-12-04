@@ -11,6 +11,11 @@ matching area heading; see the
   starting another. When a stall makes two or more services due, play slows
   instead of catching up by skipping pictures. An Auto refresh report of 59 Hz
   qualifies for full-rate NTSC play. Lower explicit caps and known slower panels still thin pictures.
+- Under host load, display interpolation yields first. Optional in-between
+  pictures are skipped when they would delay the next gameplay frame. Repeated
+  late frames pause interpolation until the host shows sustained headroom, with
+  longer waits after a failed restore. The setting itself is never changed, and
+  live diagnostics report late services and skipped pictures.
 
 ## Modding and tools
 

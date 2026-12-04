@@ -202,6 +202,18 @@ known relocation owners.
 - **Wake.** A full-rate service requires a picture even between render deadlines. While the
   current pair can still blend, wake at the earlier of the tick and optional render deadlines.
   An optional deadline can present a blend with no new service.
+- **Load.** `InterpolationLoadPolicy` sheds optional work first and never a service or its
+  required picture. An optional redraw starts only when its measured draw-plus-swap cost ends
+  before the next service is due; otherwise the runtime waits for that service. A service at
+  least half a period late, or one that discarded wall time, is a miss. Three misses within one
+  second suspend host-phase interpolation: services then run with `interpolationActive == false`,
+  which drops history work, and the diagnostic status is `LOAD`. Restoration needs a two-second
+  hold in which every service left idle time longer than one measured picture. A suspension
+  within two seconds of a restoration doubles the next hold, up to 32 seconds; a clean probation
+  resets it. The policy never writes configuration and resets when interpolation is turned off
+  or the region, cap or panel changes. `Probing` and `Locked` are not governed. Fractional Game
+  Speed keeps its native phase while suspended, and screenshots, capture and stepping still
+  draw their exact pictures. `TestLiveFrameLoadShedding` holds same-load timelines.
 - **Alpha.** `observePhase` runs after service work, immediately before the draw. It observes the
   clock without reserving services. When a whole tick is due or scheduling discarded wall time,
   host phase is unavailable. Ordinary interpolation falls back to latest. Once latest has been

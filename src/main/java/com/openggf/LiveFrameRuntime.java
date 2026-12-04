@@ -16,6 +16,8 @@ import java.util.function.LongSupplier;
  * Lower caps thin pictures. {@code Probing} keeps exact services while it measures every
  * swap at the nominated interval. {@code Locked} runs one service per paced swap.
  * Capture and forced pictures remain explicit per-service exceptions in every cadence.
+ * Under host load, {@code Exact} sheds optional interpolation through
+ * {@link InterpolationLoadPolicy}; services and their required pictures are never shed.
  */
 final class LiveFrameRuntime {
     // Low caps allow bounded catch-up before the host polls again.
@@ -55,6 +57,7 @@ final class LiveFrameRuntime {
     private final Owner owner;
     private final LongSupplier clock;
     private final DisplayCadencePolicy policy = new DisplayCadencePolicy();
+    private final InterpolationLoadPolicy load = new InterpolationLoadPolicy();
     private Cadence cadence = EXACT;
     private FixedSimulationScheduler scheduler;
     private Object boundary;
@@ -63,7 +66,7 @@ final class LiveFrameRuntime {
     private boolean latestBarrier;
     private int regionHz, pictureCap, swapInterval;
     private long anchor;
-    private long services, pictures, swaps, discardedWallNanos;
+    private long services, pictures, swaps, discardedWallNanos, lateServices, skippedPictures;
     private InterpolationStatus interpolationStatus = InterpolationStatus.OFF;
     private long blendedPictures;
     private double lastAlpha = Double.NaN;
@@ -98,6 +101,7 @@ final class LiveFrameRuntime {
         HostState host = owner.hostState();
         boolean first = scheduler == null;
         boolean changed = configure(host);
+        if (changed || !host.interpolation()) load.reset();
         long elapsed = first || changed ? 0 : now - anchor;
         anchor = now;
         sampleRates(now);
@@ -152,7 +156,15 @@ final class LiveFrameRuntime {
             discardedWallNanos = saturatedAdd(discardedWallNanos,
                     (batch.ticks() - allowances + batch.pendingTicks()) * SECOND / regionHz);
         }
-        boolean active = usable(host) && !changed && cadence instanceof Exact;
+        // Host load may suspend interpolation, never a service or its required picture.
+        boolean governed = usable(host) && !changed && cadence instanceof Exact;
+        if (governed && batch.ticks() > 0) {
+            boolean late = batch.discardedWallNanos() > 0
+                    || batch.tickRemainderUnits() / regionHz >= SECOND / (2L * regionHz);
+            if (late) lateServices++;
+            load.observeService(anchor, late);
+        }
+        boolean active = governed && !load.suspended();
         int completed = 0;
         boolean drawn = false;
         boolean forcedPicture = false;
@@ -193,6 +205,12 @@ final class LiveFrameRuntime {
         long tickDelay = changed ? ceilingPeriod(regionHz) : batch.nanosUntilTick();
         long wake = anchor + (active && !latestBarrier ? Math.min(tickDelay, batch.nanosUntilRender()) : tickDelay);
         if (!present) return new Step(completed, false, wake, reanchorDelay);
+        // An optional redraw between services yields when it would delay the next one.
+        if (active && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
+                && !load.optionalFits(anchor + tickDelay - clock.getAsLong())) {
+            skippedPictures++;
+            return new Step(0, false, anchor + tickDelay, reanchorDelay);
+        }
         LivePictureRequest picture = exactPicture(false);
         if (host.screenshotPending() || forcedPicture || changed) latestBarrier = true;
         InterpolationStatus inactive = inactiveStatus(host);
@@ -201,7 +219,8 @@ final class LiveFrameRuntime {
             picture = windowPicture(paced);
         } else if (!active || inactive != null) {
             interpolationStatus = inactive != null ? inactive
-                    : changed ? InterpolationStatus.BOUNDARY : InterpolationStatus.DISPLAY_LOCKED;
+                    : changed ? InterpolationStatus.BOUNDARY
+                    : governed ? InterpolationStatus.LOAD : InterpolationStatus.DISPLAY_LOCKED;
         } else if (drawn || latestBarrier) {
             interpolationStatus = InterpolationStatus.EXACT_PICTURE;
         } else {
@@ -220,6 +239,7 @@ final class LiveFrameRuntime {
                 }
             }
         }
+        long drawStarted = clock.getAsLong();
         if (!drawn && !owner.draw(picture)) return aborted(completed);
         if (!drawn) pictures++;
         if (picture.selection() instanceof PictureSelection.Latest) {
@@ -229,6 +249,8 @@ final class LiveFrameRuntime {
             wake = anchor + tickDelay;
         }
         long returned = swap();
+        if (governed && !drawn) load.observePicture(returned - drawStarted);
+        if (governed && completed > 0) load.observeHeadroom(returned, anchor + tickDelay - returned);
         // The picture consumed any forced request; compare later samples with this state.
         if (changed) boundary = owner.hostState().boundary();
         switch (policy.observeSwap(returned)) {
@@ -392,7 +414,7 @@ final class LiveFrameRuntime {
         };
         return new Statistics(regionHz, pictureCap, name, policy.reason().name(), policy.measuredHz(),
                 swapInterval, services, pictures, swaps, pendingTicks, discardedWallNanos,
-                interpolationStatus, servicesPerSecond, picturesPerSecond, blendedPerSecond, lastAlpha);
+                lateServices, skippedPictures, interpolationStatus, servicesPerSecond, picturesPerSecond, blendedPerSecond, lastAlpha);
     }
 
     private static long ceilingPeriod(int hz) { return (SECOND + hz - 1) / hz; }
@@ -404,13 +426,15 @@ final class LiveFrameRuntime {
     record Iteration(int services, boolean presented, long wakeAtNanos) { }
     record Statistics(int regionHz, int pictureCap, String cadence, String reason, double measuredPresentHz,
                       int swapInterval, long services, long pictures, long swaps,
-                      long pendingTicks, long discardedWallNanos, InterpolationStatus interpolation,
+                      long pendingTicks, long discardedWallNanos, long lateServices, long skippedPictures,
+                      InterpolationStatus interpolation,
                       double servicesPerSecond, double picturesPerSecond, double blendedPerSecond,
                       double lastAlpha) { }
 
     /** Why window pictures are or are not blended; diagnostics only, never a scheduling input. */
     enum InterpolationStatus {
         OFF, FPS_LIMIT, PANEL_RATE, UNFOCUSED, PAUSED, RECORDING, STEPPING, DISPLAY_LOCKED, BOUNDARY,
-        EXACT_PICTURE, BEHIND, BLENDING
+        /** Suspended by repeated late services; restores after sustained headroom. */
+        LOAD, EXACT_PICTURE, BEHIND, BLENDING
     }
 }

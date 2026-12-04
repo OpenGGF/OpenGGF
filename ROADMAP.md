@@ -20,6 +20,10 @@ not require removing them from 0.7. See the [availability matrix](docs/project/v
   admitted gameplay tick or its required picture to catch up. If the essential
   work still exceeds budget, let play slow down and offer lighter settings.
   Keep the original games' timing and lag rules independent of host load.
+- Status: optional interpolation now yields under load
+  ([load policy](docs/architecture/designs/2026-10-31-presentation-interpolation-design.md#scheduling)).
+  Display-shader bypass stays deferred until constrained-GPU measurements show
+  it restores headroom once interpolation is suspended.
 - Validate on constrained and representative low-end hardware. Use paced
   gameplay, including act transitions, to check over-budget streaks and confirm
   that every admitted gameplay tick and its required picture still run.
