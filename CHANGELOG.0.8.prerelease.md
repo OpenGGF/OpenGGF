@@ -56,6 +56,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Under Death Egg's reverse gravity, a CPU Tails who flies back in
+  starts below the player, as on the cartridge.
+
 - Under Death Egg's reverse gravity, a rolling player who lands on an
   object uncurls toward the inverted surface, as on the cartridge.
 
