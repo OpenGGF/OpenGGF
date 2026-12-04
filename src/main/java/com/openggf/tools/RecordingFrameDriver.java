@@ -70,6 +70,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private GameLoop bonusLoop;
     private boolean recordedBonusVisit;
     private boolean representedInitializationRow;
+    private boolean productionDestinationRequested;
 
     /**
      * Wraps each canonical level-frame step. Defaults to the direct (unwrapped)
@@ -245,7 +246,11 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         if (!normalTitleCardActive && com.openggf.level.NativeLevelLoadAccess.resumeFreshTitleDisplayClear(levelManager)) {
             return finishInitializationRow(snapshot);
         }
-        if (loadedZoneActTransition) {
+        if (loadedZoneActTransition && !com.openggf.level.NativeLevelLoadAccess.isTitlelessPending(levelManager)) {
+            // A pending titleless load has no title owner to start here:
+            // loc_62B6 (sonic3k.asm:7762-7767) branches to loc_62FE, so the
+            // held display clear continues on this row, as GameLoop's
+            // resumeNativeInitialization does.
             // The native Level routine's cleared/playerless boundary is a
             // represented row of its own. Its title-card owner starts on the
             // following row, so do not admit normal gameplay or a VBlank
@@ -433,6 +438,14 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         return recordedBonusVisit && bonusLoop.isEnteringRecordedBonusStage();
     }
 
+    /**
+     * True once production has consumed a destination request: a recorded
+     * bonus entry, or a zone/act request whose fade-to-black owns the load.
+     */
+    public boolean drivesProductionDestination() {
+        return productionDestinationRequested || drivesRecordedBonusEntry();
+    }
+
     public boolean didLastFrameRunGameplay() {
         return lastFrameRanGameplay;
     }
@@ -490,6 +503,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         if (!levelManager.consumeZoneActRequest()) {
             return false;
         }
+        productionDestinationRequested = true;
         int zone = levelManager.getRequestedZone();
         int act = levelManager.getRequestedAct();
         // Only a title owner that models the native fresh title/terrain loop

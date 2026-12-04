@@ -245,7 +245,8 @@ under the matching area heading; see the
   initialization through a destination load. Solo Tails starts the next
   level on the native gameplay frame and retains the final Gumball load row.
   The continuous Mega route resumes the Hydrocity display clear before
-  issuing the first title wait.
+  issuing the first title wait. Standalone Mushroom Hill leaves that end in
+  the titleless Hidden Palace load now follow it row by row.
 
 - Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
   terrain before gameplay. IceCap wraps at the cartridge boundary.

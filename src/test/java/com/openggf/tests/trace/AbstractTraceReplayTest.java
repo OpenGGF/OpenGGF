@@ -893,7 +893,7 @@ public abstract class AbstractTraceReplayTest {
                     driveFrame,
                     driveTraceIndex + 1 < trace.frameCount()
                             ? trace.getFrame(driveTraceIndex + 1) : null);
-            boolean alreadyDrivingDestination = initialization != null && fixture.drivesRecordedBonusEntry();
+            boolean alreadyDrivingDestination = initialization != null && fixture.drivesProductionDestination();
             int validationTraceIndex = driveTraceIndex;
             int bk2Input = TraceReplayFrameClosureDriver.driveS3k(
                     phase,
@@ -923,7 +923,7 @@ public abstract class AbstractTraceReplayTest {
                         }
                     });
 
-            if (initialization != null && !alreadyDrivingDestination && fixture.drivesRecordedBonusEntry()) {
+            if (initialization != null && !alreadyDrivingDestination && fixture.drivesProductionDestination()) {
                 destinationSourceRow = driveFrame.frame();
             }
 
@@ -1040,7 +1040,7 @@ public abstract class AbstractTraceReplayTest {
             previousDriveFrame = driveFrame;
         }
         if (initialization != null) {
-            if (destinationSourceRow >= 0 && fixture.drivesRecordedBonusEntry()) {
+            if (destinationSourceRow >= 0 && fixture.drivesProductionDestination()) {
                 initialization.verifyStandaloneLeafComplete(destinationSourceRow, meta.traceFrameCount() - 1);
             } else {
                 initialization.verifyRunComplete();
