@@ -2,7 +2,6 @@ package com.openggf.tests.trace.s3k.sonictails;
 
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import com.openggf.tests.trace.AbstractTraceReplayTest;
 
 import java.nio.file.Path;
 
@@ -18,9 +17,11 @@ import java.nio.file.Path;
  * {@code docs/status/trace-frontier-log.md}.
  */
 @RequiresRom(SonicGame.SONIC_3K)
-public class TestS3kSonicTailsMhz4SegmentTraceReplay extends AbstractTraceReplayTest {
+public class TestS3kSonicTailsMhz4SegmentTraceReplay extends S3kHpzEntryArtHandoff {
     @Override protected SonicGame game() { return SonicGame.SONIC_3K; }
     @Override protected int zone() { return 7; }
     @Override protected int act() { return 0; }
+    /** Segment dez23_4 completes this module on its first post-object row. */
+    @Override protected long hpzSmallEmeraldsOrdinal() { return 434; }
     @Override protected Path traceDirectory() { return Path.of("src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/mhz_4"); }
 }

@@ -136870,3 +136870,30 @@ are the full campaign at the second Gumball return and four unchanged
 standalone assertions. Prefix, reference closure, the S3K keep-greens,
 stock S1/S2 controls and local Sonic CD cases passed. The deep run used
 the published L11 Launch Base and L3 movement prerequisites.
+
+## 2026-12-04 - Standalone Mushroom Hill leaves through the titleless Hidden Palace load
+
+Eleven standalone MHZ leaves end during the titleless zone $17 load. They are
+solo Tails MHZ1-4 (f1389, f4750, f5170, f5946), Knuckles MHZ (f544) and Sonic
+and Tails MHZ1, MHZ2, MHZ3, MHZ4, MHZ6, MHZ7 and MHZ8 (f1276, f3707, f1260,
+f1021, f4454, f2107, f1930). All eleven now reach their gates with no
+divergences. Previously each leaf had no initialization companion, so Java
+finished the load at once. Native was still in routine 0 with the old ring
+count, and eight Kosinski queue completions went unmatched.
+
+BizHawk 2.11 captured each leaf's companion from the original power-on
+recording. Each records `display_clear` HOLD on the first load row and the
+literal holds through the final row. The recording driver had spent the
+row after the fade-callback load as the titled playerless boundary, which
+left the held display clear unconsumed. `loc_62B6` branches to `loc_62FE`
+(sonic3k.asm:7762-7767), so the driver now continues a pending titleless
+load on that row, as GameLoop does. A consumed production zone/act request
+now certifies the held destination at leaf end, alongside a bonus entry.
+
+The six Sonic and Tails leaves that reach initial presentation declare
+the `Obj_HPZSSEntryControl` modules (sonic3k.asm:197849-197855) as their
+terminal handoff. Each next `dez23_*` segment completes both ordinals on
+rows 1 and 3-4. Knuckles MHZ2 f6356 and MHZ4 f2696 keep no companion. Native
+queues two more Kosinski modules (#457/#458 and #525/#526) before the
+Hidden Palace pair, and Java does not. That initial-object gap is the next
+frontier. The other ten MHZ replays are byte-identical to the parent.
