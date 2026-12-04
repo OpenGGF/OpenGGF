@@ -1737,3 +1737,13 @@ spins a left-facing rider through the whole ramp and requires its facing
 to stay left while the pose table's flip reaches the render flags. The
 solo Tails SSZ replay now passes through every DEZ2 teleporter ride in
 its route.
+
+
+## Vertical gravity tube dirty Player 2 registers (2026-12-04)
+
+`TestS3kDezGravityTubeHeadless#playerOnesDplcLoadHandsThePlayerTwoPassItsDirtyRegisters`
+mounts Sonic on a vertical tube while Tails is airborne $153 pixels above
+it. It requires Tails to be caught on status bit 1 with `x_vel` cleared,
+and requires the next pass, where Sonic's frame does not change, to leave
+Tails alone. The Sonic and Tails SSZ replay covers the original catch at
+f21476.
