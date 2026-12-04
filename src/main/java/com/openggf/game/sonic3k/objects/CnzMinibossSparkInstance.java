@@ -133,7 +133,7 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
 
     private void updateOpenCoil() {
         if (boss != null && (boss.isDefeatedForChild() || !boss.isOpenForTopHit())) {
-            setDestroyed(true);
+            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         refreshChildPosition();

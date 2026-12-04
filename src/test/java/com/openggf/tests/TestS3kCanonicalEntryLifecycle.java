@@ -191,6 +191,28 @@ class TestS3kCanonicalEntryLifecycle {
         assertEquals(2, knuckles.getAnimationFrameIndex());
     }
 
+    @Test
+    void cnzKnucklesRunsAfterTheFirstOrdinaryPadPoll() {
+        var row = new Entry(new Act("CNZ1", 3, 0), "knuckles", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        var knuckles = fixture.sprite();
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+
+        // loc_6468 releases the initial lock after the object walk. The first
+        // ordinary player slot reads the physical pad before loc_44A26 re-locks it.
+        assertFalse(knuckles.isControlLocked());
+        assertEquals(0, knuckles.getForcedInputMask());
+        fixture.stepIdleFrames(1);
+        assertEquals(0, knuckles.getXSubpixelRaw());
+        assertEquals(0, knuckles.getXSpeed());
+        assertTrue(knuckles.isControlLocked());
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, knuckles.getForcedInputMask());
+
+        fixture.stepIdleFrames(1);
+        assertEquals(0x0C00, knuckles.getXSubpixelRaw());
+        assertEquals(0x000C, knuckles.getXSpeed());
+    }
+
     @ParameterizedTest(name = "CNZ1 native NPC with configured solo Sonic {0}")
     @MethodSource("cnzSoloCarrierConfigurations")
     void cnzSoloCarrierHasNativeArtAndOwnershipUnderEveryPresetAndDonor(Entry row) throws Exception {
@@ -280,6 +302,39 @@ class TestS3kCanonicalEntryLifecycle {
         LevelSceneActAccess.prepareSpawn(level, OptionalInt.empty(), OptionalInt.of(1292));
         level.loadCurrentLevel();
         assertEquals(1292, fixture.sprite().getCentreY());
+    }
+
+    @Test
+    void dezSoloTailsRunTracksTheAssembledBody() {
+        var row = new Entry(new Act("DEZ1", 11, 0), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertEquals(0x09B0, fixture.sprite().getCentreY(), "loc_6B42 applies the solo Tails offset");
+
+        fixture.stepIdleFrames(1);
+        assertEquals(0x0950, GameServices.camera().getY(),
+                "Obj_LevelIntro_PlayerRun tracks the post-SpawnPlayers body");
+    }
+
+    @Test
+    void soloTailsPublishesNativeStartYBeforeFinalTitleAssembly() throws IOException {
+        var row = new Entry(new Act("HCZ2", 1, 1), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        var level = GameServices.level();
+        var player = fixture.sprite();
+        level.loadZoneAndActAtFreshTitleCardBoundary(2, 0);
+        assertTrue(level.hasPendingFreshLevelTransitionBoundary());
+        assertEquals(0, player.getCentreY());
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var held = rewind.capture();
+
+        for (int pass = 0; pass < 2; pass++) {
+            level.publishFreshLevelTransitionInitialBoundary();
+            assertEquals(0x0F00, player.getCentreY(), "Get_LevelSizeStart publishes the raw start Y");
+            level.completeFreshLevelTransitionBoundary();
+            assertEquals(0x0F04, player.getCentreY(), "loc_6B42 publishes the assembled Tails position");
+            if (pass == 0) rewind.restore(held);
+        }
     }
 
     private HeadlessTestFixture boot(Entry row) {

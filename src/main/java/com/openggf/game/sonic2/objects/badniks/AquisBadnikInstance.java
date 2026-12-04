@@ -177,7 +177,7 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
                 facingLeft = false;
             }
 
-            if (player.getCentreY() <= currentY) {
+            if (!isPlayerBelow(player)) {
                 yVelocity -= CHASE_ACCEL;
             } else {
                 yVelocity += CHASE_ACCEL;
@@ -219,10 +219,16 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
         // eligibility check, so a too-high player still consumes this window.
         if (!shootingFlag && player != null && !player.isDebugMode()) {
             shootingFlag = true;
-            if (player.getCentreY() > currentY) {
+            if (isPlayerBelow(player)) {
                 fireProjectile();
             }
         }
+    }
+
+    private boolean isPlayerBelow(AbstractPlayableSprite player) {
+        // Obj_GetOrientationToPlayer (s2.asm:72983-72988) branches on the
+        // carry from a word subtraction, so Y compares as unsigned words.
+        return (player.getCentreY() & 0xFFFF) > (currentY & 0xFFFF);
     }
 
     private void updateEscape() {
@@ -230,7 +236,6 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
 
         if (!isOnScreen(64)) {
             ObjectLifetimeOps.expireDynamic(this);
-            expireWingChild();
         }
     }
 
@@ -246,9 +251,9 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
         int wingY = currentY + WING_Y_OFFSET;
         // ROM Obj50 creates the wing with AllocateObject -- the LOWEST free SST slot
         // from Dynamic_Object_RAM upward, which may be below the parent's own slot
-        // (docs/s2disasm/s2.asm:60606-60607 `jsrto JmpTo12_AllocateObject`; the
+        // (docs/s2disasm/s2.asm:60720-60722 `jsrto JmpTo12_AllocateObject`; the
         // allocator itself scans upward from Dynamic_Object_RAM, s2.asm:33681-33694).
-        // Obj50's bullet (s2.asm:60700) uses the same call and already uses
+        // Obj50_ChkIfShoot (s2.asm:60816-60820) uses the same call and already uses
         // spawnFreeChild, so both children take FindFreeObj semantics.
         wingChild = spawnFreeChild(() -> new AquisWingChild(
                 new ObjectSpawn(wingX, wingY, spawn.objectId(), 0, spawn.renderFlags(), false, spawn.rawYWord()),
@@ -259,12 +264,6 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
     private void syncWingChild() {
         if (wingChild != null && !wingChild.isDestroyed()) {
             wingChild.syncToParent();
-        }
-    }
-
-    private void expireWingChild() {
-        if (wingChild != null && !wingChild.isDestroyed()) {
-            ObjectLifetimeOps.expireDynamic(wingChild);
         }
     }
 
@@ -373,15 +372,13 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
     }
 
     @Override
-    protected void destroyBadnik(PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        expireWingChild();
-        super.destroyBadnik(player);
-    }
-
-    @Override
     public void onUnload() {
-        expireWingChild();
+        // RunObject (s2.asm:29833-29846) visits slots in ascending order.
+        // Obj50_Wing (s2.asm:60758-60769) notices parent retirement in
+        // its own slot, which may already have run in this object pass.
+        if (wingChild != null) {
+            wingChild.parentUnloaded = true;
+        }
     }
 
     private static final class AquisWingChild extends AbstractObjectInstance implements RewindRecreatable {
@@ -407,6 +404,12 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
         private int wingX;
         private int wingY;
         private boolean wingFacingLeft;
+        private boolean parentUnloaded;
+
+        // Rewind can probe this child after the captured parent has retired.
+        private AquisWingChild(ObjectSpawn spawn) {
+            this(spawn, null);
+        }
 
         private AquisWingChild(ObjectSpawn spawn, AquisBadnikInstance parent) {
             super(spawn, "AquisWing");
@@ -419,21 +422,23 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
 
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            // Wing child of an Aquis badnik. If the Aquis was destroyed/swept before
-            // capture there is no body to bind the wing to, so drop the wing (its live
-            // update expires with a dead parent) rather than throw. acceptDestroyed
-            // relinks to a restored-but-destroyed Aquis when that is the captured parent.
-            // Bounded (see MAX_PARENT_RELINK_DISTANCE) since multiple Aquis badniks can
-            // coexist in the same act -- an unbounded search could mis-relink to a
-            // different, wrong Aquis.
-            return RewindRecreateObjectLinks.nearestObject(
-                            ctx, AquisBadnikInstance.class, true, MAX_PARENT_RELINK_DISTANCE)
-                    .<AbstractObjectInstance>map(parent -> {
-                        AquisWingChild wing = new AquisWingChild(ctx.spawn(), parent);
-                        parent.attachWingForRewind(wing);
-                        return wing;
-                    })
-                    .orElse(null);
+            AquisBadnikInstance restoredParent;
+            if (ctx.hasKnownConstructionFamily()) {
+                // A captured wing can still occupy its slot after the body unloads.
+                // Recreate that wing with no parent so its next dispatch can retire it.
+                restoredParent = ctx.capturedParent(AquisBadnikInstance.class);
+            } else {
+                restoredParent = RewindRecreateObjectLinks.nearestObject(
+                        ctx, AquisBadnikInstance.class, true, MAX_PARENT_RELINK_DISTANCE).orElse(null);
+                if (restoredParent == null) {
+                    return null;
+                }
+            }
+            AquisWingChild wing = new AquisWingChild(ctx.spawn(), restoredParent);
+            if (restoredParent != null) {
+                restoredParent.attachWingForRewind(wing);
+            }
+            return wing;
         }
 
         /**
@@ -444,8 +449,8 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
          * {@code JmpTo33_MarkObjGone}, the wing has no off-screen delete of its
          * own: its only deletion paths are the three parent checks at the top of
          * {@code Obj50_Wing} (empty parent slot, parent id no longer
-         * {@code ObjID_Aquis}, or parent marked destroyed). The wing therefore
-         * holds its SST slot for exactly as long as its parent does.
+         * {@code ObjID_Aquis}, or parent marked destroyed). The wing frees its
+         * SST slot only when it dispatches and observes one of those conditions.
          *
          * <p>Without this, the engine's generic {@code MarkObjGone} window
          * deletes the wing on the very frame it is created whenever the parent
@@ -468,7 +473,7 @@ public class AquisBadnikInstance extends AbstractBadnikInstance implements Rewin
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            if (parent == null || parent.isDestroyed()) {
+            if (parentUnloaded || parent == null || parent.isDestroyed()) {
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }

@@ -239,6 +239,35 @@ rewind; fail closed on restoring an in-flight continuation rather than inventing
 a second snapshot framework. Existing edge matching, strict comparisons and
 delivery gates remain in force.
 
+S2-family first-object cuts use the existing `initial_objects` phase kind.
+Successive, independently prepared operations in the same pass have different
+phase ordinals. A matching observation may service an interrupt at the current
+operation's boundary. It carries no slot, callback address, clock, RNG value or
+art identity. The production pass selects its callbacks and boundaries from its
+own state. The recorder must reject a proposed boundary if reaching it from the
+observed interrupt would cross a clock or RNG read. An interrupt inside an
+object callback therefore needs a qualified adjacent boundary or a real split
+of that operation.
+
+The S2-family callback fingerprint uses the canonical phase encoding and two
+ROM regions in order. The first is the two-byte `RunObject` indirect call.
+The second is the four-byte `Obj_Index` entry selected by that operation.
+The single recipe choice is 0 for a dispatch boundary or 1 for a prepared
+playable art publication. Both sides resolve the index entry independently
+from their own callback owner. The phase ordinal distinguishes repeated
+dispatches of the same operation.
+
+KiS2 `Level_FromCheckpoint` runs `RunObjects` before `BuildSprites` and
+`AniArt_Load`. [KiS2 disassembly at c336fede](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L5327-L5333)
+Its ARZ2 restart services
+routine zero inside the object pass before ten later `RandomNumber` calls.
+Assigning that service to the presentation phase crosses those reads. An EHZ2
+return instead interrupts the first playable's `KPLC_ConvertArtFromS3K` before
+`QueueDMATransfer`. [KiS2 conversion routine](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L41918-L41928)
+The recorder must preserve that
+order as well. Neither case authorizes replay to choose a slot or copy native
+art conversion progress.
+
 #### Fresh Level display clear before the title loop
 
 After an object requests a restart, `LevelLoop` (sonic3k.asm:7925-7929)
@@ -1161,11 +1190,17 @@ Persistent values such as `V_int_run_count` may depend on power-on history
 that a segment trace does not replay. The trace may seed such a value once at
 a structural segment boundary. The engine then advances it natively.
 
-For standalone S1, S2 and S3K level replay with a validated run-manifest
-segment and its original power-on BK2, reconstruct the high word when the
-existing row-zero clock records only the low word. The manifest offset
-`F` is the zero-based input row. The recorder arms after `F` completed
-frames, and samples physics row zero after applying input row `F`, at
+For standalone S1, S2 and S3K level replay with its original power-on BK2,
+reconstruct the high word when the existing row-zero clock records only
+the low word. A run segment uses its validated manifest membership and
+offset. A standalone slice without a containing manifest uses its existing
+`source_bk2` and `bk2_frame_offset` metadata when the named movie resolves
+to the attached file and the recorded cartridge checksum agrees with its
+BK2 header. A present manifest must validate before its segment can use
+the derivation.
+
+The recorded offset `F` is the zero-based input row. The recorder arms after
+`F` completed frames, and samples physics row zero after applying input row `F`, at
 completed frame `F + 1`. Use `F + 1` as the inclusive bound on the sampled
 counter, then subtract one for the existing pre-row-zero engine base.
 
@@ -1184,7 +1219,7 @@ less than one low-word wrap behind the movie. A soft reset that restarts the
 counter, a restored savestate, or at least a whole wrap of unserviced
 V-blanks would break the inference. A saved-state or save-RAM movie, a
 recorded reset or later Power action before the row-zero sample, and
-a missing or unmatched manifest offset all leave the existing base in use.
+a missing offset or unmatched recording all leave the existing base in use.
 A full recorded clock also keeps its existing path. Run-chain startup and
 handoffs retain their existing clock ownership. Only the row-zero clock
 and the movie's structural position participate in the reconstruction.

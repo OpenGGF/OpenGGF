@@ -655,7 +655,7 @@ public class TestScalarOnlyCodecDeletion {
                             "groundOnly", "lockControls", "noSpinLock", "snapToWall", "verticalMode", "xFlipped"),
                     new MutableFieldCoverageCandidate(
                             "com.openggf.game.sonic3k.objects.AutomaticTunnelObjectInstance",
-                            "lbz2Mode", "maintainVelocity", "pathId", "reversePath", "subtype"),
+                            "lbz2Mode", "maintainVelocity", "reversePath", "subtype"),
                     new MutableFieldCoverageCandidate(
                             "com.openggf.game.sonic3k.objects.BreakableWallObjectInstance",
                             "triggerControlled", "x", "y"),

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.tests.RomTestUtils.ensureSonic2RomAvailable;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -36,7 +37,7 @@ class TestS2CasinoBonusSound {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         try {
             audio.playMusic(Sonic2Music.CASINO_NIGHT.id);

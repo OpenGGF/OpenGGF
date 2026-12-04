@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -623,7 +624,7 @@ class TestUnifiedAudioPresentationIntegration {
         } catch (Exception impossible) {
             throw new AssertionError(impossible);
         }
-        audio.setAudioProfile(new IntegrationAudioProfile(loader,
+        installAudio(audio, new IntegrationAudioProfile(loader,
                 new SegaPcmSpec(SEGA_PCM_ADDRESS, SEGA_PCM_LENGTH,
                         SEGA_PCM_RATE)));
         audio.setRom(rom);

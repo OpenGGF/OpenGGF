@@ -759,7 +759,7 @@ class TestAudioPresentationCommandResolver {
     }
 
     @Test
-    void resolvesRawSegaPcmReplaceAndStop() {
+    void resolvesRawSegaPcmWithoutStoppingSmps() {
         Fixture fixture = fixture();
         byte[] pcm = {0, (byte) 0x80, (byte) 0xFF};
 
@@ -767,6 +767,7 @@ class TestAudioPresentationCommandResolver {
         fixture.resolver.stopRawPcm();
 
         List<AudioPresentationCommand> commands = drain(fixture.queue);
+        assertEquals(2, commands.size(), "raw PCM admission must preserve active SMPS voices");
         ReplaceRawPcm replace = assertInstanceOf(
                 ReplaceRawPcm.class, commands.get(0));
         assertTrue(replace.voice().snapshot().assetId().startsWith("sega-pcm:"));

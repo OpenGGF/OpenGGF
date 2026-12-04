@@ -48,6 +48,9 @@ public final class S3kNativeP2LockInstance extends AbstractObjectInstance
                 }
             });
             if (nativeSidekick.getCpuController() != null) {
+                // loc_863C0 writes positive 1, replacing any preceding signed lock
+                // (sonic3k.asm:181446-181451).
+                nativeSidekick.getCpuController().setController2SignedLocked(false);
                 nativeSidekick.getCpuController().clearManualControlTimer();
             }
             lockIssued = true;

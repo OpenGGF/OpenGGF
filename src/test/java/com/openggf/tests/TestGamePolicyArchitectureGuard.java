@@ -1,5 +1,6 @@
 package com.openggf.tests;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.GameModule;
 import com.openggf.game.PhysicsProvider;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
-import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -100,16 +100,27 @@ class TestGamePolicyArchitectureGuard {
         }
         for (Method method : GameAudioProfile.class.getMethods()) {
             assertTrue(method.getReturnType() != GamePolicies.class, "audio factory supplies policies: " + method);
+            assertTrue(method.getReturnType() != AudioRules.class, "audio factory supplies rules: " + method);
         }
     }
 
     @Test
     void policyAggregateComponentsArePinned() {
         List<String> components = Arrays.stream(GamePolicies.class.getRecordComponents())
-                .map(RecordComponent::getName)
+                .map(component -> component.getName() + ":" + component.getType().getName())
                 .toList();
-        assertEquals(List.of("rules"), components,
+        assertEquals(List.of("rules:" + GameRules.class.getName(), "audio:" + AudioRules.class.getName()), components,
                 "a new policy category needs an architecture note and the rule-placement checklist");
+    }
+
+    @Test
+    void audioDoesNotDependOnGameRules() throws IOException {
+        try (var files = Files.walk(SRC_MAIN.resolve("com/openggf/audio"))) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+                assertTrue(!Files.readString(file).contains("com.openggf.game.rules."),
+                        () -> "audio depends on the game policy layer: " + file);
+            }
+        }
     }
 
     /**

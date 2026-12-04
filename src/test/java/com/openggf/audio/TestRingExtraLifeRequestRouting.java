@@ -24,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -47,7 +48,7 @@ class TestRingExtraLifeRequestRouting {
             audio.setRom(rom);
             var observed = new ArrayList<Sonic2SoundRequestService.Event>();
             var profile = new Sonic2AudioProfile(observed::add);
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             audio.setSoundMap(profile.getSoundMap());
             var first = new RingSpawn(100, 100);
             var second = new RingSpawn(120, 100);

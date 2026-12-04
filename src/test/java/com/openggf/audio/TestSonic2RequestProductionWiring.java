@@ -19,6 +19,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,7 +39,7 @@ class TestSonic2RequestProductionWiring {
         audio.setRom(rom);
         List<Sonic2SoundRequestService.Event> observed = new ArrayList<>();
         Sonic2AudioProfile profile = new Sonic2AudioProfile(observed::add);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         RingSpawn spawn = new RingSpawn(100, 100);
         RingManager rings = new RingManager(List.of(spawn), null, null, null, audio);
@@ -100,7 +101,7 @@ class TestSonic2RequestProductionWiring {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         installRom(audio);
-        audio.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(audio, new Sonic2AudioProfile());
         audio.setSoundMap(new Sonic2AudioProfile().getSoundMap());
 
         assertTrue(audio.playSfx(0xB5));
@@ -128,7 +129,7 @@ class TestSonic2RequestProductionWiring {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(
                 new AudioTestFixtures.StubSmpsLoader()));
 
         audio.playMusic(0x82);
@@ -142,7 +143,7 @@ class TestSonic2RequestProductionWiring {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         installRom(audio);
-        audio.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(audio, new Sonic2AudioProfile());
         audio.setSoundMap(new Sonic2AudioProfile().getSoundMap());
 
         assertTrue(audio.playSfx(0xB5));
@@ -170,7 +171,7 @@ class TestSonic2RequestProductionWiring {
         audio.setBackend(new NullAudioBackend());
         installRom(audio);
         Sonic2AudioProfile profile = new Sonic2AudioProfile();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
 
         assertTrue(audio.playSfx(0xA0));
@@ -193,7 +194,7 @@ class TestSonic2RequestProductionWiring {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         Sonic2AudioProfile profile = new Sonic2AudioProfile();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
 
         audio.playSfx(GameSound.FIRE_SHIELD);
@@ -210,7 +211,7 @@ class TestSonic2RequestProductionWiring {
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
         Sonic2AudioProfile profile = new Sonic2AudioProfile();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
 
         audio.playSfx("standalone-cue");
 

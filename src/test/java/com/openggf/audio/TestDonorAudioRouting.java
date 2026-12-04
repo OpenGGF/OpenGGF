@@ -41,6 +41,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -110,7 +112,7 @@ public class TestDonorAudioRouting {
         // Set up a base SMPS loader that handles 0xA5
         StubSmpsLoader baseLoader = new StubSmpsLoader();
         baseLoader.sfxResults.put(0xA5, new StubSmpsData("base-roll"));
-        audioManager.setAudioProfile(new StubAudioProfile(baseLoader));
+        installAudio(audioManager, new StubAudioProfile(baseLoader));
         audioManager.setRom(new Rom());
 
         // Also register donor with the same sound
@@ -154,7 +156,7 @@ public class TestDonorAudioRouting {
 
         // Level load calls setAudioProfile + setRom + setSoundMap
         StubSmpsLoader baseLoader = new StubSmpsLoader();
-        audioManager.setAudioProfile(new StubAudioProfile(baseLoader));
+        installAudio(audioManager, new StubAudioProfile(baseLoader));
         audioManager.setRom(new Rom());  // This MUST NOT clear donor bindings
 
         Map<GameSound, Integer> baseMap = new EnumMap<>(GameSound.class);
@@ -260,8 +262,7 @@ public class TestDonorAudioRouting {
                 new HeadlessSmpsAudioBackend(
                         SonicConfigurationService.getInstance(), null, audioManager);
         audioManager.setBackend(realBackend);
-        audioManager.setAudioProfile(
-                new HostAudioProfile(hostGameId, new StubSmpsLoader()));
+        installAudio(audioManager, new HostAudioProfile(hostGameId, new StubSmpsLoader()));
         audioManager.setRom(new Rom());
 
         StubSmpsLoader donor = new StubSmpsLoader();
@@ -274,7 +275,7 @@ public class TestDonorAudioRouting {
         Sonic3kAudioProfile donorProfile = new Sonic3kAudioProfile();
         audioManager.registerDonorLoader(
                 "s3k", donor, EMPTY_DAC,
-                donorProfile.getSequencerConfig(), donorProfile);
+                donorProfile.getSequencerConfig(), donorProfile, rulesFor(donorProfile));
 
         audioManager.playDonorMusic("s3k", 0x21);
         audioManager.playDonorSfx("s3k", 0xA4);
@@ -445,7 +446,7 @@ public class TestDonorAudioRouting {
                         .build();
         StubSmpsLoader baseLoader = loader(
                 baseDac, 0xA7, (byte) 0x27);
-        audioManager.setAudioProfile(new PolicyAudioProfile(
+        installAudio(audioManager, new PolicyAudioProfile(
                 "shared", baseLoader, baseConfig));
         audioManager.setRom(new Rom());
         audioManager.registerDonorLoader(
@@ -490,7 +491,7 @@ public class TestDonorAudioRouting {
         DonorProfile oldProfile = new DonorProfile("s2");
         audioManager.registerDonorLoader(
                 "s2", loader(oldDac, 0xE1, (byte) 0x31),
-                oldDac, config, oldProfile);
+                oldDac, config, oldProfile, rulesFor(oldProfile));
         ObservedSource initial = observeDonorSfx("s2", 0xE1);
 
         DacData backendCandidateDac = dac(312);
@@ -499,7 +500,7 @@ public class TestDonorAudioRouting {
         assertThrows(IllegalStateException.class,
                 () -> audioManager.registerDonorLoader(
                         "s2", loader(backendCandidateDac, 0xE1, (byte) 0x32),
-                        backendCandidateDac, config, backendCandidate));
+                        backendCandidateDac, config, backendCandidate, rulesFor(backendCandidate)));
         assertEquals(java.util.List.of(backendCandidate, oldProfile),
                 backend.lastDonorProfileAttempts(2));
         assertSame(oldProfile, backend.activeDonorProfile,
@@ -517,7 +518,7 @@ public class TestDonorAudioRouting {
                         "s2", loader(presentationCandidateDac,
                                 0xE1, (byte) 0x33),
                         presentationCandidateDac, config,
-                        presentationCandidate));
+                        presentationCandidate, rulesFor(presentationCandidate)));
         assertEquals(initial, observeDonorSfx("s2", 0xE1));
         assertThrows(IllegalArgumentException.class,
                 () -> audioManager.presentationCoordFlagHandlersForTesting()
@@ -527,7 +528,7 @@ public class TestDonorAudioRouting {
         presentationCandidate.configureFailure = null;
         audioManager.registerDonorLoader(
                 "s2", loader(presentationCandidateDac, 0xE1, (byte) 0x33),
-                presentationCandidateDac, config, presentationCandidate);
+                presentationCandidateDac, config, presentationCandidate, rulesFor(presentationCandidate));
         ObservedSource retried = observeDonorSfx("s2", 0xE1);
         assertEquals(initial.descriptor().dependencyGeneration() + 1,
                 retried.descriptor().dependencyGeneration());
@@ -547,7 +548,7 @@ public class TestDonorAudioRouting {
                 () -> audioManager.registerDonorLoader(
                         "candidate",
                         loader(candidateDac, 0xE3, (byte) 0x35),
-                        candidateDac, config, candidate));
+                        candidateDac, config, candidate, rulesFor(candidate)));
 
         assertEquals(2, backend.donorProfileAttempts.size());
         assertSame(candidate, backend.donorProfileAttempts.get(0));
@@ -622,7 +623,7 @@ public class TestDonorAudioRouting {
                 () -> audioManager.registerDonorLoader(
                         "candidate", loader(candidateDac,
                                 0xE5, (byte) 0x39),
-                        candidateDac, config, candidate));
+                        candidateDac, config, candidate, rulesFor(candidate)));
 
         assertEquals(backendAttempts, backend.donorProfileAttempts.size(),
                 "presentation must be prepared before backend publication");
@@ -636,7 +637,7 @@ public class TestDonorAudioRouting {
         candidate.configureFailure = null;
         audioManager.registerDonorLoader(
                 "candidate", loader(candidateDac, 0xE5, (byte) 0x39),
-                candidateDac, config, candidate);
+                candidateDac, config, candidate, rulesFor(candidate));
         ObservedSource retried = observeDonorSfx("candidate", 0xE5);
         assertEquals(1, retried.descriptor().dependencyGeneration());
         assertNotNull(audioManager.presentationCoordFlagHandlersForTesting()
@@ -650,7 +651,7 @@ public class TestDonorAudioRouting {
         DonorProfile oldProfile = new DonorProfile("s2");
         audioManager.registerDonorLoader(
                 "s2", loader(oldDac, 0xE2, (byte) 0x41),
-                oldDac, config, oldProfile);
+                oldDac, config, oldProfile, rulesFor(oldProfile));
         ObservedSource initial = observeDonorSfx("s2", 0xE2);
         DonorProfile candidate = new DonorProfile("s2");
         DacData candidateDac = dac(322);
@@ -661,7 +662,7 @@ public class TestDonorAudioRouting {
                 IllegalStateException.class,
                 () -> audioManager.registerDonorLoader(
                         "s2", loader(candidateDac, 0xE2, (byte) 0x42),
-                        candidateDac, config, candidate));
+                        candidateDac, config, candidate, rulesFor(candidate)));
 
         assertEquals(1, failure.getSuppressed().length);
         int commandCount = audioManager.commandTimeline().entryCount();
@@ -672,7 +673,7 @@ public class TestDonorAudioRouting {
         backend.failDonorRestoreProfile = null;
         audioManager.registerDonorLoader(
                 "s2", loader(candidateDac, 0xE2, (byte) 0x42),
-                candidateDac, config, candidate);
+                candidateDac, config, candidate, rulesFor(candidate));
         ObservedSource retried = observeDonorSfx("s2", 0xE2);
         assertEquals(initial.descriptor().dependencyGeneration() + 2,
                 retried.descriptor().dependencyGeneration());
@@ -688,7 +689,7 @@ public class TestDonorAudioRouting {
         DonorProfile oldProfile = new DonorProfile("old");
         audioManager.registerDonorLoader(
                 "s2", loader(oldDac, 0xE6, (byte) 0x51),
-                oldDac, config, oldProfile);
+                oldDac, config, oldProfile, rulesFor(oldProfile));
         ObservedSource initial = observeDonorSfx("s2", 0xE6);
         DacData candidateDac = dac(332);
         DonorProfile candidateProfile = new DonorProfile("candidate");
@@ -709,7 +710,7 @@ public class TestDonorAudioRouting {
         }
         Runnable outerAttempt = () -> audioManager.registerDonorLoader(
                 "s2", loader(candidateDac, 0xE6, (byte) 0x52),
-                candidateDac, config, candidateProfile);
+                candidateDac, config, candidateProfile, rulesFor(candidateProfile));
 
         assertThrows(IllegalStateException.class, outerAttempt::run);
 
@@ -746,7 +747,7 @@ public class TestDonorAudioRouting {
         assertThrows(IllegalStateException.class,
                 () -> audioManager.registerDonorLoader(
                         "outer", loader(outerDac, 0xE9, (byte) 0x55),
-                        outerDac, config, outerProfile));
+                        outerDac, config, outerProfile, rulesFor(outerProfile)));
 
         audioManager.registerDonorLoader(
                 "nested", nestedLoader, nestedDac, config);
@@ -772,7 +773,7 @@ public class TestDonorAudioRouting {
         assertThrows(IllegalStateException.class,
                 () -> audioManager.registerDonorLoader(
                         "outer", loader(outerDac, 0xEB, (byte) 0x57),
-                        outerDac, config, outerProfile));
+                        outerDac, config, outerProfile, rulesFor(outerProfile)));
 
         DacData replacementDac = dac(338);
         audioManager.registerDonorLoader(

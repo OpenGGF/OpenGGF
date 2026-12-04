@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -553,7 +554,10 @@ final class HostedRunController {
             refreshLocalLook();
             applyLevelCover();
             // Covered by the host's menu: the nameplate clock still runs, but nothing is drawn.
-            ghostRenderer.drawNameplates(levelCovered ? new HiddenCanvas(canvas.width(), canvas.height()) : canvas);
+            if (canvas != null) {
+                var nameplates = levelCovered ? new HiddenCanvas(canvas.width(), canvas.height()) : canvas;
+                ghostRenderer.drawNameplates(nameplates, canvas.hudOriginX());
+            }
             guarded(() -> host.drawOverlay(canvas));
             if (overlay != null && leaveReason == null) {
                 // Scene drawing renders at once; finish the queued rectangles beneath it first.
@@ -647,12 +651,22 @@ final class HostedRunController {
             return;
         }
         List<ActiveGhost> active = new ArrayList<>(Math.min(MAX_GHOSTS, poses.size()));
+        int live = 0;
+        int retiring = 0;
         for (GhostPose pose : poses) {
-            if (active.size() >= MAX_GHOSTS) {
-                break;
+            if (pose == null) {
+                continue;
             }
-            if (pose != null) {
+            if (pose.retiring() ? retiring < MAX_GHOSTS : live < MAX_GHOSTS) {
                 active.add(toActiveGhost(pose));
+                if (pose.retiring()) {
+                    retiring++;
+                } else {
+                    live++;
+                }
+            }
+            if (live == MAX_GHOSTS && retiring == MAX_GHOSTS) {
+                break;
             }
         }
         ghostRenderer.renderForLayer(active, bucket, highPriority, player.getCentreX(), player.getCentreY(),
@@ -718,6 +732,17 @@ final class HostedRunController {
     }
 
     private final class Handle implements RunHandle {
+        @Override
+        public Viewport viewport() {
+            var camera = GameServices.cameraOrNull();
+            if (!isActive() || camera == null) {
+                return null;
+            }
+            return new Viewport(CameraPresentationAccess.leftWithShake(camera),
+                    camera.getYWithShake(), CameraPresentationAccess.width(camera),
+                    camera.getHeight());
+        }
+
         private boolean active = true;
 
         @Override public void queueRaceEvent(com.openggf.game.arena.RaceEvent event) {

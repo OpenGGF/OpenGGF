@@ -1,5 +1,6 @@
 package com.openggf.graphics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.util.ShortIndexedView;
 import com.openggf.graphics.TilemapResidencyState.ForegroundResidencyState;
 import com.openggf.graphics.TilemapResidencyState.BackgroundResidencyState;
@@ -1166,6 +1167,7 @@ public class TilemapGpuRenderer {
     }
 
     /** @deprecated use {@link #getBackgroundRingBaseXTiles()}. */
+    @EngineOnly
     @Deprecated
     public int getBackgroundRingBaseTiles() {
         return getBackgroundRingBaseXTiles();

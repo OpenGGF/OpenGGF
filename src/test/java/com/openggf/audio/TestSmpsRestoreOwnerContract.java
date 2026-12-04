@@ -1,6 +1,5 @@
 package com.openggf.audio;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
@@ -45,6 +44,7 @@ import java.util.HexFormat;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Restore destination migration, originating at 97eb86f186b4 (2026-10-24). */
@@ -263,7 +263,7 @@ class TestSmpsRestoreOwnerContract {
         configureRoot(audio);
         try (Rom rom = new Rom()) {
             assertTrue(rom.open(file.getAbsolutePath()));
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             audio.setRom(rom);
             int level = profile instanceof Sonic1AudioProfile ? 0x81
                     : profile instanceof Sonic2AudioProfile ? Sonic2Music.EMERALD_HILL.id : 1;
@@ -311,7 +311,7 @@ class TestSmpsRestoreOwnerContract {
         var loader = new AudioTestFixtures.StubSmpsLoader();
         loader.musicResults.put(0x81, new AudioTestFixtures.StubSmpsData("base"));
         loader.musicResults.put(0x82, new AudioTestFixtures.StubSmpsData("jingle"));
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader) {
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader) {
             @Override public int getExtraLifeMusicId() { return 0x82; }
             @Override public SmpsSequencerConfig getSequencerConfig() {
                 return Sonic2SmpsSequencerConfig.CONFIG;
@@ -326,7 +326,7 @@ class TestSmpsRestoreOwnerContract {
     }
 
     private SmpsSequencer buildBackendSource(String source) {
-        backend.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(backend, new Sonic2AudioProfile());
         if (!source.equals("standalone")) {
             backend.playSmps(new AudioTestFixtures.StubSmpsData("music"), AudioTestFixtures.EMPTY_DAC,
                     Sonic2SmpsSequencerConfig.CONFIG, false);
@@ -417,7 +417,7 @@ class TestSmpsRestoreOwnerContract {
             var loader = new Sonic2SmpsLoader(rom);
             for (String scenario : new String[] {"music", "mixed", "standalone", "one-up"}) {
                 backend = new HeadlessSmpsAudioBackend(config, null, audio);
-                backend.setAudioProfile(new Sonic2AudioProfile());
+                installAudio(backend, new Sonic2AudioProfile());
                 Oracle oracle = new Oracle();
                 backend.setChipWriteObserver(oracle);
                 backend.setDriverServiceObserver(oracle);
@@ -463,12 +463,8 @@ class TestSmpsRestoreOwnerContract {
         }
     }
 
-    @JsonIgnoreProperties({"smpsData", "dacData", "audioManager", "config"})
-    private abstract static class RetainedDependencies { }
-
     private static final class Oracle implements ChipWriteObserver, SmpsDriverServiceObserver {
-        private final ObjectMapper json = new ObjectMapper().addMixIn(
-                SmpsDriverSnapshot.SequencerEntry.class, RetainedDependencies.class);
+        private final ObjectMapper json = TestSmpsConfigAuthorityRomContract.historicalSnapshotMapper();
         private final MessageDigest events;
         private final MessageDigest pcm;
 

@@ -789,6 +789,12 @@ chosen an already-visited lower slot and deferred the child's first dispatch.
 4. When timing matters, guard both the selected slot and whether it has already
    been visited in the current object pass.
 
+**Later contact order.** CNZ's `loc_6E6E4`
+(`docs/skdisasm/sonic3k.asm:146084-146099`) allocates the upright capsule
+before the after-current camera child. A capsule below the boss checks
+solids while the players still have results control on the release pass.
+Its first unlocked contact then runs on the following pass.
+
 **ROM citation.** Upright egg-capsule `sub_868F8` calls `AllocateObject` before
 publishing `Obj_LevelResults` (`docs/skdisasm/sonic3k.asm:182069-182081`).
 `Obj_LevelResultsInit` immediately queues three KosM archives on its first
@@ -827,6 +833,11 @@ minimum before reading `_unkFAA8`. When `Obj_LevelResultsWait2` clears
 the flag, the boss restores both players and installs `loc_6E778`
 for its next dispatch. Keep the current minimum separate from the
 stored bound and preserve the return after installing the callback.
+When the callback leaves a live bound set by its predecessor, check for any
+engine easing still targeting the previous value. Settle that easing at the
+last native write and retain the event's stored bound for its own consumers.
+In CNZ2, `loc_6E778` (sonic3k.asm:146121-146136) leaves the horizontal
+minimum alone, as does `CNZ2_Resize` (sonic3k.asm:39454-39458).
 
 **Originating commit.** `fix(s3k): consume CNZ results publication in boss slot`.
 
@@ -2806,6 +2817,14 @@ it, and verify a later load observes the remembered state.
 **ROM citation.** S3K initializes and advances `Object_respawn_table` alongside
 every layout record at `docs/skdisasm/sonic3k.asm:37553-37696`; the Camera-Y
 loader sets bit 7 and writes `respawn_addr(a1)` at lines 37741-37758.
+
+When a break routine transforms a placed object into debris in its own
+slot, preserve the placement address until that fragment retires.
+`AIZLRZEMZRock_SpawnDebrisPieces` (sonic3k.asm:44561-44611) reuses the
+original slot. `Clear_SpriteRingMem` (sonic3k.asm:37988-38002) can clear
+the respawn bit through a live slot's address when entering a special
+stage. `Delete_Current_Sprite` (sonic3k.asm:36148-36164) clears only the
+slot, leaving the bit set if retirement occurs before entry.
 
 **Originating commit.** `<pending: S3K all-entry respawn persistence milestone>`.
 
@@ -5733,6 +5752,14 @@ cleared cursor/timer0, skips the first pair, and advances on signed underflow.
 F4 calls Go_Delete_Sprite; that dispatch still draws the last frame, while the
 next Delete_Current clears the physical slot. Premature clear changes a later
 AfterCurrent pair even if its firing clock already matches.
+
+Callers can use the terminal return as an animation advance.
+`loc_84600` (sonic3k.asm:177706-177711) returns `d2=-1` after the
+callback, and `loc_845CC` (sonic3k.asm:177678-177683) clears the cursor.
+Mushmeanie's `loc_8DB64` (sonic3k.asm:193668-193677) still subtracts
+three from Y on that pass. `loc_8DBF8` (sonic3k.asm:193728-193736)
+uses offset-table index zero after the reset. Check both the setup
+callback and the original caller's remaining work before returning.
 
 Refresh_ChildPositionAdjusted has no destroyed-parent gate. Read the current
 physical SST XY/lower-two flip bits and signed offsets; a cleared slot is zero,

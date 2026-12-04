@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
@@ -18,7 +19,8 @@ import java.util.List;
 /**
  * MHZ miniboss child spawned by {@code ChildObjDat_75E9E}.
  */
-final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance implements RewindRecreatable {
+final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
+        implements RewindRecreatable, RomWorldPositionedObject {
     private static final int INITIAL_PRIORITY_BUCKET = 6; // word_75E7E priority $300
     private static final int RETURN_PRIORITY_BUCKET = 3; // loc_7594C priority $180
     private static final int Y_RADIUS = 6;
@@ -76,6 +78,22 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance implem
     @Override
     public int getY() {
         return y;
+    }
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // loc_7585A (sonic3k.asm:156217-156220) sets render_flags bit 2 via SetUp_ObjAttributes3
+        // (sonic3k.asm:176998-177005) on first dispatch.
+        return initialized;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
+        xFixed = (x << 16) | (xFixed & 0xFFFF);
+        yFixed = (y << 16) | (yFixed & 0xFFFF);
+        updateDynamicSpawn(x, y);
     }
 
     @Override
@@ -264,7 +282,8 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance implem
 /**
  * Attached MHZ miniboss shard visual spawned by {@code ChildObjDat_75EA6}.
  */
-final class MhzMinibossEscapeShardSplinterInstance extends AbstractObjectInstance {
+final class MhzMinibossEscapeShardSplinterInstance extends AbstractObjectInstance
+        implements RomWorldPositionedObject {
     private static final int PRIORITY_BUCKET = 5;
     private static final int CHILD_DX = 1;
     private static final int CHILD_DY = 0x13;
@@ -290,6 +309,15 @@ final class MhzMinibossEscapeShardSplinterInstance extends AbstractObjectInstanc
     @Override
     public int getY() {
         return y;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // loc_759C0 (sonic3k.asm:156352-156356) sets render_flags bit 2
+        // via SetUp_ObjAttributes2 (sonic3k.asm:176995-177005).
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

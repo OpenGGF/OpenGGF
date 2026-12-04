@@ -664,12 +664,18 @@ public final class HeadlessGameBoot implements AutoCloseable {
         }
         GameServices.level().loadZoneAndAct(zone, act);
 
-        // ScreenInit may already own Scroll_lock and both camera words.
-        // setFocusedSprite itself resets those words, so retain the entire
-        // game-owned camera binding while frozen, not only its forced snap.
-        if (!GameServices.camera().getFrozen()) {
-            GameServices.camera().setFocusedSprite(team.mainSprite());
-            GameServices.camera().updatePosition(true);
+        var camera = GameServices.camera();
+        // A load that runs its own first sprite pass has already set the
+        // camera before placing the player, so it owns that camera while the
+        // pass is pending and the production focus is bound. S3K is the case
+        // today: Get_LevelSizeStart then SpawnLevelMainSprites
+        // (sonic3k.asm:7791-7795, 7879-7885).
+        boolean nativeCameraBound = GameServices.level().hasPendingInitialProcessSpritesPass()
+                && camera.getFocusedSprite() == team.mainSprite();
+        // ScreenInit can also own both camera words under Scroll_lock.
+        if (!camera.getFrozen() && !nativeCameraBound) {
+            camera.setFocusedSprite(team.mainSprite());
+            camera.updatePosition(true);
         }
 
         return loop;

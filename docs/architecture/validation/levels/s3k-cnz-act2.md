@@ -521,3 +521,24 @@ including the boss-slot timer stop from the previous checkpoint.
 The Knuckles capsule and PLC admission cases, end-boss graph rewind,
 and all 14 completion cases pass. The [frontier log](../../../status/trace-frontier-log.md#2026-12-03--cnz2-capsule-results-hold-the-live-camera-minimum)
 records the native capture and the standalone advance to f35910.
+
+## Capsule allocation before player release — 2026-12-03
+
+The defeat-wait case in `TestS3kCnzTeleporterRouteHeadless` frees a slot
+below the boss and checks that the capsule takes it before the camera
+controller is allocated. On the original native route that order lets
+the capsule see the held results pose during its solid check. Sonic's
+first unlocked side contact occurs on the next pass. The capsule,
+Knuckles handoff, art admission, graph rewind and completion cases pass.
+The [standalone comparison](../../../status/trace-frontier-log.md#2026-12-03--cnz2-allocates-the-capsule-before-the-camera-child)
+reaches f35911 at its first remaining camera difference.
+
+## Camera minimum after capsule release — 2026-12-03
+
+The defeat handoff in `TestS3kCnzTeleporterRouteHeadless` exercises boundary
+easing on the results release pass and during the walk to the cannon. It
+checks that moving the camera leaves the live minimum at the release
+position and that the stored event minimum retains its own value.
+The standalone Sonic and Tails replay passes all 36,495 comparisons.
+The [native comparison](../../../status/trace-frontier-log.md#2026-12-03--cnz2-retains-the-released-camera-minimum)
+records which routines own the bound and the next scroll.

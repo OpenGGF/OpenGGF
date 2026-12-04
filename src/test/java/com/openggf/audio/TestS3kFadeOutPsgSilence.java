@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
@@ -67,7 +68,7 @@ class TestS3kFadeOutPsgSilence {
         var backend = new HeadlessSmpsAudioBackend(
                 com.openggf.configuration.SonicConfigurationService.getInstance(), null, com.openggf.game.GameServices.audio());
         List<Integer> writes = new ArrayList<>();
-        backend.setAudioProfile(profile);
+        installAudio(backend, profile);
         backend.setChipWriteObserver(new ChipWriteObserver() {
             @Override public void onYm2612Write(int port, int register, int value) { }
             @Override public void onPsgWrite(int value) { writes.add(value); }
@@ -145,7 +146,7 @@ class TestS3kFadeOutPsgSilence {
         audio.setBackend(new NullAudioBackend());
         Sonic3kAudioProfile profile = new Sonic3kAudioProfile();
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         return audio;
     }

@@ -2,24 +2,76 @@ package com.openggf.tools.modsdk;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarFile;
+import javax.tools.ToolProvider;
 
 /** Post-package verification for the two-artifact SDK distribution contract. */
 public final class ModSdkArtifactVerifier {
     private ModSdkArtifactVerifier() { }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 3) throw new IllegalArgumentException("engine, fat engine, and SDK jars required");
+        if (args.length != 4) {
+            throw new IllegalArgumentException("engine, fat engine, SDK and Javadoc jars required");
+        }
         Path engine=Path.of(args[0]), fat=Path.of(args[1]), sdk=Path.of(args[2]);
         rejectTooling(engine); rejectTooling(fat); verifySdk(sdk);
+        verifyJavadoc(Path.of(args[3]));
+        verifyCompiledConsumer(fat, sdk);
         Result combined = launch(fat, sdk);
         if (combined.exitCode != 1 || !combined.output.contains("MOD_JAR_INVALID"))
             throw new IllegalStateException("CLI did not launch with both artifacts: " + combined.output);
         Result sdkOnly = launch(null, sdk);
         if (sdkOnly.exitCode == 0 || !sdkOnly.output.contains("NoClassDefFoundError"))
             throw new IllegalStateException("SDK unexpectedly ran standalone: " + sdkOnly.output);
+    }
+
+    private static void verifyJavadoc(Path jar) throws IOException {
+        try (JarFile archive = new JarFile(jar.toFile())) {
+            for (String page : List.of("index.html", "com/openggf/mods/scene/SceneLaunch.html")) {
+                var entry = archive.getJarEntry(page);
+                if (entry == null || entry.getSize() <= 0) {
+                    throw new IllegalStateException("SDK Javadoc is missing " + page + " in " + jar);
+                }
+            }
+        }
+    }
+
+    private static void verifyCompiledConsumer(Path engine, Path sdk) throws IOException, InterruptedException {
+        Path work = Files.createTempDirectory(sdk.toAbsolutePath().getParent(), "mod-sdk-consumer-");
+        Path source = work.resolve("SdkConsumer.java");
+        try {
+            Files.writeString(source, """
+                    import com.openggf.mods.scene.SceneLaunch;
+                    import java.util.List;
+                    public class SdkConsumer {
+                        public static void main(String[] args) {
+                            var launch = new SceneLaunch("s2", "sonic", List.of("tails"));
+                            if (!launch.gameId().equals("s2") || !launch.mainCharacter().equals("sonic")
+                                    || !launch.sidekicks().equals(List.of("tails"))) {
+                                throw new AssertionError(launch);
+                            }
+                        }
+                    }
+                    """);
+            String separator = java.io.File.pathSeparator;
+            int compilation = ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                    "--release", "25", "-classpath", engine + separator + sdk,
+                    "-Xplugin:OpenGGFSupported", "-d", work.toString(), source.toString());
+            if (compilation != 0) {
+                throw new IllegalStateException("Could not compile the supported SDK consumer");
+            }
+            Result result = runJava(engine + separator + work, "SdkConsumer");
+            if (result.exitCode != 0) {
+                throw new IllegalStateException("Compiled SDK consumer could not run on the engine: " + result.output);
+            }
+        } finally {
+            Files.deleteIfExists(work.resolve("SdkConsumer.class"));
+            Files.deleteIfExists(source);
+            Files.deleteIfExists(work);
+        }
     }
 
     static void rejectTooling(Path jar) throws IOException {
@@ -57,12 +109,19 @@ public final class ModSdkArtifactVerifier {
     }
 
     private static Result launch(Path engine, Path sdk) throws IOException, InterruptedException {
-        String javaExecutable=Path.of(System.getProperty("java.home"),"bin",
-                System.getProperty("os.name","").startsWith("Windows")?"java.exe":"java").toString();
         String cp=engine == null ? sdk.toString()
                 : engine + java.io.File.pathSeparator + sdk;
-        Process process=new ProcessBuilder(javaExecutable,"-cp",cp,"com.openggf.tools.modsdk.GgfModCli",
-                "validate",sdk.resolveSibling("artifact-verifier-missing.jar").toString())
+        return runJava(cp, "com.openggf.tools.modsdk.GgfModCli",
+                "validate", sdk.resolveSibling("artifact-verifier-missing.jar").toString());
+    }
+
+    private static Result runJava(String classpath, String main, String... args)
+            throws IOException, InterruptedException {
+        String javaExecutable = Path.of(System.getProperty("java.home"), "bin",
+                System.getProperty("os.name", "").startsWith("Windows") ? "java.exe" : "java").toString();
+        var command = new java.util.ArrayList<>(List.of(javaExecutable, "-cp", classpath, main));
+        command.addAll(List.of(args));
+        Process process = new ProcessBuilder(command)
                 .redirectErrorStream(true).start();
         String output=new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         return new Result(process.waitFor(),output);
