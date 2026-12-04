@@ -120,11 +120,11 @@ final class GameLoopSuspension {
     }
 
     boolean canPreserveVisit() {
-        return effects != null && suspendable() && canCaptureVisit(effects);
+        var operation = effects;
+        return operation != null && suspendable() && canCaptureVisit(operation, operation.capture().publishedWorld());
     }
 
-    private boolean canCaptureVisit(Effects operation) {
-        var world = operation.capture().publishedWorld();
+    private boolean canCaptureVisit(Effects operation, com.openggf.game.session.WorldSession world) {
         return !operation.capture().editorPlaytestActive() && suspendedGame == null && world != null
                 && !GameModuleRouting.isStandalone(world.getGameModule());
     }
@@ -185,8 +185,8 @@ final class GameLoopSuspension {
 
     /** Samples the published world at admission, independently of the loop's later parking identity. */
     boolean prepareSuspend(Effects operation, GameMode mode) {
-        if (!canCaptureVisit(operation)) return false;
         var world = operation.capture().publishedWorld();
+        if (!canCaptureVisit(operation, world)) return false;
         GameId game = world.getGameModule().getGameId();
         AudioLogicalSnapshot audio = null;
         String zone = null;
