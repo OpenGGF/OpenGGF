@@ -2229,3 +2229,11 @@ miss and write Walk with previous Run while Tails recoils. The focused
 miniboss test checks that the hit dispatch leaves the hurt animation
 alone, the next miss can release the latch and the remaining flash
 updates leave the consumed latch clear.
+
+A rising player inside the top slice takes `loc_1E154` and returns
+through `loc_1E198` (sonic3k.asm:41651-41681). That return lifts the
+player but never reaches `loc_1E0A2` or `sub_1E0C2`. In the Sonic + Tails
+movie Tails rises into the slam at Y `$07A1` on row 24581. The ROM keeps
+the hit-flash latch and his Hurt animation. The next pass misses at
+`$07A0` and writes Walk on row 24582. The shared solid test checks that
+the lift keeps the object's pushing bit and the anim word.

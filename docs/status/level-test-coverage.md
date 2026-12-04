@@ -417,8 +417,9 @@ Super Tails and the powered Sonic shortcut. Broader cold-route, viewport
 and donor checks remain open.
 cover collision-list publication, the first solid dispatch, fractional height
 across successive slams and the hit-flash push release. The complete Lava Reef
-replay reaches its next ring mismatch and the standalone Sonic + Tails replay
-reaches its next animation mismatch.
+replay reaches its next ring mismatch. The standalone Sonic + Tails replay keeps
+Tails's hurt animation through the rising top lift and reaches Sonic's
+animation mismatch at row 25454.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /

@@ -3188,7 +3188,10 @@ public final class ObjectSolidContactController {
                     // ground_mode untouched.  Reflect this with a "no
                     // contact" return so the SolidContact pipeline (push
                     // bookkeeping, riding state, latched solid object)
-                    // matches ROM's d4=0 outcome.
+                    // matches ROM's d4=0 outcome. loc_1E198 (sonic3k.asm:41680-41681)
+                    // does not reach loc_1E0A2 / sub_1E0C2 (sonic3k.asm:41557-41577),
+                    // so this object's pushing bit and the anim word survive the lift.
+                    lastContactMissPreservesPushLatch = true;
                     return null;
                 }
                 // ROM: Solid_ResetFloor / PlatformObject loc_74DC unconditionally

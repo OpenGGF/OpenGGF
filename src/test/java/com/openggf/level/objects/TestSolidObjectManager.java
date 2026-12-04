@@ -608,6 +608,46 @@ public class TestSolidObjectManager {
         }
     }
 
+    // loc_1E154 lifts a rising player and branches to loc_1E198 on y_vel < 0
+    // (sonic3k.asm:41651-41681). That return never reaches loc_1E0A2 or
+    // sub_1E0C2 (41557-41577), so the object's pushing bit and the player's
+    // anim word survive. LRZ miniboss f24581: native keeps Tails's Hurt $1A
+    // until the next pass misses and releases the hit-flash latch.
+    @Test
+    public void s3kRisingTopLiftKeepsTheObjectPushLatchAndAnimWord() {
+        GameModule previous = GameModuleRegistry.getCurrent();
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        try {
+            SolidObjectParams params = new SolidObjectParams(0x33, 4, 4);
+            TestSolidObject object = new TestSolidObject(100, 100, params, false, 0x33);
+            ObjectManager manager = buildManager(object);
+
+            TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+            player.useGameRules(GameRules.SONIC_3K);
+            player.setWidth(20);
+            player.setHeight(38);
+            int maxTop = params.airHalfHeight() + player.getYRadius();
+            player.setCentreX((short) 100);
+            player.setCentreY((short) (100 - 4 - maxTop + 1));
+            player.setYSpeed((short) -0x100);
+            player.setAir(true);
+            player.setAnimationId(Sonic3kAnimationIds.HURT.id());
+            manager.solidContacts().setPushLatch(player, object);
+
+            int startCentreY = player.getCentreY();
+            runObjectPass(manager, player);
+
+            assertEquals(startCentreY + 2, player.getCentreY(), "loc_1E154 lifts the rising player");
+            assertFalse(player.isOnObject(), "loc_1E198 returns d4=0 without RideObject_SetRide");
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, player, object),
+                    "loc_1E198 skips sub_1E0C2, so the object's pushing bit survives");
+            assertEquals(Sonic3kAnimationIds.HURT.id(), player.getAnimationId(),
+                    "loc_1E198 skips loc_1E0A2's Walk/Run anim word");
+        } finally {
+            GameModuleRegistry.setCurrent(previous);
+        }
+    }
+
     @Test
     public void s3kRisingGrazeAtRightEdgeIsNotLiftedWithDefaultNarrowLandingWidth() {
         GameModule previous = GameModuleRegistry.getCurrent();
