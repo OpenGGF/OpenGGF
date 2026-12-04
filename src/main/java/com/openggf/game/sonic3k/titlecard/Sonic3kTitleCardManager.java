@@ -377,7 +377,9 @@ public class Sonic3kTitleCardManager
                 && freshLevelRuntimeArtHandoffLevelIndex == s.freshLevelRuntimeArtHandoffLevelIndex
                 && Objects.equals(publishedCard, s.publishedCard)
                 && Objects.equals(preparedCard, s.preparedCard)
-                && (combinedPatterns == null ? s.combinedPatterns == null : sharedCombinedPatternsSnapshot == s.combinedPatterns)
+                && (combinedPatterns == null
+                        ? s.combinedPatterns == null
+                        : (s.combinedPatterns != null && sharedCombinedPatternsSnapshot == s.combinedPatterns))
                 && Arrays.equals(elemX, s.elemX)
                 && Arrays.equals(elemY, s.elemY)
                 && Arrays.equals(elemFrame, s.elemFrame)

@@ -849,7 +849,8 @@ public final class LiveRewindManager {
             drainBoundaries();
             return 0;
         }
-        int completed = rewindController.stepBackwardFrames(permitted);
+        int completed = rewindController.stepBackwardFrames(
+                permitted, () -> !deferredBoundaries.isEmpty());
         if (completed > 0) {
             budget.spend(completed);
         }

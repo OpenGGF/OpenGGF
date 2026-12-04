@@ -399,6 +399,24 @@ class TestSonic3kTitleCardManagerRewind {
         assertEquals(first.stateTimer(), title.getStateTimer());
     }
 
+    @Test
+    void captureDoesNotReuseNullPatternSnapshotAfterCombinedPatternsAllocated() throws Exception {
+        startLevel();
+        Sonic3kTitleCardManager title = new Sonic3kTitleCardManager();
+        title.reset();
+        Sonic3kTitleCardManager.Snapshot emptySnap = title.capture();
+        org.junit.jupiter.api.Assertions.assertNull(emptySnap.combinedPatterns());
+
+        // Simulate partial art setup where combinedPatterns is allocated while
+        // sharedCombinedPatternsSnapshot remains null and scalar fields did not change.
+        com.openggf.level.Pattern[] allocated = new com.openggf.level.Pattern[4];
+        setField(title, "combinedPatterns", allocated);
+        Sonic3kTitleCardManager.Snapshot updated = title.capture();
+        org.junit.jupiter.api.Assertions.assertNotSame(emptySnap, updated);
+        org.junit.jupiter.api.Assertions.assertNotNull(updated.combinedPatterns());
+        assertEquals(4, updated.combinedPatterns().length);
+    }
+
     private static HardwareTimingService startLevel() {
         TestEnvironment.resetAll();
         SessionManager.clear();

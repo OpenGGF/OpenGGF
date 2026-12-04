@@ -84,7 +84,8 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     private final ArrayList<ObjectSpawn> drainedCursorLoadScratch = new ArrayList<>();
     private final BitSet deferredVerticalLoad = new BitSet();
     /** Non-canonical occurrence keys inserted into spawnIndexMap; avoids O(N) full-map scans on restore. */
-    private final ArrayList<ObjectSpawn> noncanonicalIndexKeys = new ArrayList<>();
+    private final Set<ObjectSpawn> noncanonicalIndexKeys =
+            Collections.newSetFromMap(new IdentityHashMap<>());
     private static final int[] EMPTY_INT_ARRAY = new int[0];
     private static final long[] EMPTY_LONG_ARRAY = new long[0];
     /**
@@ -415,7 +416,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (index < 0) return null;
         ObjectSpawn copy = identityCopy(source);
         spawnIndexMap.put(copy, index);
-        noncanonicalIndexKeys.add(copy);
+        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
+            noncanonicalIndexKeys.add(copy);
+        }
         return copy;
     }
 
@@ -1721,8 +1724,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     private void discardOccurrenceIndices() {
         if (twoAxisCursorPlacement && !nativeUpfrontActive && !noncanonicalIndexKeys.isEmpty()) {
-            for (int i = 0, n = noncanonicalIndexKeys.size(); i < n; i++) {
-                ObjectSpawn key = noncanonicalIndexKeys.get(i);
+            for (ObjectSpawn key : noncanonicalIndexKeys) {
                 Integer idx = spawnIndexMap.get(key);
                 if (idx != null && spawns.get(idx) != key) {
                     spawnIndexMap.remove(key);
@@ -1770,7 +1772,10 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (!twoAxisCursorPlacement || nativeUpfrontActive) return;
         spawnToCounter.remove(occurrence);
         int index = getSpawnIndex(occurrence);
-        if (index >= 0 && spawns.get(index) != occurrence) spawnIndexMap.remove(occurrence);
+        if (index >= 0 && spawns.get(index) != occurrence) {
+            spawnIndexMap.remove(occurrence);
+            noncanonicalIndexKeys.remove(occurrence);
+        }
     }
 
     int twoAxisYRespawnIndex(ObjectSpawn source) {

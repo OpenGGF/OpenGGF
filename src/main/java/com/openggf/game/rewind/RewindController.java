@@ -43,6 +43,7 @@ public final class RewindController {
     private int lastCapturedKeyframeFrame = -1;
     private CompositeSnapshot lastCapturedKeyframeSnapshot;
     private int pendingStepBackwardLimit = 1;
+    private java.util.function.BooleanSupplier pendingStepBackwardStopCondition;
 
     /** Optional lifetime admission for an installed live history. Generic history edits remain independent. */
     public void setReplayAdmission(java.util.function.BooleanSupplier admission) {
@@ -501,20 +502,33 @@ public final class RewindController {
      * @return the number of frames actually stepped backward ({@code 0..maxSteps})
      */
     int stepBackwardFrames(int maxSteps) {
+        return stepBackwardFrames(maxSteps, null);
+    }
+
+    /**
+     * Rewinds up to {@code maxSteps} frames, stopping immediately after any cold
+     * expansion if {@code stopAfterColdStep} becomes true (e.g. a deferred
+     * rewind boundary was queued during replay).
+     */
+    int stepBackwardFrames(int maxSteps, java.util.function.BooleanSupplier stopAfterColdStep) {
         if (maxSteps <= 0 || !replayAdmission.getAsBoolean()) { return 0; }
         int previousLimit = pendingStepBackwardLimit;
+        var previousStop = pendingStepBackwardStopCondition;
         pendingStepBackwardLimit = maxSteps;
+        pendingStepBackwardStopCondition = stopAfterColdStep;
         historyOperationDepth++;
         try {
             return stepBackwardAdmitted();
         } finally {
             historyOperationDepth--;
             pendingStepBackwardLimit = previousLimit;
+            pendingStepBackwardStopCondition = previousStop;
         }
     }
 
     private int stepBackwardAdmitted() {
         int maxSteps = pendingStepBackwardLimit;
+        var stopAfterColdStep = pendingStepBackwardStopCondition;
         int earliest = earliestAvailableFrame();
         if (currentFrame <= earliest) return 0;
         int originalFrame = currentFrame;
@@ -530,6 +544,7 @@ public final class RewindController {
                 originalFrame, requestedTarget, AudioReplayReason.STEP_BACKWARD)) {
             int candidateFrame = originalFrame;
             CompositeSnapshot pendingRestore = null;
+            CompositeSnapshot preExpansionSnapshot = null;
             boolean liveAlreadyAtTarget = false;
             boolean postRestoreCallbacksAlreadyRan = false;
 
@@ -559,10 +574,14 @@ public final class RewindController {
                     break;
                 }
 
-                // Capture a rollback point ONLY when we do not already have an immutable
-                // snapshot for originalFrame (steady-state segment misses start on a
-                // checkpoint already held in segmentCache or keyframes).
-                CompositeSnapshot preExpansionSnapshot = rollbackSnapshotFor(originalFrame);
+                // Capture the rollback point ONCE before the first live mutation in this
+                // batch (so a second cold expansion in the same batch still rolls back to
+                // originalFrame rather than an intermediate landing frame). Reuse an
+                // existing immutable snapshot for originalFrame when already held in
+                // segmentCache or lastCapturedKeyframeSnapshot.
+                if (preExpansionSnapshot == null) {
+                    preExpansionSnapshot = rollbackSnapshotFor(originalFrame);
+                }
                 final int[] pos = { originalFrame };
                 boolean landedCleanly;
                 try {
@@ -653,6 +672,9 @@ public final class RewindController {
                 pendingRestore = (nextTarget == keyframeSnapshot) ? restoreSnapshot : null;
                 liveAlreadyAtTarget = true;
                 postRestoreCallbacksAlreadyRan = (nextTarget == keyframeSnapshot);
+                if (stopAfterColdStep != null && stopAfterColdStep.getAsBoolean()) {
+                    break;
+                }
             }
 
             if (candidateFrame == originalFrame) {
@@ -699,6 +721,14 @@ public final class RewindController {
         }
     }
 
+    /**
+     * Returns an immutable rollback snapshot for {@code frame} (always the live
+     * {@code originalFrame} before the batch's first mutation). Reusing
+     * {@code lastCapturedKeyframeSnapshot} assumes no unrecorded gameplay mutation
+     * occurred at {@code frame} after {@link #putKeyframe(int, CompositeSnapshot)}
+     * captured that boundary — the same frame-boundary invariant required by all
+     * rewind history operations.
+     */
     private CompositeSnapshot rollbackSnapshotFor(int frame) {
         CompositeSnapshot cached = segmentCache.cachedSnapshotAtOrNull(frame);
         if (cached != null) {

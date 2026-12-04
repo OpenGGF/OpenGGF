@@ -276,6 +276,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     private int pachinkoStripeOffset;
     private int lbzRegularScriptCount;
     private int frameCounter;
+    private com.openggf.graphics.PatternAtlas lastSyncedPatternAtlas;
 
     // Gumball bonus stage: direct DMA of uncompressed art based on BG scroll
     // ROM: AnimateTiles_Gumball (sonic3k.asm:55311)
@@ -940,11 +941,17 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
 
     private void publishAniPlcPayload(int destination, byte[] payload) {
         GraphicsManager graphics = GameServices.graphics();
+        boolean glReady = graphics != null && graphics.isGlInitialized();
+        if (!glReady) {
+            lastSyncedPatternAtlas = null;
+        } else if (lastSyncedPatternAtlas != null && graphics.getPatternAtlas() != lastSyncedPatternAtlas) {
+            lastSyncedPatternAtlas = null;
+        }
         for (int tile = 0; tile < payload.length / 32; tile++) {
             Pattern pattern = level.getPattern(destination + tile);
             System.arraycopy(payload, tile * 32, rawTileScratchBytes, 0, 32);
             pattern.fromSegaFormat(rawTileScratchBytes);
-            if (graphics != null && graphics.isGlInitialized()) graphics.updatePatternTexture(pattern, destination + tile);
+            if (glReady) graphics.updatePatternTexture(pattern, destination + tile);
         }
         Sonic3kPlcLoader.refreshAffectedRenderers(List.of(new Sonic3kPlcLoader.TileRange(
                 destination, payload.length / 32)), GameServices.level());
@@ -955,6 +962,8 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             byte[] payload,
             GraphicsManager graphics,
             boolean glReady,
+            com.openggf.graphics.PatternAtlas currentAtlas,
+            boolean forceGpuUpload,
             List<Sonic3kPlcLoader.TileRange> changedRanges) {
         int tileCount = payload.length / 32;
         int dirtyRunStart = -1;
@@ -962,7 +971,10 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             int tileIndex = destination + tile;
             Pattern pattern = level.getPattern(tileIndex);
             int payloadOffset = tile * 32;
-            if (patternMatchesPackedSega(pattern, payload, payloadOffset)) {
+            boolean cpuMatches = patternMatchesPackedSega(pattern, payload, payloadOffset);
+            boolean gpuNeedsUpload = glReady && (!cpuMatches || forceGpuUpload
+                    || currentAtlas == null || currentAtlas.getEntry(tileIndex) == null);
+            if (cpuMatches && !gpuNeedsUpload) {
                 if (dirtyRunStart >= 0) {
                     changedRanges.add(new Sonic3kPlcLoader.TileRange(
                             destination + dirtyRunStart, tile - dirtyRunStart));
@@ -970,9 +982,11 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 }
                 continue;
             }
-            System.arraycopy(payload, payloadOffset, rawTileScratchBytes, 0, 32);
-            pattern.fromSegaFormat(rawTileScratchBytes);
-            if (glReady) {
+            if (!cpuMatches) {
+                System.arraycopy(payload, payloadOffset, rawTileScratchBytes, 0, 32);
+                pattern.fromSegaFormat(rawTileScratchBytes);
+            }
+            if (gpuNeedsUpload) {
                 graphics.updatePatternTexture(pattern, tileIndex);
             }
             if (dirtyRunStart < 0) {
@@ -2660,6 +2674,9 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 }
                 GraphicsManager graphics = GameServices.graphics();
                 boolean glReady = graphics != null && graphics.isGlInitialized();
+                com.openggf.graphics.PatternAtlas currentAtlas = glReady ? graphics.getPatternAtlas() : null;
+                boolean forceGpuUpload = glReady
+                        && (currentAtlas == null || currentAtlas != lastSyncedPatternAtlas);
                 List<Sonic3kPlcLoader.TileRange> changedRanges = new ArrayList<>();
                 if (glReady) {
                     graphics.beginPatternAtlasBatch();
@@ -2668,10 +2685,11 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                     aniPlcPublications.restore(
                             java.util.Arrays.copyOfRange(extra, buf.position(), extra.length),
                             (dest, payload) -> publishAniPlcPayloadForRestore(
-                                    dest, payload, graphics, glReady, changedRanges));
+                                    dest, payload, graphics, glReady, currentAtlas, forceGpuUpload, changedRanges));
                     if (!changedRanges.isEmpty()) {
                         Sonic3kPlcLoader.refreshAffectedRenderers(changedRanges, GameServices.level());
                     }
+                    lastSyncedPatternAtlas = glReady ? currentAtlas : null;
                 } finally {
                     if (glReady) {
                         graphics.endPatternAtlasBatch();

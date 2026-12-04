@@ -41,6 +41,11 @@ final class Sonic3kAniPlcPublicationQueue {
         for (Upload upload : ready) publisher.accept(upload.destination(), upload.payload());
     }
 
+    @FunctionalInterface
+    interface TileReader {
+        void read(int tileIndex, byte[] dest);
+    }
+
     byte[] capture(IntFunction<byte[]> presentedPattern) {
         return captureInto((tile, out) -> {
             byte[] pattern = presentedPattern.apply(tile);
@@ -49,7 +54,7 @@ final class Sonic3kAniPlcPublicationQueue {
         });
     }
 
-    byte[] captureInto(BiConsumer<Integer, byte[]> packPresentedPattern) {
+    byte[] captureInto(TileReader packPresentedPattern) {
         int destinationCount = destinations.cardinality();
         int bytes = 8 + destinationCount * 36;
         for (Upload upload : pending) bytes += 8 + upload.bytes.length;
@@ -57,7 +62,7 @@ final class Sonic3kAniPlcPublicationQueue {
         out.putInt(destinationCount);
         byte[] tileScratch = destinationCount > 0 ? new byte[32] : null;
         for (int tile = destinations.nextSetBit(0); tile >= 0; tile = destinations.nextSetBit(tile + 1)) {
-            packPresentedPattern.accept(tile, tileScratch);
+            packPresentedPattern.read(tile, tileScratch);
             out.putInt(tile).put(tileScratch);
         }
         out.putInt(pending.size());

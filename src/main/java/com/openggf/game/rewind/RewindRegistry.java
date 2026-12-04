@@ -269,6 +269,10 @@ public final class RewindRegistry {
      * restored keyframe. Package-private so {@link RewindController} can skip
      * the redundant capture-and-re-restore of the exact live target state while
      * still firing post-restore reconciliation and motion invalidation hooks.
+     *
+     * <p>Callers invoke this only at a settled frame boundary immediately after
+     * keyframe restore + deterministic replay, where {@link #requireSnapshotBoundary()}
+     * already holds.
      */
     void runPostRestoreCallbacks() {
         for (Runnable callback : postRestoreCallbacks.values()) {
