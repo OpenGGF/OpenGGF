@@ -135989,6 +135989,105 @@ previous wall-attachment candidate despite the newly closed ownership
 handoff. The selected trace-replay run passes 125 of 126 tests, with
 only the full chain assertion, zero execution errors and zero skips.
 
+### 2026-12-03 — Decoded layout owns vertical wrap
+
+`loc_6310` (sonic3k.asm:7788-7797) runs `Get_LevelSizeStart` before
+terrain decode and calls `j_LevelSetup` afterwards. `Get_LevelSizeStart`
+(sonic3k.asm:38108-38147) sets the initial bounds and resets the wrap values.
+IceCap's `loc_53648` (sonic3k.asm:110114-110119) installs `$07FF` during
+ScreenInit. Sonic's `loc_10C26` (sonic3k.asm:22024-22028) uses that mask when
+the minimum camera Y is `-$100`.
+
+The resumable loader had taken the camera wrap range from the 32-row
+placeholder. It now reapplies the existing rule from the decoded foreground
+in `LEVEL_SETUP`, before player and object assembly. Camera bounds and position
+retain their normal owners. The bounded continuous witness at IceCap f224
+(BK2 168739) moves from Sonic `($0535,$0800)` to the native `($052D,$0000)`.
+
+Matched Java 25 Maven runs used `tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay,trace-segments` on `9af6652db0` with and without the
+production change. The fresh-load witness fails at `$0FFF` on the parent and
+passes at `$07FF` with the fix. The IceCap zone slice stays green at
+25,226 of 25,393 rows. The IceCap segment keeps its f11259 camera Y mismatch
+(`$030E` versus `$030A`, 175 error groups) at the same 17,935 of 18,043 rows.
+Both full comparison gates and all ten replay reports are byte-identical.
+The candidate passes 85 of 86 cases, including all S3K keep-greens, the eight
+stock S1 and S2 traces, the Labyrinth wrap checks, and the local Sonic CD terrain
+checks. The inherited IceCap assertion is the sole failure. Zero execution
+errors or skips.
+
+
+## 2026-12-03 - Solo Tails HPZ22 destination initialization
+
+The complete standalone HPZ22 leaf reaches its 12,956-row all-field gate
+with zero divergences on the published L7 results, L6 player assembly and
+L3 camera and flight composition. The previous first mismatch was f8750
+Tails Y, $0AF0 expected and $0AEC observed. The cartridge completes the
+initial object pass at f8749 and enters LevelLoop immediately after that
+row. The BizHawk 2.11 companion records 52 literal phase events from the
+original power-on recording and stops during the retained Gumball
+initial-object phase at BK2 417880.
+
+Both arms run the same gameplay comparisons. The report goes from 12,729
+to 12,717 retained comparison rows because the original had unmatched queue
+completions on f12872–f12879, f12942, f12946, f12949 and f12950. Each is a
+VBlank-only title or load row. The pending-submission error was on f12950
+as well. The replay still drives those rows and services the matched
+production jobs. See the [hardware timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#standalone-leaf-ending-during-a-destination-load).
+
+## 2026-12-03 - Mega AIZ5 fresh Hydrocity display clear
+
+The original continuous Mega run closed the source gameplay loop at BK2
+27538. The recorded fade ends at BK2 27560 with the destination display
+phase held. The accepted standalone-closure runtime reaches that hold at
+the native clock $6B70, then stops on an unconsumed display release before
+BK2 27562. The continuous `LEVEL` driver also calls the existing
+display-clear continuation before the first title wait. It publishes the
+native release at BK2 27561 and reaches the first ordinary Hydrocity
+row at BK2 27683 with level clock $0001 and V-int clock $6BE9.
+
+The paired replay completes all AIZ5 comparisons with zero divergences
+and reaches the first 24 HCZ1 rows. The eight preceding segment reports
+are byte-identical. The focused fresh-level witness fails before the
+dispatch change and passes with it, including the zero-routine tick and
+first title archive submission order.
+
+## 2026-12-04 - Sonic and Tails titleless sanctuary joins the continuous run
+
+The joined Level and SpecialStage timing inputs let the original campaign
+run its own terrain and initial object work when `loc_62B6` bypasses the
+title. The first sanctuary begins ordinary gameplay at BK2 227779. The
+second's initial presentation finishes at BK2 239720 and gameplay starts
+on BK2 239721. The existing recorder treated the loading-bit clear as a
+queue reset and assigned new identities to the two pending sanctuary art
+jobs. The corrected native observer retains each original submission
+across `loc_64DC` (sonic3k.asm:7906-7915). The second visit consumes both
+original jobs on local rows 1 and 4 and compares all 139 rows without
+divergence.
+
+The first Gumball visit still seeds the machine with `$0002D56C` and
+matches the frame 311 rings and frame 323 Tails velocity. IceCap resumes
+ordinary play on BK2 187298. The next second Gumball comparison differs
+at local frame 233, with 116 rings in the native recording and 106 in
+production. Both players still match position and velocity, while V-int
+counts differ by four. The engine reaches the next load's display-clear
+phase at BK2 263283 and the native phase starts at BK2 263330. The
+blocker precedes both MHZ6 at BK2 263465 and Hidden Palace proper at BK2
+448920.
+
+The BizHawk 2.11 recapture retained all 63 segment boundaries and identical
+physics and auxiliary rows. Its 2,066 ordinary phase observations and 245
+readiness edges cover all 539,492 input rows. The module FIFO correction
+changed 497 recorded ordinals while retaining each recorded completion's
+row, service boundary, kind and fingerprint.
+
+The focused Java 25 Maven run against the packed native fixtures passed
+429 of 434 cases, with zero skips or execution errors. The remaining cases
+are the full campaign at the second Gumball return and four unchanged
+standalone assertions. Prefix, reference closure, the S3K keep-greens,
+stock S1/S2 controls and local Sonic CD cases passed. The deep run used
+the published L11 Launch Base and L3 movement prerequisites.
+
 ## 2026-12-03 — CNZ2 allocates the capsule before the camera child
 
 On the original movie in BizHawk 2.11, `loc_6E6E4`
@@ -136772,105 +136871,6 @@ The released-vine witness fails on the parent (handle X `$2603`, expected
 `$2606`). The same merged develop also moves Tails MHZ3 from f2667 to
 f5170, through the live-slot handoff in #697.
 
-### 2026-12-03 — Decoded layout owns vertical wrap
-
-`loc_6310` (sonic3k.asm:7788-7797) runs `Get_LevelSizeStart` before
-terrain decode and calls `j_LevelSetup` afterwards. `Get_LevelSizeStart`
-(sonic3k.asm:38108-38147) sets the initial bounds and resets the wrap values.
-IceCap's `loc_53648` (sonic3k.asm:110114-110119) installs `$07FF` during
-ScreenInit. Sonic's `loc_10C26` (sonic3k.asm:22024-22028) uses that mask when
-the minimum camera Y is `-$100`.
-
-The resumable loader had taken the camera wrap range from the 32-row
-placeholder. It now reapplies the existing rule from the decoded foreground
-in `LEVEL_SETUP`, before player and object assembly. Camera bounds and position
-retain their normal owners. The bounded continuous witness at IceCap f224
-(BK2 168739) moves from Sonic `($0535,$0800)` to the native `($052D,$0000)`.
-
-Matched Java 25 Maven runs used `tools/testing/maven_queue.py -Dmse=off
--Ptrace-replay,trace-segments` on `9af6652db0` with and without the
-production change. The fresh-load witness fails at `$0FFF` on the parent and
-passes at `$07FF` with the fix. The IceCap zone slice stays green at
-25,226 of 25,393 rows. The IceCap segment keeps its f11259 camera Y mismatch
-(`$030E` versus `$030A`, 175 error groups) at the same 17,935 of 18,043 rows.
-Both full comparison gates and all ten replay reports are byte-identical.
-The candidate passes 85 of 86 cases, including all S3K keep-greens, the eight
-stock S1 and S2 traces, the Labyrinth wrap checks, and the local Sonic CD terrain
-checks. The inherited IceCap assertion is the sole failure. Zero execution
-errors or skips.
-
-
-## 2026-12-03 - Solo Tails HPZ22 destination initialization
-
-The complete standalone HPZ22 leaf reaches its 12,956-row all-field gate
-with zero divergences on the published L7 results, L6 player assembly and
-L3 camera and flight composition. The previous first mismatch was f8750
-Tails Y, $0AF0 expected and $0AEC observed. The cartridge completes the
-initial object pass at f8749 and enters LevelLoop immediately after that
-row. The BizHawk 2.11 companion records 52 literal phase events from the
-original power-on recording and stops during the retained Gumball
-initial-object phase at BK2 417880.
-
-Both arms run the same gameplay comparisons. The report goes from 12,729
-to 12,717 retained comparison rows because the original had unmatched queue
-completions on f12872–f12879, f12942, f12946, f12949 and f12950. Each is a
-VBlank-only title or load row. The pending-submission error was on f12950
-as well. The replay still drives those rows and services the matched
-production jobs. See the [hardware timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#standalone-leaf-ending-during-a-destination-load).
-
-## 2026-12-03 - Mega AIZ5 fresh Hydrocity display clear
-
-The original continuous Mega run closed the source gameplay loop at BK2
-27538. The recorded fade ends at BK2 27560 with the destination display
-phase held. The accepted standalone-closure runtime reaches that hold at
-the native clock $6B70, then stops on an unconsumed display release before
-BK2 27562. The continuous `LEVEL` driver also calls the existing
-display-clear continuation before the first title wait. It publishes the
-native release at BK2 27561 and reaches the first ordinary Hydrocity
-row at BK2 27683 with level clock $0001 and V-int clock $6BE9.
-
-The paired replay completes all AIZ5 comparisons with zero divergences
-and reaches the first 24 HCZ1 rows. The eight preceding segment reports
-are byte-identical. The focused fresh-level witness fails before the
-dispatch change and passes with it, including the zero-routine tick and
-first title archive submission order.
-
-## 2026-12-04 - Sonic and Tails titleless sanctuary joins the continuous run
-
-The joined Level and SpecialStage timing inputs let the original campaign
-run its own terrain and initial object work when `loc_62B6` bypasses the
-title. The first sanctuary begins ordinary gameplay at BK2 227779. The
-second's initial presentation finishes at BK2 239720 and gameplay starts
-on BK2 239721. The existing recorder treated the loading-bit clear as a
-queue reset and assigned new identities to the two pending sanctuary art
-jobs. The corrected native observer retains each original submission
-across `loc_64DC` (sonic3k.asm:7906-7915). The second visit consumes both
-original jobs on local rows 1 and 4 and compares all 139 rows without
-divergence.
-
-The first Gumball visit still seeds the machine with `$0002D56C` and
-matches the frame 311 rings and frame 323 Tails velocity. IceCap resumes
-ordinary play on BK2 187298. The next second Gumball comparison differs
-at local frame 233, with 116 rings in the native recording and 106 in
-production. Both players still match position and velocity, while V-int
-counts differ by four. The engine reaches the next load's display-clear
-phase at BK2 263283 and the native phase starts at BK2 263330. The
-blocker precedes both MHZ6 at BK2 263465 and Hidden Palace proper at BK2
-448920.
-
-The BizHawk 2.11 recapture retained all 63 segment boundaries and identical
-physics and auxiliary rows. Its 2,066 ordinary phase observations and 245
-readiness edges cover all 539,492 input rows. The module FIFO correction
-changed 497 recorded ordinals while retaining each recorded completion's
-row, service boundary, kind and fingerprint.
-
-The focused Java 25 Maven run against the packed native fixtures passed
-429 of 434 cases, with zero skips or execution errors. The remaining cases
-are the full campaign at the second Gumball return and four unchanged
-standalone assertions. Prefix, reference closure, the S3K keep-greens,
-stock S1/S2 controls and local Sonic CD cases passed. The deep run used
-the published L11 Launch Base and L3 movement prerequisites.
-
 ## 2026-12-04 - Standalone Mushroom Hill leaves through the titleless Hidden Palace load
 
 Eleven standalone MHZ leaves end during the titleless zone $17 load. They are
@@ -136897,3 +136897,70 @@ rows 1 and 3-4. Knuckles MHZ2 f6356 and MHZ4 f2696 keep no companion. Native
 queues two more Kosinski modules (#457/#458 and #525/#526) before the
 Hidden Palace pair, and Java does not. That initial-object gap is the next
 frontier. The other ten MHZ replays are byte-identical to the parent.
+
+## 2026-12-04 — S3K complete run: the Super Emerald rounds keep the V-int clock
+
+The four-tick seed error at the second Gumball return comes from the four
+Super Emerald rounds. Each loses one `V_int_run_count` tick. The walk got
+two things wrong in each `SpecialStage_Results` gap:
+
+- It serviced a V-int on the two rows that `j_LevelSetup` spends masked
+  (sonic3k.asm:63224-63226). That added two ticks per round.
+- It lost the tick of the `loc_2E0C4` wait (sonic3k.asm:63143-63152) on the row where
+  the engine rebuilds the Hidden Palace backdrop. The reload swaps the
+  object manager and carries the counter through unchanged, and
+  `suppressedRowOwesVint` refused every swapped row. That lost one tick per
+  round.
+
+The new recorder field `gap_unserviced_vint_runs` (TraceChaser `a4408cc`)
+marks the masked rows. Where it is present, a serviced row owes its tick
+across a counter-carrying reload. The BizHawk 2.11 recapture matched every
+decoded payload in the canonical fixture. Only the manifest field was
+installed. Each Super Emerald results gap reads `[87, 2, 1705, 2, 2]`.
+
+The native and Java clocks now agree at the first and last compared row of
+every level segment from AIZ through `dez23_5`. Before the change they
+agreed only through `dez23` and fell one tick further behind on each round.
+This was measured with the lane branch plus L11's unbundled ICZ/LBZ branch
+(`bugfix/ai-trace-s3k-icz-lbz-fbz`); without it the walk still stops at
+ICZ f12930 and the LBZ exit (BK2 226307). Second Gumball and MHZ6 now
+compare clean. The next walk failure is unconsumed initialization timing
+before raw frame 277591 in `mhz_7`. Segments 28 (`mhz_3` f172
+`sidekick_x`) and 31 (`mhz_4` f100) diverge as before, with identical
+error counts.
+
+Per-row clock probes mislead inside a special stage. The interior drive
+and suppressed gap rows service their V-int after the production hook,
+while engine rows service it before. A probe therefore reads one tick
+low through each special stage. Chaos rounds show a compensating +2 at
+the engine hand-back. Compare compared level rows instead.
+
+## 2026-12-04 — L10 reds on the S3K run-chain lane: guards, Mega MGZ and Tails HPZ22
+
+L10 merged run-chain head `d218a0c4a6` and reported three reds. The lane
+fixes or attributes each one. The matched pair compares develop
+`7e8a3a0337` (the lane's merge base) with the lane branch.
+
+- **Guards.** The lane had moved the `tools/tracechaser` gitlink without the
+  `TestTraceChaserBoundaryGuard` pin. The lane now pins TraceChaser `a4408cc`,
+  which records the V-int census. A broad `catch (Throwable)` in
+  `TraceSessionLauncher.finishRunReplayLaunch` also became a new,
+  uninventoried site. Its only caller already catches the same failures
+  and runs `abortLaunchFailure`, so the inner catch is gone.
+  `TestTraceChaserBoundaryGuard`, `TestBuildToolingGuard` and
+  `TestBroadCatchSwallowingGuard` pass in both arms.
+- **Mega MGZ.** The segment diverges at f1516 on develop (529 errors). The
+  lane added its initialization companion, and the diverged engine never
+  starts the starpost bonus load that the ROM's `Level:` entry
+  (`loc_6000`, sonic3k.asm:7531-7573) begins at f8592. The strict port then
+  aborted with "unconsumed initialization timing before raw frame 8593".
+  An unstarted load is now recorded as `initialization_timing.unbegun_load`
+  on its row, and the port detaches. The engine never asked for admission,
+  so nothing was held or released. The lane reports 530 errors: the same
+  529 groups plus that row, still first at f1516.
+- **Tails HPZ22.** The FIFO error is identical on develop. `Obj_SuperTailsBirds`
+  (sonic3k.asm:35045-35059) submits `ArtKosM_SuperTailsBirds` as module 710;
+  the engine's flock never does, so the LRZ end boss art takes ordinal 710
+  and waits forever. L7's `93e227db82` adds the submission, but Bundle 4
+  deferred it until the native Flicky contact order lands (see the
+  2026-12-03 Super Tails Flicky entry). The lane does not take it alone.

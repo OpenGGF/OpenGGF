@@ -1197,7 +1197,7 @@ abstract class AbstractRunChainTest {
                     t.specialBonusEntryFlag(), t.savedXPos(), t.savedYPos(),
                     t.lastStarPostHit(), t.ringsBefore(), t.ringsAfter(),
                     t.emeraldsBefore(), t.emeraldsAfter(),
-                    t.gapAdmissionRuns()));
+                    t.gapAdmissionRuns(), t.gapUnservicedVintRuns()));
         }
         List<DynamicArtTransfer.GapTransition> gaps =
                 run.dynamicArtGapTransitions();
@@ -1938,7 +1938,7 @@ abstract class AbstractRunChainTest {
                                 // V-int that reaches VintRet; see
                                 // serviceSuppressedRowVint.
                                 serviceSuppressedRowVint(
-                                        fadeObjects, fadeVblank, loadOwnedRow);
+                                        fadeObjects, fadeVblank, loadOwnedRow, false);
                                 PhysicalMovieRowDrive.advanceIfPending(playback, rowBeingPlayed);
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);
@@ -2593,7 +2593,8 @@ abstract class AbstractRunChainTest {
             boolean[] gapLag = expandGapAdmissionCensus(segment.exitBoundary());
             physicalRows = uncomparedInteriorPhysicalRows(
                     segment.segment().bk2FrameOffset(), specialRows.rowCount(),
-                    destinationOffset, gapLag);
+                    destinationOffset, gapLag,
+                    expandGapUnservicedVintCensus(segment.exitBoundary(), gapLag));
             // The same CONTRACT 1 ordering as admitLevelWhenReady: the return's
             // Level: load creates the playables at InitPlayers
             // (docs/s2disasm/s2.asm:4946), at the end of its synchronous load.
@@ -2760,7 +2761,9 @@ abstract class AbstractRunChainTest {
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, physicalRow.movieRow(),
                     physicalRow.lagGapRow(),
-                    gapIndex == levelEntryLoadCompletionIndex);
+                    gapIndex == levelEntryLoadCompletionIndex,
+                    GapVint.of(gapVintCensusObserved(segment.exitBoundary()),
+                            physicalRow.unservicedVintGapRow()));
         }
 
         private int interstitialRowCount() {
@@ -3817,6 +3820,7 @@ abstract class AbstractRunChainTest {
         // the gap length and its origin is derivable without carrying any
         // recorded row index -- the destination offset minus that sum.
         boolean[] gapLag = expandGapAdmissionCensus(exit);
+        boolean[] gapUnservicedVint = expandGapUnservicedVintCensus(exit, gapLag);
         int gapOrigin = destinationOffset - gapLag.length;
         // CONTRACT 1, ordering. The ROM's level-entry load creates the
         // playables at its very END: Level: reaches InitPlayers
@@ -3861,9 +3865,12 @@ abstract class AbstractRunChainTest {
             int gapIndex = cursor - gapOrigin;
             boolean lagRow = gapIndex >= 0 && gapIndex < gapLag.length
                     && gapLag[gapIndex];
+            boolean inGap = gapIndex >= 0 && gapIndex < gapLag.length;
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, playback.getCursorFrame(),
-                    lagRow, gapIndex == loadCompletionIndex);
+                    lagRow, gapIndex == loadCompletionIndex,
+                    inGap ? GapVint.of(gapVintCensusObserved(exit), gapUnservicedVint[gapIndex])
+                            : GapVint.UNOBSERVED);
         }
         releasePlayerArtForLevelEntryLoad();
         throw new AssertionError(
@@ -4995,13 +5002,64 @@ abstract class AbstractRunChainTest {
         return flags;
     }
 
+    /**
+     * Expands the transition's optional V-int census over the same gap rows
+     * as {@code gapLag}: {@code true} where the row's interrupt never reached
+     * {@code VInt_Done} (sonic3k.asm:558-561), as under the
+     * {@code move #$2700,sr} around {@code j_LevelSetup} in
+     * {@code SpecialStage_Results} (sonic3k.asm:63224-63226). Such a row is
+     * necessarily non-admitted. An absent census leaves every row serviced,
+     * which is how the walk behaved before the recorder observed it.
+     */
+    static boolean[] expandGapUnservicedVintCensus(
+            TraceRunManifest.Transition transition, boolean[] gapLag) {
+        if (transition == null || transition.gapUnservicedVintRuns().isEmpty()) {
+            return new boolean[gapLag.length];
+        }
+        List<Integer> runs = transition.gapUnservicedVintRuns();
+        boolean[] flags = new boolean[gapLag.length];
+        int cursor = 0;
+        for (int index = 0; index < runs.size(); index++) {
+            int run = runs.get(index);
+            if (run < 0 || cursor + run > flags.length) {
+                throw new AssertionError(
+                        "V-int census must cover exactly the admission census rows");
+            }
+            for (int i = 0; i < run; i++) {
+                boolean unserviced = (index & 1) == 1;
+                if (unserviced && !gapLag[cursor]) {
+                    throw new AssertionError("gap row " + cursor
+                            + " admitted the main loop without a V-int");
+                }
+                flags[cursor++] = unserviced;
+            }
+        }
+        if (cursor != flags.length) {
+            throw new AssertionError(
+                    "V-int census must cover exactly the admission census rows");
+        }
+        return flags;
+    }
+
     record UncomparedInteriorPhysicalRow(
-            int movieRow, boolean representedSpecialRow, boolean lagGapRow) {
+            int movieRow, boolean representedSpecialRow, boolean lagGapRow,
+            boolean unservicedVintGapRow) {
+        UncomparedInteriorPhysicalRow(
+                int movieRow, boolean representedSpecialRow, boolean lagGapRow) {
+            this(movieRow, representedSpecialRow, lagGapRow, false);
+        }
     }
 
     static List<UncomparedInteriorPhysicalRow> uncomparedInteriorPhysicalRows(
             int specialOffset, int representedRowCount, int destinationOffset,
             boolean[] gapLag) {
+        return uncomparedInteriorPhysicalRows(specialOffset, representedRowCount,
+                destinationOffset, gapLag, new boolean[gapLag.length]);
+    }
+
+    static List<UncomparedInteriorPhysicalRow> uncomparedInteriorPhysicalRows(
+            int specialOffset, int representedRowCount, int destinationOffset,
+            boolean[] gapLag, boolean[] gapUnservicedVint) {
         if (specialOffset < 0 || representedRowCount < 0
                 || destinationOffset < specialOffset + representedRowCount) {
             throw new IllegalArgumentException(
@@ -5013,6 +5071,10 @@ abstract class AbstractRunChainTest {
             throw new IllegalArgumentException(
                     "gap admission census must cover every interstitial row");
         }
+        if (gapUnservicedVint.length != gapLag.length) {
+            throw new IllegalArgumentException(
+                    "V-int census must cover exactly the admission census rows");
+        }
         List<UncomparedInteriorPhysicalRow> rows = new ArrayList<>(
                 representedRowCount + gapRows);
         for (int row = specialOffset; row < specialExclusiveEnd; row++) {
@@ -5021,7 +5083,8 @@ abstract class AbstractRunChainTest {
         for (int index = 0; index < gapRows; index++) {
             rows.add(new UncomparedInteriorPhysicalRow(
                     specialExclusiveEnd + index, false,
-                    gapLag.length != 0 && gapLag[index]));
+                    gapLag.length != 0 && gapLag[index],
+                    gapUnservicedVint.length != 0 && gapUnservicedVint[index]));
         }
         return List.copyOf(rows);
     }
@@ -5157,7 +5220,8 @@ abstract class AbstractRunChainTest {
      * counter on that row is intentional rather than an unserviced gap tick.
      */
     private static void serviceSuppressedRowVint(
-            Object objectManagerBefore, int counterBefore, boolean nativeLoadPendingBefore) {
+            Object objectManagerBefore, int counterBefore, boolean nativeLoadPendingBefore,
+            boolean vintObserved) {
         // A native HOLD may mask the interrupt. Its phase port owns whether this
         // row ticks, including the rows that start or complete the load.
         if (nativeLoadPendingBefore
@@ -5166,7 +5230,8 @@ abstract class AbstractRunChainTest {
         if (suppressedRowOwesVint(
                 objectManager == objectManagerBefore,
                 counterBefore,
-                objectManager.getVblaCounter())) {
+                objectManager.getVblaCounter(),
+                vintObserved)) {
             objectManager.advanceVblaCounter();
         }
     }
@@ -5187,9 +5252,24 @@ abstract class AbstractRunChainTest {
      */
     static boolean suppressedRowOwesVint(
             boolean sameObjectManager, int counterBefore, int counterAfter) {
-        // A row on which the destination level's load replaced the object
-        // manager re-seeded the counter; that V-int belongs to the load.
-        return sameObjectManager && counterAfter == counterBefore;
+        return suppressedRowOwesVint(sameObjectManager, counterBefore, counterAfter, false);
+    }
+
+    /**
+     * {@code vintObserved}: the transition's recorded census says the hardware
+     * took this row's V-int. Without it, a row on which a load replaced the
+     * object manager is assumed to have re-seeded the counter, and its V-int
+     * belongs to the load. With it, a cartridge reload that carries the
+     * counter unchanged still owes the row's tick. The S3K Super Emerald
+     * results row is such a row: {@code loc_2E0C4} takes its
+     * {@code VInt_ID_1E} wait before the drained queues let it fall through
+     * (sonic3k.asm:63143-63152), and {@code VInt_Done} counts it
+     * (sonic3k.asm:558-561). The engine rebuilds the sanctuary backdrop on
+     * that row, and the reload carries the counter through unchanged.
+     */
+    static boolean suppressedRowOwesVint(boolean sameObjectManager, int counterBefore,
+            int counterAfter, boolean vintObserved) {
+        return (sameObjectManager || vintObserved) && counterAfter == counterBefore;
     }
 
     private void stepEngineFrameInTransitionGap(
@@ -5324,6 +5404,7 @@ abstract class AbstractRunChainTest {
             LiveEngineFixture fixture, GameplayModeContext gameplayMode,
             GameLoop loop, PlaybackDebugManager playback) {
         boolean[] gap = expandGapAdmissionCensus(exit);
+        boolean[] gapUnservicedVint = expandGapUnservicedVintCensus(exit, gap);
         if (gap.length == 0
                 || playback.getCursorFrame() != destinationOffset - gap.length) {
             return;
@@ -5336,7 +5417,9 @@ abstract class AbstractRunChainTest {
         fixture.enterHardwareTimingGap();
         for (int row = 0; row < gap.length; row++) {
             stepEngineFrameInTransitionGap(
-                    gameplayMode, loop, playback, playback.getCursorFrame(), true);
+                    gameplayMode, loop, playback, playback.getCursorFrame(),
+                    true, false,
+                    GapVint.of(gapVintCensusObserved(exit), gapUnservicedVint[row]));
         }
     }
 
@@ -5353,7 +5436,8 @@ abstract class AbstractRunChainTest {
         for (RecordedTailRow row : rows) {
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, playback.getCursorFrame(),
-                    true, false, row.vintServiced());
+                    true, false,
+                    row.vintServiced() ? GapVint.UNOBSERVED : GapVint.MASKED);
         }
     }
 
@@ -5413,18 +5497,34 @@ abstract class AbstractRunChainTest {
             PlaybackDebugManager playback, int movieRow, boolean lag,
             boolean levelEntryLoadCompletes) {
         stepEngineFrameInTransitionGap(gameplayMode, loop, playback, movieRow,
-                lag, levelEntryLoadCompletes, true);
+                lag, levelEntryLoadCompletes, GapVint.UNOBSERVED);
     }
 
     /**
-     * {@code lagVint} is false only for a non-admitted row on which no V-int
-     * ran at all (interrupts masked across its whole V-blank): it services
-     * nothing and only consumes its physical movie row.
+     * What the transition's recorded V-int census says about one gap row.
+     * {@code MASKED}: no V-int reached {@code VInt_Done} on the row, so it
+     * services nothing and only consumes its physical movie row.
+     * {@code SERVICED}: the hardware took the row's V-int, so the row ends one
+     * tick ahead even when a synchronous reload swapped the object manager
+     * (see {@link #suppressedRowOwesVint}). {@code UNOBSERVED}: no census.
      */
+    enum GapVint {
+        UNOBSERVED, SERVICED, MASKED;
+
+        static GapVint of(boolean censusObserved, boolean unserviced) {
+            if (unserviced) return MASKED;
+            return censusObserved ? SERVICED : UNOBSERVED;
+        }
+    }
+
+    static boolean gapVintCensusObserved(TraceRunManifest.Transition transition) {
+        return transition != null && !transition.gapUnservicedVintRuns().isEmpty();
+    }
+
     private void stepEngineFrameInTransitionGap(
             GameplayModeContext gameplayMode, GameLoop loop,
             PlaybackDebugManager playback, int movieRow, boolean lag,
-            boolean levelEntryLoadCompletes, boolean lagVint) {
+            boolean levelEntryLoadCompletes, GapVint vint) {
         TraceRunFrameDriver gapRows = new TraceRunFrameDriver();
         gameplayMode.installTraceRunFrameDriver(gapRows);
         try {
@@ -5451,7 +5551,7 @@ abstract class AbstractRunChainTest {
                         @Override
                         public void runProductionLifecycle(TraceRunFrameDriver.Step step) {
                             if (lag && !com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())) {
-                                if (lagVint) {
+                                if (vint != GapVint.MASKED) {
                                     serviceLagRowVint();
                                 }
                                 if (levelEntryLoadCompletes) {
@@ -5475,7 +5575,8 @@ abstract class AbstractRunChainTest {
                             // TRANSITION_GAP suppresses the source level body,
                             // so a non-lag gap row can end without the ROM's
                             // VintRet tick; see serviceSuppressedRowVint.
-                            serviceSuppressedRowVint(gapObjects, gapVblank, loadOwnedRow);
+                            serviceSuppressedRowVint(gapObjects, gapVblank, loadOwnedRow,
+                                    vint == GapVint.SERVICED);
                             if (levelEntryLoadCompletes) {
                                 releasePlayerArtForLevelEntryLoad();
                             }

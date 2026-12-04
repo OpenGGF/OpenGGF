@@ -17,7 +17,8 @@ public record NativeLevelLoadPlan(List<Section> sections, Supplier<Section> next
         tail = List.copyOf(tail);
     }
 
-    public NativeLevelLoadPlan(List<Section> sections, Supplier<Section> nextOperation, List<Section> tail) {
+    public NativeLevelLoadPlan(List<Section> sections, Supplier<Section> nextOperation,
+                               List<Section> tail) {
         this(sections, nextOperation, tail, null);
     }
 

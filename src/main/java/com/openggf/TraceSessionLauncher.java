@@ -926,87 +926,83 @@ public final class TraceSessionLauncher {
         beginTitleCardPresentationAfterGameBootstrap();
     }
 
-    private void finishRunReplayLaunch(GameLoop loop) {
+    /**
+     * The only caller, {@link #advanceTitleCardPresentationIfReady}, owns the
+     * launch failure boundary and its {@code abortLaunchFailure} recovery.
+     */
+    private void finishRunReplayLaunch(GameLoop loop) throws Exception {
         PlaybackDebugManager playback = GameServices.playbackDebug();
-        try {
-            TraceData seg0Trace = activeRunTrace(0);
-            this.fixture = new LiveFixture(playback, loop);
-            installDynamicArtSegments(fixture.gameplayMode());
-            this.runExternalDiagnostics =
-                    new TraceRunExternalDiagnostics(loop::toggleUserPause);
-            TraceReplayDriver driver = new TraceReplayDriver(
-                    seg0Trace, movie, fixture, loop, loop::getMainPlayableSprite,
-                    loop::toggleUserPause,
-                    TraceRunReplayWalker.hasDescriptorHardwareTimingStream(
-                            runSegments),
-                    runExternalDiagnostics::acceptDisplayed);
-            driver.startPreparedRunLevel();
+        TraceData seg0Trace = activeRunTrace(0);
+        this.fixture = new LiveFixture(playback, loop);
+        installDynamicArtSegments(fixture.gameplayMode());
+        this.runExternalDiagnostics =
+                new TraceRunExternalDiagnostics(loop::toggleUserPause);
+        TraceReplayDriver driver = new TraceReplayDriver(
+                seg0Trace, movie, fixture, loop, loop::getMainPlayableSprite,
+                loop::toggleUserPause,
+                TraceRunReplayWalker.hasDescriptorHardwareTimingStream(
+                        runSegments),
+                runExternalDiagnostics::acceptDisplayed);
+        driver.startPreparedRunLevel();
 
-            this.comparator = driver.comparator();
-            comparator.setVisualRowObserver(ghostRenderer::synchronizeVisualRows);
-            runExternalDiagnostics.acceptBootstrap(
-                    comparator.bootstrapDivergences());
-            this.runHardwareTiming =
-                    new TraceRunReplayWalker.HardwareTimingCoordinator(
-                            fixture,
-                            TraceRunReplayWalker
-                                    .descriptorHardwareTimingSegments(runSegments),
-                            com.openggf.trace.timing
-                                    .HardwareTimingInterstitialStreamLoader
-                                    .load(entry.runDir()),
-                            com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
-                                    entry.runDir(), entry.runManifest(), movie.getFrameCount()),
-                            com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
-                                    entry.runDir(), entry.runManifest(), movie.getFrameCount()),
-                            com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
-                                    entry.runDir(), entry.runManifest(), movie.getFrameCount()));
-            this.runCoordinator = TraceRunPlaybackCoordinator.fromDescriptors(
-                    entry.runManifest(),
-                    GameServices.module().getTracePlaybackProfile(),
-                    movie.getFrameCount(), runSegments);
-            this.runFrameDriver = new TraceRunFrameDriver();
-            fixture.gameplayMode().installTraceRunFrameDriver(runFrameDriver);
-            this.runVblankClock = new TraceRunVblankClock(
-                    GameServices.module().getTracePlaybackProfile());
-            this.runBoundaryProbe = createRunBoundaryProbe(loop);
-            runBoundaryProbe.setDelegate(comparator);
-            playback.setFrameObserver(runBoundaryProbe);
-            this.runLevelLoadGeneration =
-                    GameServices.level().getCompletedProductionLoadGeneration();
-            runCoordinatorTranscript.addAll(runCoordinator.activateInitialLevel(
-                    captureRunObservation(loop.getCurrentGameMode(), 0, false)));
-            fixture.gameplayMode().runLevelLoads()
-                    .prime(GameServices.level());
-            armCurrentRunBoundary();
-            this.cameraFocusController = new TraceCameraFocusController(
-                    comparator,
-                    loop::getMainPlayableSprite,
-                    () -> {
-                        var sprites = GameServices.spritesOrNull();
-                        if (sprites == null) return null;
-                        var sks = sprites.getSidekicks();
-                        return sks.isEmpty() ? null : sks.get(0);
-                    },
-                    GameServices::camera,
-                    GameServices.configuration(),
-                    loop::isPaused);
-            loop.setTraceCameraFocusController(cameraFocusController);
-            this.overlay = new TraceHudOverlay(createRunHudModel(comparator),
-                    () -> cameraFocusController.currentLabel(),
-                    this::rewindStatusLabel);
-            // TraceReplayDriver.startPreparedLevel already attached the
-            // comparator as the playback frame observer. No
-            // installTraceRewindController call here — see method javadoc.
-            becomeActiveSession();
-            TraceGhostHook.set(ghostHook);
-            launchPhase.markActive();
-        } catch (Throwable launchFailure) {
-            abortLaunchFailure(
-                    launchFailure,
-                    "visual trace run launch failed",
-                    loop,
-                    "Failed to finish trace run launch for " + entry.dir());
-        }
+        this.comparator = driver.comparator();
+        comparator.setVisualRowObserver(ghostRenderer::synchronizeVisualRows);
+        runExternalDiagnostics.acceptBootstrap(
+                comparator.bootstrapDivergences());
+        this.runHardwareTiming =
+                new TraceRunReplayWalker.HardwareTimingCoordinator(
+                        fixture,
+                        TraceRunReplayWalker
+                                .descriptorHardwareTimingSegments(runSegments),
+                        com.openggf.trace.timing
+                                .HardwareTimingInterstitialStreamLoader
+                                .load(entry.runDir()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
+                                entry.runDir(), entry.runManifest(), movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                entry.runDir(), entry.runManifest(), movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
+                                entry.runDir(), entry.runManifest(), movie.getFrameCount()));
+        this.runCoordinator = TraceRunPlaybackCoordinator.fromDescriptors(
+                entry.runManifest(),
+                GameServices.module().getTracePlaybackProfile(),
+                movie.getFrameCount(), runSegments);
+        this.runFrameDriver = new TraceRunFrameDriver();
+        fixture.gameplayMode().installTraceRunFrameDriver(runFrameDriver);
+        this.runVblankClock = new TraceRunVblankClock(
+                GameServices.module().getTracePlaybackProfile());
+        this.runBoundaryProbe = createRunBoundaryProbe(loop);
+        runBoundaryProbe.setDelegate(comparator);
+        playback.setFrameObserver(runBoundaryProbe);
+        this.runLevelLoadGeneration =
+                GameServices.level().getCompletedProductionLoadGeneration();
+        runCoordinatorTranscript.addAll(runCoordinator.activateInitialLevel(
+                captureRunObservation(loop.getCurrentGameMode(), 0, false)));
+        fixture.gameplayMode().runLevelLoads()
+                .prime(GameServices.level());
+        armCurrentRunBoundary();
+        this.cameraFocusController = new TraceCameraFocusController(
+                comparator,
+                loop::getMainPlayableSprite,
+                () -> {
+                    var sprites = GameServices.spritesOrNull();
+                    if (sprites == null) return null;
+                    var sks = sprites.getSidekicks();
+                    return sks.isEmpty() ? null : sks.get(0);
+                },
+                GameServices::camera,
+                GameServices.configuration(),
+                loop::isPaused);
+        loop.setTraceCameraFocusController(cameraFocusController);
+        this.overlay = new TraceHudOverlay(createRunHudModel(comparator),
+                () -> cameraFocusController.currentLabel(),
+                this::rewindStatusLabel);
+        // TraceReplayDriver.startPreparedLevel already attached the
+        // comparator as the playback frame observer. No
+        // installTraceRewindController call here — see method javadoc.
+        becomeActiveSession();
+        TraceGhostHook.set(ghostHook);
+        launchPhase.markActive();
     }
 
     private TraceRunReplayWalker.BoundaryProbe createRunBoundaryProbe(GameLoop loop) {

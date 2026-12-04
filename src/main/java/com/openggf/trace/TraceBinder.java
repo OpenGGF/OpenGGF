@@ -505,6 +505,24 @@ public class TraceBinder {
     }
 
     /**
+     * Merges a recorded level load the engine never began into its row as an
+     * exact comparison error. The engine never asked for admission, so nothing
+     * was held or released; the run keeps its earlier first divergence.
+     */
+    public void compareUnbegunInitializationLoad(int frame, String observation) {
+        FrameComparison existing = comparisonsByFrame.get(frame);
+        if (existing == null) {
+            existing = new FrameComparison(frame, Map.of());
+        }
+        Map<String, FieldComparison> fields = new LinkedHashMap<>(existing.fields());
+        String name = "initialization_timing.unbegun_load";
+        fields.put(name, compareObjectField(name, observation, ""));
+        comparisonsByFrame.put(frame, new FrameComparison(
+                existing.frame(), fields,
+                existing.romDiagnostics(), existing.engineDiagnostics()));
+    }
+
+    /**
      * Merges production submissions the recorded stream never completed into a
      * row as an exact comparison error. The submissions were never admitted or
      * released; this records that the run closed holding them instead of

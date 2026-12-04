@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -98,6 +99,31 @@ class TestTraceRunManifest {
         Path manifest = dir.resolve("run_manifest.json");
         Files.writeString(manifest, manifestJson);
         return manifest;
+    }
+
+    @Test
+    void gapVintCensusMustCoverItsAdmissionRowsAndOnlyMarkUnadmittedRows(@TempDir Path dir)
+            throws IOException {
+        String exit = "\"rings_after\": 40, \"emeralds_after\": 0";
+        TraceRunManifest valid = TraceRunManifest.load(writeRun(dir, VALID_MANIFEST.replace(exit,
+                exit + ", \"gap_admission_runs\": [2, 4, 1], \"gap_unserviced_vint_runs\": [4, 2, 1]"),
+                "seg00_aiz", "seg01_gumball", "seg02_aiz"));
+        valid.validate(dir);
+        assertEquals(List.of(4, 2, 1), valid.transitions().get(1).gapUnservicedVintRuns());
+        assertEquals(List.of(), valid.transitions().get(0).gapUnservicedVintRuns(),
+                "an unobserved census leaves every row serviced");
+        for (String census : new String[] {
+                // an admitted row cannot miss its V-int
+                "\"gap_admission_runs\": [2, 4, 1], \"gap_unserviced_vint_runs\": [1, 2, 4]",
+                // it covers the admission rows exactly
+                "\"gap_admission_runs\": [2, 4, 1], \"gap_unserviced_vint_runs\": [4, 2]",
+                // it never stands alone
+                "\"gap_unserviced_vint_runs\": [4, 2, 1]" }) {
+            TraceRunManifest run = TraceRunManifest.load(writeRun(dir,
+                    VALID_MANIFEST.replace(exit, exit + ", " + census),
+                    "seg00_aiz", "seg01_gumball", "seg02_aiz"));
+            assertThrows(IllegalStateException.class, () -> run.validate(dir), census);
+        }
     }
 
     @Test

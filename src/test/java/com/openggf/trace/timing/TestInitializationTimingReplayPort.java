@@ -39,6 +39,36 @@ class TestInitializationTimingReplayPort {
         assertThrows(IllegalStateException.class, () -> port.next(phase));
     }
 
+    /**
+     * A diverged leaf can miss the ROM's Level entry (loc_6000,
+     * sonic3k.asm:7531-7573) altogether. Only that unstarted load is reported
+     * instead of aborting; a load the engine began keeps the strict check.
+     */
+    @Test
+    void onlyAnUnstartedLoadIsReportedAsMissedRatherThanAborting() {
+        var clear = phase(1, Phase.DISPLAY_CLEAR);
+        var decode = phase(2, Phase.LEVEL_DATA_DECODE);
+        var events = List.of(event(5, 0, clear, HOLD), event(6, 0, clear, RESUME),
+                event(8, 0, decode, RESUME));
+
+        var unstarted = new InitializationTimingReplayPort(new InitializationTimingSchedule(events));
+        unstarted.beginRawFrame(5);
+        assertNull(unstarted.unbegunLoadBefore(5), "the observation is not overdue on its own row");
+        assertEquals(events.get(0), unstarted.unbegunLoadBefore(6));
+        assertThrows(IllegalStateException.class, () -> unstarted.beginRawFrame(6),
+                "the strict port still rejects the row when the caller does not report it");
+
+        var begun = new InitializationTimingReplayPort(new InitializationTimingSchedule(events));
+        begun.beginRawFrame(5);
+        assertEquals(Decision.HOLD, begun.next(clear));
+        assertNull(begun.unbegunLoadBefore(9), "a pending phase is never reported as unstarted");
+        begun.beginRawFrame(6);
+        assertEquals(Decision.RESUME, begun.next(clear));
+        assertNull(begun.unbegunLoadBefore(9),
+                "a later phase of a begun load is a contract violation, not a missed load");
+        assertThrows(IllegalStateException.class, () -> begun.beginRawFrame(9));
+    }
+
     @Test
     void onePhysicalRowCanResumeOneRealPhaseAndServiceTheNext() {
         var first = phase(1, Phase.LEVEL_DATA_DECODE);

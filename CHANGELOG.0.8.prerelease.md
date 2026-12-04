@@ -16,6 +16,18 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Standalone Sonic 3 & Knuckles replays can follow the real level
+  initialization through a destination load. Solo Tails starts the next
+  level on the native gameplay frame and retains the final Gumball load row.
+  The continuous Mega route resumes the Hydrocity display clear before
+  issuing the first title wait. Standalone Mushroom Hill leaves that end in
+  the titleless Hidden Palace load now follow it row by row.
+  A replay that diverges before it reaches that load reports the missed
+  load as a mismatch on its row and keeps its earlier first difference.
+
+- Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
+  terrain before gameplay. IceCap wraps at the cartridge boundary.
+
 - **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
   explosions and clips the escaping exhaust at the original object boundary.
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
@@ -69,16 +81,6 @@ under the matching area heading; see the
 
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
-
-- Standalone Sonic 3 & Knuckles replays can follow the real level
-  initialization through a destination load. Solo Tails starts the next
-  level on the native gameplay frame and retains the final Gumball load row.
-  The continuous Mega route resumes the Hydrocity display clear before
-  issuing the first title wait. Standalone Mushroom Hill leaves that end in
-  the titleless Hidden Palace load now follow it row by row.
-
-- Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
-  terrain before gameplay. IceCap wraps at the cartridge boundary.
 
 - Terrain attachment uses the wall or floor orientation selected by the
   current terrain probe. This keeps Sonic attached after the vertical
@@ -1842,6 +1844,11 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
+- Run-chain manifests can record which transition rows the console spent with
+  interrupts masked. The Sonic 3 & Knuckles complete run now keeps its
+  vertical-interrupt clock in step through each Super Emerald round, including
+  the row where the Hidden Palace results backdrop is rebuilt.
 
 - Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
 
