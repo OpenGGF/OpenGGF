@@ -185,7 +185,8 @@ under the matching area heading; see the
   elevators can also clear stored ground speed during a left-side stop.
   The upright spikes can still hurt a standing Tails below the viewport.
   Tails keeps the upward speed of a fast jump after he starts flying and
-  releases the button, as on the cartridge.
+  releases the button, as on the cartridge. Flying Battery's sliding
+  platform blocks use their own width for the edge-balance pose.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
   The final capsule becomes solid as its body enters the camera's view.

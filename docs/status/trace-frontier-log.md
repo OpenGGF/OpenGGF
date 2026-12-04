@@ -137070,3 +137070,20 @@ player not rolling.
   newly divergent rows, same 10,652-row gate.
 - The 20 other selected S3K Sonic+Tails and solo Tails reports are byte
   identical, including the green FBZ, ICZ, LBZ and HCZ controls.
+
+## 2026-12-04 - FBZ platform blocks report their balance width
+
+Solo Tails FBZ1 lands on `Obj_FBZPlatformBlocks` slot 8 at X $0EE0
+with Tails at X $0EF0 (f2752). `loc_14A16` (sonic3k.asm:27847-27866)
+uses the block's `width_pixels` ($20 for this subtype, set at
+sonic3k.asm:80079-80085), so the cartridge keeps the Wait pose. The
+engine fell back to a 16-pixel width and chose Balance at f2753.
+
+- On the lane alone the replay still stops at f2417, where native Ctrl
+  logical $5810 starts flight from a fresh B press while C is held. L3's
+  published c69301ef24 owns that edge. With that hunk composed in
+  scratch, f2417 moves to f2753 (616 -> 373, zero newly divergent rows).
+- With both changes: f2753 anim $05/$06 -> f9235 y_speed -$0400/$0000,
+  373 -> 371 errors, -24/+0 field/row pairs, zero newly divergent rows.
+- Lane alone, all nine FBZ replays (solo Tails, Sonic+Tails, complete
+  run and Knuckles Super) are byte identical to the parent.

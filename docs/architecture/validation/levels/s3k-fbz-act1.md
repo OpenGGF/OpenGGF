@@ -875,3 +875,13 @@ never calls `Tails_JumpHeight`, so the -$0400 release cap does not
 apply. Flight gravity alone gives -$0628. The solo Tails segment
 observes this one frame after flight starts, and a native GPGX write
 probe confirms the same velocity and Y fraction.
+
+## Platform block balance width (2026-12-04)
+
+`TestFbzPolePropellerPistonAndBlocks#pistonAndEveryBlockSubtypeDecodeExactMotionAndSolids`
+checks each block subtype's balance width. `Obj_FBZPlatformBlocks`
+(sonic3k.asm:80079-80085) writes `width_pixels` from `byte_3C344`, and
+the balance test at `loc_14A16` (sonic3k.asm:27847-27866) reads that
+byte rather than the solid width. The solo Tails segment stands Tails
+16 pixels right of a $20-wide block's centre, where the cartridge plays
+the Wait pose instead of Balance.
