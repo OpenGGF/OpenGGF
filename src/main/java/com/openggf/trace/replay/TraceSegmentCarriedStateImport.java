@@ -5,6 +5,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
@@ -24,6 +25,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -86,6 +88,11 @@ public final class TraceSegmentCarriedStateImport {
      */
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
+        return importAtSegmentEntry(trace, player, false);
+    }
+
+    static TraceSegmentCarriedState importAtSegmentEntry(TraceData trace,
+            AbstractPlayableSprite player, boolean restoredPrimaryBubble) {
         Objects.requireNonNull(trace, "trace");
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
@@ -103,7 +110,7 @@ public final class TraceSegmentCarriedStateImport {
         }
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
-        applyRunState(carried, player);
+        applyRunState(carried, player, restoredPrimaryBubble);
         return carried;
     }
 
@@ -205,22 +212,77 @@ public final class TraceSegmentCarriedStateImport {
      * Saved2_status_secondary, and loc_69E0 (sonic3k.asm:8311-8355) gives the
      * elemental shield it holds. An unrecorded word gives none.
      */
-    static void importAct3BankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
+    static boolean importS3kBankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
         var ram = metadata.levelEntryRam();
-        if (!"s3k".equals(metadata.game()) || ram == null) {
-            return;
-        }
-        int flag = ram.getOrDefault("act3_flag", 0);
-        Integer rings = ram.get("act3_ring_count");
         var level = GameServices.levelOrNull();
-        if (flag <= 0 || flag > 0xFF || level == null) {
-            return;
+        if (!"s3k".equals(metadata.game()) || ram == null || level == null) {
+            return false;
         }
-        boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
-        ShieldType shield = savedShield(ram.getOrDefault("saved2_status_secondary", 0));
-        if (hasRings || shield != null) {
-            LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+        ShieldType primary = primaryShieldForLoad(level.getRomZoneId(), level.getRomActId(),
+                metadata.lastStarPostHit(), ram);
+        // Only loc_6A4E's Bubble arm is carried from the primary bank. A surviving
+        // Fire or Lightning primary still wins at loc_69E0, so Saved2 is not read.
+        boolean primaryBubble = primary == ShieldType.BUBBLE;
+        int flag = ram.getOrDefault("act3_flag", 0);
+        if (flag > 0 && flag <= 0xFF) {
+            Integer rings = ram.get("act3_ring_count");
+            boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
+            ShieldType shield = primary != null ? (primaryBubble ? ShieldType.BUBBLE : null)
+                    : savedShield(ram.getOrDefault("saved2_status_secondary", 0));
+            if (hasRings || shield != null) {
+                LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+            }
+        } else if (primaryBubble && player != null) {
+            player.giveShield(ShieldType.BUBBLE);
         }
+        return primaryBubble && player != null;
+    }
+
+    /**
+     * SpawnLevelMainSprites_SpawnPowerup (sonic3k.asm:8299-8310) skips the
+     * ending, competition and Slot Machine. At loc_69E0 (8311-8322) the
+     * primary bank takes priority. loc_6A4E (8348-8355) is the Bubble branch.
+     */
+    static boolean restoresPrimaryBubble(int zone, int act, Integer lastStarPostHit,
+                                         Map<String, Integer> ram) {
+        return primaryShieldForLoad(zone, act, lastStarPostHit, ram) == ShieldType.BUBBLE;
+    }
+
+    /** The elemental shield loc_69E0 reads from a primary bank that survives the load, or null. */
+    static ShieldType primaryShieldForLoad(int zone, int act, Integer lastStarPostHit,
+                                           Map<String, Integer> ram) {
+        boolean bonusPowerupLoad =
+                zone == Sonic3kZoneIds.ZONE_GUMBALL || zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
+        if (zone < 0 || (zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1)
+                || (zone >= Sonic3kZoneIds.ZONE_ALZ && zone < Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
+                && !bonusPowerupLoad)) {
+            return null;
+        }
+        Integer primary = ram.get("saved_status_secondary");
+        if (primary == null || primary < 0 || primary > 0xFF
+                || !primarySavedShieldSurvivesLevelLoad(lastStarPostHit, ram)) {
+            return null;
+        }
+        return savedShield(primary);
+    }
+
+    /**
+     * loc_63B4 clears the primary byte when Last_star_post_hit is zero
+     * (sonic3k.asm:7826-7835). Get_LevelSizeStart's loc_1BE46 checks the
+     * recorded byte before Load_Starpost_Settings. The primary restore
+     * replaces it with Saved_last_star_post_hit, and the Saved2 restore
+     * keeps the live byte (sonic3k.asm:38187-38193, 61800-61805, 61835-61845).
+     */
+    private static boolean primarySavedShieldSurvivesLevelLoad(
+            Integer lastStarPostHit, Map<String, Integer> ram) {
+        Integer bonusFlag = ram.get("special_bonus_entry_flag");
+        return isNonzeroByte(lastStarPostHit)
+                && bonusFlag != null && bonusFlag >= 0 && bonusFlag <= 0xFF
+                && (bonusFlag != 0 || isNonzeroByte(ram.get("saved_last_star_post_hit")));
+    }
+
+    private static boolean isNonzeroByte(Integer value) {
+        return value != null && value > 0 && value <= 0xFF;
     }
 
     /** loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning, then bubble. */
@@ -873,7 +935,7 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     private static void applyRunState(TraceSegmentCarriedState carried,
-                                      AbstractPlayableSprite player) {
+                                      AbstractPlayableSprite player, boolean restoredPrimaryBubble) {
         var level = GameServices.levelOrNull();
         if (carried.ringCount() != null && level != null) {
             level.getLevelGamestate().setRings(carried.ringCount());
@@ -907,7 +969,7 @@ public final class TraceSegmentCarriedStateImport {
             applyLastStarPostHit(carried);
         }
         Integer shield = carried.player1ShieldStatus();
-        if (player != null && shield != null && shield != 0) {
+        if (!restoredPrimaryBubble && player != null && shield != null && shield != 0) {
             player.giveShield(savedShield(shield));
         }
     }

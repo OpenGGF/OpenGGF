@@ -328,6 +328,22 @@ the destination load. Under the same flag condition a recorded
 `saved2_status_secondary` gives its fire, lightning or bubble shield through
 the load's own restore; an unrecorded word gives none. All four recorded
 Act 3 entries above hold `$21`, a lightning shield.
+
+The December 3 amendment admits the primary `Saved_status_secondary` bank
+where loc_69E0 restores it. The standalone carry takes only its Bubble arm,
+loc_6A4E (sonic3k.asm:8348-8355). The load must pass
+SpawnLevelMainSprites_SpawnPowerup (sonic3k.asm:8299-8310) into loc_69E0,
+and the primary byte must survive it.
+loc_63B4 clears it when `Last_star_post_hit` is zero (sonic3k.asm:7826-7835).
+A surviving Fire or Lightning primary wins at loc_69E0, so Saved2 is not read
+for an Act 3 entry with one. Native BizHawk callbacks show Knuckles HCZ4
+(BK2 64461) and solo Tails HCZ3 (BK2 55301) leave loc_6A4E with `$41` and the
+Bubble Shield. Lightning (loc_6A28) is also restored natively, for example
+Knuckles AIZ4 and HCZ2. The standalone carry still declines it. A restored
+Lightning Shield attracts rings the predecessor already collected, because no
+segment can import `Ring_status_table`, so seven replays gain divergent rows.
+`TestStandaloneSegmentCarries` fails if the carry restores any of those
+Lightning banks.
 Run-chain continuations use the bank created by their live predecessor's
 exit. `TestLevelEntryProvenance` exercises standalone and prepared
 destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`

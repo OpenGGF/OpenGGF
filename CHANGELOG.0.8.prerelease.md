@@ -234,6 +234,9 @@ under the matching area heading; see the
   rings when the recording observes the ring persistence flag. The destination
   screen event applies the bank at the native boundary. All three bonus
   stages keep their source level's rings.
+  A saved Bubble Shield also returns when the load restores it, as after the
+  Gumball Machine reward. Saved Lightning Shields are not restored yet because
+  the segment cannot know which rings the earlier visit collected.
 
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
