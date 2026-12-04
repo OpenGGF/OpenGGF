@@ -142,6 +142,21 @@ class TestPlayableSpriteMovementTailsFlight {
     }
 
     @Test
+    void establishedFlightKeepsItsUpwardImpulseWhenJumpIsReleased() {
+        tails.getTailsFlightController().activate();
+        tails.setYSpeed((short) -0x630);
+        tails.setSubpixelRaw(0, 0x4200);
+        int initialY = tails.getCentreY();
+
+        movement.handleMovement(false, false, false, false,
+                false, false, false, false);
+
+        assertEquals((short) -0x628, tails.getYSpeed());
+        assertEquals(initialY - 6, tails.getCentreY());
+        assertEquals(0x1A00, tails.getYSubpixelRaw() & 0xFFFF);
+    }
+
+    @Test
     void activationFrameKeepsNormalAirGravityBeforeFlightGravityStarts() throws Exception {
         // Recorded s3k-tails-full-chain-all-emeralds SOZ1 rows 533-535: y_vel
         // $FE18 -> $FE50 on the activating repress, then $FE58. Tails_Stand_Freespace
