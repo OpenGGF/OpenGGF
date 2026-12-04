@@ -823,10 +823,10 @@ The [reward deletion check](../architecture/validation/levels/s3k-bonus-stage-tr
 covers the final touch of an already-paid orb and its removal on its own
 next dispatch.
 The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
-clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
-The [standalone primary shield carry](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-primary-shield-at-standalone-entry--2026-12-03)
-restores Lightning on the first Sonic and Tails visit after the
-carried-state update. It clears f122 across the same replay gate.
+cover the trap's slot and lifetime in all three Sonic and Tails Pachinko replays.
+The broader standalone shield carry is deferred while the earlier ring
+placements depend on live predecessor state. The Sonic and Tails
+Pachinko f122 comparison stays strict.
 
 Breakable-rock special-stage return (2026-12-02): the
 [AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
@@ -3668,7 +3668,7 @@ and the FBZ2 capsule's [first edge contact](../architecture/validation/levels/s3
 and [boss platform support during the victory pose](../architecture/validation/levels/s3k-fbz-act2.md#boss-platform-support-during-the-victory-pose-2026-12-03).
 
 The December 3 focused replay checks cover the
-[Sky Sanctuary results release and carrier knockback](../architecture/validation/levels/s3k-ssz-act1.md#results-release-and-carrier-knockback-2026-12-03)
+[Sky Sanctuary results release](../architecture/validation/levels/s3k-ssz-act1.md#results-release-2026-12-03),
 the [scripted launch pad](../architecture/validation/levels/s3k-ssz-act1.md#native-logical-pad-during-the-launch-2026-12-03),
 and the
 [Death Egg inverted energy-bridge transfer](../architecture/validation/levels/s3k-dez-act2.md#grounded-transfer-onto-an-inverted-energy-bridge-2026-12-03).

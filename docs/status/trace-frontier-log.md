@@ -136601,3 +136601,28 @@ f3965. The Java observer sees `$08211000` after adding `$1000`, then
 `$08213000` after adding `$2000`. The recorded entry word has low half
 `$E700`, which produces the native high-word carry on the latter pass.
 The standalone camera fraction is outside the carry approval.
+
+## 2026-12-04 - Bundle 4 verification corrections
+
+- Worktree `ai-trace-fleet-bundle-4`, repair of PR #694 at `8a65633b52`.
+  Java 25 via `tools/testing/maven_queue.py -Dmse=off` with
+  `-Ptrace-replay-r7`, `-Ptrace-segments` and `-Ptrace-replay` against
+  frozen develop `275e5d9345`.
+- Deferring the two standalone shield imports restored the pre-bundle
+  first ring errors in Mega AIZ4 f96 (213 groups), Mega AIZ3 f97 (516),
+  Mega HCZ2 f91 (28), Knuckles Super FBZ2 f152 (15), and solo Tails SSZ3
+  f115 (441). All five reports match frozen develop byte for byte.
+  The original Lightning attraction reached placements the native
+  predecessor had already collected. The standalone segment has no
+  authorized ring-placement table to import.
+- Deferring the carrier hit, rising-spike push, and Fireworm entry
+  changes restored the S+T HPZ2 f119 ring report (203 groups) and S+T
+  LRZ f7033 Tails Y report (9,251 groups) to frozen develop. S+T ICZ
+  still advances from f11259 camera Y (657 groups) to f12930 rings
+  (170). Its 12 fewer report entries are matched completions on
+  VBlank-only rows. Both arms compare all 17,935 gameplay rows.
+- Same-machine comparisons pass 971/987 in release replay, 48/72 in
+  segments, and 109/215 in r7. Develop passes 967/987, 42/72, and 100/215.
+  All three have zero newly divergent rows in shared coverage. The
+  original carrier and LRZ evidence stays available for qualification
+  with their later dependencies.

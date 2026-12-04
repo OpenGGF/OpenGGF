@@ -167,7 +167,10 @@ public final class SszMechaSonicActEndObjectInstance extends AbstractObjectInsta
         // Restore_PlayerControl2 (sonic3k.asm:180455-180461) leaves the published mapping in place.
         sprite.clearAirForNativeControlRestore();
         sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
-        sprite.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WAIT.id());
+        var animation = sprite.getAnimationManager();
+        if (animation != null) {
+            animation.publishPreviousAnimationId(Sonic3kAnimationIds.WAIT.id());
+        }
         sprite.setAnimationFrameIndex(0);
         sprite.setAnimationTick(0);
     }

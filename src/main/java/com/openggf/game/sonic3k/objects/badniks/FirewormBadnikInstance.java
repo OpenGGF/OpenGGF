@@ -40,13 +40,7 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
     /** {@code ObjDat3_8F9DE}: {@code dc.b $C,$C,0,0}. */
     private static final int HALF_SIZE = 0x0C;
 
-    private static final int WAITING_HALF_SIZE = 0x20;
-
-    private boolean waitingSpriteSubmitted;
-    /** ROM {@code render_flags(a0)} bit 7 from the preceding placeholder draw. */
-    private boolean waitingSpriteVisible;
-    private boolean waitingRoutineReleased;
-    /** {@code loc_8F770} has initialized the real spawner. */
+    /** ROM {@code render_flags(a0)} bit 7 as {@code Obj_WaitOffscreen} reads it. */
     private boolean awake;
     /** ROM {@code routine(a0)} 4: the head has been created and this slot is finished. */
     private boolean spawned;
@@ -76,16 +70,10 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
         if (spawned) {
             return;
         }
-        // Obj_WaitOffscreen returns through loc_85B02 before the real code
-        // can dispatch. The next pass runs loc_8F770 to initialize the spawner.
-        // sonic3k.asm:180362-180393,196311-196313.
-        if (!waitingRoutineReleased) {
-            waitingSpriteSubmitted = true;
-            waitingRoutineReleased = waitingSpriteVisible;
-            return;
-        }
+        // Obj_WaitOffscreen (sonic3k.asm:180362-180393) is a one-shot latch: once the placeholder
+        // has been on screen the real routine runs for the rest of the slot's life.
         if (!awake) {
-            awake = true;
+            awake = isOnScreen();
             return;
         }
         // loc_8F77A: Find_SonicTails leaves d2 = |x distance| to the NEARER of the two players.
@@ -116,7 +104,7 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
         return best;
     }
 
-    /** Whether the real spawner has run its initialization dispatch. */
+    /** ROM {@code render_flags(a0)} bit 7. */
     public boolean awake() {
         return awake;
     }
@@ -142,15 +130,6 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
     @Override
     public int getOnScreenHalfHeight() {
         return HALF_SIZE;
-    }
-
-    @Override
-    public void refreshPostCameraRenderState() {
-        if (waitingSpriteSubmitted && !waitingRoutineReleased) {
-            // Obj_WaitOffscreen submits a placeholder with $20 extents
-            // before loc_8F770 installs the spawner's own $C extents.
-            waitingSpriteVisible = isWithinRenderSpriteBounds(WAITING_HALF_SIZE, WAITING_HALF_SIZE);
-        }
     }
 
     @Override

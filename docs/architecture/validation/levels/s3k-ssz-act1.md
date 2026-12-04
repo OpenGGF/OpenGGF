@@ -4958,7 +4958,7 @@ at f410. Its next difference is the hurt velocity at f985. The first
 RNG seed and the later column contact.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).
 
-### Results release and carrier knockback (2026-12-03)
+### Results release (2026-12-03)
 
 The Mecha handover checks the live results flag at `loc_7D078`
 (sonic3k.asm:166779-166788). Once results finish, it resets the players'
@@ -4966,12 +4966,6 @@ Wait animation timers and retires. The native replay confirms the
 second consumption of Wait entry zero on HPZ3 f2215.
 `TestS3kSszMechaSpawnHeadless` checks the release with and without a
 results slot available.
-
-`TestS3kSszCarriersAndSprings` checks airborne side contact with the
-moving carrier bar. `sub_46324` (sonic3k.asm:92264-92279) tests side
-and bottom contacts. `sub_24280` (sonic3k.asm:49245-49261) rewinds
-the signed Y movement before hurt. The HPZ2 segment records the same
-fraction and impulse at f2727.
 
 ### Native logical pad during the launch (2026-12-03)
 

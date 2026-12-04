@@ -16,6 +16,16 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
+  supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
+  fade in and out as their live streams appear or stop. Large rooms retain the
+  eight-stream forwarding limit per player.
+
+- **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
+  after the track ends, and HOLD keeps the native note-fill countdown.
+  PSG volume and signed modulation envelopes follow the cartridge driver,
+  including its code-table operands and byte-wrapped durations.
+
 - **Solo Tails title transitions** show the destination's start position
   before the cartridge's four-pixel adjustment at player assembly.
 
@@ -47,16 +57,6 @@ under the matching area heading; see the
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
 
-- **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
-  supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
-  fade in and out as their live streams appear or stop. Large rooms retain the
-  eight-stream forwarding limit per player.
-
-- **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
-  after the track ends, and HOLD keeps the native note-fill countdown.
-  PSG volume and signed modulation envelopes follow the cartridge driver,
-  including its code-table operands and byte-wrapped durations.
-
 - Terrain attachment uses the wall or floor orientation selected by the
   current terrain probe. This keeps Sonic attached after the vertical
   AutoSpin trigger in IceCap when the wall lies within reach.
@@ -78,10 +78,8 @@ under the matching area heading; see the
 
 - **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
   rings when the recording observes the ring persistence flag. The destination
-  screen event applies the bank at the native boundary. Standalone entries
-  restore the cartridge's second saved elemental shield when the primary
-  byte contains none. Gumball and Pachinko can also restore the primary
-  elemental shield. All three bonus stages keep their source level's rings.
+  screen event applies the bank at the native boundary. All three bonus
+  stages keep their source level's rings.
 
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
@@ -455,14 +453,12 @@ under the matching area heading; see the
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
   when its wider waiting sprite reaches the screen edge and gives its cloud a
   slot after its body. Fireball launchers can fire when their sprite still
-  crosses the screen edge. Fireworm spawners wait for their wider placeholder
-  to reach the screen before initializing. Their heads start moving on the
-  dispatch after setting their initial direction. Iwamodoki stays solid
-  for the full cartridge fuse before releasing riders, and its fragments
-  initialize collision before their first movement dispatch.
+  crosses the screen edge. Fireworm heads start moving on the dispatch after
+  they set their initial direction. Iwamodoki stays solid for the full
+  cartridge fuse before releasing riders, and its fragments initialize
+  collision before their first movement dispatch.
   Sinking rocks start rising as soon as their last rider transfers to
-  another object. Rising spike platforms clear the player's push state
-  when the player leaves their side. The miniboss spends the active slam
+  another object. The miniboss spends the active slam
   countdown on its fatal dispatch, preserving the timing of the signpost
   that follows.
   Breaking a rock from the side ends Knuckles' active glide on that dispatch.
@@ -507,8 +503,6 @@ under the matching area heading; see the
 
 - **Sky Sanctuary's swinging carriers** use the cartridge's arm position
   and keep a caught rider standing while the bar controls their movement.
-  Side and underside hits rewind the player's vertical movement before
-  applying knockback.
 
 - **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
   without carrying them horizontally.

@@ -2566,15 +2566,3 @@ env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-
 All 183 focused tests pass with zero skips or execution errors, including
 the fixed-slot setup witness, trap graph rewind, AIZ1 skip and the AIZ2
 forest loop.
-
-## Pachinko primary shield at standalone entry — 2026-12-03
-
-The recorded primary byte `$21` selects Lightning at `loc_6A28`
-(sonic3k.asm:8337-8345). `TestStandaloneSegmentCarries` verifies the
-actual recording restores the shield through the board load, then
-removes it and confirms the replay bootstrap leaves it absent. A
-prepared continuation keeps its live Bubble Shield instead.
-
-The Sonic and Tails Pachinko replay clears the f122 ring mismatch
-and completes all 2,907 comparisons. The two sister replays retain
-their 3,571 and 188 passing comparisons.

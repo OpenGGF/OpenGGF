@@ -3,7 +3,6 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
-import com.openggf.game.sonic1.objects.TestPlayableSprite;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -147,28 +145,6 @@ class TestLrzSmashingSpikePlatformRewindSpot {
         run(restored, 67, 400);
         assertEquals(uninterruptedPixels, restored.offsetPixels(), "forward replay matches");
         assertEquals(uninterruptedSmashed, restored.smashed());
-    }
-
-    @Test
-    void risingPlatformClearsTheSamePushLatchAfterThePlayerLeavesItsSide() {
-        Harness harness = Harness.create();
-        LrzSmashingSpikePlatformObjectInstance block = harness.block();
-        run(block, 1, 56);
-
-        TestPlayableSprite player = new TestPlayableSprite();
-        player.setAir(false);
-        player.setCentreX((short) (BASE_X - 0x4A));
-        player.setCentreY((short) block.getCentreY());
-        player.setXSpeed((short) 0x100);
-        harness.objectManager().update(0, player, List.of(), 57, false, true, true);
-        assertTrue(player.getPushing(), "side contact sets the player push bit");
-        assertEquals(BASE_X - 0x4B, player.getCentreX());
-        int lastY = block.getCentreY();
-
-        player.setCentreX((short) (BASE_X - 0x4C));
-        harness.objectManager().update(0, player, List.of(), 58, false, true, true);
-        assertEquals(lastY - 1, block.getCentreY());
-        assertFalse(player.getPushing(), "the moving SST still owns and clears its push bit");
     }
 
     // ----- harness ------------------------------------------------------------------------------

@@ -73,16 +73,17 @@ that state.
 (`sonic3k.asm:37988-38018`) releases live object latches and finalizes
 pending ring consumption before the return.
 
-### Saved shield and path bits
+### Why row 0 for the shield and path bits
 
-V5 level-entry RAM records `saved_status_secondary` and
-`saved2_status_secondary`. The December 3 amendment authorizes only the
-latter shield at a standalone load where the ROM reads the second byte.
-The first saved byte still decides whether the ROM reaches the second.
-The older positioned-entry resolver keeps its existing entry snapshot
-behavior except when the saved-byte restore has already supplied the
-shield. The separately approved S2-family stage-return path uses its
-recorded path bits.
+No transition record samples `Saved_status_secondary`, `Saved2_status_secondary`
+or the saved solid bits. The previous segment's final row is not the restored
+value either. Bonus-stage prizes write `Saved_status_secondary` directly
+(sonic3k.asm:127993-128002). Measured: `s3k-multibonus` `aiz_2` enters with
+`status_secondary 0x21` while `gumball`'s final row reads `0x00`. The level load
+restores these values before the first `LevelLoop` iteration. Frame 0 changes
+them only by a monitor or a hit on that frame. Row 0 is therefore this
+segment's recorded entry state. Only the three elemental bits that loc_69E0 masks
+are taken.
 
 ### `Collected_emeralds_array` ledger
 
@@ -321,19 +322,12 @@ stale nonzero word. The timer is comparison data and its presence is
 irrelevant to ring admission. `LevelContinuationCarry` stages the ring
 word without writing the live count. The destination event consumes it
 once and the transition snapshot captures its lifecycle for rewind.
-Prior exits save Player 1's `status_secondary` to the applicable
-restore block. Under the December 3 amendment the saved shield is
-independent of `act3_flag`. The `SpawnLevelMainSprites_SpawnPowerup`
-guard (sonic3k.asm:8299-8310) skips the ending scene, the competition
-zones and Slot Machine. `loc_69E0` (sonic3k.asm:8311-8322) first examines
-the observed `Saved_status_secondary`. It uses `Saved2_status_secondary`
-only when an observed primary byte has no elemental bits. Standalone
-Gumball and Pachinko also restore an observed elemental primary byte
-through their explicit branches to `loc_69E0`. That branch needs no
-fallback observation. The selected byte yields fire, lightning or bubble
-in that priority. The shield restore writes the player once and leaves
-the pending counter bank alone. All four recorded Act 3 entries above hold
-`$21`, a lightning shield.
+The same exits save Player 1's `status_secondary` to
+`Saved2_status_secondary`, which loc_69E0 (sonic3k.asm:8311-8355) reads during
+the destination load. Under the same flag condition a recorded
+`saved2_status_secondary` gives its fire, lightning or bubble shield through
+the load's own restore; an unrecorded word gives none. All four recorded
+Act 3 entries above hold `$21`, a lightning shield.
 Run-chain continuations use the bank created by their live predecessor's
 exit. `TestLevelEntryProvenance` exercises standalone and prepared
 destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`

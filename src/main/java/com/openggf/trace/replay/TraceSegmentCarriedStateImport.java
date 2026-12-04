@@ -5,7 +5,6 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
-import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
@@ -25,7 +24,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -54,9 +52,10 @@ import java.util.Set;
  *       {@link S3kRunEmeraldLedger}.</li>
  *   <li>{@code Collected_special_ring_array}: the giant ring each earlier
  *       giant-ring-ended segment of this zone visit was recorded touching.</li>
- *   <li>The explicitly saved shield for the native load: the recorded
- *       saved bytes at level entry. The older positioned-entry resolver
- *       uses its own entry observations for the shield and player paths.</li>
+ *   <li>Player 1's shield and both players' path bits: this segment's own
+ *       recorded entry row. The ROM restores them during the level load
+ *       ({@code Saved2_solid_bits}, {@code Saved_status_secondary}); no
+ *       transition record samples the saved words themselves.</li>
  * </ul>
  * Variables a recording cannot establish are listed in
  * {@link TraceSegmentCarriedState#unresolved()} instead of being guessed.
@@ -87,11 +86,6 @@ public final class TraceSegmentCarriedStateImport {
      */
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
-        return importAtSegmentEntry(trace, player, false);
-    }
-
-    static TraceSegmentCarriedState importAtSegmentEntry(TraceData trace,
-            AbstractPlayableSprite player, boolean savedShieldRestored) {
         Objects.requireNonNull(trace, "trace");
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
@@ -109,7 +103,7 @@ public final class TraceSegmentCarriedStateImport {
         }
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
-        applyRunState(carried, player, savedShieldRestored);
+        applyRunState(carried, player);
         return carried;
     }
 
@@ -206,48 +200,27 @@ public final class TraceSegmentCarriedStateImport {
      * exit at loc_63C14 (sonic3k.asm:131250-131259) or loc_7F310
      * (sonic3k.asm:169871-169879). ScreenEvents consumes the bank at
      * loc_59B1C (sonic3k.asm:119410-119424) or loc_5A49A (sonic3k.asm:120364-120378).
+     *
+     * <p>The same exits save Player 1's status_secondary to
+     * Saved2_status_secondary, and loc_69E0 (sonic3k.asm:8311-8355) gives the
+     * elemental shield it holds. An unrecorded word gives none.
      */
-    static boolean importS3kAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
+    static void importAct3BankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
         var ram = metadata.levelEntryRam();
-        var level = GameServices.levelOrNull();
-        if (!"s3k".equals(metadata.game()) || ram == null || level == null) {
-            return false;
+        if (!"s3k".equals(metadata.game()) || ram == null) {
+            return;
         }
-        ShieldType shield = savedShieldForLoad(level.getRomZoneId(), level.getRomActId(), ram);
         int flag = ram.getOrDefault("act3_flag", 0);
         Integer rings = ram.get("act3_ring_count");
-        if (flag > 0 && flag <= 0xFF && rings != null && rings >= 0 && rings <= 0xFFFF) {
-            LevelContinuationCarry.installLoadedBank(level, rings, shield, player);
-        } else if (player != null && shield != null) {
-            player.giveShield(shield);
+        var level = GameServices.levelOrNull();
+        if (flag <= 0 || flag > 0xFF || level == null) {
+            return;
         }
-        return player != null && shield != null;
-    }
-
-    /**
-     * SpawnLevelMainSprites_SpawnPowerup skips the ending scene, the competition
-     * zones and Slot Machine (sonic3k.asm:8299-8310). At loc_69E0
-     * (sonic3k.asm:8311-8322) the primary saved byte wins if it holds an
-     * elemental shield. The second byte is read only if the first has none.
-     * The standalone primary carry covers the native bonus-entry branch.
-     */
-    static ShieldType savedShieldForLoad(int zone, int act, Map<String, Integer> ram) {
-        boolean bonusPowerupLoad =
-                zone == Sonic3kZoneIds.ZONE_GUMBALL || zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
-        if (zone < 0 || (zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1)
-                || (zone >= Sonic3kZoneIds.ZONE_ALZ && zone < Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
-                && !bonusPowerupLoad)) {
-            return null;
+        boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
+        ShieldType shield = savedShield(ram.getOrDefault("saved2_status_secondary", 0));
+        if (hasRings || shield != null) {
+            LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
         }
-        Integer primary = ram.get("saved_status_secondary");
-        if (primary == null || primary < 0 || primary > 0xFF) {
-            return null;
-        }
-        if ((primary & SAVED_SHIELD_MASK) != 0) {
-            return bonusPowerupLoad ? savedShield(primary) : null;
-        }
-        Integer saved2 = ram.get("saved2_status_secondary");
-        return saved2 != null && saved2 >= 0 && saved2 <= 0xFF ? savedShield(saved2) : null;
     }
 
     /** loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning, then bubble. */
@@ -900,7 +873,7 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     private static void applyRunState(TraceSegmentCarriedState carried,
-            AbstractPlayableSprite player, boolean savedShieldRestored) {
+                                      AbstractPlayableSprite player) {
         var level = GameServices.levelOrNull();
         if (carried.ringCount() != null && level != null) {
             level.getLevelGamestate().setRings(carried.ringCount());
@@ -934,7 +907,7 @@ public final class TraceSegmentCarriedStateImport {
             applyLastStarPostHit(carried);
         }
         Integer shield = carried.player1ShieldStatus();
-        if (!savedShieldRestored && player != null && shield != null && shield != 0) {
+        if (player != null && shield != null && shield != 0) {
             player.giveShield(savedShield(shield));
         }
     }
