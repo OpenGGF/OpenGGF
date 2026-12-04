@@ -989,25 +989,31 @@ class TestLrzMinibossInstance {
         assertFalse(shotSurvivesAt(0x1000, 0x087E), "y_pos $881 gives $201 > $200");
     }
 
+    /**
+     * BossDefeated_StopTimer falls through BossDefeated, which writes {@code #$3F,$2E(a0)}
+     * (sonic3k.asm:180905-180914). In the original Sonic + Tails movie the fatal slam at
+     * V-int $64EDB reseeds $5F to $3F, loc_7871A's Obj_Wait tail spends one entry, and
+     * loc_787E0 runs at $64F1A.
+     */
     @Test
-    void fatalSlamConsumesItsCurrentWaitDispatchBeforeFading() {
+    void fatalSlamReseedsTheBossDefeatedWaitAndSpendsItsFirstEntry() {
         advanceTo(ROUTINE_SLAM, 0x500);
         boss.getState().hitCount = 1;
         boss.onPlayerAttack(null, null);
         boss.update(nextFrame(), null);
 
-        for (int pass = 0; pass < 0x5E; pass++) {
+        for (int pass = 0; pass < 0x3E; pass++) {
             boss.update(nextFrame(), null);
         }
         assertEquals(0, countActive(S3kBossDefeatSignpostFlow.class));
         boss.update(nextFrame(), null);
 
         assertEquals(1, countActive(S3kBossDefeatSignpostFlow.class),
-                "loc_7871A spends the first $5F countdown pass on the fatal dispatch");
+                "BossDefeated's $3F wait, less the fatal dispatch's Obj_Wait entry");
     }
 
     @Test
-    void fatalSlamAtZeroRunsTheNewWaitContinuationImmediately() {
+    void fatalSlamAtZeroStillWaitsTheBossDefeatedCountdown() {
         advanceTo(ROUTINE_SLAM, 0x500);
         for (int pass = 0; pass < 0x5F; pass++) {
             boss.update(nextFrame(), null);
@@ -1017,8 +1023,12 @@ class TestLrzMinibossInstance {
         boss.onPlayerAttack(null, null);
         boss.update(nextFrame(), null);
 
-        assertEquals(1, countActive(S3kBossDefeatSignpostFlow.class),
-                "Obj_Wait underflows into the newly installed loc_787E0");
+        assertEquals(0, countActive(S3kBossDefeatSignpostFlow.class),
+                "BossDefeated reseeds $2E before the Obj_Wait tail can underflow");
+        for (int pass = 0; pass < 0x3F; pass++) {
+            boss.update(nextFrame(), null);
+        }
+        assertEquals(1, countActive(S3kBossDefeatSignpostFlow.class));
         assertEquals(11, debris().size());
     }
 
@@ -1027,9 +1037,9 @@ class TestLrzMinibossInstance {
      * (sonic3k.asm:179747-179760) -> {@code loc_787E0} (sonic3k.asm:160323-160331).
      *
      * <p>Three readings are load-bearing and none of them can be seen from the end state.
-     * {@code loc_78C60} does <b>not</b> reseed {@code $2E}: the fade wait consumes whatever the
-     * interrupted phase left in it, so the pause before the drill breaks up is not a fixed
-     * length. {@code loc_85674} clears {@code render_flags} bit 7 on the frame the wait ends, so
+     * {@code loc_78C60}'s {@code BossDefeated} reseeds {@code $2E} with {@code $3F}, so the pause
+     * before the drill breaks up does not depend on the interrupted phase.
+     * {@code loc_85674} clears {@code render_flags} bit 7 on the frame the wait ends, so
      * the drill stops being drawn <i>before</i> the pieces appear rather than with them. And
      * {@code loc_787E0}'s {@code CreateChild1_Normal} runs once, producing exactly eleven pieces
      * at the {@code ChildObjDat_78D9E} offsets -- not a scatter, and not a piece per frame.
@@ -1052,8 +1062,8 @@ class TestLrzMinibossInstance {
             boss.update(nextFrame(), null);
             fadeFrames++;
         }
-        assertTrue(fadeFrames > 0 && fadeFrames < 0x400,
-                "the fade wait ended after " + fadeFrames + " frames");
+        assertEquals(0x3F, fadeFrames,
+                "BossDefeated's $3F, less the Obj_Wait entry on the defeat frame, then $3E..-1");
         assertEquals(2, boss.getDefeatPhase(), "loc_787E0 has run");
         assertTrue(boss.isDestroyed(), "the drill becomes EndSignControl instead of retaining a second slot");
         assertTrue(boss.isDrawSuppressed(),

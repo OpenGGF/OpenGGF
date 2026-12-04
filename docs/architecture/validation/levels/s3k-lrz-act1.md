@@ -2212,3 +2212,13 @@ movie Tails rises into the slam at Y `$07A1` on row 24581. The ROM keeps
 the hit-flash latch and his Hurt animation. The next pass misses at
 `$07A0` and writes Walk on row 24582. The shared solid test checks that
 the lift keeps the object's pushing bit and the anim word.
+
+The fatal hit runs `BossDefeated_StopTimer`, which falls through
+`BossDefeated` and writes `$3F` to `$2E` (sonic3k.asm:180905-180914).
+In the Sonic + Tails movie the drill is defeated at V-int `$64EDB` with
+`$5F` left in `$2E`. The ROM replaces it with `$3F`, and `loc_7871A`'s
+`Obj_Wait` tail takes one count the same frame. `loc_787E0` then runs at
+`$64F1A`. The engine kept the `$5F`, so the signpost and the results
+pose started about 32 frames late. Three miniboss tests check the reseed. One
+checks a fatal hit mid-wait, one a fatal hit at `$2E` zero, and one the
+exact `$3F`-frame fade.

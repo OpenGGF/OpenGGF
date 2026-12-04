@@ -137034,3 +137034,30 @@ as the narrow-width `loc_1E198` branch already did.
 
 `TestSolidObjectManager` fails on the previous controller at the pushing-bit
 assertion and passes with the change.
+
+## 2026-12-04 — Lava Reef miniboss defeat reseeds its wait
+
+Sonic + Tails LRZ then first differed at row 25454. Sonic's animation was
+Run `$09` where the ROM shows Victory `$13`. A native BizHawk 2.11 probe
+of the original movie puts `Set_PlayerEndingPose` at V-int `$6502C`. The
+native signpost was created at `$64F92`, landed at `$64FEA` and started
+its results at `$6502B`. The engine reached each of those steps 32 or 33
+frames later.
+
+Both runs defeat the drill at `$64EDB` with `$5F` left in `$2E`.
+Natively, `BossDefeated` (PC `$85F90`) writes `$3F`
+(sonic3k.asm:180905-180914). `Obj_Wait` then writes `$3E` the same frame,
+`Wait_FadeToLevelMusic` counts down, and `loc_787E0` runs at `$64F1A`.
+The engine modelled `BossDefeated_StopTimer` without that fall-through
+write, so the fade spent the slam's `$5F` and reached `loc_787E0` at
+`$64F3A`. The other S3K bosses already apply the `$3F`.
+
+- Sonic + Tails LRZ moves from row 25454 (Sonic animation) to row 27912
+  (Tails status, `$00` expected and `$20` actual). 2,420 rows newly match
+  and none newly diverge. Groups go from 2,031 to 2,225, because the
+  replay now runs further: the added pairs fall only on rows that were
+  already divergent.
+- Complete LRZ and solo Tails LRZ2 produce byte-identical reports.
+
+Three `TestLrzMinibossInstance` cases fail on the previous boss, and all 34
+pass with the change.
