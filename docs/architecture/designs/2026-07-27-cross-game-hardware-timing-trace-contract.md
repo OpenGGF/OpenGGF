@@ -305,6 +305,71 @@ parent and rejects their underwater branches. Each later live callback
 must still pass the existing closure check. These are observation
 conditions for the same phase timing stream.
 
+### 2026-12-03 approved extension: S3K SpecialStage startup
+
+This approval covers the ROM-backed startup work between the last entry
+white-out service and the post-load fade. `SpecialStage` runs
+`Pal_FadeToWhite` for 22 serviced waits, then masks interrupts before clearing
+display state and loading the special-stage art, map and selected board
+(`SpecialStage`, sonic3k.asm:10621-10644, `loc_82A6`, sonic3k.asm:10658-10734,
+`Pal_FadeToWhite`, sonic3k.asm:5264-5275). `loc_8454` runs the initial sprite
+pass, draws the stage and submits the first `VInt_ID_1C` wait before enabling
+interrupts (`loc_8454`, sonic3k.asm:10750-10771, `Wait_VSync`,
+sonic3k.asm:3008-3014). There is one clock increment for each handler that
+reaches `VInt_Done`. The routine-zero branch in this mode increments the
+lag count and reaches `VInt_Done` without running the level-water path or
+polling controllers (`VInt`, sonic3k.asm:532-561, `VInt_0_Main`,
+sonic3k.asm:591-603). The special-stage handler has its own controller and
+map service (`VInt_1C`, sonic3k.asm:926-935).
+
+**Native qualification.** The recorder must identify the mask instruction,
+initial placement, the first submitted wait and actual interrupt entry and
+completion. A callback for entry can precede the physical row in which its
+handler reaches `VInt_Done`. Preserve that distinction. The Sonic/Tails
+complete-emerald BK2, sampled from power-on with BizHawk 2.11 GPGX, has fourteen
+such startups, seven for Chaos Emeralds and seven for Super Emeralds. Each has
+113 physical rows with no completed service, followed
+by a row with the completed `VInt_1C` service and a routine-zero service.
+That pattern is a measurement of this movie. The white-out waits, the
+subsequent `Pal_FadeFromWhite` waits and the first main-loop iteration retain
+their production ownership (`Pal_FadeFromWhite`, sonic3k.asm:5171-5183,
+`loc_84C2`, sonic3k.asm:10773-10786).
+
+**Authority.** The separate V5 run-root companion is
+`special_stage_initialization_timing.jsonl` or its gzip form. It uses the
+ordered `load_phase_timing` grammar and the existing physical BK2 namespace.
+Its `load_ordinal` starts at one for the first special-stage startup after
+installation. Phase one, `special_stage_setup`, may hold a prepared setup
+across contiguous physical rows. It resumes on the row containing the first
+submitted wait. Production completes the real ROM-backed setup and initial
+sprite pass on that row without servicing an interrupt. Phase two,
+`special_stage_entry_tail`, covers the next physical row. Production owns the
+ordinary first wait. The port may admit one observed routine-zero service
+after that wait and before phase closure. A source with a different relation
+between setup and interrupt completion needs a new qualification. On a held
+row, neither the regular special-stage tick nor the replay's fallback
+object-clock tick may run. Input polling stays with the handlers that own it.
+
+Both phase fingerprints bind the cartridge, the startup operation from the
+mask through the first wait request, and the independently selected board
+index, board bank and player mode. The native capture samples the selected
+board after `loc_8630` has resolved it (sonic3k.asm:10893-10908).
+
+The guard must require a matching, independently prepared operation and a
+current physical-row lease before a release or routine-zero service can take
+effect. It must reject unconsumed or out-of-order events, missing setup and
+services attached to a different phase. The companion contains no physics,
+auxiliary state, controller data, counter totals or RNG seed. Production
+selects the board and assets from its existing entry request. The measured
+row counts do not become game rules. Ordinary `Level:` loads remain in
+their separate companion because they use different interrupt and object
+ownership.
+
+The committed Sonic and Tails campaign carries this stream alongside the
+ordinary Level companions. `TestSpecialStageInitializationTimingGuard` pins
+the native stream and rejects invalid phase and row order. The timing
+authority guard checks the loader and production service owners.
+
 ### 2026-11-13 approved extension: unserviced VBlank (lost V-INT) admission
 
 On 2026-11-13 the owner, asked whether to extend this contract and re-record

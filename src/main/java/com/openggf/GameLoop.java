@@ -1383,13 +1383,8 @@ public class GameLoop {
             updateNonGameplayAudio(doFrameStep);
         }
 
-        // Master-title Extras can open a MOD_SCENE before the first gameplay
-        // session. Its menu has no world timers until a run actually loads.
-        if (timerManager != null && !playbackDebugManager.isCurrentGameplayTickSuppressed()) {
-            profiler.beginSection("timers");
-            LevelFrameStep.updateTimers(timerManager, levelManager);
-            profiler.endSection("timers");
-        }
+        GameLoopPlcLifecycle.updateLevelTimers(timerManager, levelManager, currentGameMode,
+                playbackDebugManager, specialStageLifecycle, profiler);
 
         profiler.beginSection("input");
         boolean debugShortcutsEnabled = debugShortcutsEnabled();

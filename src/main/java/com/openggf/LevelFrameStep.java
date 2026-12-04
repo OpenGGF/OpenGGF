@@ -323,6 +323,19 @@ public final class LevelFrameStep {
                         && clock.awaitsResultsEntryVblank(), scan);
     }
 
+    static void serviceSpecialStageFirstWait(LevelFrameContext context, PlcLifecycleFrame frame,
+            Runnable pollControllers, java.util.function.BooleanSupplier routineZeroFollows) {
+        executeHardwareTimedObjectScan(context, frame, PlcLifecyclePhase.SPECIAL_STAGE, false, () -> {
+            // VInt_1C polls once after loc_8454's masked sprite pass.
+            pollControllers.run();
+            advanceObjectVblankClock(context);
+            if (routineZeroFollows.getAsBoolean()) {
+                // VInt_0_Main reaches VInt_Done without another pad or art service.
+                advanceObjectVblankClock(context);
+            }
+        });
+    }
+
     static void executeHardwareTimedObjectScan(
             LevelFrameContext context, PlcLifecycleFrame frame,
             PlcLifecyclePhase phase, boolean advancesObjectClock, Runnable objectScan) {

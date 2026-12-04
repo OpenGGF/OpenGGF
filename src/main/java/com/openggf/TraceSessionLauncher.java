@@ -955,6 +955,8 @@ public final class TraceSessionLauncher {
                             com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
                                     entry.runDir(), entry.runManifest(), movie.getFrameCount()),
                             com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                    entry.runDir(), entry.runManifest(), movie.getFrameCount()),
+                            com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
                                     entry.runDir(), entry.runManifest(), movie.getFrameCount()));
             this.runCoordinator = TraceRunPlaybackCoordinator.fromDescriptors(
                     entry.runManifest(),
@@ -1284,11 +1286,15 @@ public final class TraceSessionLauncher {
      * sessions.
      */
     public void advanceSpecialStageTraceCursorIfActive(InputHandler input) {
+        advanceSpecialStageTraceCursorIfActive(input, true);
+    }
+
+    void advanceSpecialStageTraceCursorIfActive(InputHandler input, boolean usePreservedClockFallback) {
         if (input != null) {
             input.clearLogicalOverride();
         }
         if (runSpecialInputApplied) {
-            applyRunSpecialPreservedVblankPolicy();
+            if (usePreservedClockFallback) applyRunSpecialPreservedVblankPolicy();
             runSpecialInputApplied = false;
             runSpecialObservationPasses = List.of();
             runSpecialObservationPassesBound = false;
