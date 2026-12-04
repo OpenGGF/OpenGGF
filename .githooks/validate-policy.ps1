@@ -666,7 +666,13 @@ function Get-GitBlobBytes([string]$Source, [string]$Commit, [string]$Path) {
     }
 }
 
-function Get-GrandfatherPrefix([string]$Path) {
+# Prefix markers in the grandfather manifest:
+#   "# baseline-prefix": the file must keep this verified prefix byte-for-byte.
+#   "# rotated-prefix":  the file was rotated away from its history. Line
+#     allowances apply only while a blob still begins with the verified prefix
+#     (replay of pre-rotation commits); any other blob gets no allowance and
+#     must contain no machine-local path at all.
+function Get-GrandfatherPrefix([string]$Marker, [string]$Path) {
     if (-not (Test-Path -LiteralPath $script:MachineLocalPathGrandfather -PathType Leaf)) {
         return $null
     }
@@ -678,7 +684,7 @@ function Get-GrandfatherPrefix([string]$Path) {
         # idiom this was written from actually mean.
         $fields = $line -split "`t", 0
         if ($fields.Count -eq 4 -and
-                $fields[0] -ceq "# baseline-prefix" -and
+                $fields[0] -ceq $Marker -and
                 $fields[3] -ceq $Path) {
             if ($fields[1] -cnotmatch '^[1-9][0-9]*$' -or
                     $fields[2] -cnotmatch '^[0-9a-f]{64}$') {
@@ -693,8 +699,8 @@ function Get-GrandfatherPrefix([string]$Path) {
     return $null
 }
 
-function Test-GrandfatherPrefix([string]$Source, [string]$Commit, [string]$Path) {
-    $prefix = Get-GrandfatherPrefix $Path
+function Test-GrandfatherPrefix([string]$Marker, [string]$Source, [string]$Commit, [string]$Path) {
+    $prefix = Get-GrandfatherPrefix $Marker $Path
     if ($null -eq $prefix) {
         return $true
     }
@@ -949,8 +955,12 @@ function Validate-ContentCandidates([string[]]$Files, [string]$Source, [string]$
             }
         }
 
-        if (Test-BaselineHasPath $baseline $path) {
-            if (-not (Test-GrandfatherPrefix $Source $Commit $path)) {
+        # A path rotated away from its verified history gets no allowance and
+        # falls through to the whole-blob scan below.
+        $rotatedAway = ($null -ne (Get-GrandfatherPrefix "# rotated-prefix" $path)) -and
+                (-not (Test-GrandfatherPrefix "# rotated-prefix" $Source $Commit $path))
+        if ((-not $rotatedAway) -and (Test-BaselineHasPath $baseline $path)) {
+            if (-not (Test-GrandfatherPrefix "# baseline-prefix" $Source $Commit $path)) {
                 Add-ValidationError "``$path`` does not preserve its verified historic prefix byte-for-byte."
                 continue
             }

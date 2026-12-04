@@ -80,8 +80,8 @@ push the task branch and open its PR. Leave it open unless merging is authorized
 retain needed worktrees/branches until merge and account for all changes before
 cleanup. Follow an explicitly requested alternative flow. Preserve unresolved work.
 
-Append required frontier evidence to
-[trace-frontier-log.md](../../../docs/status/trace-frontier-log.md); keep its
-historic prefix unchanged and avoid machine-local absolute paths. The final
+Add required frontier evidence to the recent entries of
+[trace-frontier-log.md](../../../docs/status/trace-frontier-log.md) and update its
+active-frontier row; avoid machine-local absolute paths. The final
 fleet report gives each frontier's outcome, significant root causes, remaining
 failures, verification evidence, and PRs and pushed commits.
