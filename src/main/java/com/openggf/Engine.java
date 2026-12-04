@@ -241,6 +241,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private double requestedFrameRate;
 	private TouchControls touchControls;
 	private final TouchMenuPointer touchPointer = new TouchMenuPointer();
+	private final com.openggf.game.TouchMenuFooter touchFooter = new com.openggf.game.TouchMenuFooter();
 	private final java.util.Set<Integer> touchPadContacts = new java.util.HashSet<>();
 
 
@@ -793,14 +794,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		initializeEditorChrome();
 
-		// Create input handler and set it
-		if (PlatformRuntime.capabilities().touch()) {
-			touchControls = new TouchControls(PlatformRuntime.host().gamepads());
-			inputHandler = new InputHandler(InputBindingFactory.supplier(configService), touchControls);
-		} else {
-			inputHandler = InputHandler.live(InputBindingFactory.supplier(configService));
-		}
-		setInputHandler(inputHandler);
+		initializeWindowInput();
 		installEditorTextInputCallback();
 
 		gameLoop.modSceneHost.installClipboardPlatform(
@@ -828,6 +822,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		lastFrameTime = System.nanoTime();
 	}
 
+	private void initializeWindowInput() {
+		if (PlatformRuntime.capabilities().touch()) {
+			touchControls = new TouchControls(PlatformRuntime.host().gamepads());
+			inputHandler = new InputHandler(InputBindingFactory.supplier(configService), touchControls);
+			if (window.edgeToEdge()) InputHandlerInternalAccess.noteTouch(inputHandler);
+		} else {
+			inputHandler = InputHandler.live(InputBindingFactory.supplier(configService));
+		}
+		setInputHandler(inputHandler);
+	}
+
 	private HostWindow.Events windowEvents() {
 		return new HostWindow.Events() {
 			public void filesDropped(List<String> paths) { contentImportWindow.receive(paths); }
@@ -850,6 +855,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				liveCaptureController.requestStop(LiveCaptureController.StopReason.VIEWPORT_CHANGED);
 				windowWidth = width;
 				windowHeight = height;
+				cancelTouch();
 				if (surfaceAvailable && !contextLost && width > 0 && height > 0 && graphicsManager.isGlInitialized()) {
 					reshape(width, height);
 				}
@@ -905,7 +911,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean usesTouchPad() {
-		if (gameplayTouchMode()) return true;
+		if (gameplayTouchMode()) return !GameLoopPauseInput.configurationPaused(getCurrentGameMode());
 		return switch (getCurrentGameMode()) {
 			case TITLE_CARD, TITLE_SCREEN, DATA_SELECT, LEVEL_SELECT, OPTIONS, CONTINUE_SCREEN,
 					SPECIAL_STAGE_RESULTS, COMPETITION_MENU, BLUE_SPHERES -> true;
@@ -914,10 +920,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private TouchControls.Layout touchLayout() {
-		int playfield = "NATIVE".equals(configService.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE))
-				? 320 : (int) realWidth;
-		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportY,
-				viewportWidth, viewportHeight, playfield, window.safeArea());
+		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportWidth, viewportHeight,
+				window.safeArea(), window.pixelsPerMillimetre(), gameLoop.touchRewindAllowed());
 	}
 
 	private void handleTouch(int pointer, HostWindow.TouchAction action, double x, double y) {
@@ -932,22 +936,42 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		double lx = x * windowWidth / (size.width() * layout.scale());
 		double ly = y * windowHeight / (size.height() * layout.scale());
 		boolean usePad = usesTouchPad();
+		boolean titleTap = getCurrentGameMode() == GameMode.TITLE_SCREEN;
+		boolean floating = gameplayTouchMode() || titleTap;
 		touchControls.enabled(usePad);
 		if (action == HostWindow.TouchAction.DOWN) {
+			InputHandlerInternalAccess.noteTouch(inputHandler);
 			touchControls.noteTouch();
-			if (usePad && layout.contains(lx, ly)) touchPadContacts.add(pointer);
+			if (usePad && (titleTap ? layout.inPadZone(lx, ly) : layout.contains(lx, ly, floating))) {
+				touchPadContacts.add(pointer);
+			}
 		}
-		if (touchPadContacts.contains(pointer)) {
-			touchControls.touch(pointer, action, layout, lx, ly);
+		boolean padContact = touchPadContacts.contains(pointer);
+		if (padContact) {
+			touchControls.touch(pointer, action, layout, lx, ly, floating);
 			if (action == HostWindow.TouchAction.UP) touchPadContacts.remove(pointer);
-		} else if (!gameplayTouchMode()) {
-			touchPointer.touch(inputHandler, pointer, action, x, y, size.height() * layout.scale() / windowHeight);
 		}
+		if (titleTap || (!padContact && (!usePad || !floating))) {
+			touchPointer.touch(inputHandler, pointer, action, x, y,
+					size.height() * layout.scale() / windowHeight, () -> {
+						if (tapMenuFooter(x, y)) return true;
+						if (!titleTap) return false;
+						touchControls.tapStart();
+						return true;
+					});
+		}
+	}
+
+	private boolean tapMenuFooter(double x, double y) {
+		int width = (int) projectionWidth;
+		int[] point = com.openggf.graphics.LogicalMouse.map(window, graphicsManager, x, y, width, (int) realHeight);
+		return point != null && point[2] != 0 && touchFooter.tap(inputHandler, width, point[0], point[1]);
 	}
 
 	private void cancelTouch() {
 		touchPadContacts.clear();
 		touchPointer.cancel();
+		touchFooter.clear();
 		if (touchControls != null) touchControls.cancel();
 	}
 
@@ -3436,7 +3460,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		FrameAdvance frame = liveFrame != null ? liveFrame
 				: new FrameAdvance(graphicsManager.getUiRenderPipeline(), false, false);
-		LevelMotionAccess.present(levelManager, picture.selection(), () -> renderAdvancedFrame(frame, performanceOverlayEnabled, picture.capture()));
+		LevelMotionAccess.present(levelManager, picture.selection(),
+				() -> renderWindowPicture(frame, performanceOverlayEnabled, picture.capture()));
 
 		profiler.endFrame();
 		overlayStateReady = false;
@@ -3456,14 +3481,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	}
 
+	private void renderWindowPicture(FrameAdvance frame, boolean performanceOverlayEnabled, boolean capture) {
+		if (touchControls == null) renderAdvancedFrame(frame, performanceOverlayEnabled, capture);
+		else touchFooter.draw(inputHandler, () -> renderAdvancedFrame(frame, performanceOverlayEnabled, capture));
+	}
+
 	private FrameAdvance advanceWindowFrame() {
 		if (touchControls == null) return advanceFrame();
 		touchControls.enabled(usesTouchPad());
+		touchControls.rewindAllowed(gameLoop.touchRewindAllowed());
+		GameMode mode = getCurrentGameMode();
 		long acknowledged = InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
 		try {
 			return advanceFrame();
 		} finally {
 			if (InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) touchControls.acknowledge();
+			if (mode != getCurrentGameMode()) touchFooter.clear();
 		}
 	}
 
@@ -4429,7 +4462,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		prepareOverlayState();
 		glViewport(0, 0, windowWidth, windowHeight);
 		try {
-			touchControls.draw(layout, menuOverlayTextRenderer);
+			touchControls.draw(layout, menuOverlayTextRenderer, GameLoopPauseInput.userPauseAllowed(getCurrentGameMode()),
+					getCurrentGameMode() == GameMode.TITLE_SCREEN);
 		} finally {
 			glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 		}

@@ -18,8 +18,10 @@ matching area heading; see the
   live diagnostics report late services and skipped pictures.
 
 - Android fills the screen height during Balanced gameplay on 20:9 phones.
-- Touch-capable hosts provide a shared directional pad, jump and pause for
-  gameplay, with taps and drag scrolling in the hub.
+  Touch controls scale with the display and use a floating directional pad,
+  jump, pause and held rewind when available. Tap a game's title to start and
+  use the action buttons in menu footers. Keyboard and controller input restores
+  their prompts.
 
 ## Modding and tools
 

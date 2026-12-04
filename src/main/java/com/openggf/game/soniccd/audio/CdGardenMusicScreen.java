@@ -150,6 +150,7 @@ final class CdGardenMusicScreen implements NativeMenuScreen {
                 var hints = footerHints();
                 footerTargets = MenuChrome.footerLayout(width, null, hints, frame).targets();
                 MenuChrome.footer(font, width, null, hints, MenuChrome.controller(input), frame);
+                com.openggf.game.TouchMenuFooter.pointerOwned();
             } finally {
                 text.endBatch();
             }
