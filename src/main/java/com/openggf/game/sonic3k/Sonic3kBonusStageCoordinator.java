@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.control.TouchStageControls;
+
 import com.openggf.game.AbstractBonusStageCoordinator;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStagePlayerPriorityPolicy;
@@ -18,7 +20,9 @@ import com.openggf.level.objects.ObjectSpawn;
  * Provides zone ID and music ID mapping for Gumball, Pachinko, and Slots.
  */
 public class Sonic3kBonusStageCoordinator extends AbstractBonusStageCoordinator
-        implements BonusStageShieldEntryPolicy, BonusStagePlayerPriorityPolicy, BonusStageDebugControls {
+        implements BonusStageShieldEntryPolicy, TouchStageControls, BonusStagePlayerPriorityPolicy, BonusStageDebugControls {
+
+    @Override public Directions touchDirections() { return getActiveType() == BonusStageType.SLOT_MACHINE ? Directions.HORIZONTAL : Directions.ALL; }
 
     private static final int ZONE_GUMBALL  = 0x1300;
     private static final int ZONE_PACHINKO = 0x1400;

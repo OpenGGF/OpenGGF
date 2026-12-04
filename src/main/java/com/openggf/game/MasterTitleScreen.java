@@ -2096,7 +2096,9 @@ public class MasterTitleScreen {
             MenuChrome.changedMarker(font, lx, LEGEND_Y + 2);
             MenuChrome.compact(font, legend, lx + 8, LEGEND_Y, MenuChrome.AMBER);
         }
-        MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, hubHints(),
+        MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, TouchMenuFooter.labelsOnly()
+                ? List.of(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")))
+                : hubHints(),
                 MenuChrome.controller(menuInput), frameCounter);
         if (state == State.CONFIRMING && confirmTicks < 14) {
             // A quick white flash as the game is chosen, before GameLoop's fade.

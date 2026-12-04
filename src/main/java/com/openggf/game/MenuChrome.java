@@ -320,6 +320,7 @@ public final class MenuChrome {
         PLAY("20", "30", "38", "3C", "38", "30", "20"),
         /** Two solid bars, the partner of {@link #PLAY}: a game held where it was left. */
         PAUSE("36", "36", "36", "36", "36", "36", "36"),
+        VIBRATION("1C", "14", "55", "55", "55", "14", "1C"),
         UP("08", "1C", "3E", "7F", "1C", "1C", "1C"),
         DOWN("1C", "1C", "1C", "7F", "3E", "1C", "08"),
         LEFT("08", "18", "3F", "7F", "3F", "18", "08"),
@@ -399,10 +400,10 @@ public final class MenuChrome {
     }
 
     /** Translucent touch plate with a one-pixel ring. */
-    public static void disc(PixelFont font, int x, int y, int radius, boolean pressed) {
+    public static void disc(PixelFont font, int x, int y, int radius, boolean pressed, float opacity) {
         if (radius <= 0) return;
         float[] rim = pressed ? GOLD : TEXT;
-        float rimAlpha = pressed ? 1f : .54f;
+        float rimAlpha = opacity * (pressed ? 1f : .68f);
         for (int dy = 1 - radius; dy < radius; dy++) {
             int outer = (int) Math.sqrt(radius * radius - dy * dy);
             int innerRadius = radius - 1;
@@ -416,7 +417,7 @@ public final class MenuChrome {
                     fill(font, x - outer, y + dy, edge, 1, rim, rimAlpha);
                     fill(font, x + inner + 1, y + dy, edge, 1, rim, rimAlpha);
                 }
-                fill(font, x - inner, y + dy, 2 * inner + 1, 1, NAVY, pressed ? .76f : .35f);
+                fill(font, x - inner, y + dy, 2 * inner + 1, 1, NAVY, opacity * (pressed ? .82f : .48f));
             }
         }
     }
@@ -604,8 +605,8 @@ public final class MenuChrome {
         TouchMenuFooter.record(width, layout.targets());
         for (FooterTarget target : layout.targets()) {
             if (TouchMenuFooter.labelsOnly()) {
-                int top = target.y() + 2;
-                int height = target.height() - 4;
+                int top = target.y() + 1;
+                int height = target.height() - 2;
                 fill(font, target.x(), top, target.width(), height, BUTTON);
                 outline(font, target.x(), top, target.width(), height, EDGE, 1f, 1);
                 String label = target.hint().label();

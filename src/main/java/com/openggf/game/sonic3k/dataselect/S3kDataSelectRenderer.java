@@ -257,7 +257,7 @@ public class S3kDataSelectRenderer {
     }
 
     /** Horizontal pixel offset for centering native-320 content. Returns 0 at native 320. */
-    private int xOffset() {
+    int xOffset() {
         return (viewportWidth - SCREEN_WIDTH) / 2;
     }
 

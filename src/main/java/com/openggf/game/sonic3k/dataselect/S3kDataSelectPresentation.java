@@ -46,7 +46,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
 
-public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
+public class S3kDataSelectPresentation extends AbstractDataSelectProvider implements com.openggf.control.NativeTouchMenu {
     private static final int ENTRY_FADE_DURATION = 21;
     private static final int[] DELETE_MAIN_FRAMES = {0xD, 0xE, 0xD, 0xE, 0xD, 0xE, 0xD, 0xE, 0xD, 0xE, 0xD, 0xD, 0xD, 0xD};
     private static final int[] S1_HOST_EMERALD_FRAMES = {0x13, 0x11, 0x12, 0x10, 0x15, 0x14};
@@ -185,6 +185,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         frameCounter = 0;
         fadeTimer = 0;
         resetDeleteRobotnikState();
+        lastTappedRow = -1;
         state = State.FADE_IN;
     }
 
@@ -237,6 +238,8 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
             return;
         }
 
+        if (upPressed || downPressed || leftPressed || rightPressed || backPressed || confirmPressed)
+            lastTappedRow = -1;
         if (upPressed) {
             handleVerticalAdjustment(1);
             return;
@@ -269,12 +272,58 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
             }
             return;
         }
-        if (confirmPressed) {
-            if (handleDeleteRobotnikAction()) {
-                return;
-            }
-            handleControllerAction(sessionController.confirmSelection());
+        if (confirmPressed) confirmCurrentChoice();
+    }
+
+    private int lastTappedRow = -1;
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (state != State.ACTIVE || selectorState.isMoving()
+                || deleteRobotnikState == DeleteRobotnikState.PROMPT_ANIMATING
+                || deleteRobotnikState == DeleteRobotnikState.PROMPT_CHOICE) return Tap.IGNORED;
+        var layout = layoutForSlots();
+        int worldX = x + selectorState.cameraX() + 128 - renderer.xOffset();
+        int worldY = y + 128;
+        int row = -1;
+        if (!menuModel().isDeleteMode() && Math.abs(worldX - layout.noSave().worldX()) < 38
+                && Math.abs(worldY - layout.noSave().worldY()) < 33) {
+            row = 0;
         }
+        for (var slot : layout.slots()) {
+            if (Math.abs(worldX - slot.worldX()) < 49 && worldY >= slot.worldY() - 126 && worldY < slot.worldY() + 53) {
+                row = slot.slotIndex() + 1;
+                break;
+            }
+        }
+        if (Math.abs(worldX - layout.deleteIcon().worldX()) < 35
+                && Math.abs(worldY - layout.deleteIcon().worldY()) < 34) row = sessionController.deleteRowIndex();
+        if (row < 0) return Tap.IGNORED;
+        int selected = menuModel().getSelectedRow();
+        if (selected == row && lastTappedRow == row) {
+            lastTappedRow = -1;
+            confirmCurrentChoice();
+            return Tap.CONFIRMED;
+        }
+        lastTappedRow = row;
+        sessionController.moveSelection(row - selected);
+        selectorState.setCurrentEntry(row);
+        displayedSelectedRow = row;
+        syncDeleteRobotnikToCursorIfNeeded();
+        menuSfxPlayer.accept(Sonic3kSfx.SLOT_MACHINE.id);
+        return Tap.SELECTED;
+    }
+
+    @Override
+    public boolean back() {
+        lastTappedRow = -1;
+        if (deleteRobotnikState == DeleteRobotnikState.HOME) return false;
+        if (deleteRobotnikState != DeleteRobotnikState.RETURNING) startDeleteRetreat();
+        return true;
+    }
+
+    private void confirmCurrentChoice() {
+        if (!handleDeleteRobotnikAction()) handleControllerAction(sessionController.confirmSelection());
     }
 
     @Override
@@ -320,6 +369,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         }
         selectorState.setCurrentEntry(0);
         displayedSelectedRow = 0;
+        lastTappedRow = -1;
         frameCounter = 0;
         fadeTimer = 0;
         resetDeleteRobotnikState();

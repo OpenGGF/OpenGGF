@@ -5030,5 +5030,17 @@
   "import.ui.native_project_disc_required": "Requires the matching disc to open in the editor",
   "@import.ui.native_project_disc_required": {
     "description": "Content import notice for a source-backed editor export"
-  }
+  },
+  "touch.ok": "OK",
+  "touch.skip": "Skip",
+  "touch.pause.title": "Paused",
+  "touch.pause.resume": "Resume",
+  "touch.pause.settings": "Settings",
+  "touch.pause.main_menu": "Main menu",
+  "touch.pause.leave_title": "Leave this game?",
+  "touch.pause.loss": "Unsaved progress will be lost.",
+  "touch.pause.stay": "Stay paused",
+  "menu.setup.folder_limit.title": "Choose a game folder",
+  "menu.setup.folder_limit.detail": "Android blocks access to the Download folder when scanning. Choose a subfolder, or use Locate a game to open files in Download.",
+  "menu.setup.folder_limit.note": "Download needs Locate a game"
 }

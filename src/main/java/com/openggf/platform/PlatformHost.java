@@ -1,6 +1,7 @@
 package com.openggf.platform;
 
 import com.openggf.platform.memory.NativePointers;
+import com.openggf.control.TouchPreferences;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -26,6 +27,15 @@ public interface PlatformHost {
 
     /** Create a host worker when the runtime supports virtual threads. */
     default Thread virtualWorker(String name, Runnable task) { return null; }
+
+    /** A short touch acknowledgement, when the host offers haptic feedback. */
+    default void touchPulse() { }
+
+    default TouchPreferences touchPreferences() { return TouchPreferences.DEFAULT; }
+    default boolean saveTouchPreferences(TouchPreferences settings) { return false; }
+
+    /** The system picker rejects protected roots such as Downloads for folder access. */
+    default boolean gameFolderPickerRestricted() { return false; }
 
     default HostGamepads gamepads() { return List::of; }
 

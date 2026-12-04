@@ -1,0 +1,66 @@
+package com.openggf.control;
+
+import com.openggf.game.GameMode;
+import com.openggf.platform.HostWindow;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+import static com.openggf.control.TouchControlContext.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class TestTouchControlContext {
+    @ParameterizedTest
+    @CsvSource({
+            "LEVEL,GAMEPLAY", "TITLE_CARD,TRANSITION", "SPECIAL_STAGE,SPECIAL", "SPECIAL_STAGE_RESULTS,CONFIRM",
+            "TITLE_SCREEN,TITLE", "CONTINUE_SCREEN,CONFIRM", "DATA_SELECT,MENU", "LEVEL_SELECT,MENU",
+            "EDITOR,ENGINE", "CREDITS_TEXT,SKIP", "CREDITS_DEMO,SKIP", "MASTER_TITLE_SCREEN,ENGINE",
+            "LEGAL_DISCLAIMER,ENGINE", "NATIVE_MOD_NOTICE,ENGINE", "TRY_AGAIN_END,SKIP", "ENDING_CUTSCENE,SKIP",
+            "BONUS_STAGE,BONUS", "MOD_SCENE,ENGINE", "OPTIONS,MENU", "COMPETITION_MENU,MENU",
+            "COMPETITION,COMPETITION", "COMPETITION_RESULTS,CONFIRM", "BLUE_SPHERES,MENU"
+    })
+    void modeResolvesToItsControls(GameMode mode, TouchControlContext context) {
+        assertEquals(context, resolve(mode, false, false, false));
+        assertEquals(ENGINE, resolve(mode, true, false, false));
+    }
+
+    @Test
+    void interactiveTitleAndAttractPlaybackHaveTheirOwnControls() {
+        assertEquals(MENU, resolve(GameMode.TITLE_SCREEN, false, true, false));
+        assertEquals(SKIP, resolve(GameMode.LEVEL, false, false, true));
+        assertEquals(Action.OK, MENU.primary);
+        assertEquals(Action.BACK, MENU.secondary);
+        assertFalse(MENU.rewind);
+        assertFalse(TITLE.visible());
+    }
+
+    @Test
+    void sizeAndHandednessUseSameHitGeometryAndIdleOpacityRestoresImmediately() {
+        var small = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                HostWindow.Insets.NONE, 16.5, MENU, true, .75, false);
+        var large = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                HostWindow.Insets.NONE, 16.5, MENU, true, 1.25, true);
+        assertTrue(large.jump().radius() > small.jump().radius());
+        assertTrue(large.pad().x() > large.jump().x());
+        assertTrue(large.contains(large.jump().x(), large.jump().y(), false));
+        assertEquals(0, large.rewind().radius());
+
+        var clock = new AtomicLong();
+        var controls = new TouchControls(GamepadStateSource.noop(), clock::get);
+        assertEquals(.8f, controls.opacity(.8f));
+        clock.set(4_000_000_000L);
+        assertEquals(.36f, controls.opacity(.8f), .001);
+        controls.noteTouch();
+        assertEquals(.8f, controls.opacity(.8f));
+    }
+
+    @Test
+    void touchPreferencesValidateValuesAndPreserveIndependentChoices() {
+        var options = new TouchPreferences(23, -10, true, false);
+        assertEquals(new TouchPreferences(100, 100, true, false), options);
+        assertEquals(new TouchPreferences(125, 40, true, false), options.nextSize().nextOpacity());
+        assertEquals(TouchPreferences.DEFAULT, options.toggleLayout().toggleVibration());
+    }
+}

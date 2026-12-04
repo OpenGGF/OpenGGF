@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.control.TouchStageControls;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.game.session.EngineServices;
@@ -40,8 +41,10 @@ import java.util.Optional;
  * when the player has 50 or more rings. Each stage awards one of seven
  * Chaos Emeralds upon successful completion.
  */
-public class Sonic2SpecialStageProvider implements SpecialStageProvider,
+public class Sonic2SpecialStageProvider implements SpecialStageProvider, TouchStageControls,
         com.openggf.game.internal.NativeSpecialStagePacing, NativeSpecialStageResultsClock {
+    @Override public Directions touchDirections() { return Directions.HORIZONTAL; }
+
     private final Sonic2SpecialStageManager manager;
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
     private boolean resultsPlcSubmitted;

@@ -119,6 +119,16 @@ final class GameLoopSuspension {
                 && !loop.configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
+    boolean canPreserveVisit() {
+        return effects != null && suspendable() && canCaptureVisit(effects);
+    }
+
+    private boolean canCaptureVisit(Effects operation) {
+        var world = operation.capture().publishedWorld();
+        return !operation.capture().editorPlaytestActive() && suspendedGame == null && world != null
+                && !GameModuleRouting.isStandalone(world.getGameModule());
+    }
+
     /** Mod scenes, their acts and standalone mod games read a short Escape press themselves. */
     boolean modOwnsEscapeTap() {
         if (loop.getCurrentGameMode() == GameMode.MOD_SCENE || loop.modSceneActBridge.ownsAct()) return true;
@@ -175,9 +185,8 @@ final class GameLoopSuspension {
 
     /** Samples the published world at admission, independently of the loop's later parking identity. */
     boolean prepareSuspend(Effects operation, GameMode mode) {
+        if (!canCaptureVisit(operation)) return false;
         var world = operation.capture().publishedWorld();
-        if (operation.capture().editorPlaytestActive() || suspendedGame != null || world == null) return false;
-        if (GameModuleRouting.isStandalone(world.getGameModule())) return false;
         GameId game = world.getGameModule().getGameId();
         AudioLogicalSnapshot audio = null;
         String zone = null;

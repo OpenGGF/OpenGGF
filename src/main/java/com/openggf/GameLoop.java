@@ -2329,6 +2329,69 @@ public class GameLoop {
                 });
     }
 
+    com.openggf.control.TouchControlContext touchControlContext(boolean modal) {
+        boolean titleMenu = currentGameMode == GameMode.TITLE_SCREEN
+                && getTitleScreenProviderLazy() instanceof com.openggf.control.NativeTouchMenu menu
+                && menu.showsChoices();
+        return com.openggf.control.TouchControlContext.resolve(currentGameMode, modal, titleMenu, demoOwnsInput());
+    }
+
+    com.openggf.control.TouchStageControls.Directions touchDirections() {
+        var provider = switch (currentGameMode) {
+            case SPECIAL_STAGE -> getActiveSpecialStageProvider();
+            case BONUS_STAGE -> bonusSession.provider();
+            default -> null;
+        };
+        return provider instanceof com.openggf.control.TouchStageControls controls
+                ? controls.touchDirections() : com.openggf.control.TouchStageControls.Directions.ALL;
+    }
+
+    boolean touchConfirmUsesFaceButton() {
+        return currentGameMode == GameMode.OPTIONS
+                && touchMenuProvider() instanceof com.openggf.control.NativeTouchMenu menu
+                && menu.touchConfirmUsesFaceButton();
+    }
+
+    private Object touchMenuProvider() {
+        return switch (currentGameMode) {
+            case TITLE_SCREEN -> getTitleScreenProviderLazy();
+            case DATA_SELECT -> {
+                var provider = getDataSelectProviderLazy();
+                yield provider instanceof com.openggf.game.dataselect.DataSelectPresentationProvider presentation
+                        ? presentation.delegate() : provider;
+            }
+            case LEVEL_SELECT -> getLevelSelectProviderLazy();
+            default -> nativeMenuFlow.touchScreen();
+        };
+    }
+
+    com.openggf.control.NativeTouchMenu.Tap tapNativeChoice(int x, int y) {
+        if (!resolveFadeManager().isActive() && touchMenuProvider() instanceof com.openggf.control.NativeTouchMenu menu) {
+            return menu.tapChoice(x, y);
+        }
+        return com.openggf.control.NativeTouchMenu.Tap.IGNORED;
+    }
+
+    void backFromTouchScreen() {
+        if (resolveFadeManager().isActive()) return;
+        if (touchMenuProvider() instanceof com.openggf.control.NativeTouchMenu menu && menu.back()) return;
+        switch (currentGameMode) {
+            case DATA_SELECT, LEVEL_SELECT -> fadeOutTo(continueScreen::returnToTitleScreen);
+            case OPTIONS, COMPETITION_MENU, BLUE_SPHERES -> fadeOutTo(nativeMenuFlow::backToTitleFromTouch);
+            case TITLE_SCREEN -> suspension.leave();
+            case SPECIAL_STAGE_RESULTS, CONTINUE_SCREEN, COMPETITION_RESULTS -> suspension.leave();
+            default -> { }
+        }
+    }
+
+    void skipTouchSequence(Runnable pressStart) {
+        if (demoOwnsInput()) {
+            pressStart.run();
+        } else if (!resolveFadeManager().isActive()) {
+            endingSession.exitEndingToTitleScreen();
+        }
+    }
+
     private boolean demoOwnsInput() {
         return GameLoopAttractDemo.ownsInput(currentGameMode, attractDemo)
                 || GameLoopLevelDemo.find(currentGameMode, levelManager) != null;
