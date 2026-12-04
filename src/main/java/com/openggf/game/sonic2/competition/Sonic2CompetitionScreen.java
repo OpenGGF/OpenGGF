@@ -8,7 +8,7 @@ import com.openggf.game.nativemenu.NativeMenuScreen;
 
 import java.io.IOException;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** Connected native product controller. A provider must check supported() before exposing it. */
 public final class Sonic2CompetitionScreen implements NativeMenuScreen, com.openggf.game.rewind.RewindSnapshottable<Sonic2CompetitionScreen.State> {

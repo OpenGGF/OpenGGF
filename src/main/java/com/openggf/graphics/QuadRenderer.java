@@ -1,9 +1,6 @@
 package com.openggf.graphics;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.glBindVertexArray;
-import static org.lwjgl.opengl.GL30.glDeleteVertexArrays;
-import static org.lwjgl.opengl.GL30.glGenVertexArrays;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Modern OpenGL fullscreen quad renderer for core profile.

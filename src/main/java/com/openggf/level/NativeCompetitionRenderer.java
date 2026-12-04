@@ -16,9 +16,7 @@ import com.openggf.util.FboHelper;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Pure presentation of native split registers and immutable, already admitted sprite pages. */
 public final class NativeCompetitionRenderer implements AutoCloseable {

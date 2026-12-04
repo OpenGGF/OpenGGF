@@ -6,7 +6,7 @@ import com.openggf.physics.Direction;
 import com.openggf.physics.GroundSensor;
 import com.openggf.physics.Sensor;
 
-import static org.lwjgl.opengl.GL11.GL_TRIANGLE_FAN;
+import static com.openggf.platform.gl.GL.GL_TRIANGLE_FAN;
 
 public class Sonic extends AbstractPlayableSprite {
 

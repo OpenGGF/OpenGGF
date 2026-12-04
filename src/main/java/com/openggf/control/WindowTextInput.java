@@ -3,7 +3,7 @@ package com.openggf.control;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.control.WindowInputCodes.*;
 
 /** Batches window input through the shared text lease before dispatching ordinary keys. */
 public final class WindowTextInput implements AutoCloseable {
@@ -29,7 +29,7 @@ public final class WindowTextInput implements AutoCloseable {
     public void attach(TextInputSession.NativeHost nativeHost) { session.attach(nativeHost); }
 
     public void key(int code, int action, int mods) {
-        if (action == GLFW_RELEASE || session.windowFocused()) events.add(new Key(code, action, mods));
+        if (action == RELEASE || session.windowFocused()) events.add(new Key(code, action, mods));
     }
     public void character(int cp) {
         if (session.acceptsCommit()) events.add(new CharacterEvent(cp));
@@ -39,7 +39,7 @@ public final class WindowTextInput implements AutoCloseable {
     }
     public void focus(boolean focused) {
         // GLFW does not synthesize a second release if the first arrived before focus loss.
-        if (!focused) events.removeIf(event -> !(event instanceof Key key && key.action() == GLFW_RELEASE));
+        if (!focused) events.removeIf(event -> !(event instanceof Key key && key.action() == RELEASE));
         session.focus(focused);
     }
     public void endEvents() {
@@ -51,7 +51,7 @@ public final class WindowTextInput implements AutoCloseable {
                     case Key key -> {
                         if (session.key(key.code(), key.action())) {
                             boolean allowed = filters.key(key.code(), key.action(), key.mods());
-                            if (allowed || key.action() == GLFW_RELEASE) input.handleKeyEvent(key.code(), key.action());
+                            if (allowed || key.action() == RELEASE) input.handleKeyEvent(key.code(), key.action());
                         }
                     }
                     case CharacterEvent character -> {

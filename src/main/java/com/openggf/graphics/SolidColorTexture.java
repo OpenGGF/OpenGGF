@@ -1,8 +1,8 @@
 package com.openggf.graphics;
 
 import java.nio.ByteBuffer;
-import org.lwjgl.system.MemoryUtil;
-import static org.lwjgl.opengl.GL11.*;
+import com.openggf.platform.memory.MemoryUtil;
+import static com.openggf.platform.gl.GL.*;
 
 /** Creates individually owned textures on the caller's current OpenGL context. */
 public final class SolidColorTexture {

@@ -5,7 +5,7 @@ public final class InputHandlerInternalAccess {
     private InputHandlerInternalAccess() { }
     public static long acknowledgedFrames(InputHandler input) { return input.menuFrame; }
 
-    public static void backPointerPress(InputHandler input) { input.latchPointerPress(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+    public static void backPointerPress(InputHandler input) { input.latchPointerPress(WindowInputCodes.MOUSE_BUTTON_RIGHT); }
 
     /**
      * A run-to-completion input consumer on the window thread. Event collection must

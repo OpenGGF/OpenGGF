@@ -13,11 +13,11 @@ import com.openggf.i18n.UiMessages;
 
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.GL_BLEND;
-import static org.lwjgl.opengl.GL11.glClearColor;
-import static org.lwjgl.opengl.GL11.glDisable;
-import static org.lwjgl.opengl.GL11.glEnable;
-import static org.lwjgl.opengl.GL11.glIsEnabled;
+import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.glClearColor;
+import static com.openggf.platform.gl.GL.glDisable;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glIsEnabled;
 
 /** OpenGGF's acknowledgement for clearing the Sound Test special stage. */
 final class CdStage8ClearScreen implements NativeMenuScreen {

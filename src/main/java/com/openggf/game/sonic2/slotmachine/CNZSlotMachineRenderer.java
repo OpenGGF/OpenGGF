@@ -1,7 +1,7 @@
 package com.openggf.game.sonic2.slotmachine;
 
 import com.openggf.game.ZoneFeatureRenderer;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.data.Rom;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.graphics.SlotWindowGpuPass;
@@ -14,8 +14,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Renders the CNZ slot machine visual display.

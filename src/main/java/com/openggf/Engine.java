@@ -16,7 +16,6 @@ import com.openggf.game.*;
 import com.openggf.graphics.*;
 import com.openggf.graphics.pipeline.RenderOrderRecorder;
 import com.openggf.version.AppVersion;
-import org.lwjgl.opengl.*;
 
 import com.openggf.control.InputHandler;
 import com.openggf.editor.EditorInputHandler;
@@ -121,11 +120,7 @@ import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Controls the game.

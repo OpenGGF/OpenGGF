@@ -1,7 +1,6 @@
-#version 410 core
 
 uniform sampler2D TilemapTexture;    // RGBA8 tile descriptors
-uniform sampler1D PatternLookup;     // RGBA8: R=tileX, G=tileY
+uniform sampler2D PatternLookup;     // RGBA8: R=tileX, G=tileY
 uniform sampler2D AtlasTexture;      // Indexed color atlas (GL_RED)
 uniform sampler2D Palette;           // Combined palette texture
 uniform sampler2D UnderwaterPalette; // Underwater palette
@@ -28,14 +27,14 @@ uniform int PriorityPass;            // -1 = all, 0 = low, 1 = high
 uniform int MaskOutput;              // 1 = output white mask, 0 = output actual color
 uniform int UseUnderwaterPalette;
 uniform float WaterlineScreenY;
-uniform sampler1D HScrollTexture;    // Per-scanline BG scroll (R32F, 224 entries)
+uniform sampler2D HScrollTexture;    // Per-scanline BG scroll (R32F, 224 entries)
 // For the screen-width BG pass: logical period, source height, source X, fine Y.
 uniform vec4 BackgroundProjection;
 uniform vec2 BackgroundShimmer; // style, screen waterline
-uniform sampler1D BackgroundLineVScrollTexture;
+uniform sampler2D BackgroundLineVScrollTexture;
 uniform int PerLineScroll;           // 1 = per-scanline HScroll, 0 = uniform WorldOffsetX
 uniform float ColumnPhaseX; // Cinematic raster tile left edge modulo one VSRAM column
-uniform sampler1D VScrollColumnTexture; // Per-column VScroll (R32F, ceil(displayWidth / 16) entries)
+uniform sampler2D VScrollColumnTexture; // Per-column VScroll (R32F, ceil(displayWidth / 16) entries)
 uniform int PerColumnVScroll;        // 1 = apply per-column VScroll to worldY
 uniform float VScrollColumnCount;    // Texel count of VScrollColumnTexture; WindowWidth is the FBO width for BG passes and must not size the lookup
 uniform float ScreenHeight;          // Visible scanline count (224.0)
@@ -124,16 +123,16 @@ void main()
         // Each scanline has its own BG offset from the VDP HScroll table.
         float scanline = clamp(pixelYFromTop - PerLineScrollSampleYOffsetPx, 0.0, ScreenHeight - 1.0);
         float lineCoord = (scanline + 0.5) / ScreenHeight;
-        float hScroll = texture(HScrollTexture, lineCoord).r * 32767.0;
+        float hScroll = texture(HScrollTexture, vec2(lineCoord, 0.5)).r * 32767.0;
         worldX = pixelX - hScroll;
         if (BackgroundProjection.x > 0.0) {
             // Resolve the same source pixel that the wide FBO compositor would sample.
             // Keep its logical modulo even when only the screen-width result is rasterized.
-            float vScroll = texture(BackgroundLineVScrollTexture, lineCoord).r * 32767.0;
+            float vScroll = texture(BackgroundLineVScrollTexture, vec2(lineCoord, 0.5)).r * 32767.0;
             if (PerColumnVScroll == 1) {
                 float columns = max(1.0, ceil((WindowWidth + ColumnPhaseX) / 16.0));
                 float column = clamp(floor((pixelX + ColumnPhaseX) / 16.0), 0.0, columns - 1.0);
-                vScroll += texture(VScrollColumnTexture, (column + 0.5) / columns).r * 32767.0;
+                vScroll += texture(VScrollColumnTexture, vec2((column + 0.5) / columns, 0.5)).r * 32767.0;
             }
             float distortion = 0.0;
             if (BackgroundShimmer.x == 1.0 && pixelYFromTop >= BackgroundShimmer.y) {
@@ -156,7 +155,7 @@ void main()
             : max(1.0, ceil(WindowWidth / 16.0));
         float column = clamp(floor((pixelX + ColumnPhaseX) / 16.0), 0.0, vScrollColumnCount - 1.0);
         float columnTexCoord = (column + 0.5) / vScrollColumnCount;
-        columnVScroll = texture(VScrollColumnTexture, columnTexCoord).r * 32767.0;
+        columnVScroll = texture(VScrollColumnTexture, vec2(columnTexCoord, 0.5)).r * 32767.0;
     }
     float worldY = WorldOffsetY + sourceY + columnVScroll;
 
@@ -270,7 +269,7 @@ void main()
     }
 
     float lookupU = (patternIndex + 0.5) / LookupSize;
-    vec4 lookup = texture(PatternLookup, lookupU);
+    vec4 lookup = texture(PatternLookup, vec2(lookupU, 0.5));
     float atlasTileX = lookup.r * 255.0;
     float atlasTileY = lookup.g * 255.0;
 

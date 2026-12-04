@@ -5,7 +5,6 @@ import com.openggf.control.TextInputSession;
 import com.openggf.platform.HostWindow.Events;
 import com.openggf.platform.HostWindow.TextViewport;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.system.MemoryUtil;
 import java.util.function.Supplier;
 import static org.lwjgl.glfw.GLFW.*;
 
@@ -50,8 +49,8 @@ public final class GlfwTextInputAdapter {
         if (text == 0 || (text & 3) != 0 || blocks > 0 && (sizes == 0 || (sizes & 3) != 0))
             throw new IllegalArgumentException("Missing native preedit arrays");
         int[] codepoints = new int[count], blockSizes = new int[blocks];
-        MemoryUtil.memIntBuffer(text, count).get(codepoints);
-        if (blocks > 0) MemoryUtil.memIntBuffer(sizes, blocks).get(blockSizes);
+        LwjglNativeMemory.intView(text, count).get(codepoints);
+        if (blocks > 0) LwjglNativeMemory.intView(sizes, blocks).get(blockSizes);
         return Composition.fromCodepoints(codepoints, blockSizes, focused, caret);
     }
 

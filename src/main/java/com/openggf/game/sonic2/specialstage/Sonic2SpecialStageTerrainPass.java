@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.platform.memory.MemoryStack;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GLCommandable;
@@ -15,7 +16,7 @@ import com.openggf.graphics.ScopedPaletteGraphicsAccess;
 import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.WaterShaderProgram;
 import com.openggf.level.Palette;
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.gl.GL;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -24,14 +25,7 @@ import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Set;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL33.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * S2's projected, native-shadow terrain companion for palette-3/color-15 SAT operators.
@@ -287,8 +281,10 @@ final class Sonic2SpecialStageTerrainPass {
                 glDisable(GL_DITHER);
                 glDisable(GL_CULL_FACE);
                 glDisable(GL_RASTERIZER_DISCARD);
-                glDisable(GL_COLOR_LOGIC_OP);
-                glDisable(GL_FRAMEBUFFER_SRGB);
+                if (!GL.isEmbedded()) {
+                    glDisable(GL_COLOR_LOGIC_OP);
+                    glDisable(GL_FRAMEBUFFER_SRGB);
+                }
                 glColorMask(true, true, true, true);
                 glDepthMask(true);
                 glEnable(GL_BLEND);
@@ -399,9 +395,7 @@ final class Sonic2SpecialStageTerrainPass {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, preparedTexture);
         glBindSampler(0, 0);
-        int columns = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH);
-        int rows = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT);
-        if (columns != Palette.PALETTE_SIZE || preparedBankBase < 0 || preparedBankBase + 4 > rows)
+        if (!ScopedPaletteGraphicsAccess.rowsResident(paletteBank, graphics, paletteOwner, preparedTexture))
             throw new IllegalStateException("S2 backdrop shadow bank is outside its allocated palette rows");
         int[] physical = new int[4];
         glGetIntegerv(GL_VIEWPORT, physical);
@@ -532,9 +526,11 @@ final class Sonic2SpecialStageTerrainPass {
             glGetIntegerv(GL_SCISSOR_BOX, scissor);
             glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
             boolean[] mask = new boolean[4];
-            var maskBytes = org.lwjgl.BufferUtils.createByteBuffer(4);
-            glGetBooleanv(GL_COLOR_WRITEMASK, maskBytes);
-            for (int i = 0; i < 4; i++) mask[i] = maskBytes.get(i) != 0;
+            try (var stack = MemoryStack.stackPush()) {
+                var maskBytes = stack.malloc(4);
+                glGetBooleanv(GL_COLOR_WRITEMASK, maskBytes);
+                for (int i = 0; i < 4; i++) mask[i] = maskBytes.get(i) != 0;
+            }
             boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
             int equationRgb = glGetInteger(GL_BLEND_EQUATION_RGB), equationAlpha = glGetInteger(GL_BLEND_EQUATION_ALPHA);
             int srcRgb = glGetInteger(GL_BLEND_SRC_RGB), dstRgb = glGetInteger(GL_BLEND_DST_RGB);
@@ -549,9 +545,12 @@ final class Sonic2SpecialStageTerrainPass {
             state.pending.add(() -> glColorMask(mask[0], mask[1], mask[2], mask[3]));
             state.pending.add(() -> glDepthMask(depthMask));
             for (int capability : new int[] {GL_SCISSOR_TEST, GL_DEPTH_TEST, GL_STENCIL_TEST, GL_BLEND,
-                    GL_DITHER, GL_CULL_FACE, GL_RASTERIZER_DISCARD, GL_COLOR_LOGIC_OP, GL_FRAMEBUFFER_SRGB}) {
-                boolean enabled = glIsEnabled(capability);
-                state.pending.add(() -> { if (enabled) glEnable(capability); else glDisable(capability); });
+                    GL_DITHER, GL_CULL_FACE, GL_RASTERIZER_DISCARD}) {
+                state.captureCapability(capability);
+            }
+            if (!GL.isEmbedded()) {
+                state.captureCapability(GL_COLOR_LOGIC_OP);
+                state.captureCapability(GL_FRAMEBUFFER_SRGB);
             }
             state.pending.add(() -> glBlendEquationSeparate(equationRgb, equationAlpha));
             state.pending.add(() -> glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha));
@@ -564,13 +563,12 @@ final class Sonic2SpecialStageTerrainPass {
                 for (int unit = 0; unit <= 6; unit++) {
                     int textureUnit = unit;
                     glActiveTexture(GL_TEXTURE0 + unit);
-                    int texture2d = glGetInteger(GL_TEXTURE_BINDING_2D), texture1d = glGetInteger(GL_TEXTURE_BINDING_1D);
-                    int sampler = glGetIntegeri(GL_SAMPLER_BINDING, unit);
+                    int texture2d = glGetInteger(GL_TEXTURE_BINDING_2D);
+                    int sampler = glGetInteger(GL_SAMPLER_BINDING);
                     state.pending.add(() -> {
                         try {
                             glActiveTexture(GL_TEXTURE0 + textureUnit);
                             glBindTexture(GL_TEXTURE_2D, texture2d);
-                            glBindTexture(GL_TEXTURE_1D, texture1d);
                             glBindSampler(textureUnit, sampler);
                         } finally { glActiveTexture(active); }
                     });
@@ -578,6 +576,11 @@ final class Sonic2SpecialStageTerrainPass {
             } finally { glActiveTexture(active); }
             state.pending.add(() -> glActiveTexture(active));
             return state;
+        }
+
+        private void captureCapability(int capability) {
+            boolean enabled = glIsEnabled(capability);
+            pending.add(() -> { if (enabled) glEnable(capability); else glDisable(capability); });
         }
 
         boolean pending() { return !pending.isEmpty(); }

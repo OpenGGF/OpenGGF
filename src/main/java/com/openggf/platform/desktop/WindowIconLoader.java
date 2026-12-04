@@ -4,8 +4,8 @@ import org.lwjgl.glfw.GLFWImage;
 import com.openggf.io.PixelImage;
 import com.openggf.io.PngCodec;
 import com.openggf.graphics.PngPixels;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.system.Platform;
 import org.lwjgl.system.SharedLibrary;
 import org.lwjgl.system.macosx.ObjCRuntime;
@@ -84,7 +84,7 @@ public final class WindowIconLoader {
 
         ByteBuffer[] pixelBuffers = new ByteBuffer[ICON_RESOURCES.length];
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            GLFWImage.Buffer icons = GLFWImage.malloc(ICON_RESOURCES.length, stack);
+            GLFWImage.Buffer icons = new GLFWImage.Buffer(stack.malloc(ICON_RESOURCES.length * GLFWImage.SIZEOF));
             int count = 0;
 
             for (String resource : ICON_RESOURCES) {
@@ -148,7 +148,7 @@ public final class WindowIconLoader {
             }
 
             long data = invokePPPPP(nsDataClass, sel_registerName("dataWithBytes:length:"),
-                    MemoryUtil.memAddress(encoded), bytes.length, objcMsgSend);
+                    LwjglNativeMemory.address(encoded), bytes.length, objcMsgSend);
             long image = invokePPP(nsImageClass, sel_registerName("alloc"), objcMsgSend);
             image = invokePPPP(image, sel_registerName("initWithData:"), data, objcMsgSend);
             long application = invokePPP(nsApplicationClass,

@@ -13,8 +13,7 @@ import java.io.IOException;
 import java.util.List;
 
 import static com.openggf.game.MenuChrome.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL14.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Render-thread-owned chrome for the in-game picker. Selection and input stay in the controller. */
 public final class DisplayShaderPickerRenderer implements AutoCloseable {

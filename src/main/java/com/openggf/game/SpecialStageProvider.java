@@ -1,6 +1,6 @@
 package com.openggf.game;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.game.resources.PlcLifecyclePhase;

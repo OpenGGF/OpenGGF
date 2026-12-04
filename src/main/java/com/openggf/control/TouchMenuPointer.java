@@ -2,7 +2,7 @@ package com.openggf.control;
 
 import com.openggf.platform.HostWindow;
 
-import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
+import static com.openggf.control.WindowInputCodes.MOUSE_BUTTON_LEFT;
 
 /** Admits one touch pointer to the existing menu click and wheel path. */
 public final class TouchMenuPointer {
@@ -30,7 +30,7 @@ public final class TouchMenuPointer {
         }
         lastY = y;
         if (action == HostWindow.TouchAction.UP) {
-            if (!dragged) input.latchPointerPress(GLFW_MOUSE_BUTTON_LEFT);
+            if (!dragged) input.latchPointerPress(MOUSE_BUTTON_LEFT);
             cancel();
         }
     }

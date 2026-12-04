@@ -17,7 +17,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 import com.openggf.game.GameServices;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;

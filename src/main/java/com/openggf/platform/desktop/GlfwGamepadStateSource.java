@@ -3,8 +3,8 @@ package com.openggf.platform.desktop;
 import org.lwjgl.glfw.GLFWGamepadState;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.GamepadMappings;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ import static org.lwjgl.glfw.GLFW.glfwGetJoystickName;
 import static org.lwjgl.glfw.GLFW.glfwJoystickIsGamepad;
 import static org.lwjgl.glfw.GLFW.glfwJoystickPresent;
 import static org.lwjgl.glfw.GLFW.glfwUpdateGamepadMappings;
-import static org.lwjgl.system.MemoryStack.stackPush;
+import static com.openggf.platform.memory.MemoryStack.stackPush;
 
 public class GlfwGamepadStateSource implements GamepadStateSource {
 
@@ -41,7 +41,7 @@ public class GlfwGamepadStateSource implements GamepadStateSource {
         installMappingsOnce();
         List<DeviceState> devices = new ArrayList<>();
         try (MemoryStack stack = stackPush()) {
-            GLFWGamepadState state = GLFWGamepadState.malloc(stack);
+            GLFWGamepadState state = new GLFWGamepadState(stack.malloc(GLFWGamepadState.SIZEOF));
             for (int joystickId = GLFW_JOYSTICK_1; joystickId <= GLFW_JOYSTICK_LAST; joystickId++) {
                 if (!glfwJoystickPresent(joystickId)) {
                     continue;

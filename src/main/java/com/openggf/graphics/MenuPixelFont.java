@@ -8,7 +8,7 @@ import com.openggf.graphics.text.PlacedGlyph;
 import com.openggf.graphics.text.ShapedLine;
 import com.openggf.graphics.text.TextFace;
 import com.openggf.graphics.text.TextLanguage;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -17,8 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Menu typography with two native pixel sizes: one authored proportional family in light 6x8 cells and

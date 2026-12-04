@@ -35,6 +35,9 @@ def merge(classes, libraries, destination):
                 or name.upper() == "META-INF/MANIFEST.MF"
                 or (name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC")))):
             return
+        if name == "META-INF/services/com.openggf.platform.gl.GlDriver":
+            # Android installs its EGL driver before the engine starts.
+            return
         if name.startswith("META-INF/services/"):
             for line in data.decode("utf-8").splitlines():
                 provider = line.partition("#")[0].strip()

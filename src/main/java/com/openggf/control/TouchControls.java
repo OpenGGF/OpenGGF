@@ -10,18 +10,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.control.WindowInputCodes.*;
 
 /** Virtual player-one pad. Its coordinates are shared between hit testing and drawing. */
 public final class TouchControls implements GamepadStateSource {
     private static final int DEVICE_ID = Integer.MAX_VALUE;
-    private static final int UP = bit(GLFW_GAMEPAD_BUTTON_DPAD_UP);
-    private static final int DOWN = bit(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-    private static final int LEFT = bit(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
-    private static final int RIGHT = bit(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+    private static final int UP = bit(GAMEPAD_BUTTON_DPAD_UP);
+    private static final int DOWN = bit(GAMEPAD_BUTTON_DPAD_DOWN);
+    private static final int LEFT = bit(GAMEPAD_BUTTON_DPAD_LEFT);
+    private static final int RIGHT = bit(GAMEPAD_BUTTON_DPAD_RIGHT);
     private static final int DIRECTIONS = UP | DOWN | LEFT | RIGHT;
-    private static final int JUMP = bit(GLFW_GAMEPAD_BUTTON_X);
-    private static final int PAUSE = bit(GLFW_GAMEPAD_BUTTON_START);
+    private static final int JUMP = bit(GAMEPAD_BUTTON_X);
+    private static final int PAUSE = bit(GAMEPAD_BUTTON_START);
 
     public record Rect(int x, int y, int width, int height) {
         boolean contains(double px, double py) {
@@ -150,14 +150,14 @@ public final class TouchControls implements GamepadStateSource {
         physicalState.putAll(connected);
         if (!visible()) return devices;
         int sample = (held & DIRECTIONS) == 0 ? held | latched : held | (latched & ~DIRECTIONS);
-        boolean[] buttons = new boolean[GLFW_GAMEPAD_BUTTON_LAST + 1];
+        boolean[] buttons = new boolean[GAMEPAD_BUTTON_LAST + 1];
         for (int i = 0; i < buttons.length; i++) buttons[i] = (sample & bit(i)) != 0;
         return List.of(DeviceState.connected(DEVICE_ID, "Touch controls", buttons, 0, 0));
     }
 
     private static long activity(DeviceState device) {
         long bits = 0;
-        for (int i = 0; i <= GLFW_GAMEPAD_BUTTON_LAST; i++) if (device.buttonDown(i)) bits |= bit(i);
+        for (int i = 0; i <= GAMEPAD_BUTTON_LAST; i++) if (device.buttonDown(i)) bits |= bit(i);
         float[] axes = device.axes();
         for (int i = 0; i < 4; i++) {
             if (axes[i] > .5) bits |= 1L << (32 + 2 * i);

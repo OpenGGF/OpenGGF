@@ -1,7 +1,7 @@
 package com.openggf.game.sonic3k.render;
 
-import static org.lwjgl.opengl.GL11.GL_VIEWPORT;
-import static org.lwjgl.opengl.GL11.glGetIntegerv;
+import static com.openggf.platform.gl.GL.GL_VIEWPORT;
+import static com.openggf.platform.gl.GL.glGetIntegerv;
 
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;

@@ -15,7 +15,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.game.sonic1.levelselect.Sonic1LevelSelectConstants.*;
 import com.openggf.game.GameServices;

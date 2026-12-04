@@ -3,8 +3,8 @@ package com.openggf.platform.desktop;
 import com.openggf.platform.VorbisDecoder;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.stb.STBVorbisInfo;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -22,7 +22,7 @@ public final class StbVorbisDecoder implements VorbisDecoder {
     }
     public Info info(long handle) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            STBVorbisInfo info = STBVorbisInfo.malloc(stack);
+            STBVorbisInfo info = new STBVorbisInfo(stack.malloc(STBVorbisInfo.SIZEOF));
             STBVorbis.stb_vorbis_get_info(handle, info);
             return new Info(info.sample_rate(), info.channels());
         }

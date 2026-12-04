@@ -3,8 +3,9 @@ package com.openggf.graphics.text;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.JNI;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.desktop.LwjglNativeMemory;
+import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.util.freetype.FT_Bitmap;
 import org.lwjgl.util.freetype.FT_Face;
 import org.lwjgl.util.freetype.FT_GlyphSlot;
@@ -70,7 +71,7 @@ final class OpenTypeFace extends ShapingFace {
         try {
             Configuration.HARFBUZZ_LIBRARY_NAME.set("freetype");
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer pointer = stack.mallocPointer(1);
+                PointerBuffer pointer = PointerBuffer.create(stack.malloc(LwjglNativeMemory.pointerSize()));
                 check(FT_Init_FreeType(pointer), "FT_Init_FreeType");
                 long openedLibrary = pointer.get(0);
                 try {
@@ -104,7 +105,7 @@ final class OpenTypeFace extends ShapingFace {
             // FreeType reads the font in place for the life of the face, which is the process.
             data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer pointer = stack.mallocPointer(1);
+                PointerBuffer pointer = PointerBuffer.create(stack.malloc(LwjglNativeMemory.pointerSize()));
                 check(FT_New_Memory_Face(lib, data, 0, pointer), "FT_New_Memory_Face " + resource);
                 face = FT_Face.create(pointer.get(0));
             }
@@ -227,7 +228,7 @@ final class OpenTypeFace extends ShapingFace {
                     IntBuffer count = stack.ints(MAX_CARETS);
                     IntBuffer values = stack.mallocInt(MAX_CARETS);
                     int total = JNI.invokePPPI(font, HB_DIRECTION_LTR, glyph, 0,
-                            MemoryUtil.memAddress(count), MemoryUtil.memAddress(values), function);
+                            LwjglNativeMemory.address(count), LwjglNativeMemory.address(values), function);
                     int written = Math.min(count.get(0), MAX_CARETS);
                     if (total > 0 && total == written) {
                         carets = new int[written];

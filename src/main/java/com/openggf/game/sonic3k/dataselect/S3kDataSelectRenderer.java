@@ -15,7 +15,7 @@ import com.openggf.level.render.SpriteMappingPiece;
 import java.util.List;
 import java.util.Arrays;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * ROM-backed asset contract for the donated S3K Data Select renderer.

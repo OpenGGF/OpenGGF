@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;

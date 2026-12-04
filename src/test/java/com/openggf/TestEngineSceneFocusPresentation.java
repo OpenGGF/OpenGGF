@@ -53,10 +53,7 @@ import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Production scene pixels and Engine activation with an injected window presentation. */
 @Isolated
@@ -303,8 +300,9 @@ class TestEngineSceneFocusPresentation {
             assertNotNull(draw);
             assertNotNull(read);
             int texture = glGenTextures();
+            int defaultDrawBuffer = glGetInteger(GL_DRAW_BUFFER0);
             try {
-                glDrawBuffer(GL_NONE);
+                glDrawBuffers(GL_NONE);
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw.fboId());
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, read.fboId());
                 glViewport(3, 5, 7, 11);
@@ -315,7 +313,7 @@ class TestEngineSceneFocusPresentation {
                 glActiveTexture(GL_TEXTURE3);
                 glBindTexture(GL_TEXTURE_2D, texture);
                 long submissions = visit.host.renderedSubmissions();
-                int program = glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM);
+                int program = glGetInteger(com.openggf.platform.gl.GL.GL_CURRENT_PROGRAM);
                 int vao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
 
                 visit.activate(false, false);
@@ -325,7 +323,7 @@ class TestEngineSceneFocusPresentation {
                 assertEquals(read.fboId(), glGetInteger(GL_READ_FRAMEBUFFER_BINDING));
                 assertEquals(GL_TEXTURE3, glGetInteger(GL_ACTIVE_TEXTURE));
                 assertEquals(texture, glGetInteger(GL_TEXTURE_BINDING_2D));
-                assertEquals(program, glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM));
+                assertEquals(program, glGetInteger(com.openggf.platform.gl.GL.GL_CURRENT_PROGRAM));
                 assertEquals(vao, glGetInteger(GL_VERTEX_ARRAY_BINDING));
                 assertEquals(submissions, visit.host.renderedSubmissions());
                 int[] box = new int[4];
@@ -341,11 +339,11 @@ class TestEngineSceneFocusPresentation {
                 glGetFloatv(GL_COLOR_CLEAR_VALUE, color);
                 assertArrayEquals(new float[]{0.25f, 0.5f, 0.75f, 0.125f}, color);
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-                assertEquals(GL_NONE, glGetInteger(GL_DRAW_BUFFER));
+                assertEquals(GL_NONE, glGetInteger(GL_DRAW_BUFFER0));
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 glBindFramebuffer(GL_FRAMEBUFFER, 0);
-                glDrawBuffer(glGetBoolean(GL_DOUBLEBUFFER) ? GL_BACK : GL_FRONT);
+                glDrawBuffers(defaultDrawBuffer);
                 glColorMask(true, true, true, true);
                 glDisable(GL_SCISSOR_TEST);
                 glActiveTexture(GL_TEXTURE0);

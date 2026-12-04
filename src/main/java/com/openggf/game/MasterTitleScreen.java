@@ -40,7 +40,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_M;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
@@ -2796,7 +2796,7 @@ public class MasterTitleScreen {
             suspendFrameTextureId = MasterTitleRomPreview.uploadTexture(suspendFrame);
             glBindTexture(GL_TEXTURE_2D, suspendFrameTextureId);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            org.lwjgl.opengl.GL30.glGenerateMipmap(GL_TEXTURE_2D);
+            com.openggf.platform.gl.GL.glGenerateMipmap(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
         float t = suspendZoomTicks / (float) SUSPEND_ZOOM_TICKS;

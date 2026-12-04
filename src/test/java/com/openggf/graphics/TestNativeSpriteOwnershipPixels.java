@@ -144,12 +144,12 @@ class TestNativeSpriteOwnershipPixels {
             List<Integer> before = state();
             // Reproduce the reported driver queries without requiring its desktop or GPU.
             // All allocation, blits, drawing and readback still use the real owned EGL context.
-            try (var queries = mockStatic(GL30.class, CALLS_REAL_METHODS)) {
-                queries.when(() -> glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
+            try (var queries = mockStatic(com.openggf.platform.gl.GL.class, CALLS_REAL_METHODS)) {
+                queries.when(() -> com.openggf.platform.gl.GL.glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
                         GL_DEPTH, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE)).thenReturn(GL_FRAMEBUFFER_DEFAULT);
-                queries.when(() -> glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
+                queries.when(() -> com.openggf.platform.gl.GL.glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
                         GL_DEPTH, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE)).thenReturn(32);
-                queries.when(() -> glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
+                queries.when(() -> com.openggf.platform.gl.GL.glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
                         GL_DEPTH, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE)).thenReturn(GL_UNSIGNED_NORMALIZED);
                 fixture.sat(1, false, false, 2, true);
                 pixel(pixels(), 41, 42, 3);

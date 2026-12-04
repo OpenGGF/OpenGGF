@@ -24,6 +24,8 @@ matching area heading; see the
 
 ## Maintenance and release preparation
 
+- The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
+  subset. Linux component pixel tests can select either API with surfaceless EGL.
 - Prepared the shared boot, menu, level-load, rewind and save paths for Android
   14 by isolating desktop runtime services and using the engine PNG codec.
 - Run the live engine through a platform host for windowing, input, storage,

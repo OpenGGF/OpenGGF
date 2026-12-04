@@ -2,13 +2,13 @@ package com.openggf.graphics;
 
 import com.openggf.io.PixelImage;
 import com.openggf.io.PngCodec;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Utility class for framebuffer capture and image comparison.

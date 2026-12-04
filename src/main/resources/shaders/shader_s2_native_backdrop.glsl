@@ -1,4 +1,3 @@
-#version 410 core
 
 // S2 special-stage native backdrop. Source: the live native-shadow palette bank,
 // already resolved from unfaded CRAM, displayed source-line fade and display profile.

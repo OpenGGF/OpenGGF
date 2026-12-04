@@ -17,10 +17,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 import static com.openggf.game.sonic1.constants.Sonic1Constants.ARTTILE_SS_BG_FISH;
 
 /**
@@ -359,7 +356,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
         try {
             hScrollBuffer.upload(hScrollData);
 
-            // Bind 1D sampler texture before shader use; macOS may validate samplers
+            // Bind the scanline texture before shader use; macOS may validate samplers
             // at program-use time.
             hScrollBuffer.bind(1);
             hScrollBound = true;
@@ -447,15 +444,15 @@ public class Sonic1SpecialStageBackgroundRenderer {
             glActiveTexture(GL_TEXTURE0);
             int texture0 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(GL_TEXTURE1);
-            int texture1 = glGetInteger(GL_TEXTURE_BINDING_1D);
+            int texture1 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(activeTexture);
             return new ShaderState(viewport, scissor, clearColor, scissorEnabled, blendEnabled,
                     glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
                     glGetInteger(GL_BLEND_SRC_ALPHA), glGetInteger(GL_BLEND_DST_ALPHA),
                     glGetInteger(GL_BLEND_EQUATION_RGB), glGetInteger(GL_BLEND_EQUATION_ALPHA),
                     activeTexture, texture0, texture1,
-                    org.lwjgl.opengl.GL20.glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM),
-                    org.lwjgl.opengl.GL30.glGetInteger(org.lwjgl.opengl.GL30.GL_VERTEX_ARRAY_BINDING));
+                    com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_CURRENT_PROGRAM),
+                    com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_VERTEX_ARRAY_BINDING));
         }
 
         private Throwable restore() {
@@ -479,11 +476,11 @@ public class Sonic1SpecialStageBackgroundRenderer {
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, texture0);
                 glActiveTexture(GL_TEXTURE1);
-                glBindTexture(GL_TEXTURE_1D, texture1);
+                glBindTexture(GL_TEXTURE_2D, texture1);
                 glActiveTexture(activeTexture);
             });
-            failure = attempt(failure, () -> org.lwjgl.opengl.GL20.glUseProgram(program));
-            failure = attempt(failure, () -> org.lwjgl.opengl.GL30.glBindVertexArray(vertexArray));
+            failure = attempt(failure, () -> com.openggf.platform.gl.GL.glUseProgram(program));
+            failure = attempt(failure, () -> com.openggf.platform.gl.GL.glBindVertexArray(vertexArray));
             return failure;
         }
     }

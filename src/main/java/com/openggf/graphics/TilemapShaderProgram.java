@@ -3,7 +3,7 @@ package com.openggf.graphics;
 import java.io.IOException;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Shader program for GPU tilemap rendering.

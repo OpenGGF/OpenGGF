@@ -15,7 +15,7 @@ import com.openggf.game.sonic1.resources.Sonic1PlcService;
 
 import com.openggf.level.Palette;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import java.io.IOException;
 import java.util.Objects;

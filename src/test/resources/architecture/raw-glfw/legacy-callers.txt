@@ -15,8 +15,6 @@
 1 com.openggf.graphics.TestBackgroundScrollWrapPixels#integerScrollNeverSamplesOutsideTheRenderedPeriod()V->glfwInit()Z
 1 com.openggf.graphics.TestPresentationSpritePixels#admittedRowsFlipsWholeBodyTransformsAndDistinctFrozenTrailVersionsRenderAt320And640()V->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
 1 com.openggf.graphics.TestPresentationSpritePixels#admittedRowsFlipsWholeBodyTransformsAndDistinctFrozenTrailVersionsRenderAt320And640()V->glfwInit()Z
-1 com.openggf.graphics.TestScrollBufferUploadNative#arraysAndViewsUploadExactValuesAcrossResourceAndContextRecreation()V->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
-1 com.openggf.graphics.TestScrollBufferUploadNative#arraysAndViewsUploadExactValuesAcrossResourceAndContextRecreation()V->glfwInit()Z
 1 com.openggf.graphics.TestShaderPixelCentreSampling#pixelCentresSurviveNativeIntegerAndFractionalScalingWithViewportOffsets()V->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
 1 com.openggf.graphics.TestShaderPixelCentreSampling#pixelCentresSurviveNativeIntegerAndFractionalScalingWithViewportOffsets()V->glfwInit()Z
 1 com.openggf.graphics.TestSlotWindowGpuPassNative#pixelsAndDrawStateSurviveResizeCleanupAndContextRecreation(Z)V->glfwCreateWindow(IILjava/lang/CharSequence;JJ)J
