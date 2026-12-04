@@ -1,7 +1,6 @@
 package com.openggf.control;
 
 import com.openggf.game.TouchControlsRenderer;
-
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.tools.PresentationOffscreenTestContext;
@@ -14,9 +13,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.openggf.platform.HostWindow.TouchAction.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.*;
 
 class TestTouchControls {
     @ParameterizedTest
