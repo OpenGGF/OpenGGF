@@ -188,6 +188,11 @@ under the matching area heading; see the
   threshold and leaves every character with the cartridge's release radius,
   so Tails no longer rides one extra turn or exits four pixels off the wall.
 
+- Scripted player input keeps the cartridge's separate held and pressed
+  buttons, so a script that holds jump without pressing it, such as
+  Mushroom Hill's final-boss launch, no longer triggers a fresh jump press
+  every frame.
+
 
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.

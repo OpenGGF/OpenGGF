@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.difficulty.FlyingBatteryBossRecipe;
@@ -509,7 +510,10 @@ public final class FbzEndBossInstance extends AbstractBossInstance
             int mask = AbstractPlayableSprite.INPUT_RIGHT
                     | (input == ForcedExitInput.RIGHT ? 0 : AbstractPlayableSprite.INPUT_JUMP);
             boolean jumpPress = input == ForcedExitInput.A_RIGHT;
-            visualControlOwners.acquire(main).setForcedInputMask(mask);
+            // loc_86334 (sonic3k.asm:181382-181396): A is pressed only on a pushing
+            // frame; the $1F hold that follows keeps A held with no press.
+            PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(main), mask,
+                    jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
             // loc_86358 runs after Sonic_RecordPos in the player SST slot.
             // Publish the next logical word without rewriting that earlier sample.
             main.setLogicalInputState(false, false, false, true,

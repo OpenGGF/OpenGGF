@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.player;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.soniccd.SonicCdGame;
@@ -321,7 +322,10 @@ public final class CdPlayerStage implements PlayerStageRoutines {
             int mask = hold & 0x0F;                                        // up, down, left, right
             if ((hold & 0x70) != 0) mask |= AbstractPlayableSprite.INPUT_JUMP;   // A, B or C
             player.setControlLocked(true);
-            player.setForcedInputMask(mask);
+            // playerCtrlHold is the held byte, playerCtrlTap the pressed byte; the ROM's forced
+            // writes set both (Level/_Objects/Level End/Main.asm:501, 831-834).
+            int pressed = (flags.playerCtrlHold & 0x70) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+            PlayableSpriteInternalAccess.setForcedInputMasks(player, mask, pressed);
             lockedPlayer = player;
         } else if (lockedPlayer == player) {
             player.setControlLocked(false);

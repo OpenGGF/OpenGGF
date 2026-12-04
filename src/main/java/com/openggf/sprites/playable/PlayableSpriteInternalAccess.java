@@ -252,8 +252,21 @@ public final class PlayableSpriteInternalAccess {
      * a logical word can retain both horizontal buttons (Sonic_ChgJumpDir,
      * sonic3k.asm:23129-23158).
      */
+    /**
+     * Forces the held and pressed bytes of the logical pad word separately
+     * (Ctrl_*_held_logical / Ctrl_*_pressed_logical). Only the pressed jump bit
+     * is consumed; it supplies the frame's logical jump press.
+     */
+    public static void setForcedInputMasks(AbstractPlayableSprite sprite, int heldMask, int pressedMask) {
+        sprite.writeForcedInputMasks(heldMask, pressedMask);
+    }
+
+    public static int forcedPressedMask(AbstractPlayableSprite sprite) {
+        return sprite.forcedPressedMask();
+    }
+
     public static void writeScriptedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
-        sprite.setForcedInputMask(heldMask);
+        sprite.writeForcedInputMasks(heldMask, jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
         sprite.forceInputRight = false;
         sprite.logicalInputStateForScript(heldMask, jumpPress);
     }
