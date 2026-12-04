@@ -30,4 +30,6 @@ matching area heading; see the
   14 by isolating desktop runtime services and using the engine PNG codec.
 - Run the live engine through a platform host for windowing, input, storage,
   ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
-  desktop implementations.
+  desktop implementations. The Android debug app runs the cartridge hub and
+  games with OpenGL ES, Android file picking, touch and keyboard controls, and
+  AudioTrack output.

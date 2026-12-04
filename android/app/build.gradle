@@ -3,9 +3,6 @@ plugins {
 }
 
 def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
-if (!engineJar.exists()) {
-    logger.lifecycle('OpenGGF engine JAR not found at target/android/openggf-engine-android.jar; building the standalone GLES clear-screen shell.')
-}
 
 android {
     namespace 'com.openggf.android'
@@ -20,16 +17,25 @@ android {
         versionName '0.1.0-dev'
     }
 
-    if (engineJar.exists()) {
-        buildTypes.debug {
-            minifyEnabled true
-            proguardFiles 'engine-debug.pro'
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes.debug {
+        minifyEnabled true
+        proguardFiles 'engine-debug.pro'
+    }
+}
+
+tasks.named('preBuild').configure {
+    doFirst {
+        if (!engineJar.isFile()) {
+            throw new GradleException('Build the engine and APK with python3 tools/android/build_apk.py.')
         }
     }
 }
 
 dependencies {
-    if (engineJar.exists()) {
-        implementation files(engineJar)
-    }
+    implementation files(engineJar)
 }

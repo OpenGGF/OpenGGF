@@ -1,30 +1,45 @@
 # OpenGGF on Android
 
-This early Android app opens a full-screen OpenGL ES test surface. The engine JAR
-will be loaded from `target/android/openggf-engine-android.jar` when the packaging
-tool is available. Until then, Gradle builds the standalone clear-screen shell.
+The debug app runs the shared OpenGGF engine on Android 14 (API 34) or newer with
+OpenGL ES 3.0. The APK contains no ROMs.
 
-Install the Android SDK command-line tools, platform 37, and build-tools 37.0.0.
-Set `ANDROID_HOME` if the SDK is not at `$HOME/Android/Sdk`.
+## Build
 
-Build a debug APK with:
+Install JDK 25, Maven, Python 3, and the Android SDK with platform 37 and
+build-tools 37.0.0. Set `JAVA_HOME` to JDK 25, put `mvn` on `PATH`, and
+set `ANDROID_HOME` if the SDK is outside the default location used by Gradle.
+
+From the repository root, run:
 
 ```sh
-cd android
-./gradlew assembleDebug
+python3 tools/android/build_apk.py
 ```
 
-To run in an emulator window, start an API 34 or API 36 phone AVD in Android
-Studio's Device Manager, or run `emulator -avd <name>` from the SDK's emulator
-directory. Install and launch the APK with:
+This compiles the engine with Maven, packages it for Android, and uses the
+Gradle wrapper to write `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Run in an emulator window
+
+Start an API 34 or API 36 phone AVD in Android Studio's Device Manager. You can
+also use the SDK's `emulator -avd <name>` command. From the repository root:
 
 ```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 ```
 
-Later, add your own game ROMs through the app's file picker. ROM files are not
-included with OpenGGF or this APK.
+If more than one device is connected, pass `-s <serial>` to each `adb` command.
 
-The standalone [ART feasibility probe and results](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)
-exercise the packaged engine without a graphics context or an audio device.
+In **Your Games**, choose **Locate a game** and select your Sonic 1, Sonic 2 and
+Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
+multiple files. The app copies the selections into private storage excluded
+from backup. Settings and saves live in the app's data and survive restarts.
+
+Use the onscreen directional pad and jump button, or the arrow keys and Space
+on the emulator keyboard. Enter starts or pauses play, and Android Back
+pauses gameplay or goes back in menus. The default display uses the Balanced
+16:9 Native preset.
+
+The separate [ART feasibility probe](art-feasibility/) exercises the engine
+without the Android UI. Its [measurements and commands](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)
+cover simulation, audio synthesis and heap usage.
