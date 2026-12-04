@@ -6,6 +6,7 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -51,7 +52,7 @@ class TestSonic2CompetitionMusic {
         audio.setBackend(new com.openggf.audio.NullAudioBackend());
         var events = new java.util.ArrayList<com.openggf.game.sonic2.audio.Sonic2SoundRequestService.Event>();
         var profile = new com.openggf.game.sonic2.audio.Sonic2AudioProfile(events::add);
-        audio.setRom(TestEnvironment.currentRom()); audio.setAudioProfile(profile); audio.setSoundMap(profile.getSoundMap());
+        audio.setRom(TestEnvironment.currentRom()); installAudio(audio, profile); audio.setSoundMap(profile.getSoundMap());
         var session = new Sonic2CompetitionSession();
         var screen = new Sonic2CompetitionScreen(session, mock(Sonic2CompetitionHost.class), null, TestEnvironment.currentRom());
         screen.initialize(); Sonic2CompetitionTestFlow.finishMenuFade(screen);

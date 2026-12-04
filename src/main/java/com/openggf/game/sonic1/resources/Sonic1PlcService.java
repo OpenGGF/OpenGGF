@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.resources;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.PlcLifecycleService;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
@@ -23,6 +24,7 @@ public final class Sonic1PlcService
         implements PlcLifecycleService, RewindSnapshottable<NemesisPlcQueueSnapshot> {
     public static final String REWIND_KEY = "sonic1-plc-service";
     private static final int SAFE_QUEUE_CAPACITY = 15;
+    private static final int FAST_PATTERNS_PER_PASS = 9;
 
     private final Rom rom;
     private final NemesisPlcServiceQueue queue;
@@ -131,7 +133,27 @@ public final class Sonic1PlcService
 
     /** Models S1's nine-pattern fast VBlank service. */
     public void serviceFastVBlank() {
-        queue.servicePatterns(9);
+        queue.servicePatterns(FAST_PATTERNS_PER_PASS);
+    }
+
+    /** Uninterrupted native initial title queue duration, including its first arm pass. */
+    public static int initialTitleQueuePasses(RomByteReader rom, int zoneIndex) {
+        int headers = resolve(rom, Sonic1Constants.LEVEL_HEADERS_ADDR);
+        int table = resolve(rom, Sonic1Constants.ART_LOAD_CUES_ADDR);
+        int primary = rom.readU8(headers + zoneIndex * 16);
+        // Level_NoPLC (docs/s1disasm/sonic.asm:2725-2737) adds Main2.
+        // Level_TtlCardLoop (docs/s1disasm/sonic.asm:2814-2842) calls RunPLC
+        // at the end of an iteration to arm the next entry. Its first
+        // ProcessPLC_9Tiles pass occurs on the following iteration.
+        int passes = 1;
+        for (int plc : new int[]{primary, 1}) {
+            if (plc == 0) continue;
+            for (var entry : PlcParser.parse(rom, table, plc).entries()) {
+                int patterns = rom.readU16BE(entry.romAddr()) & 0x7fff;
+                passes += Math.ceilDiv(patterns, FAST_PATTERNS_PER_PASS);
+            }
+        }
+        return passes;
     }
 
     /** Returns whether either the active decoder or a waiting ROM PLC descriptor remains. */

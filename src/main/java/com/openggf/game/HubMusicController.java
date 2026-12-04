@@ -122,7 +122,7 @@ public final class HubMusicController implements AutoCloseable {
             var dac = loader.loadDacData();
             if (music == null) throw new IllegalStateException("Missing ROM title music");
             HubMusicPresentationSink[] filter = new HubMusicPresentationSink[1];
-            StandaloneAudioPresentationHost host = StandaloneAudioPresentationHost.open(gameId, profile, config, null, noDevice,
+            StandaloneAudioPresentationHost host = StandaloneAudioPresentationHost.open(gameId, profile, source.rules(), config, null, noDevice,
                     sink -> filter[0] = new HubMusicPresentationSink(sink));
             try { host.playMusic(music, dac); }
             catch (Throwable failure) { host.close(); throw failure; }
@@ -141,7 +141,8 @@ public final class HubMusicController implements AutoCloseable {
                 .orElseThrow(() -> new IllegalArgumentException("Hosted media supplies no menu theme"));
         try {
             HubMusicPresentationSink[] filter = new HubMusicPresentationSink[1];
-            var host = StandaloneAudioPresentationHost.open(source.profile().presentationGameId(), source.profile(), config, null, noDevice,
+            var host = StandaloneAudioPresentationHost.open(
+                    source.profile().presentationGameId(), source.profile(), source.rules(), config, null, noDevice,
                     sink -> filter[0] = new HubMusicPresentationSink(sink));
             try { host.playNativeMusic(source.musicId()); }
             catch (RuntimeException | Error failure) { host.close(); throw failure; }

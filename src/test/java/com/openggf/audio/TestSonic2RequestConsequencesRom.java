@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -537,7 +538,7 @@ class TestSonic2RequestConsequencesRom {
         audio.resetState();
         audio.setBackend(backend);
         audio.setRom(rom);
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         return audio;
     }

@@ -22,7 +22,7 @@ import static org.lwjgl.opengl.GL11.glFinish;
 
 /**
  * Purpose: inspect Mutator catalogue, option widgets, availability and pending-boundary presentation.
- * Inputs: {@code <S2-ROM> <new-output-dir> <width=320|400> <scale> <example-mutators.jar>}.
+ * Inputs: {@code <S2-ROM> <new-output-dir> <logical-width> <scale> <example-mutators.jar>}.
  * Origin: 2026-10-27 menu design review round 4.
  *
  * <p>Requires display-free surfaceless EGL and an owned openggf.saveRoot; never uses desktop input.
@@ -55,8 +55,8 @@ public final class MutatorMenuDesignCaptureTool {
         var rom = Path.of(args[0]).toAbsolutePath();
         var output = Path.of(args[1]).toAbsolutePath();
         int width = Integer.parseInt(args[2]), scale = Integer.parseInt(args[3]);
-        if (!Files.isRegularFile(rom) || Files.exists(output) || (width != 320 && width != 400) || scale < 1 || scale > 8)
-            throw new IllegalArgumentException("Existing ROM, new output directory, width 320/400 and scale 1..8 required");
+        if (!Files.isRegularFile(rom) || Files.exists(output) || scale < 1 || scale > 8)
+            throw new IllegalArgumentException("Existing ROM, new output directory and scale 1..8 required");
         var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
             session.applyMod(Path.of(args[4]));

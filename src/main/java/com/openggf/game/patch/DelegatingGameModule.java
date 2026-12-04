@@ -345,6 +345,7 @@ public class DelegatingGameModule implements GameModule {
         return base.getPhysicsProvider();
     }
 
+    /** Forwards the base module's gameplay and audio policy together. */
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {
         return base.getPolicies();

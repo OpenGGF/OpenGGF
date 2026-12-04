@@ -2073,3 +2073,15 @@ checks that the contact owner clears the push and publishes the native
 animation word at the vertical miss. The Sonic+Tails segment matches past
 the previous door mismatch. Other configuration and route obligations
 remain open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-01--lrz-door-push-release)
+
+
+## Crusher sprite-mask allocation
+
+`TestLrzRockCrusher#initializationAllocatesTheMaskAfterTheCrusher` gives
+the crusher an occupied slot with lower holes available. It checks that
+the mask goes into the next free slot after the crusher. The parent calls
+its mask allocator from `loc_90154` (sonic3k.asm:197125-197137).
+`CreateChild6_Simple` scans forward from the parent (sonic3k.asm:177210-177220).
+The complete Sonic and Tails replay verifies the later camera easing and
+the rock-to-block standing transfer in the same run.
+[Replay evidence](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-crusher-sprite-mask-slot)

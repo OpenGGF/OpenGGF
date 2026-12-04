@@ -3,6 +3,8 @@ package com.openggf.game.sonic1;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.RetainedPlaneDescriptorSource;
+import com.openggf.game.sonic1.scroll.SwScrlGhz;
 import com.openggf.game.sonic1.events.Sonic1LZWaterEvents;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
@@ -33,7 +35,8 @@ import com.openggf.game.GameServices;
  *       mechanics with its own water heights and palette.</li>
  * </ul>
  */
-public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider, com.openggf.game.internal.DynamicWaterMotionPolicy {
+public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
+        com.openggf.game.internal.DynamicWaterMotionPolicy, RetainedPlaneDescriptorSource {
     private static final Logger LOGGER = Logger.getLogger(Sonic1ZoneFeatureProvider.class.getName());
 
     private Sonic1LZWaterEvents waterEvents;
@@ -43,6 +46,33 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider, com.openg
     private boolean isSBZ3 = false;
     private boolean verifiedRevision01;
     private boolean verifiedRetail;
+    private LevelManager retainedBackgroundOwner;
+    private SwScrlGhz retainedBackgroundHandler;
+    private Plane retainedBackground;
+
+    @Override
+    public Plane foregroundPlane() {
+        return null;
+    }
+
+    @Override
+    public Plane backgroundPlane() {
+        var level = GameServices.levelOrNull();
+        var scroll = GameServices.parallaxOrNull();
+        if (!verifiedRevision01 || level == null || scroll == null
+                || !(level.getCurrentLevel() instanceof Sonic1Level source)
+                || !source.hasRev01GreenHillBackground()
+                || !(scroll.getHandler(level.getCurrentZone()) instanceof SwScrlGhz handler)) {
+            return null;
+        }
+        if (retainedBackground == null || retainedBackgroundOwner != level
+                || retainedBackgroundHandler != handler) {
+            retainedBackground = handler.retainedBackground(level::getBackgroundTileDescriptorAtWorld);
+            retainedBackgroundOwner = level;
+            retainedBackgroundHandler = handler;
+        }
+        return retainedBackground;
+    }
 
     @Override
     public void initZoneFeatures(Rom rom, int zoneIndex, int actIndex, int cameraX) throws IOException {
@@ -219,6 +249,9 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider, com.openg
 
     @Override
     public void reset() {
+        retainedBackground = null;
+        retainedBackgroundOwner = null;
+        retainedBackgroundHandler = null;
         waterEvents = null;
         waterSurfaceManager = null;
         currentZone = -1;

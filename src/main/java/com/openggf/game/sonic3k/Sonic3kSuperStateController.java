@@ -1037,6 +1037,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     @Override
+    public boolean usesPlayerSlotTransformationLock() {
+        // Sonic_Transform, Tails_Transform, and Knux_Transform write $81
+        // (sonic3k.asm:23521-23527,28712-28718,32631-32636).
+        // The player has entered movement already, but TouchResponse reads
+        // the high control bit at the end of that same dispatch.
+        return !endingSceneForm && !doomsdayForm;
+    }
+
+    @Override
     protected void onTransformationStarted() {
         endingSceneForm = false;
         endingReunionForm = false;

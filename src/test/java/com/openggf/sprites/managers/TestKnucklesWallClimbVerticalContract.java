@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProvider;
 import com.openggf.game.patch.DelegatingGameModule;
@@ -387,7 +388,7 @@ class TestKnucklesWallClimbVerticalContract {
     private static final class Kis2ComponentModule extends DelegatingGameModule {
         Kis2ComponentModule() { super(new Sonic2GameModule(), "test:kis2-climb-vertical"); }
         @Override public PhysicsProvider getPhysicsProvider() { return new Kis2PhysicsProvider(); }
-        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES); }
+        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES, AudioRules.DEFAULT); }
     }
 
     private record Point(int x, int y) { }

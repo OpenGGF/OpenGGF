@@ -285,6 +285,8 @@ write retains the in-memory table and shows a notice; bounded retries publish wi
 resubmitting a run. Oversized/unreadable records remain untouched. The level and zone
 wrappers use `DelegatingLevel` and `DelegatingZoneRegistry`. Badnik traits are prepared
 per object/recreation, and callers receive defensive copies of animation frame arrays.
+The module inherits Sonic 1's gameplay and audio policies while applying movement
+tuning through the physics provider.
 
 The current residual ledger records 24 `NON_API_ENGINE_REFERENCE` warnings from
 the clean `175531f6d` package checkpoint. Native object/contact, title and rendering

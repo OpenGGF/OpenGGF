@@ -362,7 +362,15 @@ validate_mod_api_coupling() {
     fi
 
     candidate=$(descriptor_pins "$new_ref" | awk -F/ '/mod-api-signatures-[0-9]+\.[0-9]+\.txt$/ { print; exit }')
-    descriptor_changed=0 current_changed=0 api_delta=0 candidate_content=0 published_content=0 pin_structural=0 candidate_structural=0
+    publication=
+    if blob_text "$new_ref" "$MOD_API_DESCRIPTOR" | grep -Fxq 'currentStatus=published'; then
+        publication="$MOD_API_PIN_PREFIX$(current_api_value "$new_ref").txt"
+        if ! descriptor_pins "$new_ref" | grep -Fxq "$publication" ||
+            actual_pins "$old_ref" | grep -Fxq "$publication"; then
+            publication=
+        fi
+    fi
+    descriptor_changed=0 current_changed=0 api_delta=0 candidate_content=0 published_content=0 pin_structural=0 transition_pin=0
     while IFS="$(printf '\t')" read -r status first second; do
         [ -n "$status" ] || continue
         paths=$first
@@ -376,13 +384,21 @@ $second"
             [ "$old_current" != "$new_current" ] && current_changed=1
         fi
         if printf '%s\n' "$paths" | grep -q "^$MOD_API_PIN_PREFIX"; then
+            if printf '%s\n' "$first" | grep -Eq "^$MOD_API_PIN_PREFIX[0-9]+\.[0-9]+\.[0-9]+\.txt$" &&
+                [ "${status#A}" = "$status" ]; then
+                published_content=1
+            fi
             case "$status" in
                 M*)
-                    if [ "$first" = "$candidate" ]; then candidate_content=1; else published_content=1; fi
+                    if [ "$first" = "$candidate" ]; then candidate_content=1; fi
                     ;;
                 *)
                     pin_structural=1
-                    if [ -n "$candidate" ] && { [ "$first" = "$candidate" ] || [ "${second:-}" = "$candidate" ]; }; then candidate_structural=1; fi
+                    new_path=${second:-$first}
+                    if [ "${status#D}" = "$status" ] &&
+                        { [ "$new_path" = "$candidate" ] || [ "$new_path" = "$publication" ]; }; then
+                        transition_pin=1
+                    fi
                     ;;
             esac
         fi
@@ -410,14 +426,14 @@ $second"
     done <"$status_file"
     rm -f "$status_file"
 
-    if [ "$current_changed" -eq 1 ] && { [ "$descriptor_changed" -ne 1 ] || { [ "$candidate_content" -ne 1 ] && [ "$candidate_structural" -ne 1 ]; }; }; then
+    if [ "$current_changed" -eq 1 ] && { [ "$descriptor_changed" -ne 1 ] || { [ "$candidate_content" -ne 1 ] && [ "$transition_pin" -ne 1 ]; }; }; then
         append_error "ModApiVersion.CURRENT changes require the release descriptor and its normalized signature-pin operation."
     fi
     if [ "$published_content" -eq 1 ]; then
-        append_error "published full-version signature pins are immutable and may never be edited in place."
+        append_error "published full-version signature pins are immutable and may never be edited, removed, or renamed."
     fi
-    if [ "$api_delta" -eq 1 ] && { [ -z "$candidate" ] || { [ "$candidate_content" -ne 1 ] && [ "$candidate_structural" -ne 1 ]; }; }; then
-        append_error "detectable @ModApi surface changes require updating the current candidate signature pin."
+    if [ "$api_delta" -eq 1 ] && [ "$candidate_content" -ne 1 ] && [ "$transition_pin" -ne 1 ]; then
+        append_error "detectable @ModApi surface changes require updating the current candidate signature pin or creating the published pin during promotion."
     fi
     if [ "$candidate_content" -eq 1 ] && [ "$api_delta" -ne 1 ]; then
         append_error "candidate signature-pin content changes require a detectable @ModApi surface change; descriptor edits are not a substitute."

@@ -7,7 +7,6 @@ import java.util.Set;
 /**
  * Per-load exact-once consumption tracker for deferred resource descriptors.
  */
-@com.openggf.game.ModApi
 public final class DeferredLevelResourceTracker {
     private final Set<DeferredLevelResourceDescriptor> requested;
     private final boolean explicitPolicy;

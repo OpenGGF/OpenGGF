@@ -13,6 +13,9 @@ import com.openggf.game.patch.PatchContext;
 import com.openggf.game.patch.PatchEnablement;
 import com.openggf.game.patch.PatchOwner;
 import com.openggf.game.patch.RegisteredPatch;
+import com.openggf.game.resources.DynamicArtDiagnosticsSnapshot;
+import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.resources.PlayerArtTransferPlan;
 import com.openggf.game.session.BuiltInPatches;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
@@ -22,6 +25,8 @@ import com.openggf.game.sonic2.Sonic2WaterDataProvider;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.level.Palette;
+import com.openggf.level.render.SpriteDplcFrame;
+import com.openggf.level.render.TileLoadRequest;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.Test;
@@ -75,6 +80,8 @@ class TestKis2GamePatchResolution {
         Kis2GameModule patched = (Kis2GameModule) patch.apply(base, context);
 
         assertEquals(Kis2GameModule.Fidelity.TIER_ONE, patched.fidelity());
+        assertSame(base.getTracePlaybackProfile(), patched.getTracePlaybackProfile(),
+                "tier one retains the stock replay clock");
         assertNotSame(base.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         assertSame(patched.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         assertInstanceOf(Sonic2WaterDataProvider.class, patched.getWaterDataProvider());
@@ -98,10 +105,17 @@ class TestKis2GamePatchResolution {
         Kis2GameModule patched = (Kis2GameModule) patch.apply(base, context);
 
         assertEquals(Kis2GameModule.Fidelity.TIER_TWO, patched.fidelity());
+        var playback = patched.getTracePlaybackProfile();
+        assertEquals(10, playback.interLevelNonAdvancingMovieRows(6, 2),
+                "the lock-on OOZ2 title load masks ten NTSC rows");
+        assertEquals(11, playback.specialStageReturnNonAdvancingMovieRows(0, 1));
+        assertEquals(11, playback.specialStageReturnNonAdvancingMovieRows(0, 2));
+        assertEquals(11, playback.specialStageReturnNonAdvancingMovieRows(1, 2));
+        assertEquals(9, base.getTracePlaybackProfile().interLevelNonAdvancingMovieRows(6, 2),
+                "stock OOZ2 retains its independent measurement");
         assertEquals(new com.openggf.game.resources.PlayerArtBank(-1, 0xF000, -1, 0, 0xFFF100),
                 patched.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class).bank("knuckles"));
-        assertEquals(base.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class).bank("sonic"),
-                patched.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class).bank("sonic"));
+        assertEquals(0x250000, patched.getGameService(PlayerArtTransferPlan.class).bank("sonic").romArtBase());
         assertSame(patched.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         Palette[] cpz = patched.getWaterDataProvider().getUnderwaterPalette(null,
                 Sonic2ZoneConstants.ROM_ZONE_CPZ, 1, PlayerCharacter.SONIC_ALONE);
@@ -115,6 +129,40 @@ class TestKis2GamePatchResolution {
                 Sonic2ZoneConstants.ROM_ZONE_ARZ, 0, PlayerCharacter.SONIC_ALONE);
         assertEquals(4, arz.length);
         assertEquals(0, arz[0].getColor(1).r, "Pal_ARZ_U is read from its own chip address");
+    }
+
+    @Test
+    void cartridgeBanksQueueTheirLockOnBusAddressesWithoutChangingTileSelection() {
+        var base = new Sonic2GameModule();
+        var context = new PatchContext(rom -> switch (rom) {
+            case KIS2 -> RomByteReader.fromBytes(new byte[0x340000]);
+            case SK -> RomByteReader.fromBytes(new byte[0x200000]);
+            default -> throw new IOException("unexpected " + rom);
+        }, SonicConfigurationService.createStandalone(tempDir));
+        var patched = patch.apply(base, context);
+        var lockOn = patched.getGameService(PlayerArtTransferPlan.class);
+        var stock = base.getGameService(PlayerArtTransferPlan.class);
+        var frame = new SpriteDplcFrame(List.of(new TileLoadRequest(0, 6), new TileLoadRequest(6, 6)));
+        var expectedBases = java.util.Map.of("sonic", 0x250000, "tails", 0x264320, "tails-tails", 0x264320);
+        for (String owner : List.of("sonic", "tails", "tails-tails")) {
+            int nativeBus = expectedBases.get(owner);
+            assertEquals(nativeBus, lockOn.bank(owner).romArtBase(), owner);
+            var nativeService = new DynamicArtLifecycleService(lockOn);
+            var stockService = new DynamicArtLifecycleService(stock);
+            for (var service : List.of(nativeService, stockService)) {
+                service.beginRun();
+                service.openComparisonSegment();
+                assertEquals(frame.requests(), service.observePlayerDplc(owner, 1, frame,
+                        DynamicArtLifecycleService.DecisionKind.DIRECT_PART2).tileRequests());
+            }
+            int destination = stock.bank(owner).vramDestination();
+            assertEquals(List.of(
+                            DynamicArtDiagnosticsSnapshot.Request.rom(nativeBus, 0, destination, 0xC0),
+                            DynamicArtDiagnosticsSnapshot.Request.rom(nativeBus + 0xC0, 6, destination + 0xC0, 0xC0)),
+                    nativeService.publishRow(0, false).edges().getFirst().requests(), owner);
+            assertEquals(stock.bank(owner).romArtBase(), stockService.publishRow(0, false)
+                    .edges().getFirst().requests().getFirst().romSourceAddress());
+        }
     }
 
     @Test

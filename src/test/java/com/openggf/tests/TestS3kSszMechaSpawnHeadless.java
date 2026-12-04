@@ -572,10 +572,21 @@ class TestS3kSszMechaSpawnHeadless {
         }
         assertTrue(GameServices.gameState().isEndOfLevelFlag(),
                 "real results completion releases the SSZ launch event");
+        var sidekick = GameServices.sprites().getRegisteredSidekicks().stream().findFirst().orElse(null);
+        var cpu = sidekick == null ? null : sidekick.getCpuController();
         boolean forcedJumpSeen = false;
+        boolean sidekickJumpSeen = false;
         for (int frame = 0; frame < 3200 && GameServices.level().getCurrentZone() == 10; frame++) {
             if (requireState().foregroundRoutine() == 4 && fixture.sprite().getYSpeed() < 0)
                 forcedJumpSeen = true;
+            if (cpu != null && requireState().foregroundRoutine() == 4) {
+                assertTrue(cpu.isController2SignedLocked(), "loc_57308 suppresses the native P2 AI");
+                if (cpu.getDiagnosticGeneratedPressedInput() == AbstractPlayableSprite.INPUT_JUMP) {
+                    assertEquals(AbstractPlayableSprite.INPUT_JUMP, cpu.getDiagnosticGeneratedHeldInput(),
+                            "sub_58002 publishes held and pressed C before P2 moves");
+                    sidekickJumpSeen = true;
+                }
+            }
             if (requireState().foregroundRoutine() == 8) {
                 var parallax = GameServices.parallax();
                 var columns = parallax.getVScrollPerColumnFGForShader();
@@ -605,6 +616,9 @@ class TestS3kSszMechaSpawnHeadless {
             } else fixture.stepIdleFrames(1);
         }
         assertTrue(forcedJumpSeen, "sub_58002's C press reaches player physics before the scripted spiral");
+        if (cpu != null) {
+            assertTrue(sidekickJumpSeen, "the paired launch publishes P2's scripted C press");
+        }
         assertEquals(11, GameServices.level().getCurrentZone(),
                 "loc_581D2 requests and loads Death Egg after the real spiral arc");
     }
@@ -629,6 +643,19 @@ class TestS3kSszMechaSpawnHeadless {
         for (int frame = 0; frame < 5; frame++) handover.update(frame, fixture.sprite());
         assertTrue(manager.activeObjectsOfType(SszMechaSonicActEndObjectInstance.Results.class).isEmpty(),
                 "the advanced routine never retries allocation");
+        assertFalse(handover.isDestroyed(), "loc_7D078 holds while results are active");
+        var player = fixture.sprite();
+        player.setAnimationFrameIndex(2);
+        player.setAnimationTick(7);
+        int mapping = player.getMappingFrame();
+        GameServices.gameState().setEndOfLevelActive(false);
+        handover.update(125, player);
+        assertTrue(handover.isDestroyed(), "loc_2DCF8 releases the handover on its next dispatch");
+        assertFalse(player.isObjectControlled());
+        assertEquals(5, player.getAnimationId());
+        assertEquals(0, player.getAnimationFrameIndex());
+        assertEquals(0, player.getAnimationTick());
+        assertEquals(mapping, player.getMappingFrame());
     }
 
     @Test

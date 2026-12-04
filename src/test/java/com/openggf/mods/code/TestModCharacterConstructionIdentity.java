@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.CharacterDefinition;
@@ -135,7 +136,7 @@ class TestModCharacterConstructionIdentity {
         GameModule replacement = mock(GameModule.class);
         when(replacement.getIdentifier()).thenReturn("replacement-host");
         when(replacement.getPhysicsProvider()).thenReturn(fixture.provider());
-        when(replacement.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2));
+        when(replacement.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2, AudioRules.DEFAULT));
         GameModuleRegistry.setCurrent(replacement);
 
         published[0].resolveAnimationId(CanonicalAnimation.WAIT);
@@ -320,7 +321,7 @@ class TestModCharacterConstructionIdentity {
         when(base.getIdentifier()).thenReturn("identity-host");
         when(base.getPlayableCharacterRegistry()).thenReturn(PlayableCharacterRegistry.empty());
         when(base.getPhysicsProvider()).thenReturn(provider);
-        when(base.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2));
+        when(base.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2, AudioRules.DEFAULT));
         when(base.supportsSidekick()).thenReturn(true);
         CharacterDefinition contributed = new CharacterDefinition(EXPECTED, "Runner",
                 (code, x, y) -> spriteFactory.get(), SonicRespawnStrategy::new,

@@ -459,7 +459,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
                     // S3K monitor code writes 8 directly to zTempoSpeedup;
                     // E2/E3 are unrelated driver commands.
                     services.audioManager().setSpeedMultiplier(
-                            audioProfile.getSpeedMultiplierValue());
+                            services.audioManager().getAudioRules().speedShoesMultiplier());
                 }
             }
             case FIRE_SHIELD -> {
