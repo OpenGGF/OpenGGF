@@ -47,6 +47,7 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.IntStream;
@@ -295,14 +296,28 @@ public final class ChdHunkDecoder {
     /** Decodes the given hunks, in parallel when there are several; results are in argument order. */
     public byte[][] readMany(int[] hunks) throws IOException {
         byte[][] result = new byte[hunks.length][];
-        if (hunks.length == 1) {
-            result[0] = read(hunks[0]);
-            return result;
+        for (int i = 0; i < hunks.length; i++) {
+            result[i] = new byte[hunkBytes];
+        }
+        readManyInto(hunks, hunks.length, result);
+        return result;
+    }
+
+    /**
+     * Decodes {@code hunks[0..count)} into the caller's buffers {@code out[0..count)}, each at least
+     * {@link #hunkBytes()} long, in parallel when there are several. Lets callers that stream a whole
+     * image (verification, identity hashing) reuse one bounded set of buffers instead of allocating a
+     * fresh hunk per read.
+     */
+    public void readManyInto(int[] hunks, int count, byte[][] out) throws IOException {
+        if (count == 1) {
+            readInto(hunks[0], out[0]);
+            return;
         }
         try {
-            IntStream.range(0, hunks.length).parallel().forEach(i -> {
+            IntStream.range(0, count).parallel().forEach(i -> {
                 try {
-                    result[i] = read(hunks[i]);
+                    readInto(hunks[i], out[i]);
                 } catch (IOException failure) {
                     throw new UncheckedIOException(failure);
                 }
@@ -310,14 +325,26 @@ public final class ChdHunkDecoder {
         } catch (UncheckedIOException failure) {
             throw failure.getCause();
         }
-        return result;
     }
 
     /** A freshly allocated copy of one decoded hunk. Safe to call from several threads. */
     public byte[] read(int hunk) throws IOException {
+        byte[] out = new byte[hunkBytes];
+        readInto(hunk, out);
+        return out;
+    }
+
+    /**
+     * Decodes one hunk into the first {@link #hunkBytes()} bytes of {@code out}, overwriting them all.
+     * Safe to call from several threads with distinct buffers.
+     */
+    public void readInto(int hunk, byte[] out) throws IOException {
+        if (out.length < hunkBytes) {
+            throw new IllegalArgumentException("Hunk buffer is smaller than a hunk");
+        }
         Workspace workspace = borrow();
         try {
-            return read(hunk, workspace);
+            read(hunk, workspace, out);
         } finally {
             workspaces.add(workspace);
         }
@@ -338,17 +365,20 @@ public final class ChdHunkDecoder {
         }
     }
 
-    private byte[] read(int hunk, Workspace workspace) throws IOException {
+    private void read(int hunk, Workspace workspace, byte[] out) throws IOException {
         if (hunk < 0 || hunk >= hunkCount) {
             throw new ChdFormatException("CHD hunk " + hunk + " is outside the image");
         }
-        byte[] out = new byte[hunkBytes];
         if (map == null) {
             long offset = uncompressedOffsets[hunk];
             if (offset != 0) {
-                readInto(channel, fileSize, Math.multiplyExact(offset, (long) hunkBytes), ByteBuffer.wrap(out));
+                readInto(channel, fileSize, Math.multiplyExact(offset, (long) hunkBytes),
+                        ByteBuffer.wrap(out, 0, hunkBytes));
+            } else {
+                // An unallocated hunk reads as zeros; the caller's buffer may hold an earlier hunk.
+                Arrays.fill(out, 0, hunkBytes, (byte) 0);
             }
-            return out;
+            return;
         }
         int target = hunk;
         for (int depth = 0; ; depth++) {
@@ -371,7 +401,7 @@ public final class ChdHunkDecoder {
                 throw new ChdFormatException("CHD hunk " + target + " needs a parent CHD, which is not supported");
             }
             if (type == NONE) {
-                readInto(channel, fileSize, offset, ByteBuffer.wrap(out));
+                readInto(channel, fileSize, offset, ByteBuffer.wrap(out, 0, hunkBytes));
             } else if (type >= TYPE_0 && type <= TYPE_3) {
                 int compressor = compressors[type];
                 if (compressor == 0) {
@@ -389,7 +419,7 @@ public final class ChdHunkDecoder {
             if (Crc16.of(out, 0, hunkBytes) != crc) {
                 throw new ChdFormatException("CHD hunk " + target + " CRC mismatch");
             }
-            return out;
+            return;
         }
     }
 
