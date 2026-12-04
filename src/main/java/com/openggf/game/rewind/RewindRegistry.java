@@ -263,6 +263,19 @@ public final class RewindRegistry {
         }
     }
 
+    /**
+     * Runs registered post-restore callbacks after a cold segment expansion has
+     * already left the live engine at the target frame via replay from a
+     * restored keyframe. Package-private so {@link RewindController} can skip
+     * the redundant capture-and-re-restore of the exact live target state while
+     * still firing post-restore reconciliation and motion invalidation hooks.
+     */
+    void runPostRestoreCallbacks() {
+        for (Runnable callback : postRestoreCallbacks.values()) {
+            callback.run();
+        }
+    }
+
     /** Registry generation changes even when an adapter is replaced under the same key. */
     public long courseLayoutVersion() { return courseLayoutVersion; }
 

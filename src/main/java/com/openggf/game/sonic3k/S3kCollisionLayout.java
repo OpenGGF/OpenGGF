@@ -42,6 +42,8 @@ final class S3kCollisionLayout {
 
     byte[] encoded() { return encoded; } // Internal COW value; no copy on an unchanged capture.
 
+    void invalidateCowEpoch() { lastTouchedEpoch = -1; }
+
     Map newMap(Sonic3kLevel owner, byte[] restored) {
         LayoutMap result = new LayoutMap(owner, width, height, restored);
         if (restored == null) {

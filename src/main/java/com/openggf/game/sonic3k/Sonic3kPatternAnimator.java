@@ -950,6 +950,55 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 destination, payload.length / 32)), GameServices.level());
     }
 
+    private void publishAniPlcPayloadForRestore(
+            int destination,
+            byte[] payload,
+            GraphicsManager graphics,
+            boolean glReady,
+            List<Sonic3kPlcLoader.TileRange> changedRanges) {
+        int tileCount = payload.length / 32;
+        int dirtyRunStart = -1;
+        for (int tile = 0; tile < tileCount; tile++) {
+            int tileIndex = destination + tile;
+            Pattern pattern = level.getPattern(tileIndex);
+            int payloadOffset = tile * 32;
+            if (patternMatchesPackedSega(pattern, payload, payloadOffset)) {
+                if (dirtyRunStart >= 0) {
+                    changedRanges.add(new Sonic3kPlcLoader.TileRange(
+                            destination + dirtyRunStart, tile - dirtyRunStart));
+                    dirtyRunStart = -1;
+                }
+                continue;
+            }
+            System.arraycopy(payload, payloadOffset, rawTileScratchBytes, 0, 32);
+            pattern.fromSegaFormat(rawTileScratchBytes);
+            if (glReady) {
+                graphics.updatePatternTexture(pattern, tileIndex);
+            }
+            if (dirtyRunStart < 0) {
+                dirtyRunStart = tile;
+            }
+        }
+        if (dirtyRunStart >= 0) {
+            changedRanges.add(new Sonic3kPlcLoader.TileRange(
+                    destination + dirtyRunStart, tileCount - dirtyRunStart));
+        }
+    }
+
+    private static boolean patternMatchesPackedSega(Pattern pattern, byte[] packed, int offset) {
+        for (int y = 0; y < 8; y++) {
+            int rowBase = offset + y * 4;
+            for (int x = 0; x < 8; x += 2) {
+                byte expected = (byte) (((pattern.getPixel(x, y) & 15) << 4)
+                        | (pattern.getPixel(x + 1, y) & 15));
+                if (packed[rowBase + (x >>> 1)] != expected) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private byte[] presentedAniPlcPattern(int tile) {
         byte[] packed = new byte[32];
         packSegaPattern(level.getPattern(tile), packed, 0);
@@ -2531,7 +2580,8 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                     s.getTimer(), s.getFrameIndex());
         }
         // Scalar state packed into extra blob (53 bytes: 1 bool + 13 ints)
-        byte[] publicationState = aniPlcPublications.capture(this::presentedAniPlcPattern);
+        byte[] publicationState = aniPlcPublications.captureInto(
+                (tile, out) -> packSegaPattern(level.getPattern(tile), out, 0));
         // AnimateTiles_Pachinko composes the background in Chunk_table+$7000 over four passes
         // before loc_28610 queues it (sonic3k.asm:55331-55424); that RAM is part of the state.
         int pachinkoBytes = pachinkoScratch != null ? pachinkoScratch.length : 0;
@@ -2608,9 +2658,25 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 if (pachinkoBytes > 0) {
                     buf.get(pachinkoScratch);
                 }
-                aniPlcPublications.restore(
-                        java.util.Arrays.copyOfRange(extra, buf.position(), extra.length),
-                        this::publishAniPlcPayload);
+                GraphicsManager graphics = GameServices.graphics();
+                boolean glReady = graphics != null && graphics.isGlInitialized();
+                List<Sonic3kPlcLoader.TileRange> changedRanges = new ArrayList<>();
+                if (glReady) {
+                    graphics.beginPatternAtlasBatch();
+                }
+                try {
+                    aniPlcPublications.restore(
+                            java.util.Arrays.copyOfRange(extra, buf.position(), extra.length),
+                            (dest, payload) -> publishAniPlcPayloadForRestore(
+                                    dest, payload, graphics, glReady, changedRanges));
+                    if (!changedRanges.isEmpty()) {
+                        Sonic3kPlcLoader.refreshAffectedRenderers(changedRanges, GameServices.level());
+                    }
+                } finally {
+                    if (glReady) {
+                        graphics.endPatternAtlasBatch();
+                    }
+                }
             } else {
                 aniPlcPublications.clear();
             }

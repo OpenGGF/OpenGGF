@@ -844,15 +844,14 @@ public final class LiveRewindManager {
     }
 
     private int stepBackward(int steps) {
-        int completed = 0;
         int permitted = budget.permittedSteps(steps);
-        for (int i = 0; i < permitted; i++) {
-            if (!rewindController.stepBackward()) {
-                break;
-            }
-            completed++;
-            budget.spend(1);
-            if (!deferredBoundaries.isEmpty()) break;
+        if (permitted <= 0) {
+            drainBoundaries();
+            return 0;
+        }
+        int completed = rewindController.stepBackwardFrames(permitted);
+        if (completed > 0) {
+            budget.spend(completed);
         }
         drainBoundaries();
         return completed;

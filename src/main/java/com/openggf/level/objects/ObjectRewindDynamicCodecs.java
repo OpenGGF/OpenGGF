@@ -35,6 +35,20 @@ import java.util.logging.Logger;
  */
 public final class ObjectRewindDynamicCodecs {
     private static final Logger LOG = Logger.getLogger(ObjectRewindDynamicCodecs.class.getName());
+    private static final ObjectSpawn EMPTY_PROBE_SPAWN = new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
+
+    private static final ClassValue<RecreatePlan> RECREATE_PLANS = new ClassValue<>() {
+        @Override
+        protected RecreatePlan computeValue(Class<?> type) {
+            if (!AbstractObjectInstance.class.isAssignableFrom(type)
+                    || !RewindRecreatable.class.isAssignableFrom(type)) {
+                return RecreatePlan.NONE;
+            }
+            @SuppressWarnings("unchecked")
+            Class<? extends AbstractObjectInstance> cls = (Class<? extends AbstractObjectInstance>) type;
+            return RecreatePlan.forClass(cls);
+        }
+    };
 
     private ObjectRewindDynamicCodecs() {
     }
@@ -155,24 +169,7 @@ public final class ObjectRewindDynamicCodecs {
 
         // Path 1: RewindRecreatable — class provides its own creation hook.
         if (RewindRecreatable.class.isAssignableFrom(cls)) {
-            if (usesDefaultSpawnRecipe(cls)) {
-                return ObjectConstructionContext.construct(ctx.objectServices(),
-                        () -> RewindRecreateConstructors.instantiateExact(
-                                cls,
-                                "SpawnRewindRecreatable",
-                                "ObjectSpawn",
-                                "spawn-based rewind recreate",
-                                new Class<?>[] {ObjectSpawn.class},
-                                entry.spawn()));
-            }
-            AbstractObjectInstance probe = constructProbeForRewindRecreatable(cls, entry, ctx);
-            if (probe instanceof RewindRecreatable rr) {
-                RewindRecreateContext rewindCtx = new RewindRecreateContext(
-                        entry.spawn(), entry.state(), ctx.objectServices(), ctx.objectManager(), entry);
-                return ObjectConstructionContext.construct(ctx.objectServices(), () -> rr.recreateForRewind(rewindCtx));
-            }
-            LOG.fine("genericRecreate: RewindRecreatable probe construction failed for " + className);
-            return null;
+            return recreateRewindRecreatable(cls, entry, ctx);
         }
 
         // Path 2: Registry — rebuild from spawn via the game registry factory.
@@ -190,293 +187,484 @@ public final class ObjectRewindDynamicCodecs {
         }
     }
 
-    /** Assignability alone would bypass custom class, inherited and interface hooks. */
-    private static boolean usesDefaultSpawnRecipe(Class<? extends AbstractObjectInstance> cls) {
-        Class<?> recipeOwner;
-        try {
-            recipeOwner = cls.getMethod("recreateForRewind", RewindRecreateContext.class)
-                    .getDeclaringClass();
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException(cls.getName() + " is missing its rewind recreation hook", e);
-        }
-        if (recipeOwner != SpawnRewindRecreatable.class
-                && recipeOwner != SpawnConstructionContextRewindRecreatable.class) {
-            return false;
-        }
-        try {
-            cls.getDeclaredConstructor(ObjectSpawn.class);
-            return true;
-        } catch (NoSuchMethodException unavailable) {
-            // Some existing routine effects declare the marker without this constructor.
-            // Keep their historical probe fallback, which can report unavailable with null.
-            return false;
-        }
-    }
-
-    /**
-     * Constructs a minimal probe instance of a {@link RewindRecreatable} class so that
-     * {@link RewindRecreatable#recreateForRewind} can be called on it.
-     *
-     * <p>Tries constructors in order:
-     * <ol>
-     *   <li>{@code (AbstractPlayableSprite)} or {@code (PlayableEntity)} —
-     *       player-bound dynamic objects using the captured owner as a probe</li>
-     *   <li>non-static member constructors using a live enclosing object from
-     *       {@link DynamicObjectRecreateContext#objectManager()} plus harmless
-     *       placeholders — parent-linked inner children</li>
-     *   <li>{@code (ObjectSpawn)} — single-arg spawn constructor</li>
-     *   <li>{@code (ObjectSpawn, String)} — spawn plus harmless name placeholder</li>
-     *   <li>{@code (ObjectSpawn, int)} — spawn plus harmless zero placeholder</li>
-     *   <li>{@code (ObjectSpawn, boolean)} — spawn plus default false option</li>
-     *   <li>{@code (ObjectSpawn, ObjectServices)} — spawn plus restore-time services</li>
-     *   <li>{@code (ObjectSpawn, ObjectServices, int)} — points-style constructor
-     *       with default score/frame placeholder</li>
-     *   <li>{@code (ObjectSpawn, ParentType)} — spawn plus a live parent</li>
-     *   <li>{@code (ObjectSpawn, ParentType, int)} — spawn, a live parent, and a
-     *       harmless zero placeholder</li>
-     *   <li>{@code (ObjectSpawn, ParentType, int, int)} — spawn, a live parent, and
-     *       harmless zero offset placeholders</li>
-     *   <li>{@code (ObjectSpawn, ParentType, int, int, boolean)} — spawn, a live parent,
-     *       zero offsets, and a default option</li>
-     *   <li>{@code (ObjectSpawn, ParentType, int, int, int)} — spawn, a live parent,
-     *       and harmless zero coordinate/index placeholders</li>
-     *   <li>{@code (ObjectSpawn, int, int, ParentType)} — spawn, coordinate
-     *       placeholders, and a live or null parent placeholder</li>
-     *   <li>{@code (int, int, ParentType)} — coordinate placeholders and a
-     *       live parent placeholder</li>
-     *   <li>{@code (ParentType)} — live parent constructor for structural children</li>
-     *   <li>{@code (ParentType, int, int)} — live parent plus harmless coordinate placeholders</li>
-     *   <li>{@code (ParentType, int, int, int)} — live parent plus harmless scalar placeholders</li>
-     *   <li>{@code (ParentType, int, int, int, int)} — live parent plus harmless scalar placeholders</li>
-     *   <li>{@code (ParentType, int, int, boolean)} — live parent plus harmless scalar placeholders</li>
-     *   <li>{@code (ParentType, SiblingType, int)} — live parent/sibling plus harmless scalar placeholder</li>
-     *   <li>{@code (int, int)} — primitive-only coordinate constructor with zero placeholders</li>
-     *   <li>{@code (int, int, int)} — primitive-only constructor with zero placeholders</li>
-     *   <li>{@code (int, int, int, int)} — primitive-only constructor with zero placeholders</li>
-     *   <li>{@code (int, int, int, boolean)} — primitive-only constructor with zero/false placeholders</li>
-     *   <li>zero-arg — no-argument default constructor</li>
-     * </ol>
-     *
-     * <p><strong>Failure handling:</strong> a missing constructor signature
-     * ({@link NoSuchMethodException}) is benign — the next strategy is tried, and if none
-     * matches {@code null} is returned. But a constructor that EXISTS and throws mid-body
-     * is a hard error: the probe-construction failure would otherwise silently produce a
-     * {@code null} recreate (a missing object on rewind). Such failures are logged at
-     * {@code WARNING} and re-thrown so Task-6 migration mistakes surface loudly rather than
-     * corrupting restored state.
-     *
-     * @return the probe instance, or {@code null} if no compatible constructor signature exists
-     * @throws RuntimeException if a matching constructor exists but throws while constructing
-     */
-    private static AbstractObjectInstance constructProbeForRewindRecreatable(
+    static ObjectInstance recreateRewindRecreatable(
             Class<? extends AbstractObjectInstance> cls,
             ObjectManagerSnapshot.DynamicObjectEntry entry,
             DynamicObjectRecreateContext ctx) {
-        // Keep typed configuration for spawn-based probes; coordinate-only effects can have no placement.
-        ObjectSpawn spawn = SpawnRewindRecreatable.class.isAssignableFrom(cls) && entry.spawn() != null
-                ? entry.spawn()
-                : new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
-
-        if (entry.playerOwner() instanceof AbstractPlayableSprite player) {
-            Constructor<? extends AbstractObjectInstance> playerCtor =
-                    findCtor(cls, AbstractPlayableSprite.class);
-            if (playerCtor != null) {
-                return invokeProbeCtor(cls, playerCtor, ctx, player);
+        RecreatePlan plan = RECREATE_PLANS.get(cls);
+        if (plan.directKind != DirectKind.NONE) {
+            ObjectInstance direct = plan.invokeDirect(cls, entry, ctx);
+            if (direct != RecreatePlan.FALLBACK_TO_PROBE) {
+                return direct;
             }
         }
-
-        if (entry.playerOwner() instanceof PlayableEntity player) {
-            Constructor<? extends AbstractObjectInstance> playerCtor =
-                    findCtor(cls, PlayableEntity.class);
-            if (playerCtor != null) {
-                return invokeProbeCtor(cls, playerCtor, ctx, player);
-            }
+        AbstractObjectInstance probe = plan.constructProbe(cls, entry, ctx);
+        if (probe instanceof RewindRecreatable rr) {
+            RewindRecreateContext rewindCtx = new RewindRecreateContext(
+                    entry.spawn(), entry.state(), ctx.objectServices(), ctx.objectManager(), entry);
+            return ObjectConstructionContext.construct(ctx.objectServices(), () -> rr.recreateForRewind(rewindCtx));
         }
-
-        AbstractObjectInstance enclosingInstance = findLiveEnclosingInstanceForProbe(cls, ctx);
-        if (enclosingInstance != null) {
-            Class<?> enclosingType = cls.getEnclosingClass();
-            Constructor<? extends AbstractObjectInstance> enclosingCtor = findCtor(cls, enclosingType);
-            if (enclosingCtor != null) {
-                return invokeProbeCtor(cls, enclosingCtor, ctx, enclosingInstance);
-            }
-
-            Constructor<? extends AbstractObjectInstance> enclosingSpawnCtor =
-                    findCtor(cls, enclosingType, ObjectSpawn.class);
-            if (enclosingSpawnCtor != null) {
-                return invokeProbeCtor(cls, enclosingSpawnCtor, ctx, enclosingInstance, spawn);
-            }
-
-            Constructor<? extends AbstractObjectInstance> enclosingIntIntIntCtor =
-                    findCtor(cls, enclosingType, int.class, int.class, int.class);
-            if (enclosingIntIntIntCtor != null) {
-                return invokeProbeCtor(cls, enclosingIntIntIntCtor, ctx, enclosingInstance, 0, 0, 0);
-            }
-
-            Constructor<? extends AbstractObjectInstance> enclosingIntIntIntIntCtor =
-                    findCtor(cls, enclosingType, int.class, int.class, int.class, int.class);
-            if (enclosingIntIntIntIntCtor != null) {
-                return invokeProbeCtor(cls, enclosingIntIntIntIntCtor, ctx, enclosingInstance, 0, 0, 0, 0);
-            }
-
-            Constructor<? extends AbstractObjectInstance> enclosingIntIntIntBooleanCtor =
-                    findCtor(cls, enclosingType, int.class, int.class, int.class, boolean.class);
-            if (enclosingIntIntIntBooleanCtor != null) {
-                return invokeProbeCtor(
-                        cls, enclosingIntIntIntBooleanCtor, ctx, enclosingInstance, 0, 0, 0, false);
-            }
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnCtor = findCtor(cls, ObjectSpawn.class);
-        if (spawnCtor != null) {
-            return invokeProbeCtor(cls, spawnCtor, ctx, spawn);
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnStringCtor =
-                findCtor(cls, ObjectSpawn.class, String.class);
-        if (spawnStringCtor != null) {
-            return invokeProbeCtor(cls, spawnStringCtor, ctx, spawn, "RewindProbe");
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnIntCtor =
-                findCtor(cls, ObjectSpawn.class, int.class);
-        if (spawnIntCtor != null) {
-            return invokeProbeCtor(cls, spawnIntCtor, ctx, spawn, 0);
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnIntIntCtor =
-                findCtor(cls, ObjectSpawn.class, int.class, int.class);
-        if (spawnIntIntCtor != null) {
-            return invokeProbeCtor(cls, spawnIntIntCtor, ctx, spawn, 0, 0);
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnBooleanCtor =
-                findCtor(cls, ObjectSpawn.class, boolean.class);
-        if (spawnBooleanCtor != null) {
-            return invokeProbeCtor(cls, spawnBooleanCtor, ctx, spawn, false);
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnServicesCtor =
-                findCtor(cls, ObjectSpawn.class, ObjectServices.class);
-        if (spawnServicesCtor != null) {
-            return invokeProbeCtor(cls, spawnServicesCtor, ctx, spawn, ctx.objectServices());
-        }
-
-        Constructor<? extends AbstractObjectInstance> spawnServicesIntCtor =
-                findCtor(cls, ObjectSpawn.class, ObjectServices.class, int.class);
-        if (spawnServicesIntCtor != null) {
-            return invokeProbeCtor(cls, spawnServicesIntCtor, ctx, spawn, ctx.objectServices(), 0);
-        }
-
-        AbstractObjectInstance spawnParentProbe =
-                constructSpawnParentProbe(cls, spawn, ctx);
-        if (spawnParentProbe != null) {
-            return spawnParentProbe;
-        }
-
-        AbstractObjectInstance spawnParentIntProbe =
-                constructSpawnParentIntProbe(cls, spawn, ctx);
-        if (spawnParentIntProbe != null) {
-            return spawnParentIntProbe;
-        }
-
-        AbstractObjectInstance spawnParentIntIntProbe =
-                constructSpawnParentIntIntProbe(cls, spawn, ctx);
-        if (spawnParentIntIntProbe != null) {
-            return spawnParentIntIntProbe;
-        }
-
-        AbstractObjectInstance spawnParentIntIntBooleanProbe =
-                constructSpawnParentIntIntBooleanProbe(cls, spawn, ctx);
-        if (spawnParentIntIntBooleanProbe != null) {
-            return spawnParentIntIntBooleanProbe;
-        }
-
-        AbstractObjectInstance spawnParentIntIntIntProbe =
-                constructSpawnParentIntIntIntProbe(cls, spawn, ctx);
-        if (spawnParentIntIntIntProbe != null) {
-            return spawnParentIntIntIntProbe;
-        }
-
-        AbstractObjectInstance spawnIntIntParentProbe =
-                constructSpawnIntIntParentProbe(cls, spawn, ctx);
-        if (spawnIntIntParentProbe != null) {
-            return spawnIntIntParentProbe;
-        }
-
-        AbstractObjectInstance intIntParentProbe =
-                constructIntIntParentProbe(cls, ctx);
-        if (intIntParentProbe != null) {
-            return intIntParentProbe;
-        }
-
-        AbstractObjectInstance parentProbe =
-                constructParentProbe(cls, ctx);
-        if (parentProbe != null) {
-            return parentProbe;
-        }
-
-        AbstractObjectInstance parentIntIntProbe =
-                constructParentIntIntProbe(cls, ctx);
-        if (parentIntIntProbe != null) {
-            return parentIntIntProbe;
-        }
-
-        AbstractObjectInstance parentIntIntIntProbe =
-                constructParentIntIntIntProbe(cls, ctx);
-        if (parentIntIntIntProbe != null) {
-            return parentIntIntIntProbe;
-        }
-
-        AbstractObjectInstance parentIntIntIntIntProbe =
-                constructParentIntIntIntIntProbe(cls, ctx);
-        if (parentIntIntIntIntProbe != null) {
-            return parentIntIntIntIntProbe;
-        }
-
-        AbstractObjectInstance parentIntIntBooleanProbe =
-                constructParentIntIntBooleanProbe(cls, ctx);
-        if (parentIntIntBooleanProbe != null) {
-            return parentIntIntBooleanProbe;
-        }
-
-        AbstractObjectInstance parentSiblingIntProbe =
-                constructParentSiblingIntProbe(cls, ctx);
-        if (parentSiblingIntProbe != null) {
-            return parentSiblingIntProbe;
-        }
-
-        Constructor<? extends AbstractObjectInstance> intIntCtor =
-                findCtor(cls, int.class, int.class);
-        if (intIntCtor != null) {
-            return invokeProbeCtor(cls, intIntCtor, ctx, 0, 0);
-        }
-
-        Constructor<? extends AbstractObjectInstance> intIntIntCtor =
-                findCtor(cls, int.class, int.class, int.class);
-        if (intIntIntCtor != null) {
-            return invokeProbeCtor(cls, intIntIntCtor, ctx, 0, 0, 0);
-        }
-
-        Constructor<? extends AbstractObjectInstance> intIntIntIntCtor =
-                findCtor(cls, int.class, int.class, int.class, int.class);
-        if (intIntIntIntCtor != null) {
-            return invokeProbeCtor(cls, intIntIntIntCtor, ctx, 0, 0, 0, 0);
-        }
-
-        Constructor<? extends AbstractObjectInstance> intIntIntBooleanCtor =
-                findCtor(cls, int.class, int.class, int.class, boolean.class);
-        if (intIntIntBooleanCtor != null) {
-            return invokeProbeCtor(cls, intIntIntBooleanCtor, ctx, 0, 0, 0, false);
-        }
-
-        Constructor<? extends AbstractObjectInstance> noArgCtor = findCtor(cls);
-        if (noArgCtor != null) {
-            return invokeProbeCtor(cls, noArgCtor, ctx);
-        }
-
-        // No supported probe constructor — cannot build a probe for this class.
+        LOG.fine("genericRecreate: RewindRecreatable probe construction failed for " + cls.getName());
         return null;
+    }
+
+    private enum DirectKind {
+        NONE,
+        SPAWN,
+        ZERO_ARG,
+        ZERO_SCALAR_ARGS,
+        SPAWN_DEFAULT_ARGS,
+        SPAWN_COORDINATE,
+        SPAWN_COORDINATE_ZERO_SCALAR_ARGS,
+        SPAWN_COORDINATE_DEFAULT_ARGS,
+        SPAWN_SERVICES,
+        SPAWN_SERVICES_DEFAULT_ARGS,
+        PLAYER_BOUND_SHIELD,
+        PLAYER_BOUND_INVINCIBILITY_STARS
+    }
+
+    private enum StaticProbeKind {
+        NONE,
+        SPAWN,
+        SPAWN_STRING,
+        SPAWN_INT,
+        SPAWN_INT_INT,
+        SPAWN_BOOLEAN,
+        SPAWN_SERVICES,
+        SPAWN_SERVICES_INT,
+        INT_INT,
+        INT_INT_INT,
+        INT_INT_INT_INT,
+        INT_INT_INT_BOOLEAN,
+        NO_ARG
+    }
+
+    private static final class RecreatePlan {
+        static final RecreatePlan NONE = new RecreatePlan(
+                DirectKind.NONE, null, null, false,
+                null, null, false, false, StaticProbeKind.NONE, null);
+        static final ObjectInstance FALLBACK_TO_PROBE = new ObjectInstance() {
+            @Override public ObjectSpawn getSpawn() { return null; }
+            @Override public String getName() { return "FALLBACK_TO_PROBE"; }
+            @Override public boolean isDestroyed() { return true; }
+            @Override public boolean isHighPriority() { return false; }
+            @Override public void update(int frameCounter, PlayableEntity player) {}
+            @Override public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) {}
+        };
+
+        final DirectKind directKind;
+        final Constructor<?> directCtor;
+        final Object[] directTemplateArgs;
+        final boolean isSpawnRewindRecreatable;
+        final Constructor<? extends AbstractObjectInstance> abstractPlayableCtor;
+        final Constructor<? extends AbstractObjectInstance> playableEntityCtor;
+        final boolean hasNonStaticEnclosing;
+        final boolean hasParentCtor;
+        final StaticProbeKind staticProbeKind;
+        final Constructor<? extends AbstractObjectInstance> staticProbeCtor;
+
+        private RecreatePlan(
+                DirectKind directKind,
+                Constructor<?> directCtor,
+                Object[] directTemplateArgs,
+                boolean isSpawnRewindRecreatable,
+                Constructor<? extends AbstractObjectInstance> abstractPlayableCtor,
+                Constructor<? extends AbstractObjectInstance> playableEntityCtor,
+                boolean hasNonStaticEnclosing,
+                boolean hasParentCtor,
+                StaticProbeKind staticProbeKind,
+                Constructor<? extends AbstractObjectInstance> staticProbeCtor) {
+            this.directKind = directKind;
+            this.directCtor = directCtor;
+            this.directTemplateArgs = directTemplateArgs;
+            this.isSpawnRewindRecreatable = isSpawnRewindRecreatable;
+            this.abstractPlayableCtor = abstractPlayableCtor;
+            this.playableEntityCtor = playableEntityCtor;
+            this.hasNonStaticEnclosing = hasNonStaticEnclosing;
+            this.hasParentCtor = hasParentCtor;
+            this.staticProbeKind = staticProbeKind;
+            this.staticProbeCtor = staticProbeCtor;
+        }
+
+        static RecreatePlan forClass(Class<? extends AbstractObjectInstance> cls) {
+            Class<?> recipeOwner;
+            try {
+                recipeOwner = cls.getMethod("recreateForRewind", RewindRecreateContext.class)
+                        .getDeclaringClass();
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException(cls.getName() + " is missing its rewind recreation hook", e);
+            }
+
+            DirectKind directKind = DirectKind.NONE;
+            Constructor<?> directCtor = null;
+            Object[] directTemplateArgs = null;
+
+            if (recipeOwner == SpawnRewindRecreatable.class
+                    || recipeOwner == SpawnConstructionContextRewindRecreatable.class) {
+                directCtor = findCtor(cls, ObjectSpawn.class);
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN;
+                }
+            } else if (recipeOwner == ZeroArgRewindRecreatable.class) {
+                directCtor = findCtor(cls);
+                if (directCtor != null) {
+                    directKind = DirectKind.ZERO_ARG;
+                    directTemplateArgs = new Object[0];
+                }
+            } else if (recipeOwner == ZeroScalarArgsRewindRecreatable.class) {
+                directCtor = findLongestOrNull(cls,
+                        c -> c.getParameterCount() > 0
+                                && RewindRecreateConstructors.allZeroScalars(c.getParameterTypes(), 0));
+                if (directCtor != null) {
+                    directKind = DirectKind.ZERO_SCALAR_ARGS;
+                    directTemplateArgs = RewindRecreateConstructors.zeroScalarArgs(directCtor);
+                }
+            } else if (recipeOwner == SpawnDefaultArgsRewindRecreatable.class) {
+                directCtor = findLongestOrNull(cls, c -> {
+                    Class<?>[] params = c.getParameterTypes();
+                    return params.length >= 2
+                            && params[0] == ObjectSpawn.class
+                            && RewindRecreateConstructors.allDefaultable(params, 1);
+                });
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN_DEFAULT_ARGS;
+                    directTemplateArgs = RewindRecreateConstructors.defaultArgs(directCtor);
+                }
+            } else if (recipeOwner == SpawnCoordinateRewindRecreatable.class) {
+                directCtor = findCtor(cls, int.class, int.class);
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN_COORDINATE;
+                }
+            } else if (recipeOwner == SpawnCoordinateZeroScalarArgsRewindRecreatable.class) {
+                directCtor = findLongestOrNull(cls, c -> {
+                    Class<?>[] params = c.getParameterTypes();
+                    return params.length >= 3
+                            && params[0] == int.class
+                            && params[1] == int.class
+                            && RewindRecreateConstructors.allZeroScalars(params, 2);
+                });
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN_COORDINATE_ZERO_SCALAR_ARGS;
+                    directTemplateArgs = RewindRecreateConstructors.zeroScalarArgs(directCtor);
+                }
+            } else if (recipeOwner == SpawnCoordinateDefaultArgsRewindRecreatable.class) {
+                directCtor = findLongestOrNull(cls, c -> {
+                    Class<?>[] params = c.getParameterTypes();
+                    return params.length >= 3
+                            && params[0] == int.class
+                            && params[1] == int.class
+                            && RewindRecreateConstructors.allDefaultable(params, 2);
+                });
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN_COORDINATE_DEFAULT_ARGS;
+                    directTemplateArgs = RewindRecreateConstructors.defaultArgs(directCtor);
+                }
+            } else if (recipeOwner == SpawnServicesRewindRecreatable.class) {
+                directCtor = findCtor(cls, ObjectSpawn.class, ObjectServices.class);
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN_SERVICES;
+                }
+            } else if (recipeOwner == SpawnServicesDefaultArgsRewindRecreatable.class) {
+                directCtor = findLongestOrNull(cls, c -> {
+                    Class<?>[] params = c.getParameterTypes();
+                    return params.length >= 3
+                            && params[0] == ObjectSpawn.class
+                            && params[1] == ObjectServices.class
+                            && RewindRecreateConstructors.allDefaultable(params, 2);
+                });
+                if (directCtor != null) {
+                    directKind = DirectKind.SPAWN_SERVICES_DEFAULT_ARGS;
+                    directTemplateArgs = RewindRecreateConstructors.defaultArgs(directCtor);
+                }
+            } else if (recipeOwner == PlayerBoundShieldRewindRecreatable.class) {
+                directKind = DirectKind.PLAYER_BOUND_SHIELD;
+            } else if (recipeOwner == PlayerBoundInvincibilityStarsRewindRecreatable.class) {
+                directKind = DirectKind.PLAYER_BOUND_INVINCIBILITY_STARS;
+            }
+
+            if (directCtor != null) {
+                directCtor.setAccessible(true);
+            }
+
+            // Pre-resolve probe constructor metadata once per class for custom hooks
+            // (or fallback cases such as null playerOwner on player-bound markers).
+            Constructor<? extends AbstractObjectInstance> abstractPlayableCtor =
+                    findCtor(cls, AbstractPlayableSprite.class);
+            Constructor<? extends AbstractObjectInstance> playableEntityCtor =
+                    findCtor(cls, PlayableEntity.class);
+            boolean hasNonStaticEnclosing = cls.isMemberClass()
+                    && !Modifier.isStatic(cls.getModifiers())
+                    && cls.getEnclosingClass() != null
+                    && AbstractObjectInstance.class.isAssignableFrom(cls.getEnclosingClass());
+
+            StaticProbeKind staticProbeKind = StaticProbeKind.NONE;
+            Constructor<? extends AbstractObjectInstance> staticProbeCtor = null;
+            boolean hasParentCtor = false;
+
+            if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN;
+            } else if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class, String.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN_STRING;
+            } else if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class, int.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN_INT;
+            } else if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class, int.class, int.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN_INT_INT;
+            } else if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class, boolean.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN_BOOLEAN;
+            } else if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class, ObjectServices.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN_SERVICES;
+            } else if ((staticProbeCtor = findCtor(cls, ObjectSpawn.class, ObjectServices.class, int.class)) != null) {
+                staticProbeKind = StaticProbeKind.SPAWN_SERVICES_INT;
+            } else {
+                hasParentCtor = hasAnyParentProbeConstructor(cls);
+                if ((staticProbeCtor = findCtor(cls, int.class, int.class)) != null) {
+                    staticProbeKind = StaticProbeKind.INT_INT;
+                } else if ((staticProbeCtor = findCtor(cls, int.class, int.class, int.class)) != null) {
+                    staticProbeKind = StaticProbeKind.INT_INT_INT;
+                } else if ((staticProbeCtor = findCtor(cls, int.class, int.class, int.class, int.class)) != null) {
+                    staticProbeKind = StaticProbeKind.INT_INT_INT_INT;
+                } else if ((staticProbeCtor = findCtor(cls, int.class, int.class, int.class, boolean.class)) != null) {
+                    staticProbeKind = StaticProbeKind.INT_INT_INT_BOOLEAN;
+                } else if ((staticProbeCtor = findCtor(cls)) != null) {
+                    staticProbeKind = StaticProbeKind.NO_ARG;
+                }
+            }
+
+            return new RecreatePlan(
+                    directKind,
+                    directCtor,
+                    directTemplateArgs,
+                    SpawnRewindRecreatable.class.isAssignableFrom(cls),
+                    abstractPlayableCtor,
+                    playableEntityCtor,
+                    hasNonStaticEnclosing,
+                    hasParentCtor,
+                    staticProbeKind,
+                    staticProbeCtor);
+        }
+
+        private static Constructor<?> findLongestOrNull(
+                Class<? extends AbstractObjectInstance> cls,
+                java.util.function.Predicate<Constructor<?>> matcher) {
+            try {
+                return RewindRecreateConstructors.findLongest(cls, "", matcher, true);
+            } catch (NoSuchMethodException unavailable) {
+                return null;
+            }
+        }
+
+        private static boolean hasAnyParentProbeConstructor(Class<? extends AbstractObjectInstance> cls) {
+            for (Constructor<?> rawCtor : cls.getDeclaredConstructors()) {
+                for (Class<?> param : rawCtor.getParameterTypes()) {
+                    if (ObjectInstance.class.isAssignableFrom(param)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        ObjectInstance invokeDirect(
+                Class<? extends AbstractObjectInstance> cls,
+                ObjectManagerSnapshot.DynamicObjectEntry entry,
+                DynamicObjectRecreateContext ctx) {
+            switch (directKind) {
+                case SPAWN -> {
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn-based rewind recreate",
+                                    new Object[] {entry.spawn()}));
+                }
+                case ZERO_ARG -> {
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "zero-arg rewind recreate", directTemplateArgs));
+                }
+                case ZERO_SCALAR_ARGS -> {
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "zero-scalar rewind recreate", directTemplateArgs));
+                }
+                case SPAWN_DEFAULT_ARGS -> {
+                    Object[] args = directTemplateArgs.clone();
+                    args[0] = entry.spawn();
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn default-args rewind recreate", args));
+                }
+                case SPAWN_COORDINATE -> {
+                    if (entry.spawn() == null) return FALLBACK_TO_PROBE;
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn-coordinate rewind recreate",
+                                    new Object[] {entry.spawn().x(), entry.spawn().y()}));
+                }
+                case SPAWN_COORDINATE_ZERO_SCALAR_ARGS -> {
+                    if (entry.spawn() == null) return FALLBACK_TO_PROBE;
+                    Object[] args = directTemplateArgs.clone();
+                    args[0] = entry.spawn().x();
+                    args[1] = entry.spawn().y();
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn-coordinate zero-scalar rewind recreate", args));
+                }
+                case SPAWN_COORDINATE_DEFAULT_ARGS -> {
+                    if (entry.spawn() == null) return FALLBACK_TO_PROBE;
+                    Object[] args = directTemplateArgs.clone();
+                    args[0] = entry.spawn().x();
+                    args[1] = entry.spawn().y();
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn-coordinate default-args rewind recreate", args));
+                }
+                case SPAWN_SERVICES -> {
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn-services rewind recreate",
+                                    new Object[] {entry.spawn(), ctx.objectServices()}));
+                }
+                case SPAWN_SERVICES_DEFAULT_ARGS -> {
+                    Object[] args = directTemplateArgs.clone();
+                    args[0] = entry.spawn();
+                    args[1] = ctx.objectServices();
+                    return ObjectConstructionContext.construct(ctx.objectServices(),
+                            () -> instantiateDirect(cls, directCtor, "spawn-services default-args rewind recreate", args));
+                }
+                case PLAYER_BOUND_SHIELD -> {
+                    if (entry.playerOwner() != null && ctx.objectManager() != null) {
+                        ctx.objectManager().enqueuePendingPlayerBoundEntry(ShieldObjectInstance.class, entry);
+                        return null;
+                    }
+                    return FALLBACK_TO_PROBE;
+                }
+                case PLAYER_BOUND_INVINCIBILITY_STARS -> {
+                    if (entry.playerOwner() != null && ctx.objectManager() != null) {
+                        ctx.objectManager().enqueuePendingPlayerBoundEntry(InvincibilityStarsObjectInstance.class, entry);
+                        return null;
+                    }
+                    return FALLBACK_TO_PROBE;
+                }
+                default -> {
+                    return FALLBACK_TO_PROBE;
+                }
+            }
+        }
+
+        private static AbstractObjectInstance instantiateDirect(
+                Class<? extends AbstractObjectInstance> cls,
+                Constructor<?> ctor,
+                String failureDescription,
+                Object[] args) {
+            try {
+                return cls.cast(ctor.newInstance(args));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(cls.getName() + " failed " + failureDescription, e);
+            }
+        }
+
+        AbstractObjectInstance constructProbe(
+                Class<? extends AbstractObjectInstance> cls,
+                ObjectManagerSnapshot.DynamicObjectEntry entry,
+                DynamicObjectRecreateContext ctx) {
+            if (abstractPlayableCtor != null && entry.playerOwner() instanceof AbstractPlayableSprite player) {
+                return invokeProbeCtor(cls, abstractPlayableCtor, ctx, player);
+            }
+            if (playableEntityCtor != null && entry.playerOwner() instanceof PlayableEntity player) {
+                return invokeProbeCtor(cls, playableEntityCtor, ctx, player);
+            }
+            ObjectSpawn spawn = isSpawnRewindRecreatable && entry.spawn() != null
+                    ? entry.spawn()
+                    : EMPTY_PROBE_SPAWN;
+            if (hasNonStaticEnclosing) {
+                AbstractObjectInstance enclosingProbe = constructEnclosingProbe(cls, spawn, ctx);
+                if (enclosingProbe != null) {
+                    return enclosingProbe;
+                }
+            }
+            if (!hasParentCtor) {
+                return invokeStaticProbe(cls, spawn, ctx);
+            }
+            // Spawn-bearing static probes take precedence over parent probes.
+            if (staticProbeKind != StaticProbeKind.NONE
+                    && staticProbeKind.ordinal() <= StaticProbeKind.SPAWN_SERVICES_INT.ordinal()) {
+                return invokeStaticProbe(cls, spawn, ctx);
+            }
+            AbstractObjectInstance parentProbe = constructParentProbes(cls, spawn, ctx);
+            if (parentProbe != null) {
+                return parentProbe;
+            }
+            return invokeStaticProbe(cls, spawn, ctx);
+        }
+
+        private AbstractObjectInstance invokeStaticProbe(
+                Class<? extends AbstractObjectInstance> cls,
+                ObjectSpawn spawn,
+                DynamicObjectRecreateContext ctx) {
+            return switch (staticProbeKind) {
+                case NONE -> null;
+                case SPAWN -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn);
+                case SPAWN_STRING -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn, "RewindProbe");
+                case SPAWN_INT -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn, 0);
+                case SPAWN_INT_INT -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn, 0, 0);
+                case SPAWN_BOOLEAN -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn, false);
+                case SPAWN_SERVICES -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn, ctx.objectServices());
+                case SPAWN_SERVICES_INT -> invokeProbeCtor(cls, staticProbeCtor, ctx, spawn, ctx.objectServices(), 0);
+                case INT_INT -> invokeProbeCtor(cls, staticProbeCtor, ctx, 0, 0);
+                case INT_INT_INT -> invokeProbeCtor(cls, staticProbeCtor, ctx, 0, 0, 0);
+                case INT_INT_INT_INT -> invokeProbeCtor(cls, staticProbeCtor, ctx, 0, 0, 0, 0);
+                case INT_INT_INT_BOOLEAN -> invokeProbeCtor(cls, staticProbeCtor, ctx, 0, 0, 0, false);
+                case NO_ARG -> invokeProbeCtor(cls, staticProbeCtor, ctx);
+            };
+        }
+    }
+
+    private static AbstractObjectInstance constructEnclosingProbe(
+            Class<? extends AbstractObjectInstance> cls,
+            ObjectSpawn spawn,
+            DynamicObjectRecreateContext ctx) {
+        AbstractObjectInstance enclosingInstance = findLiveEnclosingInstanceForProbe(cls, ctx);
+        if (enclosingInstance == null) {
+            return null;
+        }
+        Class<?> enclosingType = cls.getEnclosingClass();
+        Constructor<? extends AbstractObjectInstance> enclosingCtor = findCtor(cls, enclosingType);
+        if (enclosingCtor != null) {
+            return invokeProbeCtor(cls, enclosingCtor, ctx, enclosingInstance);
+        }
+        Constructor<? extends AbstractObjectInstance> enclosingSpawnCtor =
+                findCtor(cls, enclosingType, ObjectSpawn.class);
+        if (enclosingSpawnCtor != null) {
+            return invokeProbeCtor(cls, enclosingSpawnCtor, ctx, enclosingInstance, spawn);
+        }
+        Constructor<? extends AbstractObjectInstance> enclosingIntIntIntCtor =
+                findCtor(cls, enclosingType, int.class, int.class, int.class);
+        if (enclosingIntIntIntCtor != null) {
+            return invokeProbeCtor(cls, enclosingIntIntIntCtor, ctx, enclosingInstance, 0, 0, 0);
+        }
+        Constructor<? extends AbstractObjectInstance> enclosingIntIntIntIntCtor =
+                findCtor(cls, enclosingType, int.class, int.class, int.class, int.class);
+        if (enclosingIntIntIntIntCtor != null) {
+            return invokeProbeCtor(cls, enclosingIntIntIntIntCtor, ctx, enclosingInstance, 0, 0, 0, 0);
+        }
+        Constructor<? extends AbstractObjectInstance> enclosingIntIntIntBooleanCtor =
+                findCtor(cls, enclosingType, int.class, int.class, int.class, boolean.class);
+        if (enclosingIntIntIntBooleanCtor != null) {
+            return invokeProbeCtor(
+                    cls, enclosingIntIntIntBooleanCtor, ctx, enclosingInstance, 0, 0, 0, false);
+        }
+        return null;
+    }
+
+    private static AbstractObjectInstance constructParentProbes(
+            Class<? extends AbstractObjectInstance> cls,
+            ObjectSpawn spawn,
+            DynamicObjectRecreateContext ctx) {
+        AbstractObjectInstance probe;
+        if ((probe = constructSpawnParentProbe(cls, spawn, ctx)) != null) return probe;
+        if ((probe = constructSpawnParentIntProbe(cls, spawn, ctx)) != null) return probe;
+        if ((probe = constructSpawnParentIntIntProbe(cls, spawn, ctx)) != null) return probe;
+        if ((probe = constructSpawnParentIntIntBooleanProbe(cls, spawn, ctx)) != null) return probe;
+        if ((probe = constructSpawnParentIntIntIntProbe(cls, spawn, ctx)) != null) return probe;
+        if ((probe = constructSpawnIntIntParentProbe(cls, spawn, ctx)) != null) return probe;
+        if ((probe = constructIntIntParentProbe(cls, ctx)) != null) return probe;
+        if ((probe = constructParentProbe(cls, ctx)) != null) return probe;
+        if ((probe = constructParentIntIntProbe(cls, ctx)) != null) return probe;
+        if ((probe = constructParentIntIntIntProbe(cls, ctx)) != null) return probe;
+        if ((probe = constructParentIntIntIntIntProbe(cls, ctx)) != null) return probe;
+        if ((probe = constructParentIntIntBooleanProbe(cls, ctx)) != null) return probe;
+        return constructParentSiblingIntProbe(cls, ctx);
     }
 
     @SuppressWarnings("unchecked")

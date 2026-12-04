@@ -562,6 +562,106 @@ class TestRewindController {
         assertEquals(1, controller.currentFrame());
     }
 
+    @Test
+    void stepBackwardFramesCollapsesWarmRestoresAndClampsBeforePoisonedFade() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicInteger restores = new AtomicInteger();
+        AtomicInteger postRestores = new AtomicInteger();
+        reg.register(new RewindSnapshottable<FadeManagerSnapshot>() {
+            @Override public String key() { return "fademanager"; }
+            @Override public FadeManagerSnapshot capture() {
+                return fadeSnapshot(state.get(), state.get() == 11);
+            }
+            @Override public void restore(FadeManagerSnapshot snapshot) {
+                restores.incrementAndGet();
+                state.set(snapshot.frameCount());
+            }
+        });
+        reg.registerPostRestoreCallback("post", postRestores::incrementAndGet);
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    state.incrementAndGet();
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 18; i++) rc.step();
+
+        // Warm the [10..17] strip with one backward step.
+        assertTrue(rc.stepBackward());
+        assertEquals(17, rc.currentFrame());
+        restores.set(0);
+        postRestores.set(0);
+
+        // Step back 3 warm frames (17 -> 14): must commit with exactly one restore.
+        assertEquals(3, rc.stepBackwardFrames(3));
+        assertEquals(14, rc.currentFrame());
+        assertEquals(14, state.get());
+        assertEquals(1, restores.get(), "batched warm rewind must commit only the final target restore");
+        assertEquals(1, postRestores.get());
+
+        // Step back 5 frames across poisoned frame 11: must stop at safe frame 12.
+        restores.set(0);
+        assertEquals(2, rc.stepBackwardFrames(5));
+        assertEquals(12, rc.currentFrame());
+        assertEquals(12, state.get());
+        assertEquals(1, restores.get());
+        assertEquals(0, rc.stepBackwardFrames(2), "clamped frame must reject further backward steps");
+        assertEquals(12, rc.currentFrame());
+        assertEquals(12, state.get());
+    }
+
+    @Test
+    void steadyStateSegmentBoundaryMissSkipsRollbackAndTrailingCaptureRestore() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicInteger captures = new AtomicInteger();
+        AtomicInteger restores = new AtomicInteger();
+        AtomicInteger postRestores = new AtomicInteger();
+        AtomicInteger steps = new AtomicInteger();
+        reg.register(new RewindSnapshottable<Integer>() {
+            @Override public String key() { return "state"; }
+            @Override public Integer capture() { captures.incrementAndGet(); return state.get(); }
+            @Override public void restore(Integer snapshot) { restores.incrementAndGet(); state.set(snapshot); }
+        });
+        reg.registerPostRestoreCallback("post", postRestores::incrementAndGet);
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    steps.incrementAndGet();
+                    state.incrementAndGet();
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 20; i++) rc.step();
+        assertEquals(20, rc.currentFrame());
+
+        // Frame 20 is an exact keyframe; stepping back to 19 expands [10..19]:
+        // 0 rollback capture (reuses keyframe 20), 1 restore (keyframe 10),
+        // 9 replay ticks (11..19), 8 cached captures (11..18; 19 is live target),
+        // and post-restore callbacks still run once on the live target.
+        captures.set(0);
+        restores.set(0);
+        postRestores.set(0);
+        steps.set(0);
+
+        assertTrue(rc.stepBackward());
+        assertEquals(19, rc.currentFrame());
+        assertEquals(19, state.get());
+        assertEquals(9, steps.get());
+        assertEquals(1, restores.get(), "clean cold expansion must not redundantly restore the live target");
+        assertEquals(8, captures.get(), "clean cold expansion must skip both rollback and trailing captures");
+        assertEquals(2, postRestores.get(), "keyframe restore and final live-target commit both notify callbacks");
+
+        // Stepping back to 18 must now be a warm hit on the cached strip.
+        captures.set(0);
+        restores.set(0);
+        steps.set(0);
+        assertTrue(rc.stepBackward());
+        assertEquals(18, rc.currentFrame());
+        assertEquals(18, state.get());
+        assertEquals(0, steps.get());
+        assertEquals(0, captures.get());
+        assertEquals(1, restores.get());
+    }
+
     private static class FakeInputSource implements InputSource {
         private final int count;
 

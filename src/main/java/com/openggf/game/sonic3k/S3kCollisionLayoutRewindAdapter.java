@@ -12,6 +12,7 @@ public final class S3kCollisionLayoutRewindAdapter implements RewindSnapshottabl
     public record State(byte[] encoded, Sonic3kLevel.SceneLayoutSnapshot scene) {
         public State { encoded = encoded == null ? null : encoded.clone(); }
         @Override public byte[] encoded() { return encoded == null ? null : encoded.clone(); }
+        byte[] encodedShared() { return encoded; }
     }
     @Override public String key() { return "s3k-collision-layout"; }
     @Override public State capture() {
@@ -23,13 +24,17 @@ public final class S3kCollisionLayoutRewindAdapter implements RewindSnapshottabl
         return last = new State(source, level.captureSceneLayout());
     }
     @Override public void restore(State state) {
-        byte[] encoded = state.encoded();
+        byte[] encoded = state.encodedShared();
         if (encoded == null) return;
         if (!(GameServices.level().getCurrentLevel() instanceof Sonic3kLevel level))
             throw new IllegalStateException("Encoded collision layout restored without its level");
         var scene = state.scene();
-        boolean geometryChanged = level.collisionLayout == null
-                || !Arrays.equals(level.collisionLayout.encoded(), encoded)
+        byte[] liveEncoded = level.collisionLayout == null ? null : level.collisionLayout.encoded();
+        boolean encodedSame = liveEncoded != null
+                && (liveEncoded == encoded
+                || (last == state && lastSource == liveEncoded)
+                || Arrays.equals(liveEncoded, encoded));
+        boolean geometryChanged = !encodedSame
                 || level.getMap().getData() != scene.mapData()
                 || level.getMap().getWidth() != scene.width()
                 || level.getMap().getHeight() != scene.height()
@@ -37,12 +42,19 @@ public final class S3kCollisionLayoutRewindAdapter implements RewindSnapshottabl
                 || level.getLayerHeightBlocks(0) != scene.fgHeight()
                 || level.getLayerWidthBlocks(1) != scene.bgWidth()
                 || level.getLayerHeightBlocks(1) != scene.bgHeight();
-        level.collisionLayout = new S3kCollisionLayout(encoded, state.scene().width(), state.scene().height());
-        level.restoreSceneLayout(state.scene());
-        level.getMap().restoreData(scene.mapData());
-        if (geometryChanged)
+        if (geometryChanged) {
+            level.collisionLayout = new S3kCollisionLayout(encoded, scene.width(), scene.height());
+            level.restoreSceneLayout(scene);
+            level.getMap().restoreData(scene.mapData());
             com.openggf.level.LevelTilemapRewindAccess.rebindCurrentLevelGeometryForRestore(GameServices.level());
-        last = null;lastSource = null;
+            last = state;
+            lastSource = level.collisionLayout.encoded();
+        } else {
+            level.collisionLayout.invalidateCowEpoch();
+            level.restoreBackgroundCollisionRows(scene);
+            last = state;
+            lastSource = liveEncoded;
+        }
     }
     @Override public void resetForMissingSnapshot() { last = null;lastSource = null; }
 }

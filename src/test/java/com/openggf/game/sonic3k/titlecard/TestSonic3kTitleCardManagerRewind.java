@@ -373,6 +373,32 @@ class TestSonic3kTitleCardManagerRewind {
                 "restoring COMPLETE must not create another owner release");
     }
 
+    @Test
+    void unchangedCaptureMemoizesSnapshotAndPreservesIsolationOnMutation() throws Exception {
+        startLevel();
+        Sonic3kTitleCardManager title = new Sonic3kTitleCardManager();
+        title.initializeInLevel(0, 1);
+        setField(title, "artLoading", false);
+        setField(title, "artLoaded", true);
+        setField(title, "state", Sonic3kTitleCardState.COMPLETE);
+
+        Sonic3kTitleCardManager.Snapshot first = title.capture();
+        Sonic3kTitleCardManager.Snapshot second = title.capture();
+        org.junit.jupiter.api.Assertions.assertSame(first, second,
+                "repeated captures without state change should reuse the immutable Snapshot");
+
+        title.restore(first);
+        org.junit.jupiter.api.Assertions.assertSame(first, title.capture(),
+                "restoring an unchanged snapshot should keep memoization warm");
+
+        setField(title, "stateTimer", first.stateTimer() + 7);
+        Sonic3kTitleCardManager.Snapshot mutated = title.capture();
+        org.junit.jupiter.api.Assertions.assertNotSame(first, mutated);
+        assertEquals(first.stateTimer() + 7, mutated.stateTimer());
+        title.restore(first);
+        assertEquals(first.stateTimer(), title.getStateTimer());
+    }
+
     private static HardwareTimingService startLevel() {
         TestEnvironment.resetAll();
         SessionManager.clear();

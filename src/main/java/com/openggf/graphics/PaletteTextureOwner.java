@@ -31,6 +31,8 @@ final class PaletteTextureOwner {
     private int drawPaletteHeight;
     // Copy the submitted colors, never the mutable palette waiting for the next V-int.
     private final int[][] displayedPaletteArgb = new int[64][];
+    private final byte[][] uploadedPaletteRgba = new byte[64][];
+    private final boolean[] paletteRowUploaded = new boolean[64];
 
     int[] copyDisplayedPaletteArgb(int line) {
         if (line < 0 || line >= displayedPaletteArgb.length || displayedPaletteArgb[line] == null) return null;
@@ -148,7 +150,10 @@ final class PaletteTextureOwner {
     PaletteView[] pendingUnderwaterPalettes() { return pendingUnderwaterPalettes; }
     PaletteView pendingUnderwaterLine0() { return pendingUnderwaterLine0; }
 
-    void forgetTextureEntries() { paletteTextureMap.clear(); }
+    void forgetTextureEntries() {
+        paletteTextureMap.clear();
+        Arrays.fill(paletteRowUploaded, false);
+    }
 	/**
 	 * Lazily allocate the palette upload buffer.
 	 * This avoids triggering LWJGL native library loading during GraphicsManager construction.
@@ -251,6 +256,8 @@ final class PaletteTextureOwner {
 					uploadPaletteLine(ScopedUnderwaterBasis.blankLine(),line);paletteTextureMap.remove("palette_"+line);
 					if(line<lastCachedPaletteLines.length)lastCachedPaletteLines[line]=null;
                     displayedPaletteArgb[line] = null;
+                    uploadedPaletteRgba[line] = null;
+                    paletteRowUploaded[line] = false;
 					pendingPaletteUploads[line]=false;
 				}
 				RenderContext.releaseScopedPaletteBank(lease.token());
@@ -396,6 +403,8 @@ final class PaletteTextureOwner {
 		}
 		int requiredHeight = RenderContext.getTotalPaletteLines();
 		if (combinedPaletteTextureId == null) {
+			java.util.Arrays.fill(uploadedPaletteRgba, null);
+			java.util.Arrays.fill(paletteRowUploaded, false);
 			combinedPaletteTextureId = glGenTextures();
 			currentPaletteTextureHeight = requiredHeight;
 			ByteBuffer emptyBuffer = MemoryUtil.memAlloc(COLORS_PER_PALETTE * 4 * requiredHeight);
@@ -460,20 +469,44 @@ final class PaletteTextureOwner {
 			writePaletteColor(paletteBuffer, r, g, b, i);
 		}
 		paletteBuffer.flip();
-        if (paletteId >= 0 && paletteId < displayedPaletteArgb.length) {
-            int[] submitted = new int[COLORS_PER_PALETTE];
+        if (paletteId >= 0 && paletteId < uploadedPaletteRgba.length) {
+            byte[] cached = uploadedPaletteRgba[paletteId];
+            if (paletteRowUploaded[paletteId] && cached != null && matchesBuffer(cached, paletteBuffer)) {
+                return;
+            }
+            if (cached == null) {
+                cached = new byte[COLORS_PER_PALETTE * 4];
+                uploadedPaletteRgba[paletteId] = cached;
+            }
+            for (int i = 0; i < COLORS_PER_PALETTE * 4; i++) {
+                cached[i] = paletteBuffer.get(i);
+            }
+            paletteRowUploaded[paletteId] = true;
+            int[] submitted = displayedPaletteArgb[paletteId];
+            if (submitted == null) {
+                submitted = new int[COLORS_PER_PALETTE];
+                displayedPaletteArgb[paletteId] = submitted;
+            }
             for (int color = 0; color < COLORS_PER_PALETTE; color++) {
                 int offset = color * 4;
-                submitted[color] = 0xFF000000 | (paletteBuffer.get(offset) & 255) << 16
-                        | (paletteBuffer.get(offset + 1) & 255) << 8 | paletteBuffer.get(offset + 2) & 255;
+                submitted[color] = 0xFF000000 | (cached[offset] & 255) << 16
+                        | (cached[offset + 1] & 255) << 8 | cached[offset + 2] & 255;
             }
-            displayedPaletteArgb[paletteId] = submitted;
         }
 
 		glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
 		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, 16, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
 
 		paletteTextureMap.put("palette_" + paletteId, combinedPaletteTextureId);
+	}
+
+	private static boolean matchesBuffer(byte[] cached, ByteBuffer buffer) {
+		for (int i = 0; i < cached.length; i++) {
+			if (cached[i] != buffer.get(i)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void rememberCachedPaletteLine(PaletteView palette, int paletteId) {
@@ -673,6 +706,8 @@ final class PaletteTextureOwner {
 		pendingUnderwaterLine0 = null;
 		lastCachedPaletteLines = new PaletteView[0];
         java.util.Arrays.fill(displayedPaletteArgb, null);
+        java.util.Arrays.fill(uploadedPaletteRgba, null);
+        java.util.Arrays.fill(paletteRowUploaded, false);
 		if (deleteGlTextures && !graphics.paletteHeadlessMode() && graphics.paletteGlInitialized()) {
 			if (combinedPaletteTextureId != null) {
 				glDeleteTextures(combinedPaletteTextureId);
