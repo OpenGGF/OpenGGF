@@ -706,7 +706,9 @@ under the matching area heading; see the
   bounces off its explosion as on the cartridge. Each entry names an object
   slot, read when the touch list is walked: an object deleted after listing
   leaves nothing to touch, a reused slot is tested as its new occupant when
-  that object has a touch response, and rewind saves the slots.
+  that object has a touch response, and rewind saves the slots. An enemy a
+  player destroys keeps its touch byte until its explosion first runs, so
+  Tails can still be hurt that frame by an enemy Sonic has just destroyed.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound

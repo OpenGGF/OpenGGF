@@ -62,8 +62,9 @@ public final class ObjectManagerInternalAccess {
     }
 
     /**
-     * HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) installs Obj_Explosion over the
-     * enemy's SST without touching collision_flags or render_flags. The explosion keeps
+     * HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) and Touch_EnemyNormal
+     * (sonic3k.asm:20981-21006) install Obj_Explosion over the enemy's SST without
+     * touching collision_flags or render_flags. The explosion keeps
      * both, and every collision-list entry for that SST now dereferences it, until
      * loc_1E626 initializes it on its own dispatch.
      */
