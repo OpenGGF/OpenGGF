@@ -628,7 +628,7 @@ public final class MasterClient implements AutoCloseable {
     }
 
     private void ownDirectRoute(ControlMessage.RoomJoinResult route, RaceClient connection) {
-        connection.closing().thenRun(() -> startDirectRetirement(route));
+        connection.whenClosing(() -> startDirectRetirement(route));
     }
 
     private void startDirectRetirement(ControlMessage.RoomJoinResult route) {

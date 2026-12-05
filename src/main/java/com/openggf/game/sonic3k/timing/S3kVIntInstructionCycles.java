@@ -1,9 +1,10 @@
 package com.openggf.game.sonic3k.timing;
 
+import com.openggf.platform.HexBytes;
+
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.EnumSet;
-import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Set;
 
@@ -52,7 +53,7 @@ public final class S3kVIntInstructionCycles {
     // the original closed-form cost. A changed byte anywhere in this conservative prefix
     // refuses diagnostic pricing; this does not authenticate unmodeled code after it.
     private static final int CODE_PREFIX_LENGTH = 0x4E810;
-    private static final byte[] CODE_PREFIX_SHA256 = HexFormat.of().parseHex(
+    private static final byte[] CODE_PREFIX_SHA256 = HexBytes.parse(
             "29bc98328ecbdb7d8a8a6f00c98af597949b16fdd53ffe9276610aee4a7e4743");
 
     /**

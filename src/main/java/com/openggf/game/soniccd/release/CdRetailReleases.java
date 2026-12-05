@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.release;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.media.CdObservedMediaIdentity;
 
@@ -10,7 +11,6 @@ import java.net.URI;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -80,10 +80,10 @@ public final class CdRetailReleases {
                     output.writeLong(track.programFrames());
                     output.writeLong(track.storedPregapFrames());
                     output.writeLong(track.syntheticPregapFrames());
-                    output.write(HexFormat.of().parseHex(track.storedFramesSha256()));
+                    output.write(HexBytes.parse(track.storedFramesSha256()));
                 }
             }
-            return HexFormat.of().formatHex(digest.digest()).equals(actual.normalizedSha256());
+            return HexBytes.format(digest.digest()).equals(actual.normalizedSha256());
         } catch (NoSuchAlgorithmException | IOException exception) {
             throw new IllegalStateException("Cannot hash Sonic CD track descriptors", exception);
         }

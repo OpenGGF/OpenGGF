@@ -1,9 +1,10 @@
 # OpenGGF on Android
 
 The Android app runs the shared OpenGGF engine with OpenGL ES 3.0. The APK
-contains no ROMs and requires Android 10 (API 29) or later. The Android 14 (API 34)
-emulator currently crashes in Android Runtime. Use Android 16 (API 36)
-or Android 15 (API 35) for emulator play.
+contains no ROMs and requires Android 10 (API 29) or later. The minSdk 29
+build uses a packaged record index on every Android version. The previously
+tested Android 14 (API 34) emulator crashed in Android Runtime. Use Android
+16 (API 36) or Android 15 (API 35) for emulator play.
 
 ## Build
 
@@ -30,6 +31,14 @@ python3 tools/android/build_apk.py
 
 This compiles the engine with Maven, packages it for Android, and uses the
 Gradle wrapper to write `android/app/build/outputs/apk/debug/app-debug.apk`.
+The packager rewrites newer Java calls against the APIs available on Android
+10. Run `python3 tools/android/check_portability.py` after packaging to check
+the resulting DEX against the app's minimum API. Add `--min-api 34` to check
+the Android 14 baseline. Pass `--apk PATH` to inspect an assembled app.
+
+Android runs only prelinked Java code. The caller inspection bridge resolves
+stack frame names against the APK's loader on older ART, so the engine does
+not admit JARs with creator code on Android.
 
 ## Run in an emulator window
 

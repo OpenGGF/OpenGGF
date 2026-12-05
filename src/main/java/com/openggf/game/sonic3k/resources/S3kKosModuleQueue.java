@@ -274,10 +274,10 @@ public final class S3kKosModuleQueue {
         if (Boolean.getBoolean("openggf.debug.kosm")) {
             String receipt = "submittedAt=" + java.time.Instant.now()
                     + " represented=" + timing.recordedAuthorityRepresentsRow()
-                    + " caller=" + java.lang.StackWalker.getInstance().walk(frames -> frames
+                    + " caller=" + java.util.Arrays.stream(new Throwable().getStackTrace())
                             .filter(frame -> !frame.getClassName().equals(S3kKosModuleQueue.class.getName()))
                             .limit(6).map(Object::toString)
-                            .collect(java.util.stream.Collectors.joining(" <- ")));
+                            .collect(java.util.stream.Collectors.joining(" <- "));
             submissionDiagnostics.put(handle, receipt);
             LOG.info("KosM submit " + handle + " " + descriptor + " " + receipt);
         }

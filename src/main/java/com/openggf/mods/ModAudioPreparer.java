@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.audio.smps.PackageStockResolver;
 import com.openggf.data.Rom;
 import com.openggf.game.sonic1.audio.smps.Sonic1PackageStockResolver;
@@ -365,7 +366,7 @@ public final class ModAudioPreparer {
 
     private static String sha256(byte[] bytes) {
         try {
-            return java.util.HexFormat.of().formatHex(getInstance("SHA-256").digest(bytes));
+            return HexBytes.format(getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }

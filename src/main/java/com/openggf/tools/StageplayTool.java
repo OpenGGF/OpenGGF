@@ -61,7 +61,7 @@ public final class StageplayTool {
         if (command.equals("object-coverage")) {
             var output = new java.io.ByteArrayOutputStream();
             int status = StageplayObjectCoverageTool.execute(Arrays.copyOfRange(args, 1, args.length),
-                    new PrintStream(output, true, java.nio.charset.StandardCharsets.UTF_8));
+                    new PrintStream(output, true, java.nio.charset.StandardCharsets.UTF_8.name()));
             var result = JSON.readTree(output.toByteArray());
             if (status != 0) throw new IOException(result.path("error").asText("Object coverage failed"));
             return result;

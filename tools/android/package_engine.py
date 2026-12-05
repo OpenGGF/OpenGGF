@@ -33,9 +33,11 @@ def merge(classes, libraries, destination):
     def add(name, data):
         # javac discovers this desktop mod compiler plugin from its compile classpath.
         # It is not an Android runtime service.
-        if name == "META-INF/services/com.sun.source.util.Plugin":
+        if name in {"META-INF/services/com.sun.source.util.Plugin",
+                    "META-INF/services/jdk.javadoc.doclet.Taglet"}:
             return
-        if (name == "module-info.class" or name.startswith("META-INF/versions/")
+        if (name.startswith("com/ibm/icu/dev/tool/")
+                or name == "module-info.class" or name.startswith("META-INF/versions/")
                 or name.upper() == "META-INF/MANIFEST.MF"
                 or (name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC")))):
             return
@@ -74,7 +76,8 @@ def main():
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
         work = Path(directory)
         subprocess.run([jdk("javac"), "--release", "17", "-d", str(work / "helper"),
-                        str(HERE / "AndroidCompat.java")], check=True)
+                        str(HERE / "AndroidCompat.java"),
+                        str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
         merge(classes, libraries, work / "merged.jar")
         java_source("Rewrite.java", [tool("asm.jar")], work / "merged.jar",
                     work / "helper", work / "engine.jar")

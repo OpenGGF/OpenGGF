@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.level.CdAssetBytes;
 import com.openggf.game.soniccd.release.CdRetailReleases;
@@ -9,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.Objects;
 
 /**
@@ -88,7 +88,7 @@ public final class CdSystemProgramSource {
         }
         // Raw filename prelude, not flags/origin/size/interrupt fields of an MMD header.
         if (!Arrays.equals("R11A__.MMD;1\0".getBytes(StandardCharsets.US_ASCII), data.slice(0, 13).copy())
-                || !Arrays.equals(HexFormat.of().parseHex("41f870003e3c00ff20fc0000000051cffff8"),
+                || !Arrays.equals(HexBytes.parse("41f870003e3c00ff20fc0000000051cffff8"),
                         data.slice(0x800, 18).copy())) {
             throw new IOException("Original system filename prelude or initialization operand relation differs");
         }
@@ -101,7 +101,7 @@ public final class CdSystemProgramSource {
     public InitializationClear initializationClear() { return INITIAL_CLEAR; }
 
     private static String sha(byte[] bytes) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        try { return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 }

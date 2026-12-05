@@ -1,10 +1,10 @@
 package com.openggf.game.sonic3k.timing;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.RomByteReader;
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Set;
 
 /**
@@ -19,7 +19,7 @@ public final class S3kAizDeformInstructionWork {
     public static final int CODE_LENGTH = 0x23B0D4 - CODE_START;
     public static final int INSTRUCTION_CYCLES = 1094;
     public static final int BYTES = Long.BYTES + Integer.BYTES + 1;
-    private static final byte[] CODE_SHA256 = HexFormat.of().parseHex(
+    private static final byte[] CODE_SHA256 = HexBytes.parse(
             "e437770a9eae297587d89a6ba317e97ad6df65d651f11abb4a6dff77c0af157f");
 
     public enum Qualification { NOT_EXECUTED, ROM_UNSUPPORTED, QUALIFIED }

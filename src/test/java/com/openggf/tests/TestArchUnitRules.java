@@ -150,8 +150,16 @@ class TestArchUnitRules {
             "game -> platform",
             "graphics -> platform",
             "level -> platform",
+            "sprites -> platform",
             "tools -> platform",
+            "trace -> platform",
             "util -> platform",
+            // Factory-only Jackson setup is shared across hosts, without engine callbacks.
+            "editor -> serialization",
+            "game -> serialization",
+            "graphics -> serialization",
+            "tools -> serialization",
+            "trace -> serialization",
             // Stock game IDs and media kinds are data shared with configuration and Stageplay.
             // The Stageplay owner rule verifies the catalogue has no engine dependencies.
             "editor -> catalog",
@@ -728,6 +736,13 @@ class TestArchUnitRules {
                                     .and(JavaClass.Predicates.resideOutsideOfPackage("com.openggf.platform..")));
 
     @ArchTest
+    static final ArchRule serialization_depends_on_no_engine_packages =
+            noClasses().that().resideInAPackage("com.openggf.serialization..")
+                    .should().dependOnClassesThat(
+                            JavaClass.Predicates.resideInAPackage("com.openggf..")
+                                    .and(JavaClass.Predicates.resideOutsideOfPackage("com.openggf.serialization..")));
+
+    @ArchTest
     static final ArchRule desktop_composition_is_selected_through_platform_services =
             noClasses().that().resideOutsideOfPackage("com.openggf.desktop..")
                     .should().dependOnClassesThat().resideInAPackage("com.openggf.desktop..");
@@ -988,6 +1003,10 @@ class TestArchUnitRules {
                     violations.add(dependency.getDescription());
                 }
                 if ("stageplay".equals(originSlice)) {
+                    // Host-independent mapper construction and route fingerprint formatting.
+                    if (target.getName().equals("com.openggf.serialization.EngineMappers")
+                            || (origin.getName().equals("com.openggf.stageplay.route.StageplayRouteInputs")
+                            && target.getName().equals("com.openggf.platform.HexBytes"))) continue;
                     if (stageplayCoreType(origin.getName())) {
                         if (!stageplayCoreType(target.getName())) violations.add(dependency.getDescription());
                     } else if (!"stageplay".equals(targetSlice)

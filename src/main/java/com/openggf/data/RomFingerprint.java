@@ -1,8 +1,9 @@
 package com.openggf.data;
 
+import com.openggf.platform.HexBytes;
+
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.zip.CRC32;
 
 /**
@@ -27,7 +28,7 @@ public record RomFingerprint(long size, String crc32Hex, String sha1Hex) {
         sha1.update(data, offset, length);
         return new RomFingerprint(length,
                 String.format("%08X", crc.getValue()),
-                HexFormat.of().withUpperCase().formatHex(sha1.digest()));
+                HexBytes.formatUpper(sha1.digest()));
     }
 
     /** True when the CRC32 and SHA-1 both match, ignoring case. */

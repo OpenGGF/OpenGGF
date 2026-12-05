@@ -1,8 +1,9 @@
 package com.openggf.route;
 
+import com.openggf.platform.HexBytes;
+
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Objects;
 
 /** A SHA-256 content identity, lower-case hex. */
@@ -15,7 +16,7 @@ public record ContentHash(String sha256) {
     }
 
     public static ContentHash of(byte[] bytes) {
-        return new ContentHash(HexFormat.of().formatHex(digest().digest(bytes)));
+        return new ContentHash(HexBytes.format(digest().digest(bytes)));
     }
 
     static MessageDigest digest() {

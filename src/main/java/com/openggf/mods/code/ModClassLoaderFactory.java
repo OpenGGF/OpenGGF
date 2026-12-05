@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDependency;
 import com.openggf.mods.ModDescriptor;
@@ -68,6 +69,11 @@ public final class ModClassLoaderFactory {
             for (ModDescriptor descriptor : catalog.orderedEnabled()) {
                 String owner = descriptor.manifest().id();
                 if (descriptor.containsCode() && !trusted.contains(owner)) continue;
+                if (descriptor.containsCode() && !EngineCallerInspectionBootstrap.allowsExternalCode()) {
+                    rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                            "Loading creator classes is unavailable on this platform"));
+                    continue;
+                }
                 String unavailableDependency = descriptor.manifest().dependencies().stream()
                         .map(ModDependency::id)
                         .filter(dependency -> !availableOwners.contains(dependency))

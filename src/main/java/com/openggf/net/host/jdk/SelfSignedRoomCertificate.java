@@ -1,5 +1,7 @@
 package com.openggf.net.host.jdk;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
 import java.net.Socket;
@@ -15,7 +17,6 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.ECGenParameterSpec;
 import java.time.Instant;
-import java.util.HexFormat;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
@@ -68,7 +69,7 @@ final class SelfSignedRoomCertificate {
         // RFC 5280 §4.1.2.2: positive, at most 20 octets; 63 random bits plus one is never zero.
         BigInteger serial = new BigInteger(63, random).add(BigInteger.ONE);
         byte[] toBeSigned = Der.sequence(
-                Der.explicit(0, Der.integer(BigInteger.TWO)), // v3
+                Der.explicit(0, Der.integer(BigInteger.valueOf(2))), // v3
                 Der.integer(serial),
                 signatureAlgorithm,
                 name,
@@ -85,7 +86,7 @@ final class SelfSignedRoomCertificate {
         X509Certificate certificate = (X509Certificate) CertificateFactory.getInstance("X.509")
                 .generateCertificate(new ByteArrayInputStream(encoded));
         certificate.verify(keys.getPublic());
-        String digest = HexFormat.of().formatHex(
+        String digest = HexBytes.format(
                 MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()));
         return new SelfSignedRoomCertificate(certificate, keys.getPrivate(), digest);
     }

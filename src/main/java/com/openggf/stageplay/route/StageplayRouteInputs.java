@@ -1,5 +1,6 @@
 package com.openggf.stageplay.route;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.PhysicalImage;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
@@ -123,7 +124,7 @@ public final class StageplayRouteInputs {
             hash.update(romDescriptor.getBytes(StandardCharsets.UTF_8));
             hash.update((byte) 0);
             hash.update(assetDescriptor.getBytes(StandardCharsets.UTF_8));
-            return java.util.HexFormat.of().formatHex(hash.digest());
+            return HexBytes.format(hash.digest());
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }

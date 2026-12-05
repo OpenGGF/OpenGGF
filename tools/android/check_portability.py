@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Run python3 tools/android/check_portability.py after package_engine.py.
-Requires JDK 25 and glslangValidator on PATH. Checks D8 at API 34,
+Requires JDK 25 and glslangValidator on PATH. Checks D8 at the app minimum API,
 surviving JDK signatures, and bundled shaders as OpenGL ES 3.0.
+Use --apk to check the actual app DEX instead of running D8 on the engine.
 """
 
+import argparse
 from collections import Counter
 import json
 import os
@@ -14,7 +16,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
-from common import HERE, JAR, OUTPUT, jdk, tool
+from common import HERE, JAR, OUTPUT, TOOLS, app_min_sdk, jdk, tool
 
 JDK_PREFIXES = ("Ljava/", "Ljavax/", "Lcom/sun/", "Lsun/", "Ljdk/")
 PRECISION = ("precision highp float;\nprecision highp int;\n"
@@ -58,7 +60,7 @@ def dex_references(data):
                 yield (kind, types[owner][1:-1], strings[name], descriptors[signature])
 
 
-def api_failures(dex_files, work):
+def api_failures(dex_files, work, min_api):
     references = set()
     for path in dex_files:
         references.update(dex_references(path.read_bytes()))
@@ -67,7 +69,7 @@ def api_failures(dex_files, work):
     listing.write_text("".join("\t".join(ref) + "\n" for ref in ordered))
     classpath = os.pathsep.join(str(tool(name)) for name in ("asm.jar", "animal-sniffer.jar"))
     result = subprocess.run([jdk("java"), "-cp", classpath, str(HERE / "ApiCheck.java"),
-                             str(tool("api34.signature")), str(listing), str(work / "DexReferences.class")],
+                             str(tool(f"api{min_api}.signature")), str(listing), str(work / "DexReferences.class")],
                             check=True, stdout=subprocess.PIPE, text=True)
     failures = {}
     for line in result.stdout.splitlines():
@@ -114,22 +116,41 @@ def compare_exceptions(failures, exceptions):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    supported = sorted(int(name[3:-10]) for name in TOOLS if name.endswith(".signature"))
+    parser.add_argument("--min-api", type=int, choices=supported,
+                        help="minimum Android API to check (defaults to the app minSdk)")
+    parser.add_argument("--apk", type=Path, help="inspect DEX from an assembled APK")
+    args = parser.parse_args()
+    min_api = args.min_api or app_min_sdk()
+    if min_api not in supported:
+        parser.error(f"No pinned signature for app minSdk {min_api}")
     if not JAR.is_file():
         raise SystemExit("Run tools/android/package_engine.py first.")
     java_home = Path(os.environ.get("JAVA_HOME") or Path(subprocess.check_output(
         ["which", "java"], text=True).strip()).resolve().parents[1])
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
         work = Path(directory)
-        subprocess.run([jdk("java"), "-Xmx4g", "-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true", "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
-                        "--release", "--min-api", "34", "--lib", str(java_home),
-                        "--output", str(work), str(JAR)], check=True)
+        if args.apk:
+            with ZipFile(args.apk) as archive:
+                for name in archive.namelist():
+                    if re.fullmatch(r"classes[0-9]*\.dex", name):
+                        (work / name).write_bytes(archive.read(name))
+        else:
+            subprocess.run([jdk("java"), "-Xmx4g",
+                            "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
+                            "--release", "--min-api", str(min_api), "--lib", str(java_home),
+                            "--output", str(work), str(JAR)], check=True)
         dex_files = sorted(work.glob("classes*.dex"))
         if not dex_files:
             raise ValueError("D8 produced no DEX files")
-        print("D8 API 34: " + ", ".join(f"{f.name} {f.stat().st_size:,} bytes" for f in dex_files), flush=True)
-        failures = api_failures(dex_files, work)
+        source = "APK" if args.apk else "D8"
+        print(f"{source} API {min_api}: " + ", ".join(f"{f.name} {f.stat().st_size:,} bytes" for f in dex_files), flush=True)
+        failures = api_failures(dex_files, work, min_api)
         failures.update(shader_failures(JAR, work))
-    exceptions = json.loads((HERE / "portability_exceptions.json").read_text())
+    inventory = json.loads((HERE / "portability_exceptions.json").read_text())
+    variant = f"apk{min_api}" if args.apk else "d8"
+    exceptions = inventory["common"] | inventory[str(min_api)] | inventory[variant]
     new, stale = compare_exceptions(failures, exceptions)
     for reason, count in sorted(Counter(exceptions[key] for key in failures.keys() & exceptions.keys()).items()):
         print(f"{count:4d} reviewed: {reason}")

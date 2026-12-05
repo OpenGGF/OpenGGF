@@ -60,7 +60,11 @@ public final class StageplayRouteOverlay {
     /** Protocol diagnostics remain intact in the result; chrome presents ordinary words. */
     private static String readable(String message) {
         var matcher = java.util.regex.Pattern.compile("\\b[A-Z][A-Z_]{2,}\\b").matcher(message);
-        return matcher.replaceAll(match -> match.group().replace('_', ' ').toLowerCase(java.util.Locale.ROOT));
+        var result = new StringBuffer();
+        while (matcher.find()) {
+            matcher.appendReplacement(result, matcher.group().replace('_', ' ').toLowerCase(java.util.Locale.ROOT));
+        }
+        return matcher.appendTail(result).toString();
     }
     public String motionSummary() {
         if (result.request().footprint()!=null) return "Visual walking object";

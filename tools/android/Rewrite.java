@@ -27,7 +27,49 @@ class Rewrite {
             "reversed()Ljava/util/List;");
     private static final Set<String> CLAMPS = Set.of("(JII)I", "(JJJ)J", "(FFF)F", "(DDD)D");
     private static final Pattern EXCLUDED = Pattern.compile(
-            "com/openggf/(?:tools|bench|desktop)/[A-Za-z0-9_$/]+");
+            "com/openggf/(?:tools|bench|desktop|mods/testing)/[A-Za-z0-9_$/]+");
+
+    private static final Set<String> OMITTED = Set.of(
+            "com/openggf/game/session/EngineCallerInspectionBootstrap.class"
+    );
+
+    private static final Map<String, Set<String>> STATIC_API29 = Map.of(
+            "java/nio/file/Path", Set.of("of(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;",
+                    "of(Ljava/net/URI;)Ljava/nio/file/Path;"),
+            "java/io/OutputStream", Set.of("nullOutputStream()Ljava/io/OutputStream;"),
+            "java/lang/Thread", Set.of("onSpinWait()V"),
+            "java/util/Arrays", Set.of("compareUnsigned([B[B)I"),
+            "java/net/URLEncoder", Set.of("encode(Ljava/lang/String;Ljava/nio/charset/Charset;)Ljava/lang/String;"),
+            "java/util/concurrent/CompletableFuture", Set.of(
+                    "failedFuture(Ljava/lang/Throwable;)Ljava/util/concurrent/CompletableFuture;",
+                    "delayedExecutor(JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/Executor;"),
+            "java/util/stream/Collectors", Set.of(
+                    "toUnmodifiableSet()Ljava/util/stream/Collector;",
+                    "toUnmodifiableMap(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/stream/Collector;")
+    );
+
+    private static final Map<String, Set<String>> INSTANCE_API29 = Map.ofEntries(
+            Map.entry("java/lang/String", Set.of("formatted([Ljava/lang/Object;)Ljava/lang/String;",
+                    "lines()Ljava/util/stream/Stream;")),
+            Map.entry("java/lang/Class", Set.of("getPackageName()Ljava/lang/String;")),
+            Map.entry("java/nio/ByteBuffer", Set.of("slice(II)Ljava/nio/ByteBuffer;")),
+            Map.entry("java/io/ByteArrayOutputStream", Set.of("writeBytes([B)V",
+                    "toString(Ljava/nio/charset/Charset;)Ljava/lang/String;")),
+            Map.entry("java/io/InputStream", Set.of("readAllBytes()[B", "readNBytes(I)[B", "readNBytes([BII)I",
+                    "skipNBytes(J)V", "transferTo(Ljava/io/OutputStream;)J")),
+            Map.entry("java/util/Collection", Set.of("toArray(Ljava/util/function/IntFunction;)[Ljava/lang/Object;")),
+            Map.entry("java/util/stream/Stream", Set.of("toList()Ljava/util/List;")),
+            Map.entry("java/util/concurrent/CompletableFuture", Set.of(
+                    "copy()Ljava/util/concurrent/CompletableFuture;",
+                    "orTimeout(JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/CompletableFuture;"))
+    );
+
+    private static final String INDEX_EXCEPTION = "java/lang/IndexOutOfBoundsException";
+
+    private static boolean indexConstructor(String owner, String name, String desc) {
+        return owner.equals(INDEX_EXCEPTION) && name.equals("<init>")
+                && (desc.equals("(I)V") || desc.equals("(J)V"));
+    }
 
     private record Declaration(String parent, String[] interfaces, Set<String> methods) {}
 
@@ -106,13 +148,25 @@ class Rewrite {
         String name = call.getName();
         String desc = call.getDesc();
         if (call.getTag() == Opcodes.H_INVOKESTATIC) {
-            if ((owner.equals("java/nio/file/Files") && Set.of("readString", "writeString").contains(name))
+            if (STATIC_API29.getOrDefault(owner, Set.of()).contains(name + desc)
+                    || (owner.equals("java/nio/file/Files") && Set.of("readString", "writeString").contains(name))
                     || (owner.equals("java/lang/Math") && name.equals("clamp") && CLAMPS.contains(desc))) {
                 return new Handle(Opcodes.H_INVOKESTATIC, HELPER, name, desc, false);
             }
             return call;
         }
+        if (call.getTag() == H_NEWINVOKESPECIAL && indexConstructor(owner, name, desc)) {
+            return new Handle(H_INVOKESTATIC, HELPER, "indexException",
+                    desc.replace("V", "L" + INDEX_EXCEPTION + ";"), false);
+        }
         String receiver = null;
+        for (var api : INSTANCE_API29.entrySet()) {
+            if (api.getValue().contains(name + desc) && hierarchy.inherits(owner, api.getKey())
+                    && !hierarchy.declaresEngineMethod(owner, name + desc)) {
+                receiver = api.getKey();
+                break;
+            }
+        }
         if (owner.equals("java/lang/StringBuilder") && name.equals("isEmpty") && desc.equals("()Z")) {
             receiver = "java/lang/CharSequence";
         } else if (Set.of("java/nio/ByteBuffer", "java/nio/CharBuffer", "java/nio/FloatBuffer",
@@ -310,7 +364,8 @@ class Rewrite {
         boolean isRecord = "java/lang/Record".equals(reader.getSuperName());
         java.util.function.BiFunction<Handle, Type, Handle> rewriteHandle = (original, capturedReceiver) -> {
             Handle target = replacement(original, hierarchy);
-            if (target == original || original.getTag() == Opcodes.H_INVOKESTATIC) {
+            if (target == original || original.getTag() == H_INVOKESTATIC
+                    || original.getTag() == H_NEWINVOKESPECIAL) {
                 return target;
             }
             // Javac may name a superclass in the method handle while the lambda
@@ -326,6 +381,12 @@ class Rewrite {
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
                     @Override public void visitMethodInsn(int opcode, String owner, String called,
                             String desc, boolean isInterface) {
+                        if (opcode == INVOKESPECIAL && indexConstructor(owner, called, desc)) {
+                            super.visitMethodInsn(INVOKESTATIC, HELPER, "indexMessage",
+                                    desc.replace("V", "Ljava/lang/String;"), false);
+                            super.visitMethodInsn(opcode, owner, called, "(Ljava/lang/String;)V", isInterface);
+                            return;
+                        }
                         var before = new Handle(opcode == Opcodes.INVOKESTATIC ? Opcodes.H_INVOKESTATIC
                                 : Opcodes.H_INVOKEVIRTUAL, owner, called, desc, isInterface);
                         var after = replacement(before, hierarchy);
@@ -404,6 +465,7 @@ class Rewrite {
             Map<String, ZipEntry> included = new LinkedHashMap<>();
             Map<String, ZipEntry> excluded = new LinkedHashMap<>();
             for (var entry : input.stream().toList()) {
+                if (OMITTED.contains(entry.getName())) continue;
                 if (EXCLUDED.matcher(entry.getName().replaceFirst("\\.class$", "")).matches()) {
                     excluded.put(entry.getName(), entry);
                 } else {

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.serialization.EngineMappers;
 import com.openggf.platform.LookupAccess;
 
 import com.openggf.audio.GameAudioProfile;
@@ -812,7 +813,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         private static final java.util.Map<Integer, NativeFramePose> TAILS_POSES = loadTailsPoses();
         private static java.util.Map<Integer, NativeFramePose> loadTailsPoses() {
             try (var input = Sonic3kGameModule.class.getResourceAsStream("/animation-families/s3k-tails-poses.json")) {
-                return java.util.Map.copyOf(new com.fasterxml.jackson.databind.ObjectMapper().readValue(input,
+                return java.util.Map.copyOf(EngineMappers.json().readValue(input,
                         new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<Integer, NativeFramePose>>() { }));
             } catch (java.io.IOException e) { throw new IllegalStateException(e); }
         }

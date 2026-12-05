@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.route.InputTape;
 import com.openggf.route.LaunchContract;
 import com.openggf.route.ReferencePath;
@@ -13,7 +14,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 
@@ -61,7 +61,7 @@ public final class RouteTrackReference {
      */
     public static ReferencePath read(Path track, Path movie, LaunchContract launch, InputTape rows) throws IOException {
         Header header = header(track);
-        String sha = HexFormat.of().formatHex(sha256(Files.readAllBytes(movie)));
+        String sha = HexBytes.format(sha256(Files.readAllBytes(movie)));
         if (!sha.equals(header.movieSha256())) {
             throw new IOException(track + " was recorded from movie " + header.movieSha256() + ", not " + movie + " " + sha);
         }

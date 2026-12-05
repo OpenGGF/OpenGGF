@@ -1,5 +1,6 @@
 package com.openggf.i18n;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -233,7 +234,7 @@ final class CatalogRepository {
         return hash(pattern + "\n" + metadata.path("description").asText() + "\n" + String.join("\n", parts));
     }
     static String hash(String text) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))); }
+        try { return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 }

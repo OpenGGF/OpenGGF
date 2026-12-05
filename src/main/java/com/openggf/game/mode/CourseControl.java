@@ -1,5 +1,6 @@
 package com.openggf.game.mode;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.audio.AudioReplay;
 import com.openggf.game.*;
@@ -327,7 +328,7 @@ public final class CourseControl {
             var digest = java.security.MessageDigest.getInstance("SHA-1");
             for (long at = 0, size = rom.getSize(); at < size; at += 65536)
                 digest.update(rom.readBytes(at, (int) Math.min(65536, size - at)));
-            return java.util.HexFormat.of().withUpperCase().formatHex(digest.digest());
+            return HexBytes.formatUpper(digest.digest());
         } catch (java.io.IOException | java.security.NoSuchAlgorithmException failure) {
             throw new IllegalStateException("Cannot identify course ROM", failure);
         }
