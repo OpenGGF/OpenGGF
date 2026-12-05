@@ -970,12 +970,9 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private void advanceAirAttackWait() {
         if (airAttackPhase == 0) {
-            // loc_6C646 configures the parent with a literal $1F Obj_Wait,
-            // then the native drill graph's later SST phase publishes the
-            // refreshed child positions before the next player touch scan.
-            // The engine folds those children into this parent, so retain the
-            // observable publication phase alongside the parent wait.
-            waitTimer = 0x20;
+            // loc_6C646 (sonic3k.asm:143040-143043) installs a literal $1F wait;
+            // Obj_Wait calls back on the 32nd pass (sonic3k.asm:178040-178046).
+            waitTimer = 0x1F;
             airAttackPhase = 1;
             configureAirAttackFromCamera();
             return;
@@ -1442,10 +1439,13 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                 pendingEndBossDefeat = true;
                 return;
             }
-            hit = true;
-            state.invulnerable = true;
-            state.invulnerabilityTimer = INVULNERABILITY_TIME;
-            services().playSfx(Sonic3kSfx.BOSS_HIT.id);
+            // Touch_Enemy only clears collision_flags and spends
+            // collision_property here. Status bit 6 is set by
+            // MGZ2_SpecialCheckHit (loc_6D5D6, sonic3k.asm:144456-144457),
+            // which Obj_MGZEndBoss calls after the routine dispatch
+            // (sonic3k.asm:142785-142791). loc_6C5C4's btst #6 therefore
+            // sees the hit one pass later (sonic3k.asm:143004-143007).
+            pendingMiniHit = true;
             return;
         }
         pendingMiniHit = true;
@@ -1458,7 +1458,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
      * routine has completed instead of exposing it to {@link #updateHang()}.
      */
     private void publishPendingMiniHit() {
-        if (endBossMode || !pendingMiniHit) {
+        if (!pendingMiniHit) {
             return;
         }
         pendingMiniHit = false;
@@ -1558,12 +1558,17 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         DrillPart drillHead = drillHeadPart();
         DrillPart firstFlame = thrusterFlamePart(0);
         DrillPart secondFlame = thrusterFlamePart(1);
-        int childAnchorX = foldedChildTouchAnchorX();
-        int childAnchorY = foldedChildTouchAnchorY();
+        // Collision_response_list holds SST addresses; Touch_Loop reads each
+        // listed object's live x_pos/y_pos (sonic3k.asm:20696-20731). Players
+        // run before Obj_MGZEndBoss and its drill children, whose
+        // Refresh_ChildPositionAdjusted follows the parent's MoveSprite2, so
+        // every region sits at the boss's previous-pass position.
+        int childAnchorX = state.x;
+        int childAnchorY = state.y;
         int flameFlags = shouldDrawThrusterFlames() ? THRUSTER_FLAME_COLLISION_FLAGS : 0;
         return new TouchResponseProvider.TouchRegion[] {
                 new TouchResponseProvider.TouchRegion(
-                        foldedBodyTouchAnchorX(), foldedBodyTouchAnchorY(), getCollisionFlags()),
+                        state.x, state.y, getCollisionFlags()),
                 new TouchResponseProvider.TouchRegion(
                         childAnchorX + renderOffsetX(drillHead.offX()),
                         childAnchorY + drillHead.offY(),
@@ -1872,49 +1877,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private int renderOffsetX(int offX) {
         return flipX ? -offX : offX;
-    }
-
-    /**
-     * The ROM's drill children occupy later SST slots than Obj_MGZEndBoss. During
-     * the moving diagonal air attacks they refresh from the parent's
-     * post-MoveSprite2 position before adding themselves to
-     * Collision_response_list. Pattern zero's horizontal sweep already enters
-     * the retained collision list at that post-move phase; the later diagonal
-     * configurations enter from the folded parent's preceding phase and need
-     * the child-slot projection.
-     */
-    private int foldedChildTouchAnchorX() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset == 0) {
-            return state.x;
-        }
-        return (((state.x << 8) | (xSubpixel & 0xFF)) + xVel) >> 8;
-    }
-
-    private int foldedChildTouchAnchorY() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset == 0) {
-            return state.y;
-        }
-        return (((state.y << 8) | (ySubpixel & 0xFF)) + yVel) >> 8;
-    }
-
-    /**
-     * The native parent publishes its collision-list pointer before the player
-     * touch pass, then advances through the remaining object/V-int phases. The
-     * folded provider is queried from the earlier retained parent phase, so its
-     * body region must expose the position the live native pointer observes.
-     */
-    private int foldedBodyTouchAnchorX() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset != 0) {
-            return state.x;
-        }
-        return (((state.x << 8) | (xSubpixel & 0xFF)) + (xVel * 2)) >> 8;
-    }
-
-    private int foldedBodyTouchAnchorY() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset != 0) {
-            return state.y;
-        }
-        return (((state.y << 8) | (ySubpixel & 0xFF)) + (yVel * 2)) >> 8;
     }
 
     private DrillPart angledDrillPiece() {

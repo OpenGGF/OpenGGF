@@ -137087,3 +137087,32 @@ Matched pair against the decabaa11f candidate reports over 12 MGZ trace classes:
 (-118/+0 pairs; 306 -> 293 error groups). The other 10 reports are identical,
 and the same 7 classes fail on both arms. The new first divergence is a sign
 flip on both x_speed and y_speed (native -$0069/-$0118, Java +$0069/+$0118).
+
+## 2026-12-05 — MGZ2 end boss: hit ordering, attack-cycle wait and live touch positions
+
+At f21057, Tails full-chain MGZ3 bounced off Robotnik's drill ship while the
+native player flew past it. Java's ship was four frames behind native (3D68,06A2
+vs 3D6A,069A). Native's attack cycle is exactly 448 game frames (its
+Level_frame_counter delta, with no lag); Java's object updates took 449.
+
+- loc_6C646 (sonic3k.asm:143040-143043) installs a $1F wait, and Obj_Wait
+  calls back on the 32nd pass (178040-178046). Java waited 0x20 (33 passes).
+- Touch_Enemy only clears collision_flags. Status bit 6 comes from
+  MGZ2_SpecialCheckHit (loc_6D5D6, 144456-144457), which Obj_MGZEndBoss runs after
+  its routine dispatch (142785-142791). loc_6C5C4's btst #6 therefore sees the hit
+  one pass later. The Sonic+Tails MGZ slice records this at native f36085/f36086.
+  Java's end-boss hit was visible to the routine on the touch pass, so the
+  first sweep started one frame early (Tails FC f18350/f18351).
+- Two body and drill-tip touch anchors projected the ship one or two MoveSprite2
+  steps ahead. They had been fitted while the ship ran off the native cycle.
+  Collision_response_list holds SST addresses, and Touch_Loop reads live
+  x_pos/y_pos (20696-20731). Players run before the boss, so every region now
+  sits at the previous-pass position. Applying only the first two fixes made the
+  Sonic+Tails MGZ slice regress at f37410 (drill tip one frame early). With the
+  projections removed, that slice matches its parent report.
+
+Matched pair against the 6d34d7821d reports over 12 MGZ trace classes: 0 newly
+divergent rows. Tails full-chain MGZ3 moves f21057 -> green (-11195/+0 pairs;
+the compared row count drops by 16, because the replay now reaches the CNZ load
+at f23011 and the segment's tail rows belong to that destination load). The other
+11 reports are identical, and 6 classes fail on both arms.

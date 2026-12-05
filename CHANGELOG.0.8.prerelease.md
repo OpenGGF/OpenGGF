@@ -82,7 +82,9 @@ under the matching area heading; see the
   player regains control.
 
 - Robotnik's drilling ship swings over the full cartridge height in its air approach
-  after the Marble Garden Act 2 floor collapse.
+  after the Marble Garden Act 2 floor collapse. It reacts to a hit one frame later,
+  as on the cartridge, keeps the cartridge's timing between diagonal attacks, and
+  its drill and body hit players where the cartridge draws them.
 
 
 - Flying Battery's rotating platforms keep idle riders from playing the
