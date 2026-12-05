@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.events;
 
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
+import com.openggf.physics.Direction;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import java.nio.ByteBuffer;
 
@@ -1918,6 +1919,13 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         // SidekickCpuController, so mirror those one-shot fields here.
         player.setDoubleJumpFlag(1);
         player.setDoubleJumpProperty((byte) TAILS_CPU_FLIGHT_TIMER);
+        // move.b #1<<Status_InAir,status(a0) (sonic3k.asm:27113) is a
+        // whole-byte write: facing, roll, on-object, roll-jump, push and
+        // underwater bits all clear, without touching radii or water speeds.
+        player.clearRollingFlagPreserveRadii();
+        player.clearUnderwaterStatusPreserveWaterPhysics();
+        player.setRollingJump(false);
+        player.setDirection(Direction.RIGHT);
         player.setAir(true);
         player.setOnObject(false);
         player.setPushing(false);
