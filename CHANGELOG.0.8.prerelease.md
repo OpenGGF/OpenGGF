@@ -25,7 +25,8 @@ under the matching area heading; see the
   load as a mismatch on its row and keeps its earlier first difference.
   A load interrupt the cartridge takes before the Gumball machine seeds
   its RNG from the frame clock is serviced before that seed, so the
-  machine starts from the same seed.
+  machine starts from the same seed. The Knuckles complete run now records
+  its level initialization timing from start to finish.
   Sonic 3 & Knuckles traces can record which layout ring was taken on each
   frame, so a standalone replay can rebuild the kept ring table. The Mega,
   Tails full-chain, Sonic & Tails and Knuckles complete runs now carry those

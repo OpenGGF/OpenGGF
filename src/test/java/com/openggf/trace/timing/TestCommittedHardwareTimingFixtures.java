@@ -247,6 +247,17 @@ class TestCommittedHardwareTimingFixtures {
     }
 
     @Test
+    void knucklesInitializationCompanionsMatchNativeRecapture() throws Exception {
+        // Run-wide recapture at TraceChaser 2cad573 (2026-12-05), installed with
+        // its manifest (gap_unserviced_vint_runs) and interstitial stream.
+        Path run = FIXTURE_ROOT.resolve("runs/s3k-knuckles-complete-superemeralds");
+        assertFile(run.resolve("initialization_timing.jsonl.gz"),
+                "947a25a24b2ea7d411b7cd9a07efb0f472794d7e6d2b2afd0244cec50e5f3288", 18819);
+        assertFile(run.resolve("initialization_hardware_timing.jsonl.gz"),
+                "39ac374aea48f4e6acb99ebec2f088385dbae4cbafe34fd8b4e4e61c2801f343", 5772);
+    }
+
+    @Test
     void approvedFleetMatchesFrozenPublicationEvidence() throws Exception {
         Set<String> observedDestinations = new HashSet<>();
         List<RunManifestExpectation> runManifests = new ArrayList<>();
@@ -284,8 +295,8 @@ class TestCommittedHardwareTimingFixtures {
                                 "runs/s3k-knuckles-complete-superemeralds/"
                                         + "run_manifest.json",
                                 "v638-knuckles-superemeralds",
-                                "3.0", 22395,
-                                "bbada99406b511c528629a943b3904e5710f3633e7b131f4769d8bdb31c07693",
+                                "3.0", 24112,
+                                "3bb9ea1adcebb32d2bc3b188ff320a227270956a27c31ef0344e373dae60cf6f",
                                 67, 48)),
                 new HashSet<>(runManifests));
         for (RunManifestExpectation runManifest : runManifests) {
