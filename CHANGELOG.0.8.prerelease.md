@@ -200,6 +200,8 @@ under the matching area heading; see the
   The Act 2 subboss stops registering body contact once its defeat wait starts.
   With Knuckles, the final boss's pilot loads the Egg Robo head art when it
   appears, as the cartridge does.
+  Once the final capsule opens, the camera's left edge stays where the boss
+  last set it instead of easing back.
   The final capsule becomes solid as its body enters the camera's view.
   Tails stays on the boss platform through the victory pose.
 

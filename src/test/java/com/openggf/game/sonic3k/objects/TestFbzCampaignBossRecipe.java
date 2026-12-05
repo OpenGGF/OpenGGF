@@ -240,6 +240,20 @@ class TestFbzCampaignBossRecipe {
         assertThrows(IllegalStateException.class, () -> started.commitEncounterRecipe(FlyingBatteryBossRecipe.EXTRA_BEAT));
     }
 
+    @Test void capsuleWaitLeftBoundaryDoesNotEaseAfterTheLastNativeWrite() throws Exception {
+        // loc_708AA (sonic3k.asm:148990-148993) copies Camera_X_pos to Camera_min_X_pos;
+        // Camera_target_min_X_pos is never read, so nothing eases it afterwards.
+        World world = new World(PlayerCharacter.KNUCKLES);
+        FbzEndBossInstance boss = world.boss(null);
+        world.camera.setMinXTarget((short) 0x2E00);
+        world.camera.setX((short) 0x2FDC);
+        world.gameState.setEndOfLevelActive(true);
+        invoke(boss, "updateCapsuleWait");
+        world.camera.updateBoundaryEasing();
+        assertEquals(0x2FDC, world.camera.getMinX());
+        assertEquals(0x2FDC, world.camera.getMinXTarget());
+    }
+
     static ObjectSpawn spawn() { return new ObjectSpawn(0x31C0, 0x690, 0xAC, 0, 0, false, 0); }
     static void prepareAttack(FbzEndBossInstance boss) throws Exception {
         set(boss, "nativeStarted", true);

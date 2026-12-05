@@ -548,3 +548,14 @@ routine queues `ArtKosM_EggRoboHead` over `ArtTile_RobotnikShip` with
 first runs on the next pass. In the Knuckles Super FBZ4 segment, native queues
 the archive at f5852. The engine head never submitted it, although the AIZ
 and HCZ heads already did.
+
+## The capsule-wait left edge does not ease (2026-12-05)
+
+`TestFbzCampaignBossRecipe#capsuleWaitLeftBoundaryDoesNotEaseAfterTheLastNativeWrite`
+pins it. `loc_708AA` (sonic3k.asm:148990-148993) copies `Camera_X_pos` to
+`Camera_min_X_pos` on every pass, including the pass on which the capsule
+clears `_unkFAA8`. After that, `loc_7092A` stops writing it. S3K writes
+`Camera_target_min_X_pos` but never reads it, so the last value stays. The
+engine wrote only its current minimum and kept an older easing target, which
+pulled the left edge back 2 px per frame. The camera then followed Knuckles
+left ($2FDA against native $2FDC). The write now moves the target with it.

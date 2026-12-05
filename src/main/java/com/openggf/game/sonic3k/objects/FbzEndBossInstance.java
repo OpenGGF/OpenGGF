@@ -443,9 +443,15 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     }
 
     private void updateCapsuleWait() {
-        // loc_708AA writes Camera_min_X_pos before testing _unkFAA8, including
-        // the exact update on which the capsule clears it.
-        services().camera().setMinXCurrent(services().camera().getX());
+        // loc_708AA (sonic3k.asm:148990-148993) writes Camera_min_X_pos before
+        // testing _unkFAA8, including the exact update on which the capsule
+        // clears it. S3K never reads Camera_target_min_X_pos, so the last write
+        // stays put after loc_7092A takes over; keep the engine's easing target
+        // on it so the stale target cannot drag the left boundary afterwards.
+        var camera = services().camera();
+        short cameraX = camera.getX();
+        camera.setMinXCurrent(cameraX);
+        if (camera.getMinXTarget() != cameraX) camera.setMinXTarget(cameraX);
         if (services().gameState().isEndOfLevelActive()) return;
         restorePlayersAndMusic();
         relockPlayersForExitReady();

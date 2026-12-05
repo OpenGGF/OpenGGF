@@ -137180,3 +137180,20 @@ for Knuckles, but the engine's FBZ head had no init step.
   divergent rows, same 8,188-row gate.
 - The other eight FBZ reports (Knuckles Super FBZ1-FBZ3, S+T FBZ and the
   Tails full-chain FBZ set) are byte identical.
+
+## 2026-12-05 - The FBZ capsule-wait left edge holds
+
+Knuckles Super FBZ4 f6562 is the boss's last flame column touching an
+unshielded Knuckles. Native Knuckles has the Fire Shield
+(`level_entry_ram.saved2_status_secondary` $11). The flame's shield_reaction
+$10 makes `Touch_ChkHurt` ignore it. L6's Saved2 restore (eeecf094a5) carries
+that shield. Composed with it, FBZ4 stopped only at f7796, camera_x $2FDC
+native against $2FDA. `loc_708AA` (sonic3k.asm:148990-148993) leaves
+`Camera_min_X_pos` at its last write. The engine's easing target was stale
+and pulled the boundary back.
+
+- Lane alone: all nine FBZ reports are byte identical. FBZ4 still stops at
+  f6562 without the Fire Shield carry.
+- Composed with eeecf094a5: Knuckles Super FBZ4 goes from 1 error to fully
+  green, -40/+0 field/row pairs, zero newly divergent rows, same 8,170-row
+  gate.
