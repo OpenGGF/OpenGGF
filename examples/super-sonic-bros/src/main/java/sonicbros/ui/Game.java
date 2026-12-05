@@ -262,6 +262,19 @@ public final class Game {
         fighterArt.draw(c, def.id, pose, x, y, y - def.stats.height() / 2 * scale, true, facing, scale, costume, flash, 1f, ticks);
     }
 
+    /**
+     * Draws a fighter on a select-screen panel, striking their confirm pose {@code since} ticks
+     * after the pick (negative: the idle); the pose's extra pieces stay inside {@code clipX}..{@code clipX + clipW}.
+     */
+    public void drawSelected(SceneCanvas c, int index, int costume, double x, double y, double scale, long since,
+            int clipX, int clipW) {
+        if (index < 0) return;
+        var def = roster.get(index);
+        int pose = def.id.equals("eggrobo") ? Roster.ROBO_IDLE : def.poses.idle()[0];
+        fighterArt.drawSelect(c, def.id, pose, since, x, y, y - def.stats.height() / 2 * scale, 1, scale, costume,
+                clipX, clipW, ticks);
+    }
+
     /** Draws a fighter's victory animation. */
     public void drawVictory(SceneCanvas c, int index, int costume, double x, double y, double scale, long t) {
         var def = roster.get(index);

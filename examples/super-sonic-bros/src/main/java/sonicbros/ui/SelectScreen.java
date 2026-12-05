@@ -34,6 +34,8 @@ public final class SelectScreen implements Screen {
     @Override public void enter() {
         g.music(Game.MUS_SELECT);
         g.voice("ann-choose-fighter");
+        // Poses belong to this visit's picks.
+        for (Slot s : g.slots) s.confirmedAt = -1;
         boolean anyone = false;
         for (Slot s : g.slots) if (s.active()) anyone = true;
         if (!anyone) {
@@ -111,7 +113,7 @@ public final class SelectScreen implements Screen {
             Slot s = g.slots[target];
             s.kind = Slot.Kind.HUMAN;
             s.device = d;
-            s.fighter = Slot.NONE;
+            s.unpick();
             s.team = target % 2;
             s.cursorX = panelX(target) + PANEL_W / 2.0;
             s.cursorY = CELL_Y + CELL + 10;
@@ -140,7 +142,7 @@ public final class SelectScreen implements Screen {
         if (y >= CELL_Y && y < CELL_Y + CELL) {
             for (int i = 0; i < cells(); i++) {
                 if (x >= cellX(i) && x < cellX(i) + CELL) {
-                    me.fighter = i == cells() - 1 ? Slot.RANDOM : i;
+                    me.confirm(i == cells() - 1 ? Slot.RANDOM : i, g.ticks);
                     me.costume = freeCostume(who, me.fighter, me.costume);
                     g.sfx(Game.SFX_ACCEPT);
                     announceFighter(who, me.fighter);
@@ -234,7 +236,7 @@ public final class SelectScreen implements Screen {
     private void back(int who) {
         Slot me = g.slots[who];
         if (me.fighter != Slot.NONE) {
-            me.fighter = Slot.NONE;
+            me.unpick();
             g.sfx(Game.SFX_BACK);
             return;
         }
@@ -351,7 +353,8 @@ public final class SelectScreen implements Screen {
         c.fill(x + 16, y + 82, PANEL_W - 32, 4, 0x60FFFFFF);
         c.fill(x + 12, y + 86, PANEL_W - 24, 3, 0x30FFFFFF);
         if (s.fighter >= 0) {
-            g.drawFighter(c, s.fighter, s.costume, x + PANEL_W / 2.0, y + 84, 1.4, 1, 0);
+            g.drawSelected(c, s.fighter, s.costume, x + PANEL_W / 2.0, y + 84, 1.4, s.sinceConfirmed(g.ticks),
+                    x + 1, PANEL_W - 2);
         } else if (s.fighter == Slot.RANDOM) {
             int shown = (int) ((t / 6) % g.roster.all().size());
             g.drawFighter(c, shown, 0, x + PANEL_W / 2.0, y + 84, 1.4, 1, 0x80000000);

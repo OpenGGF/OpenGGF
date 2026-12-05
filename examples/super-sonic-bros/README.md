@@ -145,7 +145,26 @@ finish (`ui/VoiceChannel`), timed by each clip's length, which `ui/VoiceClips` r
 file's pages when the mod registers. A player's newer pick replaces their lines that have not
 started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
 lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
-the clip is unavailable) holds nothing.
+the clip is unavailable) holds nothing. The manifest plays the announcer at gain 0.794 (-2 dB) and
+the fighters at 0.668 (-3.5 dB).
+
+## Select poses
+
+When a player confirms a fighter on the character select screen, the fighter strikes a pose taken
+from their own Sonic 3 & Knuckles animation data, frames and timings both (`content/SelectPose`
+cites each script):
+
+| Fighter | Pose | Then |
+| --- | --- | --- |
+| Sonic | act-clear finger wag (`AniSonic13`) | holds the raised finger |
+| Knuckles | the shadow-boxing end of his wait animation (`AniKnuckles05`) | stands again |
+| Robotnik | his laughing head (`AniRaw_RobotnikHead`) | keeps laughing |
+| Mecha Sonic | the landing power-up before his Super form (`byte_7D5B6`) | holds the stance |
+| Egg Robo | a laser shot (`loc_91756`) | stands once it leaves the panel |
+| Rhinobot | the dust of his charge (`AniRaw_RhinobotChargeEffect`) | stands |
+
+Taking the pick back cancels the pose, and a new pick starts it again. Tails has none: his
+act-clear animation (`AniTails13`) is a fist-up hop rather than a finger wag.
 
 ## Records
 

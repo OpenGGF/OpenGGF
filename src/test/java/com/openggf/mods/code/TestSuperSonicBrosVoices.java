@@ -20,10 +20,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Super Sonic Bros.' voice channel without a ROM: the mod's own voice tests (one line at a time,
- * superseded picks, stale lines dropped on a screen change, clip lengths measured from the
- * shipped files) run against its compiled sources, and the length the mod reads from each clip's
- * Ogg pages equals the frame count the engine's stb_vorbis decoder plays.
+ * Super Sonic Bros.' voice channel and select poses without a ROM: the mod's own {@code ui} tests
+ * (one line at a time, superseded picks, stale lines dropped on a screen change, clip lengths and
+ * gains from the shipped files, confirm poses stepped on the ROM scripts' timings) run against its
+ * compiled sources, and the length the mod reads from each clip's Ogg pages equals the frame count
+ * the engine's stb_vorbis decoder plays.
  */
 class TestSuperSonicBrosVoices {
     private static final Path PROJECT = Path.of("examples/super-sonic-bros");

@@ -2004,6 +2004,11 @@ under the matching area heading; see the
   for the one before to finish, using each clip's length read from its Ogg file when the mod
   registers. A newer pick replaces the same player's lines that have not started, countdown and
   "Game!" calls drop lines still waiting, and a screen change drops the old screen's leftovers.
+  The announcer plays 2 dB and the fighters 3.5 dB quieter than before. On the character select
+  screen a confirmed fighter strikes a pose from their own ROM animation: Sonic's act-clear finger
+  wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
+  dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails has no pose yet: his
+  act-clear animation is a fist-up hop, not a finger wag.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
