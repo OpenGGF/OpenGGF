@@ -136981,3 +136981,51 @@ fixes or attributes each one. The matched pair compares develop
   and waits forever. L7's `93e227db82` adds the submission, but Bundle 4
   deferred it until the native Flicky contact order lands (see the
   2026-12-03 Super Tails Flicky entry). The lane does not take it alone.
+
+## 2026-12-05 — S3K initial object pass splits at its first clock read
+
+The Knuckles complete run's Gumball load (BK2 row 63809) takes routine zero
+inside slot 17's `Obj_GumballTriangleBumper` init, between its `lea` and
+its attribute-setup call (sonic3k.asm:127639-127641). The recorder at
+TraceChaser `055bf65` aborted there. A diagnostic recapture listed the
+remaining heads: more bumper inits, then `Obj_GumballMachine` in slot
+`$B65C`, which had not yet run. The machine copies `V_int_run_count` into
+`RNG_seed` at `$60C7A` (127404-127412). The interrupt therefore precedes the
+seed, and moving it to the end of the pass would raise the seed by one.
+
+The lead ruled on 2026-12-04 under the user's timing ruling. The fix is
+generic and keyed on the clock read. The pass now splits into two
+`initial_objects` operations at the dispatch of a reviewed clock reader.
+Production prepares the read in the second operation (`NativeInitialClockRead`,
+`Sonic3kLevelInitProfile.initialClockReadOperation`). The recorder at
+TraceChaser `b3b7ccc` admits a dry cut before the read only when every
+callback dispatched before the reader is reviewed clock- and RNG-free. An
+unreviewed callback, a wet cut, or a reader that is never dispatched rejects
+the capture. The bumper suffix reads ROM attributes, `$FF2020` and the
+players, and dry `VInt_0_NoWater` (633-670) changes none of them.
+
+Both committed run-wide initialization streams that contain Gumball loads
+were recaptured at `b3b7ccc`: `s3-knux-multibonus-ss` in 9 minutes 27
+seconds, and `s3k-sonic-tails-complete-emeralds` in 50 minutes 24 seconds.
+In each, the Gumball loads gain one `initial_objects` boundary at the
+machine's dispatch. Their interrupts stay after the seed. Every other
+decoded payload and both hardware streams are byte-identical, so only the
+two `initialization_timing.jsonl.gz` files changed. The second-Gumball seed
+drift (`$3FC4D` against `$3FC49`) is not explained by this split: those
+loads service after the seed. The gap V-int census already closed that
+drift. Only the Knuckles load serves the seed one earlier interrupt.
+
+Matched pair (lane `ce0f52615a` against the amended lane at TraceChaser pin
+`4f535a3`):
+
+- All ten Gumball segment replays (Sonic and Tails, Mega, Knuckles super and
+  Tails full chain) pass in both arms.
+- `TestS3kMegaRunChain`'s failure is identical in both arms: segment 8 loses
+  production ownership at BK2 cursor 27480.
+- `TestS3kSonicTailsCompleteEmeraldRunChain`'s two findings are identical in
+  both arms: the walk failure at raw frame 226307, and segment 18 diverging
+  first at f12930 `rings` with 11353 errors.
+- `TestTraceChaserBoundaryGuard` and `TestBuildToolingGuard` pass at the new
+  pin.
+
+Not yet run: the Knuckles recapture itself. L10 owns it.

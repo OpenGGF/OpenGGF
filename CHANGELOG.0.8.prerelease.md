@@ -24,6 +24,11 @@ under the matching area heading; see the
   Flying Battery leaves that end in the titleless Hidden Palace load now follow it row by row.
   A replay that diverges before it reaches that load reports the missed
   load as a mismatch on its row and keeps its earlier first difference.
+  A load interrupt the cartridge takes before the Gumball machine seeds
+  its RNG from the frame clock is serviced before that seed, so the
+  machine starts from the same seed.
+  Sonic 3 & Knuckles traces can record which layout ring was taken on each
+  frame, so a standalone replay can rebuild the kept ring table.
 
 - Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
   terrain before gameplay. IceCap wraps at the cartridge boundary.

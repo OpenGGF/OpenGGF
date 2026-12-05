@@ -58,7 +58,8 @@ import java.util.logging.Logger;
  *   <li>Priority: $0100</li>
  * </ul>
  */
-public class GumballMachineObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+public class GumballMachineObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        com.openggf.game.internal.NativeInitialClockRead {
 
     private static final Logger LOGGER = Logger.getLogger(GumballMachineObjectInstance.class.getName());
 
@@ -453,6 +454,12 @@ public class GumballMachineObjectInstance extends AbstractObjectInstance impleme
             return;
         }
         prepareInitialMachineState(services().objectManager().getVblaCounter());
+    }
+
+    /** Obj_GumballMachine's first callback copies V_int_run_count to RNG_seed ($60C7A). */
+    @Override
+    public void prepareInitialClockRead() {
+        prepareInitialMachineState();
     }
 
     private void prepareInitialMachineState(int vIntRunCount) {
