@@ -63,6 +63,17 @@ logging, recording binding and verifier authorization remain separate owners.
 See the [field and admission contract](../architecture/designs/2026-11-07-s3k-competition-time-attack-tracks-design.md#83-what-is-swapped-and-what-the-command-carries).
 
 
+**TAS mechanism verdicts (2026-10-26):** the
+[executed verdict record](../architecture/validation/2026-10-26-tas-trick-verdicts.md)
+separates supported tricks from reached compatibility gaps. Newly demonstrated
+limitations are linked from [known bugs](known-bugs.md). The subsequent
+[native-accuracy repairs](../architecture/validation/2026-10-26-tas-accuracy-repairs.md)
+restore shipped behavior through existing semantic owners and add no accepted
+deviations. The later [engine-support record](../architecture/validation/2026-10-28-tas-engine-support.md)
+qualifies the accepted remaining semantic mechanisms, including the repaired
+pause clock, while preserving historical evidence and full-route limits. The
+authorized S2 sideways-platform exception remains unchanged.
+
 ## Hosted S3K arena lap totals above five (2026-12-04)
 
 **Kind:** Engine feature
@@ -80,19 +91,16 @@ The ROM's per-lap time table holds five longs per player. Both `sub_36DFC`
 with a larger byte the ROM would freeze the displayed time after lap five and
 never reach the 9'59"99 limit. OpenGGF extends the table to the configured
 total instead: laps six to nine are timed and summed like the first five, and
-the time limit still applies. No native evidence has been captured for a
-total other than five.
+the time limit still applies.
 
-**TAS mechanism verdicts (2026-10-26):** the
-[executed verdict record](../architecture/validation/2026-10-26-tas-trick-verdicts.md)
-separates supported tricks from reached compatibility gaps. Newly demonstrated
-limitations are linked from [known bugs](known-bugs.md). The subsequent
-[native-accuracy repairs](../architecture/validation/2026-10-26-tas-accuracy-repairs.md)
-restore shipped behavior through existing semantic owners and add no accepted
-deviations. The later [engine-support record](../architecture/validation/2026-10-28-tas-engine-support.md)
-qualifies the accepted remaining semantic mechanisms, including the repaired
-pause clock, while preserving historical evidence and full-route limits. The
-authorized S2 sideways-platform exception remains unchanged.
+BizHawk 2.11 runs of the native Desert Palace Time Attack route (2026-12-05),
+with `Competition_total_laps` (`$FFFEDA`) overwritten after the goal marker's
+init, confirm totals of 3 and 1. The race finishes on the crossing that lifts
+the lap counter to total + 1, the lap digit holds at the total, results follow
+`$78` frames later, and the results screen lists the run's laps with zero times
+in the unused slots. The ROM also saves that short race into the five-lap
+records table (`sub_37430`), which is why hosted runs keep their own bests.
+Totals of six to nine have no native capture.
 
 ## TAS hardware-level limits
 

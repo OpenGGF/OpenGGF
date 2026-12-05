@@ -101,7 +101,7 @@ class TestTimeAttackSettingsVotePools {
         input.tapEnter(view::update); // add GREEN HILL 3 (a prison-capsule act)
         input.tapDown(view::update);
         input.tapEnter(view::update); // remove MARBLE 1
-        for (int i = 0; i < TimeAttackTrackCatalog.eligibleFor("s1").size() - 4 + 1; i++) {
+        for (int i = 0; i < roomActs("s1") - 4 + 1; i++) {
             input.tapDown(view::update);
         }
         input.tapEnter(view::update); // SAVE
@@ -127,7 +127,7 @@ class TestTimeAttackSettingsVotePools {
         input.tapEnter(view::update);
         input.tapDown(view::update); // NAME -> EMERALD HILL 1
         input.tapEnter(view::update); // remove it: two acts left
-        for (int i = 0; i < TimeAttackTrackCatalog.eligibleFor("s2").size(); i++) input.tapDown(view::update);
+        for (int i = 0; i < roomActs("s2"); i++) input.tapDown(view::update);
         input.tapEnter(view::update); // SAVE
         assertTrue(view.isEditingPool());
         assertEquals("Choose at least 3 acts so a vote has a choice", view.status());
@@ -152,7 +152,7 @@ class TestTimeAttackSettingsVotePools {
         // NAME, the ACTS caption (skipped), the acts, the ARENAS caption (skipped), then the arenas.
         input.tapDown(view::update);
         assertEquals(2, view.focusIndex(), "the arrows step over the Acts caption");
-        int acts = TimeAttackTrackCatalog.eligibleFor("s3k").size();
+        int acts = roomActs("s3k");
         for (int i = 0; i < acts; i++) input.tapDown(view::update);
         assertEquals(acts + 3, view.focusIndex(), "and over the Arenas caption, to Azure Lake");
         input.tapEnter(view::update); // add AZURE LAKE
@@ -184,8 +184,28 @@ class TestTimeAttackSettingsVotePools {
         RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
         view.draw(canvas);
         assertFalse(canvas.shows("ARENAS"));
-        for (int i = 0; i <= TimeAttackTrackCatalog.eligibleFor("s3k").size(); i++) input.tapDown(view::update);
+        for (int i = 0; i <= roomActs("s3k"); i++) input.tapDown(view::update);
         input.tapEnter(view::update); // SAVE
         assertEquals(List.of("0:0", "0:1", "1:0", "arena:2"), settings.votePool("s3k", "Mixed").orElseThrow().acts());
+    }
+
+    @Test
+    void editorDropsASoloOnlyExitActFromAnOlderPool() {
+        TimeAttackSettings settings = new TimeAttackSettings();
+        settings.putVotePool("s3k", null, new VotePool("Old", List.of("0:0", "0:1", "1:0", "12:0")));
+        VotePoolEditorView view = new VotePoolEditorView(settings, "s3k", () -> { }, cue -> { });
+        FakeViewInput input = new FakeViewInput();
+        input.tapDown(view::update); // DEFAULT -> Old
+        input.tapEnter(view::update);
+        for (int i = 0; i <= roomActs("s3k"); i++) input.tapDown(view::update);
+        input.tapEnter(view::update); // SAVE
+        assertEquals(List.of("0:0", "0:1", "1:0"), settings.votePool("s3k", "Old").orElseThrow().acts(),
+                "Doomsday races solo only, so the repaired pool drops it");
+    }
+
+    /** The acts the room pool editor lists: solo-only exit acts have no room mode and no row. */
+    private static int roomActs(String gameId) {
+        return (int) TimeAttackTrackCatalog.eligibleFor(gameId).stream()
+                .filter(track -> !track.modes().isEmpty()).count();
     }
 }

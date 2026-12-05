@@ -66,6 +66,21 @@ class TestVoteTrackPools {
                 assertTrue(track.modes().isEmpty(), track.key());
                 assertTrue(!TimeAttackTrackCatalog.isEligibleKey(track.key()), track.key());
                 assertTrue(TimeAttackTrackCatalog.forKey(track.key()).isPresent(), "solo still finds " + track.key());
+                for (var mode : openggf.timeattack.CompetitionRoomSettings.Mode.values()) {
+                    // The shared room rules (master, relay, hosts, vote elections) agree with the catalog.
+                    assertTrue(!com.openggf.net.hub.TrackRules.legal(
+                            com.openggf.net.protocol.TrackKey.parse(track.key()), mode.name()), track.key() + " " + mode);
+                    assertEquals(Optional.of(track.label() + " races solo only"), VoteTrackPools.openerRejection(
+                            game, track.kind(), track.zone(), track.act(), mode));
+                }
+            }
+            for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.eligibleFor(game)) {
+                for (var mode : track.modes()) {
+                    assertTrue(com.openggf.net.hub.TrackRules.legal(
+                            com.openggf.net.protocol.TrackKey.parse(track.key()), mode.name()), track.key() + " " + mode);
+                    assertEquals(Optional.empty(), VoteTrackPools.openerRejection(
+                            game, track.kind(), track.zone(), track.act(), mode), track.key());
+                }
             }
         }
         assertEquals(Optional.of("DOOMSDAY races solo only"),

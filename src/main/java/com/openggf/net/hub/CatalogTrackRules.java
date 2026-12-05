@@ -20,6 +20,8 @@ final class CatalogTrackRules implements TrackRulesProvider {
     public boolean legal(TrackKey key, String mode) {
         if ("ARENA".equals(key.kind())) return "COMPETITION".equals(mode)
                 && key.zone() < number(key.gameId() + ".arenas");
+        if (java.util.Arrays.asList(facts.getProperty(key.gameId() + ".soloOnlyActs", "").split(","))
+                .contains(key.zone() + ":" + key.act())) return false;
         return "TIME_ATTACK".equals(mode) || "COMPETITION".equals(mode)
                 && Boolean.parseBoolean(facts.getProperty(key.gameId() + ".competition", "true"));
     }

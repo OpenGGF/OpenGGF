@@ -154,7 +154,12 @@ public final class VotePoolEditorView {
         editingNew = false;
         draftName = name;
         draftActs.clear();
-        draftActs.addAll(pool.acts());
+        // An older pool may hold a solo-only exit act; drop it, since the editor lists no row to clear it.
+        // Arenas a Time Attack page does not list are kept, as save() keeps them.
+        Set<String> soloOnly = new java.util.HashSet<>();
+        TimeAttackTrackCatalog.eligibleFor(gameId).stream().filter(track -> track.modes().isEmpty())
+                .forEach(track -> soloOnly.add(poolText(track)));
+        pool.acts().stream().filter(act -> !soloOnly.contains(act)).forEach(draftActs::add);
         enterEditPage();
     }
 

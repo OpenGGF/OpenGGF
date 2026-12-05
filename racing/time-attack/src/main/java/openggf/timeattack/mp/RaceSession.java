@@ -229,8 +229,9 @@ public final class RaceSession implements AutoCloseable {
         Objects.requireNonNull(setup, "setup");
         requireCredentials(policy, password);
         leave();
-        Optional<String> rejected = VoteTrackPools.rejection(setup.gameId(), setup.voteTrackKeys(),
-                setup.lockedCharacter(), setup.competition().mode());
+        Optional<String> rejected = VoteTrackPools.openerRejection(setup.gameId(), setup.kind(), setup.zone(),
+                setup.act(), setup.competition().mode()).or(() -> VoteTrackPools.rejection(setup.gameId(),
+                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode()));
         if (rejected.isPresent()) {
             fail("Cannot host: " + rejected.get());
             return;
@@ -537,7 +538,9 @@ public final class RaceSession implements AutoCloseable {
         MasterClient client = master;
         RoundSetup setup = browseSetup;
         String fingerprint = browseFingerprint;
-        Optional<String> rejected = VoteTrackPools.rejection(setup.gameId(), setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode());
+        Optional<String> rejected = VoteTrackPools.openerRejection(setup.gameId(), setup.kind(), setup.zone(),
+                setup.act(), setup.competition().mode()).or(() -> VoteTrackPools.rejection(setup.gameId(),
+                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode()));
         if (rejected.isPresent()) {
             notice = "Cannot create the room: " + rejected.get();
             return;
@@ -861,10 +864,16 @@ public final class RaceSession implements AutoCloseable {
         ControlMessage.RoundConfig round = launch.config();
         launchedRound = coordinator.roundsStarted();
         String chosen = launch.effectiveCharacter();
-        List<String> permitted = TimeAttackTrackCatalog.eligibleFor(round.gameId(),
+        Optional<TimeAttackTrackCatalog.Track> raced = TimeAttackTrackCatalog.eligibleFor(round.gameId(),
                 openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(round.mode())).stream()
                 .filter(t -> t.kind().name().equals(round.trackKind()) && t.zone() == round.zone() && t.act() == round.act())
-                .findFirst().map(TimeAttackTrackCatalog.Track::characters).orElse(List.of());
+                .findFirst();
+        if (raced.isEmpty()) {
+            // Not a track this room mode races (a solo-only exit act, or unknown): never launch it.
+            notice = "This round could not be started here";
+            return;
+        }
+        List<String> permitted = raced.get().characters();
         if (!permitted.isEmpty() && !permitted.contains(chosen)) {
             notice = chosen.toUpperCase() + " cannot race this act";
             return;
