@@ -92,7 +92,10 @@ public final class Game {
         next = null;
         fade = 0;
         fadeDir = 0;
-        voices.dropQueuedBefore(ticks);
+        // A jump runs between updates (scene entry, debug jumps), so lines its screen says start
+        // with the next tick; anything still waiting belongs to the screen being left.
+        voices.dropQueuedBefore(ticks + 1);
+        voices.tick(ticks + 1);
         screen = s;
         s.enter();
     }
