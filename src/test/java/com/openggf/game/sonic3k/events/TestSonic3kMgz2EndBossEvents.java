@@ -446,14 +446,16 @@ class TestSonic3kMgz2EndBossEvents {
     void mgz2BossTransition_holdsTailsAloneEightPixelsBelowTransitionUntilTimerExpires() {
         GameServices.configuration().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "tails");
         GameServices.configuration().setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
-        GameServices.camera().setFocusedSprite(new Tails("tails_p1", (short) 0x3CC0, (short) 0x0780));
+        GameServices.camera().setFocusedSprite(new Tails("tails_p1", (short) 0x3CF5, (short) 0x0780));
         Sonic3kMGZEvents events = new Sonic3kMGZEvents();
         events.init(1);
         Camera camera = GameServices.camera();
         camera.setX((short) 0x3C80);
         camera.setY((short) 0x0600);
         AbstractPlayableSprite tails = camera.getFocusedSprite();
+        tails.setCentreX((short) 0x3CF5);
         tails.setCentreY((short) 0x0780);
+        tails.setSubpixelRaw(0xC000, 0x6C00);
         tails.setXSpeed((short) 0x0120);
         tails.setYSpeed((short) 0x0340);
         tails.setGSpeed((short) 0x0400);
@@ -468,6 +470,10 @@ class TestSonic3kMgz2EndBossEvents {
                 "Player_mode 2 uses the Tails-alone transition path, not a spawned rescue sidekick");
         assertEquals((short) 0x0708, tails.getCentreY(),
                 "ROM loc_163F4 keeps Tails at y_pos(a0)+8 while the $168 timer is nonzero");
+        assertEquals(0x6C00, tails.getYSubpixelRaw() & 0xFFFF,
+                "loc_1640A writes the y_pos word only (sonic3k.asm:30332-30333)");
+        assertEquals((short) 0x3CF5, tails.getCentreX(),
+                "x_pos is copied only on the pass that empties $30");
         assertEquals((short) 0x0120, tails.getXSpeed());
         assertEquals((short) 0x0340, tails.getYSpeed());
         assertEquals((short) 0x0400, tails.getGSpeed());
@@ -480,11 +486,35 @@ class TestSonic3kMgz2EndBossEvents {
         }
 
         assertEquals((short) 0x0700, tails.getCentreY());
+        assertEquals((short) 0x3CC0, tails.getCentreX(),
+                "loc_163F4 copies the worker's x_pos (Camera_X_pos+$40) when $30 empties");
+        assertEquals(0xC000, tails.getXSubpixelRaw() & 0xFFFF);
+        assertEquals(0x6C00, tails.getYSubpixelRaw() & 0xFFFF);
+        assertFalse(tails.getSpindash());
+        assertFalse(tails.isHurt());
+        assertEquals((short) 0x0120, tails.getXSpeed(),
+                "loc_1640A leaves velocity alone; loc_141F2 runs on Player_1's next dispatch");
+        assertEquals((short) 0x0340, tails.getYSpeed());
+        assertEquals((short) 0x0400, tails.getGSpeed());
+
+        tails.setAir(false);
+        events.updatePrePhysics(1);
+
+        assertTrue(tails.getAir(), "loc_141F2 writes status=$02 (sonic3k.asm:27113)");
+        assertEquals(1, tails.getDoubleJumpFlag());
         assertEquals((short) 0, tails.getXSpeed());
         assertEquals((short) 0, tails.getYSpeed());
         assertEquals((short) 0, tails.getGSpeed());
-        assertFalse(tails.getSpindash());
-        assertFalse(tails.isHurt());
+        assertTrue(tails.isControlLocked(),
+                "loc_141F2 falls into loc_1421C, which replaces Ctrl_2_logical (sonic3k.asm:27119-27125)");
+
+        tails.setCentreY((short) 0x0690);
+        events.updatePrePhysics(1);
+        assertTrue(tails.isControlLocked(),
+                "Camera_Y_pos+$90 reaching y_pos selects routine $1E for the next pass");
+        events.updatePrePhysics(1);
+        assertFalse(tails.isControlLocked(),
+                "loc_14254 leaves Ctrl_2_logical as the player's own copy (sonic3k.asm:27139-27141)");
     }
 
     @Test

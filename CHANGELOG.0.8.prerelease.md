@@ -76,6 +76,10 @@ under the matching area heading; see the
 - In Marble Garden Act 2, Robotnik's drilling ship can be hit again while it
   climbs back into the ceiling once its hit flash ends, as on the cartridge.
 
+- When Tails plays alone, the Marble Garden Act 2 floor collapse holds and
+  releases him as on the cartridge. He keeps his sub-pixel position, snaps to the
+  release point, and then flaps up automatically before the player regains control.
+
 
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.

@@ -137035,3 +137035,27 @@ Matched pair against 80b51e81da over 12 MGZ trace classes (11 reports):
 (-21564/+1378 pairs, the additions on already-red rows); the other 10 reports are identical,
 and the same 7 classes fail on both arms. The regression test
 `escapingShipBodyBecomesHittableAgainWhenTheHitFlashEnds` fails on the parent.
+
+## 2026-12-05 — MGZ2 Tails-alone boss transition and CPU routines $1A-$1E
+
+The Tails-alone worker loc_163F4 / loc_1640A (sonic3k.asm:30320-30340) writes
+Player_1 with word moves only. Java had used `setCentreY`, which clears y_sub.
+Native Tails full-chain MGZ3 keeps y_sub $6C00 at f18023. The worker's x
+stays at Camera_X_pos+$40. On the pass that empties $30 it copies that x to
+Player_1 once; native snaps to x $3CC0 at f18149. It neither touches velocity
+nor sets the air bit. Its `move.w #$1A,(Tails_CPU_routine).w` takes effect on
+Player_1's next dispatch, because Tails_Control runs Tails_CPU_Control for
+Player_1 at routine >= $1A (sonic3k.asm:26230-26248).
+`Sonic3kMGZEvents.updatePrePhysics` now models that dispatch:
+- loc_141F2 (27110-27117) primes flight and writes status $02 with zero speeds.
+- It falls into loc_1421C (27119-27136). That routine replaces Ctrl_2_logical
+  with A/B/C on every eighth Level_frame_counter, until Camera_Y_pos+$90
+  reaches y_pos.
+- loc_14254 (27139-27141) then only refreshes the flight timer.
+
+Native presses at f18153 ($46E8) and ignores the recorded Right at f18244.
+
+Matched pair against the 4b786d996b candidate reports over 12 MGZ trace
+classes: 0 newly divergent rows. Tails full-chain MGZ3 moves f18023 -> f18350
+(-7627/+2200 pairs, the additions on already-red rows). The other 10 reports
+are identical, and the same 7 classes fail on both arms.
