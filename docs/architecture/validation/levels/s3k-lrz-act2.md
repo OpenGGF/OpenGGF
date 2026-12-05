@@ -1989,3 +1989,23 @@ but is the lower edge on a wall, so it published `$03`/`$01` instead.
 Two changes fix the row: the player tail skips the copy on a hurt-routine
 dispatch, and wall-mode AnglePos publishes the upper sensor as the primary
 probe. `TestPlayableSpriteMovement` covers both and fails without each change.
+
+## Iwamodoki push release while the rock is off screen (2026-12-05)
+
+In the Sonic + Tails movie Tails pushes an Iwamodoki until row 32204. On row
+32205 his idle branch in `Tails_InputAcceleration_Path`
+(sonic3k.asm:27830-27854) clears his own `Status_Push`, but the rock keeps
+his pushing bit. He is off screen, so `SolidObjectFull` skips the Player_2
+pass (41045-41054) for the next twenty frames. On row 32225 he is back on
+screen while the rock is not. `loc_1DF88` (41435-41436) sends the off-screen
+rock to `loc_1E0A2`, which finds the bit and writes `$0001` to `anim` and
+`prev_anim`. Tails's walk script restarts at mapping frame `$07` on row
+32226.
+
+The engine reaches the same release through its off-screen solid gate, which
+writes the Walk/Run word only when it can tell the object still owns the
+push. Tails was no longer pushing and had no push at frame start, so the
+gate dropped the word. `Obj_Iwamodoki` calls `SolidObjectFull` every frame
+until it detonates (196606-196625), so the rock now declares that its
+pushing bit stays authoritative across skipped Player_2 passes.
+`TestSolidObjectManager` fails without the change.
