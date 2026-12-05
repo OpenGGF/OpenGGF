@@ -139,16 +139,20 @@ Repeating the same move stales it (up to 45% weaker), and fresh moves get a 5% b
 
 [VOICES.md](VOICES.md) is the voice brief: style prompts for the announcer and each fighter,
 all 55 lines with their ids, when each plays, and the delivery format. The clips ship in
-`src/main/resources/audio/voice`.
+`src/main/resources/audio/voice`. The announcer is recorded dry; its dry masters are kept in
+`voice-src/` (outside the jar), and `tools/bake_announcer.py` gives every line its arena sound
+(a short hall, a 150 ms slapback, light saturation) and writes the shipped clips.
 
 The game has one voice channel, like an arcade announcer: a line waits for the one before it to
-finish (`ui/VoiceChannel`), timed by each clip's length, which `ui/VoiceClips` reads from the Ogg
-file's pages when the mod registers. A player's newer pick replaces their lines that have not
+finish speaking (`ui/VoiceChannel`), and the reverb tail rings on under the next line. The
+speech length comes from the clip's `SPEECH_SAMPLES` Vorbis comment (written by the bake) and
+the whole length from its Ogg pages; `ui/VoiceClips` reads both when the mod registers, and a clip
+without the tag speaks for its whole length. A player's newer pick replaces their lines that have not
 started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
 lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
 the clip is unavailable) holds nothing. Fighter lines (`voice-*`) are dropped unless Fighter
 voices is on (`ui/Settings`, off by default); the announcer always speaks. The manifest plays the
-announcer at gain 0.794 (-2 dB) and the fighters at 0.668 (-3.5 dB).
+announcer at gain 0.631 (-4 dB) and the fighters at 0.668 (-3.5 dB).
 
 ## Select poses
 

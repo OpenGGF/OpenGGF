@@ -23,6 +23,9 @@ including anyone who has voiced these characters in games, cartoons or films.
 > filler, no extra words beyond the script. Close-miked and dry with only a very short, tight
 > arena slap (no long reverb tail), so the line ends cleanly.
 
+Record the announcer dry, as above: the arena sound is added afterwards (see
+[Delivery](#delivery)).
+
 ### Lines
 
 | Id | Line | When it plays | Max length | Direction |
@@ -75,6 +78,9 @@ including anyone who has voiced these characters in games, cartoons or films.
 | `ann-continue` | "Continue?" | Classic: continue screen | 1.2 s | Questioning, a little urgent |
 | `ann-game-over` | "Game over." | Classic: declined continue | 1.4 s | Low, final, no shout |
 | `ann-congratulations` | "Congratulations!" | Classic: ladder cleared | 1.8 s | Warm, triumphant |
+
+Max length is the dry line's. The bake adds a reverb tail, and the shipped clip with its tail must
+stay under 3 s.
 
 ## Fighters
 
@@ -168,8 +174,15 @@ Rhinobot is a robot rhinoceros and does not speak: its lines are non-verbal voca
 - **Edits:** trim silence to under 50 ms before the first word and under 150 ms after the
   tail; no music, no ambience, no long reverb. Each clip must stay under its max length (and
   well under the engine's 30-second limit for a single clip).
-- **Files:** `examples/super-sonic-bros/src/main/resources/audio/voice/<id>.ogg`, file name
-  exactly the id.
+- **Files:** fighters: `examples/super-sonic-bros/src/main/resources/audio/voice/<id>.ogg`,
+  file name exactly the id. Announcer: the dry take goes to
+  `examples/super-sonic-bros/voice-src/<id>.ogg` (kept out of the jar), then
+  `python3 examples/super-sonic-bros/tools/bake_announcer.py <id>` (FFmpeg with libvorbis and
+  NumPy) writes the shipped clip: a short hall (RT60 1.65 s, 50 ms pre-delay, 8-12 dB under the
+  speech), a 150 ms slapback, presence and light saturation, matched to the dry line's level. It
+  also writes the dry line's length into the clip as the Vorbis comment `SPEECH_SAMPLES`; the
+  voice queue starts the next line when the words end and lets the tail ring on under it. The
+  mod's tests fail if an announcer clip lacks the tag.
 - **Manifest:** `examples/super-sonic-bros/src/main/resources/audio/audio-manifest.yaml`, one
   `sfx` entry per clip (format: [audio manifest v1](../../docs/modding/formats/audio-manifest.md)):
 
@@ -179,14 +192,14 @@ tracks: []
 sfx:
   - id: ann-go
     assetPath: audio/voice/ann-go.ogg
-    gain: 0.794
+    gain: 0.631
   - id: voice-sonic-win
     assetPath: audio/voice/voice-sonic-win.ogg
     gain: 0.668
   # ...one entry for every id above
 ```
 
-- **Mix:** the shipped manifest plays announcer lines (`ann-*`) at gain 0.794 (−2 dB) and
+- **Mix:** the shipped manifest plays announcer lines (`ann-*`) at gain 0.631 (−4 dB) and
   fighter lines (`voice-*`) at 0.668 (−3.5 dB), so the voices sit under the game's music and
   effects. Keep new lines at their group's gain rather than re-encoding the clips quieter.
 

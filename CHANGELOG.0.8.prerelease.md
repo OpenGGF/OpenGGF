@@ -2006,7 +2006,9 @@ under the matching area heading; see the
   "Game!" calls drop lines still waiting, and a screen change drops the old screen's leftovers.
   A pick says only the announcer's name for the fighter; fighters speak only their win line on
   the results screen, and the unused select and intro clips are gone.
-  The announcer plays 2 dB and the fighters 3.5 dB quieter than before. On the character select
+  The announcer now sounds like an arena: every line has a short hall, a slapback echo and a
+  little saturation, and the next line starts when the words end while the tail rings on under it.
+  The announcer plays 4 dB and the fighters 3.5 dB quieter than before. On the character select
   screen a confirmed fighter strikes a pose from their own ROM animation: Sonic's act-clear finger
   wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
   dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
