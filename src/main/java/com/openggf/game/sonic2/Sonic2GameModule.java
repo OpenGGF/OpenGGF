@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.game.sonic2.slotmachine.CNZPrizeSoundState;
@@ -605,7 +607,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
                     com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s2"),
                     GameServices.configuration(),
                     this::romSha256,
-                    new ObjectMapper());
+                    EngineMappers.json());
         }
         return dataSelectImageCacheManager;
     }

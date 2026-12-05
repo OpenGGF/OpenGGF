@@ -1,5 +1,7 @@
 package com.openggf.stageplay.runtime;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.platform.EngineThreads;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,7 +19,7 @@ import java.util.concurrent.*;
 
 /** Process boundary for editor preview: the active editor/gameplay session never leaves its host. */
 final class StageplayOfflinePreview implements AutoCloseable {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private Process process;
     private StageplayProcessInput output;
     private BufferedWriter input;

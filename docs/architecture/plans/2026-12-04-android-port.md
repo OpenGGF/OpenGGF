@@ -63,7 +63,7 @@ about 1,380 calls remain to Java APIs that Android 10 lacks. The largest groups 
 
 | Gap | Answer |
 | --- | --- |
-| Record reflection (`Class.isRecord`, `getRecordComponents`), used by rewind, saves, settings and the Mod API surface | An engine-owned `com.openggf.platform.Records` facade. Desktop and Android 14 and later use the JDK. Older Android uses a record index generated while packaging, from the class files' `Record` attributes |
+| Record reflection (`Class.isRecord`, `getRecordComponents`), used by rewind, saves, settings and the Mod API surface | An engine-owned `com.openggf.platform.Records` facade. Desktop uses the JDK. The minSdk 29 APK uses an index generated from class files' `Record` attributes across all API levels because D8 desugars records for the entire APK. The Android-only Jackson binding uses the same index |
 | Simple newer methods (`Stream.toList`, `Optional.orElseThrow`, `readAllBytes`, `String.lines`, `Collectors.toUnmodifiable*` and similar) | Rewritten while packaging, or Android's core library desugaring, whichever the checker proves complete |
 | `HexFormat`, `ClassValue`, `StackWalker`, `MethodHandles.privateLookupIn` | Small engine-owned equivalents in shared code |
 | Android 11 to 14 host APIs (window insets, frame rate, back handling, backup rules) | Version checks in `android/` only |

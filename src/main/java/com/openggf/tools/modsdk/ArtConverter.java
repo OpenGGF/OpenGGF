@@ -1,5 +1,7 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -42,7 +44,7 @@ public final class ArtConverter {
                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(limits.maxYamlDepth())
                         .maxDocumentLength(limits.maxDocumentCodePoints()).maxStringLength(limits.maxStringChars())
                         .maxNumberLength(limits.maxNumericDigits()).build()).build();
-        yaml=new ObjectMapper(factory).enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        yaml=EngineMappers.json(factory).enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     }
 
     public Result convert(Path imagePath, Path manifestPath, Path outputPath) throws IOException {

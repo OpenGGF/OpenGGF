@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,7 +19,7 @@ import static com.openggf.trace.timing.StrictTimingFields.requireInt;
 /** Physical lag admission for an already-prepared TITLEM member. */
 public final class CdTitleLagTimingPort {
     private static final String FILE = "title_lag_timing.jsonl";
-    private static final ObjectMapper JSON = new ObjectMapper()
+    private static final ObjectMapper JSON = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final List<Integer> rows;

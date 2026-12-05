@@ -1,4 +1,4 @@
-# Convert classfiles in one pass. Merging intermediate DEX loses record metadata.
+# Convert the engine classfiles in one pass and keep reflection-visible members.
 -dontshrink
 -dontoptimize
 -dontobfuscate

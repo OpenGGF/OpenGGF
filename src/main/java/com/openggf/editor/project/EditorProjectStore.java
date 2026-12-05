@@ -1,5 +1,7 @@
 package com.openggf.editor.project;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadConstraints;
@@ -46,7 +48,7 @@ public final class EditorProjectStore {
                 .maxNameLength(64).maxNumberLength(10).build();
         JsonFactory factory = JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(limits).build();
-        return new ObjectMapper(factory).enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
+        return EngineMappers.json(factory).enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
                 DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 

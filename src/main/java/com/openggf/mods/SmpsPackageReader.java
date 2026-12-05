@@ -1,5 +1,7 @@
 package com.openggf.mods;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -126,7 +128,7 @@ final class SmpsPackageReader {
     }
 
     Result read(String baseGame, float gain, boolean tempoEffects) throws IOException {
-        ObjectMapper mapper = new ObjectMapper(JsonFactory.builder()
+        ObjectMapper mapper = EngineMappers.json(JsonFactory.builder()
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(StreamReadConstraints.builder()
                         .maxNestingDepth(limits.maxYamlDepth())

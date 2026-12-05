@@ -1,5 +1,7 @@
 package com.openggf.i18n;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -18,7 +20,7 @@ import java.util.*;
 
 /** Strict catalog boundary, independent of configuration, graphics and network services. */
 final class CatalogRepository {
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build());
     private record Source(String pattern, JsonNode metadata, String hash, CatalogPattern compiled) { }
     private record Pack(String tag, String name, String quality, List<String> parents,

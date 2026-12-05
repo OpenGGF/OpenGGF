@@ -1,5 +1,7 @@
 package com.openggf.editor.persistence;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,7 +41,7 @@ public final class EditorSaveManager {
     private static final int VERSION = 3;
 
     private final Path root;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = EngineMappers.json();
     private final EditorSaveReader reader;
     private ApplyResult lastApplyResult = ApplyResult.NONE;
     private final java.util.function.Predicate<String> objectKeyExists;

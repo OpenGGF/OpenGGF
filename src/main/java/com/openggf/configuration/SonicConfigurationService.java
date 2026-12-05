@@ -1,9 +1,10 @@
 package com.openggf.configuration;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -98,7 +99,7 @@ public class SonicConfigurationService {
 			File legacy = resolveRelativeFile("config.json");
 			if (legacy.exists()) {
 				try {
-					ObjectMapper jsonMapper = new ObjectMapper();
+					ObjectMapper jsonMapper = EngineMappers.json();
 					config = jsonMapper.readValue(legacy, MAP_TYPE);
 					loadedFromExistingFile = true;
 					migratedFromLegacyJson = true;
@@ -979,7 +980,7 @@ public class SonicConfigurationService {
 	}
 
 	private Map<String, Object> readYamlFlat(File file) throws IOException {
-		Map<String, Object> nested = new YAMLMapper().readValue(file, MAP_TYPE);
+		Map<String, Object> nested = EngineMappers.yaml().readValue(file, MAP_TYPE);
 		if (nested == null) {
 			throw com.fasterxml.jackson.databind.JsonMappingException.from(
 					(com.fasterxml.jackson.core.JsonParser) null, "Configuration must be a YAML mapping");

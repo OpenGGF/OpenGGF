@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.platform.Records;
+
 import com.openggf.Engine;
 import com.openggf.GameLoop;
 import com.openggf.audio.LiveCaptureAudioHandle;
@@ -186,10 +188,10 @@ public final class ArtFeasibilityProbe {
         Map<String, Object> payload = Map.of("score", 1234);
         saves.writeSlot("s1", 0, payload);
         require(saves.readSlotSummary("s1", 0).payload().equals(payload), "JSON save round trip");
-        var components = PlayerInputState.class.getRecordComponents();
-        require(PlayerInputState.class.isRecord() && components != null
-                && components.length == 6 && components[0].getName().equals("heldMask")
-                && components[0].getAccessor().invoke(HOLD_RIGHT.player1()).equals(RIGHT), "record reflection");
+        var components = Records.components(PlayerInputState.class);
+        require(Records.isRecord(PlayerInputState.class)
+                && components.size() == 6 && components.get(0).name().equals("heldMask")
+                && components.get(0).accessor().invoke(HOLD_RIGHT.player1()).equals(RIGHT), "record reflection");
         ByteBuffer buffer = ByteBuffer.allocate(8);
         buffer.putInt(123).flip();
         require(buffer.getInt() == 123 && !buffer.hasRemaining(), "buffer flip");

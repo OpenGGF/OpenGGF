@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.openggf.trace.TraceMetadata;
@@ -16,7 +18,7 @@ import java.util.Map;
 
 /** Writes capture-owned metadata beside an encoded video transactionally. */
 final class TraceCaptureManifest {
-    private static final ObjectMapper JSON = new ObjectMapper()
+    private static final ObjectMapper JSON = EngineMappers.json()
             .enable(SerializationFeature.INDENT_OUTPUT);
 
     private TraceCaptureManifest() { }

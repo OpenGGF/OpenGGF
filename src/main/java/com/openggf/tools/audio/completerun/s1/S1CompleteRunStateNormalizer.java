@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.completerun.s1;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.openggf.tools.audio.completerun.CompleteRunAudioTrace;
@@ -24,7 +26,7 @@ public final class S1CompleteRunStateNormalizer {
             "modulationDelta", "modulationSteps", "modulationValue", "overridden", "pan", "ams", "fms",
             "psgNoise", "fmFeedbackAlgorithm", "trackVoicePointer", "returnStack", "transpose", "voiceOrEnvelope",
             "volume");
-    private static final ObjectMapper CANONICAL_JSON = new ObjectMapper()
+    private static final ObjectMapper CANONICAL_JSON = EngineMappers.json()
             .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
     private static final List<SlotIdentity> LIVE_SLOT_INVENTORY = List.of(
             slot(SourceLayer.MUSIC, CompleteRunAudioTrace.HardwareRole.DAC),

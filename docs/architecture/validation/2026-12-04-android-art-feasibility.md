@@ -322,3 +322,41 @@ as the target minimum and qualify it on a phone with a recorded ART APEX
 version before claiming support. If it reproduces there, a reduced ART
 reproducer or a confirmed upstream fix is needed before selecting an
 engine workaround.
+
+## Record index with minSdk 29
+
+The Android package now selects the indexed backend of
+[`Records`](../../../src/main/java/com/openggf/platform/Records.java) at
+build time. D8 desugars records for the entire minSdk 29 APK, so every Android
+API level uses the same component order and canonical constructor metadata.
+Jackson uses that index for record detection and creator metadata. Its own
+property and annotation handling stays in place. The non-debuggable APK
+contains the index and has no DEX record annotations or references to the
+native record reflection API. The desktop package keeps its original Jackson
+classes and uses JDK record reflection.
+
+The API 36 Google APIs x86-64 AVD matched all 10,800 desktop rows across
+GHZ1, EHZ1 and AIZ1 with fast FM and rewind enabled. The three SHA-256
+digests equaled the desktop digests above. Persistence passed in all three
+runs. EHZ1 and AIZ1 restored row 3,596. GHZ1 retained rewind history during
+play and had no controller at the end of the run. The minSdk 29 workload
+was exercised on the endpoints specified for this lane. It did not retest
+the Android 14 ART collector failure.
+
+On API 29, the unmodified record-lane package stopped at `Path.of` during
+bootstrap. The standalone probe used a temporary engine JAR selected through
+`ART_PROBE_ENGINE_JAR` to exercise the record path while the Java API lane was
+still in progress. The probe overlay supplied path factories, immutable
+collection factories and collectors, collection array conversion and ordered
+set detection, stream collection, optional access, string and byte-stream
+methods, object bounds and null checks, package names, hexadecimal conversion,
+class-scoped caching, and caller stack inspection. The production APK assembled
+with the record index and without these probe substitutions.
+
+With that overlay, API 29 also matched all 10,800 rows and the three
+SHA-256 digests above. Persistence and record reflection passed in all
+three runs. EHZ1 and AIZ1 restored row 3,596. GHZ1 recorded history before
+the controller went away at the end of the run. The AIZ1 run added the
+`ByteArrayOutputStream.writeBytes` backport encountered in Kosinski module
+preparation. Desktop and both AVDs used the same cartridge bytes, including
+the noncanonical S3K dump described above.

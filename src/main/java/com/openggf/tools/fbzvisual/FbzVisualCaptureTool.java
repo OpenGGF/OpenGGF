@@ -1,5 +1,7 @@
 package com.openggf.tools.fbzvisual;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
@@ -19,7 +21,7 @@ public final class FbzVisualCaptureTool {
     public static final String REVIEWED_MANIFEST_SHA256 =
             "261535247F627A3A48E088C4E640A544453D3AC9602054570088BD24737406D1";
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
 
     private FbzVisualCaptureTool() {
     }

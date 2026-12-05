@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -38,7 +40,7 @@ import java.util.stream.Stream;
  * (1-4 act 1 Present, Past, Good Future, Bad Future; 5-8 act 2; 9-10 act 3 Good and Bad Future).
  */
 public final class CdHostedMedia implements HostedGameMedia {
-    private static final ObjectMapper TRACE_METADATA = new ObjectMapper()
+    private static final ObjectMapper TRACE_METADATA = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 

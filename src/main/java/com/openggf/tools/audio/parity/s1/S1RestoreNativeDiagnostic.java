@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity.s1;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedReader;
@@ -25,7 +27,7 @@ public final class S1RestoreNativeDiagnostic {
     public static final String BK2_SHA256 =
             "f2e817936d07b2b1f2b80d61451f174189509a2817da2b2349ce0e19b8a5567b";
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private static final long RAW_BYTES = 25_700_433_659L;
 
     private S1RestoreNativeDiagnostic() { }

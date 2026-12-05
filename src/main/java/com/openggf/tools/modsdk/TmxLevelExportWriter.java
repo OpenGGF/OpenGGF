@@ -1,5 +1,7 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.mods.TrackKey;
@@ -13,7 +15,7 @@ import java.util.List;
 
 /** Canonical Phase-2 JSON/binary writer for already validated TMX conversion state. */
 final class TmxLevelExportWriter {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
 
     void write(Path output, TmxLevelImporter.Parsed source, TmxLevelImporter.Palette palette,
                TmxLevelImporter.Profiles profiles, TmxLevelImporter.Compiled level,

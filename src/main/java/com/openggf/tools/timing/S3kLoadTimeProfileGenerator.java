@@ -1,5 +1,7 @@
 package com.openggf.tools.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -21,7 +23,7 @@ import java.util.TreeMap;
 
 /** Strict offline publisher for S3K profiled Kosinski service costs. */
 public final class S3kLoadTimeProfileGenerator {
-    private static final ObjectMapper MAPPER = new ObjectMapper(
+    private static final ObjectMapper MAPPER = EngineMappers.json(
             new JsonFactory().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
     private static final Set<String> FIELDS = Set.of(
             "measurement_schema", "recorder_version", "fixture",

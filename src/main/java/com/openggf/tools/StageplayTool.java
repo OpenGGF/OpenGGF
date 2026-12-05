@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.data.Rom;
 import com.openggf.game.BuiltInRomDetectors;
@@ -28,7 +30,7 @@ import java.util.Map;
 
 /** Agent-facing directing CLI. JSON on stdout, diagnostics on stderr; no interactive engine. */
 public final class StageplayTool {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private StageplayTool() { }
 
     public static void main(String[] args) {
