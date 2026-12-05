@@ -1787,3 +1787,12 @@ requires the hub's capture (`move.b #$83,object_control(a1)`) to leave the
 player object-controlled with the CPU disallowed, so the Tails CPU's
 `tst.b object_control(a0)` / `bmi` skips its input replay. The Sonic and
 Tails SSZ replay covers a held Tails at f21600-f21615.
+
+## Invulnerability flash ending in the teleporter (2026-12-05)
+
+`TestInvulnerabilityDisplayDecision#aZeroWriteAfterTheTickKeepsTheTicksSkip`
+requires a timer of 1, ticked by `Tails_Display` and then rewritten to 0
+(as `loc_48DF6` does when the teleporter's window closes), to keep the
+tick's skipped draw. `aZeroWriteAfterTheTickKeepsTheTicksDraw` is the
+control: a tick that saw bit 2 set still draws. The Sonic and Tails SSZ
+replay covers the teleporter ride ending at f22813.
