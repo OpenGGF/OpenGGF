@@ -26,6 +26,12 @@ class SelectPoseTest {
         assertFalse(SelectPose.sonic().finished(10_000));
     }
 
+    @Test void tailsWinsWithHisActClearHopAtSixteenTicksAFrame() {
+        // AniTails13: delay $F, $A5 then $A6, and $FE 1 holds $A6.
+        frames(SelectPose.victory("tails"), 0, 0xA5, 15, 0xA5, 16, 0xA6, 10_000, 0xA6);
+        assertNull(SelectPose.victory("sonic"));
+    }
+
     @Test void knucklesBoxesForFortyOneFramesThenStandsAgain() {
         // AniKnuckles05 from its first $D7: 41 frames at delay 5.
         frames(SelectPose.knuckles(), 0, 0xD7, 5, 0xD7, 6, 0xD8, 24, 0xDB, 198, 0xDC, 222, 0xDE, 240, 0xD7, 245, 0xD7,

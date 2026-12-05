@@ -145,65 +145,23 @@ sfx:
   - id: ann-congratulations
     assetPath: audio/voice/ann-congratulations.ogg
     gain: 0.794
-  - id: voice-sonic-select
-    assetPath: audio/voice/voice-sonic-select.ogg
-    gain: 0.668
-  - id: voice-sonic-intro
-    assetPath: audio/voice/voice-sonic-intro.ogg
-    gain: 0.668
   - id: voice-sonic-win
     assetPath: audio/voice/voice-sonic-win.ogg
-    gain: 0.668
-  - id: voice-tails-select
-    assetPath: audio/voice/voice-tails-select.ogg
-    gain: 0.668
-  - id: voice-tails-intro
-    assetPath: audio/voice/voice-tails-intro.ogg
     gain: 0.668
   - id: voice-tails-win
     assetPath: audio/voice/voice-tails-win.ogg
     gain: 0.668
-  - id: voice-knuckles-select
-    assetPath: audio/voice/voice-knuckles-select.ogg
-    gain: 0.668
-  - id: voice-knuckles-intro
-    assetPath: audio/voice/voice-knuckles-intro.ogg
-    gain: 0.668
   - id: voice-knuckles-win
     assetPath: audio/voice/voice-knuckles-win.ogg
-    gain: 0.668
-  - id: voice-robotnik-select
-    assetPath: audio/voice/voice-robotnik-select.ogg
-    gain: 0.668
-  - id: voice-robotnik-intro
-    assetPath: audio/voice/voice-robotnik-intro.ogg
     gain: 0.668
   - id: voice-robotnik-win
     assetPath: audio/voice/voice-robotnik-win.ogg
     gain: 0.668
-  - id: voice-mecha-select
-    assetPath: audio/voice/voice-mecha-select.ogg
-    gain: 0.668
-  - id: voice-mecha-intro
-    assetPath: audio/voice/voice-mecha-intro.ogg
-    gain: 0.668
   - id: voice-mecha-win
     assetPath: audio/voice/voice-mecha-win.ogg
     gain: 0.668
-  - id: voice-eggrobo-select
-    assetPath: audio/voice/voice-eggrobo-select.ogg
-    gain: 0.668
-  - id: voice-eggrobo-intro
-    assetPath: audio/voice/voice-eggrobo-intro.ogg
-    gain: 0.668
   - id: voice-eggrobo-win
     assetPath: audio/voice/voice-eggrobo-win.ogg
-    gain: 0.668
-  - id: voice-rhinobot-select
-    assetPath: audio/voice/voice-rhinobot-select.ogg
-    gain: 0.668
-  - id: voice-rhinobot-intro
-    assetPath: audio/voice/voice-rhinobot-intro.ogg
     gain: 0.668
   - id: voice-rhinobot-win
     assetPath: audio/voice/voice-rhinobot-win.ogg

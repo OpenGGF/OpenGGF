@@ -6,7 +6,9 @@ import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import sonicbros.content.Roster;
+import sonicbros.content.SelectPose;
 import sonicbros.content.Stages;
 import sonicbros.input.Controls;
 import sonicbros.sim.Rules;
@@ -42,6 +44,7 @@ public final class Game {
     public final Records records = new Records();
     public final Slot[] slots = new Slot[4];
     private final Map<Integer, StageBuilder.Built> built = new HashMap<>();
+    private final Map<String, Optional<SelectPose>> victoryPoses = new HashMap<>();
     public Screen screen;
     private Screen next;
     private int fade;
@@ -275,11 +278,14 @@ public final class Game {
                 clipX, clipW, ticks);
     }
 
-    /** Draws a fighter's victory animation. */
+    /** Draws a fighter's victory animation; {@code t} counts from the screen that shows it. */
     public void drawVictory(SceneCanvas c, int index, int costume, double x, double y, double scale, long t) {
         var def = roster.get(index);
+        SelectPose script = victoryPoses.computeIfAbsent(def.id, id -> Optional.ofNullable(SelectPose.victory(id)))
+                .orElse(null);
         int[] v = def.poses.victory();
-        int pose = v[(int) ((t / Math.max(6, def.poses.period() * 3)) % v.length)];
+        int pose = script != null ? script.frameAt(Math.max(0, t))
+                : v[(int) ((t / Math.max(6, def.poses.period() * 3)) % v.length)];
         fighterArt.draw(c, def.id, pose, x, y, y - def.stats.height() / 2 * scale, true, 1, scale, costume, 0, 1f, t);
     }
 }

@@ -33,7 +33,6 @@ public final class BattleScreen implements Screen {
     private int pauseCursor;
     private boolean finished;
     private int introHold;
-    private int nextIntro;
     private long t;
 
     /** Called with the decided match instead of opening the results (Classic mode). */
@@ -77,7 +76,6 @@ public final class BattleScreen implements Screen {
         }
         match = new Match(rules != null ? rules : g.rules, built.arena(), entrants, g.seed ^ g.ticks * 0x9E3779B97F4A7C15L);
         introHold = match.fighters.size() * 120;
-        nextIntro = 0;
         for (int p = 0; p < slotOfPort.size(); p++) {
             int st = g.slots[slotOfPort.get(p)].stocks;
             if (st > 0 && match.rules.mode == sonicbros.sim.Rules.Mode.STOCK) match.fighters.get(p).stocks = st;
@@ -124,9 +122,6 @@ public final class BattleScreen implements Screen {
         }
         boolean wasOver = match.over;
         if (introHold > 0) {
-            if (introHold % 120 == 0 && nextIntro < match.fighters.size()) {
-                g.voice("voice-" + match.fighters.get(nextIntro++).def.id + "-intro");
-            }
             introHold--;
             view.update(List.of(), g.width(), g.height(), false);
             return;

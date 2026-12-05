@@ -11,9 +11,9 @@ import java.util.Objects;
  * ROM's animation routines step them. A pose plays once from the confirm, then holds its last
  * frame, loops (a script the ROM only ever loops), or hands back to the select idle.
  *
- * <p>Tails has no pose: his act-clear animation, {@code AniTails13}
+ * <p>Tails has no confirm pose: his act-clear animation, {@code AniTails13}
  * (General/Sprites/Tails/Anim - Tails.asm:67), is {@code $A5} then a held {@code $A6}, a fist-up
- * hop, not the finger wag asked for, so it is left for a decision rather than substituted.
+ * hop, not the finger wag asked for. It is his results-screen victory instead ({@link #victory}).
  */
 public final class SelectPose {
     /** What a pose does after its steps. */
@@ -157,6 +157,23 @@ public final class SelectPose {
     public static SelectPose rhinobot() {
         return raw("AniRaw_RhinobotChargeEffect", 2,
             new int[] {4, 4, 5, 6, 7, 4, 5, 6, 7}, End.IDLE);
+    }
+
+    /**
+     * Tails: his act-clear pose, {@code AniTails13} (General/Sprites/Tails/Anim - Tails.asm:67),
+     * which {@code Set_PlayerEndingPose} (sonic3k.asm:182073-182086) starts: $A5, then $A6 held
+     * ({@code $FE 1} steps back onto it).
+     */
+    public static SelectPose tailsActClear() {
+        return player("AniTails13", 0xF, new int[] {0xA5, 0xA6}, End.HOLD);
+    }
+
+    /**
+     * The victory pose for a fighter id when it is a script rather than the fighter's
+     * {@code Poses.victory} cycle, or null. Each call builds it, so callers cache it.
+     */
+    public static SelectPose victory(String fighterId) {
+        return fighterId.equals("tails") ? tailsActClear() : null;
     }
 
     /**

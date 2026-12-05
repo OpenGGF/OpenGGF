@@ -137,7 +137,7 @@ Repeating the same move stales it (up to 45% weaker), and fresh moves get a 5% b
 ## Voices
 
 [VOICES.md](VOICES.md) is the voice brief: style prompts for the announcer and each fighter,
-all 69 lines with their ids, when each plays, and the delivery format. The clips ship in
+all 55 lines with their ids, when each plays, and the delivery format. The clips ship in
 `src/main/resources/audio/voice`.
 
 The game has one voice channel, like an arcade announcer: a line waits for the one before it to
@@ -164,7 +164,8 @@ cites each script):
 | Rhinobot | the dust of his charge (`AniRaw_RhinobotChargeEffect`) | stands |
 
 Taking the pick back cancels the pose, and a new pick starts it again. Tails has none: his
-act-clear animation (`AniTails13`) is a fist-up hop rather than a finger wag.
+act-clear animation (`AniTails13`) is a fist-up hop rather than a finger wag. It is his victory
+animation on the results screen instead.
 
 ## Records
 

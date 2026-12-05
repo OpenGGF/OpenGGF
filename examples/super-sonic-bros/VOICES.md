@@ -1,6 +1,6 @@
 # Super Sonic Bros. — voice brief
 
-The brief for recording or generating the game's voices: one announcer, plus three lines for
+The brief for recording or generating the game's voices: one announcer, plus a win line for
 each of the seven fighters. Every line has a fixed id; deliver each as
 `src/main/resources/audio/voice/<id>.ogg` and declare it in
 `src/main/resources/audio/audio-manifest.yaml` (see [Delivery](#delivery)). The game will play
@@ -78,14 +78,11 @@ including anyone who has voiced these characters in games, cartoons or films.
 
 ## Fighters
 
-Each fighter has three lines:
+Each fighter has one line, **win**: on the results screen, after the announcer names them.
+Picking a fighter on the character select (or in Classic setup) plays only the announcer's
+name line.
 
-- **select** — when a player picks them on the character select (also Classic setup);
-- **intro** — as the match countdown begins (all fighters' intros play one after another, so
-  keep them short);
-- **win** — on the results screen, after the announcer names them.
-
-Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
+Max length: 2.5 s.
 
 ### Sonic
 
@@ -95,8 +92,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-sonic-select` | "Fastest thing alive, ready to roll!" | Bursting with energy |
-| `voice-sonic-intro` | "Try to keep up!" | Taunting, relaxed |
 | `voice-sonic-win` | "Too easy! Catch you later!" | Laughing it off, already leaving |
 
 ### Tails
@@ -107,8 +102,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-tails-select` | "Okay! I'm ready to fly!" | Excited, a touch breathless |
-| `voice-tails-intro` | "Let's see what these tails can do!" | Determined, psyching himself up |
 | `voice-tails-win` | "I did it! Did you see that?!" | Overjoyed, surprised at himself |
 
 ### Knuckles
@@ -119,8 +112,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-knuckles-select` | "The guardian is here." | Firm, arms-crossed confidence |
-| `voice-knuckles-intro` | "You picked the wrong island to fight on!" | Challenging, cracking his knuckles |
 | `voice-knuckles-win` | "Hmph. Nobody gets past these fists." | Satisfied, gruff |
 
 ### Robotnik
@@ -132,8 +123,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-robotnik-select` | "Ahh, an excellent choice. The genius has arrived!" | Smug, then grand |
-| `voice-robotnik-intro` | "Prepare to be crushed by superior engineering!" | Booming proclamation |
 | `voice-robotnik-win` | "Ho ho ho! Another triumph for the Robotnik Empire!" | Gleeful villain laugh into the boast |
 
 ### Mecha Sonic
@@ -144,8 +133,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-mecha-select` | "Mecha Sonic. Online." | Systems booting up, slow and deliberate |
-| `voice-mecha-intro` | "Target acquired. Commencing elimination." | Cold, even |
 | `voice-mecha-win` | "Opponent neutralized. I am superior." | Detached certainty |
 
 ### Egg Robo
@@ -156,8 +143,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-eggrobo-select` | "Egg Robo, reporting for duty! Glory to Doctor Robotnik!" | Saluting, overeager |
-| `voice-eggrobo-intro` | "Initiating combat protocol!" | Mechanical bark |
 | `voice-eggrobo-win` | "Mission complete! Awaiting further orders!" | Proud, beeping cadence |
 
 ### Rhinobot
@@ -171,8 +156,6 @@ Rhinobot is a robot rhinoceros and does not speak: its lines are non-verbal voca
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-rhinobot-select` | *(an engine revving up into two quick snorts and a short metallic bellow)* | Eager to charge |
-| `voice-rhinobot-intro` | *(a low growling engine idle building into an angry snort and a hoof scrape)* | Squaring up |
 | `voice-rhinobot-win` | *(a triumphant mechanical trumpeting bellow ending in a satisfied puff of steam)* | Victorious |
 
 ## Delivery
@@ -196,8 +179,8 @@ sfx:
   - id: ann-go
     assetPath: audio/voice/ann-go.ogg
     gain: 0.794
-  - id: voice-sonic-select
-    assetPath: audio/voice/voice-sonic-select.ogg
+  - id: voice-sonic-win
+    assetPath: audio/voice/voice-sonic-win.ogg
     gain: 0.668
   # ...one entry for every id above
 ```

@@ -251,11 +251,9 @@ public final class SelectScreen implements Screen {
         }
     }
 
-    /** A player's pick: the name, then the fighter's own line; a newer pick by the same player replaces them. */
+    /** A player's pick: the announcer names it; a newer pick by the same player replaces the name. */
     private void announceFighter(int who, int fighter) {
-        String name = fighter == Slot.RANDOM ? "ann-random" : "ann-name-" + g.roster.get(fighter).id;
-        if (fighter >= 0) g.voiceLatest("pick-" + who, name, "voice-" + g.roster.get(fighter).id + "-select");
-        else g.voiceLatest("pick-" + who, name);
+        g.voiceLatest("pick-" + who, fighter == Slot.RANDOM ? "ann-random" : "ann-name-" + g.roster.get(fighter).id);
     }
 
     private void start() {

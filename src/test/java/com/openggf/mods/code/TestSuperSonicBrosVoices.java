@@ -54,7 +54,7 @@ class TestSuperSonicBrosVoices {
             try (Stream<Path> files = Files.list(VOICE)) {
                 oggs = files.filter(p -> p.toString().endsWith(".ogg")).sorted().toList();
             }
-            assertTrue(oggs.size() >= 69, "the shipped voice clips");
+            assertTrue(oggs.size() >= 55, "the shipped voice clips");
             for (Path ogg : oggs) {
                 byte[] bytes = Files.readAllBytes(ogg);
                 PcmData pcm = decoder.decode(bytes, ModInputLimits.production());

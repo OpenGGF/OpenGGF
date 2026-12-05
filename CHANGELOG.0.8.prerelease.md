@@ -2000,15 +2000,17 @@ under the matching area heading; see the
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
-  the countdown no longer stack the announcer and fighter clips on top of each other: lines wait
+  the countdown no longer stack voice clips on top of each other: lines wait
   for the one before to finish, using each clip's length read from its Ogg file when the mod
   registers. A newer pick replaces the same player's lines that have not started, countdown and
   "Game!" calls drop lines still waiting, and a screen change drops the old screen's leftovers.
+  A pick says only the announcer's name for the fighter; fighters speak only their win line on
+  the results screen, and the unused select and intro clips are gone.
   The announcer plays 2 dB and the fighters 3.5 dB quieter than before. On the character select
   screen a confirmed fighter strikes a pose from their own ROM animation: Sonic's act-clear finger
   wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
-  dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails has no pose yet: his
-  act-clear animation is a fist-up hop, not a finger wag.
+  dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
+  uses his own act-clear pose instead of Sonic's frame numbers, which drew the wrong sprites.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.

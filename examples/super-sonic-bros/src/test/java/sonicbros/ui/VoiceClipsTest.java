@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import sonicbros.content.Roster;
 
 /**
  * The shipped clips, measured the way the mod measures them at registration: every OGG line in
@@ -36,16 +35,11 @@ class VoiceClipsTest {
         all.forEach((id, ticks) -> assertTrue(ticks > 0 && ticks <= 3 * VoiceClips.TICK_RATE, id + " " + ticks));
     }
 
-    @Test void countdownLinesFitTheirFiftyTickStepsAndIntrosTheirSlot() throws IOException {
+    @Test void countdownLinesFitTheirFiftyTickSteps() throws IOException {
         VoiceClips clips = shipped();
         // BattleScreen says a countdown line at countdown 160, 110, 60 and 10.
         for (String id : new String[] {"ann-three", "ann-two", "ann-one"}) {
             assertTrue(clips.ticks(id) <= 50, id + " " + clips.ticks(id));
-        }
-        // BattleScreen gives each fighter's intro line a 120-tick slot.
-        for (var def : new Roster().all()) {
-            String id = "voice-" + def.id + "-intro";
-            assertTrue(clips.ticks(id) > 0 && clips.ticks(id) <= 120, id + " " + clips.ticks(id));
         }
     }
 
@@ -62,7 +56,7 @@ class VoiceClipsTest {
                 checked++;
             }
         }
-        assertEquals(69, checked);
+        assertEquals(55, checked);
     }
 
     @Test void lengthsRoundUpToWholeTicks() throws IOException {
