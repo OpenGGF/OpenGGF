@@ -2906,11 +2906,19 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setInvulnerableFrames(int frames) {
+                // Sonic_Display / Tails_Display choose this frame's draw when they tick the
+                // timer: lsr.b #3,d0 / bcc skips Draw_Sprite unless bit 2 of the pre-decrement
+                // value is set (sonic3k.asm:26318-26324). A later write of 0 in the same frame,
+                // such as loc_48DF6 closing the DEZ teleporter's window (:95127-95135), cannot
+                // undo that skip. The draw test reads timer + decremented, so after a 0 write the
+                // flag carries the tick's own decision.
+                boolean tickSkippedDraw = invulnerabilityDisplayTimerDecrementedThisFrame
+                                && ((invulnerableFrames + 1) & 0x04) == 0;
                 invulnerableFrames = Math.max(0, frames);
                 if (invulnerableFrames == 0) {
                         suppressNextInvulnerabilityDecrement = false;
                         invulnerabilityDisplayTimerTickedThisFrame = false;
-                        invulnerabilityDisplayTimerDecrementedThisFrame = false;
+                        invulnerabilityDisplayTimerDecrementedThisFrame = tickSkippedDraw;
                 }
         }
 

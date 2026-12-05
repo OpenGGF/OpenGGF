@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -104,6 +106,33 @@ class TestSonic3kStarPostObjectInstanceTimeAttackGate {
                 "bonus stars must not spawn at all while a time attack is active");
         assertEquals(1, liveObjects(Sonic3kStarPostStarChild.class).size(),
                 "cosmetic orbiting post star must be unaffected by the bonus-star gate");
+    }
+
+    @Test
+    void bonusStarsPublishTheirOrbitAndArmOnPass128() {
+        var post = new Sonic3kStarPostObjectInstance(STAR_POST_SPAWN);
+        post.setServices(newServices());
+        var player = mockPlayerAt(STAR_POST_SPAWN.x(), STAR_POST_SPAWN.y(), BONUS_STAR_RING_THRESHOLD);
+        post.update(1, player);
+        var star = liveObjects(Sonic3kStarPostBonusStarChild.class).getFirst();
+        for (int pass = 1; pass < 128; pass++) {
+            star.update(pass, null);
+        }
+
+        objectManager.publishRepresentedInitialCollisionResponseList();
+        assertTrue(objectManager.poweredAttacks().targetReadView().contains(star),
+                "The ROM draw tail publishes the star even before it enables collision");
+        var response = assertInstanceOf(TouchResponseProvider.class, star);
+        assertEquals(0, response.getCollisionFlags());
+
+        star.update(128, null);
+        objectManager.publishRepresentedInitialCollisionResponseList();
+        assertTrue(objectManager.poweredAttacks().targetReadView().contains(star));
+        assertEquals(0xD8, response.getCollisionFlags());
+        assertEquals(scalar(star, "currentX"), star.getX());
+        assertEquals(scalar(star, "currentY"), star.getY());
+        assertTrue(response.usesS3kTouchSpecialPropertyResponse());
+        assertTrue(entries.isEmpty());
     }
 
     @Test

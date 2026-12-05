@@ -593,6 +593,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_MonitorMain (sonic3k.asm:40525-40545) registers the live monitor.
+        // Obj_MonitorAnimate (sonic3k.asm:40548-40556) draws the broken shell.
+        return !broken;
+    }
+
+    @Override
     public int getCollisionProperty() {
         return 0;
     }

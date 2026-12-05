@@ -67,7 +67,7 @@ covered by the 2026-09-26 follow-up below; other lifecycle obligations remain op
 | GRAVITY: `$61` gravity puzzle, 1 act 1 placement (`$2690,$0840`, inside the `$5F` corridor) | `Obj_DEZGravityPuzzle`, sonic3k.asm:96133-96291 | — | `TestS3kDezGravityPuzzleHeadless` | implemented (`S3kDezGravityPuzzleObjectInstance`) | pass 12/12 | Twelve mechanisms, fifteen deliberate breaks, every one red. The six panel bits live in `S3kDezZoneRuntimeState` because the ROM keeps them in `MHZ_pollen_counter`, a level RAM byte. Filmed standing on the solid top (`036`), airborne bounce (`043`/`044`) and six-panel controller traversal (`045`). Corrected positive object-control admission and airborne returned side bits; native matching remains open |
 | GRAVITY ROOM: `$60` `Obj_DEZBumperWall`, 10 act 1 placements in three shapes | `Obj_DEZBumperWall`, sonic3k.asm:96004-96128, launch `sub_49848`/`loc_49850` :96091-96126 | 320 | `TestS3kDezBumperWallHeadless` | implemented (`S3kDezBumperWallObjectInstance`) | pass 4/4 | Four assertions, eleven deliberate breaks. Subtype 0 is the `$17`x`$20`/`$21` wall (records 311/312), a positive subtype a `$13`-wide post whose height is the subtype itself (305/306 and 329/330 at `$18`, 327/328 at `$38`), and a negative one the room's exit gate (331/332), which moves itself to `$7F00` the update all six `$61` panel bits are set. Production closed-gate bounce and six-panel opening now checked alongside the room. Shared ROM side bits include airborne contact; native comparison remains open |
 | TRAVERSAL: `$55` `Obj_DEZEnergyBridge`, 13 act 1 and 12 act 2 placements in six subtypes | `Obj_DEZEnergyBridge`, sonic3k.asm:93955-94036, subtype decoder `sub_47DDE` :93925-93948 | 320 | `TestS3kDezEnergyBridgeHeadless` | implemented (`S3kDezEnergyBridgeObjectInstance`) | pass 11/11 | Eleven assertions, twelve deliberate breaks. Landing it, together with the route carrying the ROM's `Level_frame_counter`, moved the seeded act 2 frontier from 527 to 616 frames. One coverage limit is stated in the suite: a headless fixture has no pattern renderer, so the off-state draw gate is not observable there. Filmed: `039-energy-bridge-320` |
-| BADNIK: `$A4` `Obj_Spikebonker`, 7 act 1 placements | `Obj_Spikebonker`, sonic3k.asm:199000-199231 | — | `TestSpikebonkerBadnikInstance` | implemented (`SpikebonkerBadnikInstance`) | pass 10/10 | Shared with act 2, where landing it moved the seeded route frontier from 390 to 472 frames. No act 1 clip: no act 1 route reaches one yet |
+| BADNIK: `$A4` `Obj_Spikebonker`, 7 act 1 placements | `Obj_Spikebonker`, sonic3k.asm:199000-199231 | — | `TestSpikebonkerBadnikInstance`, `TestDeathEggAlertGuard` | implemented (`SpikebonkerBadnikInstance`) | pass 10/10 | Shared with act 2, where landing it moved the seeded route frontier from 390 to 472 frames. The SSZ-labelled solo Tails DEZ1 replay covers the adjacent tube transfer. The object tests cover the three slots, delayed range retirement, and recreation of the live graph |
 | BADNIK: `$A5` `Obj_Chainspike`, 6 act 1 and 12 act 2 placements | `Obj_Chainspike`, sonic3k.asm:199239-199527 | 320 | `TestChainspikeBadnikInstance` | implemented (`ChainspikeBadnikInstance`) | pass 9/9 | Nine assertions, twelve deliberate breaks. Landing it took the seeded act 2 route past the end of its 1200-frame window: the frontier is now 1256 frames and the first divergence is a shared `$08` platform ride, not a Death Egg object. Filmed: `040-chainspike-800` |
 | HAZARD: SKL `$6D` invisible shock block | `Obj_InvisibleShockBlock` bit 5; `sub_1F58C` shield reaction, status bits 0/1 choose face | unit: all four flip combinations and five shield states; placed DEZ1 floor: native Sonic 320 | `TestSonic3kInvisibleHurtBlockHObjectInstance`, `TestS3kDezShockBlockHeadless`, placement census | implemented after `674a99f72` | unit and five shield/rewind cases pass | Act-2 placement census verified; act-2 inverted-contact routes, donor/team breadth and native comparison remain open |
 | HAZARD: SKL `$52` lightning | `Obj_DEZLightning`, `loc_478BE`–`loc_4791A`; ROM animation `$47926`, map `$4792E` | direct timer cases 0/1/$24/$FF; native Sonic 320 contact | `TestS3kDezLightningHeadless`, placement census and PLC registry | implemented after `de73bead8` | ROM animation/art, previous-list contact and rewind checks; engine clip `050` | Native comparison and donor/team/inverted-contact breadth remain open |
@@ -87,6 +87,10 @@ covered by the 2026-09-26 follow-up below; other lifecycle obligations remain op
 | ORACLE: Tails route timing | `runs/s3k-tails-full-chain-all-emeralds/ssz` (act 1, 23,249 rows, offset 444059) | — | `TestS3kTailsFullChainSszSegmentTraceReplay` (expected red) | — | blocked: 1661 errors, first error frame 0 `camera_x` expected `0x0040` actual `0x0018` (`035e48a58`) | Whole campaign |
 
 ## Conveyor-pad follow-up (2026-09-23)
+
+`TestS3kDezConveyorPadSolidOwnership` covers the grounded underside
+escape. It checks the sideways correction, retained horizontal
+speed, live push bits and their later release.
 
 SKL `$53` now implements `loc_479F0`–`sub_47B58`: delayed rider activation,
 native-slot conveyor carry with gravity reversal, finite vertical travel,
@@ -1164,6 +1168,21 @@ checks that the Sonic+Tails start-table entry retains
 the uncounted assembly pass. The DEZ1 comparison is the segment
 named `ssz` in the Sonic+Tails complete-emerald fixture.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Tails flight input follow-up (2026-12-03)
+
+`TestPlayableSpriteMovementTailsFlight#nativeTailsFlightAcceptsAnActionPressWhileAnotherActionIsHeld`
+checks that a new action press can start flight while a separate action
+button stays held. The solo Tails standalone replay now matches the
+unroll and camera follow in this sequence and first differs at f15004.
+
+## Chainspike child lifetime and Tails' Flickies (2026-12-03)
+
+`TestChainspikeBadnikInstance#childOutsideItsOwnRangeKeepsItsSlotUntilTheParentRetires`
+uses a managed child across the coarse unload boundary and verifies its
+collision-list registration through parent retirement. The solo Tails SSZ
+standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
+DEZ2 movement at f17056.
 
 ## Miniboss arm debris after root retirement
 
