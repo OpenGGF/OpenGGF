@@ -20,8 +20,8 @@ under the matching area heading; see the
   initialization through a destination load. Solo Tails starts the next
   level on the native gameplay frame and retains the final Gumball load row.
   The continuous Mega route resumes the Hydrocity display clear before
-  issuing the first title wait. Standalone Mushroom Hill leaves that end in
-  the titleless Hidden Palace load now follow it row by row.
+  issuing the first title wait. Standalone Mushroom Hill and solo Tails
+  Flying Battery leaves that end in the titleless Hidden Palace load now follow it row by row.
   A replay that diverges before it reaches that load reports the missed
   load as a mismatch on its row and keeps its earlier first difference.
 

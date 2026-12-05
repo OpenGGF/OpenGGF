@@ -136898,6 +136898,23 @@ queues two more Kosinski modules (#457/#458 and #525/#526) before the
 Hidden Palace pair, and Java does not. That initial-object gap is the next
 frontier. The other ten MHZ replays are byte-identical to the parent.
 
+Two FBZ leaves end on the same load. The solo Tails `fbz` leaf (f10669)
+now has its companion: 33 events, from the `display_clear` HOLD on f10668
+to the `level_setup` HOLD on f10729, before any object pass, so it needs no
+terminal handoff. Composed with L3 `c69301ef24`, which the run needs to
+reach f10669, the leaf goes from 11 errors at f10669 `y` to none
+(13 mismatch pairs removed, none added). Without L3 the run diverges at
+f1165 and never begins the exit load, so the companion adds one
+`initialization_timing.unbegun_load` row at f10668. Merge it after L3.
+
+The Knuckles Super `fbz_3` leaf (f14005) keeps no companion. Its capture
+holds at `initial_presentation` on f14066 after the Hidden Palace entry
+art, so it would declare ordinals 649/650. The August `dez23_7` fixture,
+recorded before the corrected loc_64DC observer, numbers that pair
+651/652, the same +2 renumbering as Knuckles MHZ2-5. It waits on the
+run-wide Knuckles recapture, which in turn waits on the Gumball-cut
+timing kind.
+
 ## 2026-12-04 — S3K complete run: the Super Emerald rounds keep the V-int clock
 
 The four-tick seed error at the second Gumball return comes from the four
