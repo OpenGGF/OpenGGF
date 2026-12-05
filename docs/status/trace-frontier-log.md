@@ -137662,3 +137662,24 @@ reports its anchor as the out-of-range reference.
 The off-screen push release noted in the previous entry does not cause this
 row: the platform was missing, not releasing a push.
 
+## 2026-12-05 — LRZ miniboss idle hands stay off the collision list
+
+Tails LRZ3's Super Tails birds chose a different target than the ROM from row
+298 onward. A native BizHawk capture of `Collision_response_list` (`$E380`),
+`_unkF66C` and the four bird SSTs over rows 130-1100 showed that the ROM lists
+a miniboss hand only through `loc_7897A`, which reaches
+`Add_SpriteToCollisionResponseList` at `loc_789BE` when `$20` is clear
+(sonic3k.asm:160483-160508). The idle routine `loc_78946` (160464-160481) adds
+nothing. The engine listed both idle hands from row 237, and the extra entry
+moved the `Obj_SuperTailsBirds_FindTarget` cursor (35333-35360) so another bird
+took the firing hand. `LrzMinibossHandChild` now publishes its list entry only
+on the frames that reach `loc_789BE`. `TestLrzMinibossInstance` fails without
+the change.
+
+The birds then match the ROM until row 568. At row 484 the ROM bounces a hand
+shot off Tails's lightning shield (`Touch_ChkHurt_Bounce_Projectile`,
+21039-21085), but the standalone segment enters without that shield. The
+entry-shield import is held until standalone segments can reconstruct
+`Ring_status_table`, so LRZ3's first gameplay row moves earlier with this
+change alone. The matched-pair results are recorded in the lane ledger.
+

@@ -183,6 +183,9 @@ under the matching area heading; see the
 - **Lava Reef's Iwamodoki rocks** keep a sidekick's push while he is off
   screen, so when he returns the rock restarts his walk animation as the
   cartridge does.
+- **Lava Reef's miniboss hands** join the touch list only while firing, as
+  on the cartridge, so an idle hand no longer shifts which target Super
+  Tails' birds pick next.
 - **Lava Reef's swinging platforms** stay loaded while their anchor is on
   screen, as the cartridge's range check reads the anchor rather than the
   swinging position, so a player can still push against one at the far end
