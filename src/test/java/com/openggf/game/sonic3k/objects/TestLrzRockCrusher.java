@@ -123,6 +123,28 @@ class TestLrzRockCrusher {
     }
 
     @Test
+    void theBareObjWaitPassNeitherDrawsNorListsTheCrusher() {
+        // loc_90352 (sonic3k.asm:197289-197293) writes Obj_Wait to the code pointer, so
+        // later passes skip loc_901D0's Draw_And_Touch_Sprite (197153-197159): the SST leaves
+        // the touch list and keeps the render bit of its last queued pass.
+        var h = harness(0, 0xE40, 0x680);
+        toRumble(h);
+        int tick = 3;
+        while (!(h.crusher.routine() == 8 && h.crusher.timer() == 0xBF) && tick < 1200) {
+            h.crusher.update(tick++, null);
+            assertTrue(h.crusher.publishesTouchResponseListEntryThisFrame(), "loc_901D0 at tick " + tick);
+            assertTrue(h.crusher.submitsToSpritePass());
+        }
+        assertEquals(0xBF, h.crusher.timer(), "loc_90352 re-armed the wait");
+        assertTrue(h.crusher.publishesTouchResponseListEntryThisFrame(),
+                "the callback runs inside loc_901D0, which still draws and lists that pass");
+        h.crusher.update(tick, null);
+        assertFalse(h.crusher.publishesTouchResponseListEntryThisFrame(), "bare Obj_Wait");
+        assertFalse(h.crusher.submitsToSpritePass(), "bare Obj_Wait queues no sprite");
+        assertFalse(h.crusher.isDestroyed());
+    }
+
+    @Test
     void bodyAndUpperPiecesSuppressFurtherHitsForThirtyTwoObjectTicks() {
         var harness = harness(0, 0xE40, 0x680);
         harness.crusher.update(0, null);
