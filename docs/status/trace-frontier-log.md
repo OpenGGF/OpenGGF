@@ -136906,3 +136906,27 @@ f23566, and the shared ring counter's mismatch moves back to f23180,
 where Tails collects a ring. The other 39 classes in the selection are
 unchanged and fail the same 8 classes as the parent. At f21615 native
 Tails has X speed 0 while the engine's has $0004.
+
+
+## 2026-12-05 — The DEZ gravity hub holds a CPU Tails with bit 7
+
+From f21600 both players sit in the gravity hub at $0C40,$05C0. The
+capture writes `move.b #$83,object_control(a1)` (`sub_492D4`,
+sonic3k.asm:95631), and bit 7 makes `loc_13D78` skip the Tails CPU's
+input replay (`tst.b object_control(a0)` / `bmi`, :26712-26713). Native
+`Ctrl_2_logical` therefore stays 0, so the hub, which launches on the
+held player's direction, never launches Tails. The engine's hub applied
+the CPU-allowed bits 0-6 state, so its Tails CPU replayed Sonic's recorded Left,
+and at f21615 the hub launched Tails with X speed
+-$0C00. The hub now applies the bit 7 state.
+
+Against the shared-angle parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21615 Tails X speed
+to f22813 Tails CPU respawn counter $27/$00. Groups go from 3,937 to
+3,268, with 51,462 field-row pairs removed, 44,211 added and no newly
+divergent rows. The added pairs follow from the remaining Tails
+divergence. Tails pairs fall from 204,671 to 195,431. Player 1 pairs rise
+from 190,231 to 192,220, but every Player 1 row still starts at or after
+f23566, where Player 1 already diverged in both arms; the shared ring
+counter's f23180 mismatch is gone. The other 39 classes in the selection
+are unchanged and fail the same 8 classes as the parent.

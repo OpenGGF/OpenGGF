@@ -180,9 +180,10 @@ public final class S3kDezGravityHubObjectInstance extends AbstractObjectInstance
         // animation; it does not select the Run id.
         player.setAnimationId(Sonic3kAnimationIds.WALK);
         player.publishRunAsPreviousAnimation();
-        // move.b #$83,object_control(a1) (:95624): bit 7 with low bits set, the same shape
-        // the gravity tube's vertical body writes.
-        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
+        // move.b #$83,object_control(a1) (sonic3k.asm:95631) sets bit 7 with bits 0 and 1.
+        // Bit 7 makes the Tails CPU skip its input replay (tst.b object_control(a0) / bmi,
+        // :26712-26713), so a held CPU Tails sends no direction and the hub keeps him.
+        ObjectControlState.nativeBit7FullControl().applyTo(player);
         player.setObjectMappingFrameControl(true);
         state.state = STATE_CAPTURED;
     }

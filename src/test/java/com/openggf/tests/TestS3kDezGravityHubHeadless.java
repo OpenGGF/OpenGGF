@@ -107,6 +107,8 @@ class TestS3kDezGravityHubHeadless {
             assertEquals(0, sprite.getAngle() & 0xFF, "move.w #0,angle writes angle");
             assertEquals(0, sprite.getFlipAngle() & 0xFF, "and flip_angle with it");
             assertTrue(sprite.isObjectControlled(), "move.b #$83,object_control (:95584)");
+            assertFalse(sprite.isObjectControlAllowsCpu(),
+                    "$83 has bit 7 set, which stops the Tails CPU (sonic3k.asm:26712-26713)");
         } finally {
             SessionManager.clear();
         }

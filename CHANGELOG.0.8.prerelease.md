@@ -39,6 +39,10 @@ under the matching area heading; see the
 - Death Egg's gravity hub resumes ordinary player animation immediately after
   launch. Its own pose still applies while the player is inside the hub.
 
+- A CPU Tails held in Death Egg's gravity hub no longer copies Sonic's
+  direction and gets launched with him; he waits in the hub, as on the
+  cartridge.
+
 - Death Egg Chainspike children keep their collision slots until the parent
   retires. Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
