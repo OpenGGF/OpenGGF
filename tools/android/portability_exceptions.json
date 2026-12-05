@@ -115,10 +115,6 @@
     "jdk type java/net/http/HttpConnectTimeoutException": "Shared network clients still need the Android HTTP and WebSocket transport.",
     "jdk type java/net/http/WebSocketHandshakeException": "Shared network clients still need the Android HTTP and WebSocket transport."
   },
-  "apk29": {
-    "jdk method java/lang/runtime/ObjectMethods bootstrap (Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/TypeDescriptor;Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/invoke/MethodHandle;)Ljava/lang/Object;": "The records lane owns switching Android app records from the JDK bootstrap to record desugaring.",
-    "jdk type java/lang/invoke/TypeDescriptor": "The records lane owns switching Android app records from the JDK bootstrap to record desugaring.",
-    "jdk type java/lang/runtime/ObjectMethods": "The records lane owns switching Android app records from the JDK bootstrap to record desugaring."
-  },
+  "apk29": {},
   "apk34": {}
 }
