@@ -1,5 +1,7 @@
 package com.openggf.game.save;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,7 +36,7 @@ public final class SaveManager {
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final Path root;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = EngineMappers.json();
     private final SaveFileReader reader;
 
     public SaveManager(Path root) {

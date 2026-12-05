@@ -1,7 +1,8 @@
 package com.openggf.graphics.text;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -69,7 +70,7 @@ final class FontRegistry {
     static FontRegistry bundled() {
         try (InputStream in = FontRegistry.class.getClassLoader().getResourceAsStream(MANIFEST)) {
             if (in == null) throw new IOException("missing resource " + MANIFEST);
-            return new FontRegistry(new ObjectMapper().readTree(in));
+            return new FontRegistry(EngineMappers.json().readTree(in));
         } catch (IOException e) {
             throw new UncheckedIOException("host font manifest is unreadable", e);
         }

@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -25,7 +27,7 @@ public final class VIntServiceTimingStreamLoader {
     private static final String FILE_NAME = "vint_service_timing.jsonl";
     private static final String EVENT = "vint_not_serviced";
     private static final Set<String> FIELDS = Set.of("event", "raw_frame");
-    private static final ObjectMapper MAPPER = new ObjectMapper(new JsonFactory()
+    private static final ObjectMapper MAPPER = EngineMappers.json(new JsonFactory()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
 
     private VIntServiceTimingStreamLoader() { }

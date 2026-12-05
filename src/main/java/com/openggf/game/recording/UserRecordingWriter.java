@@ -1,5 +1,7 @@
 package com.openggf.game.recording;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.InputActionMasks;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -21,7 +23,7 @@ public final class UserRecordingWriter {
             "#P1 Up|P1 Down|P1 Left|P1 Right|P1 Start|P1 A|P1 B|P1 C|"
                     + "#P2 Up|P2 Down|P2 Left|P2 Right|P2 Start|P2 A|P2 B|P2 C|";
 
-    private static final ObjectMapper SIDECAR_MAPPER = new ObjectMapper();
+    private static final ObjectMapper SIDECAR_MAPPER = EngineMappers.json();
 
     private UserRecordingWriter() {
     }

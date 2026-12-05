@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -15,7 +17,7 @@ import java.util.Objects;
 
 /** Reconstructs editable, shot-local screenplay from the complete canonical document. */
 public final class StageplayScriptDecompiler {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
 
     private StageplayScriptDecompiler() {}
 

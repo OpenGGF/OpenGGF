@@ -1,5 +1,7 @@
 package com.openggf.integration.presence.discord;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.integration.presence.PresenceClient;
@@ -15,7 +17,7 @@ import java.util.UUID;
  * lifecycle cancellation thread and closes the current transport to release a blocked write.
  */
 public final class DiscordIpcPresenceClient implements PresenceClient {
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
     private static final int OPCODE_HANDSHAKE = 0;
     private static final int OPCODE_FRAME = 1;
 

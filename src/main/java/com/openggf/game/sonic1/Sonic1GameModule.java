@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.audio.GameAudioProfile;
@@ -642,7 +644,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                     com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s1"),
                     GameServices.configuration(),
                     this::romSha256,
-                    new ObjectMapper());
+                    EngineMappers.json());
         }
         return dataSelectImageCacheManager;
     }

@@ -78,7 +78,12 @@ def main():
         merge(classes, libraries, work / "merged.jar")
         java_source("Rewrite.java", [tool("asm.jar")], work / "merged.jar",
                     work / "helper", work / "engine.jar")
-        (work / "engine.jar").replace(JAR)
+        subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(work / "engine.jar"),
+                        "-d", str(work / "jackson"), str(HERE / "jackson/JDK14Util$RecordAccessor.java")],
+                       check=True)
+        java_source("PackageRecords.java", [tool("asm.jar")], work / "engine.jar",
+                    work / "jackson", work / "indexed.jar")
+        (work / "indexed.jar").replace(JAR)
     print(f"{JAR.relative_to(ROOT)}: {JAR.stat().st_size:,} bytes")
 
 

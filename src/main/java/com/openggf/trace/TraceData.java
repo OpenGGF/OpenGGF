@@ -1,5 +1,7 @@
 package com.openggf.trace;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareWorkKind;
@@ -1312,7 +1314,7 @@ public class TraceData {
             Path auxPath, TraceMetadata metadata)
             throws IOException {
         Map<Integer, List<TraceEvent>> map = new HashMap<>();
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = EngineMappers.json();
         boolean strictAdvertisedEvents = metadata != null
                 && metadata.hasPerFrameDynamicArtTransferState();
         try (BufferedReader reader = TraceFiles.openReader(auxPath)) {

@@ -11,8 +11,8 @@ matching area heading; see the
   Angel Island also avoids allocating a background framebuffer as wide as the level.
 - Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
   poses directly and finding their animation periods in a single pass.
-- Lower generated record methods to direct bytecode in the Android package,
-  preserving their values and reflection metadata.
+- Lower generated record methods to direct bytecode in the Android package.
+  Rewind and Jackson use a packaged record index across Android 10 and later.
 - Size the Android PCM queue from the device's reported burst and writable
   capacity, and refill a starved track without waiting for the full startup reserve.
 

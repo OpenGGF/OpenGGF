@@ -1,5 +1,7 @@
 package com.openggf.mods;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -59,7 +61,7 @@ public final class ModAudioManifestParser {
         YAMLFactory factory = YAMLFactory.builder().loaderOptions(loaderOptions)
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(constraints).build();
-        mapper = new ObjectMapper(factory);
+        mapper = EngineMappers.json(factory);
     }
 
     public ModAudioManifest parse(byte[] bytes) throws ModManifestException {

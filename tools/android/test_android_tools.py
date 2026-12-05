@@ -98,7 +98,7 @@ class PackagingTest(unittest.TestCase):
                     self.assertNotIn(b"java/lang/runtime/ObjectMethods", bytecode)
                     self.assertIn(b"$openggfRecord$", bytecode)
 
-    def test_record_metadata_survives_min_api_34_dexing(self):
+    def test_min_api_29_dex_has_no_native_record_dependency(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             record = work / "Payload.java"
@@ -111,14 +111,13 @@ class PackagingTest(unittest.TestCase):
             rewritten = work / "rewritten.jar"
             java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, rewritten)
             gradle = (HERE.parents[1] / "android/gradle.properties").read_text()
-            flag = "-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true"
-            self.assertIn(flag, gradle)
-            subprocess.run([jdk("java"), flag, "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
-                            "--min-api", "34", "--output", str(work), str(rewritten)],
+            self.assertNotIn("com.android.tools.r8.emitRecordAnnotationsInDex", gradle)
+            subprocess.run([jdk("java"), "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
+                            "--min-api", "29", "--output", str(work), str(rewritten)],
                            check=True)
             dex = (work / "classes.dex").read_bytes()
-            self.assertIn(b"Ldalvik/annotation/Record;\x00", dex)
-            self.assertIn(("type", "java/lang/Record"), set(dex_references(dex)))
+            self.assertNotIn(b"Ldalvik/annotation/Record;\x00", dex)
+            self.assertNotIn(("type", "java/lang/Record"), set(dex_references(dex)))
 
 
 class PortabilityTest(unittest.TestCase):

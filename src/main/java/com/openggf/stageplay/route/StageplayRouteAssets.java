@@ -1,5 +1,7 @@
 package com.openggf.stageplay.route;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -19,7 +21,7 @@ import java.util.*;
 public final class StageplayRouteAssets {
     public static final int MAX_BYTES = 64 * 1024 * 1024;
     public static final int MAX_DESCRIPTOR_CHARS = (MAX_BYTES + 2) / 3 * 4 + 256 * (1024 * 6 + 16) + 128;
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .streamReadConstraints(StreamReadConstraints.builder().maxDocumentLength(MAX_DESCRIPTOR_CHARS)
                     .maxStringLength((MAX_BYTES+2)/3*4).maxNameLength(1024).maxNestingDepth(4).maxTokenCount(2048).build()).build())

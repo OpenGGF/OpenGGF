@@ -1,5 +1,7 @@
 package com.openggf.editor.project;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.game.GameModule;
@@ -22,7 +24,7 @@ import java.util.Objects;
 
 /** Packages saved projects as bounded data-only acts through the existing ggfmod publisher. */
 public final class EditorCampaignExportService {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
 
     public record Request(Path outputJar, String modId, String name, String version, String author, String localKey) {
         public Request {
