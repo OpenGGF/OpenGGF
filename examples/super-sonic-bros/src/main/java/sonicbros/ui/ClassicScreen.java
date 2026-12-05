@@ -131,8 +131,7 @@ public final class ClassicScreen implements Screen {
         if (g.controls.pressed(device, Pad.SPECIAL)) { g.sfx(Game.SFX_BACK); leave(); return; }
         if (g.controls.pressed(device, Pad.ATTACK | Pad.JUMP | Pad.START)) {
             g.sfx(Game.SFX_ACCEPT);
-            g.voice("ann-name-" + g.roster.get(fighter).id);
-            g.voice("voice-" + g.roster.get(fighter).id + "-select");
+            g.voiceLatest("pick", "ann-name-" + g.roster.get(fighter).id, "voice-" + g.roster.get(fighter).id + "-select");
             rng = new Rng(g.seed ^ g.ticks);
             round = 0;
             score = 0;

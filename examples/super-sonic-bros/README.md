@@ -137,8 +137,15 @@ Repeating the same move stales it (up to 45% weaker), and fresh moves get a 5% b
 ## Voices
 
 [VOICES.md](VOICES.md) is the voice brief: style prompts for the announcer and each fighter,
-all 69 lines with their ids, when each plays, and the delivery format. Voice clips are not
-included yet.
+all 69 lines with their ids, when each plays, and the delivery format. The clips ship in
+`src/main/resources/audio/voice`.
+
+The game has one voice channel, like an arcade announcer: a line waits for the one before it to
+finish (`ui/VoiceChannel`), timed by each clip's length, which `ui/VoiceClips` reads from the Ogg
+file's pages when the mod registers. A player's newer pick replaces their lines that have not
+started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
+lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
+the clip is unavailable) holds nothing.
 
 ## Records
 

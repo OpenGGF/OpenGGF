@@ -143,7 +143,7 @@ public final class SelectScreen implements Screen {
                     me.fighter = i == cells() - 1 ? Slot.RANDOM : i;
                     me.costume = freeCostume(who, me.fighter, me.costume);
                     g.sfx(Game.SFX_ACCEPT);
-                    announceFighter(me.fighter);
+                    announceFighter(who, me.fighter);
                     return;
                 }
             }
@@ -249,10 +249,11 @@ public final class SelectScreen implements Screen {
         }
     }
 
-    private void announceFighter(int fighter) {
-        String id = fighter == Slot.RANDOM ? "ann-random" : "ann-name-" + g.roster.get(fighter).id;
-        g.voice(id);
-        if (fighter >= 0) g.voice("voice-" + g.roster.get(fighter).id + "-select");
+    /** A player's pick: the name, then the fighter's own line; a newer pick by the same player replaces them. */
+    private void announceFighter(int who, int fighter) {
+        String name = fighter == Slot.RANDOM ? "ann-random" : "ann-name-" + g.roster.get(fighter).id;
+        if (fighter >= 0) g.voiceLatest("pick-" + who, name, "voice-" + g.roster.get(fighter).id + "-select");
+        else g.voiceLatest("pick-" + who, name);
     }
 
     private void start() {

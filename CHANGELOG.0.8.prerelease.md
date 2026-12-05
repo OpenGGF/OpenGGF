@@ -1999,6 +1999,12 @@ under the matching area heading; see the
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
+- **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
+  the countdown no longer stack the announcer and fighter clips on top of each other: lines wait
+  for the one before to finish, using each clip's length read from its Ogg file when the mod
+  registers. A newer pick replaces the same player's lines that have not started, countdown and
+  "Game!" calls drop lines still waiting, and a screen change drops the old screen's leftovers.
+
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
 

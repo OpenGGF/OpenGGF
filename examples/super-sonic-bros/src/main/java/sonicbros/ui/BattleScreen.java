@@ -131,14 +131,14 @@ public final class BattleScreen implements Screen {
             view.update(List.of(), g.width(), g.height(), false);
             return;
         }
-        if (match.countdown == 160) g.voice("ann-three");
-        else if (match.countdown == 110) g.voice("ann-two");
-        else if (match.countdown == 60) g.voice("ann-one");
-        else if (match.countdown == 10) g.voice("ann-go");
+        if (match.countdown == 160) g.voiceCue("ann-three");
+        else if (match.countdown == 110) g.voiceCue("ann-two");
+        else if (match.countdown == 60) g.voiceCue("ann-one");
+        else if (match.countdown == 10) g.voiceCue("ann-go");
         boolean beforeSuddenDeath = match.suddenDeath;
         match.step(pads);
-        if (!beforeSuddenDeath && match.suddenDeath) g.voice("ann-sudden-death");
-        if (!wasOver && match.over) g.voice(match.rules.mode == Rules.Mode.TIME ? "ann-time" : "ann-game");
+        if (!beforeSuddenDeath && match.suddenDeath) g.voiceCue("ann-sudden-death");
+        if (!wasOver && match.over) g.voiceCue(match.rules.mode == Rules.Mode.TIME ? "ann-time" : "ann-game");
         playSounds(match.events);
         view.update(match.events, g.width(), g.height(), true);
         music();

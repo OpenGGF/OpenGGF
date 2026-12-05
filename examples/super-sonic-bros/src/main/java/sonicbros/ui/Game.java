@@ -50,11 +50,19 @@ public final class Game {
     private int music = -1;
     public int lastStage = -1;
     public long seed;
+    /** The announcer's and fighters' one voice channel. */
+    public final VoiceChannel voices;
+    private long goTick;
     /** Debug: fighters start in Super form (captures of the Super sprites). */
     public boolean debugSuper;
 
     public Game(SceneContext ctx) {
+        this(ctx, VoiceClips.none());
+    }
+
+    public Game(SceneContext ctx, VoiceClips clips) {
         this.ctx = ctx;
+        this.voices = new VoiceChannel(clips::ticks, id -> ctx.audio().playSfx(id));
         this.art = new Art(ctx.art().rom());
         this.fighterArt = new FighterArt(art);
         for (int i = 0; i < 4; i++) slots[i] = new Slot();
@@ -76,6 +84,7 @@ public final class Game {
         if (next != null) return;
         next = s;
         fadeDir = 1;
+        goTick = ticks;
     }
 
     /** Switches immediately (debug jumps). */
@@ -83,6 +92,7 @@ public final class Game {
         next = null;
         fade = 0;
         fadeDir = 0;
+        voices.dropQueuedBefore(ticks);
         screen = s;
         s.enter();
     }
@@ -91,10 +101,14 @@ public final class Game {
 
     public void update() {
         ticks++;
+        voices.tick(ticks);
         controls.update(ctx);
         if (fadeDir > 0) {
             fade += 2;
             if (fade >= 12) {
+                // Lines the old screen queued before asking for the change are stale; the line
+                // that announced the change (queued on the same tick) still plays.
+                voices.dropQueuedBefore(goTick);
                 screen = next;
                 next = null;
                 fadeDir = -1;
@@ -129,8 +143,14 @@ public final class Game {
 
     public void sfx(int id) { ctx.audio().playSfx(id); }
 
-    /** Play a voice entry declared in this mod audio manifest. */
-    public void voice(String id) { ctx.audio().playSfx(id); }
+    /** Says a voice line from this mod's audio manifest once the lines before it are finished. */
+    public void voice(String id) { voices.say(id); }
+
+    /** Says {@code ids} in order, replacing {@code group}'s lines that have not started yet. */
+    public void voiceLatest(String group, String... ids) { voices.sayLatest(group, ids); }
+
+    /** A line tied to this moment (countdown, "Game!"): drops every line still waiting. */
+    public void voiceCue(String id) { voices.cue(id); }
 
     // ------------------------------------------------------------------ stages
 
