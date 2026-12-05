@@ -498,9 +498,15 @@ class TestSonic3kMgz2EndBossEvents {
         assertEquals((short) 0x0400, tails.getGSpeed());
 
         tails.setAir(false);
+        tails.setDirection(Direction.LEFT);
+        tails.setRollingJump(true);
         events.updatePrePhysics(1);
 
         assertTrue(tails.getAir(), "loc_141F2 writes status=$02 (sonic3k.asm:27113)");
+        assertEquals(Direction.RIGHT, tails.getDirection(),
+                "the whole-byte status=$02 write clears Status_Facing (sonic3k.asm:27113)");
+        assertFalse(tails.getRollingJump(),
+                "the whole-byte status=$02 write clears Status_RollJump (sonic3k.asm:27113)");
         assertEquals(1, tails.getDoubleJumpFlag());
         assertEquals((short) 0, tails.getXSpeed());
         assertEquals((short) 0, tails.getYSpeed());

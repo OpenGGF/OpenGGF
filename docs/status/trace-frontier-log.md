@@ -137073,3 +137073,17 @@ Matched pair against the 440dab8f76 candidate reports over 12 MGZ trace classes:
 0 newly divergent rows. Tails full-chain MGZ3 moves f18350 -> f18867
 (-19430/+483 pairs, the additions on already-red rows; 931 -> 306 error groups).
 The other 10 reports are identical, and the same 7 classes fail on both arms.
+
+## 2026-12-05 — Tails-alone MGZ2 transition: loc_141F2 writes the whole status byte
+
+After loc_1640A sets Tails_CPU_routine $1A, loc_141F2 runs on Player_1's next
+dispatch. Its `move.b #1<<Status_InAir,status(a0)` (sonic3k.asm:27113) writes
+the whole byte, not just the in-air bit, so facing-left, roll, on-object,
+roll-jump, push and underwater all clear. At native f18867 the status byte was $02;
+Java set in-air only, kept Status_Facing and read $03.
+
+Matched pair against the decabaa11f candidate reports over 12 MGZ trace classes:
+0 newly divergent rows. Tails full-chain MGZ3 moves f18867 -> f21057
+(-118/+0 pairs; 306 -> 293 error groups). The other 10 reports are identical,
+and the same 7 classes fail on both arms. The new first divergence is a sign
+flip on both x_speed and y_speed (native -$0069/-$0118, Java +$0069/+$0118).
