@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.when;
  * S3K builds {@code Collision_response_list} while the object pass runs: each
  * routine's tail adds its own SST word (Add_SpriteToCollisionResponseList,
  * sonic3k.asm:21236-21246), and the next frame's player slots walk those words
- * (Touch_Loop, sonic3k.asm:20694-20699). A later slot that deletes or retypes an
+ * (Touch_Loop, sonic3k.asm:20694-20699), testing whatever each SST now holds. A later slot that deletes or retypes an
  * earlier SST does not take its word back, as when a Super Tails Flicky's
  * HyperTouch_DestroyEnemy (sonic3k.asm:21395-21424) retypes a Fireworm head that
  * already listed itself.
@@ -71,8 +72,44 @@ class TestS3kCollisionResponseListCarryForward {
         objects.snapshotTouchResponseState(true);
         objects.update(0, player, List.of(), 100, false);
 
-        assertEquals(List.of(head), objects.initialCollisionResponseList().playerReadView(),
+        assertEquals(List.of(9), objects.initialCollisionResponseList().currentBuildEntrySlots(),
                 "slot 9's tail listed it before slot 10 ran");
+        assertEquals(List.of(), objects.initialCollisionResponseList().playerReadView(),
+                "Touch_Loop reads the cleared SST through the word");
+    }
+
+    @Test
+    void aWordWhoseSstWasDeletedSurvivesARewindCaptureBeforeTouchLoop() {
+        // Obj_MonitorMain lists itself, then Sprite_OnScreen_Test deletes it out of
+        // range (sonic3k.asm:40540-40545, 37302-37318); the word stays listed.
+        Enemy monitor = new Enemy();
+        objects.addDynamicObjectAtSlot(monitor, 9);
+        objects.addDynamicObjectAtSlot(new Probe(() -> objects.removeDynamicObject(monitor)), 10);
+        objects.snapshotTouchResponseState(true);
+        objects.update(0, player, List.of(), 100, false);
+
+        var rewind = objects.rewindSnapshottable();
+        var snapshot = assertDoesNotThrow(rewind::capture);
+        assertEquals(List.of(9), snapshot.collisionResponseState().previousCollisionSlots());
+
+        rewind.restore(snapshot);
+        assertEquals(List.of(9), objects.initialCollisionResponseList().currentBuildEntrySlots());
+        assertEquals(List.of(), objects.initialCollisionResponseList().playerReadView());
+    }
+
+    @Test
+    void aFreedSlotReusedBeforeTouchLoopResolvesToItsNewOccupant() {
+        Enemy head = new Enemy();
+        Enemy occupant = new Enemy();
+        objects.addDynamicObjectAtSlot(head, 9);
+        objects.addDynamicObjectAtSlot(new Probe(() -> head.setDestroyed(true)), 10);
+        objects.snapshotTouchResponseState(true);
+        objects.update(0, player, List.of(), 100, false);
+
+        objects.addDynamicObjectAtSlot(occupant, 9);
+
+        assertEquals(List.of(occupant), objects.initialCollisionResponseList().playerReadView(),
+                "Touch_Loop tests whatever now occupies the listed SST");
     }
 
     @Test
