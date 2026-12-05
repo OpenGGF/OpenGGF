@@ -136955,3 +136955,29 @@ rows. Tails pairs fall from 195,431 to 195,430 and Player 1 pairs stay
 at 192,220. The other 39 classes in the selection are unchanged and fail
 the same 8 classes as the parent.
 
+
+## 2026-12-05 — The DEZ gravity switch presses inline and releases both players
+
+At f23566 Sonic lands on the gravity switch in slot 5 (`loc_48AD6`,
+$0E30,$08D8). `loc_48AD6` (sonic3k.asm:94855-94863) calls
+`SolidObjectFull` and tests `$14`, Player 1's landing and underside bits,
+in the same call. On a press it calls `sub_48B40` (:94892-94911) for
+Player_1 and then Player_2 (:94875-94882). Each call clears `anim`,
+`jumping` and the speeds and sets `Status_InAir` whenever
+`object_control` is clear, and adds the pad's 8 px only when that
+player's own bits (`$14`, `$28`) are set. Natively Sonic leaves the
+landing frame airborne at Y $08C4, 8 px below the landing height, and
+Tails, nowhere near the pad, loses his speed on the same frame. The
+engine latched the contact in a solid pass after the pad's update,
+pressed a frame late, released only the presser and never nudged it.
+The pad now resolves its solid inline (`loc_48B7E` makes no solid call)
+and releases both players.
+
+Against the display-tick parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f23566 Player 1 X
+speed $0000/-$00AD to f24241 Player 1 mapping frame $000F/$000A. Groups
+go from 3,267 to 13, with 387,516 field-row pairs removed, none added and
+no newly divergent rows. Tails pairs fall from 195,430 to 1 and Player 1
+pairs from 192,220 to 133. The other 39 classes in the selection are
+unchanged and fail the same 8 classes as the parent.
+

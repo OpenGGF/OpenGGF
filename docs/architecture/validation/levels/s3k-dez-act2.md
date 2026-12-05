@@ -1796,3 +1796,17 @@ requires a timer of 1, ticked by `Tails_Display` and then rewritten to 0
 tick's skipped draw. `aZeroWriteAfterTheTickKeepsTheTicksDraw` is the
 control: a tick that saw bit 2 set still draws. The Sonic and Tails SSZ
 replay covers the teleporter ride ending at f22813.
+
+## Gravity switch press frame and Player 2 release (2026-12-05)
+
+`TestS3kDezGravityObjectsHeadless#theGravitySwitchPressesOnTheFrameThePlayerLands`
+requires the pad's own `SolidObjectFull` call (`loc_48AD6`) to press it
+and run `sub_48B40` in the same routine call as the landing.
+`theGravitySwitchReleasesTheRiderThatPressedIt` adds the `anim` and
+`jumping` wipe and the 8 px `add.w d0,y_pos(a1)` nudge for a player whose
+contact bits are in its mask. `theGravitySwitchReleasesPlayerTwoWithoutNudgingIt`
+requires the Player_2 call to wipe Tails' speeds without the nudge. The
+tests answer the inline solid call through the solid execution registry;
+the old pending-contact restore test was removed with the latches it
+covered. The Sonic and Tails SSZ replay covers a press at f23566.
+
