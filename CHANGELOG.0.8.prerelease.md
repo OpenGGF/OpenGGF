@@ -700,7 +700,8 @@ under the matching area heading; see the
   slot, counts touch-list entries whose object a later slot cleared, and lets
   go of a target the last sprite pass left off screen. An object that skips
   drawing keeps its last on-screen flag, so the Flickies ignore the
-  never-drawn Toxomister cloud.
+  never-drawn Toxomister cloud. Attracted rings join the touch list in slot
+  order, so a Flicky in a later slot counts them.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound
