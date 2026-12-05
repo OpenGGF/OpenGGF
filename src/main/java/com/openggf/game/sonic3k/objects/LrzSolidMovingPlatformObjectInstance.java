@@ -248,6 +248,15 @@ public final class LrzSolidMovingPlatformObjectInstance extends AbstractObjectIn
     }
 
     @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_2588C (sonic3k.asm:51075-51089) moves the platform, then calls
+        // SolidObjectFull on the same SST. A side contact sets this slot's pushing bit at
+        // loc_1E06E (41533-41545), and the next miss clears it through loc_1E0A2 /
+        // sub_1E0C2 (41557-41577). The rebuilt display spawn must not orphan that bit.
+        return true;
+    }
+
+    @Override
     public int getPriorityBucket() {
         return PRIORITY_BUCKET;
     }

@@ -163,6 +163,23 @@ under the matching area heading; see the
   through the breakup frame and release airborne riders on the fragment's
   next update. Floating arena platforms dismount riders as they break against
   the boss, and the title card queues the arena's teleporter art.
+- **Lava Reef's Toxomister clouds** release their player after the body
+  leaves the active window, preserving the last native slowdown pass.
+- **Lava Reef's drill miniboss** publishes contact once the drop starts
+  and resolves solid contact on the first slam dispatch after impact.
+  Repeated drops retain the drill's fractional height. The hit flash can
+  release Tails's push latch on a following slam pass. A rising player
+  lifted by a solid's top edge keeps that object's push latch and current
+  animation until a later pass misses. The fatal hit waits the standard
+  boss-defeat countdown before the drill breaks up, so the signpost falls
+  on the cartridge's frame.
+- **Lava Reef's moving platforms** keep a side push after they move, so a
+  player who steps away from the edge stops pushing on the same frame as
+  the cartridge.
+- **Edge balance after a wall or a hit** reads the same edge as the
+  cartridge. A player on a wall now leaves its upper probe in the first angle
+  slot, and the hurt routine no longer refreshes the balance pair, so Tails
+  balances toward the correct edge after landing from a hit.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
@@ -527,8 +544,9 @@ under the matching area heading; see the
   to reach the screen before initializing. Their heads start moving on the
   dispatch after setting their initial direction. Iwamodoki stays solid
   for the full cartridge fuse before releasing riders. Its explosion keeps
-  the original slot, and its fragments keep theirs through their final
-  collision pass, initializing collision before their first movement dispatch. The swinging ball keeps its chain in a separate slot at the
+  the original slot, and its fragments initialize collision before their
+  first movement dispatch and keep their slots through their final
+  collision pass. The swinging ball keeps its chain in a separate slot at the
   fixed anchor.
   Falling spikes start solid contact on the dispatch after touchdown and
   accept riders across the cartridge's full top surface.
@@ -1059,6 +1077,23 @@ under the matching area heading; see the
 
 - **Lava Reef results pose:** The flat lava surface keeps an existing rider
   grounded when object control holds the player in the ending pose.
+
+- **Sky Sanctuary teleporters:** Riders balance at the cartridge's edge.
+
+- **Sky Sanctuary boss art:** The Green Hill and Metropolis recreations
+  queue their art and the Mecha Sonic head on their original dispatches,
+  preserving later art loads.
+
+- **Super Tails:** The attack Flickies queue their cartridge art before they
+  become active, preserving later art loads across a level restart.
+
+- **Super and Hyper Sonic:** Enemy contact uses the normal body hitbox during
+  powered forms, including when the airborne ability flag is set.
+
+- **Lava Reef results pose:** The flat lava surface keeps an existing rider
+  grounded when object control holds the player in the ending pose. The boss
+  results load the character name at the Act 2 art address, letting the
+  tally finish and release the player.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
@@ -2669,6 +2704,8 @@ under the matching area heading; see the
   The legacy Lava Reef and Death Egg entry replays now select the cartridge's
   observed startup branches, including the LRZ3 title skip and the Death Egg 1
   start-table camera.
+
+- **Legacy S3K replays:** Use the observed LRZ3 title skip and Death Egg startup branches.
 
 - **Fresh-level admission:** named phases expose title completion, initial
   boundary publication and player assembly while preserving their existing

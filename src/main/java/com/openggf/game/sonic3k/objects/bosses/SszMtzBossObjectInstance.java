@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.difficulty.SkySanctuaryMetropolisRecipe;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.game.rewind.identity.ObjectRefId;
@@ -22,6 +23,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -143,15 +145,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     /** {@code move.w #$3F,$2E(a0)} in {@code BossDefeated} (sonic3k.asm:180913). */
     private static final int DEFEAT_WAIT_FRAMES = 0x3F;
 
-    /**
-     * {@code moveq #$7B,d0 / Load_PLC} in the init and, at {@code loc_7ACA4},
-     * {@code moveq #$32,d0}. Neither is issued: the engine has no runtime decompression queue for
-     * object art, because {@code Sonic3kObjectArtProvider} registers a zone's sheets at level load
-     * from {@code Sonic3kPlcArtRegistry}, which is where {@code ArtKosM_SSZMTZOrbs} lives. The two
-     * ids are kept as named constants because the tests cite them and because a future runtime
-     * queue has to know which entries the fight owns. Same gap, same reason, as the Green Hill
-     * sibling's.
-     */
+    /** {@code moveq #$7B,d0 / Load_PLC}; the Nemesis ship and explosion art is preloaded. */
     public static final int FIGHT_PLC = 0x7B;
     public static final int LEVEL_PLC = 0x32;
     /** {@code PAL_POINTERS} index for {@code Pal_SSZ1}. */
@@ -911,9 +905,21 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (entryApplied || tryServices() == null) {
             return;
         }
-        entryApplied = true;
         setBossFlag(true);
         allOrbsShouldPop = false;
+        if (services().kosinskiModuleQueue() != null) {
+            // loc_7A6DC (sonic3k.asm:163113-163119) submits the orb archive
+            // before PalLoad_Line1.
+            try {
+                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                        Sonic3kConstants.ART_KOSM_SSZ_MTZ_ORBS_ADDR, 0x83E0)) {
+                    throw new IllegalStateException("No KosM slot for Sky Sanctuary Metropolis boss art");
+                }
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Sky Sanctuary Metropolis boss art", failure);
+            }
+        }
+        entryApplied = true;
         loadFightPalette();
     }
 

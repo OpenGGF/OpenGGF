@@ -134997,6 +134997,65 @@ Moving the ENDING.MMD or first-bank edge by one row is absorbed by the
 held production step before the title. The contract therefore binds those
 two edges by identity, boundary and order instead.
 
+## 2026-12-02 — Sky Sanctuary teleporter balance
+
+`Obj_SSZHPZTeleporter` (sonic3k.asm:90975-90980) publishes `width_pixels=$18` for
+standing players. `loc_45616` (91055-91061) passes `$23` to the top-solid helper.
+Tails' `loc_14A16` (27847-27871) reads the smaller width when choosing his
+balance pose. At the pad centered on `$0200`, Tails at `$01E6` selects animation
+`$06` through `loc_14A92` and `loc_14A98` (27892-27897). The teleporter now exposes
+its native balance width to player movement. The ROM-backed pad witness fails
+with the old width and passes with the corrected width and collision extent.
+
+Matched Java 25 replays on composed tree `b6008b2dba` move canonical Sonic and
+Tails HPZ from row 4861 (Tails animation `$06/$05`) to row 6329 (player Y speed
+`-$06B0/$06B0`). Both arms compare 7,474 of 7,638 rows at the full gate. Grouped
+errors fall from 352 to 345, with 169 frame-and-field differences removed and
+zero added. The legacy HPZ, canonical SSZ and both sanctuary control reports
+are identical. The candidate passes 72 of 75 selected cases, including both
+green sanctuary replays and all 61 S3K keep-green cases. The three remaining
+strict replay assertions complete their comparison gates with zero execution
+errors, skips or comparison warnings.
+
+## 2026-12-02 — Legacy S3K complete-run entry branches
+
+The verified original Sonic-and-Tails BK2 observes `loc_1BE7A`
+(sonic3k.asm:38205-38212) on the LRZ3, Death Egg 1 and Death Egg boss entries.
+First PreLevel at completed inputs 380391 and 459444 latches `Act3_flag=$FF`
+for LRZ3 and the Death Egg boss. `loc_62B6` (sonic3k.asm:7762-7767) uses
+that flag to skip title assembly. The Death Egg 1 entry at 415198 observes a
+zero flag and the normal title. For that entry, `loc_1BF70`
+(sonic3k.asm:38267-38286) computes the start-table camera's X bias before
+subtracting `$A0`. These samples match the original fixtures' row-zero clocks,
+cameras and player positions.
+
+The three fixtures declare their observed placement branch. The two titleless
+entries also declare the observed flag, with no ring or timer bank in the
+metadata. The declaration uses the existing production startup and titleless
+provider. The strict Java 25 comparisons use the same physics, auxiliary and
+hardware timing files in both arms on composed tree `b6008b2dba`.
+
+- Legacy HPZ22 reaches the full comparison gate at 15,960 of 16,260 rows.
+  Previously, the extra title-owned teleporter request produced a full module
+  FIFO and stopped replay after 3,502 rows. The first non-ring mismatch moves
+  from row 34 (direct Kosinski busy) to row 412 (player Y `$0481/$048B`). The
+  predecessor's ring bank still differs at row zero, 144/0.
+  The recorded `act3_flag=$FF` selects the titleless branch. The fixture
+  has no recorded `act3_ring_count` for the standalone Act 3 carry.
+- Legacy DEZ reaches the same full gate at 6,040 of 6,103 rows. The first
+  non-ring mismatch moves from row zero (camera Y `$0010/$0020`) to row 1374
+  (Tails X `$053B/$053A`). Groups fall from 722 to 582. The predecessor's
+  ring bank still differs at row zero, 1/0.
+- Legacy SSZ reaches the same full gate at 44,083 of 44,147 rows. Its first
+  mismatch moves from row zero (camera X `$0040/$0018`) to row 969 (player
+  mapping frame `$07/$08`). Groups fall from 8,146 to 8,144.
+
+Legacy HPZ remains red at row 2459. Its unmanifested replay gives `loc_659CC`
+(sonic3k.asm:133808-133820) `$00000E2E` for the small Death Egg's RNG reseed.
+The native callback reads `$00060E2E`. An isolated manifest-backed probe using
+existing clock reconstruction moves the mismatch past the collapsing-column
+landing to row 4618 and reduces error groups from 3,485 to 2,013. The checked-in
+legacy fixture retains its original layout and clock rules.
 ## 2026-12-02 — S3K upright capsule keeps the lead player's pad live
 
 `Set_PlayerEndingPose` (sonic3k.asm:182073-182082) holds the player in place
@@ -135775,6 +135834,146 @@ groups and zero warnings. The focused regression verifies one submission
 on first dispatch, initialization after the queue drains, and subsequent
 updates independent of unrelated queue work.
 
+## 2026-12-03 — Powered Sonic touch bounds in canonical HPZ
+
+`Sonic_Transform` (sonic3k.asm:23530-23546) joins the Super and Hyper
+branches before setting `Status_Invincible` and clearing the invincibility
+timer. `TouchResponse` (sonic3k.asm:20646-20667) tests
+`status_secondary & $73` before it can use the $30 by $30 Insta-Shield
+box. `Touch_NoInstaShield` (sonic3k.asm:20678-20690) uses the ordinary
+16-pixel width and the player's current vertical radius minus three.
+
+At HPZ row 6329, the native observer reads status-secondary $02 and
+double-jump flag $01. The ordinary box leaves Sonic's Y speed at
+`-$06B0`. The engine selected the larger box and hit the boss in slot
+4, immediately reflecting that speed. The powered-state predicate now
+selects the normal box. The native boss first reflects Sonic at row
+6331.
+
+On the paired Java 25 runs, canonical HPZ reaches the same full gate at
+7,474 of 7,638 raw rows. The first mismatch moves to row 6410, Tails's
+Y speed $0000/$0038, and groups fall from 345 to 143. The focused test
+checks rejection outside the ordinary box and an unchanged powered hit
+within it. The other six replay reports match, including S1 Green Hill,
+S2 Emerald Hill, KiS2 Mystic Cave 1 and 2, and both HPZ22 team controls.
+
+## 2026-12-03 — Lava Reef results pose retains the lava ride
+
+Tails lands on the invisible lava surface in native slot 4 at HPZ22 row
+7681. `Set_PlayerEndingPose` sets `object_control=$81` at the same entry
+(sonic3k.asm:182073-182083). The next `Obj_59FC4` dispatch invokes
+`SolidObjectTop` at `loc_5A07A` (119980-119986). Its standing branch
+checks the rider's airborne flag and horizontal bounds before calling
+`MvSonicOnPtfm` (41838-41864). The signed check in `loc_1E1CA`
+then skips position writes and preserves the standing bits (41712-41727).
+
+The engine's continued-riding path applied its new-contact rejection to
+this already-grounded rider and set the airborne flag. The flat lava
+surface now retains an in-bounds, bit-7-controlled rider and leaves
+positioning with the controlling routine.
+
+The solo Tails HPZ22 replay keeps the full comparison gate at 12,747 of
+12,956 raw rows. Its first mismatch moves from row 7682, the airborne
+bit, to row 8249, Tails's animation $05/$13. Groups fall from 367 to
+353. The paired control run retains all three neighboring HPZ22 and
+HPZ222 comparison reports and all 61 S3K keep-green tests. The focused
+witness exercises an established flat-lava ride at the start of the
+results pose and verifies both standing flags and the unchanged Y.
+
+## 2026-12-03 — Hyper screen attack visibility in canonical HPZ
+
+`HyperAttackTouchResponse` walks the completed collision-response list
+and reads each entry's collision byte. `HyperTouch_ChkValue` then tests
+bit 7 of `render_flags` before selecting a collision category
+(sonic3k.asm:21347-21384). The special response sets the native P2
+animation and airborne bit (sonic3k.asm:21437-21447).
+
+At raw HPZ row 6410, the original movie in BizHawk executes
+`HyperTouch_ChkValue` at $1050C on the launched orb at ($1749,$0355).
+Its collision byte is $C6 and its render byte is $04. The ROM branches
+to $10524, and Tails stays grounded with Y speed $0000 through his
+movement pass. The engine admitted the orb through the ordinary touch
+gate and set Tails airborne before his update. The powered attack now
+uses the visibility bit published by the completed sprite pass.
+The focused test keeps the target in the ordinary touch range and
+checks that a clear render bit excludes it from the powered attack.
+
+On the paired runs from `5b50ed97d3`, the replay keeps its full
+comparison gate at 7,474 compared frames out of 7,638 raw rows. The
+first mismatch moves from row 6410, Tails's Y speed $0000/$0038, to
+row 7252, Sonic's Y $005B/$005A. The change removes 1,492 mismatched
+frame-and-field pairs and adds zero. The remaining 18 groups are
+down from 143.
+
+The queued Java 25 run used `maven_queue.py -Dmse=off
+-Ptrace-replay-r7 -Dtest=… test -B` with exact selectors for
+`TestPoweredScreenAttack`, `TestTouchResponseManager`, the cross-game
+Super-form checks, the four S3K keep-green classes, and seven replays.
+It ran 272 tests with zero skips or execution errors. Canonical HPZ and
+solo Tails HPZ22 are the two remaining assertions. Solo Tails HPZ22
+still starts at row 8249 with 353 groups. Sonic and Tails HPZ22, S1
+Green Hill, S2 Emerald Hill, and KiS2 Mystic Cave 1 and 2 remain green.
+
+## 2026-12-03 — Lava Reef boss results name art
+
+`Obj_LevelResultsInit` selects subtype $FFFF for the Lava Reef boss
+arena and uses it for both the Act 2 digit and the character-name art
+destination at tile $5A0, byte address $B400 (sonic3k.asm:62563-62575,
+62587-62594). `Obj_LevelResultsCreate` waits for `Kos_modules_left` to
+clear before it allocates the results children (sonic3k.asm:62631-62638).
+The queued, synchronous, and restored results art use the same selection.
+
+In the original solo Tails HPZ22 movie, the native subtype is set at
+row 7681. The results children appear at 7689, the tally ends at 8140,
+and `loc_2DCF8` clears the results wait at 8248. `loc_79A08` restores
+control and Tails's $05 animation at 8249 (sonic3k.asm:161847-161861).
+The engine's previous $AF00 name-art request left the recorded $B400
+completion unmatched, stalling the results in Create. The focused
+test checks both queued ROM sources and the $B400 destination.
+
+The queued Java 25 run used `maven_queue.py -Dmse=off -Ptrace-replay-r7
+-Dtest=… test -B` from `343869ff7c` with the results-art change, six
+replays, three results test classes and the S3K keep-green set. Of 90
+tests, 85 passed and five replay assertions remained. No tests skipped
+or aborted. Sonic+Tails HPZ22 stayed green. Canonical HPZ, Sonic+Tails
+MGZ, and the two solo Tails HCZ controls reproduced their exact parent
+reports. The queue witness failed on the parent and passed with the fix.
+
+Solo Tails HPZ22 advances from row 8249, animation $05/$13, to row
+8702, Y $0AEC/$0AF0 at the destination load. The comparison gate
+still completes, with 12,729 rows compared out of 12,956 planned
+versus 12,747 on the parent. The change removes 16,955 mismatched
+frame-and-field pairs and adds 2,570 on rows that already failed.
+The remaining pairs form 480 groups versus 353 on the parent.
+
+## 2026-12-03 — Sky Sanctuary boss art through the native queue
+
+The native HPZ recording includes the Green Hill and Metropolis
+recreations. `loc_7A244` queues the Green Hill misc archive at $8D00
+(sonic3k.asm:162666-162678), `Obj_MechaSonicHead` queues the head archive
+at $A5C0 (136320-136326), and `loc_7A6DC` queues the Metropolis orbs at
+$83E0 (163113-163119). These first-dispatch requests match native module
+completion ordinals 757, 758 and 763 at rows 3796, 3828 and 6165.
+The existing sprite sheets provide the artwork for drawing. The
+production requests also preserve the FIFO order for later loads.
+
+On `d8b0e3ced9`, the blocked queue presents the Hyper stars archive at
+ordinal 757 while the recording expects it at 759. Restoring the first
+two submissions exposes the missing orb archive. Restoring all three
+clears the five unmatched-completion groups and the pending-submissions
+group, all starting at row 7512 or later. The canonical HPZ comparison
+reaches its full gate at 7,462 compared rows out of 7,638 planned.
+The 12 remaining groups start at row 7252 and belong to native partial
+object-pass sampling.
+
+The Java 25 run used `maven_queue.py -Dmse=off -Ptrace-replay-r7
+-Dtest=… test -B` with the canonical HPZ replay, both SSZ and both
+HPZ22 controls, the Green Hill and Metropolis arena and recipe tests,
+and the four S3K keep-green classes. Of 127 tests, 123 passed and four
+existing replay assertions remained. There were zero skips or execution
+errors. Both arena witnesses failed on the parent and passed with the
+three requests. The replay removes 13 mismatched frame-and-field pairs
+and adds zero. All four control reports retain their parent outcomes.
 ## 2026-12-03 — Lava Reef falling spike landing width
 
 The Sonic + Tails LRZ replay on `93e227db82` first differs at f7033.
@@ -136110,85 +136309,62 @@ and its downstream differences. The native Flicky contact order needs to
 land with the startup change. The standalone HPZ22 replay still stops at
 the inherited FIFO boundary.
 
-## 2026-12-03 — Powered Sonic touch bounds in canonical HPZ
+## 2026-12-03 — Lava Reef Toxomister retirement
 
-`Sonic_Transform` (sonic3k.asm:23530-23546) joins the Super and Hyper
-branches before setting `Status_Invincible` and clearing the invincibility
-timer. `TouchResponse` (sonic3k.asm:20646-20667) tests
-`status_secondary & $73` before it can use the $30 by $30 Insta-Shield
-box. `Touch_NoInstaShield` (sonic3k.asm:20678-20690) uses the ordinary
-16-pixel width and the player's current vertical radius minus three.
+`TestS3kSonicTailsLrzSegmentTraceReplay` advances from row 19060 (Tails X
+velocity `-$0033` / `-$002C`) to row 23830 (`$0000` / `-$0200`).
+The full gate still compares 38,813 of 38,885 rows. The 3,320 error groups
+fall to 2,218, with 4,769 rows cleared and no newly divergent rows.
 
-At HPZ row 6329, the native observer reads status-secondary $02 and
-double-jump flag $01. The ordinary box leaves Sonic's Y speed at
-`-$06B0`. The engine selected the larger box and hit the boss in slot
-4, immediately reflecting that speed. The powered-state predicate now
-selects the normal box. The native boss first reflects Sonic at row
-6331.
+On the original power-on movie in BizHawk 2.11, the coarse-X miss at
+row 19059 reaches Sprite_CheckDeleteTouch, loc_85088 and loc_85094
+(sonic3k.asm:179103-179110,179039-179048). The body sets status bit 7.
+The cloud runs sub_8FFE0 (197024-197038) on Tails before Child_AddToTouchList
+(178159-178163) sees that bit and schedules the cloud's deletion. The engine
+was releasing the body without publishing its retirement to the cloud.
+The two object slots now retain the pending deletion until their next
+dispatch, and later puffs see the cloud's dispersal in the same pass.
 
-On the paired Java 25 runs, canonical HPZ reaches the same full gate at
-7,474 of 7,638 raw rows. The first mismatch moves to row 6410, Tails's
-Y speed $0000/$0038, and groups fall from 345 to 143. The focused test
-checks rejection outside the ordinary box and an unchanged powered hit
-within it. The other six replay reports match, including S1 Green Hill,
-S2 Emerald Hill, KiS2 Mystic Cave 1 and 2, and both HPZ22 team controls.
+Java 25 queued `-Dmse=off -Ptrace-replay-r7,trace-segments` qualification
+compared the exact L1-composed base `ab1aae8e6e` with the fix. All 92
+non-replay cases pass, including 61 S3K keep-green checks and the focused
+body, cloud and rewind witness. The four replay assertions complete
+without errors or skips. Complete LRZ, solo Tails LRZ2 and solo Tails
+HPZ22 reports are byte-identical. The advanced replay reaches a later
+pending queue diagnostic on an already divergent row.
 
-## 2026-12-03 — Lava Reef results pose retains the lava ride
+## 2026-12-03 — Lava Reef miniboss drop and slam contact
 
-Tails lands on the invisible lava surface in native slot 4 at HPZ22 row
-7681. `Set_PlayerEndingPose` sets `object_control=$81` at the same entry
-(sonic3k.asm:182073-182083). The next `Obj_59FC4` dispatch invokes
-`SolidObjectTop` at `loc_5A07A` (119980-119986). Its standing branch
-checks the rider's airborne flag and horizontal bounds before calling
-`MvSonicOnPtfm` (41838-41864). The signed check in `loc_1E1CA`
-then skips position writes and preserves the standing bits (41712-41727).
+`TestS3kSonicTailsLrzSegmentTraceReplay` advances from row 23830 (Tails X
+velocity `$0000` / `-$0200`) to row 24580 (`tails_y`, `0x07A4` /
+`0x07A3`) on `ad72845b8a`. The all-fields comparison still covers
+38,813 of 38,885 rows. Mismatch groups fall from 2,218 to 2,034. The
+patch clears 1,584 whole rows and 16,284 field pairs, and adds 49 pairs
+on already divergent rows.
 
-The engine's continued-riding path applied its new-contact rejection to
-this already-grounded rider and set the airborne flag. The flat lava
-surface now retains an in-bounds, bit-7-controlled rider and leaves
-positioning with the controlling routine.
+The native wait continuation `loc_786BC` (sonic3k.asm:160232-160237) arms
+the drop. `loc_786DA` (sonic3k.asm:160240-160243) adds it to the collision
+list on the moving pass. The impact continuation `loc_786EA`
+(sonic3k.asm:160246-160255) installs the slam. `loc_7871A`
+(sonic3k.asm:160258-160266) first resolves `SolidObjectFull` on its own
+dispatch, before its hit and wait logic.
 
-With the deferred Flicky art change, the solo Tails HPZ22 replay keeps the
-full comparison gate at 12,747 of 12,956 raw rows. Its first mismatch moves
-from row 7682, the airborne bit, to row 8249, Tails's animation $05/$13. Groups fall from 367 to
-353. The paired control run retains all three neighboring HPZ22 and
-HPZ222 comparison reports and all 61 S3K keep-green tests. The focused
-witness exercises an established flat-lava ride at the start of the
-results pose and verifies both standing flags and the unchanged Y.
+Both fresh parent reports on L1's `10b1f5f98f` match the archived
+reports byte for byte. The Sonic + Tails complete-emerald segment report
+is unchanged in this pair, with its earlier row 19060 failure. Complete
+LRZ keeps the row 18604 ring mismatch and the 38,637 / 38,755 gate.
+It has zero newly divergent and zero newly matching rows, with 2,800 to
+2,732 mismatch groups. The change removes 1,019 field pairs and adds
+1,986 on 1,610 already divergent rows between 18828 and 38249. Rows
+19089 through 19207 match in both arms. The isolated publication-only
+change had diverged on those 119 rows.
 
-## 2026-12-03 — Hyper screen attack visibility in canonical HPZ
-
-`HyperAttackTouchResponse` walks the completed collision-response list
-and reads each entry's collision byte. `HyperTouch_ChkValue` then tests
-bit 7 of `render_flags` before selecting a collision category
-(sonic3k.asm:21347-21384). The special response sets the native P2
-animation and airborne bit (sonic3k.asm:21437-21447).
-
-At raw HPZ row 6410, the original movie in BizHawk executes
-`HyperTouch_ChkValue` at $1050C on the launched orb at ($1749,$0355).
-Its collision byte is $C6 and its render byte is $04. The ROM branches
-to $10524, and Tails stays grounded with Y speed $0000 through his
-movement pass. The engine admitted the orb through the ordinary touch
-gate and set Tails airborne before his update. The powered attack now
-uses the visibility bit published by the completed sprite pass.
-The focused test keeps the target in the ordinary touch range and
-checks that a clear render bit excludes it from the powered attack.
-
-On the paired runs from `5b50ed97d3`, the replay keeps its full
-comparison gate at 7,474 compared frames out of 7,638 raw rows. The
-first mismatch moves from row 6410, Tails's Y speed $0000/$0038, to
-row 7252, Sonic's Y $005B/$005A. The change removes 1,492 mismatched
-frame-and-field pairs and adds zero. The remaining 18 groups are
-down from 143.
-
-The queued Java 25 run used `maven_queue.py -Dmse=off
--Ptrace-replay-r7 -Dtest=… test -B` with exact selectors for
-`TestPoweredScreenAttack`, `TestTouchResponseManager`, the cross-game
-Super-form checks, the four S3K keep-green classes, and seven replays.
-It ran 272 tests with zero skips or execution errors. Canonical HPZ and
-solo Tails HPZ22 are the two remaining assertions. Solo Tails HPZ22
-still starts at row 8249 with 353 groups. Sonic and Tails HPZ22, S1
-Green Hill, S2 Emerald Hill, and KiS2 Mystic Cave 1 and 2 remain green.
+Java 25 ordinary qualification uses
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments`
+with the four LRZ and HPZ22 replay classes, three drill test classes,
+and the S3K keep-green set. All focused tests pass, and the four
+remaining strict replay assertions reach their comparison gates
+with zero execution errors or skips.
 
 ## 2026-12-02 — Tails Full Chain AIZ rock return
 
@@ -137297,3 +137473,149 @@ from 190,231 to 192,220, but every Player 1 row still starts at or after
 f23566, where Player 1 already diverged in both arms; the shared ring
 counter's f23180 mismatch is gone. The other 39 classes in the selection
 are unchanged and fail the same 8 classes as the parent.
+
+## 2026-12-04 — Lava Reef drill position and hit flash
+
+The older LRZ reproduction omitted the powered-Sonic touch guard from
+`c2e342951f` (bundle 4's `795961029f`). Upward `Sonic_HyperDash`
+(sonic3k.asm:23553-23574) sets the secondary-ability flag. The
+regular touch scan still uses the body box because
+`TouchResponse` (sonic3k.asm:20650-20667) checks the invincibility
+status before that flag. Without this guard Java uses the $30-wide
+Insta-Shield box, hits the drill hand, and reverses Sonic's Y velocity
+two rows early. Restoring only that existing hunk moves the old
+reproduction from row 24183 to row 24580.
+
+The joint parent is `6a62188fd5` merged with develop `7e8a3a0337` (merge `4d7e2a9156`), with the released rock, spike, hand-shot,
+and completed cloud allocation changes through `74c4754971` and the
+`c69301ef24` Tails flight hunk. The candidate adds only the drill's
+Y-word stores and the native hit-flash push latch.
+
+- Complete LRZ advances from row 18819 (Tails animation) to row 19208
+  (rings, 1 expected and 0 actual). The matched 38,637-row gate clears
+  45 rows and removes 54 field pairs. Groups go from 2,731 to 2,729.
+- Sonic + Tails LRZ advances from row 24580 (Tails Y) to row 24581
+  (Tails animation, `$1A` expected and `$00` actual). The matched
+  38,813-row gate clears 71 rows and removes 154 field pairs. The two
+  added pairs are animation on row 24581 and mapping on row 24582.
+  Both rows already diverged. Groups go from 2,034 to 2,036.
+- Solo Tails LRZ2 remains at row 8404 with a byte-identical report at
+  the 9,405-row gate. No replay has a newly divergent row.
+
+Java 25 ordinary qualification uses
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments`
+with the three replays, focused Lava Reef and contact tests, and the
+S3K keep-green set. It passes 318 of 321 tests. The
+three strict replay assertions show the remaining frontiers above,
+with zero execution errors or skips.
+
+## 2026-12-04 — Rising top lift keeps the solid's push latch
+
+After the hit-flash latch landed, Sonic + Tails LRZ first differed at row
+24581: Tails's animation was Walk `$00` where the ROM kept Hurt `$1A`. A
+native BizHawk 2.11 probe on the original movie shows Player_2 entering
+`loc_1DF88` for the slam on rows 24580 and 24581 at Y `$07AA` and `$07A1`
+against the boss at `$2C8A,$07B8`. Neither pass reaches `loc_1E0A2` or
+`sub_1E0C2`. With `y_vel` negative, `loc_1E154` lifts him to `$07A4` and
+returns through `loc_1E198` (sonic3k.asm:41651-41681), leaving the
+slam's bit 6 set. The next pass at `$07A0` misses, reaches `loc_1E0A2`
+(41557-41577), and writes Walk on row 24582.
+
+The engine applied the same lift, but its `return null` did not mark the
+push latch as preserved. The caller treated the lift as an ordinary miss
+and released the latch one pass early. The lift now preserves the latch,
+as the narrow-width `loc_1E198` branch already did.
+
+- Sonic + Tails LRZ moves from row 24581 (Tails animation) to row 25454
+  (Sonic animation, `$13` expected and `$09` actual). Groups go from 2,036
+  to 2,031, with six newly matching rows and no added pairs.
+- Complete LRZ, solo Tails LRZ2 and solo Tails LBZ produce byte-identical
+  reports.
+- An observer sweep of all 289 S3K trace replay tests found this branch
+  with a live push latch only in the LRZ slam and once on a spike in solo
+  Tails LBZ. That LBZ report is the one confirmed byte-identical above.
+
+`TestSolidObjectManager` fails on the previous controller at the pushing-bit
+assertion and passes with the change.
+
+## 2026-12-04 — Lava Reef miniboss defeat reseeds its wait
+
+Sonic + Tails LRZ then first differed at row 25454. Sonic's animation was
+Run `$09` where the ROM shows Victory `$13`. A native BizHawk 2.11 probe
+of the original movie puts `Set_PlayerEndingPose` at V-int `$6502C`. The
+native signpost was created at `$64F92`, landed at `$64FEA` and started
+its results at `$6502B`. The engine reached each of those steps 32 or 33
+frames later.
+
+Both runs defeat the drill at `$64EDB` with `$5F` left in `$2E`.
+Natively, `BossDefeated` (PC `$85F90`) writes `$3F`
+(sonic3k.asm:180905-180914). `Obj_Wait` then writes `$3E` the same frame,
+`Wait_FadeToLevelMusic` counts down, and `loc_787E0` runs at `$64F1A`.
+The engine modelled `BossDefeated_StopTimer` without that fall-through
+write, so the fade spent the slam's `$5F` and reached `loc_787E0` at
+`$64F3A`. The other S3K bosses already apply the `$3F`.
+
+- Sonic + Tails LRZ moves from row 25454 (Sonic animation) to row 27912
+  (Tails status, `$00` expected and `$20` actual). 2,420 rows newly match
+  and none newly diverge. Groups go from 2,031 to 2,225, because the
+  replay now runs further: the added pairs fall only on rows that were
+  already divergent.
+- Complete LRZ and solo Tails LRZ2 produce byte-identical reports.
+
+Three `TestLrzMinibossInstance` cases fail on the previous boss, and all 34
+pass with the change.
+
+## 2026-12-04 — Lava Reef moving platform keeps its side push latch
+
+Sonic + Tails LRZ then first differed at row 27912 in act 2. Tails's status
+was `$20` (pushing) where the ROM shows `$00`. Tails touches the right edge
+of the subtype 5 `Obj_LRZSolidMovingPlatforms` on row 27911. `loc_1E06E`
+(sonic3k.asm:41533-41545) sets the slot's pushing bit and his
+`Status_Push`. On row 27912 he steps one pixel past the edge. The miss
+reaches `loc_1E0A2` / `sub_1E0C2` (41557-41577), finds the slot's bit and
+clears both.
+
+A Java observer showed the latch present after the row 27911 contact and
+gone at the next frame's solid entry, with no removal from the latch set.
+The engine keyed the latch by the platform's dynamic spawn, and
+`updateDynamicSpawn` rebuilds that spawn whenever `loc_2588C` moves the
+platform. The miss looked up the new key, found nothing, and left Tails
+pushing. The platform now opts into the live-instance latch key, as the
+other moving S3K solids do.
+
+- Sonic + Tails LRZ moves from row 27912 (Tails status) to row 30701
+  (Tails animation, `$06` expected and `$05` actual). Groups go from 2,225
+  to 1,331. 6,819 rows newly match and none newly diverge. The added pairs
+  fall only on rows that were already divergent.
+- Complete LRZ, solo Tails LRZ, LRZ2 and LRZ3, and Super Knuckles LRZ,
+  LRZ2 and LRZ3 produce byte-identical reports.
+
+The new `TestSolidObjectManager` case fails on the old key at the push-bit
+assertion and passes with the change.
+
+## 2026-12-05 — Tails balances toward the ROM's edge after a hurt landing
+
+Sonic + Tails LRZ then first differed at row 30701 in act 2: Tails's
+animation was `$05` where the ROM shows the balance animation `$06`. A native
+probe showed Tails's `next_tilt`/`tilt` stayed `$01`/`$03` through the hurt
+frames. The hurt routine `loc_1569C` (sonic3k.asm:29214-29226) lands through
+`Tails_DoLevelCollision` and never reaches the copy at `loc_138AA`
+(26283-26284). The engine refreshed the pair from the hurt landing (`$94`/`$01`).
+Skipping the copy on hurt dispatches made Tails balance, but facing right.
+
+A second probe of the frames before the hit showed the pre-hit `$01`/`$03`
+was Sonic's wall AnglePos output: Tails's own floor search found no tile and
+left the shared registers alone. Sonic was on a left wall, where
+`Player_WalkVertL` (19079-19109) and `Player_WalkVertR` (18920-18949) write
+the upper probe to `Primary_Angle`. The engine sent the second ground sensor
+to `Primary_Angle` in every mode, which on a wall is the lower edge, and
+published the pair reversed. Wall-mode AnglePos now publishes the upper
+sensor first. S1 and S2 probe in the same order.
+
+- Sonic + Tails LRZ moves from row 30701 (Tails animation) to row 32226
+  (Tails mapping frame, `$07` expected and `$02` actual). Groups go from
+  1,331 to 1,328. Row 30701 newly matches and no row newly diverges. No
+  mismatch pairs were added.
+- Complete LRZ and Tails LRZ2 produce byte-identical reports.
+
+Both new `TestPlayableSpriteMovement` cases fail without their change.

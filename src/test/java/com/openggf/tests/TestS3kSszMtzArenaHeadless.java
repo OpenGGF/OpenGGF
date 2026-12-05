@@ -11,12 +11,14 @@ import com.openggf.game.sonic3k.objects.bosses.SszBossExplosionController;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.bosses.SszMechaSonicHeadChild;
 import com.openggf.game.sonic3k.objects.bosses.SszMtzBossLaserChild;
 import com.openggf.game.sonic3k.objects.bosses.SszMtzBossObjectInstance;
@@ -178,6 +180,11 @@ class TestS3kSszMtzArenaHeadless {
             fixture.stepIdleFrames(1);
         }
         assertTrue(boss.initExecutedForTest(), "Obj_SSZMTZBoss's own body ran");
+        assertEquals(1, GameServices.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE
+                        && job.romSourceAddress() == Sonic3kConstants.ART_KOSM_SSZ_MTZ_ORBS_ADDR
+                        && job.destinationAddress() == 0x83E0)
+                .count(), "Obj_SSZMTZBoss submits its misc art once in Init");
         assertTrue(S3kRuntimeStates.currentSsz(GameServices.zoneRuntimeRegistry()).orElseThrow()
                 .bossFlag(), "move.b #1,(Boss_flag).w in the init");
         assertEquals(0x1F, boss.waitTimerForTest(),
@@ -216,6 +223,11 @@ class TestS3kSszMtzArenaHeadless {
         // put the head and all seven orbs on 6190, one frame after 6189. Comparison only.
         assertEquals(1, countActive(SszMechaSonicHeadChild.class), "Child1_MakeMechaHead");
         fixture.stepIdleFrames(1);
+        assertEquals(1, GameServices.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE
+                        && job.romSourceAddress() == Sonic3kConstants.ART_KOSM_MECHA_SONIC_HEAD_ADDR
+                        && job.destinationAddress() == 0xA5C0)
+                .count(), "Obj_MechaSonicHead submits its head archive once");
         assertEquals(SszMtzBossOrbChild.ORB_COUNT, countActive(SszMtzBossOrbChild.class),
                 "loc_7ADA2's movea.l a0,a1 makes the allocated slot the first orb, then "
                         + "dbf allocates six more in the same execution");

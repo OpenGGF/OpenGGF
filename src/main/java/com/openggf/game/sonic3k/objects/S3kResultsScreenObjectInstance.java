@@ -346,18 +346,18 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             return;
         }
 
-        int zone = services().romZoneId();
-        int numberSource = act == 0 && zone != 0x16
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+        boolean secondAct = Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act);
+        int numberSource = secondAct
+                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
         int characterSource = switch (character) {
             case KNUCKLES -> Sonic3kConstants.ART_KOSM_RESULTS_KNUCKLES_ADDR;
             case TAILS_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR;
             default -> Sonic3kConstants.ART_KOSM_RESULTS_SONIC_ADDR;
         };
-        int characterDestination = (act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2) * Pattern.PATTERN_SIZE_IN_ROM;
+        int characterDestination = (secondAct
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1) * Pattern.PATTERN_SIZE_IN_ROM;
 
         enqueueRequiredKosArchive(rom, Sonic3kConstants.ART_KOSM_RESULTS_GENERAL_ADDR,
                 Sonic3kConstants.VRAM_RESULTS_BASE * Pattern.PATTERN_SIZE_IN_ROM);
@@ -1463,7 +1463,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         List<SpriteMappingFrame> rawMappings = objectArt.loadResultsMappings();
         mappingFrames = Sonic3kObjectArt.adjustTileIndices(
                 rawMappings, -Sonic3kConstants.VRAM_RESULTS_BASE);
-        if (act != 0) {
+        if (Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act)) {
             int charNameTileOffset = Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
                     - Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
             adjustCharNameFrameTiles(charNameTileOffset);
@@ -1522,9 +1522,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                         HardwareWorkKind.KOS_MODULE_QUEUE,
                         resultsCharacterArtOrdinal)
                 .orElseThrow(() -> missingRestoredResultsJob(resultsCharacterArtOrdinal));
-        int charDestination = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+        int charDestination = Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act)
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
         queuedResultsArt = Sonic3kObjectArt.QueuedResultsArt.restore(
                 S3kRuntimeArtCoordinator.from(services()).moduleQueue(),
                 List.of(general, numbers, characterName),

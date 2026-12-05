@@ -1206,15 +1206,8 @@ public class ObjectManager {
     void runExecLoop(int cameraX, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks,
             boolean inlineSolidResolution, boolean solidPostMovement) {
-        var originalDispatch = initialDispatch.currentReservation();
-        if (originalDispatch == null && touchUsesPreviousCollisionResponseList()) {
-            // Reserved_object_3 runs after the player slots and before dynamic SSTs:
-            // SpawnLevelMainSprites (sonic3k.asm:8144) and Obj_ResetCollisionResponseList
-            // (sonic3k.asm:8499-8501).
-            collisionResponseList.resetCurrentBuild();
-        }
         try (var walk = new ObjectSlotWalk(cameraX, player, sidekicks,
-                inlineSolidResolution, solidPostMovement, originalDispatch, false)) {
+                inlineSolidResolution, solidPostMovement, initialDispatch.currentReservation(), false)) {
             walk.finish();
         }
     }
@@ -1264,6 +1257,12 @@ public class ObjectManager {
             this.solidPostMovement = solidPostMovement;
             this.original = original;
             this.resumable = resumable;
+            if (original == null && touchUsesPreviousCollisionResponseList()) {
+                // Reserved_object_3 runs after the player slots and before dynamic SSTs:
+                // SpawnLevelMainSprites (sonic3k.asm:8144) and Obj_ResetCollisionResponseList
+                // (sonic3k.asm:8499-8501).
+                collisionResponseList.resetCurrentBuild();
+            }
             prepareExecutionOrder();
             activeObjectSlotWalk = this;
             updating = true;

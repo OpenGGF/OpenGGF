@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
@@ -21,6 +22,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.SwingMotion;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -108,14 +110,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
     private static final int ESCAPE_FRAMES = (2 * 60) - 1;
     /** {@code ChildObjDat_7A684}: {@code dc.w 6-1}. */
     public static final int CHAIN_LINKS = 6;
-    /**
-     * {@code moveq #$7B,d0 / Load_PLC} and, at the defeat, {@code moveq #$32,d0}. The engine has
-     * no runtime decompression queue for object art: {@code Sonic3kObjectArtProvider} registers a
-     * zone's sheets at level load from {@code Sonic3kPlcArtRegistry}, which is where
-     * {@code ArtKosM_SSZGHZMisc} and {@code ArtKosM_MechaSonicHead} live. The two ids are kept as
-     * named constants because the tests cite them and because a future runtime queue has to know
-     * which entries the fight owns.
-     */
+    /** {@code moveq #$7B,d0 / Load_PLC}; the Nemesis ship and explosion art is preloaded. */
     public static final int FIGHT_PLC = 0x7B;
     public static final int LEVEL_PLC = 0x32;
     /** {@code PAL_POINTERS} index for {@code Pal_SSZ1}, as the cutscene restore uses it. */
@@ -458,9 +453,21 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         if (entryApplied || tryServices() == null) {
             return;
         }
-        entryApplied = true;
         // move.b #1,(Boss_flag).w in the init; loc_7A3F8's clr.b is the only thing that clears it.
         setBossFlag(true);
+        if (services().kosinskiModuleQueue() != null) {
+            // loc_7A244 (sonic3k.asm:162674-162678) queues the boss misc
+            // archive after the Nemesis PLC and before setting the palette.
+            try {
+                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                        Sonic3kConstants.ART_KOSM_SSZ_GHZ_MISC_ADDR, 0x8D00)) {
+                    throw new IllegalStateException("No KosM slot for Sky Sanctuary Green Hill boss art");
+                }
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Sky Sanctuary Green Hill boss art", failure);
+            }
+        }
+        entryApplied = true;
         loadFightPalette();
     }
 

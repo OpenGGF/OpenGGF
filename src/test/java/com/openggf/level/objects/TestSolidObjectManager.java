@@ -39,6 +39,7 @@ import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
 import com.openggf.game.sonic3k.objects.LrzFallingSpikeObjectInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
+import com.openggf.game.sonic3k.objects.LrzSolidMovingPlatformObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.ParallaxManager;
 import com.openggf.physics.Sensor;
@@ -58,6 +59,7 @@ import org.mockito.MockedStatic;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -627,6 +629,108 @@ public class TestSolidObjectManager {
         } finally {
             GameModuleRegistry.setCurrent(previous);
         }
+    }
+
+    // loc_1E154 lifts a rising player and branches to loc_1E198 on y_vel < 0
+    // (sonic3k.asm:41651-41681). That return never reaches loc_1E0A2 or
+    // sub_1E0C2 (41557-41577), so the object's pushing bit and the player's
+    // anim word survive. LRZ miniboss f24581: native keeps Tails's Hurt $1A
+    // until the next pass misses and releases the hit-flash latch.
+    @Test
+    public void s3kRisingTopLiftKeepsTheObjectPushLatchAndAnimWord() {
+        GameModule previous = GameModuleRegistry.getCurrent();
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        try {
+            SolidObjectParams params = new SolidObjectParams(0x33, 4, 4);
+            TestSolidObject object = new TestSolidObject(100, 100, params, false, 0x33);
+            ObjectManager manager = buildManager(object);
+
+            TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+            player.useGameRules(GameRules.SONIC_3K);
+            player.setWidth(20);
+            player.setHeight(38);
+            int maxTop = params.airHalfHeight() + player.getYRadius();
+            player.setCentreX((short) 100);
+            player.setCentreY((short) (100 - 4 - maxTop + 1));
+            player.setYSpeed((short) -0x100);
+            player.setAir(true);
+            player.setAnimationId(Sonic3kAnimationIds.HURT.id());
+            manager.solidContacts().setPushLatch(player, object);
+
+            int startCentreY = player.getCentreY();
+            runObjectPass(manager, player);
+
+            assertEquals(startCentreY + 2, player.getCentreY(), "loc_1E154 lifts the rising player");
+            assertFalse(player.isOnObject(), "loc_1E198 returns d4=0 without RideObject_SetRide");
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, player, object),
+                    "loc_1E198 skips sub_1E0C2, so the object's pushing bit survives");
+            assertEquals(Sonic3kAnimationIds.HURT.id(), player.getAnimationId(),
+                    "loc_1E198 skips loc_1E0A2's Walk/Run anim word");
+        } finally {
+            GameModuleRegistry.setCurrent(previous);
+        }
+    }
+
+    // loc_2588C (sonic3k.asm:51075-51089) moves Obj_LRZSolidMovingPlatforms and then
+    // runs SolidObjectFull on the same SST. The edge contact's pushing bit lives in that
+    // slot's status byte (loc_1E06E, 41533-41545), so the next miss still finds and
+    // clears it at loc_1E0A2 / sub_1E0C2 (41557-41577) after the platform has moved.
+    // S+T LRZ f27911-f27912: Tails touches the edge, steps off, and the ROM clears
+    // Status_Push.
+    @Test
+    void s3kLrzMovingPlatformReleasesItsSidePushAfterItMoves() {
+        var module = new Sonic3kGameModule();
+        // Mover 6 is loc_25938, the $5F ramp on y: still for ten frames, then one pixel.
+        var platform = new LrzSolidMovingPlatformObjectInstance(
+                new ObjectSpawn(0xA0, 0x100, 0x2D, 0x06, 0, false, 0));
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = new TestObjectServices().withGameModule(module)
+                .withCamera(camera)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(sidekick));
+        ObjectManager manager = buildManager(platform, services);
+        services.withDirectObjectManager(manager);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setWidth(20);
+        sidekick.setHeight(38);
+        int edgeX = 0xA0 + platform.getSolidParams().halfWidth();
+        sidekick.setCentreX((short) edgeX);
+        sidekick.setCentreY((short) (0x100 - 0x60));
+        sidekick.setAir(false);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(sidekick.getPushing(), "loc_1E06E: bset #Status_Push on the edge contact");
+        assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, platform),
+                "loc_1E06E: bset d4,status(a0)");
+
+        // Step off every other frame; stop on the step-off frame where loc_25938 also moves
+        // the platform, so the miss has to find the bit the moved slot still owns.
+        int beforeY = platform.getCentreY();
+        for (int frame = 1; frame < 64; frame++) {
+            beforeY = platform.getCentreY();
+            sidekick.setCentreX((short) (edgeX + 1));
+            sidekick.setXSpeed((short) 0x80);
+            sidekick.setGSpeed((short) 0x80);
+            manager.update(0, main, List.of(sidekick), frame, false, true, false);
+            if (platform.getCentreY() != beforeY) {
+                break;
+            }
+            // Still frames: put the sidekick back on the edge, so the bit is set again.
+            sidekick.setCentreX((short) edgeX);
+            sidekick.setXSpeed((short) 0);
+            sidekick.setGSpeed((short) 0);
+            manager.update(0, main, List.of(sidekick), ++frame, false, true, false);
+            assertTrue(sidekick.getPushing(), "frame " + frame);
+        }
+        assertNotEquals(beforeY, platform.getCentreY(), "loc_25938 moved the platform on the step-off frame");
+        assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, platform),
+                "sub_1E0C2 clears the moved slot's pushing bit");
+        assertFalse(sidekick.getPushing(),
+                "sub_1E0C2: bclr #Status_Push, because the slot still owns the bit");
     }
 
     @Test

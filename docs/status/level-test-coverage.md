@@ -383,6 +383,15 @@ cover the shared Angel Island and Lava Reef rock's side-break speed for
 Super Tails and the powered Sonic shortcut. Broader cold-route, viewport
 and donor checks remain open.
 
+The [miniboss drop and slam checks](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-drop-and-slam-contact)
+cover collision-list publication, the first solid dispatch, fractional height
+across successive slams and the hit-flash push release. The complete Lava Reef
+replay reaches its next ring mismatch. The standalone Sonic + Tails replay keeps
+Tails's hurt animation through the rising top lift and the cartridge's
+boss-defeat countdown. A moving platform's side push now ends when Tails
+steps off its edge. Tails's first balance after a hurt landing faces the
+cartridge's edge, and the replay reaches Tails's mapping frame at row 32226.
+
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
 [Act2](../architecture/validation/levels/s3k-lrz-act2.md) matrices record the native
@@ -2389,6 +2398,11 @@ The [legacy complete-run entry checks](trace-frontier-log.md#2026-12-02--legacy-
 verify the LRZ3, Death Egg 1 and Death Egg boss start branches and record their
 remaining standalone replay frontiers.
 
+The [teleporter balance check](trace-frontier-log.md#2026-12-02--sky-sanctuary-teleporter-balance)
+in `TestS3kSszTeleporterPads` covers rider balance width and the wider collision
+extent. The [legacy complete-run entry checks](trace-frontier-log.md#2026-12-02--legacy-s3k-complete-run-entry-branches)
+verify the LRZ3 and Death Egg startup branches.
+
 SSZ presentation fixes (2026-09-30): the [Act1 matrix](../architecture/validation/levels/s3k-ssz-act1.md#ssz-presentation-fixes-2026-09-30)
 tracks the seven requested local corrections and focused validation. The opening
 Death Egg now uses its native skyline sprite mask, and bridge rendering covers
@@ -3671,12 +3685,20 @@ wait. Strict restart physics remain open from row 7682.
 The [canonical HPZ boss replay](trace-frontier-log.md#2026-12-03--powered-sonic-touch-bounds-in-canonical-hpz)
 covers powered Sonic's ordinary touch bounds and the
 [Hyper screen attack visibility check](trace-frontier-log.md#2026-12-03--hyper-screen-attack-visibility-in-canonical-hpz).
+The [Sky Sanctuary boss art checks](trace-frontier-log.md#2026-12-03--sky-sanctuary-boss-art-through-the-native-queue)
+cover all three submissions in the Green Hill and Metropolis recreations.
 The next strict mismatch is Sonic's Y position at row 7252.
 
 The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
-covers the flat lava surface's retained ride. With the deferred art startup
-change, the replay's next strict difference occurs in Tails's animation at
-row 8249.
+covers the flat lava surface's retained ride. The
+[results-art queue check](trace-frontier-log.md#2026-12-03--lava-reef-boss-results-name-art)
+covers the Act 2 name-art destination and restores the results release.
+The next strict difference occurs in Tails's Y position at the
+destination load on row 8702.
+
+The [Toxomister offscreen retirement check](../architecture/validation/levels/s3k-lrz-act1.md#toxomister-offscreen-retirement)
+covers the last cloud slowdown, deferred body and cloud deletion, and rewind
+across that boundary in Lava Reef Act 1.
 
 The later standalone checks cover the
 [ICZ1 miniboss vertical camera target](../architecture/validation/levels/s3k-icz-act1.md#miniboss-camera-target-timing-2026-12-02),
