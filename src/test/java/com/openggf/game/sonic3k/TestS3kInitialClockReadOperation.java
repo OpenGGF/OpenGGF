@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The initial Process_Sprites pass splits before a callback that reads
  * V_int_run_count or the RNG. Obj_GumballMachine's move.l
- * V_int_run_count,RNG_seed ($60C7A, sonic3k.asm:127404-127412) is the
+ * V_int_run_count,RNG_seed ($60C7A, sonic3k.asm:127458-127466) is the
  * reviewed reader. A zero-routine interrupt the ROM takes before it, such as
- * one inside an earlier Obj_GumballTriangleBumper init (127639-127676), is
+ * one inside an earlier Obj_GumballTriangleBumper init (127693-127730), is
  * serviced in the first operation, so the seed sees the advanced clock.
  */
 class TestS3kInitialClockReadOperation {

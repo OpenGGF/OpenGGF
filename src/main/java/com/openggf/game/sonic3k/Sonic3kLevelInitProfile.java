@@ -230,7 +230,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
      * callback that reads V_int_run_count or the RNG, when one is live. The
      * returned operation does no work: services admitted in it are the ones
      * the ROM takes before that read. Obj_GumballMachine is the reviewed
-     * reader (move.l V_int_run_count,RNG_seed at $60C7A, sonic3k.asm:127404-127412).
+     * reader (move.l V_int_run_count,RNG_seed at $60C7A, sonic3k.asm:127458-127466).
      * The supplier yields the operation at most once, then null.
      */
     static java.util.function.Supplier<com.openggf.game.internal.NativeLevelLoadPlan.Section> initialClockReadOperation(

@@ -282,13 +282,13 @@ callback. An unreviewed callback, a wet cut, or a reader that is never
 dispatched rejects the capture.
 
 The reviewed reader is `Obj_GumballMachine`. It copies `V_int_run_count`
-into `RNG_seed` at `$60C7A` (sonic3k.asm:127404-127412). The Knuckles
+into `RNG_seed` at `$60C7A` (sonic3k.asm:127458-127466). The Knuckles
 complete-run Gumball load, at BK2 row 63809, takes routine zero inside slot
 17's `Obj_GumballTriangleBumper` init, between its `lea` and
-its attribute-setup call (127639-127641). Gumball machine slot `$B65C` has
+its attribute-setup call (127693-127695). Gumball machine slot `$B65C` has
 not yet run at that point. The bumper suffix reads only ROM attributes,
 `$FF2020` and the players. It may also queue a spring SFX, then it draws
-(127642-127706). Dry `VInt_0_NoWater` (633-670) changes none of those
+(127696-127760). Dry `VInt_0_NoWater` (633-670) changes none of those
 inputs. Moving this service to the end of the pass would raise the seed by
 one, so the service must precede the read.
 

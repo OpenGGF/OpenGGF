@@ -136797,11 +136797,11 @@ fixes or attributes each one. The matched pair compares develop
 
 The Knuckles complete run's Gumball load (BK2 row 63809) takes routine zero
 inside slot 17's `Obj_GumballTriangleBumper` init, between its `lea` and
-its attribute-setup call (sonic3k.asm:127639-127641). The recorder at
+its attribute-setup call (sonic3k.asm:127693-127695). The recorder at
 TraceChaser `055bf65` aborted there. A diagnostic recapture listed the
 remaining heads: more bumper inits, then `Obj_GumballMachine` in slot
 `$B65C`, which had not yet run. The machine copies `V_int_run_count` into
-`RNG_seed` at `$60C7A` (127404-127412). The interrupt therefore precedes the
+`RNG_seed` at `$60C7A` (127458-127466). The interrupt therefore precedes the
 seed, and moving it to the end of the pass would raise the seed by one.
 
 The lead ruled on 2026-12-04 under the user's timing ruling. The fix is

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * S3K ring_consumed names the layout ring Test_Ring_Collisions took: $0604
- * on touch (loc_EAC6, sonic3k.asm:18546) or -1 on a Lightning attract
+ * on touch (loc_EAC6, sonic3k.asm:18549) or -1 on a Lightning attract
  * (18588). Strict advertised parsing accepts it as a typed event and rejects
  * any other kind.
  */

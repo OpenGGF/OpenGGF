@@ -232,7 +232,7 @@ public sealed interface TraceEvent {
      */
     /**
      * S3K {@code ring_consumed}: a layout ring taken on this row.
-     * Test_Ring_Collisions writes $0604 on touch (loc_EAC6, sonic3k.asm:18546)
+     * Test_Ring_Collisions writes $0604 on touch (loc_EAC6, sonic3k.asm:18549)
      * or -1 on a Lightning attract (18588) to Ring_status_table word
      * {@code index}; {@code x}/{@code y} are its paired layout entry.
      * Comparison and standalone-entry reconstruction input only.
