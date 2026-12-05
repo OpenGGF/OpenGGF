@@ -3698,6 +3698,8 @@ class TestMhzBossObjects {
         endBoss.update(8, player);
         mhzEvents.setShipControllerSignalFlag(true); // ship reaches its later launch signal
         endBoss.update(9, player);
+        assertFalse(player.consumeSuppressNextJumpPress(),
+                "loc_763D8 writes C held and pressed for the launch jump");
         player.setYSpeed((short) -1);
         lastSfx[0] = -1;
 
@@ -3705,6 +3707,8 @@ class TestMhzBossObjects {
 
         assertEquals(AbstractPlayableSprite.INPUT_JUMP, player.getForcedInputMask(),
                 "loc_76404 keeps C held while y_vel is still negative");
+        assertTrue(player.consumeSuppressNextJumpPress(),
+                "loc_76404 writes button_C_mask<<8: held with no pressed byte, so no air ability");
         assertEquals(0x200, player.getXSpeed(),
                 "loc_76404 returns without Stop_Object while Player_1.y_vel is negative");
         assertEquals(-1, lastSfx[0],

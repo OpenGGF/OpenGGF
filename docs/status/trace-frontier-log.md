@@ -136686,3 +136686,39 @@ already divergent; the group count rises to 811 because the old long runs
 split. Knuckles Super CNZ and CNZ2 reports are byte-identical. The Sonic
 complete run (27 cases), the Sonic
 and Tails segment and the zone slice stay green with identical reports.
+
+## 2026-12-05 — S3K air abilities accept overlapping jump presses
+
+After the cylinder fix, the solo Tails CNZ segment first differed at
+f32005. Natively, Tails holds B from a cylinder jump, presses A on f31997
+and presses C on f32005. Native aux records `ctrl2_pressed=$20`, and Tails
+starts flying (anim `$21`, rolling clear, y_vel `-$300` then `+8` per
+frame). `Tails_Test_For_Flight` reads only `Ctrl_2_pressed_logical`
+(sonic3k.asm:28663-28668). `Sonic_ShieldMoves` (23432-23436) and
+`Knux_Test_For_Glide` (32579-32584) read the same per-button edge. The
+engine required a full release in S3K. The physics input column folds
+A/B/C into `$10`, so the press appears only in the aux row.
+
+Turning the rule on exposed `MhzEndBossInstance`: forced `INPUT_JUMP`
+publishes a press every frame, but `loc_76404` writes C held only
+(157316-157317). The Sonic and Tails MHZ2 segment went red at f6915. An
+air ability fired on the repeated press and Sonic dropped into the grab
+early. The phase now
+suppresses the press, and that segment is green again.
+
+Every S3K trace class except the run chains ran on both arms. That was
+109 replay, 63 segment and 158 r7 tests, with no newly divergent rows. The
+replay and segment reports are identical. In r7:
+
+- The solo Tails CNZ segment moves from f32005 (811 groups) to f36570
+  `x_speed` (`$0024` against `-$0024`, 274 groups), with pairs -35,456/+3.
+- The solo Tails FBZ3 segment becomes green; it was first red at f4342.
+- LRZ2 (pairs -10,266/+6,004) and SOZ2 (-449/+1,526) add pairs only on
+  rows that were already divergent. Their first mismatches are unchanged.
+- The solo Tails SSZ segment keeps its f7566 first mismatch. Its divergent
+  rows before f15312 drop from 2,274 to 173, because the base arm diverged
+  at the f13087 overlapping press. The candidate now stays in sync until a
+  pre-existing KosM queue drift overflows the FIFO at f15312 and throws.
+  The drift is visible on both arms as a KOS completion mismatch at f13607.
+  The base arm reached f23127 only because it was already off course; its
+  rows after f15312 were 99.8% divergent.

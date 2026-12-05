@@ -886,6 +886,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             return;
         }
         visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+        // loc_76404 writes button_C_mask<<8: C held with no pressed byte
+        // (sonic3k.asm:157316-157317). Only loc_763D8's launch word carries the
+        // press, so Sonic_ShieldMoves sees no fresh edge while rising.
+        sprite.suppressNextJumpPress();
         if (player.getYSpeed() < 0) {
             return;
         }

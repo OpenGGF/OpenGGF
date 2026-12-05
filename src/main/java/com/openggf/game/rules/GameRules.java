@@ -382,7 +382,11 @@ public record GameRules(
                     // Knuckles's edge turn writes anim/prev_anim, cursor 4 and timer 0
                     // at loc_1728C (sonic3k.asm:31920-31925).
                     new PlayerGroundPoseRules((short) 256, false, true),
-                    new PlayerAirMovementRules(true, false, true, false, true),
+                    // Sonic_ShieldMoves, Tails_Test_For_Flight and Knux_Test_For_Glide
+                    // read Ctrl_*_pressed_logical: a fresh A/B/C edge while another
+                    // button stays held (sonic3k.asm:23432-23436, 28663-28668,
+                    // 32579-32584).
+                    new PlayerAirMovementRules(true, false, true, true, true),
                     true,
                     false,
                     true,

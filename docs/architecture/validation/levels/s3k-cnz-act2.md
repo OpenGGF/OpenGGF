@@ -577,3 +577,25 @@ the standing bit still sends `SolidObjectFull_1P` to `loc_1DC98`
 (41061-41079). `TestCnzCylinderInstance#hurtPlayerLandsOnAndIsCapturedByAnIdleCylinder`
 pins the landing and capture.
 
+## Overlapping jump-button presses — 2026-12-05
+
+`Sonic_ShieldMoves`, `Tails_Test_For_Flight` and `Knux_Test_For_Glide` read
+the per-button pressed word (sonic3k.asm:23432-23436, 28663-28668,
+32579-32584). A fresh A, B or C edge counts while another of those buttons
+is still held. Solo Tails copies the raw `Ctrl_1` word into
+`Ctrl_2_logical` (26225-26228). In the solo Tails full-chain movie, Tails
+jumps off a cylinder holding B, presses A on f31997 and presses C on
+f32005. Native aux records `ctrl2_pressed=$20`, and Tails starts flying at
+y_vel `-$300`. The engine demanded a full release before any air ability
+in S3K, so Tails kept rolling.
+
+S3K now sets `airAbilityAcceptsOverlappingJumpPress`, which KiS2 already
+used. The change exposed one scripted owner that forced a press every
+frame. In the MHZ2 ending, `loc_76404` (sonic3k.asm:157316-157317)
+writes `button_C_mask<<8`: C held with no press. Only `loc_763D8`'s
+launch word carries the press. `MhzEndBossInstance` now suppresses the
+repeated press, so Sonic rises to the grab as on the cartridge.
+
+`TestS3kOverlappingAirAbilityPress` and the extra assertions in
+`TestMhzBossObjects#mhzEndBossWalkoffLaunchGrabsPlayerWhenVerticalVelocityTurnsNonNegative`
+pin both behaviours. Both fail on the parent source.
