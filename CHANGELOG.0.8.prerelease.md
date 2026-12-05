@@ -43,6 +43,10 @@ under the matching area heading; see the
   direction and gets launched with him; he waits in the hub, as on the
   cartridge.
 
+- A player whose invulnerability flash ends during a Death Egg teleporter
+  ride stays hidden for the frame the flash already skipped, so a CPU
+  Tails' off-screen respawn count no longer resets a frame early.
+
 - Death Egg Chainspike children keep their collision slots until the parent
   retires. Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.

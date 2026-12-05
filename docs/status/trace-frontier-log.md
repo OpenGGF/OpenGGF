@@ -136930,3 +136930,28 @@ from 190,231 to 192,220, but every Player 1 row still starts at or after
 f23566, where Player 1 already diverged in both arms; the shared ring
 counter's f23180 mismatch is gone. The other 39 classes in the selection
 are unchanged and fail the same 8 classes as the parent.
+
+
+## 2026-12-05 — A teleporter's timer write keeps the display tick's skip
+
+At f22813 native `Tails_CPU_flight_timer` (the respawn counter) is $27
+and the engine's is 0. `sub_13EFC` (sonic3k.asm:26856-26883) counts it up
+while `render_flags` bit 7 is clear and resets it once Tails is drawn.
+During the DEZ teleporter ride `loc_48DF6` (:95127-95135) rewrites
+Tails' `invulnerability_timer` to 0 or 1 every frame. `Tails_Display`
+(:26318-26324) decrements the timer first and skips `Draw_Sprite` when
+bit 2 of the pre-decrement value is clear, so a timer of 1 hides Tails
+for that frame even when the teleporter later writes 0. The engine's
+`setInvulnerableFrames(0)` cleared the flag recording that tick, so its
+draw test read timer 0 and drew Tails a frame early, which reset the
+counter. A zero write now keeps the tick's skip.
+
+Against the gravity-hub parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f22813 Tails CPU
+respawn counter $27/$00 to f23566 Player 1 X speed $0000/-$00AD, the
+first Player 1 divergence present in both arms. Groups go from 3,268 to
+3,267, with 1 field-row pair removed, none added and no newly divergent
+rows. Tails pairs fall from 195,431 to 195,430 and Player 1 pairs stay
+at 192,220. The other 39 classes in the selection are unchanged and fail
+the same 8 classes as the parent.
+
