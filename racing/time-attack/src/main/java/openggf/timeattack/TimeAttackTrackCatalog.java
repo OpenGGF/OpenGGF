@@ -59,7 +59,12 @@ public final class TimeAttackTrackCatalog {
     /** How a track's act ends: the object that launches its results tally, or its own exit. */
     public enum Finish {
         SIGNPOST, CAPSULE, BOSS, LAPS,
-        /** The act's own ROM exit: the level change or ending request the act raises instead of a tally. */
+        /**
+         * The act's own ROM exit: the level change or ending request the act raises instead of a
+         * tally. These race solo only: their scripted exits (DDZ's $2000 flight wrap, HPZ's
+         * teleporter lift) move the player in ways a room's ghost-stream bounds and speed checks
+         * cannot tell from a forged stream, so rooms keep the tally-ending acts.
+         */
         EXIT
     }
 
@@ -70,7 +75,8 @@ public final class TimeAttackTrackCatalog {
                         Finish finish, TrackKind kind, int lapCount, Set<CompetitionRoomSettings.Mode> modes) {
         public Track(String gameId, int zone, int act, String label, List<String> characters, Finish finish) {
             this(gameId, zone, act, label, characters, finish, TrackKind.ACT, 0,
-                    gameId.equals("s1") ? Set.of(CompetitionRoomSettings.Mode.TIME_ATTACK)
+                    finish == Finish.EXIT ? Set.of()
+                    : gameId.equals("s1") ? Set.of(CompetitionRoomSettings.Mode.TIME_ATTACK)
                             : Set.of(CompetitionRoomSettings.Mode.TIME_ATTACK, CompetitionRoomSettings.Mode.COMPETITION));
         }
         public Track {
@@ -179,9 +185,12 @@ public final class TimeAttackTrackCatalog {
         }
     }
 
-    /** True when {@code key} names a catalog act or arena; mode eligibility is checked separately. */
+    /**
+     * True when {@code key} names a catalog act or arena a room can race (solo-only
+     * {@link Finish#EXIT} acts are not); mode eligibility is checked separately.
+     */
     public static boolean isEligibleKey(String key) {
-        return forKey(key).isPresent();
+        return forKey(key).filter(track -> !track.modes().isEmpty()).isPresent();
     }
 
     /**

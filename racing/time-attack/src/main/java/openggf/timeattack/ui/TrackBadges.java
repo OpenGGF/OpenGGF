@@ -24,7 +24,8 @@ public final class TrackBadges {
         String kind = track.kind() == TrackKind.ARENA ? laps + " LAPS" : "ACT";
         boolean competition = track.modes().contains(CompetitionRoomSettings.Mode.COMPETITION);
         boolean timeAttack = track.modes().contains(CompetitionRoomSettings.Mode.TIME_ATTACK);
-        String modes = competition && timeAttack ? "ANY MODE" : competition ? "COMP ONLY" : "TA ONLY";
+        String modes = competition && timeAttack ? "ANY MODE" : competition ? "COMP ONLY"
+                : timeAttack ? "TA ONLY" : "SOLO ONLY";
         return List.of(kind, modes);
     }
 }

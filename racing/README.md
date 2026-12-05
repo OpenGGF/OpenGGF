@@ -159,7 +159,7 @@ finished race returns to the menu after three seconds.
 Round-end votes offer three acts from the room's vote pool. Each game's default pool is
 every act of the room's mode that ends in a results tally; a Sonic 3 & Knuckles
 Competition room's default pool adds the five arenas. Acts that finish at their own exit
-(Sky Chase, Hidden Palace and the others) join custom pools only. With **Host LAN** or **Browse**, the menu's **Vote pool** row
+(Sky Chase, Hidden Palace and the others) race in solo Time Attack only. With **Host LAN** or **Browse**, the menu's **Vote pool** row
 chooses the default pool or a custom pool with Left/Right; Enter opens the pool editor.
 The editor shows the menu's game only, so only games whose ROM is available. NEW POOL and
 the default row start from the default pool's acts. Any act that ends in a results tally

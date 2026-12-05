@@ -43,8 +43,8 @@ under the matching area heading; see the
   Death Egg. A run finishes on the frame the act raises its own exit (Scrap
   Brain 3's climb out of the level, Eggman's escape off screen, the Tornado's
   arrival or the Death Egg Robot's white fade) instead of continuing into the
-  next act or the ending. The acts can be added to vote pools; the default
-  pools are unchanged. Campaign play still moves on as before.
+  next act or the ending. The acts race in solo Time Attack only; vote pools
+  are unchanged. Campaign play still moves on as before.
 
 - **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
   supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
@@ -66,9 +66,11 @@ under the matching area heading; see the
   setting for arenas (1 to 9), carried through hosting, results and server
   verification; this raises the racing protocol to 10. Default vote pools stay
   every tally-ending act of the room's mode (plus the arenas in a Sonic 3 &
-  Knuckles Competition room); the new exit-finish acts join only custom pools.
-  Sky Chase is timed from its release, since the Tornado carries the player to
-  the finish.
+  Knuckles Competition room). The exit-finish acts race solo only, because their
+  scripted exits (Doomsday's flight wrap, Hidden Palace's teleporter lift) cannot
+  be told apart from a forged stream by a room's position checks. Sky Chase and
+  Doomsday are timed from their release, since the Tornado and the flight
+  controller carry the player before control.
 
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.

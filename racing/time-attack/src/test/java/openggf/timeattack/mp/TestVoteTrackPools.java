@@ -39,20 +39,40 @@ class TestVoteTrackPools {
         assertTrue(competition.containsAll(List.of("s3k:arena:0", "s3k:arena:4")), competition.toString());
         assertTrue(VoteTrackPools.defaultFor("s3k", openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK)
                 .stream().noneMatch(key -> key.contains("arena")));
-        // Defaults keep every tally-ending act (as before v2) and leave exit-finish acts to custom pools.
+        // Defaults keep every tally-ending act (as before v2); exit-finish acts race solo only.
         List<String> s1 = VoteTrackPools.defaultFor("s1", openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK);
         assertTrue(s1.contains("s1:0:2") && !s1.contains("s1:5:2"), s1.toString());
         assertTrue(competition.contains("s3k:22:0") && !competition.contains("s3k:22:1"), competition.toString());
     }
 
     @Test
-    void everyEligibleActOfAGameMakesAValidPool() {
+    void everyRoomRaceableActOfAGameMakesAValidPool() {
         for (String game : new String[] {"s1", "s2", "s3k"}) {
             List<String> all = TimeAttackTrackCatalog.eligibleFor(game).stream()
+                    .filter(track -> !track.modes().isEmpty())
                     .map(TimeAttackTrackCatalog.Track::key).toList();
             assertTrue(all.size() <= VoteTrackPools.MAX_KEYS, game + " must fit one room");
             assertEquals(Optional.empty(), VoteTrackPools.rejection(game, all, null), game);
         }
+    }
+
+    @Test
+    void exitFinishActsRaceSoloOnly() {
+        // Their scripted exits (DDZ's $2000 flight wrap, HPZ's teleporter lift) defeat a room's
+        // ghost-stream bounds and speed checks, so no room pool, master or relay admits them.
+        for (String game : new String[] {"s1", "s2", "s3k"}) {
+            for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.eligibleFor(game)) {
+                if (track.finish() != TimeAttackTrackCatalog.Finish.EXIT) continue;
+                assertTrue(track.modes().isEmpty(), track.key());
+                assertTrue(!TimeAttackTrackCatalog.isEligibleKey(track.key()), track.key());
+                assertTrue(TimeAttackTrackCatalog.forKey(track.key()).isPresent(), "solo still finds " + track.key());
+            }
+        }
+        assertEquals(Optional.of("DOOMSDAY races solo only"),
+                VoteTrackPools.rejection("s3k", List.of("s3k:0:0", "s3k:0:1", "s3k:12:0"), null));
+        assertEquals(Optional.of("SKY CHASE races solo only"), VoteTrackPools.rejection("s2",
+                List.of("s2:0:0", "s2:1:0", "s2:8:0"), null,
+                openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION));
     }
 
     @Test
