@@ -163,6 +163,32 @@ class TestS3kDezTeleporterHeadless {
     }
 
     /**
+     * {@code loc_48D78} writes the spin pose flip to {@code render_flags} only
+     * (sonic3k.asm:95089-95096); the rider's {@code Status_Facing} never changes.
+     */
+    @Test
+    void theSpinPoseFlipsTheRenderFlagsButNotTheFacing() {
+        HeadlessTestFixture fixture = fixture();
+        try {
+            AbstractPlayableSprite sprite = fixture.sprite();
+            sprite.setDirection(com.openggf.physics.Direction.LEFT);
+            S3kDezTeleporterObjectInstance pad = place(0, 0xC5);
+            moveTo(sprite, OBJECT_X, OBJECT_Y);
+            pad.update(0, sprite);
+            boolean sawUnflipped = false;
+            for (int update = 0; update < SPIN_UPDATES; update++) {
+                pad.update(0, sprite);
+                assertEquals(com.openggf.physics.Direction.LEFT, sprite.getDirection(),
+                        "the pose never writes Status_Facing (update " + update + ")");
+                sawUnflipped |= !sprite.getRenderHFlip();
+            }
+            assertTrue(sawUnflipped, "the pose table's clear flip bit reaches render_flags");
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
+    /**
      * {@code loc_48DCA} :95111-95126. The write needs {@code 6(a4) == 8(a4)} — the midpoint of
      * the ride — and nothing before it moves the flag.
      */

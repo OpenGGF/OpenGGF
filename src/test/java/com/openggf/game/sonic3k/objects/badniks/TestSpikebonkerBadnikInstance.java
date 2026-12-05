@@ -1,13 +1,21 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TestObjectServices;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance.SpikebonkerMace.angleOffset;
 import static com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance.SpikebonkerMace.frameForAngle;
@@ -16,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,9 +56,13 @@ class TestSpikebonkerBadnikInstance {
 
         SpikebonkerBadnikInstance.SpikebonkerMace mace = body.maceForTest();
         assertNotNull(mace, "CreateChild1_Normal with ChildObjDat_91C2C (:198920)");
-        assertEquals(0x9A, mace.getCollisionFlags(), "word_91C26 collision_flags");
-        assertEquals(0x10, mace.getOnScreenHalfWidth(), "the mace's own $10 x $10");
-        assertEquals(0x10, mace.getOnScreenHalfHeight());
+        mace.update(2, null);
+        var head = mace.headForTest();
+        assertNotNull(head, "loc_91AD2 allocates a separate head");
+        head.update(2, null);
+        assertEquals(0x9A, head.getCollisionFlags(), "word_91C26 collision_flags");
+        assertEquals(0x10, head.getOnScreenHalfWidth(), "the mace's own $10 x $10");
+        assertEquals(0x10, head.getOnScreenHalfHeight());
     }
 
     /**
@@ -267,9 +280,9 @@ class TestSpikebonkerBadnikInstance {
     private static SpikebonkerBadnikInstance activated(int subtype, int renderFlags,
                                                        ObjectServices services) {
         AbstractObjectInstance.updateCameraBounds(0, 0, 1024, 1024, 0);
-        SpikebonkerBadnikInstance body = new SpikebonkerBadnikInstance(new ObjectSpawn(
-                OBJECT_X, OBJECT_Y, Sonic3kObjectIds.SPARKLE, subtype, renderFlags, false, 0));
-        body.setServices(services);
+        SpikebonkerBadnikInstance body = services.objectManager().createDynamicObject(() ->
+                new SpikebonkerBadnikInstance(new ObjectSpawn(
+                        OBJECT_X, OBJECT_Y, Sonic3kObjectIds.SPARKLE, subtype, renderFlags, false, 0)));
         // Obj_WaitOffscreen (:199001) holds the object until Draw_Sprite has set render_flags
         // bit 7, which the engine reports through refreshPostCameraRenderState.
         body.update(0, null);
@@ -287,8 +300,12 @@ class TestSpikebonkerBadnikInstance {
     }
 
     private static ObjectServices servicesWithObjectManager() {
-        ObjectServices services = mock(ObjectServices.class);
-        when(services.objectManager()).thenReturn(mock(ObjectManager.class));
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = spy(new TestObjectServices());
+        services.withCamera(camera).withGameState(new GameStateManager()).withGameModule(new Sonic3kGameModule());
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(0);
         return services;
     }
 }

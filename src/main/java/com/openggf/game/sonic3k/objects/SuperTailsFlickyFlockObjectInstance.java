@@ -119,7 +119,7 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             ObjectInstance target = identities.resolve(target(bird));
             boolean releasedMissingTarget = false;
             if (!flyingAway && target(bird) != null
-                    && (target == null || target.isDestroyed() || !isTargetEligible(target))) {
+                    && (target == null || target.isDestroyed())) {
                 releaseTarget(bird);
                 target = null;
                 releasedMissingTarget = true;
@@ -137,6 +137,12 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             } else if (target != null) {
                 destinationX = target.getX();
                 destinationY = target.getY();
+                // Obj_SuperTailsBirds_GetDestination reads target x_pos/y_pos
+                // before the render-flag release test (sonic3k.asm:35182-35203).
+                if (!targetIsOnScreen(target)) {
+                    releaseTarget(bird);
+                    target = null;
+                }
             } else {
                 int angle = angle(bird);
                 destinationX = owner.getCentreX() + (TrigLookupTable.sinHex(angle) >> 3);
@@ -235,6 +241,11 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         if (!(target instanceof TouchResponseProvider provider)) return;
         int flags = provider.getCollisionFlags() & 0xFF;
         int category = flags & 0xC0;
+        // Obj_SuperTailsBirds_GetDestination tests the target's live collision
+        // category at contact (sonic3k.asm:35213-35228).
+        if (flags == 0 || (category != 0 && category != 0xC0)) {
+            return;
+        }
         int property = provider.getCollisionProperty() & 0xFF;
         PlayableEntity p2 = services().playerQuery().nativeP2OrNull();
         PlayableEntity attacker = p2 != null ? p2 : owner;

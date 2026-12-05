@@ -13,6 +13,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.Sonic3kSuperStateController;
 import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -134,6 +135,25 @@ class TestSuperTailsFlickyFlockRuntime {
                     "MoveSprite2 integrates signed 8.8 velocity before Level_repeat_offset");
             assertNotEquals(0, velocity);
         }
+    }
+
+    @Test
+    void offscreenReservationStillSuppliesThisPassDestination() throws Exception {
+        var target = mock(AbstractObjectInstance.class,
+                withSettings().extraInterfaces(TouchResponseProvider.class));
+        var fixture = new Fixture(List.of(target), null);
+        fixture.setField("target0", fixture.identities.encodeObject(target));
+        when(target.isOnScreenForTouch()).thenReturn(false);
+        when(target.getX()).thenReturn(fixture.flock.birdRuntimeState(0).x() - 32);
+        when(target.getY()).thenReturn(fixture.flock.birdRuntimeState(0).y());
+        when(((TouchResponseProvider) target).getCollisionFlags()).thenReturn(0xD8);
+
+        fixture.flock.update(1, fixture.owner);
+
+        var bird = fixture.flock.birdRuntimeState(0);
+        assertTrue(bird.xVelocity() < 0, "Use the last target X for the release pass");
+        assertNull(bird.target());
+        assertEquals(120, bird.searchDelay());
     }
 
     @Test
