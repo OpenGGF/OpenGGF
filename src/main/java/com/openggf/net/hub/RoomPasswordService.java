@@ -1,5 +1,7 @@
 package com.openggf.net.hub;
 
+import com.openggf.net.NetworkThreads;
+
 import com.openggf.net.protocol.RoomPassword;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -15,7 +17,7 @@ final class RoomPasswordService {
     static final int ITERATIONS = 600_000;
     static final RoomPasswordService SHARED = new RoomPasswordService(new ThreadPoolExecutor(
             2, 2, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(8),
-            Thread.ofPlatform().daemon().name("room-password-", 0).factory(),
+            NetworkThreads.numberedDaemons("room-password-"),
             new ThreadPoolExecutor.AbortPolicy()));
 
     static final class Verifier implements AutoCloseable {

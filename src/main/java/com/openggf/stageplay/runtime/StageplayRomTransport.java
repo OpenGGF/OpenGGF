@@ -1,5 +1,7 @@
 package com.openggf.stageplay.runtime;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -35,7 +37,7 @@ public final class StageplayRomTransport {
     public static final int MAX_DESCRIPTOR_CHARS = 128 * 1024;
     private static final long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
     private static final int MAX_PARTS = 8;
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .streamReadConstraints(StreamReadConstraints.builder().maxDocumentLength(MAX_DESCRIPTOR_CHARS)
                     .maxStringLength(4096).maxNameLength(32).maxNestingDepth(8)

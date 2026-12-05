@@ -5,13 +5,12 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.SlotWindowGpuPass;
 import com.openggf.graphics.ShaderProgram;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
+import static com.openggf.platform.gl.GL.*;
 
 public final class S3kSlotMachineRenderer {
     private static final Logger LOGGER = Logger.getLogger(S3kSlotMachineRenderer.class.getName());

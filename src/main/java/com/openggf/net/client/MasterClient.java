@@ -1,5 +1,7 @@
 package com.openggf.net.client;
 
+import com.openggf.net.NetworkThreads;
+
 import com.openggf.net.host.HostMasterLink;
 import com.openggf.net.host.RaceRoomHost;
 import com.openggf.net.identity.PlayerIdentity;
@@ -76,7 +78,7 @@ public final class MasterClient implements AutoCloseable {
     private volatile Supplier<String> transportBinding = () -> AuthenticationTranscript.LOCAL_PLAINTEXT;
     private final Object powLock = new Object();
     private final ThreadPoolExecutor powExecutor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(1), Thread.ofVirtual().name("master-pow-", 0).factory());
+            new ArrayBlockingQueue<>(1), NetworkThreads.virtualFactory("master-pow-"));
     private FutureTask<Void> powTask;
     private volatile long powGeneration;
     /** Under sendLock: one replaceable proof behind the current transport write. */
@@ -119,7 +121,7 @@ public final class MasterClient implements AutoCloseable {
             String address, PlayerIdentity identity, String displayName,
             String determinismFingerprint, SSLContext sslContextOrNull) {
         return connect(address, identity, displayName, determinismFingerprint, sslContextOrNull,
-                JndiSrvLookup.system(), java.util.concurrent.ThreadLocalRandom.current(),
+                JndiSrvLookup.system(), java.util.concurrent.ThreadLocalRandom.current()::nextLong,
                 java.util.function.UnaryOperator.identity());
     }
 
@@ -136,7 +138,7 @@ public final class MasterClient implements AutoCloseable {
     static CompletableFuture<MasterClient> connect(
             String address, PlayerIdentity identity, String displayName,
             String determinismFingerprint, SSLContext sslContextOrNull,
-            MasterAddressResolver.SrvLookup lookup, java.util.random.RandomGenerator random,
+            MasterAddressResolver.SrvLookup lookup, java.util.function.LongUnaryOperator random,
             java.util.function.UnaryOperator<URI> route) {
         MasterAddressResolver.Address parsed;
         try {
@@ -156,7 +158,7 @@ public final class MasterClient implements AutoCloseable {
     private static CompletableFuture<MasterClient> discover(
             MasterAddressResolver.Named named, PlayerIdentity identity, String displayName,
             String determinismFingerprint, SSLContext sslContextOrNull,
-            MasterAddressResolver.SrvLookup lookup, java.util.random.RandomGenerator random,
+            MasterAddressResolver.SrvLookup lookup, java.util.function.LongUnaryOperator random,
             java.util.function.UnaryOperator<URI> route) {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(CONNECT_DEADLINE_MILLIS);
         CompletableFuture<MasterClient> result = new CompletableFuture<>();
@@ -165,7 +167,7 @@ public final class MasterClient implements AutoCloseable {
             CompletableFuture<MasterClient> attempt = current.get();
             if (failure != null && attempt != null) attempt.cancel(true);
         });
-        Thread.ofVirtual().name("master-discovery").start(() -> {
+        NetworkThreads.start("master-discovery", () -> {
             try {
                 List<MasterAddressResolver.Srv> answer;
                 try {
@@ -626,7 +628,7 @@ public final class MasterClient implements AutoCloseable {
     }
 
     private void ownDirectRoute(ControlMessage.RoomJoinResult route, RaceClient connection) {
-        connection.closing().thenRun(() -> startDirectRetirement(route));
+        connection.whenClosing(() -> startDirectRetirement(route));
     }
 
     private void startDirectRetirement(ControlMessage.RoomJoinResult route) {
@@ -773,7 +775,7 @@ public final class MasterClient implements AutoCloseable {
         CompletableFuture<RaceConnection> joined = new CompletableFuture<>();
         ClientAccessGate gate = new ClientAccessGate(options);
         joined.whenComplete((value, failure) -> gate.close());
-        Thread.ofVirtual().name("relay-room-handshake").start(() -> {
+        NetworkThreads.start("relay-room-handshake", () -> {
             ClientHandshake handshake = new ClientHandshake(
                     identity, displayName, appearance, determinismFingerprint, expectedServerId,
                     AuthenticationTranscript.Role.ROOM_RELAY,

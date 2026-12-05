@@ -40,7 +40,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_M;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
@@ -837,7 +837,7 @@ public class MasterTitleScreen {
     private int pointerY = Integer.MIN_VALUE;
     /** Window point to {@code {x, y, inside}} menu pixels, or null; tests substitute their own. */
     private java.util.function.BiFunction<Double, Double, int[]> pointerMapper = (wx, wy) ->
-            com.openggf.graphics.LogicalMouse.map(org.lwjgl.glfw.GLFW.glfwGetCurrentContext(),
+            com.openggf.graphics.LogicalMouse.map(com.openggf.platform.PlatformRuntime.window(),
                     GameServices.graphics(), wx, wy, viewportWidth, SCREEN_H);
 
     void setPointerMapperForTest(java.util.function.BiFunction<Double, Double, int[]> mapper) {
@@ -904,7 +904,8 @@ public class MasterTitleScreen {
     private boolean updateHubPointer() {
         if (pointer == null) return false;
         Rect help = helpHintBounds();
-        if (pointer.click() && help != null && help.contains(pointer)) {
+        if (pointer.click() && help != null && help.contains(pointer)
+                && !com.openggf.control.InputHandlerInternalAccess.touchPresentation(menuInput)) {
             helpOpen = true; childInputPending = true; playConfirmSound(); return true;
         }
         if (pointer.backClick()) {
@@ -962,7 +963,7 @@ public class MasterTitleScreen {
         var identity = AppVersion.identity();
         var source = playbackLibrarySource != null ? playbackLibrarySource
                 : (java.util.concurrent.Callable<PlaybackLibrary>) () -> {
-                    Path root = Path.of(System.getProperty("user.dir", "."));
+                    Path root = com.openggf.platform.PlatformRuntime.storage().recordingWriteRoot();
                     Path traces = root.resolve(configService.getString(SonicConfiguration.TRACE_CATALOG_DIR)).normalize();
                     String movie = configService.getString(SonicConfiguration.PLAYBACK_MOVIE_PATH);
                     Path moviePath = movie == null || movie.isBlank() ? null : root.resolve(movie).normalize();
@@ -2096,7 +2097,9 @@ public class MasterTitleScreen {
             MenuChrome.changedMarker(font, lx, LEGEND_Y + 2);
             MenuChrome.compact(font, legend, lx + 8, LEGEND_Y, MenuChrome.AMBER);
         }
-        MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, hubHints(),
+        MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, TouchMenuFooter.labelsOnly()
+                ? List.of()
+                : hubHints(),
                 MenuChrome.controller(menuInput), frameCounter);
         if (state == State.CONFIRMING && confirmTicks < 14) {
             // A quick white flash as the game is chosen, before GameLoop's fade.
@@ -2796,7 +2799,7 @@ public class MasterTitleScreen {
             suspendFrameTextureId = MasterTitleRomPreview.uploadTexture(suspendFrame);
             glBindTexture(GL_TEXTURE_2D, suspendFrameTextureId);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            org.lwjgl.opengl.GL30.glGenerateMipmap(GL_TEXTURE_2D);
+            com.openggf.platform.gl.GL.glGenerateMipmap(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
         float t = suspendZoomTicks / (float) SUSPEND_ZOOM_TICKS;
@@ -2982,6 +2985,7 @@ public class MasterTitleScreen {
     }
 
     private void openModManager(String gameId) {
+        if (!com.openggf.platform.PlatformRuntime.capabilities().codeMods()) return;
         if (askToEndSuspended(UiMessages.text("hub.ui.changing_mods_ends_it"), () -> openModManager(gameId))) return;
         if (modManagerScreenFactory != null) {
             modManagerScreen = Objects.requireNonNull(

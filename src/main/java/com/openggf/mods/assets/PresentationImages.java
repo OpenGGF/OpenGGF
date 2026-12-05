@@ -1,7 +1,7 @@
 package com.openggf.mods.assets;
 
 import com.openggf.io.ModAssetRoot;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PngCodec;
 
 import com.openggf.game.ModApi;
 import com.openggf.game.CharacterPresentation;

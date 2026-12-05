@@ -1,11 +1,11 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.game.ResultsScreen;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.function.Supplier;
 
 /** SPMM's real results art and tilemap continuation after the whiteout and SPSS acknowledgement. */
@@ -36,7 +36,7 @@ public final class CdSpecialStageResultsSetup {
     public static String fingerprint(String residentProgram) {
         try {
             var bytes = ("SPMM Results Setup\n" + residentProgram).getBytes(StandardCharsets.UTF_8);
-            return "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            return "sha256:" + HexBytes.format(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }

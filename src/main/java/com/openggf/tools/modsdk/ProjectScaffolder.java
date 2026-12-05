@@ -3,8 +3,8 @@ package com.openggf.tools.modsdk;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.version.AppVersion;
 
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;

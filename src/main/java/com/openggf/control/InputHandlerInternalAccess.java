@@ -2,7 +2,36 @@ package com.openggf.control;
 
 /** Host-only player edge bridge; these operations are not the creator InputHandler API. */
 public final class InputHandlerInternalAccess {
+    public static GamepadStateSource hostGamepads() {
+        var source = com.openggf.platform.PlatformRuntime.hostOrDesktop().gamepads();
+        return () -> source.pollDevices().stream()
+                .map(sample -> GamepadStateSource.DeviceState.connected(
+                        sample.id(), sample.name(), sample.buttons(), sample.axes()))
+                .toList();
+    }
+
     private InputHandlerInternalAccess() { }
+    public static long acknowledgedFrames(InputHandler input) { return input.menuFrame; }
+
+    public static void backPointerPress(InputHandler input) { input.latchPointerPress(WindowInputCodes.MOUSE_BUTTON_RIGHT); }
+
+    public static boolean touchPresentation(InputHandler input) {
+        return input != null && input.usesTouchPresentation();
+    }
+
+    public static void noteTouch(InputHandler input) { input.noteTouchInput(); }
+
+    public static void touchMenuPress(InputHandler input, int key) { input.latchTouchMenuKey(key); }
+
+    public static String keyboardMenuLabel(InputHandler input, String label) {
+        if (!input.usesControllerPresentation()) return label;
+        if (label.equals(MenuInput.confirmLabel(input))) return "Enter";
+        if (label.equals(MenuInput.backLabel(input))) return "Esc";
+        if (label.equals(MenuInput.detailsLabel(input))) return "F1";
+        if (label.equals(MenuInput.horizontalLabel(input))) return "←→";
+        return label.equals("D-Pad U/D") ? "↑↓" : label;
+    }
+
     /**
      * A run-to-completion input consumer on the window thread. Event collection must
      * finish before entry. Logical re-reads reuse its pad sample, while keyboard/text

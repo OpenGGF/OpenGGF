@@ -1,5 +1,7 @@
 package com.openggf.editor.persistence;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -26,7 +28,7 @@ import java.util.logging.Logger;
 
 /** Complete staged exports and in-memory playtest data using the same selected-host contract. */
 public final class FullLevelExporter {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private static final Logger LOG = Logger.getLogger(FullLevelExporter.class.getName());
     private final LevelExportStagingValidator stagingValidator;
 

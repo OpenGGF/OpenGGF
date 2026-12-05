@@ -7,6 +7,18 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- Add Android 10 host support for immersive display, Back, frame pacing and audio.
+  ROM imports accept providers without file metadata, and ROM copies stay out of backups.
+
+- Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
+  Angel Island also avoids allocating a background framebuffer as wide as the level.
+- Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
+  poses directly and finding their animation periods in a single pass.
+- Lower generated record methods to direct bytecode in the Android package.
+  Rewind and Jackson use a packaged record index across Android 10 and later.
+- Size the Android PCM queue from the device's reported burst and writable
+  capacity, and refill a starved track without waiting for the full startup reserve.
+
 - At full picture rate, the live window presents each admitted service before
   starting another. When a stall makes two or more services due, play slows
   instead of catching up by skipping pictures. An Auto refresh report of 59 Hz
@@ -17,6 +29,27 @@ matching area heading; see the
   host shows sustained headroom, with longer waits after a failed restore. The setting itself is never changed, and
   live diagnostics report late services and skipped pictures.
 
+- Android fills the screen height during Balanced gameplay on 20:9 phones.
+  Touch controls scale with the display and use a floating directional pad,
+  jump, pause and held rewind when available. Native menus show a gold check and
+  Back. Tap a Data Select slot, title choice, level row or Sonic 2 Competition
+  card to select it, then tap it again to confirm. The touch pause panel can
+  return to the game shelf. Touch settings control size, opacity, handedness and
+  vibration. The Android setup guide leads with individual ROM import and
+  explains the Download folder restriction before opening the folder picker.
+  Keyboard and controller input restores their prompts.
+
 ## Modding and tools
 
 ## Maintenance and release preparation
+
+- The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
+  subset. Linux component pixel tests can select either API with surfaceless EGL.
+- Prepared the shared boot, menu, level-load, rewind and save paths for Android
+  by isolating desktop runtime services and using the engine PNG codec. The
+  Android package backports newer Java calls for Android 10.
+- Run the live engine through a platform host for windowing, input, storage,
+  ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
+  desktop implementations. The Android debug app runs the cartridge hub and
+  games with OpenGL ES, Android file picking, touch and keyboard controls, and
+  AudioTrack output.

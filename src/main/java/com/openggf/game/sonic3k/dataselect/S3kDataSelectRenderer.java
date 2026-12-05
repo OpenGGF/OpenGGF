@@ -15,7 +15,7 @@ import com.openggf.level.render.SpriteMappingPiece;
 import java.util.List;
 import java.util.Arrays;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * ROM-backed asset contract for the donated S3K Data Select renderer.
@@ -257,7 +257,7 @@ public class S3kDataSelectRenderer {
     }
 
     /** Horizontal pixel offset for centering native-320 content. Returns 0 at native 320. */
-    private int xOffset() {
+    int xOffset() {
         return (viewportWidth - SCREEN_WIDTH) / 2;
     }
 

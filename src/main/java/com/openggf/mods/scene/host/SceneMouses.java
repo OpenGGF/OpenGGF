@@ -1,9 +1,9 @@
 package com.openggf.mods.scene.host;
 
 import com.openggf.mods.scene.SceneMouse;
+
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 
 /**
  * Builds {@link SceneMouse} values for the host. The API type keeps its constructor private so
@@ -15,11 +15,16 @@ final class SceneMouses {
 
     static {
         try {
-            MethodType type = MethodType.methodType(void.class, int.class, int.class, boolean.class, boolean.class,
-                    boolean.class, boolean.class, boolean.class, boolean.class, boolean.class, boolean.class, int.class,
-                    boolean.class);
-            CONSTRUCTOR = MethodHandles.privateLookupIn(SceneMouse.class, MethodHandles.lookup())
-                    .findConstructor(SceneMouse.class, type);
+            var constructor = SceneMouse.class.getDeclaredConstructor(int.class, int.class,
+                    boolean.class, boolean.class, boolean.class, boolean.class, boolean.class, boolean.class,
+                    boolean.class, boolean.class, int.class, boolean.class);
+            // Override access only for this constructor in our own engine. No private Lookup escapes.
+            if (SceneMouse.class.getClassLoader() != SceneMouses.class.getClassLoader()
+                    || !java.lang.reflect.Modifier.isPrivate(constructor.getModifiers())) {
+                throw new IllegalAccessException("SceneMouse constructor must be private and engine-owned");
+            }
+            constructor.setAccessible(true);
+            CONSTRUCTOR = MethodHandles.lookup().unreflectConstructor(constructor);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }

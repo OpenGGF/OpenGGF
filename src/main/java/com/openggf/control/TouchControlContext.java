@@ -1,0 +1,38 @@
+package com.openggf.control;
+
+/** The input affordances of the current picture, shared by touch routing and drawing. */
+public enum TouchControlContext {
+    ENGINE(false, Action.NONE, Action.NONE, false),
+    TITLE(false, Action.NONE, Action.NONE, false),
+    TRANSITION(false, Action.NONE, Action.NONE, false),
+    CINEMATIC(false, Action.NONE, Action.PAUSE, false),
+    MENU(true, Action.OK, Action.BACK, false),
+    CONFIRM(false, Action.OK, Action.NONE, false),
+    GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
+    COMPETITION(true, Action.JUMP, Action.PAUSE, false),
+    SPECIAL(true, Action.JUMP, Action.PAUSE, true),
+    BONUS(true, Action.JUMP, Action.PAUSE, true),
+    SKIP(false, Action.NONE, Action.SKIP, false);
+
+    public enum Action { NONE, JUMP, OK, PAUSE, BACK, SKIP }
+
+    public final boolean pad;
+    public final Action primary;
+    public final Action secondary;
+    public final boolean rewind;
+
+    TouchControlContext(boolean pad, Action primary, Action secondary, boolean rewind) {
+        this.pad = pad;
+        this.primary = primary;
+        this.secondary = secondary;
+        this.rewind = rewind;
+    }
+
+    public boolean floating() {
+        return primary == Action.JUMP;
+    }
+
+    public boolean visible() {
+        return primary != Action.NONE || secondary != Action.NONE;
+    }
+}

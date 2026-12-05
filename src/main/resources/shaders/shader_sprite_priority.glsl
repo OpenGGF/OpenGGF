@@ -1,4 +1,3 @@
-#version 410 core
 
 // Sprite priority shader - composites sprites with tile priority awareness
 //
@@ -34,10 +33,10 @@ in float v_paletteLine;
 
 out vec4 FragColor;
 
-uniform float PresentationHue = 0.0;
-uniform float PresentationOpacity = 1.0;
+uniform float PresentationHue;
+uniform float PresentationOpacity;
 // rgb tint and blend weight; zero weight keeps the rotated native colour.
-uniform vec4 PresentationTint = vec4(0.0);
+uniform vec4 PresentationTint;
 
 vec3 presentationColour(vec3 colour) {
     // Rotate colour around the neutral RGB axis; native palette textures remain untouched.

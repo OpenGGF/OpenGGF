@@ -544,7 +544,7 @@ public final class ModSceneHost {
                 }
             };
             Path root = services == null || services.storageRoot() == null
-                    ? Path.of("saves") : services.storageRoot();
+                    ? com.openggf.platform.PlatformRuntime.storage().saves() : services.storageRoot();
             this.storage = ModStorageFactory.forOwner(root, owner);
         }
 

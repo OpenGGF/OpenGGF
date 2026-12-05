@@ -1,6 +1,7 @@
 package com.openggf.mods.code;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.game.patch.GamePatch;
 import com.openggf.game.GameServices;
 import com.openggf.game.patch.GameplayLaunchRequest;
@@ -49,6 +50,9 @@ public final class DevelopmentPatchLoader {
         }
         if (manifest.entrypoint() == null && manifest.campaign() == null)
             throw new IOException(absolute + " has no code entrypoint or data-only campaign");
+        if (manifest.entrypoint() != null && !EngineCallerInspectionBootstrap.allowsExternalCode()) {
+            throw new IOException("Loading creator classes is unavailable on this platform");
+        }
         var loader = new URLClassLoader(new java.net.URL[]{absolute.toUri().toURL()},
                 DevelopmentPatchLoader.class.getClassLoader());
         if (manifest.entrypoint() == null) return new PreparedDecorator(absolute, manifest, loader, null);

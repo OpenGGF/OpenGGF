@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.debug.playback.Bk2FrameInput;
@@ -22,7 +24,7 @@ import java.util.List;
 public record RuntimeInputPlan(int schema, String game, int zone, int act, int traceStart,
         List<TraceReplayRowPolicy> rows, List<Bk2FrameInput> inputs,
         boolean recordedTiming, List<HardwareCompletionEdge> readiness) {
-    private static final ObjectMapper JSON = new ObjectMapper()
+    private static final ObjectMapper JSON = EngineMappers.json()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
     public RuntimeInputPlan {

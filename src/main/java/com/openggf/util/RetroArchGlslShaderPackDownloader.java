@@ -398,12 +398,6 @@ public final class RetroArchGlslShaderPackDownloader {
         return progress == null ? ProgressListener.NONE : progress;
     }
 
-    static HttpClient newDefaultHttpClient() {
-        return HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
-    }
-
     private static ShaderPackDownloadException failure(FailureReason reason, String message) {
         return new ShaderPackDownloadException(reason, message);
     }
@@ -536,7 +530,14 @@ public final class RetroArchGlslShaderPackDownloader {
         }
     }
 
-    private static final class JavaHttpTransport implements HttpTransport {
+    static final class JavaHttpTransport implements HttpTransport {
+        static HttpClient newDefaultHttpClient() {
+            return HttpClient.newBuilder()
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build();
+        }
+
+
         private final HttpClient client = newDefaultHttpClient();
 
         @Override

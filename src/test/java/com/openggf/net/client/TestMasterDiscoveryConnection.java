@@ -168,7 +168,7 @@ class TestMasterDiscoveryConnection {
     void anExplicitUrlBypassesDiscovery() throws Exception {
         String url = "wss://localhost:" + master.port() + "/master";
         try (MasterClient client = MasterClient.connect(url, identity, "Player", "build", trust,
-                (owner, budget) -> fail("explicit URLs never query DNS"), new SplittableRandom(1),
+                (owner, budget) -> fail("explicit URLs never query DNS"), new SplittableRandom(1)::nextLong,
                 UnaryOperator.identity()).get(30, TimeUnit.SECONDS)) {
             assertEquals(URI.create(url), client.endpoint());
         }
@@ -182,7 +182,7 @@ class TestMasterDiscoveryConnection {
 
     private java.util.concurrent.CompletableFuture<MasterClient> connect(String address,
                                                                        MasterAddressResolver.SrvLookup lookup) {
-        return MasterClient.connect(address, identity, "Player", "build", trust, lookup, new SplittableRandom(3),
+        return MasterClient.connect(address, identity, "Player", "build", trust, lookup, new SplittableRandom(3)::nextLong,
                 candidate -> {
                     assertEquals(NAME, candidate.getHost(), "candidates keep the typed name");
                     dialled.add(candidate);

@@ -1,6 +1,7 @@
 package com.openggf.mods.code;
 
 import com.openggf.game.ModApi;
+import com.openggf.platform.Records;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.*;
@@ -22,7 +23,7 @@ public final class ModApiSignatureSurface {
             com.fasterxml.jackson.annotation.OptBoolean.class,
             java.io.BufferedReader.class, java.io.IOException.class, java.io.InputStream.class,
             AutoCloseable.class, Boolean.class, Character.class, Class.class, Deprecated.class, Enum.class,
-            Exception.class, RuntimeException.class, Float.class, Integer.class, Long.class, Object.class, Record.class,
+            Exception.class, RuntimeException.class, Float.class, Integer.class, Long.class, Object.class,
             Runnable.class, String.class, StringBuilder.class, Throwable.class,
             FunctionalInterface.class, java.lang.annotation.Annotation.class,
             java.lang.annotation.ElementType.class, java.lang.annotation.Retention.class,
@@ -255,12 +256,12 @@ public final class ModApiSignatureSurface {
                 for (Type bound : variable.getBounds()) collectType(bound, pending);
                 for (Annotation annotation : variable.getAnnotations()) pending.add(annotation.annotationType());
             }
-            collectType(type.getGenericSuperclass(), pending);
+            if (!Records.isRecord(type)) collectType(type.getGenericSuperclass(), pending);
             for (Type value : type.getGenericInterfaces()) collectType(value, pending);
-            if (type.isRecord()) {
-                for (RecordComponent value : type.getRecordComponents()) {
-                    collectType(value.getGenericType(), pending);
-                    for (Annotation annotation : value.getAnnotations()) pending.add(annotation.annotationType());
+            if (Records.isRecord(type)) {
+                for (Records.Component value : Records.components(type)) {
+                    collectType(value.genericType(), pending);
+                    for (Annotation annotation : value.declaredAnnotations()) pending.add(annotation.annotationType());
                 }
             }
             for (Constructor<?> value : type.getDeclaredConstructors()) {
@@ -289,17 +290,17 @@ public final class ModApiSignatureSurface {
         for (Class<?> type : recursiveTypes()) {
             for (String name : classfileAnnotationReferencedTypeNames(type))
                 referenced.add(loadReference(name, type.getClassLoader()));
-            collectReferenced(type.getGenericSuperclass(), referenced);
+            if (!Records.isRecord(type)) collectReferenced(type.getGenericSuperclass(), referenced);
             for (TypeVariable<?> variable : type.getTypeParameters()) {
                 for (Type bound : variable.getBounds()) collectReferenced(bound, referenced);
                 collectAnnotationTypes(variable.getAnnotations(), referenced);
             }
             for (Type value : type.getGenericInterfaces()) collectReferenced(value, referenced);
             collectAnnotationTypes(type.getDeclaredAnnotations(), referenced);
-            if (type.isRecord()) {
-                for (RecordComponent value : type.getRecordComponents()) {
-                    collectReferenced(value.getGenericType(), referenced);
-                    collectAnnotationTypes(value.getDeclaredAnnotations(), referenced);
+            if (Records.isRecord(type)) {
+                for (Records.Component value : Records.components(type)) {
+                    collectReferenced(value.genericType(), referenced);
+                    collectAnnotationTypes(value.declaredAnnotations().toArray(Annotation[]::new), referenced);
                 }
             }
             for (Constructor<?> value : type.getDeclaredConstructors()) {
@@ -319,13 +320,15 @@ public final class ModApiSignatureSurface {
             }
         }
         referenced.removeIf(value -> value.isPrimitive() || value.getName().startsWith("com.openggf.")
-                || ALLOWED_PLATFORM_TYPES.contains(value));
+                || ALLOWED_PLATFORM_TYPES.contains(value) || value.getName().equals(Records.BASE_TYPE_NAME));
         return Collections.unmodifiableSortedSet(referenced);
     }
 
     public static SortedSet<String> allowedPlatformTypeNames() {
-        return ALLOWED_PLATFORM_TYPES.stream().map(Class::getName)
+        var names = ALLOWED_PLATFORM_TYPES.stream().map(Class::getName)
                 .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
+        names.add(Records.BASE_TYPE_NAME);
+        return names;
     }
 
     public static SortedSet<String> snapshotLines() {
@@ -334,7 +337,7 @@ public final class ModApiSignatureSurface {
             lines.addAll(classfileAnnotationLines(type));
             lines.add("TYPE " + kind(type) + " " + typeModifiers(type) + " "
                     + type.getName() + typeParameters(type.getTypeParameters())
-                    + " SUPER " + typeName(type.getGenericSuperclass()));
+                    + " SUPER " + (Records.isRecord(type) ? Records.BASE_TYPE_NAME : typeName(type.getGenericSuperclass())));
             for (Class<?> nested : type.getDeclaredClasses())
                 if (supported(nested.getModifiers()))
                     lines.add("NESTED " + type.getName() + " " + nested.getName());
@@ -344,11 +347,11 @@ public final class ModApiSignatureSurface {
             for (Type value : type.getGenericInterfaces())
                 lines.add("INTERFACE " + type.getName() + " " + typeName(value));
             addAnnotations(lines, "TYPE-ANNOTATION " + type.getName(), type.getDeclaredAnnotations());
-            if (type.isRecord()) {
-                for (RecordComponent value : type.getRecordComponents()) {
-                    String owner = "RECORD-COMPONENT " + type.getName() + " " + value.getName();
-                    lines.add(owner + " " + typeName(value.getGenericType()));
-                    addAnnotations(lines, owner + "-ANNOTATION", value.getDeclaredAnnotations());
+            if (Records.isRecord(type)) {
+                for (Records.Component value : Records.components(type)) {
+                    String owner = "RECORD-COMPONENT " + type.getName() + " " + value.name();
+                    lines.add(owner + " " + typeName(value.genericType()));
+                    addAnnotations(lines, owner + "-ANNOTATION", value.declaredAnnotations().toArray(Annotation[]::new));
                 }
             }
             for (Constructor<?> value : type.getDeclaredConstructors())
@@ -524,7 +527,7 @@ public final class ModApiSignatureSurface {
     private static String kind(Class<?> type) {
         if (type.isAnnotation()) return "annotation";
         if (type.isEnum()) return "enum";
-        if (type.isRecord()) return "record";
+        if (Records.isRecord(type)) return "record";
         if (type.isInterface()) return "interface";
         return "class";
     }

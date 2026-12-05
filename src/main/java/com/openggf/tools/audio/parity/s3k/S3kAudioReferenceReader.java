@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity.s3k;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.tools.audio.parity.AudioParityChipWrite;
@@ -36,7 +38,7 @@ import java.util.zip.GZIPInputStream;
  * {@link S3kAudioParitySchema} for the difference and why v2 supersedes v1.
  */
 public final class S3kAudioReferenceReader {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
 
     /**
      * @param ticks    declared tick count, or -1 when the stream declares it

@@ -1,5 +1,7 @@
 package com.openggf.trace.replay.runs;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.debug.playback.Bk2Movie;
@@ -53,7 +55,7 @@ import java.util.Objects;
  */
 public final class CdRunReplaySession {
     private final TraceRunManifest manifest;
-    private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+    private static final ObjectMapper JSON = EngineMappers.json().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
     private final List<Program> programs;
     private final Bk2Movie movie;
     private final int firstLevelIndex;

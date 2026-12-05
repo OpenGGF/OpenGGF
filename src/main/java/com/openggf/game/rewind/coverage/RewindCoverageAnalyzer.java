@@ -1,5 +1,7 @@
 package com.openggf.game.rewind.coverage;
 
+import com.openggf.platform.Records;
+
 import com.openggf.game.GameId;
 import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.RewindDeferred;
@@ -493,7 +495,7 @@ public final class RewindCoverageAnalyzer {
         if (type.isPrimitive()
                 || type.isArray()
                 || type.isEnum()
-                || type.isRecord()
+                || Records.isRecord(type)
                 || type.isInterface()
                 || Modifier.isAbstract(type.getModifiers())
                 || type.getSuperclass() != Object.class

@@ -34,7 +34,7 @@ import java.util.Objects;
 
 import static com.openggf.game.sonic1.constants.Sonic1Constants.*;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.*;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Sonic 1 Special Stage runtime - rotating maze gameplay.

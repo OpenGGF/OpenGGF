@@ -24116,5 +24116,205 @@
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
+  },
+  "touch.pause.main_menu": "メインメニュー",
+  "touch.pause.leave_title": "このゲームを終了しますか？",
+  "touch.pause.loss": "保存していない進行状況は失われます。",
+  "touch.pause.stay": "一時停止のまま",
+  "menu.setup.folder_limit.title": "ゲームのフォルダを選択",
+  "menu.setup.folder_limit.detail": "Androidでは検索時にダウンロードフォルダにアクセスできません。サブフォルダを選ぶか、「ゲームを探す」でダウンロード内のファイルを開いてください。",
+  "menu.setup.folder_limit.note": "ダウンロードは「ゲームを探す」から",
+  "settings.touch.title": "タッチ操作",
+  "settings.touch.save": "変更を保存",
+  "settings.touch.save_error": "タッチ操作の設定を保存できませんでした。",
+  "settings.touch.size.label": "操作ボタンの大きさ",
+  "settings.touch.size.help": "方向パッドとボタンの大きさを変えます。",
+  "settings.touch.opacity.label": "操作ボタンの不透明度",
+  "settings.touch.opacity.help": "操作ボタンの見え方を調整します。",
+  "settings.touch.left_handed.label": "左利き用配置",
+  "settings.touch.left_handed.help": "方向パッドを右側に移します。",
+  "settings.touch.vibration.label": "振動",
+  "settings.touch.vibration.help": "ジャンプ時とメニューの決定時に振動します。",
+  "touch.ok": "OK",
+  "touch.skip": "スキップ",
+  "touch.pause.title": "一時停止中",
+  "touch.pause.resume": "再開",
+  "touch.pause.settings": "設定",
+  "settings.touch.cancel": "キャンセル",
+  "settings.touch.percent": "{value}%",
+  "@touch.pause.main_menu": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9441875e9085eb887faa4dd5762a0b9b46c039de9dd24fde6e013d38038083f3",
+      "reviewed": false
+    }
+  },
+  "@touch.pause.leave_title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6f4b1a2102d2dfcc8a4edae5eca10f0021ff5802ba0753893dfb61b5654327a7",
+      "reviewed": false
+    }
+  },
+  "@touch.pause.loss": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b76b3c57f4e417bc34807db8c168daa17c194c2da2cf10b1299b0fd259318f77",
+      "reviewed": false
+    }
+  },
+  "@touch.pause.stay": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8f779c68f454c4fd67e071a0eee1c0189cb3f1dbd194e9c3d0bccb1981be64bf",
+      "reviewed": false
+    }
+  },
+  "@menu.setup.folder_limit.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "abea3d199953fc1a2723d7eb8bb369c218de2ca18531d2f25869a812100e0031",
+      "reviewed": false
+    }
+  },
+  "@menu.setup.folder_limit.detail": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "829e1f752e7b65614cdfbfc815ad44edee2c6f9bdeb578b9b6d6102143683c18",
+      "reviewed": false
+    }
+  },
+  "@menu.setup.folder_limit.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5e82ec4a6f55ba84cc66e3b21283d802b4c01087c0f23e68fc2bd68474791db8",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2ceb23f46dd67b7089c620631e30d933e7273158dfe309bd70dc7c7d942e79e",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.save": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2c470b0d7729e92252dca5b95afe6382ce81132ca42c19afd8f39efbe99ef41b",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.save_error": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b098c16f56b8df1fd6c96240691a35615560ecd12c1cfa3350b04f67f3a58423",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.size.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8ea66ad260331f1e92f00a0fba6ef1f46f5ed321da2d77aafa288137d8816513",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.size.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "988f2ce7dd9c2e65bc833e3bec7aec11d66a9737280fe420cf2aedb87f304982",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.opacity.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d0782e1d67b845d2448006f5c791cdc223985af8c760e9237027e3070f8c51dc",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.opacity.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f1315e7ebcd074e4be1b79fb592748a9de6de01ca483b226fda6ce4fa7bd0c13",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.left_handed.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "22e18cc590c64123fc156f1abf1375023a8968e5fc6df6ae8b83c9add0ba882d",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.left_handed.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2784c2a2325f37010d3204b9869eb8c516f7f44f867ce30ca42fae31424408d6",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.vibration.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "038e3db032ac7f0d706eb55afca0995b33a7a738d30d5d640acf78a7926781c7",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.vibration.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2cfa6c6631cebf9ffd295127ce63387d10f102a488d2bd282039b2549bd6b2b1",
+      "reviewed": false
+    }
+  },
+  "@touch.ok": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "586cba78dd0cf4b8ef8f078201b85f4a875bc1c419df0a01001810db2f68c841",
+      "reviewed": false
+    }
+  },
+  "@touch.skip": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "562f6b00360d377834ec029f7305c897ca233ef486d60b402c0053ab17f602de",
+      "reviewed": false
+    }
+  },
+  "@touch.pause.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2f40a8407057a52f4ca74d3069ddb59e102ac41008185b982d2f4f4bc89eec10",
+      "reviewed": false
+    }
+  },
+  "@touch.pause.resume": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "15682b72e52c034e59368b334d43c1796e315934da6d328a42c98bea77a29514",
+      "reviewed": false
+    }
+  },
+  "@touch.pause.settings": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54db7d104891eb7a91d649131714695b7520195d9cdab26dcec334fcf6d1b17a",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b447dbaae5fd9de241af46bfc230bcac8822f3097fa34b6f9ca6037079d3b2b1",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.percent": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "287a89e2882f2a53e94cba1e903505b484aed61413cfcd6e0beef29d9643001d",
+      "reviewed": false
+    }
   }
 }

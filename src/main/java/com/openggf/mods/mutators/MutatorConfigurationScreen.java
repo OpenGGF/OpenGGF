@@ -17,8 +17,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.graphics.*;
 import java.util.*;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL14.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Shared bounded title/configuration UI. Settings admission stays inside the host, not creator code. */
 @ModApi

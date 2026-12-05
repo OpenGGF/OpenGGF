@@ -4,8 +4,7 @@ import com.openggf.util.FboHelper;
 
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Framebuffer object for rendering tile priority information.

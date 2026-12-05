@@ -19,7 +19,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Disposable preview resources. The workspace and its undo history outlive a loaded level. */
 public final class StageplayEditorSession implements AutoCloseable {

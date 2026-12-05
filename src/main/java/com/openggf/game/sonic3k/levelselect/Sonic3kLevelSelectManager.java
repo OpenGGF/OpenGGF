@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.levelselect;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.NativeTouchMenu;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.EmeraldRewardKind;
@@ -31,7 +32,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.control.InputActionMasks.ACTION_A;
 import static com.openggf.control.InputActionMasks.ACTION_B;
@@ -51,7 +52,7 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  *
  * <p>State machine: INACTIVE → FADE_IN → ACTIVE → EXITING
  */
-public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLevelSelectLaunch, TitleReturningLevelSelect {
+public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTouchMenu, NativeLevelSelectLaunch, TitleReturningLevelSelect {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kLevelSelectManager.class.getName());
 
     private static Sonic3kLevelSelectManager instance;
@@ -64,6 +65,46 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
     private MenuBackgroundAnimator menuBackgroundAnimator;
 
     private State state = State.INACTIVE;
+    private final RowTap rowTap = new RowTap();
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (state != State.ACTIVE || x < xOffset() || y < 0) return Tap.IGNORED;
+        int column = (x - xOffset()) / 8;
+        int tileRow = y / 8;
+        boolean lockedOn = dataLoader.isLockedOn();
+        int count = lockedOn ? Sonic3kLockedOnLevelSelect.COUNT : Sonic3kLevelSelectConstants.MARK_TABLE.length;
+        for (int row = 0; row < count; row++) {
+            if (lockedOn ? !hitsLockedOnRow(row, column, tileRow) : !hitsLegacyRow(row, column, tileRow)) continue;
+            if (rowTap.confirms(row, selectedIndex)) {
+                if (lockedOn && !isSoundTestSelected()) return Tap.CONFIRM_WITH_START;
+                if (lockedOn) playSoundTestValue();
+                else handleSelect();
+                return Tap.CONFIRMED;
+            }
+            selectedIndex = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
+    private boolean hitsLockedOnRow(int index, int column, int tileRow) {
+        int label = Sonic3kLockedOnLevelSelect.labelColumn(index / 2);
+        int row = Sonic3kLockedOnLevelSelect.labelRow(index / 2) + index % 2;
+        return row == tileRow && column >= label
+                && column <= label + Sonic3kLevelSelectConstants.ZONE_NAME_TOTAL_CHARS;
+    }
+
+    private boolean hitsLegacyRow(int index, int column, int tileRow) {
+        if (isDisabledEntry(index)) return false;
+        int[] mark = Sonic3kLevelSelectConstants.MARK_TABLE[index];
+        int label = mark[1] / 2;
+        int act = mark[3] / 2;
+        int row = act == 0 ? mark[0] : mark[2];
+        return row == tileRow && column >= label
+                && column <= Math.max(act, label + Sonic3kLevelSelectConstants.ZONE_NAME_TOTAL_CHARS);
+    }
+
     private int selectedIndex = 0;
     private int soundTestValue = 0;
 
@@ -143,6 +184,7 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
 
         state = State.FADE_IN;
         fadeTimer = 0;
+        rowTap.clear();
         if (!dataLoader.isLockedOn()) {
             selectedIndex = 0;
             soundTestValue = 0;
@@ -155,6 +197,7 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
 
     @Override
     public void update(InputHandler input) {
+        int previousSelection = selectedIndex;
         if (menuBackgroundAnimator != null && (state != State.EXITING || !dataLoader.isLockedOn())) {
             menuBackgroundAnimator.update();
         }
@@ -169,6 +212,7 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
             }
             case INACTIVE, EXITING -> { }
         }
+        if (selectedIndex != previousSelection) rowTap.clear();
     }
 
     private void updateFadeIn() {
@@ -778,6 +822,7 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
     @Override
     public void reset() {
         state = State.INACTIVE;
+        rowTap.clear();
         if (!dataLoader.isLockedOn()) {
             selectedIndex = 0;
             soundTestValue = 0;

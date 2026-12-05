@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 
 import com.fasterxml.jackson.core.JsonParser;
@@ -22,7 +24,7 @@ public final class SpecialStageFadeTimingPort {
     private static final String LAG = "special_stage_fade_lag";
     private static final String END = "special_stage_fade_end";
     private static final Set<String> FIELDS = Set.of("event", "raw_frame", "handler");
-    private static final ObjectMapper JSON = new ObjectMapper()
+    private static final ObjectMapper JSON = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 

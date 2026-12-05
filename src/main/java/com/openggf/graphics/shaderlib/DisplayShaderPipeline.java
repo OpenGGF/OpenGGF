@@ -1,22 +1,19 @@
 package com.openggf.graphics.shaderlib;
 
+import com.openggf.graphics.ShaderLoader;
+import com.openggf.graphics.ShaderProgram;
+import com.openggf.platform.memory.BufferUtils;
 import com.openggf.util.FboHelper;
 import com.openggf.util.FboHelper.FboHandle;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.GL_CLAMP_TO_BORDER;
-import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
-import static org.lwjgl.opengl.GL14.GL_MIRRORED_REPEAT;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 @com.openggf.game.ModApi
 public class DisplayShaderPipeline {
@@ -27,27 +24,6 @@ public class DisplayShaderPipeline {
             0.0f, 0.0f, 1.0f, 0.0f,
             0.0f, 0.0f, 0.0f, 1.0f
     };
-    private static final String FULLSCREEN_VERTEX_SOURCE = """
-            #version 410 core
-            out vec2 vTexCoord;
-            void main() {
-                vec2 positions[4] = vec2[](
-                    vec2(-1.0, -1.0),
-                    vec2( 1.0, -1.0),
-                    vec2(-1.0,  1.0),
-                    vec2( 1.0,  1.0)
-                );
-                vec2 texCoords[4] = vec2[](
-                    vec2(0.0, 0.0),
-                    vec2(1.0, 0.0),
-                    vec2(0.0, 1.0),
-                    vec2(1.0, 1.0)
-                );
-                gl_Position = vec4(positions[gl_VertexID], 0.0, 1.0);
-                vTexCoord = texCoords[gl_VertexID];
-            }
-            """;
-
     private final List<CompiledPass> passes = new ArrayList<>();
     private final List<PassTarget> passTargets = new ArrayList<>();
     private FboHandle captureFbo;
@@ -66,6 +42,14 @@ public class DisplayShaderPipeline {
     private final FrameStatePool frameStatePool = new FrameStatePool();
 
     public boolean activate(DisplayShaderPreset preset) {
+        return activate(preset, false);
+    }
+
+    boolean activateEngineEffect(DisplayShaderPreset preset) {
+        return activate(preset, true);
+    }
+
+    private boolean activate(DisplayShaderPreset preset, boolean engineEffect) {
         ShaderPhase requestedPhase = preset == null || preset.phase() == null ? ShaderPhase.FINAL : preset.phase();
         if (preset == null || preset.passes().isEmpty()) {
             dispose();
@@ -81,8 +65,10 @@ public class DisplayShaderPipeline {
         int newCombinedVao = 0;
         int newCombinedVbo = 0;
         try {
+            if (isEmbedded() && !engineEffect)
+                throw new DisplayShaderLoadException("Display shader presets require desktop OpenGL");
             for (DisplayShaderPass pass : preset.passes()) {
-                compiled.add(compilePass(pass));
+                compiled.add(compilePass(pass, engineEffect));
             }
             newFragmentOnlyVao = glGenVertexArrays();
             CombinedQuadResources quad = createCombinedQuadResources();
@@ -402,21 +388,21 @@ public class DisplayShaderPipeline {
         }
     }
 
-    private CompiledPass compilePass(DisplayShaderPass pass) throws DisplayShaderLoadException {
+    private CompiledPass compilePass(DisplayShaderPass pass, boolean engineEffect)
+            throws DisplayShaderLoadException, IOException {
         if (pass == null || pass.fragmentSource() == null || pass.fragmentSource().isBlank()) {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
 
         GlslShape shape = pass.shape() == null ? GlslShape.FRAGMENT_ONLY : pass.shape();
-        String rawVertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? FULLSCREEN_VERTEX_SOURCE
-                : firstPresent(pass.vertexSource(), pass.fragmentSource());
         boolean enableParameterUniforms = !pass.parameterValues().isEmpty();
         String vertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? rawVertexSource
-                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms);
-        String fragmentSource = RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT",
-                enableParameterUniforms);
+                ? null
+                : RetroArchGlslCompat.stageSource(firstPresent(pass.vertexSource(), pass.fragmentSource()),
+                        "VERTEX", enableParameterUniforms);
+        String fragmentSource = engineEffect
+                ? ShaderLoader.versionHeader() + pass.fragmentSource()
+                : RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT", enableParameterUniforms);
         int programId = compileProgram(vertexSource, fragmentSource, shape);
         return new CompiledPass(programId, shape, sanitizeScale(pass.scaleX()), sanitizeScale(pass.scaleY()),
                 pass.scaleTypeX() == null ? ScaleType.SOURCE : pass.scaleTypeX(),
@@ -435,12 +421,14 @@ public class DisplayShaderPipeline {
     }
 
     private int compileProgram(String vertexSource, String fragmentSource, GlslShape shape)
-            throws DisplayShaderLoadException {
+            throws DisplayShaderLoadException, IOException {
         int vertexShader = 0;
         int fragmentShader = 0;
         int programId = 0;
         try {
-            vertexShader = compileShader(GL_VERTEX_SHADER, vertexSource);
+            vertexShader = shape == GlslShape.FRAGMENT_ONLY
+                    ? ShaderLoader.loadShader(ShaderProgram.FULLSCREEN_VERTEX_SHADER, GL_VERTEX_SHADER)
+                    : compileShader(GL_VERTEX_SHADER, vertexSource);
             fragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentSource);
             programId = glCreateProgram();
             glAttachShader(programId, vertexShader);
@@ -502,7 +490,8 @@ public class DisplayShaderPipeline {
             vboId = glGenBuffers();
             glBindVertexArray(vaoId);
             glBindBuffer(GL_ARRAY_BUFFER, vboId);
-            glBufferData(GL_ARRAY_BUFFER, combinedQuadVertices(), GL_STATIC_DRAW);
+            float[] quad = combinedQuadVertices();
+            glBufferData(GL_ARRAY_BUFFER, BufferUtils.createFloatBuffer(quad.length).put(quad).flip(), GL_STATIC_DRAW);
 
             int stride = 12 * Float.BYTES;
             glEnableVertexAttribArray(0);

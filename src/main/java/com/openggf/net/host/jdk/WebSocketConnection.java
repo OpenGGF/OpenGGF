@@ -1,5 +1,7 @@
 package com.openggf.net.host.jdk;
 
+import com.openggf.net.NetworkThreads;
+
 import com.openggf.net.host.ConnectionHygiene;
 import com.openggf.net.flow.WorkBudget;
 import com.openggf.net.hub.HubConnection;
@@ -12,7 +14,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -248,7 +249,7 @@ final class WebSocketConnection implements HubConnection, com.openggf.net.hub.Ha
         }
         try { socket.close(); }
         catch (IOException ignored) { }
-        Thread.ofVirtual().start(this::abort);
+        NetworkThreads.start(null, this::abort);
     }
 
     private void finish(boolean registered) {
@@ -256,7 +257,7 @@ final class WebSocketConnection implements HubConnection, com.openggf.net.hub.Ha
         if (closeRequested.get() && !aborted.get() && writerThread != null) {
             // Let the queued close frame reach the peer before the socket goes away.
             try {
-                writerThread.join(Duration.ofMillis(limits.closeGraceMillis()));
+                writerThread.join(limits.closeGraceMillis());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

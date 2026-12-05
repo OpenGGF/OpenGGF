@@ -1,10 +1,10 @@
 package com.openggf.capture;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * {@link VideoFrameGrabber} that reads the back buffer via {@code glReadPixels}.
@@ -18,7 +18,7 @@ public final class GlReadPixelsGrabber implements VideoFrameGrabber {
     private final int width;
     private final int height;
     private final GlReadRegion glReadRegion;
-    private final ByteBuffer readBuffer;
+    private ByteBuffer readBuffer;
     private byte[] frameBytes;
     private boolean released;
 
@@ -94,7 +94,7 @@ public final class GlReadPixelsGrabber implements VideoFrameGrabber {
     public void close() {
         if (!released) {
             released = true;
-            MemoryUtil.memFree(readBuffer);
+            readBuffer = null;
         }
     }
 

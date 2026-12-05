@@ -1,6 +1,7 @@
 package com.openggf.tools;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.mods.scene.host.SceneRomLibrary;
 import com.openggf.stageplay.StageplayStore;
@@ -61,7 +62,7 @@ public final class StageplayRouteTool {
             String unavailable=StageplayRouteContract.unavailableReason(document,request);
             if(!unavailable.isEmpty()) {
                 var unsupported=StageplayRouteResult.failure(StageplayRouteResult.Status.UNSUPPORTED,unavailable,"0".repeat(64),request,0,0);
-                output.println(new ObjectMapper().writeValueAsString(Map.of("ok",false,"error",unsupported.status()+": "+unsupported.message(),"result",new ObjectMapper().readTree(StageplayRouteProtocol.encodeResult(unsupported)))));
+                output.println(EngineMappers.json().writeValueAsString(Map.of("ok",false,"error",unsupported.status()+": "+unsupported.message(),"result",EngineMappers.json().readTree(StageplayRouteProtocol.encodeResult(unsupported)))));
                 return 2;
             }
             var sources = new LinkedHashMap<String,Path>();
@@ -76,7 +77,7 @@ public final class StageplayRouteTool {
                 try { fresh=StageplayRouteInputs.captureSources(document,request,scene.getParent(),sources); }
                 catch(IOException failure) {
                     result=StageplayRouteResult.failure(StageplayRouteResult.Status.STALE_INPUT,failure.getMessage(),snapshot.fingerprint(),request,result.expandedNodes(),result.simulatedTicks());
-                    output.println(new ObjectMapper().writeValueAsString(Map.of("ok",false,"error",result.status()+": "+result.message(),"result",new ObjectMapper().readTree(StageplayRouteProtocol.encodeResult(result)))));
+                    output.println(EngineMappers.json().writeValueAsString(Map.of("ok",false,"error",result.status()+": "+result.message(),"result",EngineMappers.json().readTree(StageplayRouteProtocol.encodeResult(result)))));
                     return 2;
                 }
                 if (!fresh.fingerprint().equals(snapshot.fingerprint()))
@@ -93,7 +94,7 @@ public final class StageplayRouteTool {
                     StageplayTool.publish(out,StageplayStore.encode(result.candidate()));
                 }
             }
-            var json = new ObjectMapper();
+            var json = EngineMappers.json();
             var report = new LinkedHashMap<String,Object>();
             report.put("ok",result.success());
             if (!result.success()) report.put("error",result.status()+": "+result.message());
@@ -102,7 +103,7 @@ public final class StageplayRouteTool {
             return result.success()?0:2;
         } catch (IOException | IllegalArgumentException failure) {
             if(Arrays.equals(args,new String[]{"--worker"})) System.err.println("Route worker: "+Objects.toString(failure.getMessage(),failure.getClass().getSimpleName()));
-            try { output.println(new ObjectMapper().writeValueAsString(Map.of("ok",false,"error",Objects.toString(failure.getMessage(),failure.getClass().getSimpleName())))); }
+            try { output.println(EngineMappers.json().writeValueAsString(Map.of("ok",false,"error",Objects.toString(failure.getMessage(),failure.getClass().getSimpleName())))); }
             catch(IOException impossible) { throw new UncheckedIOException(impossible); }
             return 2;
         }
@@ -143,7 +144,7 @@ public final class StageplayRouteTool {
         if(flags.containsKey("publish") && result instanceof com.openggf.route.ReplayResult.Passed passed)
             com.openggf.route.RouteFiles.writeNew(Path.of(flags.get("publish")),withNativeEntry(route,passed.end(),flags),passed.evidence());
         var report=Map.of("passed",result.passed(),"content",route.content().sha256(),"witnesses",witnesses,"maxFlipFacts",maxFlipFacts,"flipLocations",flipLocations,"result",result.toString());
-        String json=new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(report);
+        String json=EngineMappers.json().writerWithDefaultPrettyPrinter().writeValueAsString(report);
         java.nio.file.Files.writeString(out.resolve("report.json"),json);
         java.nio.file.Files.writeString(out.resolve("state.csv"),timeline);output.println(json);
         return result.passed()?0:2;
@@ -185,12 +186,12 @@ public final class StageplayRouteTool {
             var anchored=withNativeEntry(solved.route(),solved.replayEnd(),flags);
             var files = com.openggf.route.RouteFiles.writeNew(Path.of(required(flags,"out")),anchored,solved.engineEvidence());
             if(flags.containsKey("bk2")) com.openggf.route.RouteFiles.exportBk2(anchored,Path.of(flags.get("bk2")));
-            output.println(new ObjectMapper().writeValueAsString(Map.of("ok",true,"manifest",files.manifest().toString(),
+            output.println(EngineMappers.json().writeValueAsString(Map.of("ok",true,"manifest",files.manifest().toString(),
                     "rows",solved.route().tape().size(),"content",solved.route().content().sha256())));
             return 0;
         }
         var stopped = (com.openggf.route.PlanResult.Stopped) result;
-        output.println(new ObjectMapper().writeValueAsString(Map.of("ok",false,"reason",stopped.reason(),"detail",stopped.detail(),"lastObserved",Objects.toString(lastObserved[0],"none"))));
+        output.println(EngineMappers.json().writeValueAsString(Map.of("ok",false,"reason",stopped.reason(),"detail",stopped.detail(),"lastObserved",Objects.toString(lastObserved[0],"none"))));
         return 2;
     }
 

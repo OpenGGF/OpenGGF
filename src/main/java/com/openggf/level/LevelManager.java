@@ -2,7 +2,6 @@ package com.openggf.level;
 
 import com.openggf.game.GameOverExit;
 
-import com.openggf.game.GameOverExit;
 
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.*;
@@ -42,7 +41,6 @@ import com.openggf.game.rules.CameraRules;
 import com.openggf.game.rules.CollisionRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
-import com.openggf.game.rewind.RewindBoundary;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplayInputFilterAccess;
@@ -103,7 +101,7 @@ import java.util.List;
 import java.util.logging.Logger;
 
 import static java.util.logging.Level.SEVERE;
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * Manages the loading and rendering of game levels.
@@ -1291,26 +1289,18 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     /**
-     * Engine-specific: Pre-allocate BG FBO at the maximum required size.
+     * Warm the background FBO for the visible viewport and a VDP-width plane.
      */
     public void initBackgroundRenderer() {
-        // Pre-allocate the background FBO at maximum required size to avoid
-        // mid-frame GPU reallocation hitches (e.g., AIZ intro ocean->beach transition)
         BackgroundRenderer bgRenderer = graphicsManager.getBackgroundRenderer();
         if (bgRenderer != null && bgRenderer.isInitialized()) {
-            int maxBgWidth;
-            if (zoneFeatureProvider != null && !zoneFeatureProvider.bgWrapsHorizontally()) {
-                // S3K uses full-width BG data (e.g., AIZ intro ocean-to-beach transition)
-                maxBgWidth = Math.max(cachedScreenWidth, getLayerLevelWidthPx((byte) 1));
-            } else {
-                // S1/S2 use VDP-width (512px) background periods.
-                // Pre-allocating to full level width can exceed GPU max texture size
-                // (S2: 128 blocks * 128px = 16384, right at GPU limit).
-                maxBgWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
-            }
+            // The tile pass can project a wide source plane into the viewport.
+            // Size any larger allocation from the actual pass, since the world
+            // layout width can exceed the device's framebuffer limits.
+            int fboWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
             int fboHeight = 256 + LevelConstants.CHUNK_HEIGHT;
             graphicsManager.registerCommand(new GLCommand(GLCommand.CommandType.CUSTOM,
-                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(maxBgWidth, fboHeight)));
+                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(fboWidth, fboHeight)));
         }
     }
 

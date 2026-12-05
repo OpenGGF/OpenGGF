@@ -1,0 +1,201 @@
+package com.openggf.control;
+
+import com.openggf.game.TouchControlsRenderer;
+import com.openggf.graphics.PixelFontTextRenderer;
+import com.openggf.platform.HostWindow;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static com.openggf.platform.HostWindow.TouchAction.*;
+import static com.openggf.platform.gl.GL.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+class TestTouchControls {
+    @ParameterizedTest
+    @CsvSource({
+            "2400,1080,400,420,78,63,78,84",
+            "1920,1080,400,420,52,36,36,56",
+            "2560,1920,320,264,48,48,48,74",
+            "2208,1840,352,372,112,64,48,84"
+    })
+    void physicalGeometryRespectsSafeArea(int width, int height, int nativeWidth, double dpi,
+                                          int left, int top, int right, int bottom) {
+        int viewWidth = Math.min(width, height * nativeWidth / 224);
+        int viewHeight = Math.min(height, width * 224 / nativeWidth);
+        double pixelsPerMm = dpi / 25.4;
+        var layout = TouchControls.Layout.fit(width, height, (width - viewWidth) / 2, viewWidth, viewHeight,
+                new HostWindow.Insets(left, top, right, bottom), pixelsPerMm, true);
+        assertNotNull(layout);
+        for (var disc : List.of(layout.pad(), layout.jump(), layout.pause(), layout.rewind())) {
+            assertTrue(disc.radius() > 0);
+            assertTrue((disc.x() - disc.radius()) * layout.scale() >= left);
+            assertTrue((disc.x() + disc.radius()) * layout.scale() <= width - right);
+            assertTrue((disc.y() - disc.radius()) * layout.scale() >= top);
+            assertTrue((disc.y() + disc.radius()) * layout.scale() <= height - bottom);
+        }
+        assertEquals(19, layout.jump().radius() * 2 * layout.scale() / pixelsPerMm, 1);
+        if (width == 2400) {
+            var edge = layout.floatingPad(layout.padRight(), layout.bottom());
+            assertTrue((edge.x() + edge.radius()) * layout.scale() <= width / 2.0 - 160 * layout.scale());
+            assertTrue((layout.jump().x() - layout.jump().radius()) * layout.scale() >= width / 2.0 + 160 * layout.scale());
+            assertTrue((layout.rewind().x() + layout.rewind().radius()) * layout.scale() <= width / 2.0 - 160 * layout.scale());
+            assertTrue((layout.pause().x() - layout.pause().radius()) * layout.scale() >= width / 2.0 + 160 * layout.scale());
+        } else {
+            assertEquals(27, layout.pad().radius() * 2 * layout.scale() / pixelsPerMm, 1);
+        }
+        assertTrue(layout.pause().y() + layout.pause().radius() + layout.hitPadding()
+                < layout.jump().y() - layout.jump().radius() - layout.hitPadding());
+    }
+
+    @Test
+    void floatingPadHasNeutralCentreEightDirectionsAndAWiderDownSector() {
+        var controls = enabledControls();
+        var layout = geometry(true);
+        int x = layout.pad().x(), y = layout.pad().y() - 14;
+        controls.touch(2, DOWN, layout, x, y, true);
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_DOWN));
+        int[] buttons = {GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_DOWN,
+                GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_UP};
+        double travel = layout.pad().radius() * .35;
+        for (int sector = 0; sector < 8; sector++) {
+            double angle = sector * Math.PI / 4;
+            controls.touch(2, MOVE, layout, x + travel * Math.cos(angle), y + travel * Math.sin(angle), true);
+            var state = sample(controls);
+            for (int index = 0; index < buttons.length; index++) {
+                int distance = Math.floorMod(sector - 2 * index + 4, 8) - 4;
+                assertEquals(Math.abs(distance) <= 1, state.buttonDown(buttons[index]), "sector " + sector);
+            }
+            controls.acknowledge();
+        }
+        controls.touch(2, MOVE, layout, x + travel * .55, y + travel, true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_DOWN));
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
+    }
+
+    @Test
+    void jumpHaloSurvivesReleaseWhileDownIsHeldAndContactCanSlide() {
+        var controls = enabledControls();
+        var layout = geometry(true);
+        int x = layout.pad().x(), y = layout.pad().y();
+        controls.touch(1, DOWN, layout, x, y, true);
+        controls.touch(1, MOVE, layout, x, y + layout.pad().radius() * .35, true);
+        var jump = layout.jump();
+        controls.touch(2, DOWN, layout, jump.x(), jump.y() - jump.radius() - 1, true);
+        controls.touch(2, UP, layout, jump.x(), jump.y(), true);
+        for (int i = 0; i < 3; i++) {
+            assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+            assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_DOWN));
+        }
+        controls.acknowledge();
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        controls.touch(2, DOWN, layout, jump.x(), jump.y(), true);
+        controls.acknowledge();
+        controls.touch(2, MOVE, layout, jump.x(), jump.y() - jump.radius() - layout.hitPadding() - 1, true);
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        controls.touch(2, MOVE, layout, jump.x(), jump.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+    }
+
+    @Test
+    void rewindIsHeldOnlyAndStopsWhenPermissionIsWithdrawn() {
+        var controls = enabledControls();
+        var layout = geometry(true);
+        var rewind = layout.rewind();
+        controls.touch(1, DOWN, layout, rewind.x(), rewind.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
+        controls.touch(1, UP, layout, rewind.x(), rewind.y(), true);
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
+        controls.touch(1, DOWN, layout, rewind.x(), rewind.y(), true);
+        controls.rewindAllowed(false);
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
+        assertEquals(0, geometry(false).rewind().radius());
+    }
+
+    @Test
+    void controllerActivityHidesTouchAndNextTouchRestoresIt() {
+        boolean[] buttons = new boolean[15];
+        var controller = new AtomicReference<>(GamepadStateSource.DeviceState.connected(5, "Pad", buttons, 0, 0));
+        var controls = new TouchControls(() -> List.of(controller.get()));
+        controls.enabled(true);
+        assertTrue(controls.visible());
+        assertNotEquals(5, sample(controls).joystickId());
+
+        buttons[0] = true;
+        controller.set(GamepadStateSource.DeviceState.connected(5, "Pad", buttons, 0, 0));
+        assertEquals(5, sample(controls).joystickId());
+        assertFalse(controls.visible());
+
+        var jump = geometry(false).jump();
+        controls.touch(1, DOWN, geometry(false), jump.x(), jump.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        assertTrue(controls.visible());
+    }
+
+    @Test
+    void menuTapLatchesThroughReleaseAndDragScrollsWithoutClick() {
+        var pointer = new TouchMenuPointer();
+        var input = new InputHandler();
+        pointer.touch(input, 1, DOWN, 10, 10, 1);
+        pointer.touch(input, 1, UP, 10, 10, 1);
+        assertTrue(input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
+        input.update();
+        assertFalse(input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
+        pointer.touch(input, 1, DOWN, 40, 60, 1);
+        pointer.touch(input, 1, MOVE, 40, 15, 1);
+        pointer.touch(input, 1, UP, 40, 15, 1);
+        assertFalse(input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
+        assertTrue(MouseWheel.of(input).notches() < 0);
+    }
+
+    @Test
+    void overlayDrawsRoundDiscsAndGoldPressesInPillarboxPixels() {
+        var layout = geometry(false);
+        var pad = layout.pad();
+        var jump = layout.jump();
+        var controls = enabledControls();
+        controls.touch(1, DOWN, layout, jump.x(), jump.y(), true);
+        try (var context = PresentationOffscreenTestContext.openConfigured(480, 240,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            var renderer = PixelFontTextRenderer.menu();
+            try {
+                glViewport(0, 0, 480, 240);
+                glClearColor(0, 0, 0, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+                TouchControlsRenderer.draw(layout, controls.appearance(layout), renderer, TouchControlContext.GAMEPLAY, TouchStageControls.Directions.ALL, 1f);
+                assertTrue(channelAt(pad.x(), pad.y(), 2) > 0);
+                assertEquals(0, channelAt(pad.x() - pad.radius(), pad.y() - pad.radius(), 2));
+                assertEquals(0, channelAt(240, pad.y(), 2));
+                assertTrue(channelAt(jump.x(), jump.y(), 0) > 200);
+            } finally {
+                renderer.cleanup();
+            }
+        }
+    }
+
+    private static TouchControls enabledControls() {
+        var controls = new TouchControls(GamepadStateSource.noop());
+        controls.enabled(true);
+        return controls;
+    }
+
+    private static GamepadStateSource.DeviceState sample(TouchControls controls) {
+        return controls.pollDevices().getFirst();
+    }
+
+    private static TouchControls.Layout geometry(boolean rewind) {
+        return TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE, 6.3, rewind);
+    }
+
+    private static int channelAt(int x, int topY, int channel) {
+        ByteBuffer pixel = ByteBuffer.allocateDirect(4);
+        glReadPixels(x, 239 - topY, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+        return Byte.toUnsignedInt(pixel.get(channel));
+    }
+}

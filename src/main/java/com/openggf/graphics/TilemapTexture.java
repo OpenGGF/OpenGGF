@@ -1,12 +1,11 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * 2D texture storing tile descriptors for GPU tilemap rendering.
@@ -59,17 +58,20 @@ public class TilemapTexture {
         uploadRegion(textureId, 0, 0, widthTiles, heightTiles, uploadBuffer);
     }
 
-    /** Stages tightly packed RGBA8 texels and copies them into the texture on the GPU. */
+    /** Uploads tightly packed RGBA8 texels, staging them on the GPU when supported. */
     private void uploadRegion(int texture, int x, int y, int width, int height, ByteBuffer texels) {
+        boolean bufferOffsets = driver().supportsPixelUnpackOffsets();
         try {
-            long offset = unpackStream.stage(texels);
             glBindTexture(GL_TEXTURE_2D, texture);
-            glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height,
-                    GL_RGBA, GL_UNSIGNED_BYTE, offset);
+            if (bufferOffsets) {
+                long offset = unpackStream.stage(texels);
+                glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, offset);
+            } else {
+                glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, texels);
+            }
         } finally {
-            // Every other upload in the engine reads client memory.
             glBindTexture(GL_TEXTURE_2D, 0);
-            PixelUnpackStream.unbind();
+            if (bufferOffsets) PixelUnpackStream.unbind();
         }
     }
 

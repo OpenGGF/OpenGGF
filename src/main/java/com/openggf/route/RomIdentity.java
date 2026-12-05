@@ -1,5 +1,6 @@
 package com.openggf.route;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.game.recording.HostedMediaIdentity;
 
 import java.io.IOException;
@@ -7,7 +8,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.zip.CRC32;
@@ -66,7 +66,7 @@ public record RomIdentity(String game, long crc32, String sha1) {
                 sha1.update(buffer, 0, n);
             }
         }
-        return new RomIdentity(game, crc.getValue(), HexFormat.of().formatHex(sha1.digest()));
+        return new RomIdentity(game, crc.getValue(), HexBytes.format(sha1.digest()));
     }
 
     /** Hosted sources bind verified normalized content, including all disc tracks, not container bytes. */

@@ -1,5 +1,7 @@
 package com.openggf.route;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -20,8 +22,8 @@ import java.util.Set;
  * wrong types are rejected.
  */
 public final class RouteCodec {
-    private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
-    private static final ObjectMapper COMPACT = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper COMPACT = EngineMappers.json();
 
     private RouteCodec() {
     }

@@ -23,7 +23,7 @@ class TestLogicalMouse {
             assertArrayEquals(new int[]{width, 224, 0}, LogicalMouse.map(
                     width, 224, width, 224, 0, 0, width, 224, width, 224, width, 224));
         }
-        assertNull(LogicalMouse.map(0, null, 0, 0, 320, 224));
+        assertNull(LogicalMouse.map(null, null, 0, 0, 320, 224));
     }
 
     private int[] map(double x, double y) {

@@ -1,4 +1,3 @@
-#version 410 core
 // Filter the completed opaque world; UI and dialogue are submitted afterwards.
 uniform sampler2D World;
 uniform vec4 Viewport;

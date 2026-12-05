@@ -1,6 +1,6 @@
 package com.openggf.graphics.text;
 
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 
 import org.junit.jupiter.api.Test;
 

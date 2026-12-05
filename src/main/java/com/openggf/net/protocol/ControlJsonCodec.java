@@ -1,5 +1,7 @@
 package com.openggf.net.protocol;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -23,7 +25,7 @@ import java.util.stream.Collectors;
  */
 @com.openggf.game.ModApi
 public final class ControlJsonCodec {
-    private final ObjectMapper mapper = new ObjectMapper(JsonFactory.builder()
+    private final ObjectMapper mapper = EngineMappers.json(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .build())
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)

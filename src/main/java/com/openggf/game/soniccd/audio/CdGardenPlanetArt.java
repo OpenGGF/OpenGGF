@@ -15,9 +15,9 @@ import java.nio.channels.Channels;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.system.MemoryUtil.memCalloc;
-import static org.lwjgl.system.MemoryUtil.memFree;
+import static com.openggf.platform.gl.GL.*;
+import static com.openggf.platform.memory.MemoryUtil.memCalloc;
+import static com.openggf.platform.memory.MemoryUtil.memFree;
 
 /** Static Present stamp art from the authenticated USA disc, owned by one Garden visit. */
 final class CdGardenPlanetArt {

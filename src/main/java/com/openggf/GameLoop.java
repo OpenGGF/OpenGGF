@@ -149,6 +149,7 @@ public class GameLoop {
     final ModSceneNavigation modSceneNavigation = new ModSceneNavigation(this);
     private final PresenceManager presenceManager;
     private final EscapeToMasterTitleController escapeToMasterTitleController;
+    final GameLoopTouchMenus touchMenus;
     final GameLoopSuspension suspension = new GameLoopSuspension(this);
     private MasterTitleLaunchCoordinator masterTitleLaunchCoordinator;
     private final MasterTitleExitCoordinator masterTitleExitCoordinator;
@@ -315,6 +316,9 @@ public class GameLoop {
         this.bonusSession = new GameLoopBonusStageSession(bonusHost, audioManager);
         this.bonusFrames = new GameLoopBonusFrameDriver(bonusHost, bonusSession);
         this.endingSession = new GameLoopEndingSession(new EndingHost(), audioManager);
+        this.touchMenus = new GameLoopTouchMenus(this, () -> camera, this::getDataSelectProviderLazy,
+                this::getLevelSelectProviderLazy, this::demoOwnsInput, continueScreen, nativeMenuFlow,
+                bonusSession, specialStageLifecycle, endingSession);
         this.titleCardLifecycle = new GameLoopTitleCardLifecycle(new TitleCardHost());
         this.masterTitleExitCoordinator = new MasterTitleExitCoordinator(
                 () -> masterTitleLaunchCoordinator,
@@ -325,7 +329,8 @@ public class GameLoop {
         this.escapeToMasterTitleController = new EscapeToMasterTitleController(
                 () -> resolveFadeManager().isActive(), suspension::leave, suspension::modOwnsEscapeTap);
         this.presenceManager = new PresenceManager(
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED),
+                com.openggf.platform.PlatformRuntime.capabilities().discord()
+                        && configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED),
                 configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER),
                 configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE),
                 new RuntimePresenceSnapshotProvider(this, configService),
@@ -1161,6 +1166,11 @@ public class GameLoop {
         updateAudioPauseState();
     }
 
+    private boolean editorEntryAvailable() {
+        return com.openggf.platform.PlatformRuntime.capabilities().editors()
+                && runPolicy().editorEntry() && !protectedInputSession();
+    }
+
     private boolean holdsSourceGameplayDuringFade() {
         return (currentGameMode == GameMode.LEVEL || currentGameMode == GameMode.BONUS_STAGE)
                 && isNonRewindableTransitionPending()
@@ -1221,6 +1231,12 @@ public class GameLoop {
                 sceneCapturesText || inputHandler.isKeyboardTextCaptured(),
                 () -> playbackDebugManager.handleInput(inputHandler));
         playbackDebugManager.setObservedMode(currentGameMode);
+    }
+
+    boolean touchRewindAllowed() {
+        return (currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
+                && TraceSessionLauncher.active() == null && runPolicy().liveRewind()
+                && !isRewindBlocked() && liveRewindManager.canEngageHeldRewind();
     }
 
     private boolean consumeRealtimeRewindInput() {
@@ -1308,7 +1324,7 @@ public class GameLoop {
         }
 
         if (editorMode.consumeEditorFrame(currentGameMode, inputHandler, this::isPaused,
-                () -> runPolicy().editorEntry() && !protectedInputSession(), () -> configService.getBoolean(SonicConfiguration.EDITOR_ENABLED))) {
+                this::editorEntryAvailable, () -> configService.getBoolean(SonicConfiguration.EDITOR_ENABLED))) {
             return;
         }
 

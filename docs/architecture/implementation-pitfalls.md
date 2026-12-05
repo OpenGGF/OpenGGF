@@ -498,8 +498,10 @@ for direct calls, engine-invoked creator method references and legitimate engine
 method references such as `List.forEach(registry::register)`. Preserve inherited
 owned adapters while validating fresh publication against its verified owner.
 Use the internal `EngineCallerAccess` inspection bridge for new admission gates;
-its immutable JDK walker comes from the `EngineContext` bootstrap factory, without
-locating a live gameplay session. Keep lower-level consumers on the utility bridge
+its immutable JDK walker comes from `EngineCallerInspectionBootstrap`, without
+locating a live gameplay session. Android's APK-only implementation requires
+that externally loaded creator classes stay disabled because API 29 exposes
+frame names without defining loaders. Keep lower-level consumers on the utility bridge
 and inspect a module-lineage provider's actual defining loader before calling it.
 Each inspection walks and allocates stack frames, so a per-tile or per-bucket
 gate on the draw path is a measurable garbage source. Hot engine loops take

@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 
@@ -58,8 +58,10 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Lines 192-207 (rows 24-25): Scroll + ripple effect</li>
  * </ul>
  */
-public class TitleScreenManager implements TitleScreenProvider,
+public class TitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
         com.openggf.game.internal.TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return state == State.ACTIVE && introComplete; }
+
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;
@@ -156,7 +158,30 @@ public class TitleScreenManager implements TitleScreenProvider,
     private boolean spritesInitialized = false;
     private boolean titlePlcPending;
     private boolean competitionMenuReady;
+    private static final int CHOICES_X = 168;
+    private static final int CHOICES_Y = 204;
+    private final RowTap rowTap = new RowTap();
     private int titleSelection;
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (!showsChoices()) return Tap.IGNORED;
+        for (SpriteMappingPiece piece : nativeMenuPieces()) {
+            int left = xOffset() + CHOICES_X + piece.xOffset();
+            int top = CHOICES_Y + piece.yOffset();
+            if (x < left || x >= left + piece.widthTiles() * 8
+                    || y < top || y >= top + piece.heightTiles() * 8) continue;
+            int row;
+            if (competitionMenuReady && titleSelection == 2) row = 2;
+            else if (piece.yOffset() < 0) row = 0;
+            else row = competitionMenuReady ? 1 : 2;
+            if (rowTap.confirms(row, titleSelection)) return Tap.CONFIRM_WITH_START;
+            titleSelection = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
     private TitleScreenAction exitAction = TitleScreenAction.OTHER;
 
     /** Parent activates the retail three-selection menu only after competition is playable. */
@@ -364,6 +389,7 @@ public class TitleScreenManager implements TitleScreenProvider,
 
     @Override
     public void initialize() {
+        rowTap.clear();
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         clearCompetitionExitPalette();
         LOGGER.info("Initializing title screen");
@@ -562,6 +588,7 @@ public class TitleScreenManager implements TitleScreenProvider,
 
     @Override
     public void initializeDirectTitle() {
+        rowTap.clear();
         initialize();
         beginIntroTextScreen();
     }
@@ -716,6 +743,7 @@ public class TitleScreenManager implements TitleScreenProvider,
 
     /** Obj0F_Main (s2.asm:27205-27235), both pad press bytes ORed before ordered tests. */
     private void updateMenuSelection(LogicalInputSnapshot input) {
+        int previousSelection = titleSelection;
         int pressed = input.player1().pressedMask() | input.player2().pressedMask();
         if ((pressed & AbstractPlayableSprite.INPUT_UP) != 0) {
             titleSelection = Math.floorMod(titleSelection - 1, 3);
@@ -732,6 +760,7 @@ public class TitleScreenManager implements TitleScreenProvider,
         if ((pressed & (AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_DOWN)) != 0) {
             GameServices.audio().playSfx(Sonic2Sfx.BLIP.id);
         }
+        if (titleSelection != previousSelection) rowTap.clear();
     }
 
     /**
@@ -1315,7 +1344,7 @@ public class TitleScreenManager implements TitleScreenProvider,
         // Native SAT ownership is first-piece-first; reverse for painter submission.
         for (int i = pieces.size() - 1; i >= 0; i--) {
             SpriteMappingPiece piece = pieces.get(i);
-            SpritePieceRenderer.renderPiece(piece, xOffset() + 168, 204, 0, -1, false, false,
+            SpritePieceRenderer.renderPiece(piece, xOffset() + CHOICES_X, CHOICES_Y, 0, -1, false, false,
                     (tile, hFlip, vFlip, palette, x, y) -> {
                         reusableDesc.set(tile | (palette << 13) | (hFlip ? 0x800 : 0)
                                 | (vFlip ? 0x1000 : 0) | (piece.priority() ? 0x8000 : 0));

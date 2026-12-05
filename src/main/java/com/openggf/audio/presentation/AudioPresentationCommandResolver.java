@@ -1,5 +1,6 @@
 package com.openggf.audio.presentation;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.audio.AudioDiagnosticObserverException;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.GameAudioProfile;
@@ -27,7 +28,6 @@ import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 
 import java.io.IOException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -516,7 +516,7 @@ public final class AudioPresentationCommandResolver {
             GameAudioProfile.SegaPcmPlaybackPolicy policy) {
         byte[] source = Objects.requireNonNull(pcm, "pcm").clone();
         String assetId = "sega-pcm:" + sourceRate + ":"
-                + source.length + ":" + HexFormat.of().formatHex(source);
+                + source.length + ":" + HexBytes.format(source);
         DecodedPcm registered = factory.registerUnsigned8Mono(
                 assetId, source, sourceRate);
         enqueue(AudioPresentationCommand.ReplaceRawPcm.fromVoice(

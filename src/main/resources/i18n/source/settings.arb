@@ -2687,5 +2687,19 @@
   "settings.key.launch_cd_sidekick.help": "Choose a sidekick from the selected donor game, or play alone.",
   "@settings.key.launch_cd_sidekick.help": {
     "description": "Settings help for stable configuration key LAUNCH_CD_SIDEKICK."
-  }
+  },
+  "settings.touch.title": "Touch controls",
+  "settings.touch.cancel": "Cancel",
+  "settings.touch.save": "Save changes",
+  "settings.touch.save_error": "Could not save touch controls.",
+  "settings.touch.percent": "{value}%",
+  "settings.touch.size.label": "Control size",
+  "settings.touch.size.help": "Changes the pad and button size.",
+  "settings.touch.opacity.label": "Control opacity",
+  "settings.touch.opacity.help": "Sets how strongly the controls show.",
+  "settings.touch.left_handed.label": "Left-handed layout",
+  "settings.touch.left_handed.help": "Moves the pad to the right.",
+  "settings.touch.vibration.label": "Vibration",
+  "settings.touch.vibration.help": "Pulses on jump and menu confirm.",
+  "@settings.touch.percent": {"placeholders": {"value": {"type": "String"}}}
 }

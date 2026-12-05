@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -24,7 +26,7 @@ import java.nio.file.StandardOpenOption;
  */
 public final class PlcTimingEvidenceTool {
 
-    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper JSON = EngineMappers.json().enable(SerializationFeature.INDENT_OUTPUT);
 
     private PlcTimingEvidenceTool() {
     }

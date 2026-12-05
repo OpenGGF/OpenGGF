@@ -1,5 +1,6 @@
 package com.openggf.level.render;
 
+import com.openggf.platform.memory.MemoryStack;
 import com.openggf.game.mutators.TransientMutatorPolicySource.Entry;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
@@ -10,16 +11,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.util.List;
-import org.lwjgl.BufferUtils;
+import com.openggf.platform.memory.BufferUtils;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER_BINDING;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Private world composition. Terrain filtering finishes before the sprite pass; HUD is outside it. */
 public final class ScenePresentationPass {
@@ -325,8 +319,7 @@ public final class ScenePresentationPass {
         final int[] viewport = new int[4],
                 cachedViewport = new int[4],
                 scissorBox = new int[4],
-                textures = new int[7],
-                textures1d = new int[7];
+                textures = new int[8];
         final float[] clearColor = new float[4];
         final boolean[] colorMask = new boolean[4];
 
@@ -355,10 +348,10 @@ public final class ScenePresentationPass {
             glGetIntegerv(GL_VIEWPORT, viewport);
             glGetIntegerv(GL_SCISSOR_BOX, scissorBox);
             glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
-            ByteBuffer mask = BufferUtils.createByteBuffer(4);
-            glGetBooleanv(GL_COLOR_WRITEMASK, mask);
-            for (int i = 0; i < 4; i++) {
-                colorMask[i] = mask.get(i) != 0;
+            try (var stack = MemoryStack.stackPush()) {
+                var mask = stack.malloc(4);
+                glGetBooleanv(GL_COLOR_WRITEMASK, mask);
+                for (int i = 0; i < 4; i++) colorMask[i] = mask.get(i) != 0;
             }
 
             cachedViewport[0] = graphics.getViewportX();
@@ -369,7 +362,6 @@ public final class ScenePresentationPass {
             for (int i = 0; i < textures.length; i++) {
                 glActiveTexture(GL_TEXTURE0 + i);
                 textures[i] = glGetInteger(GL_TEXTURE_BINDING_2D);
-                textures1d[i] = glGetInteger(GL_TEXTURE_BINDING_1D);
             }
             glActiveTexture(activeTexture);
         }
@@ -384,7 +376,7 @@ public final class ScenePresentationPass {
             glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
 
             glBindVertexArray(vao);
-            org.lwjgl.opengl.GL15.glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
+            com.openggf.platform.gl.GL.glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
             glUseProgram(program);
             glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
@@ -400,7 +392,6 @@ public final class ScenePresentationPass {
             for (int i = 0; i < textures.length; i++) {
                 glActiveTexture(GL_TEXTURE0 + i);
                 glBindTexture(GL_TEXTURE_2D, textures[i]);
-                glBindTexture(GL_TEXTURE_1D, textures1d[i]);
             }
             glActiveTexture(activeTexture);
 

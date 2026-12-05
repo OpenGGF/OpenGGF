@@ -1,0 +1,46 @@
+package com.openggf.platform;
+
+import com.openggf.platform.memory.NativePointers;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Live process services installed before creating the engine's runtime services. */
+public interface PlatformHost {
+    HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
+    StorageLocations storage();
+    HostCapabilities capabilities();
+    PcmDevice openPcmDevice(boolean isolated);
+
+    default NativePointers nativePointers() {
+        throw new UnsupportedOperationException("No host native pointer operations are installed");
+    }
+    default RuntimeMemory runtimeMemory() { return new RuntimeMemory() { }; }
+    default String executableCommand() { return ""; }
+    default long processId() { return -1; }
+    default boolean writeLegacyClipboard(long window, String text) { return false; }
+    default VorbisDecoder vorbisDecoder() {
+        throw new UnsupportedOperationException("No host Vorbis decoder is installed");
+    }
+
+    /** Create a host worker when the runtime supports virtual threads. */
+    default Thread virtualWorker(String name, Runnable task) { return null; }
+
+    /** A short touch acknowledgement, when the host offers haptic feedback. */
+    default void touchPulse() { }
+
+    default TouchPreferences touchPreferences() { return TouchPreferences.DEFAULT; }
+    default boolean saveTouchPreferences(TouchPreferences settings) { return false; }
+
+    /** The system picker rejects protected roots such as Downloads for folder access. */
+    default boolean gameFolderPickerRestricted() { return false; }
+
+    default HostGamepads gamepads() { return List::of; }
+
+    /**
+     * Starts the host file picker if available. Deliver private local copies, or an empty
+     * list on cancellation, on the engine thread through its event pump.
+     */
+    default boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) { return false; }
+}

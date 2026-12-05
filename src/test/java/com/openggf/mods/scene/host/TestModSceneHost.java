@@ -819,8 +819,8 @@ class TestModSceneHost {
         var session = com.openggf.control.InputHandlerInternalAccess.textInput(input);
         Object previousCourse = new Object();
         com.openggf.control.InputHandlerInternalAccess.captureKeyboardText(input, previousCourse);
-        session.preedit(com.openggf.control.Composition.fromCodepoints("古".codePoints().toArray(), new int[] {1}, 0, 1));
-        session.preedit(com.openggf.control.Composition.EMPTY);
+        session.preedit(com.openggf.platform.text.Composition.fromCodepoints("古".codePoints().toArray(), new int[] {1}, 0, 1));
+        session.preedit(com.openggf.platform.text.Composition.EMPTY);
         com.openggf.control.MenuInput.handleCharEvent(input, '古');
         var typed = new ArrayList<String>();
         var host = new ModSceneHost();

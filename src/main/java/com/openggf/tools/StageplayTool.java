@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.data.Rom;
 import com.openggf.game.BuiltInRomDetectors;
@@ -28,7 +30,7 @@ import java.util.Map;
 
 /** Agent-facing directing CLI. JSON on stdout, diagnostics on stderr; no interactive engine. */
 public final class StageplayTool {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private StageplayTool() { }
 
     public static void main(String[] args) {
@@ -59,7 +61,7 @@ public final class StageplayTool {
         if (command.equals("object-coverage")) {
             var output = new java.io.ByteArrayOutputStream();
             int status = StageplayObjectCoverageTool.execute(Arrays.copyOfRange(args, 1, args.length),
-                    new PrintStream(output, true, java.nio.charset.StandardCharsets.UTF_8));
+                    new PrintStream(output, true, java.nio.charset.StandardCharsets.UTF_8.name()));
             var result = JSON.readTree(output.toByteArray());
             if (status != 0) throw new IOException(result.path("error").asText("Object coverage failed"));
             return result;

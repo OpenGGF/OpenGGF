@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -21,7 +23,7 @@ public record AudioParityReport(
         String expectedValue,
         String observedValue,
         StateContext stateContext) {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
 
     public enum Kind {
         MATCH,

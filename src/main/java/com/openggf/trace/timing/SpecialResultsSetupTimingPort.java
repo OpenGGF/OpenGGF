@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -23,7 +25,7 @@ public final class SpecialResultsSetupTimingPort {
     private static final String END = "results_setup_end";
     private static final Set<String> FIELDS =
             Set.of("event", "raw_frame", "setup_ordinal", "submission_fingerprint", "handler");
-    private static final ObjectMapper JSON = new ObjectMapper()
+    private static final ObjectMapper JSON = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 

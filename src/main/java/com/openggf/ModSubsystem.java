@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModCatalog;
@@ -194,7 +195,7 @@ public final class ModSubsystem implements AutoCloseable {
                 digest.update(descriptor.sha256().getBytes(java.nio.charset.StandardCharsets.US_ASCII));
                 digest.update((byte) '\n');
             }
-            return java.util.HexFormat.of().formatHex(digest.digest());
+            return HexBytes.format(digest.digest());
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }

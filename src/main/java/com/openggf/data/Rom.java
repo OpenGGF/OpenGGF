@@ -98,15 +98,7 @@ public class Rom implements AutoCloseable {
         byteReader = null;
         try {
             Path path = Path.of(spath);
-            // Resolve relative paths against user.dir. In GraalVM native images
-            // launched from macOS Finder, Path.toAbsolutePath() may fail because
-            // getcwd() is broken. Explicit resolution against user.dir is reliable.
-            if (!path.isAbsolute()) {
-                String userDir = System.getProperty("user.dir");
-                if (userDir != null) {
-                    path = Path.of(userDir).resolve(path);
-                }
-            }
+            path = com.openggf.platform.PlatformRuntime.storage().userPath(path);
             LOGGER.fine(path.toString());
             // Open read-only. macOS restricts write access to quarantined files
             // when launched from Finder. Write methods exist for ROM tools but

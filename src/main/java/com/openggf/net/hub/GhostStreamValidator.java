@@ -1,12 +1,12 @@
 package com.openggf.net.hub;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.net.ghost.GhostFrame;
 import com.openggf.net.ghost.GhostFrameCodec;
 import com.openggf.net.protocol.GhostPackets;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.function.LongSupplier;
 
 /** Per-player ghost-stream contiguity, bounds, speed, rate, and pacing checks. */
@@ -266,7 +266,7 @@ public final class GhostStreamValidator {
             if (claimedStreamHashHex == null || claimedStreamHashHex.length() != 64) {
                 throw new IllegalArgumentException("not a SHA-256 hex digest");
             }
-            claimed = HexFormat.of().parseHex(claimedStreamHashHex);
+            claimed = HexBytes.parse(claimedStreamHashHex);
         } catch (IllegalArgumentException invalidHash) {
             violate("stream-hash", "malformed claimed stream hash");
             return false;

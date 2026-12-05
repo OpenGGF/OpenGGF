@@ -1,17 +1,14 @@
 package com.openggf.graphics;
 
-import org.lwjgl.stb.STBImage;
-import org.lwjgl.stb.STBImageWrite;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Utility class for framebuffer capture and image comparison.
@@ -166,49 +163,14 @@ public final class ScreenshotCapture {
      * @param path  The file path to save to
      * @throws IOException If the file cannot be written
      */
-    // STB's flip-on-write setting is process-global. Serialize every PNG write
-    // through this entry point, including asynchronous interactive screenshots.
-    public static synchronized void savePNG(RgbaImage image, Path path) throws IOException {
-        ByteBuffer rgba = toRgbaByteBuffer(image);
-        try {
-            STBImageWrite.stbi_flip_vertically_on_write(false);
-            if (!STBImageWrite.stbi_write_png(path.toString(), image.width(), image.height(), 4, rgba, image.width() * 4)) {
-                throw new IOException("Failed to write PNG: " + path);
-            }
-        } finally {
-            MemoryUtil.memFree(rgba);
-        }
+    public static void savePNG(RgbaImage image, Path path) throws IOException {
+        PngCodec.write(path, new PixelImage(image.width(), image.height(), image.pixels()));
     }
 
-    /**
-     * Load a PNG file as an RGBA image.
-     *
-     * @param path The file path to load from
-     * @return The loaded image
-     * @throws IOException If the file cannot be read
-     */
+    /** Loads a top-left origin PNG, preserving all four channels. */
     public static RgbaImage loadPNG(Path path) throws IOException {
-        byte[] bytes = Files.readAllBytes(path);
-        ByteBuffer raw = MemoryUtil.memAlloc(bytes.length);
-        raw.put(bytes).flip();
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            IntBuffer width = stack.mallocInt(1);
-            IntBuffer height = stack.mallocInt(1);
-            IntBuffer channels = stack.mallocInt(1);
-            STBImage.stbi_set_flip_vertically_on_load(false);
-            ByteBuffer decoded = STBImage.stbi_load_from_memory(raw, width, height, channels, 4);
-            if (decoded == null) {
-                throw new IOException("Failed to decode PNG: " + path + " (" + STBImage.stbi_failure_reason() + ")");
-            }
-            try {
-                return fromRgbaByteBuffer(decoded, width.get(0), height.get(0));
-            } finally {
-                STBImage.stbi_image_free(decoded);
-            }
-        } finally {
-            MemoryUtil.memFree(raw);
-        }
+        PixelImage decoded = PngCodec.decode(path);
+        return new RgbaImage(decoded.getWidth(), decoded.getHeight(), decoded.pixels());
     }
 
     /**
@@ -266,7 +228,7 @@ public final class ScreenshotCapture {
     }
 
     /**
-     * Capture the framebuffer and save directly to a PNG file using STBImageWrite.
+     * Capture the framebuffer and save directly to a PNG file using the engine PNG codec.
      * This method does NOT depend on AWT and is safe for GraalVM native-image builds.
      *
      * @param width  Width of the capture area in pixels
@@ -276,35 +238,5 @@ public final class ScreenshotCapture {
      */
     public static void captureAndSavePNG(int width, int height, Path path) throws IOException {
         savePNG(captureFramebuffer(width, height), path);
-    }
-
-    private static ByteBuffer toRgbaByteBuffer(RgbaImage image) {
-        ByteBuffer buffer = MemoryUtil.memAlloc(image.width() * image.height() * 4);
-        for (int y = 0; y < image.height(); y++) {
-            for (int x = 0; x < image.width(); x++) {
-                int argb = image.argb(x, y);
-                buffer.put((byte) ((argb >> 16) & 0xFF));
-                buffer.put((byte) ((argb >> 8) & 0xFF));
-                buffer.put((byte) (argb & 0xFF));
-                buffer.put((byte) ((argb >> 24) & 0xFF));
-            }
-        }
-        buffer.flip();
-        return buffer;
-    }
-
-    private static RgbaImage fromRgbaByteBuffer(ByteBuffer buffer, int width, int height) {
-        RgbaImage image = new RgbaImage(width, height, new int[width * height]);
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int index = (y * width + x) * 4;
-                int r = buffer.get(index) & 0xFF;
-                int g = buffer.get(index + 1) & 0xFF;
-                int b = buffer.get(index + 2) & 0xFF;
-                int a = buffer.get(index + 3) & 0xFF;
-                image.setArgb(x, y, (a << 24) | (r << 16) | (g << 8) | b);
-            }
-        }
-        return image;
     }
 }

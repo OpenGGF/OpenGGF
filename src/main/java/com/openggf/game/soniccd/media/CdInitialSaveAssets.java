@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.cd.Iso9660FileSystem;
 import com.openggf.game.soniccd.*;
 import com.openggf.game.soniccd.level.CdAssetBytes;
@@ -166,7 +167,7 @@ public final class CdInitialSaveAssets {
         requireWord(bytes,at,(expected>>>16)&0xFFFF);requireWord(bytes,at+2,expected&0xFFFF);
     }
     private static String hash(byte[] bytes) {
-        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}
+        try{return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(bytes));}
         catch(NoSuchAlgorithmException impossible){throw new IllegalStateException("Required SHA-256 unavailable",impossible);}
     }
 }

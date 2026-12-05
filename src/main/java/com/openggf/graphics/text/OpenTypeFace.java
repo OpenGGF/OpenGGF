@@ -3,8 +3,10 @@ package com.openggf.graphics.text;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.JNI;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryStack;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.memory.NativePointers;
+import com.openggf.platform.memory.MemoryUtil;
 import org.lwjgl.util.freetype.FT_Bitmap;
 import org.lwjgl.util.freetype.FT_Face;
 import org.lwjgl.util.freetype.FT_GlyphSlot;
@@ -33,7 +35,7 @@ import static org.lwjgl.util.harfbuzz.HarfBuzz.*;
  * API (including the FreeType integration that the standalone LWJGL HarfBuzz library lacks).
  * All native calls share one lock: FreeType objects are not thread-safe.
  */
-final class OpenTypeFace extends HostFace {
+final class OpenTypeFace extends ShapingFace {
     private static final Logger LOG = Logger.getLogger(OpenTypeFace.class.getName());
     static final Object NATIVE_LOCK = new Object();
     private static final int[] NO_CARETS = new int[0];
@@ -50,6 +52,10 @@ final class OpenTypeFace extends HostFace {
     private final Map<Integer, Boolean> nominal = new HashMap<>();
     private final Map<Integer, int[]> ligatureCarets = new HashMap<>();
     private boolean opened;
+    private static final class NativeAccess {
+        private static final NativePointers POINTERS = PlatformRuntime.desktopHost().nativePointers();
+    }
+
     private Throwable failure;
     private ByteBuffer data;
     private FT_Face face;
@@ -70,9 +76,16 @@ final class OpenTypeFace extends HostFace {
         try {
             Configuration.HARFBUZZ_LIBRARY_NAME.set("freetype");
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer pointer = stack.mallocPointer(1);
+                PointerBuffer pointer = PointerBuffer.create(stack.malloc(NativeAccess.POINTERS.pointerSize()));
                 check(FT_Init_FreeType(pointer), "FT_Init_FreeType");
-                library = pointer.get(0);
+                long openedLibrary = pointer.get(0);
+                try {
+                    // Resolve HarfBuzz before allocating any font data or FT_Face.
+                    hb_version_string();
+                    library = openedLibrary;
+                } finally {
+                    if (library == 0) FT_Done_FreeType(openedLibrary);
+                }
             }
         } catch (Throwable failure) {
             libraryFailure = failure;
@@ -96,7 +109,7 @@ final class OpenTypeFace extends HostFace {
             // FreeType reads the font in place for the life of the face, which is the process.
             data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer pointer = stack.mallocPointer(1);
+                PointerBuffer pointer = PointerBuffer.create(stack.malloc(NativeAccess.POINTERS.pointerSize()));
                 check(FT_New_Memory_Face(lib, data, 0, pointer), "FT_New_Memory_Face " + resource);
                 face = FT_Face.create(pointer.get(0));
             }
@@ -170,7 +183,6 @@ final class OpenTypeFace extends HostFace {
     }
 
     /** HarfBuzz output for one run; positions are 26.6 fixed point, clusters are UTF-16 indices. */
-    record Run(int[] glyphs, int[] clusters, int[] advances, int[] xOffsets, int[] yOffsets) { }
 
     Run shape(String text, int start, int end, boolean rtl, UnicodeScript script, Locale language) {
         synchronized (NATIVE_LOCK) {
@@ -220,7 +232,7 @@ final class OpenTypeFace extends HostFace {
                     IntBuffer count = stack.ints(MAX_CARETS);
                     IntBuffer values = stack.mallocInt(MAX_CARETS);
                     int total = JNI.invokePPPI(font, HB_DIRECTION_LTR, glyph, 0,
-                            MemoryUtil.memAddress(count), MemoryUtil.memAddress(values), function);
+                            NativeAccess.POINTERS.address(count), NativeAccess.POINTERS.address(values), function);
                     int written = Math.min(count.get(0), MAX_CARETS);
                     if (total > 0 && total == written) {
                         carets = new int[written];

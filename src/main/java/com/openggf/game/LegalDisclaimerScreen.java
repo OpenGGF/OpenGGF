@@ -19,11 +19,11 @@ import java.util.Objects;
 import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.GL_BLEND;
-import static org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA;
-import static org.lwjgl.opengl.GL11.GL_SRC_ALPHA;
-import static org.lwjgl.opengl.GL11.glBlendFunc;
-import static org.lwjgl.opengl.GL11.glEnable;
+import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.GL_ONE_MINUS_SRC_ALPHA;
+import static com.openggf.platform.gl.GL.GL_SRC_ALPHA;
+import static com.openggf.platform.gl.GL.glBlendFunc;
+import static com.openggf.platform.gl.GL.glEnable;
 
 /**
  * Legal disclaimer screen shown on engine startup before the master title
@@ -155,8 +155,8 @@ public class LegalDisclaimerScreen {
         PlayerInputState p1 = inputHandler.logical().player1();
         boolean p1LogicalDismiss = (p1.actionPressedMask() & InputActionMasks.ACTION_ALL) != 0
                 || p1.startPressed();
-        boolean keyPressed = inputHandler.isAnyKeyJustPressed()
-                || p1LogicalDismiss;
+        boolean keyPressed = MenuInput.accept(inputHandler) || inputHandler.isAnyKeyJustPressed()
+                || p1LogicalDismiss || MenuInput.pointer(inputHandler, SCREEN_W, SCREEN_H).leftPressed();
         boolean movedBack = bodyPage > 0 && (MenuInput.left(inputHandler) || MenuInput.up(inputHandler));
         if (movedBack) { bodyPage--; keyPressed = false; }
         if (keyPressed && bodyPage + 1 < bodyPages.size()) {
