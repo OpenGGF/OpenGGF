@@ -120,6 +120,28 @@ class TestToxomisterBadnikInstance {
         assertEquals(0xD8, cloud.getCollisionFlags(), "move.b #$D8,collision_flags(a0)");
     }
 
+    /**
+     * loc_8FDBA returns through Child_AddToTouchList and never draws, so the
+     * cloud's render_flags bit 7 stays clear even in the middle of the screen.
+     * Super Tails' Flickies test that bit before taking a target
+     * (sonic3k.asm:35365-35367).
+     */
+    @Test
+    void theNeverDrawnCloudKeepsItsOnScreenRenderBitClear() {
+        ToxomisterBadnikInstance body = body(0);
+        body.setServices(services());
+        wakeToxomister(body, null);
+        ToxomisterCloudInstance cloud = body.cloud();
+        for (int frame = 1; frame <= 3; frame++) {
+            cloud.snapshotPreUpdatePosition();
+            cloud.update(frame, null);
+        }
+        assertEquals(0xD8, cloud.getCollisionFlags(), "still a live touch-list special");
+        assertFalse(cloud.submitsToSpritePass(), "Child_AddToTouchList never queues a sprite");
+        assertFalse(com.openggf.level.objects.ObjectDrawInternalAccess.completedSpritePassOnScreen(cloud),
+                "render_flags bit 7 is never set");
+    }
+
     @Test
     void theCloudAllocatesAfterTheBodyEvenWithAnEarlierFreeSlot() {
         TestObjectServices services = services();

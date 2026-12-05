@@ -829,9 +829,14 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
                 ? getOnScreenHalfHeight()
                 : BUILD_SPRITES_ASSUMED_Y_RADIUS;
         int halfWidth = getOnScreenHalfWidth();
+        renderFlagPassSeen = true;
+        if (this instanceof SpritePassSubmission submission && !submission.submitsToSpritePass()) {
+            // Render_Sprites writes render_flags only for queued SSTs
+            // (sonic3k.asm:36376-36410); an unqueued object keeps its bit.
+            return;
+        }
         renderFlagOnScreen = cameraBounds.containsRenderSpriteBounds(getX(), getY(), halfWidth, yRadius)
                 || stageplayVisible(getX(), getY(), halfWidth, yRadius);
-        renderFlagPassSeen = true;
     }
 
     /**
