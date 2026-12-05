@@ -88,8 +88,12 @@ public final class TimeAttackMenuState {
             CompetitionRoomSettings.defaults().cutoffSeconds());
     private int startInIndex = CompetitionRoomSettings.startInChoices().indexOf(
             CompetitionRoomSettings.defaults().startInSeconds());
-    /** The arena lap total: a solo arena's, or a hosted Competition room's. */
-    private int laps = com.openggf.game.arena.ArenaOptions.DEFAULT_LAPS;
+    /**
+     * The arena lap totals, kept apart so a solo arena's choice never seeds a hosted room: each
+     * starts at the ROM's {@code move.b #5,(Competition_total_laps).w} (sonic3k.asm:73966).
+     */
+    private int soloLaps = com.openggf.game.arena.ArenaOptions.DEFAULT_LAPS;
+    private int roomLaps = com.openggf.game.arena.ArenaOptions.DEFAULT_LAPS;
     /** A solo arena's items: off (native Time Attack) by default, on for native Match Race items. */
     private boolean items;
     private Row focusedRow = Row.GAME;
@@ -210,8 +214,9 @@ public final class TimeAttackMenuState {
             }
             case LAPS -> {
                 int span = com.openggf.game.arena.ArenaOptions.MAX_LAPS - com.openggf.game.arena.ArenaOptions.MIN_LAPS + 1;
-                laps = com.openggf.game.arena.ArenaOptions.MIN_LAPS
-                        + wrap(laps - com.openggf.game.arena.ArenaOptions.MIN_LAPS + delta, span);
+                int laps = com.openggf.game.arena.ArenaOptions.MIN_LAPS
+                        + wrap(laps() - com.openggf.game.arena.ArenaOptions.MIN_LAPS + delta, span);
+                if (hosting()) roomLaps = laps; else soloLaps = laps;
                 refreshGhostSummary();
             }
             case ITEMS -> {
@@ -360,7 +365,7 @@ public final class TimeAttackMenuState {
         String character = currentCharacter();
         if (track == null || character == null) return null;
         if (soloArena()) {
-            return TimeAttackLaunchRequest.soloArena(track.zone(), character, extraGhosts, laps, items);
+            return TimeAttackLaunchRequest.soloArena(track.zone(), character, extraGhosts, soloLaps, items);
         }
         return new TimeAttackLaunchRequest(currentGameId(), track.zone(), track.act(), character, extraGhosts,
                 track.kind(), raceMode(), competitionSettings().monitors(), false);
@@ -488,7 +493,7 @@ public final class TimeAttackMenuState {
     public CompetitionRoomSettings competitionSettings() {
         CompetitionRoomSettings.Mode mode = raceMode();
         MonitorRule rule = mode == CompetitionRoomSettings.Mode.TIME_ATTACK ? MonitorRule.NORMAL : monitors;
-        return new CompetitionRoomSettings(mode, rule, cutoffSeconds(), startInSeconds(), laps);
+        return new CompetitionRoomSettings(mode, rule, cutoffSeconds(), startInSeconds(), roomLaps);
     }
 
     public MonitorRule monitors() {
@@ -499,9 +504,9 @@ public final class TimeAttackMenuState {
         return CompetitionRoomSettings.cutoffChoices().get(cutoffIndex);
     }
 
-    /** The arena lap total (solo arena or Competition room), 1 to 9. */
+    /** The lap total the Laps row edits, 1 to 9: the hosted room's, or the solo arena's. */
     public int laps() {
-        return laps;
+        return hosting() ? roomLaps : soloLaps;
     }
 
     /** A solo arena's items: true races native Match Race with Competition items. */
@@ -534,7 +539,7 @@ public final class TimeAttackMenuState {
             case MONITORS -> poolIllegalForMode() ? "Pool not raceable" : monitorName(monitors());
             case CUTOFF -> cutoffSeconds() + " s after the winner";
             case START_IN -> startInSeconds() + " s";
-            case LAPS -> laps + (laps == 1 ? " lap" : " laps") + (hosting() ? " on arenas" : "");
+            case LAPS -> laps() + (laps() == 1 ? " lap" : " laps") + (hosting() ? " on arenas" : "");
             case ITEMS -> items ? "On" : "Off";
             default -> "";
         };
@@ -560,7 +565,7 @@ public final class TimeAttackMenuState {
     public List<String> focusBadges(Row row) {
         TimeAttackTrackCatalog.Track track = currentTrack();
         if (row != Row.TRACK || track == null || !hosting()) return List.of();
-        return openggf.timeattack.ui.TrackBadges.of(track, laps);
+        return openggf.timeattack.ui.TrackBadges.of(track, laps());
     }
 
     /** The track's group as the pool editor captions it. */

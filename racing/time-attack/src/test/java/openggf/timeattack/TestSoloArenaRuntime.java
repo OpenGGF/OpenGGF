@@ -64,6 +64,9 @@ class TestSoloArenaRuntime {
                 CompetitionRoomSettings.Mode.TIME_ATTACK, "s2", 9, 0));
         assertEquals(TimeAttackAttempt.TimingRule.RELEASE, TimeAttackRuntime.timingRuleFor(TrackKind.ACT,
                 CompetitionRoomSettings.Mode.COMPETITION, "s2", 8, 0));
+        assertEquals(TimeAttackAttempt.TimingRule.RELEASE, TimeAttackRuntime.timingRuleFor(TrackKind.ACT,
+                CompetitionRoomSettings.Mode.TIME_ATTACK, "s3k", 12, 0),
+                "Doomsday flies Sonic in under object_control before release");
     }
 
     @Test

@@ -145,10 +145,15 @@ public final class TimeAttackTrackCatalog {
      * True when the act moves the player to its finish on its own, so a clock started by the
      * first input would measure only how long the player waited: S2 Sky Chase's Tornado scrolls
      * the camera and pushes the player right until the finish ({@code ObjB2_SCZ_Finished
-     * (s2.asm:78988-78991)}). Such an act is timed from its release instead.
+     * (s2.asm:78988-78991)}), and S3K Doomsday's flight controller holds Sonic with
+     * {@code object_control = $81} while it flies him in and autoscrolls the camera
+     * ({@code loc_81554}/{@code loc_8160A}, sonic3k.asm:173259-173511), so a press during the
+     * scripted entry would start the clock while waiting would not. Such an act is timed from its
+     * release instead.
      */
     public static boolean clockStartsAtRelease(String gameId, int zone, int act) {
-        return "s2".equals(gameId) && zone == 8 && act == 0;
+        return ("s2".equals(gameId) && zone == 8 && act == 0)
+                || ("s3k".equals(gameId) && zone == 12 && act == 0);
     }
 
     /** The eligible track for {@code game:zone:act}, if there is one. */

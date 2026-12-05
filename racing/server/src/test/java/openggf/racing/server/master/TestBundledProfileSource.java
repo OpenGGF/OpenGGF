@@ -34,6 +34,35 @@ class TestBundledProfileSource {
     }
 
     @Test
+    void doomsdayAdmitsTheFlightPastTheLayoutAndItsLevelWrap() {
+        // The DDZ flight controller flies past the layout width and wraps the level by $2000 once
+        // the camera reaches $7400 (loc_81726, sonic3k.asm:173259-173511): the bundled bounds
+        // must admit that flight, so they are not the exporter's layout width.
+        var profile = new BundledProfileSource().profileFor("s3k", 12, 0).orElseThrow();
+        assertEquals(0x2000, profile.wrapWidthPx());
+        var violations = new java.util.ArrayList<String>();
+        // The route past the layout edge, then a stream across the $2000 wrap.
+        for (int[] xs : new int[][] {{2600, 2630}, {29_830, 29_845, 21_653, 21_670}}) {
+            var validator = new com.openggf.net.hub.GhostStreamValidator(profile, () -> 0,
+                    (kind, detail) -> violations.add(kind + ": " + detail));
+            validator.onAttemptStart(1);
+            for (int i = 0; i < xs.length; i++) {
+                assertEquals(com.openggf.net.hub.GhostStreamValidator.Verdict.ACCEPT, frame(validator, i, xs[i]),
+                        "x=" + xs[i]);
+            }
+        }
+        assertEquals(java.util.List.of(), violations);
+    }
+
+    private static com.openggf.net.hub.GhostStreamValidator.Verdict frame(
+            com.openggf.net.hub.GhostStreamValidator validator, int index, int x) {
+        byte[] data = new byte[com.openggf.net.ghost.GhostFrameCodec.BYTES];
+        com.openggf.net.ghost.GhostFrameCodec.encode(
+                new com.openggf.net.ghost.GhostFrame(x, 400, 0, false, false, false, 0, false), data, 0);
+        return validator.onBatch(new com.openggf.net.protocol.GhostPackets.FramesBatch(1, index, 1, data));
+    }
+
+    @Test
     void everyEligibleTimeAttackActHasBounds() {
         // The master admits vote pools and track updates only for eligible acts with bounds, so the
         // regenerated table (TrackProfileExportTool) must cover the whole eligible catalog.

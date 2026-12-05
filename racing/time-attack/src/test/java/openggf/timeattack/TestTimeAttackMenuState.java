@@ -393,6 +393,21 @@ class TestTimeAttackMenuState {
     }
 
     @Test
+    void aSoloArenaLapTotalNeverSeedsAHostedRoom(@TempDir Path root) {
+        TimeAttackMenuState state = soloArena(root);
+        focus(state, TimeAttackMenuState.Row.LAPS);
+        state.adjust(4);
+        assertEquals(9, state.laps());
+        focus(state, TimeAttackMenuState.Row.MODE);
+        state.adjust(1); // HOST_LAN
+        assertEquals(TimeAttackMenuState.Mode.HOST_LAN, state.mode());
+        assertEquals(5, state.laps(), "a room starts from the ROM's five laps");
+        assertEquals(5, state.competitionSettings().laps());
+        state.adjust(-1); // back to SOLO
+        assertEquals(9, state.laps(), "the solo arena keeps its own choice");
+    }
+
+    @Test
     void competitionRoomsShowTheirLapTotalWhileTheyCanRaceArenas(@TempDir Path root) {
         TimeAttackMenuState s2 = hosted("s2", root);
         focus(s2, TimeAttackMenuState.Row.RACE_MODE);

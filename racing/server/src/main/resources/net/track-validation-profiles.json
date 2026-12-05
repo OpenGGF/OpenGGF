@@ -417,10 +417,12 @@
     "maxFramesPerSecond" : 60
   }, {
     "key" : "s3k:12:0",
-    "levelWidthPx" : 2560,
+    "levelWidthPx" : 32767,
     "levelHeightPx" : 768,
     "maxSpeedPxPerFrame" : 32,
-    "maxFramesPerSecond" : 60
+    "maxFramesPerSecond" : 60,
+    "wrapWidthPx" : 8192,
+    "wrapHeightPx" : 0
   }, {
     "key" : "s3k:arena:0",
     "levelWidthPx" : 5632,
