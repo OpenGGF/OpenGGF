@@ -701,7 +701,9 @@ under the matching area heading; see the
   go of a target the last sprite pass left off screen. An object that skips
   drawing keeps its last on-screen flag, so the Flickies ignore the
   never-drawn Toxomister cloud. Attracted rings join the touch list in slot
-  order, so a Flicky in a later slot counts them.
+  order, so a Flicky in a later slot counts them. An enemy a Flicky destroys
+  keeps its touch-list entry until the next frame, so Super Tails still
+  bounces off its explosion as on the cartridge.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound

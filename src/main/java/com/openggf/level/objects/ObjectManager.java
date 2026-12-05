@@ -976,7 +976,18 @@ public class ObjectManager {
                 syncActiveSpawnsLoad(true);
             }
         }
-        captureCollisionResponseListForNextFrame();
+        if (touchUsesPreviousCollisionResponseList()) {
+            // Each routine's tail added its own word while this pass ran
+            // (Add_SpriteToCollisionResponseList, sonic3k.asm:21236-21246), and
+            // the next frame's Touch_Loop dereferences those words as written
+            // (sonic3k.asm:20694-20699). A later slot that deletes or retypes an
+            // earlier SST (HyperTouch_DestroyEnemy, sonic3k.asm:21395-21424)
+            // leaves that SST's word in place, so the list is not re-derived.
+            collisionResponseList.captureCompletedBuild();
+            attractedRingTouchSlotsThisPass.clear();
+        } else {
+            captureCollisionResponseListForNextFrame();
+        }
     }
 
     @EngineOnly
