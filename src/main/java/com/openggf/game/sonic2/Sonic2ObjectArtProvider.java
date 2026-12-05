@@ -338,8 +338,9 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         hudHexDigits = artData.getDebugFontPatterns();
         livesNameUsesIconPalette = false;
 
-        // Game patch first (KiS2 lives counter), then cross-game donation.
-        if (!overrideLivesArtFromPatch()) {
+        // Game patch first (KiS2 lives counter), then the native Tails-alone
+        // counter, then cross-game donation.
+        if (!overrideLivesArtFromPatch() && !overrideLivesArtForNativeTails()) {
             overrideLivesArtFromDonor();
         }
         hudLivesPatterns = Sonic2CharacterPresentation.hud(GameServices.rom().getRom(), hudLivesPatterns, characterPresentation);
@@ -747,6 +748,39 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return true;
     }
 
+    /**
+     * Level loads the Tails life counter over {@code ArtTile_ArtNem_life_counter}
+     * when {@code Player_mode} is 2 (Tails alone) outside two-player mode
+     * (s2.asm:4793-4803, {@code PlrList_TailsLife} s2.asm:89488-89490). The ROM
+     * picks {@code ArtNem_MilesLife} instead on a domestic console
+     * ({@code Graphics_Flags} bit 7 clear); the engine runs the overseas art set
+     * throughout, as the 1-up monitor face already does.
+     */
+    private boolean overrideLivesArtForNativeTails() {
+        Pattern[] tailsLife = nativeTailsLifeArt();
+        if (tailsLife == null || tailsLife.length == 0) {
+            return false;
+        }
+        hudLivesPatterns = tailsLife;
+        LOGGER.info("Overrode lives icon with native Tails life art (" + tailsLife.length + " tiles)");
+        return true;
+    }
+
+    /** {@code ArtNem_TailsLife} when the lead character is Tails, otherwise {@code null}. */
+    private Pattern[] nativeTailsLifeArt() {
+        String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
+        if (!"tails".equalsIgnoreCase(mainChar)) {
+            return null;
+        }
+        try {
+            return com.openggf.util.PatternDecompressor.nemesis(
+                    GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
+        } catch (Exception e) {
+            LOGGER.warning("Failed to load Tails life icon: " + e.getMessage());
+            return null;
+        }
+    }
+
     private void overrideLivesArtFromDonor() {
         if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
             return;
@@ -814,13 +848,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
             return patchIcon;
         }
         if ("tails".equalsIgnoreCase(mainChar)) {
-            try {
-                return com.openggf.util.PatternDecompressor.nemesis(
-                        GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
-            } catch (Exception e) {
-                LOGGER.warning("Failed to load Tails life icon for monitor: " + e.getMessage());
-                return null;
-            }
+            return nativeTailsLifeArt();
         }
         if ("knuckles".equalsIgnoreCase(mainChar)
                 && com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
