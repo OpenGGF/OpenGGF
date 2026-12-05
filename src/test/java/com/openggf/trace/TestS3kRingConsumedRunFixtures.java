@@ -33,6 +33,7 @@ class TestS3kRingConsumedRunFixtures {
             "s3-knux-multibonus-ss, 673",
             "s3k-sonic-tails-complete-emeralds, 3164",
             "s3k-tails-full-chain-all-emeralds, 2880",
+            "s3k-knuckles-complete-superemeralds, 2327",
     })
     void everyLevelSegmentLoadsStrictlyWithItsRings(String run, int expectedRings) throws IOException {
         List<Path> segments;
