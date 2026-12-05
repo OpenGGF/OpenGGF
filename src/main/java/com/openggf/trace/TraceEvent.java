@@ -230,6 +230,16 @@ public sealed interface TraceEvent {
      * cage state in the divergence report; engine state must NEVER be hydrated
      * from these values.
      */
+    /**
+     * S3K {@code ring_consumed}: a layout ring taken on this row.
+     * Test_Ring_Collisions writes $0604 on touch (loc_EAC6, sonic3k.asm:18546)
+     * or -1 on a Lightning attract (18588) to Ring_status_table word
+     * {@code index}; {@code x}/{@code y} are its paired layout entry.
+     * Comparison and standalone-entry reconstruction input only.
+     */
+    record RingConsumed(int frame, int index, short x, short y, boolean attract)
+        implements TraceEvent {}
+
     record CageState(int frame, int slot, short x, short y, int subtype,
                      int status, int p1Phase, int p1State, int p2Phase, int p2State)
         implements TraceEvent {}
@@ -950,6 +960,18 @@ public sealed interface TraceEvent {
                         ? Integer.parseInt(stripHexPrefix(node.get("object_type").asText()), 16)
                         : 0,
                     RomObjectSnapshot.fromJsonNode(node.get("fields"))
+                );
+                case "ring_consumed" -> new RingConsumed(
+                    frame,
+                    DynamicArtTransfer.requiredInt(node, "index"),
+                    parseHexShort(node, "x"),
+                    parseHexShort(node, "y"),
+                    switch (node.path("kind").asText("")) {
+                        case "touch" -> false;
+                        case "attract" -> true;
+                        default -> throw new IllegalArgumentException(
+                                "ring_consumed kind must be touch or attract: " + node.path("kind"));
+                    }
                 );
                 case "cage_state" -> new CageState(
                     frame,

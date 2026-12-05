@@ -26,6 +26,8 @@ under the matching area heading; see the
   A load interrupt the cartridge takes before the Gumball machine seeds
   its RNG from the frame clock is serviced before that seed, so the
   machine starts from the same seed.
+  Sonic 3 & Knuckles traces can record which layout ring was taken on each
+  frame, so a standalone replay can rebuild the kept ring table.
 
 - Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
   terrain before gameplay. IceCap wraps at the cartridge boundary.

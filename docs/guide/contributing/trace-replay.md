@@ -547,6 +547,7 @@ Current capabilities are semantic names advertised in `aux_schema_extras`:
 | `object_state_per_frame` | `object_state` | Per-slot OST first 32 bytes for nearby objects |
 | `interact_state_per_frame` | `interact_state` | Per-player `status` / `status_secondary` / `object_control` bytes |
 | `cage_state_per_frame` | `cage_state` | CNZ wire-cage status + per-player phase/state bytes |
+| `ring_consumed_per_frame` | `ring_consumed` | Each S3K layout ring taken on the row: `Ring_status_table` index, layout x/y, and `touch` (`$0604`, sonic3k.asm:18546) or `attract` (`-1`, 18588). Rows without a taken ring have none. Under the carried-state ruling, standalone entry may use it as reconstruction input |
 | `cage_execution_per_frame` | `cage_execution` | M68K execution-hook hits inside CNZ cage routines (BizHawk Lua `event.onmemoryexecute`) |
 | `velocity_write_per_frame` | `velocity_write` | Per-frame writer-PC trace for Tails `x_vel` / `y_vel` (BizHawk Lua `event.onmemorywrite`, frame-window-gated) |
 | `position_write_per_frame` | `position_write` | Per-frame writer-PC trace for Tails `x_pos` / `y_pos` with the captured `(a1)`/`(a0)` registers (v6.11-s3k recorder; BizHawk Lua `event.onmemorywrite`, frame-window-gated). Used to disambiguate Player_1 vs Player_2 targeting in routines like `SolidObjectFull2_1P` that loop both players |
