@@ -537,3 +537,14 @@ plain `anim` byte. The same `Knux_Stand_Freespace` pass (30698-30713) reaches
 Knuckles presses B on the f4348 landing frame. Native shows Walk for the
 whole $81 freeze. The engine held $1F in its forced-animation slot, which
 the landing's Walk write could not replace.
+
+## The Knuckles pilot head queues its art (2026-12-04)
+
+`TestFbzEndBossChildren#knucklesHeadInitQueuesTheEggRoboHeadOverTheShipTilesOnce`
+pins the request. `Obj_FBZRobotnikHeadInit` (sonic3k.asm:136192-136201)
+branches to `sub_67B14` (136123-136132) when Player 1 is Knuckles. That
+routine queues `ArtKosM_EggRoboHead` over `ArtTile_RobotnikShip` with
+`Queue_Kos_Module`; other players return. Either way `Obj_FBZRobotnikHeadMain`
+first runs on the next pass. In the Knuckles Super FBZ4 segment, native queues
+the archive at f5852. The engine head never submitted it, although the AIZ
+and HCZ heads already did.
