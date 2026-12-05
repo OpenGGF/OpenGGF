@@ -15,6 +15,7 @@ import sonicbros.content.SelectPose;
  */
 public final class FighterArt {
     private final Art art;
+    private final java.util.Map<String, SelectPose> selectPoses = new java.util.HashMap<>();
     /** Set while drawing a fighter in Super form: Sonic switches to his Super sprites. */
     public boolean superForm;
 
@@ -102,7 +103,7 @@ public final class FighterArt {
      */
     public void drawSelect(SceneCanvas c, String id, int idlePose, long since, double x, double feet,
             double center, int facing, double scale, int costume, int clipX, int clipW, long tick) {
-        SelectPose pose = since < 0 ? null : SelectPose.of(id);
+        SelectPose pose = since < 0 ? null : selectPoses.computeIfAbsent(id, SelectPose::of);
         if (pose == null) {
             draw(c, id, idlePose, x, feet, center, true, facing, scale, costume, 0, 1f, tick);
             return;

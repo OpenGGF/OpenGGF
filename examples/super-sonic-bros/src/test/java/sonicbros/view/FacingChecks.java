@@ -121,7 +121,7 @@ public final class FacingChecks {
         // Knuckles boxes, then is back on his stand.
         select(painter, "knuckles", 0x56, 0, 0);
         require(same(draws.get(0).sprite, art.costumed("knuckles", 0xD7, "knuckles", 0)), "Knuckles' guard");
-        select(painter, "knuckles", 0x56, SelectPose.KNUCKLES.length(), 0);
+        select(painter, "knuckles", 0x56, SelectPose.knuckles().length(), 0);
         require(same(draws.get(0).sprite, art.costumed("knuckles", 0x56, "knuckles", 0)), "Knuckles back to idle");
         // Robotnik's head laughs 1, 0, 1 over the Egg Mobile.
         select(painter, "robotnik", Roster.EGG_IDLE, 0, 0);

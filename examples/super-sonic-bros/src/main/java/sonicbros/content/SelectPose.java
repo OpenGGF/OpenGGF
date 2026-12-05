@@ -30,8 +30,8 @@ public final class SelectPose {
     /** Ticks the new laser blinks before it fires: its timer starts at $1F and is counted down on
      *  its first tick too, so it fires on the 32nd. */
     public static final int LASER_BLINK = 0x1F;
-    /** The fired laser's speed, pixels per tick ($800 in 8.8 fixed point). */
-    public static final int LASER_SPEED = 0x800 >> 8;
+    /** The fired laser's speed, pixels per tick: its x_vel is $800, 8.8 fixed point. */
+    public static final int LASER_SPEED = 8;
 
     private final String source;
     private final int[] frames;
@@ -103,40 +103,50 @@ public final class SelectPose {
      * finger wag $B1 $B2 $B3 $B2. The ROM repeats the wag ({@code $FE 4}); here it wags once and
      * holds the raised finger.
      */
-    public static final SelectPose SONIC = player("AniSonic13", 7,
+    public static SelectPose sonic() {
+        return player("AniSonic13", 7,
             new int[] {0xB0, 0xB2, 0xB2, 0xB2, 0xB2, 0xB2, 0xB2, 0xB1, 0xB2, 0xB3, 0xB2}, End.HOLD);
+    }
 
     /**
      * Knuckles: the shadow-boxing end of his wait animation, {@code AniKnuckles05}
      * (General/Sprites/Knuckles/Anim - Knuckles.asm:44-51), from its first $D7 (script frame 109
      * of 150) to its end. The script's {@code $FF} then restarts on the $56 stand, as here.
      */
-    public static final SelectPose KNUCKLES = player("AniKnuckles05", 5, new int[] {
+    public static SelectPose knuckles() {
+        return player("AniKnuckles05", 5, new int[] {
             0xD7, 0xD8, 0xD9, 0xDA, 0xDB, 0xD8, 0xD9, 0xDA, 0xDB, 0xD8, 0xD9, 0xDA, 0xDB, 0xD8, 0xD9, 0xDA,
             0xDB, 0xD8, 0xD9, 0xDA, 0xDB, 0xD8, 0xD9, 0xDA, 0xDB, 0xD8, 0xD9, 0xDA, 0xDB, 0xD8, 0xD9, 0xDA,
             0xDB, 0xDC, 0xDD, 0xDC, 0xDD, 0xDE, 0xDE, 0xD8, 0xD7}, End.IDLE);
+    }
 
     /**
      * Robotnik: his laugh, {@code AniRaw_RobotnikHead} (sonic3k.asm:136785), the head frames 0 and 1
      * that {@code Obj_RobotnikHeadMain} (sonic3k.asm:136137-136154) runs for as long as he is
      * neither hit nor beaten. The ROM only ever loops it, so it loops while he stays chosen.
      */
-    public static final SelectPose ROBOTNIK = raw("AniRaw_RobotnikHead", 5, new int[] {0, 1}, End.LOOP);
+    public static SelectPose robotnik() {
+        return raw("AniRaw_RobotnikHead", 5, new int[] {0, 1}, End.LOOP);
+    }
 
     /**
      * Mecha Sonic: the landing power-up before his Super form, {@code byte_7D5B6}
      * (sonic3k.asm:167462-167468), started by {@code loc_7C578} (sonic3k.asm:165821-165829): $01,
      * $02 crouched, $13 rising, then the $15 stance, held.
      */
-    public static final SelectPose MECHA = multiDelay("byte_7D5B6",
+    public static SelectPose mecha() {
+        return multiDelay("byte_7D5B6",
             new int[] {0x01, 5, 0x01, 5, 0x02, 9, 0x13, 5, 0x15, 0x7F}, End.HOLD);
+    }
 
     /**
      * Egg Robo: a laser shot. The badnik's arm spawns the laser ({@code loc_91712},
      * sonic3k.asm:198717-198735), which blinks for {@link #LASER_BLINK} ticks and then fires at
      * {@link #LASER_SPEED} pixels per tick; the view draws it until it leaves the fighter's panel.
      */
-    public static final SelectPose EGG_ROBO = timed("loc_91756", LASER_BLINK + 1);
+    public static SelectPose eggRobo() {
+        return timed("loc_91756", LASER_BLINK + 1);
+    }
 
     /**
      * Rhinobot: the charge before a dash, {@code Rhinobot_StartChargePrep}
@@ -144,18 +154,23 @@ public final class SelectPose {
      * {@code AniRaw_RhinobotChargeEffect} (sonic3k.asm:182783), kicks up frames 4-7 twice and is
      * deleted at the {@code $F4}. The frames here are the dust's.
      */
-    public static final SelectPose RHINOBOT = raw("AniRaw_RhinobotChargeEffect", 2,
+    public static SelectPose rhinobot() {
+        return raw("AniRaw_RhinobotChargeEffect", 2,
             new int[] {4, 4, 5, 6, 7, 4, 5, 6, 7}, End.IDLE);
+    }
 
-    /** The confirm pose for a fighter id, or null when the fighter has none. */
+    /**
+     * The confirm pose for a fighter id, or null when the fighter has none. Each call builds the
+     * pose: a code mod keeps no static object state (the mod validator's rule), so callers cache it.
+     */
     public static SelectPose of(String fighterId) {
         return switch (fighterId) {
-            case "sonic" -> SONIC;
-            case "knuckles" -> KNUCKLES;
-            case "robotnik" -> ROBOTNIK;
-            case "mecha" -> MECHA;
-            case "eggrobo" -> EGG_ROBO;
-            case "rhinobot" -> RHINOBOT;
+            case "sonic" -> sonic();
+            case "knuckles" -> knuckles();
+            case "robotnik" -> robotnik();
+            case "mecha" -> mecha();
+            case "eggrobo" -> eggRobo();
+            case "rhinobot" -> rhinobot();
             default -> null;
         };
     }

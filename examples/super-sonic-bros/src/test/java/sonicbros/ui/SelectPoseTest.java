@@ -20,37 +20,37 @@ class SelectPoseTest {
 
     @Test void sonicWagsOnceAtEightTicksAFrameThenHoldsHisFinger() {
         // AniSonic13: delay 7, $B0 then six $B2, then $B1 $B2 $B3 $B2.
-        frames(SelectPose.SONIC, 0, 0xB0, 7, 0xB0, 8, 0xB2, 55, 0xB2, 56, 0xB1, 64, 0xB2, 72, 0xB3, 80, 0xB2,
+        frames(SelectPose.sonic(), 0, 0xB0, 7, 0xB0, 8, 0xB2, 55, 0xB2, 56, 0xB1, 64, 0xB2, 72, 0xB3, 80, 0xB2,
                 87, 0xB2, 88, 0xB2, 10_000, 0xB2);
-        assertEquals(88, SelectPose.SONIC.length());
-        assertFalse(SelectPose.SONIC.finished(10_000));
+        assertEquals(88, SelectPose.sonic().length());
+        assertFalse(SelectPose.sonic().finished(10_000));
     }
 
     @Test void knucklesBoxesForFortyOneFramesThenStandsAgain() {
         // AniKnuckles05 from its first $D7: 41 frames at delay 5.
-        frames(SelectPose.KNUCKLES, 0, 0xD7, 5, 0xD7, 6, 0xD8, 24, 0xDB, 198, 0xDC, 222, 0xDE, 240, 0xD7, 245, 0xD7,
+        frames(SelectPose.knuckles(), 0, 0xD7, 5, 0xD7, 6, 0xD8, 24, 0xDB, 198, 0xDC, 222, 0xDE, 240, 0xD7, 245, 0xD7,
                 246, -1);
-        assertEquals(246, SelectPose.KNUCKLES.length());
-        assertTrue(SelectPose.KNUCKLES.finished(246));
+        assertEquals(246, SelectPose.knuckles().length());
+        assertTrue(SelectPose.knuckles().finished(246));
     }
 
     @Test void robotnikLaughsHeadOneThenZeroForAsLongAsHeIsChosen() {
         // AniRaw_RobotnikHead: delay 5, entries 0, 1, $FC; the first tick already steps to entry 1.
-        frames(SelectPose.ROBOTNIK, 0, 1, 5, 1, 6, 0, 11, 0, 12, 1, 6000, 1, 6006, 0);
-        assertFalse(SelectPose.ROBOTNIK.finished(1_000_000));
+        frames(SelectPose.robotnik(), 0, 1, 5, 1, 6, 0, 11, 0, 12, 1, 6000, 1, 6006, 0);
+        assertFalse(SelectPose.robotnik().finished(1_000_000));
     }
 
     @Test void mechaSonicPowersUpAndHoldsTheStance() {
         // byte_7D5B6, multi-delay pairs from pair 1: $01 x6, $02 x10, $13 x6, $15 x128.
-        frames(SelectPose.MECHA, 0, 0x01, 5, 0x01, 6, 0x02, 15, 0x02, 16, 0x13, 21, 0x13, 22, 0x15, 149, 0x15,
+        frames(SelectPose.mecha(), 0, 0x01, 5, 0x01, 6, 0x02, 15, 0x02, 16, 0x13, 21, 0x13, 22, 0x15, 149, 0x15,
                 150, 0x15, 9_999, 0x15);
-        assertEquals(150, SelectPose.MECHA.length());
+        assertEquals(150, SelectPose.mecha().length());
     }
 
     @Test void rhinobotsDustKicksUpFourToSevenTwiceThreeTicksEach() {
         // AniRaw_RhinobotChargeEffect: delay 2, entries 4, 4, 5, 6, 7, 4, 5, 6, 7, $F4.
-        frames(SelectPose.RHINOBOT, 0, 4, 2, 4, 3, 5, 6, 6, 9, 7, 12, 4, 21, 7, 23, 7, 24, -1);
-        assertEquals(24, SelectPose.RHINOBOT.length());
+        frames(SelectPose.rhinobot(), 0, 4, 2, 4, 3, 5, 6, 6, 9, 7, 12, 4, 21, 7, 23, 7, 24, -1);
+        assertEquals(24, SelectPose.rhinobot().length());
     }
 
     @Test void eggRobosLaserChargesThirtyOneTicksThenFiresAtEightPixels() {
