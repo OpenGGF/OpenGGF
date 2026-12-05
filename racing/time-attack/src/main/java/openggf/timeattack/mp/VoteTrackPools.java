@@ -34,17 +34,17 @@ public final class VoteTrackPools {
     }
 
     /**
-     * The default pool a room racing {@code mode} carries: the curated acts that race in that mode
-     * and, for a Sonic 3 &amp; Knuckles Competition room, the five arenas. Every act the catalog can
-     * finish would overflow {@link #MAX_KEYS} once the arenas join it.
+     * The default pool a room racing {@code mode} carries: every tally-ending act that races in that
+     * mode and, for a Sonic 3 &amp; Knuckles Competition room, the five arenas. Exit-finish acts
+     * ({@link TimeAttackTrackCatalog.Finish#EXIT}) are left to custom pools: with them the S3K
+     * Competition pool would overflow {@link #MAX_KEYS}.
      */
     public static List<String> defaultFor(String gameId, Mode mode) {
         List<String> keys = new ArrayList<>();
-        for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.tracksFor(gameId)) {
-            if (track.modes().contains(mode)) keys.add(track.key());
-        }
-        if (mode == Mode.COMPETITION && "s3k".equals(gameId)) {
-            TimeAttackTrackCatalog.arenas().forEach(arena -> keys.add(arena.key()));
+        // The develop default: every eligible track of the mode (arenas included), less the v2
+        // exit-finish acts, which would push the S3K Competition pool past MAX_KEYS.
+        for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.eligibleFor(gameId, mode)) {
+            if (track.finish() != TimeAttackTrackCatalog.Finish.EXIT) keys.add(track.key());
         }
         return List.copyOf(keys);
     }

@@ -57,6 +57,16 @@ class TestSoloArenaRuntime {
     }
 
     @Test
+    void skyChaseIsTimedFromReleaseBecauseTheTornadoCarriesThePlayer() {
+        assertEquals(TimeAttackAttempt.TimingRule.RELEASE, TimeAttackRuntime.timingRuleFor(TrackKind.ACT,
+                CompetitionRoomSettings.Mode.TIME_ATTACK, "s2", 8, 0));
+        assertEquals(TimeAttackAttempt.TimingRule.FIRST_INPUT, TimeAttackRuntime.timingRuleFor(TrackKind.ACT,
+                CompetitionRoomSettings.Mode.TIME_ATTACK, "s2", 9, 0));
+        assertEquals(TimeAttackAttempt.TimingRule.RELEASE, TimeAttackRuntime.timingRuleFor(TrackKind.ACT,
+                CompetitionRoomSettings.Mode.COMPETITION, "s2", 8, 0));
+    }
+
+    @Test
     void soloArenaRunsUnderTheArenaPolicyWithRaceClockTimingAndItsLapTotal(@TempDir Path dir) {
         var runtime = armed(dir, 3, false);
         var spec = runtime.runSpec();

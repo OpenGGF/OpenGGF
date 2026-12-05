@@ -257,7 +257,8 @@ public final class TimeAttackRuntime implements RunHost {
 
     /** Spawn hook: level for an armed run is loaded. Fingerprint captured by caller. */
     void beginAttemptForTest(String fingerprint) {
-        attempt = new TimeAttackAttempt(timingRuleFor(launch.kind(), launch.mode()));
+        attempt = new TimeAttackAttempt(timingRuleFor(launch.kind(), launch.mode(),
+                launch.gameId(), launch.zone(), launch.act()));
         inputRecording = new AttemptInputRecording(new AttemptStartDescriptor(
                 launch.gameId(), launch.zone(), launch.act(), launch.character(), fingerprint,
                 launch.kind(), launch.mode(), launch.monitors(), runSpec().policy().deathRestart(), launch.swapEnabled(),
@@ -476,13 +477,23 @@ public final class TimeAttackRuntime implements RunHost {
     /**
      * When an attempt's clock starts: an arena at its native GO (a solo arena too; a first input
      * during the native countdown does not start it), a Competition act at the room's release, a
-     * solo act at the first input.
+     * solo act at the first input, except an act that carries the player to its finish
+     * ({@link TimeAttackTrackCatalog#clockStartsAtRelease}), which is timed from its release.
      */
     public static TimeAttackAttempt.TimingRule timingRuleFor(com.openggf.mods.run.TrackKind kind,
             CompetitionRoomSettings.Mode mode) {
         if (kind == com.openggf.mods.run.TrackKind.ARENA) return TimeAttackAttempt.TimingRule.RACE_CLOCK;
         return mode == CompetitionRoomSettings.Mode.COMPETITION ? TimeAttackAttempt.TimingRule.RELEASE
                 : TimeAttackAttempt.TimingRule.FIRST_INPUT;
+    }
+
+    /** {@link #timingRuleFor(com.openggf.mods.run.TrackKind, CompetitionRoomSettings.Mode)} for one act. */
+    public static TimeAttackAttempt.TimingRule timingRuleFor(com.openggf.mods.run.TrackKind kind,
+            CompetitionRoomSettings.Mode mode, String gameId, int zone, int act) {
+        TimeAttackAttempt.TimingRule rule = timingRuleFor(kind, mode);
+        return rule == TimeAttackAttempt.TimingRule.FIRST_INPUT
+                && TimeAttackTrackCatalog.clockStartsAtRelease(gameId, zone, act)
+                ? TimeAttackAttempt.TimingRule.RELEASE : rule;
     }
 
     public RunSpec runSpec() {

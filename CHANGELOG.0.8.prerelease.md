@@ -64,9 +64,11 @@ under the matching area heading; see the
   at the native GO, show lap and record times, and keep a best and ghost per
   arena, character, lap count and items setting. Competition rooms gain a Laps
   setting for arenas (1 to 9), carried through hosting, results and server
-  verification; this raises the racing protocol to 10. A Sonic 3 & Knuckles
-  Competition room's default vote pool is the curated act list plus the arenas,
-  so it fits the room limit again.
+  verification; this raises the racing protocol to 10. Default vote pools stay
+  every tally-ending act of the room's mode (plus the arenas in a Sonic 3 &
+  Knuckles Competition room); the new exit-finish acts join only custom pools.
+  Sky Chase is timed from its release, since the Tornado carries the player to
+  the finish.
 
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.

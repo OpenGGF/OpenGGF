@@ -141,6 +141,16 @@ public final class TimeAttackTrackCatalog {
         return List.copyOf(tracks);
     }
 
+    /**
+     * True when the act moves the player to its finish on its own, so a clock started by the
+     * first input would measure only how long the player waited: S2 Sky Chase's Tornado scrolls
+     * the camera and pushes the player right until the finish ({@code ObjB2_SCZ_Finished
+     * (s2.asm:78988-78991)}). Such an act is timed from its release instead.
+     */
+    public static boolean clockStartsAtRelease(String gameId, int zone, int act) {
+        return "s2".equals(gameId) && zone == 8 && act == 0;
+    }
+
     /** The eligible track for {@code game:zone:act}, if there is one. */
     public static Optional<Track> eligible(String gameId, int zone, int act) {
         for (Track track : eligibleFor(gameId)) {

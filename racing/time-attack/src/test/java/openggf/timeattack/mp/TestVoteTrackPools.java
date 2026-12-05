@@ -39,6 +39,10 @@ class TestVoteTrackPools {
         assertTrue(competition.containsAll(List.of("s3k:arena:0", "s3k:arena:4")), competition.toString());
         assertTrue(VoteTrackPools.defaultFor("s3k", openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK)
                 .stream().noneMatch(key -> key.contains("arena")));
+        // Defaults keep every tally-ending act (as before v2) and leave exit-finish acts to custom pools.
+        List<String> s1 = VoteTrackPools.defaultFor("s1", openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK);
+        assertTrue(s1.contains("s1:0:2") && !s1.contains("s1:5:2"), s1.toString());
+        assertTrue(competition.contains("s3k:22:0") && !competition.contains("s3k:22:1"), competition.toString());
     }
 
     @Test

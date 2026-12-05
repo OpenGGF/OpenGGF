@@ -246,7 +246,8 @@ public final class AttemptReplayHarness {
     }
 
     private static TimeAttackAttempt attempt(AttemptStartDescriptor start) {
-        return new TimeAttackAttempt(openggf.timeattack.TimeAttackRuntime.timingRuleFor(start.trackKind(), start.mode()));
+        return new TimeAttackAttempt(openggf.timeattack.TimeAttackRuntime.timingRuleFor(start.trackKind(), start.mode(),
+                start.gameId(), start.zone(), start.act()));
     }
 
     private static GhostFrame withRespawn(GhostFrame f, boolean respawn) {
