@@ -166,6 +166,11 @@ under the matching area heading; see the
   releasing the button he jumped with. The Mushroom Hill Act 2 ending keeps
   holding C after its scripted jump without pressing it again.
 
+- **Flying Tails attacks from below** using the touched part's own centre.
+  A multi-part boss such as Carnival Night's Act 2 boss now takes the hit
+  and bounces Tails away, instead of hurting him because the angle was
+  measured from the boss's top-left corner.
+
 - **Solo Tails title transitions** show the destination's start position
   before the cartridge's four-pixel adjustment at player assembly.
 - Death Egg Chainspike children keep their collision slots until the parent
