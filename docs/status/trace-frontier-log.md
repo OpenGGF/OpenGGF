@@ -136740,3 +136740,17 @@ solo Tails CNZ segment moves from f36570 (274 groups) to f40177, a single
 `y` row in the ICZ handoff tail, with 36,380 pairs removed and none added.
 Every other S3K replay, segment and r7 report is identical, and the r7
 pass/fail set is unchanged.
+
+## 2026-12-05 — Solo Tails ICZ1 start waits for SpawnPlayers' +4
+
+The solo Tails CNZ segment's last mismatch was its first ICZ handoff tail
+row, f40177: native y_pos `$1E0`, engine `$1E4`. `loc_1BEC6` writes the
+ICZ1 alternate start at `$1E0` (sonic3k.asm:38243-38244), and SpawnPlayers'
+`loc_6B42` adds Tails-alone's four later (sonic3k.asm:8415-8422); the movie
+shows `$1E4` only at f40222. The engine had folded the +4 into the start
+step and excluded ICZ1 from the ordinary SpawnPlayers +4.
+
+The start step now writes `$1E0` and the ordinary +4 covers ICZ1. The solo
+Tails CNZ segment passes. The solo Tails ICZ segment, which enters ICZ1
+through the same load, is row-identical (1432 groups, first f3865, no pairs
+added or removed). No other committed S3K run enters ICZ1 as solo Tails.

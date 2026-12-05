@@ -513,7 +513,9 @@ and the [off-screen Sparkle check](../architecture/validation/levels/s3k-cnz-act
 moves it to f31765. The [hurt-rider cylinder check](../architecture/validation/levels/s3k-cnz-act2.md#hurt-players-ride-cylinders--2026-12-04)
 moves it to f32005. The [overlapping-press check](../architecture/validation/levels/s3k-cnz-act2.md#overlapping-jump-button-presses--2026-12-05)
 moves it to f36570. The [flying-Tails attack-angle check](../architecture/validation/levels/s3k-cnz-act2.md#flying-tails-attack-angle-on-the-end-boss--2026-12-05)
-leaves one mismatch, at f40177 in the ICZ handoff tail.
+leaves one mismatch, at f40177 in the ICZ handoff tail, and the
+[ICZ1 solo Tails start-height check](../architecture/validation/levels/s3k-cnz-act2.md#ice-cap-act-1-solo-tails-start-height--2026-12-05)
+clears it: the segment passes.
 
 The [CNZ2 capsule results checks](../architecture/validation/levels/s3k-cnz-act2.md#capsule-results-camera-minimum--2026-12-03)
 cover the retained boss's live camera minimum, player release and cannon

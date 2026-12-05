@@ -493,11 +493,10 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                         && !isSanctuaryResultsBackdrop(ctx, zone, act)
                         && !com.openggf.game.LevelLoadRuntimeAccess.hasSceneSpawnYOverride(ctx)
                         && levelEventManager.getPlayerCharacter() == PlayerCharacter.TAILS_ALONE
-                        && zone != Sonic3kZoneIds.ZONE_SLOT_MACHINE
-                        && !(zone == Sonic3kZoneIds.ZONE_ICZ && act == 0 && !savedEntry)) {
+                        && zone != Sonic3kZoneIds.ZONE_SLOT_MACHINE) {
                     // loc_6B42 (sonic3k.asm:8415-8422) adds four after Get_LevelSizeStart.
                     // SpawnPlayers runs before the saved/bonus intro gates (sonic3k.asm:8143-8150).
-                    // ICZ1's alternate start already includes the adjustment (loc_1BEC6).
+                    // ICZ1's alternate start (loc_1BEC6, y_pos=$1E0) gets the same four.
                     var tails = GameServices.sprites().getMainPlayable();
                     if (tails != null) {
                         short startY = tails.getCentreY();
