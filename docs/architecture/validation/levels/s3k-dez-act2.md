@@ -1810,3 +1810,14 @@ tests answer the inline solid call through the solid execution registry;
 the old pending-contact restore test was removed with the latches it
 covered. The Sonic and Tails SSZ replay covers a press at f23566.
 
+## Tilting bridge contact state (2026-12-05)
+
+`TestS3kDezTiltingBridgeHeadless#fallingSectionsKeepTheirSolidBitsOnTheSlotNotTheMovingSpawn`
+requires every section to key its solid bits on the instance, because a
+falling section moves its dynamic spawn each frame and `loc_1E0A2` must
+still find a pusher's bit to write `move.w #1,anim(a1)`.
+`walkingOffASectionClearsItsStandingBitInTheSameSolidCall` requires
+`loc_1DC98` to clear the section's standing bit in the call that unseats
+the rider, because `loc_46E4C` reads that bit for the next tilt pass. The
+Sonic and Tails SSZ replay covers the push at f24241 and the walk-off at
+f29992.

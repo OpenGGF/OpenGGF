@@ -136981,3 +136981,21 @@ no newly divergent rows. Tails pairs fall from 195,430 to 1 and Player 1
 pairs from 192,220 to 133. The other 39 classes in the selection are
 unchanged and fail the same 8 classes as the parent.
 
+
+## 2026-12-05 — DEZ tilting bridge sections keep and clear their own standing bits
+
+S+T SSZ first mismatch moves from f24241 (Player 1 mapping frame) to
+f40006 (routine). Each bridge section now keys its solid bits on its SST
+instance, so `loc_1E0A2` (sonic3k.asm:41557-41577) still finds the pushing
+bit of a falling section whose dynamic spawn moves every frame. A section
+also clears its standing bit in the same `SolidObjectFull_1P` call that
+unseats a walking-off rider (`loc_1DC98`, sonic3k.asm:41075-41080). Before,
+the engine cleared it a frame later, and `loc_46E4C` (sonic3k.asm:92823-92830)
+fed one extra frame of Player 1 weight into the tilt at f29992. The sections
+then stepped at f30036 instead of f30037 and both riders sat 1 px low.
+
+S+T SSZ groups fall from 13 to 10, with 123 pairs removed and none added.
+The SSZ complete run falls from 8,144 to 8,141 groups (10 pairs removed,
+none added); its first mismatch moves from f969 to f1774. No newly divergent
+rows. The other classes in the 40-class selection are unchanged and fail
+the same 8 classes as the parent.

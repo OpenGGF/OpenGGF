@@ -51,6 +51,11 @@ under the matching area heading; see the
   drop the player 8 pixels with the pad and stop Tails as well, as on the
   cartridge.
 
+- Death Egg's tilting bridge sections keep their contact state as they
+  fall, so a player pushing a dropped section restarts the walk animation,
+  and walking off a section stops it tilting the bridge on the next frame,
+  as on the cartridge.
+
 - Death Egg Chainspike children keep their collision slots until the parent
   retires. Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
