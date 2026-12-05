@@ -5,9 +5,10 @@ Each poll lists open, non-draft PRs into develop, next or master over the REST
 API, posts a cheap merge check for every one, then tests at most a bounded
 number of PRs. A test run makes a throwaway merge of the head into the base
 tip in a dedicated detached worktree, runs the branch-policy script and the
-change-based smoke selection with guards, and posts the results. Tests are
-keyed on the head SHA; a moving base does not retrigger them. Only PRs from
-this repository run code; a fork head runs only after `approve` names that SHA.
+change-based smoke selection with guards, and posts the results. Evidence is
+current only for the exact head SHA and base tip it tested; when the base
+moves, it turns stale and the PR queues for one more run. Only PRs from this
+repository run code; a fork head runs only after `approve` names that SHA.
 """
 import argparse
 from contextlib import contextmanager
@@ -121,8 +122,28 @@ def verdict_status(output):
     return state, summary, line
 
 
-def tests_reason(pull, result, approved_sha, rerun, is_trusted):
-    """Why this PR needs a test run now, or None. Keyed on the head SHA only."""
+# Candidate order within one poll: explicit reruns, then interrupted runs, then
+# heads with no evidence, then evidence made stale by a moved base. Ties go to
+# the PR updated longest ago, then the lower PR number.
+REASON_PRIORITY = {'rerun requested': 0, 'interrupted run': 1, 'new head': 2, 'base moved': 3}
+
+
+def tested_target(base_ref, entry):
+    return f"{base_ref}@{entry['base_tip'][:10]}" if entry.get('base_tip') else base_ref
+
+
+def evidence_current(entry, head, base_tip):
+    """Policy/test evidence counts only for the exact head and base tip it tested."""
+    return (entry.get('head_sha') == head and entry.get('base_tip') == base_tip
+            and entry.get('state') in FINAL_STATES)
+
+
+def stale_description(base_ref, entry):
+    return f'stale: tested against {tested_target(base_ref, entry)}; queued'
+
+
+def tests_reason(pull, result, base_tip, approved_sha, rerun, is_trusted):
+    """Why this PR needs a test run now, or None. Evidence is keyed on head SHA and base tip."""
     head = pull['head']['sha']
     if not is_trusted and approved_sha != head:
         return None
@@ -133,6 +154,8 @@ def tests_reason(pull, result, approved_sha, rerun, is_trusted):
         return 'interrupted run'
     if tests.get('head_sha') != head or tests.get('state') not in FINAL_STATES:
         return 'new head'
+    if tests.get('base_tip') != base_tip:
+        return 'base moved'
     return None
 
 
@@ -334,7 +357,7 @@ def run_pull(github, state, checkout, pull, base_tip, fds, headless_gl):
             log.flush()
             state_name, summary, line = verdict_status(
                 log_path.read_text(encoding='utf-8', errors='replace')[tests_start:])
-            result['tests'].update(state=state_name, description=summary, verdict=line)
+            result['tests'].update(state=state_name, description=f'{target}: {summary}', verdict=line)
     seconds = round(time.monotonic() - started)
     result['tests'].update(finished=now(), seconds=seconds)
     for context in ('policy', 'tests'):
@@ -350,16 +373,23 @@ def run_pull(github, state, checkout, pull, base_tip, fds, headless_gl):
     return result
 
 
-def report_row(pull, result, approved_sha, is_trusted):
-    head = pull['head']['sha']
+def report_row(pull, result, approved_sha, is_trusted, base_tip=None):
+    head, base_ref = pull['head']['sha'], pull['base']['ref']
+    base_tip = base_tip or (result.get('merge') or {}).get('base_tip')
 
     def current(context):
         entry = result.get(context) or {}
         if entry.get('head_sha') != head:
             return {'state': 'not run' if context != 'merge' else 'unknown'}
+        if context == 'merge':
+            if entry.get('base_tip') != base_tip:
+                return {'state': 'unknown'}
+        elif entry.get('state') in FINAL_STATES and not evidence_current(entry, head, base_tip):
+            return {'state': 'stale', 'description': stale_description(base_ref, entry)}
         return {key: entry[key] for key in ('state', 'description') if key in entry}
 
     tests = result.get('tests') or {}
+    tested = tests.get('head_sha') == head and tests.get('base_tip')
     return {
         'number': pull['number'], 'title': pull['title'], 'branch': pull['head']['ref'],
         'base': pull['base']['ref'], 'head_sha': head, 'trusted': is_trusted,
@@ -367,6 +397,9 @@ def report_row(pull, result, approved_sha, is_trusted):
         'merge': current('merge'), 'policy': current('policy'), 'tests': current('tests'),
         'run_seconds': tests.get('seconds') if tests.get('head_sha') == head else None,
         'log': tests.get('log') if tests.get('head_sha') == head else None,
+        'base_tip': base_tip,
+        'tested_base': tested_target(base_ref, tests) if tested else None,
+        'evidence_current': bool(tested) and evidence_current(tests, head, base_tip),
     }
 
 
@@ -388,6 +421,7 @@ def write_reports(directory, rows):
         f"<td>{html.escape(row['branch'])} &rarr; {html.escape(row['base'])}"
         f"{'' if row['trusted'] else ' (fork)'}</td><td><code>{row['head_sha'][:12]}</code></td>"
         f"{cell(row['merge'])}{cell(row['policy'])}{cell(row['tests'])}"
+        f"<td><code>{html.escape(row.get('tested_base') or '')}</code></td>"
         f"<td>{duration(row['run_seconds'])}</td>"
         f"<td><code>{html.escape(row['log'] or '')}</code></td></tr>"
         for row in rows)
@@ -400,12 +434,12 @@ def write_reports(directory, rows):
 body {{ background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; margin: 16px; }}
 table {{ border-collapse: collapse; width: 100%; }}
 th, td {{ border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }}
-.success {{ color: var(--ok); }} .failure, .error {{ color: var(--bad); }} .pending, .running {{ color: var(--wait); }}
+.success {{ color: var(--ok); }} .failure, .error {{ color: var(--bad); }} .pending, .running, .stale, .queued {{ color: var(--wait); }}
 </style></head><body>
 <h1>Local PR gate</h1>
 <p>Generated {html.escape(data['generated'])}. Hover a state for its status description.</p>
 <table><thead><tr><th>PR</th><th>Title</th><th>Branch</th><th>Head</th><th>Merge</th><th>Policy</th>
-<th>Tests</th><th>Run time</th><th>Log</th></tr></thead>
+<th>Tests</th><th>Tested base</th><th>Run time</th><th>Log</th></tr></thead>
 <tbody>
 {body}
 </tbody></table></body></html>
@@ -429,7 +463,7 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
         fetch(checkout, {pull['base']['ref'] for pull in pulls}, [pull['number'] for pull in pulls])
         tips = {ref: git(checkout, 'rev-parse', '--verify', f'refs/remotes/origin/{ref}^{{commit}}')
                 for ref in {pull['base']['ref'] for pull in pulls}}
-        candidates = []
+        candidates, waiting = [], {}
         for pull in pulls:
             number, head, base_ref = pull['number'], pull['head']['sha'], pull['base']['ref']
             result = state.result(number)
@@ -443,8 +477,8 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
             result['merge'] = dict(state='success' if clean else 'failure', description=description,
                                    head_sha=head, base_tip=tips[base_ref], checked=now())
             post_once(github, result, head, status_payload('merge', result['merge']['state'], description))
-            reason = tests_reason(pull, result, state.approval(number), state.rerun_requested(number),
-                                  is_trusted)
+            reason = tests_reason(pull, result, tips[base_ref], state.approval(number),
+                                  state.rerun_requested(number), is_trusted)
             tests = result.get('tests') or {}
             if not is_trusted and state.approval(number) != head:
                 if tests.get('head_sha') != head:
@@ -456,9 +490,12 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
                                            description=f'not run: resolve conflicts with {base_ref}')
                 post_once(github, result, head, status_payload('tests', 'pending', result['tests']['description']))
             elif reason:
-                candidates.append((not state.rerun_requested(number), pull.get('updated_at', ''), number))
+                candidates.append((REASON_PRIORITY[reason], pull.get('updated_at', ''), number))
                 if tests.get('head_sha') != head:
                     result['tests'] = dict(state='queued', head_sha=head, description=QUEUED)
+                if reason == 'base moved':
+                    # Old evidence stays on record for the dashboard, but no longer counts.
+                    waiting[number] = stale_description(base_ref, tests)
             if not github.dry_run:
                 state.save(number, result)
         by_number = {pull['number']: pull for pull in pulls}
@@ -467,20 +504,22 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
             # Waiting heads show a pending check until a later poll reaches them.
             result, head = state.result(number), by_number[number]['head']['sha']
             for context in ('policy', 'tests'):
-                post_once(github, result, head, status_payload(context, 'pending', QUEUED))
+                post_once(github, result, head,
+                          status_payload(context, 'pending', waiting.get(number, QUEUED)))
             if not github.dry_run:
                 state.save(number, result)
         for number in selected:
             pull = by_number[number]
             if github.dry_run:
-                print(f"[dry-run] would test PR #{number} {pull['head']['sha'][:12]}", flush=True)
+                print(f"[dry-run] would test PR #{number} {pull['head']['sha'][:12]} against "
+                      f"{pull['base']['ref']}@{tips[pull['base']['ref']][:10]}", flush=True)
                 continue
             run_pull(github, state, checkout, pull, tips[pull['base']['ref']],
                      (state_fd, checkout_fd), headless_gl)
         if not github.dry_run:
             write_reports(state.directory, [
                 report_row(pull, state.result(pull['number']), state.approval(pull['number']),
-                           trusted(pull, github.repo)) for pull in listed])
+                           trusted(pull, github.repo), tips.get(pull['base']['ref'])) for pull in listed])
         return 0
 
 
@@ -494,6 +533,7 @@ def print_status(directory):
     for row in data['prs']:
         print(f"#{row['number']:<5} {row['head_sha'][:12]} {row['base']:8} merge={row['merge']['state']:8} "
               f"policy={row['policy']['state']:8} tests={row['tests']['state']:8} "
+              f"tested={row.get('tested_base') or '-':20} "
               f"{duration(row['run_seconds']):>8}  {row['title']}")
         if row['tests'].get('description'):
             print(f"       tests: {row['tests']['description']}")

@@ -1053,11 +1053,21 @@ and does the following:
   summarises the final `VERDICT` line. `PASSED`, `BOUNDED` and no selected
   Java tests post success, `FAILED` posts failure and anything else posts error.
 
-Policy and tests are keyed on the head SHA. They run again only when the head
-changes or after `pr_gate.py rerun <number>`, not when the base moves. A poll
-runs at most `--max-runs` PRs (default 1), oldest update first, with reruns
-ahead of the queue. Other waiting heads show `pending` until a later poll
-reaches them. A head that conflicts with its base is not tested.
+Policy and test evidence is current only for the exact head SHA and base tip
+it tested. The test description starts with the tested base, such as
+`develop@1a2b3c4d5e: passed: ...`, and the report shows it in its own column.
+When the head changes, the PR queues for a new run. When the base moves under
+an unchanged head, the old evidence becomes stale: the policy and test
+statuses return to `pending` with "stale: tested against develop@<old>;
+queued", and the PR joins the queue. `pr_gate.py rerun <number>` also queues
+it.
+
+A poll runs at most `--max-runs` PRs (default 1), so a develop merge that
+makes every PR stale does not launch the whole queue. Candidates run in this
+order: explicit reruns, interrupted runs, heads without evidence, then stale
+evidence. Ties go to the PR updated longest ago, then the lower PR number.
+Other waiting heads show `pending` until a later poll reaches them. A head
+that conflicts with its base is not tested.
 
 Only PRs whose head repository is `OpenGGF/OpenGGF` run code. A fork PR gets
 the merge check and a pending `local-ci/tests` status, "awaiting maintainer

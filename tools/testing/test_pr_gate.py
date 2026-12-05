@@ -55,20 +55,24 @@ class FilteringAndTrustTests(unittest.TestCase):
 
     def test_fork_runs_only_for_the_approved_head(self):
         fork = pull(9, repo='someone/OpenGGF')
-        self.assertIsNone(gate.tests_reason(fork, {}, None, False, False))
-        self.assertIsNone(gate.tests_reason(fork, {}, HEAD_B, False, False))
-        self.assertIsNone(gate.tests_reason(fork, {}, None, True, False), 'rerun cannot bypass approval')
-        self.assertEqual('new head', gate.tests_reason(fork, {}, HEAD_A, False, False))
+        self.assertIsNone(gate.tests_reason(fork, {}, BASE_1, None, False, False))
+        self.assertIsNone(gate.tests_reason(fork, {}, BASE_1, HEAD_B, False, False))
+        self.assertIsNone(gate.tests_reason(fork, {}, BASE_1, None, True, False), 'rerun cannot bypass approval')
+        self.assertEqual('new head', gate.tests_reason(fork, {}, BASE_1, HEAD_A, False, False))
+        done = {'tests': {'head_sha': HEAD_A, 'base_tip': BASE_1, 'state': 'success'}}
+        self.assertEqual('base moved', gate.tests_reason(fork, done, BASE_2, HEAD_A, False, False),
+                         'approval stays keyed on the head, not the base')
 
 
 class KeyingTests(unittest.TestCase):
-    def test_tests_are_keyed_on_head_sha_not_base(self):
+    def test_evidence_is_keyed_on_head_sha_and_base_tip(self):
         done = {'tests': {'head_sha': HEAD_A, 'base_tip': BASE_1, 'state': 'success'}}
-        self.assertIsNone(gate.tests_reason(pull(1), done, None, False, True))
-        self.assertEqual('new head', gate.tests_reason(pull(1, head=HEAD_B), done, None, False, True))
-        self.assertEqual('rerun requested', gate.tests_reason(pull(1), done, None, True, True))
+        self.assertIsNone(gate.tests_reason(pull(1), done, BASE_1, None, False, True))
+        self.assertEqual('base moved', gate.tests_reason(pull(1), done, BASE_2, None, False, True))
+        self.assertEqual('new head', gate.tests_reason(pull(1, head=HEAD_B), done, BASE_1, None, False, True))
+        self.assertEqual('rerun requested', gate.tests_reason(pull(1), done, BASE_1, None, True, True))
         running = {'tests': {'head_sha': HEAD_A, 'state': 'running'}}
-        self.assertEqual('interrupted run', gate.tests_reason(pull(1), running, None, False, True))
+        self.assertEqual('interrupted run', gate.tests_reason(pull(1), running, BASE_1, None, False, True))
 
     def test_approvals_and_reruns_are_recorded_per_pr(self):
         with TemporaryDirectory() as temporary:
@@ -198,9 +202,14 @@ class PollTests(unittest.TestCase):
             self.runs.append((pr['number'], pr['head']['sha'], base_tip))
             state.clear_rerun(pr['number'])
             result = state.result(pr['number'])
+            target = f"{pr['base']['ref']}@{base_tip[:10]}"
+            result['policy'] = dict(state='success', head_sha=pr['head']['sha'], base_tip=base_tip,
+                                    description=f'branch policy passed against {target}')
             result['tests'] = dict(state='success', head_sha=pr['head']['sha'], base_tip=base_tip,
-                                   description='passed', seconds=61, log='x.log')
-            gate.post_once(github, result, pr['head']['sha'], gate.status_payload('tests', 'success', 'passed'))
+                                   description=f'{target}: passed', seconds=61, log='x.log')
+            for context in ('policy', 'tests'):
+                gate.post_once(github, result, pr['head']['sha'],
+                               gate.status_payload(context, 'success', result[context]['description']))
             state.save(pr['number'], result)
 
         def git(checkout, *args):
@@ -219,10 +228,17 @@ class PollTests(unittest.TestCase):
         (self.root / 'metadata').mkdir()
 
     def poll(self, pulls, **options):
+        return [(sha, p['context'], p['state']) for sha, p in self.poll_payloads(pulls, **options)]
+
+    def poll_payloads(self, pulls, **options):
         github = FakeGitHub(pulls, options.pop('dry_run', False))
         with redirect_stdout(io.StringIO()):
             gate.poll(github, self.state, self.root / 'checkout', **options)
-        return [(sha, p['context'], p['state']) for sha, p in github.posted]
+        return github.posted
+
+    def report(self):
+        rows = json.loads((self.state.directory / 'status.json').read_text())['prs']
+        return {row['number']: row for row in rows}
 
     def test_fork_gets_merge_check_and_awaiting_approval_until_approved(self):
         fork = pull(3, repo='someone/OpenGGF')
@@ -243,15 +259,51 @@ class PollTests(unittest.TestCase):
         self.assertIn((HEAD_A, 'local-ci/tests', 'pending'), first)
         self.poll([pull(1), pull(2)])
         self.assertEqual([1, 2], [run[0] for run in self.runs])
-        self.tip['develop'] = BASE_2
-        moved = self.poll([pull(1), pull(2)])
-        self.assertEqual(2, len(self.runs), 'a moving base does not retest')
-        self.assertEqual({'local-ci/merge'}, {context for _, context, _ in moved})
-        self.state.request_rerun(2)
-        self.poll([pull(1), pull(2)])
-        self.assertEqual((2, HEAD_A, BASE_2), self.runs[-1])
+        self.assertEqual([], self.poll([pull(1), pull(2)])[2:], 'current evidence is not reposted')
+        self.assertEqual(2, len(self.runs))
         self.poll([pull(1, head=HEAD_B), pull(2)])
-        self.assertEqual((1, HEAD_B, BASE_2), self.runs[-1])
+        self.assertEqual((1, HEAD_B, BASE_1), self.runs[-1])
+        self.state.request_rerun(2)
+        self.poll([pull(1, head=HEAD_B), pull(2)])
+        self.assertEqual((2, HEAD_A, BASE_1), self.runs[-1])
+        self.assertEqual(4, len(self.runs))
+
+    def test_moved_base_makes_evidence_stale_and_queues_one_candidate(self):
+        self.poll([pull(1), pull(2)])
+        self.poll([pull(1), pull(2)])
+        self.assertEqual([(1, HEAD_A, BASE_1), (2, HEAD_A, BASE_1)], self.runs)
+        self.tip['develop'] = BASE_2
+        posted = self.poll_payloads([pull(1), pull(2)], max_runs=0)
+        self.assertEqual(2, len(self.runs), 'max_runs=0 launches nothing')
+        stale = {(sha, p['context'], p['description']) for sha, p in posted if p['state'] == 'pending'}
+        self.assertEqual({(HEAD_A, context, 'stale: tested against develop@1111111111; queued')
+                          for context in ('local-ci/policy', 'local-ci/tests')}, stale)
+        rows = self.report()
+        self.assertEqual('stale', rows[1]['tests']['state'])
+        self.assertEqual('stale', rows[2]['policy']['state'])
+        self.assertEqual('develop@1111111111', rows[1]['tested_base'])
+        self.assertFalse(rows[1]['evidence_current'])
+        # The next poll runs exactly one: PR 1 was updated longest ago (2026-12-02 vs 12-03).
+        self.poll([pull(1), pull(2)])
+        self.assertEqual([(1, HEAD_A, BASE_2)], self.runs[2:])
+
+    def test_rerun_against_new_base_makes_evidence_current_again(self):
+        self.poll([pull(1)])
+        self.tip['develop'] = BASE_2
+        self.poll([pull(1)], max_runs=0)
+        self.assertEqual('stale', self.report()[1]['tests']['state'])
+        posted = self.poll_payloads([pull(1)])
+        self.assertEqual((1, HEAD_A, BASE_2), self.runs[-1])
+        final = {p['context']: p for _, p in posted if p['state'] == 'success'}
+        self.assertEqual('develop@2222222222: passed', final['local-ci/tests']['description'])
+        self.assertIn('develop@2222222222', final['local-ci/policy']['description'])
+        row = self.report()[1]
+        self.assertEqual('success', row['tests']['state'])
+        self.assertEqual('develop@2222222222', row['tested_base'])
+        self.assertTrue(row['evidence_current'])
+        self.assertIn('develop@2222222222', (self.state.directory / 'index.html').read_text())
+        self.assertEqual([], [p for p in self.poll([pull(1)]) if p[1] != 'local-ci/merge'])
+        self.assertEqual(2, len(self.runs))
 
     def test_conflicting_head_is_reported_and_not_tested(self):
         self.conflicts[HEAD_A] = ['README.md']
