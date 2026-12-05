@@ -8,6 +8,13 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Path lists are read line by line. Keep non-ASCII names unquoted (set through
+# the environment so git's argument lists are unchanged) and decode them as UTF-8.
+$policyGitConfigIndex = if ($env:GIT_CONFIG_COUNT) { [int]$env:GIT_CONFIG_COUNT } else { 0 }
+Set-Item -Path "Env:GIT_CONFIG_KEY_$policyGitConfigIndex" -Value "core.quotePath"
+Set-Item -Path "Env:GIT_CONFIG_VALUE_$policyGitConfigIndex" -Value "false"
+$env:GIT_CONFIG_COUNT = [string]($policyGitConfigIndex + 1)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $script:GithubFileSizeLimitBytes = 100000000
 $script:TraceCompressionThresholdBytes = 1048576
 # Maintainer-approved 0.6 trailer-debt baseline; all later incoming commits are checked.
@@ -1531,13 +1538,15 @@ function Validate-PrePush([string]$RemoteName) {
         }
 
         if ($remoteOid -ceq $script:AllZeroOid) {
+            # Commits on any remote-tracking ref are already published there, so
+            # a new remote (such as a mirror) checks only commits no remote has.
             try {
                 $commits = @(Invoke-GitLines @(
                     "rev-list",
                     "--reverse",
                     $localOid,
                     "--not",
-                    "--remotes=$RemoteName"
+                    "--remotes"
                 ))
             } catch {
                 Fail "could not enumerate unpublished commits for new ref $remoteRef."

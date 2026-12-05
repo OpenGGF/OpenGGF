@@ -2,6 +2,15 @@
 
 set -eu
 
+# Path lists are read line by line. Keep non-ASCII names unquoted so they can be
+# looked up again (core.quotePath would print "Maxim\342\200\231s" instead).
+# Set through the environment so every git call, including those of helper
+# scripts, sees it without changing its argument list.
+policy_git_config_index=${GIT_CONFIG_COUNT:-0}
+export "GIT_CONFIG_KEY_${policy_git_config_index}=core.quotePath"
+export "GIT_CONFIG_VALUE_${policy_git_config_index}=false"
+export GIT_CONFIG_COUNT=$((policy_git_config_index + 1))
+
 GITHUB_FILE_SIZE_LIMIT_BYTES=100000000
 TRACE_COMPRESSION_THRESHOLD_BYTES=1048576
 # Maintainer-approved 0.6 trailer-debt baseline; all later incoming commits are checked.
@@ -1648,7 +1657,9 @@ validate_pre_push() {
         fi
 
         if [ "${remote_oid:-}" = "$ALL_ZERO_OID" ]; then
-            commits=$(git rev-list --reverse "$local_oid" --not --remotes="$remote_name") ||
+            # Commits on any remote-tracking ref are already published there, so
+            # a new remote (such as a mirror) checks only commits no remote has.
+            commits=$(git rev-list --reverse "$local_oid" --not --remotes) ||
                 die "could not enumerate unpublished commits for new ref $remote_ref."
             validate_content_commit_list "$commits" "$local_oid"
             continue

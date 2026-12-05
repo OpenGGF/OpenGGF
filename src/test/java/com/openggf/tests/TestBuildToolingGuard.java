@@ -4722,6 +4722,58 @@ class TestBuildToolingGuard {
     }
 
     @Test
+    void prePushToNewRemoteSkipsHistoryPublishedOnAnotherRemote(@TempDir Path temporaryDirectory) throws Exception {
+        Path origin = newBareRemote(temporaryDirectory, "published-origin");
+        Path mirror = newBareRemote(temporaryDirectory, "empty-mirror");
+        Path repository = newRepository(temporaryDirectory, "mirror-local");
+        createInitialCommit(repository);
+        stageSymlink(repository, "docs/skdisasm", "../../shared/skdisasm", true);
+        commit(repository, "old bad link");
+        deleteAndStage(repository, "docs/skdisasm");
+        commit(repository, "remediate old link");
+        addRemoteAndPush(repository, origin, "main");
+        git(repository, "remote", "add", "mirror", mirror.toString());
+        String publishedOid = gitOutput(repository, "rev-parse", "HEAD").trim();
+
+        // Everything is already on origin, so a first push to the mirror rescans nothing.
+        assertPolicyAccepts(runPolicyWithInput(repository, "refs/heads/main " + publishedOid
+                + " refs/heads/main " + ALL_ZERO_OID + "\n", "pre-push", "mirror", mirror.toString()));
+
+        // A bad commit that no remote has is still checked on its way to the mirror.
+        git(repository, "switch", "-c", "feature/unpublished");
+        stageSymlink(repository, "docs/skdisasm", "../../shared/skdisasm", true);
+        commit(repository, "new bad link");
+        deleteAndStage(repository, "docs/skdisasm");
+        commit(repository, "remove new link");
+        String unpublishedOid = gitOutput(repository, "rev-parse", "HEAD").trim();
+        assertPolicyRejects(runPolicyWithInput(repository, "refs/heads/feature/unpublished " + unpublishedOid
+                + " refs/heads/feature/unpublished " + ALL_ZERO_OID + "\n", "pre-push", "mirror", mirror.toString()),
+                "docs/skdisasm");
+    }
+
+    @Test
+    void policyReadsNonAsciiPathNames(@TempDir Path temporaryDirectory) throws Exception {
+        Path remote = newBareRemote(temporaryDirectory, "non-ascii-remote");
+        Path repository = newRepository(temporaryDirectory, "non-ascii-local");
+        createInitialCommit(repository);
+        addRemoteAndPush(repository, remote, "main");
+        git(repository, "switch", "-c", "feature/non-ascii");
+        String path = "docs/architecture/audits/Maxim\u2019s notes.md";
+        writeAndStage(repository, path, "clean notes\n");
+
+        assertPolicyAccepts(runPolicy(repository, "pre-commit"));
+        String powershell = availablePowerShell();
+        if (powershell != null) {
+            assertPolicyAccepts(runPowerShellPolicy(repository, powershell, "pre-commit"));
+        }
+
+        commit(repository, "add notes with a non-ASCII name");
+        String localOid = gitOutput(repository, "rev-parse", "HEAD").trim();
+        assertPolicyAccepts(runPolicyWithInput(repository, "refs/heads/feature/non-ascii " + localOid
+                + " refs/heads/feature/non-ascii " + ALL_ZERO_OID + "\n", "pre-push", "origin", remote.toString()));
+    }
+
+    @Test
     void ciNewBranchesRejectSharedBadHistoryRegardlessOfPeerRefs(@TempDir Path temporaryDirectory)
             throws Exception {
         Path repository = newCutoverRepository(
