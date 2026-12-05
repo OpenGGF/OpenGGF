@@ -197,6 +197,9 @@ under the matching area heading; see the
   moves start on a fresh A, B or C press even while another jump button is
   still held, as on the cartridge.
 
+- In Marble Garden Act 2, Robotnik's drilling ship can be hit again while it
+  climbs back into the ceiling once its hit flash ends, as on the cartridge.
+
 
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.

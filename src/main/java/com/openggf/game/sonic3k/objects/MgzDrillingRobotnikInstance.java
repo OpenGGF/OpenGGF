@@ -1524,9 +1524,12 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     @Override
     public int getCollisionFlags() {
+        // Routines $16/$18 (loc_6C1D4, loc_6C2B2) still return through
+        // MGZ2_SpecialCheckHit and Draw_And_Touch_Sprite
+        // (sonic3k.asm:142484-142490), and the flash restores $25 once
+        // $20 expires because the mini-event body keeps mapping_frame 0
+        // (sonic3k.asm:144465-144470), so the escaping ship stays hittable.
         if (isInitialHiddenWait()
-                || state.routine == ROUTINE_CEILING_ESCAPE
-                || state.routine == ROUTINE_ESCAPE_WAIT
                 || pendingMiniHit
                 || pendingEndBossDefeat
                 || state.defeated

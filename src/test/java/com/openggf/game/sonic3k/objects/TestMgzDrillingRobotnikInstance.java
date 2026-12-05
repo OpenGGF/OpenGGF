@@ -401,6 +401,44 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
+    void escapingShipBodyBecomesHittableAgainWhenTheHitFlashEnds() throws Exception {
+        RecordingServices services = new RecordingServices(camera);
+        MgzDrillingRobotnikInstance boss = createBoss(services);
+        boss.update(0, null);
+
+        setPrivateInt(boss, "waitTimer", 0);
+        boss.getState().routine = staticInt("ROUTINE_HANG");
+
+        boss.onPlayerAttack(null, null);
+        boss.update(1, null);
+        boss.update(2, null);
+        assertEquals(staticInt("ROUTINE_CEILING_ESCAPE"), boss.getState().routine);
+        assertEquals(0, boss.getCollisionFlags(), "the $20-frame hit flash is still running");
+
+        int frame = 3;
+        while (boss.getState().invulnerable) {
+            boss.update(frame++, null);
+        }
+        int routine = boss.getState().routine;
+        assertTrue(routine == staticInt("ROUTINE_CEILING_ESCAPE")
+                        || routine == staticInt("ROUTINE_ESCAPE_WAIT"),
+                "the escape outlasts the flash");
+        // Obj_MGZ2DrillingRobotnikStart runs MGZ2_SpecialCheckHit and
+        // Draw_And_Touch_Sprite after every routine, including $16/$18
+        // (sonic3k.asm:142484-142490); with mapping_frame 0 the expired
+        // flash restores collision_flags from $25 (sonic3k.asm:144465-144470).
+        assertEquals(0x0F, boss.getCollisionFlags(),
+                "the escaping ship's body is touchable again once the flash ends");
+        assertEquals(0x0F, boss.getMultiTouchRegions()[0].collisionFlags());
+
+        boss.onPlayerAttack(null, null);
+        boss.update(frame, null);
+        assertTrue(boss.getState().invulnerable,
+                "a second hit during the escape starts a new flash (Touch_Enemy, sonic3k.asm:20945-20958)");
+        assertEquals(0, boss.getCollisionFlags());
+    }
+
+    @Test
     void thrusterFlamesFlickerFromGameplayFrameNotRenderPass() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzDrillingRobotnikInstance boss = createBoss(services);
