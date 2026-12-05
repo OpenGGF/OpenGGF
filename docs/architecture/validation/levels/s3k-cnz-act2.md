@@ -599,3 +599,21 @@ repeated press, so Sonic rises to the grab as on the cartridge.
 `TestS3kOverlappingAirAbilityPress` and the extra assertions in
 `TestMhzBossObjects#mhzEndBossWalkoffLaunchGrabsPlayerWhenVerticalVelocityTurnsNonNegative`
 pin both behaviours. Both fail on the parent source.
+
+## Flying-Tails attack angle on the end boss — 2026-12-05
+
+`Touch_Enemy` lets flying Tails hurt an enemy only when `GetArcTan` from the
+touched object's `x_pos`/`y_pos` to Tails, minus `$20`, is below `$40`
+(sonic3k.asm:20929-20943). On a boss it then negates x_vel, y_vel and
+ground_vel (20947-20951). In the solo Tails full-chain movie, the end boss
+reaches X `$488B` on f36570 with Tails directly below it. Tails bounces
+(x_vel `$0024`, y_vel `$02A8`, ground_vel `-$0024`).
+
+`CnzEndBossInstance` touches through one region at its centre, but its
+`getX()`/`getY()` are its top-left (centre minus `$40`/`$14`). The engine
+measured the flight-attack angle from `getCollisionX()`/`getCollisionY()`,
+which default to those, so Tails read as off-angle and was hurt.
+`ObjectTouchResponseController` now uses the matched region's centre for
+multi-region touches. Single-region touches keep their collision position.
+`TestTouchResponseManager#flyingTailsMeasuresTheAttackAngleFromTheMatchedRegionCentre`
+pins the rule and fails on the parent source.

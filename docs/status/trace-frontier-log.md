@@ -136722,3 +136722,21 @@ replay and segment reports are identical. In r7:
   The drift is visible on both arms as a KOS completion mismatch at f13607.
   The base arm reached f23127 only because it was already off course; its
   rows after f15312 were 99.8% divergent.
+
+## 2026-12-05 — Flying Tails measures boss attacks from the touched centre
+
+After the overlapping-press fix, the solo Tails CNZ segment first differed
+at f36570. Natively, the end boss (slot 5, `$488B`,`$026E`) is directly
+above flying Tails, and `Touch_Enemy`'s flight branch bounces Tails off
+it (sonic3k.asm:20929-20951). The engine boss touches through one region
+at its centre, but the flight-attack angle used `getCollisionX()`/`Y()`.
+Those default to the boss's top-left, `$40` left and `$14` up. Tails read
+as off-angle, took damage and dropped a ring at f36577. An engine-side
+observer confirmed the boss's centre matched native; only the angle origin
+was wrong.
+
+The fix uses the matched region's centre for multi-region touches. The
+solo Tails CNZ segment moves from f36570 (274 groups) to f40177, a single
+`y` row in the ICZ handoff tail, with 36,380 pairs removed and none added.
+Every other S3K replay, segment and r7 report is identical, and the r7
+pass/fail set is unchanged.

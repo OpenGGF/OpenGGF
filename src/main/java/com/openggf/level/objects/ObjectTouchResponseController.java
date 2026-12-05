@@ -959,7 +959,7 @@ final class ObjectTouchResponseController {
         switch (result.category()) {
             case HURT -> applySidekickHurt(sidekick, instance, result);
             case ENEMY -> {
-                if (isPlayerAttacking(sidekick, instance)) {
+                if (isPlayerAttacking(sidekick, instance, result, resolvedTouchY)) {
                     // ROM: Touch_Enemy_Part2 checks collision_property BEFORE decrementing HP.
                     int hpBeforeHit = 0;
                     if (instance instanceof TouchResponseProvider provider2) {
@@ -1004,7 +1004,7 @@ final class ObjectTouchResponseController {
                 // Listener handles object-specific logic.
             }
             case BOSS -> {
-                if (isPlayerAttacking(sidekick, instance)) {
+                if (isPlayerAttacking(sidekick, instance, result, resolvedTouchY)) {
                     if (instance instanceof TouchResponseAttackable attackable) {
                         objectCallbacks.run(instance,
                                 () -> attackable.onPlayerAttack(sidekick, result));
@@ -1143,7 +1143,7 @@ final class ObjectTouchResponseController {
         switch (result.category()) {
             case HURT -> applyHurt(player, instance, result, profile);
             case ENEMY -> {
-                if (isPlayerAttacking(player, instance)) {
+                if (isPlayerAttacking(player, instance, result, resolvedTouchY)) {
                     // ROM: Touch_Enemy_Part2 checks collision_property BEFORE decrementing HP.
                     // Capture HP before onPlayerAttack (which may decrement it).
                     int hpBeforeHit = 0;
@@ -1204,7 +1204,7 @@ final class ObjectTouchResponseController {
                 // Listener handles object-specific logic.
             }
             case BOSS -> {
-                if (isPlayerAttacking(player, instance)) {
+                if (isPlayerAttacking(player, instance, result, resolvedTouchY)) {
                     var homing = homingAttack();
                     if (homing != null) homing.beforeAttack(player, instance);
                     if (instance instanceof TouchResponseAttackable attackable) {
@@ -1227,7 +1227,8 @@ final class ObjectTouchResponseController {
                 services.worldSession(), com.openggf.game.mutators.HomingAttackRuntime.class);
     }
 
-    private boolean isPlayerAttacking(PlayableEntity player, ObjectInstance target) {
+    private boolean isPlayerAttacking(PlayableEntity player, ObjectInstance target,
+            TouchResponseResult result, int resolvedTouchY) {
         if (player == null) {
             return false;
         }
@@ -1254,7 +1255,7 @@ final class ObjectTouchResponseController {
                 return flag == 1 || flag == 3;
             }
             if (capabilityRules.elementalShieldsEnabled()) {
-                return isS3kAbilityAttack(player, target);
+                return isS3kAbilityAttack(player, target, result, resolvedTouchY);
             }
         }
 
@@ -1296,21 +1297,30 @@ final class ObjectTouchResponseController {
         return player.getRolling();
     }
 
-    private boolean isS3kAbilityAttack(PlayableEntity player, ObjectInstance target) {
+    private boolean isS3kAbilityAttack(PlayableEntity player, ObjectInstance target,
+            TouchResponseResult result, int resolvedTouchY) {
         if (player instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(player)) {
             return player.getDoubleJumpFlag() != 0
                     && !PlayerFluidContextAccess.movementUnderwater(tails)
-                    && isTailsFlightAttackAngle(player, target);
+                    && isTailsFlightAttackAngle(player, target, result, resolvedTouchY);
         }
         return false;
     }
 
-    private boolean isTailsFlightAttackAngle(PlayableEntity player, ObjectInstance target) {
+    private boolean isTailsFlightAttackAngle(PlayableEntity player, ObjectInstance target,
+            TouchResponseResult result, int resolvedTouchY) {
         if (target == null) {
             return false;
         }
-        int dx = (short) (player.getCentreX() - target.getCollisionX());
-        int dy = (short) (player.getCentreY() - target.getCollisionY());
+        // Touch_Enemy measures GetArcTan from x_pos/y_pos(a1), the touched
+        // object's own position (sonic3k.asm:20936-20943). A matched child
+        // region is that touched object, so use its centre, not the
+        // composite parent's collision origin.
+        boolean region = result != null && result.hasRegionX();
+        int touchX = region ? result.regionX() : target.getCollisionX();
+        int touchY = region ? resolvedTouchY : target.getCollisionY();
+        int dx = (short) (player.getCentreX() - touchX);
+        int dy = (short) (player.getCentreY() - touchY);
         int angle = segaAngle(dx, dy);
         return ((angle - 0x20) & 0xFF) < 0x40;
     }
