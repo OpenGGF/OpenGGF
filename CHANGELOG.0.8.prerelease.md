@@ -532,8 +532,8 @@ under the matching area heading; see the
   keeps its touch-list entry until the next frame, so Super Tails still
   bounces off its explosion as on the cartridge. Each entry names an object
   slot, read when the touch list is walked: an object deleted after listing
-  leaves nothing to touch, a reused slot is tested as its new occupant, and
-  rewind saves the slots.
+  leaves nothing to touch, a reused slot is tested as its new occupant when
+  that object has a touch response, and rewind saves the slots.
 
 - **Super Tails:** The attack Flickies queue their cartridge art before they
   become active, preserving later art loads across a level restart.
