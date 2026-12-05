@@ -221,7 +221,7 @@ final class ObjectTouchResponseController {
         // only on the explosion's own dispatch (sonic3k.asm:42226-42237). A later
         // player's Touch_Loop this frame dereferences the listed word and still
         // tests the enemy's byte (sonic3k.asm:20694-20699).
-        if (flags != 0 && objectManager.touchUsesPreviousCollisionResponseList()) {
+        if (flags != 0 && objectManager.carriesSstWordCollisionListThisFrame()) {
             ObjectManagerInternalAccess.retainPoweredDestroyedEnemySst(objectManager, enemy, slot, flags);
         }
     }
