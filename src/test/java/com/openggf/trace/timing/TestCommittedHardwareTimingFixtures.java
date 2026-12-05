@@ -227,10 +227,12 @@ class TestCommittedHardwareTimingFixtures {
     @Test
     void approvedInitializationCompanionsMatchLiteralNativePublication() throws Exception {
         // Native producer 80218a0; exact files approved on 2026-11-04.
+        // initialization_timing re-recorded at TraceChaser b3b7ccc (2026-12-05):
+        // one initial_objects boundary per Gumball load, at its clock reader.
         // These literals pin captured bytes, independently of recorder execution.
         Path run = FIXTURE_ROOT.resolve("runs/s3-knux-multibonus-ss");
         assertFile(run.resolve("initialization_timing.jsonl.gz"),
-                "22081bbc0c403c4324d5c1bfda678f1c99871d352e335a503f9178684307b1a9", 6912);
+                "333684b1924e1daee134da105dbb0d8e2fade6539d9af6b95d3c583faf2afecd", 6921);
         assertFile(run.resolve("initialization_hardware_timing.jsonl.gz"),
                 "f331b54a3025395aeb4b0890b5b71885db0194d084b01f890d24c5e583c54b82", 1791);
     }
@@ -239,7 +241,7 @@ class TestCommittedHardwareTimingFixtures {
     void sonicAndTailsInitializationCompanionsMatchNativeRecapture() throws Exception {
         Path run = FIXTURE_ROOT.resolve("runs/s3k-sonic-tails-complete-emeralds");
         assertFile(run.resolve("initialization_timing.jsonl.gz"),
-                "79e71bdd0afc13fa23af169b9e9f51738ca008a107d9040565230f8677e322c7", 17489);
+                "0562399020e4c20e12aa1030d089338153c4c97d73cc6bca072f3d70c097ac11", 17510);
         assertFile(run.resolve("initialization_hardware_timing.jsonl.gz"),
                 "c34f12970d279f16dccf126bf000e3b5659a647f6ed7bde18731c4437b6fff51", 4765);
     }
