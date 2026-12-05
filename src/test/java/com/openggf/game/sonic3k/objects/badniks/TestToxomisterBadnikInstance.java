@@ -121,6 +121,31 @@ class TestToxomisterBadnikInstance {
     }
 
     /**
+     * Obj_WaitOffscreen draws a $20 placeholder without listing the SST; loc_85B02 then
+     * restores the code and returns with neither Draw_Sprite nor a list entry, so the
+     * placeholder's render bit is what the Flickies read on the first awake pass
+     * (sonic3k.asm:180362-180393,35365-35367).
+     */
+    @Test
+    void theWaitPassesNeitherListTheBodyNorRedrawItOnTheReleasePass() {
+        ToxomisterBadnikInstance body = body(0);
+        body.setServices(services());
+        body.update(1, null);
+        assertFalse(body.publishesTouchResponseListEntryThisFrame(), "loc_85AD2 placeholder pass");
+        assertTrue(body.submitsToSpritePass(), "loc_85AD2 ends in Draw_Sprite");
+        assertEquals(0x20, body.getOnScreenHalfWidth(), "Obj_WaitOffscreen width_pixels");
+        assertEquals(0x20, body.getOnScreenHalfHeight(), "Obj_WaitOffscreen height_pixels");
+        body.refreshPostCameraRenderState();
+        body.update(2, null);
+        assertFalse(body.publishesTouchResponseListEntryThisFrame(), "loc_85B02 release pass");
+        assertFalse(body.submitsToSpritePass(), "loc_85B02 returns without Draw_Sprite");
+        assertEquals(8, body.getOnScreenHalfWidth(), "the release ends the placeholder");
+        body.update(3, null);
+        assertTrue(body.publishesTouchResponseListEntryThisFrame(), "Sprite_CheckDeleteTouch");
+        assertTrue(body.submitsToSpritePass());
+    }
+
+    /**
      * loc_8FDBA returns through Child_AddToTouchList and never draws, so the
      * cloud's render_flags bit 7 stays clear even in the middle of the screen.
      * Super Tails' Flickies test that bit before taking a target

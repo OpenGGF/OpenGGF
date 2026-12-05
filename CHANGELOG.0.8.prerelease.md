@@ -720,6 +720,8 @@ under the matching area heading; see the
   collision before their first movement dispatch.
   crosses the screen edge. Fireworm spawners wait for their wider placeholder
   when its wider waiting sprite reaches the screen edge. The cloud takes a
+  when its wider waiting sprite reaches the screen edge, and joins the touch
+  list only once awake. The cloud takes a
   slot after the body, and its puffs take slots after the cloud. Fireball
   launchers can fire when their sprite still crosses the screen edge.
   Fireworm spawners wait for their wider placeholder
