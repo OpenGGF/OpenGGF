@@ -209,7 +209,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 if (!breaking
                         && (behaviorBits & BIT_BREAK_SIDE) != 0
                         && isSideBreakCandidate(result)
-                        && canSideBreak(participantSprite, result.pushingNow())) {
+                        && canSideBreak(participantSprite, participantSprite == player, result.pushingNow())) {
                     breakFromSide(participantSprite, batch);
                     return;
                 }
@@ -295,14 +295,17 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 && (result.kind() == ContactKind.SIDE || result.pushingNow());
     }
 
-    private boolean canSideBreak(AbstractPlayableSprite player, boolean pushingNow) {
+    private boolean canSideBreak(AbstractPlayableSprite player, boolean primary, boolean pushingNow) {
         if (knucklesOnly) {
             return isKnuckles();
         }
         if (isKnuckles()) {
             return true;
         }
-        if (player.isSuperSonic()) {
+        // AIZLRZEMZRock_CheckP1PushConditions (sonic3k.asm:44207-44215)
+        // reads Super_Sonic_Knux_flag. Knuckles already qualifies above, and
+        // Tails_Transform (sonic3k.asm:28712-28722) sets the separate Super_Tails_flag.
+        if (primary && CharacterKey.SONIC.equals(player.characterKey()) && player.isSuperSonic()) {
             return true;
         }
         // Obj_AIZLRZEMZRock_PushBreakMain gates side breaks on anim(a1)==2
@@ -412,6 +415,16 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         // window; SolidObjectFull alone receives the separate +$B extension.
         // (sonic3k.asm:43878-43888,43962-43975,27860-27877).
         return SIZE_TABLE[Math.clamp(sizeIndex, 0, SIZE_TABLE.length - 1)][0];
+    }
+
+    @Override
+    public boolean preservesNativePushLatchAcrossSkippedSolidCheckpoints() {
+        // SolidObjectFull skips offscreen Player_2 (sonic3k.asm:41045-41054).
+        // Once P2 is visible, loc_1DF88 (sonic3k.asm:41435-41438) reaches the
+        // miss tail even for an offscreen rock. loc_1E0A2 / sub_1E0C2
+        // (sonic3k.asm:41557-41577) release the rock's latch and publish the
+        // animation word even if the player already cleared Status_Push.
+        return true;
     }
 
     @Override

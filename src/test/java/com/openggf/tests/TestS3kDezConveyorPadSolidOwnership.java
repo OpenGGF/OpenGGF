@@ -11,6 +11,7 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.ArrayList;
@@ -25,6 +26,44 @@ class TestS3kDezConveyorPadSolidOwnership {
         GameServices.collision().setTrace(null);
         SonicConfigurationService.getInstance().clearSessionOverrides();
         SessionManager.clear();
+    }
+
+    @Test
+    void groundedUndersideEscapeSetsPushWithoutStoppingOutwardMotion() {
+        var configuration = SonicConfigurationService.getInstance();
+        configuration.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "tails");
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(11, 0)
+                .startPosition((short) 0x560, (short) 0x400).startPositionIsCentre().build();
+        fixture.camera().setX((short) 0x500);
+        fixture.camera().setY((short) 0x480);
+        var manager = GameServices.level().getObjectManager();
+        var player = fixture.sprite();
+        var pad = new S3kDezConveyorPadObjectInstance(new ObjectSpawn(0x600, 0x500, 0x53, 0, 0, false, 0));
+        manager.addDynamicObject(pad);
+        dispatch(fixture);
+
+        // loc_1E126 takes the shallow underside exit: the 11px horizontal
+        // overlap is larger than the 9px underside overlap but less than $10.
+        NativePositionOps.writeXPosResetSubpixel(player, 0x640);
+        NativePositionOps.writeYPosResetSubpixel(player, 0x516);
+        player.setAir(false);
+        player.setOnObject(false);
+        player.setXSpeed((short) 0x3C0);
+        player.setGSpeed((short) 0x3C0);
+        player.setYSpeed((short) 0);
+        dispatch(fixture);
+
+        assertEquals(0x64B, player.getCentreX());
+        assertEquals(0x516, player.getCentreY());
+        assertEquals(0x3C0, player.getXSpeed());
+        assertEquals(0x3C0, player.getGSpeed());
+        assertTrue(player.getPushing(), "loc_1E06E sets Status_Push even when moving away");
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        NativePositionOps.writeXPosResetSubpixel(player, 0x660);
+        dispatch(fixture);
+        assertFalse(player.getPushing(), "the pad clears its previous push on a miss");
+        assertFalse(manager.hasObjectPushingBit(player));
     }
 
     @ParameterizedTest @ValueSource(ints={0,1})

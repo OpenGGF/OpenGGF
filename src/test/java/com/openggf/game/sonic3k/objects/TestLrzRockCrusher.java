@@ -95,6 +95,56 @@ class TestLrzRockCrusher {
     }
 
     @Test
+    void piecesBreakAwayOnTheFallingCrushersStatusBit7NotItsDeletion() {
+        // loc_90338 sets status bit 7 when $2E reaches $40 (sonic3k.asm:197279-197283);
+        // Child_DrawTouch_Sprite_FlickerMove reads it in the same object pass
+        // (178227-178232), while the parent still has its $BF-frame wait to run.
+        var h = harness(0, 0xE40, 0x680);
+        toRumble(h);
+        var piece = new LrzRockCrusherPieceInstance(8, 0, 0);
+        piece.setServices(h.services);
+        piece.attachTo(h.crusher);
+        int tick = 3;
+        while (!h.crusher.flickering() && tick < 600) {
+            h.crusher.update(tick, null);
+            piece.update(tick++, null);
+            if (!h.crusher.flickering()) {
+                assertEquals(0x12, piece.getCollisionFlags(), "attached before bit 7 at tick " + tick);
+            }
+        }
+        assertTrue(h.crusher.flickering(), "reached loc_90338's $40 compare");
+        assertEquals(8, h.crusher.routine());
+        assertFalse(h.crusher.isDestroyed(), "the parent is not yet deleted");
+        assertEquals(0, piece.getCollisionFlags(), "loc_849D8 clears damage in the same pass");
+        int x = piece.getCentreX(), y = piece.getCentreY();
+        h.crusher.update(tick, null);
+        piece.update(tick, null);
+        assertTrue(x != piece.getCentreX() || y != piece.getCentreY(), "Obj_FlickerMove moves next pass");
+    }
+
+    @Test
+    void theBareObjWaitPassNeitherDrawsNorListsTheCrusher() {
+        // loc_90352 (sonic3k.asm:197289-197293) writes Obj_Wait to the code pointer, so
+        // later passes skip loc_901D0's Draw_And_Touch_Sprite (197153-197159): the SST leaves
+        // the touch list and keeps the render bit of its last queued pass.
+        var h = harness(0, 0xE40, 0x680);
+        toRumble(h);
+        int tick = 3;
+        while (!(h.crusher.routine() == 8 && h.crusher.timer() == 0xBF) && tick < 1200) {
+            h.crusher.update(tick++, null);
+            assertTrue(h.crusher.publishesTouchResponseListEntryThisFrame(), "loc_901D0 at tick " + tick);
+            assertTrue(h.crusher.submitsToSpritePass());
+        }
+        assertEquals(0xBF, h.crusher.timer(), "loc_90352 re-armed the wait");
+        assertTrue(h.crusher.publishesTouchResponseListEntryThisFrame(),
+                "the callback runs inside loc_901D0, which still draws and lists that pass");
+        h.crusher.update(tick, null);
+        assertFalse(h.crusher.publishesTouchResponseListEntryThisFrame(), "bare Obj_Wait");
+        assertFalse(h.crusher.submitsToSpritePass(), "bare Obj_Wait queues no sprite");
+        assertFalse(h.crusher.isDestroyed());
+    }
+
+    @Test
     void bodyAndUpperPiecesSuppressFurtherHitsForThirtyTwoObjectTicks() {
         var harness = harness(0, 0xE40, 0x680);
         harness.crusher.update(0, null);

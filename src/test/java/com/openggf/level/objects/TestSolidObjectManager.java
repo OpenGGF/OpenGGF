@@ -37,6 +37,7 @@ import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
 import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
+import com.openggf.game.sonic3k.objects.LrzFallingSpikeObjectInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzSolidMovingPlatformObjectInstance;
@@ -367,8 +368,9 @@ public class TestSolidObjectManager {
                 "Inline processing keeps the ride latched when ROM skips the offscreen Player_2 solid pass");
     }
 
-    @Test
-    void rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss(boolean rockOffscreenWhenSidekickReturns) {
         var module = new Sonic3kGameModule();
         var rock = new AizLrzRockObjectInstance(new ObjectSpawn(
                 100, 100, Sonic3kObjectIds.AIZLRZ_ROCK, 0x40, 0, false, 0));
@@ -403,12 +405,61 @@ public class TestSolidObjectManager {
         assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
         assertEquals(Sonic3kAnimationIds.PUSH.id(), sidekick.getAnimationId());
 
+        if (rockOffscreenWhenSidekickReturns) {
+            // The player can leave Push during a skipped pass while the rock retains its latch.
+            sidekick.setPushing(false);
+            sidekick.setAnimationId(Sonic3kAnimationIds.WALK.id());
+            sidekick.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
+            ((AbstractObjectInstance) rock).captureNativeDisplayVisibility(false);
+        }
+        sidekick.setMappingFrame(0x07);
         sidekick.setRenderFlagOnScreen(true);
         manager.update(0, main, List.of(sidekick), 2, false, true, false);
         assertFalse(sidekick.getPushing(), "an active solid miss clears Status_Push");
         assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
         assertEquals(Sonic3kAnimationIds.WALK.id(), sidekick.getAnimationId());
-        assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId());
+        assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId(),
+                "the retained rock push latch publishes previous Run on the first dispatched miss");
+        assertEquals(0x07, sidekick.getMappingFrame(), "the miss leaves the current mapping for this dispatch");
+    }
+
+    @Test
+    void fallingSpikeResolvesSideContactOnTheDispatchAfterLanding() {
+        var spike = new LrzFallingSpikeObjectInstance(new ObjectSpawn(
+                100, 100, Sonic3kObjectIds.LBZ_CUP_ELEVATOR, 4, 0, false, 0));
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        main.setCentreX((short) 100);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setCentreX((short) 88);
+        sidekick.setCentreY((short) 78);
+        sidekick.applyCustomRadii(7, 14);
+        sidekick.setAir(true);
+        sidekick.setXSpeed((short) -0x200);
+        var services = new TestObjectServices().withGameModule(new Sonic3kGameModule())
+                .withCamera(new Camera(SonicConfigurationService.createStandalone()))
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(sidekick));
+        ObjectManager manager = buildManager(spike, services);
+        services.withDirectObjectManager(manager);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(spike.isFalling());
+        try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(100, 100, 12))
+                    .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
+            manager.update(0, main, List.of(sidekick), 1, false, true, false);
+        }
+
+        assertTrue(spike.isLanded());
+        assertEquals(0, spike.getCollisionFlags());
+        assertEquals(88, sidekick.getCentreX(), "the landing dispatch does not call SolidObjectFull");
+
+        manager.update(0, main, List.of(sidekick), 2, false, true, false);
+        assertEquals(100 - spike.getSolidParams().halfWidth(), sidekick.getCentreX(),
+                "loc_42904 resolves the side contact on the following dispatch");
     }
 
     /**
@@ -2624,6 +2675,36 @@ public class TestSolidObjectManager {
                 assertEquals(100 + 0x11 + radius, player.getCentreY());
             }
         }
+    }
+
+    @Test
+    public void s3kReverseGravityRollingObjectLandingMirrorsTheRadiusDelta() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        com.openggf.game.GameServices.gameState().setReverseGravityActive(true);
+        SolidObjectParams params = new SolidObjectParams(16, 8, 8);
+        int[] landed = new int[2];
+        for (int rolling = 0; rolling < 2; rolling++) {
+            TestSolidObject object = new TestSolidObject(100, 100, params);
+            ObjectManager manager = buildManager(object);
+            TestPlayableSprite player = topWindowPlayer();
+            player.setRolling(rolling == 1);
+            int radius = player.getYRadius();
+            // Mirrored arrival from below, two pixels inside the surface.
+            player.setCentreY((short) (100 + params.groundHalfHeight() + radius - 2));
+            player.resetPositionHistory();
+
+            runObjectPass(manager, player);
+
+            assertTrue(player.isOnObject(), "rolling=" + rolling);
+            assertFalse(player.getRolling(), "rolling=" + rolling);
+            landed[rolling] = player.getCentreY();
+        }
+        // Player_TouchFloor (sonic3k.asm:24388-24392) negates the old-minus-standing
+        // y_radius word under Reverse_gravity_flag, as Tails_TouchFloor does
+        // (sonic3k.asm:29181-29185), so the unrolled body keeps its feet on the
+        // same mirrored surface.
+        assertEquals(landed[0], landed[1],
+                "a rolling arrival unrolls toward the mirrored surface");
     }
 
     @Test

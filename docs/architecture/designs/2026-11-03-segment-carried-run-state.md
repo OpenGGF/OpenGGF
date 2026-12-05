@@ -56,6 +56,8 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Chaos_emerald_count` (S3K), `Emerald_count` (S2/KiS2) | `GameStateManager` emerald states (S3K), `NativeGameStateOps.restoreEmeraldCount` (S2/KiS2) | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
+| `Object_respawn_table` bit 0 of broken monitors (kept table only) | `ObjectManager.markRemembered` on the monitor placement, in `importAfterLevelInit` | **derived, not imported**: monitor breaks recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept respawn table](#kept-respawn-table-broken-monitors) |
+| `AIZ_vine_angle` | `AizVineAngleProvider.restoreAizVineAngleWord`, in `importAfterLevelInit` | **derived, not imported**: $180 per `ChangeRingFrame` call since power-on, counted from every earlier level and bonus segment's recorded `Level_frame_counter`; see [Session-lived vine angle](#session-lived-vine-angle) |
 | Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
@@ -144,6 +146,93 @@ The zone visit runs back through special and bonus stages and the shrine
 excursions. A level of another zone that the run left by advancing to the next
 level ends it: the act-2 results' full `SaveGame` clears the array
 (loc_2DCB6 → loc_C4CC).
+
+### Kept respawn table: broken monitors
+
+The 2026-12-01 user ruling says the object respawn and ring-status tables are
+not imported as values; they are reconstructed by replaying the ROM's own
+writes from recorded events. Broken monitors are the part of
+`Object_respawn_table` the fixtures record.
+
+The table is cleared by the object manager's first `Load_Sprites` pass
+(loc_1B6CA, sonic3k.asm:37469-37478) unless `Respawn_table_keep` is still set
+there. The level init clears the flag before that pass when
+`Last_star_post_hit` is zero, except for $1701 and the bonus zones
+(loc_63B4 to loc_6400, sonic3k.asm:7826-7851; `Load_Sprites` at 7882). The
+recorded entry `respawn_table_keep` and `last_star_post_hit` therefore say
+whether a load kept the table. A star-post bonus entry sets the flag and runs
+`Clear_SpriteRingMem`, which clears only bit 7 of live objects
+(sonic3k.asm:61970, 37988-37999), so bit 0 of a broken monitor survives.
+
+`Obj_MonitorBreak` sets that bit 0 (sonic3k.asm:40710), and `Obj_MonitorInit`
+then builds the placement as a broken shell with no collision
+(sonic3k.asm:40510-40518). `Obj_Monitor` dispatches on `routine`: Main is $02
+and Break $04 (sonic3k.asm:40493-40498). A recorded break is a slot whose
+`object_state` steps directly from routine $02 to $04 at the same position.
+Recorder slot sampling is limited to objects near the player, but a break
+needs player contact. Walking back from the target, every earlier level
+segment of the same zone and act contributes its breaks, and the walk stops
+after the first one whose own load cleared the table. Each break is confirmed
+against the loaded level's monitor placements and applied in
+`importAfterLevelInit`, after the entry camera snap re-seats placement and
+before the first object pass builds a monitor. Run-chain continuations keep
+the engine's live table and never come here.
+
+Unresolved, and listed in `unresolved()`:
+
+- Bit 7 of objects deleted without `bclr #7`, such as destroyed badniks, has
+  no recorded deletion cause.
+- `Ring_status_table` has no recorded identity at all. No S3K aux event names
+  a ring, so a reconstruction needs a recorder event carrying the ring's
+  layout index or position when it is consumed.
+
+### Session-lived vine angle
+
+`AIZ_vine_angle` drives the resting swing of the Angel Island giant vines
+(loc_2248A, sonic3k.asm:46880-46894; the anchor adds `subtype & $F0`,
+46810-46812). Power-on clears all RAM (Init_ClearRAM, sonic3k.asm:161-163;
+the cold-boot `CrossResetRAM` clear, 405-410). After that, Level and the
+special stage clear `Oscillating_table` only up to this word
+(sonic3k.asm:7654, 10642), so it runs for the whole session. Its only writer is
+`ChangeRingFrame`, which adds $180 (sonic3k.asm:9729) once per `LevelLoop`
+iteration (7942). The engine's session-lived `Sonic3kGlobalAnimationState`
+already carries it across loads, so a run-chain continuation needs nothing. A
+standalone segment starts the word at zero and enters with the wrong swing
+phase.
+
+The 2026-12-01 ruling covers this as reconstruction: the count of
+`ChangeRingFrame` calls is replayed from recorded predecessor rows, not taken
+from a recorded value of the word. The same iteration increments
+`Level_frame_counter` (7921), which Level clears at every load (7570). The
+per-row `gameplay_frame_counter` therefore counts loop iterations, and lag
+frames, which run no iteration, are already excluded. Pause loops inside
+`Pause_Game`. Each level or bonus segment contributes its epochs:
+
+- **Reload inside the loop** (death, next zone, bonus stage). `Restart_level_flag`
+  leaves after the counter increment and before `ChangeRingFrame` (7926), and
+  Level fades (7556) before it clears the counter, so the rows show the epoch's
+  maximum. The epoch contributes maximum - 1. **This edge comes from the
+  listing alone.** No recorded vine follows such a reload, so no fixture
+  witnesses it.
+- **Exit to a special stage.** The recorder starts the special-stage segment on
+  the first `Game_mode` $34 sample. The level's final iteration, which set that
+  mode, lands in the frame that belongs to neither segment. The epoch
+  contributes maximum + 1.
+
+Every recorded S3K level and bonus segment starts at counter 1. Every
+level-to-level or level-to-bonus boundary shows its reload in the tail rows,
+so these two edges cover every recorded run. Any other shape leaves the word
+unresolved. The run must start at power-on, with its first level row before
+the title's 900-frame demo wait could expire (sonic3k.asm:5552, 5654-5660),
+because attract demos also run `LevelLoop`.
+
+The derived count was checked against the recorded vine chains (comparison
+only), using the ROM's segment placement (`PositionFromParent`,
+sonic3k.asm:46955-46969). In the Tails full chain, aiz_4's subtype $06 vines
+fit 11504 iterations exactly, the unique best of 512 phases (357 of 363
+segment offsets equal). aiz_2's subtype $C9 vine fits 1367 (29 of 29). The
+word is seeded in `importAfterLevelInit`, before the first iteration's
+anchors read it.
 
 ## Special stages
 

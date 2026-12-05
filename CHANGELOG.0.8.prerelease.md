@@ -16,6 +16,46 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
+  switches, gravity puzzles, bumper walls or miniboss arms is no longer
+  sent away when a gravity tube later catches him off screen.
+
+- In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
+  from the tube on the frames Sonic's ride loads new sprite art, and is
+  caught again, restarting his swing, when he later passes the tube's
+  centre band, as on the cartridge. Stacked tubes share each player's
+  swing, so Tails keeps the cartridge's rhythm when a lower tube takes
+  him while the upper one still holds him.
+
+- Death Egg's teleporters spin the rider's sprite without changing the
+  direction the rider faces.
+
+- Under Death Egg's reverse gravity, a CPU Tails who flies back in
+  starts below the player, as on the cartridge.
+
+- Under Death Egg's reverse gravity, a rolling player who lands on an
+  object uncurls toward the inverted surface, as on the cartridge.
+
+- Death Egg's gravity hub resumes ordinary player animation immediately after
+  launch. Its own pose still applies while the player is inside the hub.
+
+- A CPU Tails held in Death Egg's gravity hub no longer copies Sonic's
+  direction and gets launched with him; he waits in the hub, as on the
+  cartridge.
+
+- Death Egg Chainspike children keep their collision slots until the parent
+  retires. Super Tails' Flickies keep their target position through the pass
+  that releases it and use the native monitor and bonus-star response lists.
+
+- Sonic 3 & Knuckles Tails can start flying with a fresh action-button
+  press while another action button stays held.
+
+- Death Egg's conveyor pads preserve the running animation when a
+  grounded player slides out from under the edge of a pad.
+
+- Death Egg's Spikebonker keeps its mace pivot and head in separate
+  slots, preserving the execution order of nearby gravity tubes.
+
 - **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
   explosions and clips the escaping exhaust at the original object boundary.
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
@@ -93,6 +133,16 @@ under the matching area heading; see the
   rings when the recording observes the ring persistence flag. The destination
   screen event applies the bank at the native boundary. All three bonus
   stages keep their source level's rings.
+
+- **Standalone Sonic 3 & Knuckles replays** that start from a load which keeps
+  the respawn table (a star-post bonus or special-stage return) rebuild the
+  act's broken monitors from the recorded breaks since the act's last
+  clearing load, so those monitors load as broken shells.
+
+- **Standalone Sonic 3 & Knuckles replays** start the Angel Island giant
+  vines' resting swing at the session's phase. The phase is counted from the
+  level-loop frames that earlier segments of the run recorded, so Tails no
+  longer grabs a handle that swings past him on the cartridge.
 
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
@@ -480,7 +530,12 @@ under the matching area heading; see the
   and rewind. Knuckles uses his native balance script in both forms and
   resumes at the correct frame when turning toward an edge.
   Super Tails' Flickies use their reserved slots and select targets from the
-  current object pass before moving.
+  current object pass before moving. Each Flicky follows its target's object
+  slot, counts touch-list entries whose object a later slot cleared, and lets
+  go of a target the last sprite pass left off screen. An object that skips
+  drawing keeps its last on-screen flag, so the Flickies ignore the
+  never-drawn Toxomister cloud. Attracted rings join the touch list in slot
+  order, so a Flicky in a later slot counts them.
 
 - **Super Tails:** The attack Flickies queue their cartridge art before they
   become active, preserving later art loads across a level restart.
@@ -490,29 +545,39 @@ under the matching area heading; see the
   once. They resume catching players on the following pass. The rock crusher
   starts moving the left camera bound on its second dispatch, allocates its
   sprite mask after the crusher's own slot, and restores Fireworm and
-  Iwamodoki art when it retires.
+  Iwamodoki art when it retires. Its pieces break away as harmless debris
+  when the fallen crusher starts flickering, not when it is deleted. During
+  its final wait the crusher stops drawing and leaves the touch list.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
-  when its wider waiting sprite reaches the screen edge and gives its cloud a
-  slot after its body. Fireball launchers can fire when their sprite still
-  crosses the screen edge. Fireworm spawners wait for their wider placeholder
+  when its wider waiting sprite reaches the screen edge, and joins the touch
+  list only once awake. The cloud takes a
+  slot after the body, and its puffs take slots after the cloud. Fireball
+  launchers can fire when their sprite still crosses the screen edge.
+  Fireworm spawners wait for their wider placeholder
   to reach the screen before initializing. Their heads start moving on the
-  dispatch after setting their initial direction. Iwamodoki stays solid
+  dispatch after setting their initial direction, and use their cartridge
+  sprite size for the on-screen flag. Iwamodoki stays solid
   for the full cartridge fuse before releasing riders. Its explosion keeps
   the original slot, and its fragments initialize collision before their
   first movement dispatch and keep their slots through their final
   collision pass. The swinging ball keeps its chain in a separate slot at the
   fixed anchor.
-  Landed falling spikes accept riders across the cartridge's full top surface.
+  Falling spikes start solid contact on the dispatch after touchdown and
+  accept riders across the cartridge's full top surface. A landed spike
+  leaves the touch list.
+  Super Tails still needs a fast rolling push to break the large rocks.
   Lava Reef's solid rocks retain Tails's push state while his offscreen
-  collision pass is skipped.
+  collision pass is skipped. A rock's next active miss can restart Tails's
+  Walk animation after he leaves the rock.
   The wall ride clears the rider's roll and approach angle when it takes
   control and holds its last pose through release.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. Rising spike platforms clear the player's push state
   when the player leaves their side. The miniboss spends the active slam
   countdown on its fatal dispatch, preserving the timing of the signpost
-  that follows.
+  that follows. Its hand shots collide at their centre, matching the
+  cartridge's contact box.
   Breaking a rock from the side ends Knuckles' active glide on that dispatch.
 
 - **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in

@@ -117,6 +117,16 @@ The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-
 cover the corresponding character contacts and record the later frontiers.
 Broader cold routes, viewports, donors and native presentation remain open.
 
+### Toxomister puff slots
+
+The child-slot witness checks that spawning the puffs leaves a vacant slot
+below their cloud untouched. `loc_8FDD8` (sonic3k.asm:196841-196849) calls
+`CreateChild1_Normal` (sonic3k.asm:177015-177044), which allocates only after
+the cloud and stops if that part of the object table is full. Leaving the
+lower slot available preserves the launcher, still sprite and hidden monitor
+allocation order on the complete route. The resulting spilled ring checks the
+floor one dispatch earlier and retires before Tails can collect it.
+
 ## Sinking-rock rider transfer (2026-12-02)
 
 The sinking rock reads the same standing bit that the solid helpers write.
@@ -2119,6 +2129,26 @@ The Sonic + Tails route checks the inclusive left edge when Tails lands at
 `$11EE` on the spike centred at `$11FE`. The existing route rewind spot
 covers the spike's transition from falling to solid.
 
+## Falling spike solid dispatch
+
+`loc_428D6` (sonic3k.asm:88034-88046) clears damage and installs the
+landed routine on touchdown, then finishes that pass through
+`Sprite_CheckDeleteTouch3`. `loc_42904` (sonic3k.asm:88049-88055) first
+calls `SolidObjectFull` on the next dispatch.
+`TestSolidObjectManager#fallingSpikeResolvesSideContactOnTheDispatchAfterLanding`
+checks that touchdown clears damage without displacing Tails and that
+the following dispatch resolves his side contact.
+
+## Miniboss hand-shot contact geometry
+
+`loc_78A1C` (sonic3k.asm:160538-160540) moves the hand shot and
+publishes it through `Sprite_CheckDeleteTouchXY`. `Touch_Width`
+(sonic3k.asm:20710-20718) and `Touch_Height` (sonic3k.asm:20730-20735)
+read the shot's centre and subtract the collision radii.
+`TestLrzMinibossHitPath#handShotTouchesAtItsNativeCentre` checks the
+one-pixel miss above the shot and the next pass's hit. The deflection
+and rewind check exercises the same shot after its damage is cleared.
+
 ## Offscreen sidekick rock contact
 
 `AIZLRZEMZRock_MainSolid` runs `SolidObjectFull` for the intact rock
@@ -2133,6 +2163,23 @@ the solid pass so a skipped pass preserves Tails's push state. His CPU's
 establishes contact with the intact rock, skips an offscreen Player 2 pass
 with Tails clear of the rock, then runs the same miss while he is visible.
 It checks the rock latch, player status and animation on both passes.
+
+The same test also gives the rock a clear render flag and makes Player 2
+visible after his own push bit has cleared. `loc_1DF88`
+(sonic3k.asm:41435-41438) still reaches the miss tail for the dispatched
+rock. `loc_1E0A2` and `sub_1E0C2` (sonic3k.asm:41557-41577) use the
+rock's retained push bit to publish Walk and previous Run. That word
+leaves the current pose visible and restarts Walk at the next player pass.
+
+## Super Tails rock side contact
+
+`AIZLRZEMZRock_CheckP1PushConditions` (sonic3k.asm:44207-44226) gives
+powered Sonic the side-break shortcut and admits Knuckles separately.
+`Tails_Transform` (sonic3k.asm:28712-28722) sets Tails's separate flag.
+On a slow side contact, the rock therefore retains the position and
+velocity that `SolidObjectFull` resolved for Super Tails. The rock
+participation tests cover a contact below the `$0480` threshold, a push
+at the threshold and powered Sonic's break at the lower speed.
 
 ## Wall-ride capture state
 

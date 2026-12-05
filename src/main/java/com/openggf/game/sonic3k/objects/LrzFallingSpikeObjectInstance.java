@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
@@ -75,6 +76,9 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
 
     private enum Phase { WAITING, FALLING, LANDED }
 
+    /** Whether this pass ran {@code loc_42904}, whose tail never lists the SST. */
+    private boolean landedRoutineRan;
+
     /** ROM {@code $2E(a0)} as the word the subtype byte lands in. */
     private int triggerDistance;
     private Phase phase = Phase.WAITING;
@@ -108,12 +112,13 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        landedRoutineRan = phase == Phase.LANDED;
         switch (phase) {
             case WAITING -> updateWaiting(playerEntity);
             case FALLING -> updateFalling();
             case LANDED -> {
-                // loc_42904 (sonic3k.asm:88049-88054) is the SolidObjectFull call the engine's
-                // solid checkpoint makes from getSolidParams(), then a draw test.
+                // loc_42904 (sonic3k.asm:88049-88055) loads the spike's X into d4 and calls SolidObjectFull.
+                services().solidExecution().resolveSolidNowAll();
             }
         }
     }
@@ -158,6 +163,8 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
         // add.w d1,y_pos(a0): d1 is negative, so this lifts the spike out of the floor.
         motion.y = (motion.y + floor.distance()) & 0xFFFF;
         updateDynamicSpawn(motion.x, motion.y);
+        // loc_428D6 (sonic3k.asm:88034-88046) installs loc_42904 for the next dispatch and
+        // still exits through Sprite_CheckDeleteTouch3 on this pass.
         phase = Phase.LANDED;
         try {
             services().playSfx(Sonic3kSfx.BOSS_PROJECTILE.id);
@@ -172,6 +179,18 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * The hanging and falling routines exit through Sprite_CheckDeleteTouch3, so the
+     * landing pass still lists the SST with collision_flags 0: loc_428D0
+     * (sonic3k.asm:88030-88031), loc_428FE (sonic3k.asm:88045-88046). The landed
+     * routine loc_42904 (sonic3k.asm:88049-88055) tail-calls the on-screen test,
+     * which adds nothing.
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !landedRoutineRan;
     }
 
     @Override
@@ -210,9 +229,8 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public int tailCallD4(int routineEntryX) {
-        // d4 = x_pos(a0) (sonic3k.asm:88053); a landed spike never moves again.
-        return getX();
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     // The routine tail calls Sprite_OnScreen_Test (loc_1B5A0): outside
@@ -243,6 +261,11 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
 
     public boolean isLanded() {
         return phase == Phase.LANDED;
+    }
+
+    /** Test-only: the landing pass's {@code move.l #loc_42904,(a0)} without level terrain. */
+    void landForTest() {
+        phase = Phase.LANDED;
     }
 
     @Override
