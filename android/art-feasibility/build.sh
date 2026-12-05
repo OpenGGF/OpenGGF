@@ -6,7 +6,7 @@ sdk=${ANDROID_HOME:-"$HOME/Android/Sdk"}
 build_tools="$sdk/build-tools/37.0.0"
 platform="$sdk/platforms/android-36/android.jar"
 out="$PWD/target/android/art-feasibility"
-engine="$PWD/target/android/openggf-engine-android.jar"
+engine=${ART_PROBE_ENGINE_JAR:-"$PWD/target/android/openggf-engine-android.jar"}
 java_tools=${JAVA_HOME:+$JAVA_HOME/bin/}
 r8=$(PYTHONPATH=tools/android python3 -c 'from common import tool; print(tool("r8.jar"))')
 mkdir -p "$out"
@@ -15,9 +15,9 @@ mkdir -p "$out/classes" "$out/dex"
 mapfile -t sources < <(find "$probe/src" -name '*.java' | sort)
 "${java_tools}javac" --release 17 -cp "$platform:$engine" -d "$out/classes" "${sources[@]}"
 "${java_tools}jar" cf "$out/probe.jar" -C "$out/classes" .
-"${java_tools}java" -XX:ActiveProcessorCount=6 -Xmx4g -Dcom.android.tools.r8.emitRecordAnnotationsInDex=true \
+"${java_tools}java" -XX:ActiveProcessorCount=6 -Xmx4g \
   -cp "$r8" com.android.tools.r8.D8 \
-  --min-api 34 --lib "$platform" --output "$out/dex" "$engine" "$out/probe.jar"
+  --min-api 29 --lib "$platform" --output "$out/dex" "$engine" "$out/probe.jar"
 "$build_tools/aapt2" link -I "$platform" --manifest "$probe/AndroidManifest.xml" -o "$out/base.apk"
 python3 "$probe/pack_apk.py" "$out" "$engine"
 "$build_tools/zipalign" -f 4 "$out/base.apk" "$out/aligned.apk"

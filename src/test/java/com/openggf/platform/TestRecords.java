@@ -34,8 +34,10 @@ class TestRecords {
 
     public static class Fixture {
         private record All<T>(double z, boolean b, byte bt, short s, char c, int i, long l,
-                              float f, int[] a, String[] text, T generic, List<T> list, Empty nested) {}
+                              float f, int[] a, String[] text, T generic, T[] genericArray,
+                              List<? extends T> list, Empty nested, Kind kind) {}
         private record Empty() {}
+        private enum Kind { SAMPLE }
 
         private record Settings<T>(@JsonProperty("renamed") T value, List<T> list, String defaulted) {
             Settings {
@@ -59,7 +61,8 @@ class TestRecords {
             var constructor = shape.canonicalConstructor();
             constructor.setAccessible(true);
             Object record = constructor.newInstance(1.5, true, (byte) 2, (short) 3, 'x',
-                    4, 5L, 6f, new int[]{7}, new String[]{"a"}, "generic", List.of("list"), new Empty());
+                    4, 5L, 6f, new int[]{7}, new String[]{"a"}, "generic", new String[]{"g"},
+                    List.of("list"), new Empty(), Kind.SAMPLE);
             var results = new ArrayList<String>();
             for (var component : shape.components()) {
                 component.accessor().setAccessible(true);
@@ -175,8 +178,10 @@ class TestRecords {
         assertEquals(List.of("z:double:double=1.5", "b:boolean:boolean=true", "bt:byte:byte=2",
                 "s:short:short=3", "c:char:char=x", "i:int:int=4", "l:long:long=5", "f:float:float=6.0",
                 "a:int[]:int[]=[7]", "text:java.lang.String[]:java.lang.String[]=[a]",
-                "generic:java.lang.Object:T=generic", "list:java.util.List:java.util.List<T>=[list]",
-                "nested:" + Fixture.Empty.class.getName() + ":" + Fixture.Empty.class.getName() + "=empty"), desktop);
+                "generic:java.lang.Object:T=generic", "genericArray:java.lang.Object[]:T[]=[g]",
+                "list:java.util.List:java.util.List<? extends T>=[list]",
+                "nested:" + Fixture.Empty.class.getName() + ":" + Fixture.Empty.class.getName() + "=empty",
+                "kind:" + Fixture.Kind.class.getName() + ":" + Fixture.Kind.class.getName() + "=SAMPLE"), desktop);
         assertEquals(desktop, invokeIndexed("shape"));
     }
 
