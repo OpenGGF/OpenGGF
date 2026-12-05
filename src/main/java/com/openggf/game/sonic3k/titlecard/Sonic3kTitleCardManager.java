@@ -197,6 +197,10 @@ public class Sonic3kTitleCardManager
 
     // Art data
     private Pattern[] combinedPatterns;
+    /** Immutable combinedPatterns reference shared with the most recent capture/restore when unmodified. */
+    private Pattern[] sharedCombinedPatternsSnapshot;
+    /** Most recent captured/restored immutable snapshot, reused when all fields remain unchanged. */
+    private Snapshot lastSnapshot;
     private boolean artLoaded;
     private boolean artCached;
     private boolean omittedFreshLevelOwnerActive;
@@ -305,7 +309,11 @@ public class Sonic3kTitleCardManager
 
     @Override
     public Snapshot capture() {
-        return new Snapshot(
+        Snapshot cached = lastSnapshot;
+        if (cached != null && matchesSnapshot(cached)) {
+            return cached;
+        }
+        Snapshot captured = new Snapshot(
                 state, stateTimer, phaseCounter, exitChildrenGone, inLevelMode,
                 displayHoldFrames,
                 freshLevelTransitionMode,
@@ -327,18 +335,72 @@ public class Sonic3kTitleCardManager
                 lastLoadedAct, artHandles, artDestinations, artLoading,
                 runtimeArtAdmissionLeaseId, runtimeArtAdmissionConsumed,
                 freshLevelRuntimeArtHandoffLevelIndex, publishedCard, preparedCard);
+        sharedCombinedPatternsSnapshot = captured.combinedPatterns;
+        lastSnapshot = captured;
+        return captured;
+    }
+
+    private boolean matchesSnapshot(Snapshot s) {
+        return state == s.state
+                && stateTimer == s.stateTimer
+                && phaseCounter == s.phaseCounter
+                && exitChildrenGone == s.exitChildrenGone
+                && inLevelMode == s.inLevelMode
+                && displayHoldFrames == s.displayHoldFrames
+                && freshLevelTransitionMode == s.freshLevelTransitionMode
+                && freshLevelTitleOwnerReplacedAtAssembly == s.freshLevelTitleOwnerReplacedAtAssembly
+                && freshLevelChildMovementObserved == s.freshLevelChildMovementObserved
+                && freshLevelTitleReady == s.freshLevelTitleReady
+                && freshLevelTerrainStarted == s.freshLevelTerrainStarted
+                && resetLevelGamestateOnInLevelDisplay == s.resetLevelGamestateOnInLevelDisplay
+                && resetLevelGamestateCountdown == s.resetLevelGamestateCountdown
+                && heldLevelCounterDispatchOwned == s.heldLevelCounterDispatchOwned
+                && retainedResultsHeldLevelCounterOwned == s.retainedResultsHeldLevelCounterOwned
+                && inLevelPlayerControlLockOwned == s.inLevelPlayerControlLockOwned
+                && inLevelGameplayOwnedExternally == s.inLevelGameplayOwnedExternally
+                && inLevelExitDelayFrames == s.inLevelExitDelayFrames
+                && retainedControlPollFollowsTitleCompletion == s.retainedControlPollFollowsTitleCompletion
+                && inLevelArtAdmissionPollObserved == s.inLevelArtAdmissionPollObserved
+                && releasePreloadedActCameraOnComplete == s.releasePreloadedActCameraOnComplete
+                && preloadedActCompletionPrepared == s.preloadedActCompletionPrepared
+                && bonusMode == s.bonusMode
+                && currentZone == s.currentZone
+                && currentAct == s.currentAct
+                && actNumberVisible == s.actNumberVisible
+                && artLoaded == s.artLoaded
+                && artCached == s.artCached
+                && lastLoadedZone == s.lastLoadedZone
+                && lastLoadedAct == s.lastLoadedAct
+                && artLoading == s.artLoading
+                && runtimeArtAdmissionLeaseId == s.runtimeArtAdmissionLeaseId
+                && runtimeArtAdmissionConsumed == s.runtimeArtAdmissionConsumed
+                && freshLevelRuntimeArtHandoffLevelIndex == s.freshLevelRuntimeArtHandoffLevelIndex
+                && Objects.equals(publishedCard, s.publishedCard)
+                && Objects.equals(preparedCard, s.preparedCard)
+                && (combinedPatterns == null
+                        ? s.combinedPatterns == null
+                        : (s.combinedPatterns != null && sharedCombinedPatternsSnapshot == s.combinedPatterns))
+                && Arrays.equals(elemX, s.elemX)
+                && Arrays.equals(elemY, s.elemY)
+                && Arrays.equals(elemFrame, s.elemFrame)
+                && Arrays.equals(elemAtTarget, s.elemAtTarget)
+                && Arrays.equals(elemExiting, s.elemExiting)
+                && Arrays.equals(elemOutsideViewport, s.elemOutsideViewport)
+                && Arrays.equals(elemExited, s.elemExited)
+                && artHandles.equals(s.artHandles)
+                && artDestinations.equals(s.artDestinations);
     }
 
     @Override
     public void restore(Snapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
-        requireElementArrayLength(snapshot.elemX().length);
-        requireElementArrayLength(snapshot.elemY().length);
-        requireElementArrayLength(snapshot.elemFrame().length);
-        requireElementArrayLength(snapshot.elemAtTarget().length);
-        requireElementArrayLength(snapshot.elemExiting().length);
-        requireElementArrayLength(snapshot.elemOutsideViewport().length);
-        requireElementArrayLength(snapshot.elemExited().length);
+        requireElementArrayLength(snapshot.elemX.length);
+        requireElementArrayLength(snapshot.elemY.length);
+        requireElementArrayLength(snapshot.elemFrame.length);
+        requireElementArrayLength(snapshot.elemAtTarget.length);
+        requireElementArrayLength(snapshot.elemExiting.length);
+        requireElementArrayLength(snapshot.elemOutsideViewport.length);
+        requireElementArrayLength(snapshot.elemExited.length);
         if (snapshot.artHandles().size() != snapshot.artDestinations().size()) {
             throw new IllegalStateException("title-card rewind handle/destination count mismatch");
         }
@@ -371,17 +433,28 @@ public class Sonic3kTitleCardManager
         bonusMode = snapshot.bonusMode();
         currentZone = snapshot.currentZone();
         currentAct = snapshot.currentAct();
-        copy(snapshot.elemX(), elemX);
-        copy(snapshot.elemY(), elemY);
-        copy(snapshot.elemFrame(), elemFrame);
-        copy(snapshot.elemAtTarget(), elemAtTarget);
-        copy(snapshot.elemExiting(), elemExiting);
-        copy(snapshot.elemOutsideViewport(), elemOutsideViewport);
-        copy(snapshot.elemExited(), elemExited);
+        copy(snapshot.elemX, elemX);
+        copy(snapshot.elemY, elemY);
+        copy(snapshot.elemFrame, elemFrame);
+        copy(snapshot.elemAtTarget, elemAtTarget);
+        copy(snapshot.elemExiting, elemExiting);
+        copy(snapshot.elemOutsideViewport, elemOutsideViewport);
+        copy(snapshot.elemExited, elemExited);
         actNumberVisible = snapshot.actNumberVisible();
         publishedCard = snapshot.publishedCard();
         preparedCard = snapshot.preparedCard();
-        combinedPatterns = snapshot.combinedPatterns();
+        Pattern[] snapPatterns = snapshot.combinedPatterns;
+        if (snapPatterns == null) {
+            combinedPatterns = null;
+            sharedCombinedPatternsSnapshot = null;
+        } else if (sharedCombinedPatternsSnapshot != snapPatterns) {
+            if (combinedPatterns == null || combinedPatterns.length != snapPatterns.length) {
+                combinedPatterns = snapPatterns.clone();
+            } else {
+                System.arraycopy(snapPatterns, 0, combinedPatterns, 0, snapPatterns.length);
+            }
+            sharedCombinedPatternsSnapshot = snapPatterns;
+        }
         artLoaded = snapshot.artLoaded();
         artCached = snapshot.artCached();
         lastLoadedZone = snapshot.lastLoadedZone();
@@ -413,6 +486,7 @@ public class Sonic3kTitleCardManager
         } else {
             artQueue = null;
         }
+        lastSnapshot = snapshot;
     }
 
     @Override
@@ -1398,6 +1472,8 @@ public class Sonic3kTitleCardManager
         lastLoadedZone = -1;
         lastLoadedAct = -1;
         combinedPatterns = null;
+        sharedCombinedPatternsSnapshot = null;
+        lastSnapshot = null;
         artQueue = null;
         artHandles.clear();
         artDestinations.clear();
@@ -1752,6 +1828,7 @@ public class Sonic3kTitleCardManager
     // ---- Art loading ----
 
     private void loadAllArt(int zoneIndex, int actIndex) {
+        sharedCombinedPatternsSnapshot = null;
         try {
             if (!GameServices.rom().isRomAvailable()) {
                 LOG.warning("ROM not available for title card art");
@@ -1804,6 +1881,7 @@ public class Sonic3kTitleCardManager
      * and ArtKosM_BonusTitleCard at VRAM $54D instead of zone-specific art.
      */
     private void loadBonusArt() {
+        sharedCombinedPatternsSnapshot = null;
         try {
             if (!GameServices.rom().isRomAvailable()) {
                 LOG.warning("ROM not available for bonus title card art");
@@ -1886,6 +1964,7 @@ public class Sonic3kTitleCardManager
                 Pattern pat = new Pattern();
                 pat.fromSegaFormat(tileData);
                 combinedPatterns[idx] = pat;
+                sharedCombinedPatternsSnapshot = null;
             }
         }
     }

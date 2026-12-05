@@ -562,6 +562,236 @@ class TestRewindController {
         assertEquals(1, controller.currentFrame());
     }
 
+    @Test
+    void stepBackwardFramesCollapsesWarmRestoresAndClampsBeforePoisonedFade() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicInteger restores = new AtomicInteger();
+        AtomicInteger postRestores = new AtomicInteger();
+        reg.register(new RewindSnapshottable<FadeManagerSnapshot>() {
+            @Override public String key() { return "fademanager"; }
+            @Override public FadeManagerSnapshot capture() {
+                return fadeSnapshot(state.get(), state.get() == 11);
+            }
+            @Override public void restore(FadeManagerSnapshot snapshot) {
+                restores.incrementAndGet();
+                state.set(snapshot.frameCount());
+            }
+        });
+        reg.registerPostRestoreCallback("post", postRestores::incrementAndGet);
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    state.incrementAndGet();
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 18; i++) rc.step();
+
+        // Warm the [10..17] strip with one backward step.
+        assertTrue(rc.stepBackward());
+        assertEquals(17, rc.currentFrame());
+        restores.set(0);
+        postRestores.set(0);
+
+        // Step back 3 warm frames (17 -> 14): must commit with exactly one restore.
+        assertEquals(3, rc.stepBackwardFrames(3));
+        assertEquals(14, rc.currentFrame());
+        assertEquals(14, state.get());
+        assertEquals(1, restores.get(), "batched warm rewind must commit only the final target restore");
+        assertEquals(1, postRestores.get());
+
+        // Step back 5 frames across poisoned frame 11: must stop at safe frame 12.
+        restores.set(0);
+        assertEquals(2, rc.stepBackwardFrames(5));
+        assertEquals(12, rc.currentFrame());
+        assertEquals(12, state.get());
+        assertEquals(1, restores.get());
+        assertEquals(0, rc.stepBackwardFrames(2), "clamped frame must reject further backward steps");
+        assertEquals(12, rc.currentFrame());
+        assertEquals(12, state.get());
+    }
+
+    @Test
+    void steadyStateSegmentBoundaryMissSkipsRollbackAndTrailingCaptureRestore() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicInteger captures = new AtomicInteger();
+        AtomicInteger restores = new AtomicInteger();
+        AtomicInteger postRestores = new AtomicInteger();
+        AtomicInteger steps = new AtomicInteger();
+        reg.register(new RewindSnapshottable<Integer>() {
+            @Override public String key() { return "state"; }
+            @Override public Integer capture() { captures.incrementAndGet(); return state.get(); }
+            @Override public void restore(Integer snapshot) { restores.incrementAndGet(); state.set(snapshot); }
+        });
+        reg.registerPostRestoreCallback("post", postRestores::incrementAndGet);
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    steps.incrementAndGet();
+                    state.incrementAndGet();
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 20; i++) rc.step();
+        assertEquals(20, rc.currentFrame());
+
+        // Frame 20 is an exact keyframe; stepping back to 19 expands [10..19]:
+        // 0 rollback capture (reuses keyframe 20), 1 restore (keyframe 10),
+        // 9 replay ticks (11..19), 8 cached captures (11..18; 19 is live target),
+        // and post-restore callbacks still run once on the live target.
+        captures.set(0);
+        restores.set(0);
+        postRestores.set(0);
+        steps.set(0);
+
+        assertTrue(rc.stepBackward());
+        assertEquals(19, rc.currentFrame());
+        assertEquals(19, state.get());
+        assertEquals(9, steps.get());
+        assertEquals(1, restores.get(), "clean cold expansion must not redundantly restore the live target");
+        assertEquals(8, captures.get(), "clean cold expansion must skip both rollback and trailing captures");
+        assertEquals(2, postRestores.get(), "keyframe restore and final live-target commit both notify callbacks");
+
+        // Stepping back to 18 must now be a warm hit on the cached strip.
+        captures.set(0);
+        restores.set(0);
+        steps.set(0);
+        assertTrue(rc.stepBackward());
+        assertEquals(18, rc.currentFrame());
+        assertEquals(18, state.get());
+        assertEquals(0, steps.get());
+        assertEquals(0, captures.get());
+        assertEquals(1, restores.get());
+    }
+
+    @Test
+    void stepBackwardFramesHandlesColdWarmColdMultiSegmentBatch() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicInteger postRestores = new AtomicInteger();
+        reg.register(new RewindSnapshottable<Integer>() {
+            @Override public String key() { return "state"; }
+            @Override public Integer capture() { return state.get(); }
+            @Override public void restore(Integer snapshot) { state.set(snapshot); }
+        });
+        reg.registerPostRestoreCallback("post", postRestores::incrementAndGet);
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    state.incrementAndGet();
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 12; i++) rc.step();
+        assertEquals(12, rc.currentFrame());
+
+        // Cold segment [10..11] -> warm hit 10 -> cold segment [0..9] -> warm hit 8.
+        postRestores.set(0);
+        assertEquals(4, rc.stepBackwardFrames(4));
+        assertEquals(8, rc.currentFrame());
+        assertEquals(8, state.get());
+        assertTrue(postRestores.get() >= 1);
+    }
+
+    @Test
+    void stepBackwardFramesMidBatchPoisonedSecondSegmentCommitsLastSafeFrame() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        reg.register(new RewindSnapshottable<FadeManagerSnapshot>() {
+            @Override public String key() { return "fademanager"; }
+            @Override public FadeManagerSnapshot capture() {
+                return fadeSnapshot(state.get(), state.get() == 9);
+            }
+            @Override public void restore(FadeManagerSnapshot snapshot) {
+                state.set(snapshot.frameCount());
+            }
+        });
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    state.incrementAndGet();
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 12; i++) rc.step();
+
+        // Batch 12 -> 8 crosses safe frames 11 and 10, then hits poisoned cold frame 9.
+        // Must clamp and restore pendingRestore (frame 10) cleanly.
+        assertEquals(2, rc.stepBackwardFrames(4));
+        assertEquals(10, rc.currentFrame());
+        assertEquals(10, state.get());
+        // Subsequent backward step must still clamp at 10 via cached poisoned frame 9.
+        assertEquals(0, rc.stepBackwardFrames(2));
+        assertEquals(10, rc.currentFrame());
+        assertEquals(10, state.get());
+    }
+
+    @Test
+    void stepBackwardFramesExceptionInSecondColdExpansionRollsBackToOriginalFrame() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicBoolean failSecondSegment = new AtomicBoolean(false);
+        List<Integer> primedFrames = new ArrayList<>();
+        RewindSeekAwareEngineStepper stepper = new RewindSeekAwareEngineStepper() {
+            @Override public void restoreToFrame(int frame, Bk2FrameInput inputAtFrame) {
+                primedFrames.add(frame);
+            }
+            @Override public com.openggf.LevelFrameResult step(Bk2FrameInput in) {
+                if (failSecondSegment.get() && in.frameIndex() <= 9) {
+                    throw new RuntimeException("second segment failure");
+                }
+                state.incrementAndGet();
+                return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+            }
+        };
+        reg.register(new RewindSnapshottable<Integer>() {
+            @Override public String key() { return "state"; }
+            @Override public Integer capture() { return state.get(); }
+            @Override public void restore(Integer snapshot) { state.set(snapshot); }
+        });
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), stepper, 10);
+        for (int i = 0; i < 12; i++) rc.step();
+        assertEquals(12, state.get());
+
+        failSecondSegment.set(true);
+        primedFrames.clear();
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> rc.stepBackwardFrames(4));
+        assertEquals("second segment failure", thrown.getMessage());
+        assertEquals(12, rc.currentFrame(), "failed second cold expansion must keep originalFrame");
+        assertEquals(12, state.get(), "rollback must restore originalFrame state, not intermediate segment state");
+        assertEquals(12, primedFrames.getLast(), "rollback must re-prime stepper at originalFrame");
+    }
+
+    @Test
+    void stepBackwardFramesStopsImmediatelyWhenStopConditionFiresAfterColdStep() {
+        RewindRegistry reg = new RewindRegistry();
+        AtomicInteger state = new AtomicInteger();
+        AtomicBoolean boundaryDeferred = new AtomicBoolean(false);
+        AtomicInteger replayTicks = new AtomicInteger();
+        reg.register(new RewindSnapshottable<Integer>() {
+            @Override public String key() { return "state"; }
+            @Override public Integer capture() { return state.get(); }
+            @Override public void restore(Integer snapshot) { state.set(snapshot); }
+        });
+        AtomicBoolean duringRewind = new AtomicBoolean(false);
+        RewindController rc = new RewindController(
+                reg, new InMemoryKeyframeStore(), new FakeInputSource(60), in -> {
+                    state.incrementAndGet();
+                    if (duringRewind.get()) {
+                        replayTicks.incrementAndGet();
+                        if (in.frameIndex() == 11) {
+                            boundaryDeferred.set(true);
+                        }
+                    }
+                    return com.openggf.LevelFrameResult.GAMEPLAY_FRAME;
+                }, 10);
+        for (int i = 0; i < 12; i++) rc.step();
+
+        duringRewind.set(true);
+        // Step 1 expands [10..11] and triggers boundaryDeferred on tick 11.
+        // Batch must stop immediately at frame 11 without expanding [0..9].
+        int completed = rc.stepBackwardFrames(4, boundaryDeferred::get);
+        assertEquals(1, completed);
+        assertEquals(11, rc.currentFrame());
+        assertEquals(11, state.get());
+        assertEquals(1, replayTicks.get(), "stop condition must prevent expanding the earlier segment");
+    }
+
     private static class FakeInputSource implements InputSource {
         private final int count;
 

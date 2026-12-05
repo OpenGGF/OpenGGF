@@ -41,15 +41,29 @@ final class Sonic3kAniPlcPublicationQueue {
         for (Upload upload : ready) publisher.accept(upload.destination(), upload.payload());
     }
 
+    @FunctionalInterface
+    interface TileReader {
+        void read(int tileIndex, byte[] dest);
+    }
+
     byte[] capture(IntFunction<byte[]> presentedPattern) {
-        int bytes = 8 + destinations.cardinality() * 36;
-        for (Upload upload : pending) bytes += 8 + upload.bytes.length;
-        ByteBuffer out = ByteBuffer.allocate(bytes);
-        out.putInt(destinations.cardinality());
-        for (int tile = destinations.nextSetBit(0); tile >= 0; tile = destinations.nextSetBit(tile + 1)) {
+        return captureInto((tile, out) -> {
             byte[] pattern = presentedPattern.apply(tile);
             if (pattern.length != 32) throw new IllegalStateException("Invalid presented pattern");
-            out.putInt(tile).put(pattern);
+            System.arraycopy(pattern, 0, out, 0, 32);
+        });
+    }
+
+    byte[] captureInto(TileReader packPresentedPattern) {
+        int destinationCount = destinations.cardinality();
+        int bytes = 8 + destinationCount * 36;
+        for (Upload upload : pending) bytes += 8 + upload.bytes.length;
+        ByteBuffer out = ByteBuffer.allocate(bytes);
+        out.putInt(destinationCount);
+        byte[] tileScratch = destinationCount > 0 ? new byte[32] : null;
+        for (int tile = destinations.nextSetBit(0); tile >= 0; tile = destinations.nextSetBit(tile + 1)) {
+            packPresentedPattern.read(tile, tileScratch);
+            out.putInt(tile).put(tileScratch);
         }
         out.putInt(pending.size());
         for (Upload upload : pending) out.putInt(upload.destination()).putInt(upload.bytes.length).put(upload.bytes);
@@ -59,28 +73,49 @@ final class Sonic3kAniPlcPublicationQueue {
     void restore(byte[] snapshot, BiConsumer<Integer, byte[]> publisher) {
         ByteBuffer in = ByteBuffer.wrap(snapshot);
         int presentedCount = boundedCount(in.getInt(), 2048);
-        List<Upload> presented = new ArrayList<>();
+        int presentedStartPos = in.position();
+        // Validate presented entries and advance to pending section without allocating per-tile arrays.
         for (int i = 0; i < presentedCount; i++) {
-            int tile = in.getInt(); byte[] payload = new byte[32]; in.get(payload);
-            presented.add(new Upload(tile, payload));
+            int tile = in.getInt();
+            if (tile < 0 || tile >= 2048) {
+                throw new IllegalArgumentException("Invalid AniPLC publication range");
+            }
+            if (in.remaining() < 32) {
+                throw new IllegalStateException("Truncated AniPLC presented tile");
+            }
+            in.position(in.position() + 32);
         }
         int pendingCount = boundedCount(in.getInt(), 4096);
-        List<Upload> restored = new ArrayList<>();
+        List<Upload> restored = pendingCount == 0 ? List.of() : new ArrayList<>(pendingCount);
         for (int i = 0; i < pendingCount; i++) {
             int tile = in.getInt(); int length = boundedCount(in.getInt(), 65536);
             byte[] payload = new byte[length]; in.get(payload); restored.add(new Upload(tile, payload));
         }
         if (in.hasRemaining()) throw new IllegalStateException("Trailing AniPLC publication state");
-        pending.clear(); pending.addAll(restored); destinations.clear();
-        for (int first = 0; first < presented.size();) {
-            int end = first + 1;
-            while (end < presented.size() && presented.get(end).destination() == presented.get(end - 1).destination() + 1) end++;
-            int destination = presented.get(first).destination();
-            byte[] contiguous = new byte[(end - first) * 32];
-            for (int i = first; i < end; i++) System.arraycopy(presented.get(i).bytes, 0, contiguous, (i - first) * 32, 32);
-            destinations.set(destination, destination + end - first);
-            publisher.accept(destination, contiguous);
-            first = end;
+        pending.clear();
+        if (!restored.isEmpty()) pending.addAll(restored);
+        destinations.clear();
+        // Group contiguous presented tile runs directly from the snapshot bytes.
+        int offset = presentedStartPos;
+        int idx = 0;
+        while (idx < presentedCount) {
+            int firstTile = in.getInt(offset);
+            int runLength = 1;
+            int prevTile = firstTile;
+            while (idx + runLength < presentedCount) {
+                int nextTile = in.getInt(offset + runLength * 36);
+                if (nextTile != prevTile + 1) break;
+                prevTile = nextTile;
+                runLength++;
+            }
+            byte[] contiguous = new byte[runLength * 32];
+            for (int i = 0; i < runLength; i++) {
+                System.arraycopy(snapshot, offset + i * 36 + 4, contiguous, i * 32, 32);
+            }
+            destinations.set(firstTile, firstTile + runLength);
+            publisher.accept(firstTile, contiguous);
+            offset += runLength * 36;
+            idx += runLength;
         }
     }
 

@@ -1512,6 +1512,10 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         System.arraycopy(snapshot.backgroundRows(), 0, backgroundCollisionRows, 0, backgroundCollisionRows.length);
     }
 
+    void restoreBackgroundCollisionRows(SceneLayoutSnapshot snapshot) {
+        System.arraycopy(snapshot.backgroundRows(), 0, backgroundCollisionRows, 0, backgroundCollisionRows.length);
+    }
+
     /** LoadSolids rewrites collision indices on the resident 16x16 definitions. */
     public void applySceneCollisionIndices(byte[] primary, byte[] secondary) {
         Chunk[] updated = chunks.clone();

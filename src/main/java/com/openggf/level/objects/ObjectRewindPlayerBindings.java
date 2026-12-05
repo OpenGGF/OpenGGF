@@ -50,10 +50,18 @@ final class ObjectRewindPlayerBindings {
     /** Prepares one identity per original entry before either recreation phase runs. */
     Map<DynamicObjectEntry, DynamicObjectEntry> prepareEntries(
             List<DynamicObjectEntry> entries, RewindIdentityTable restoreTable) {
-        Map<DynamicObjectEntry, DynamicObjectEntry> preparedEntries = new IdentityHashMap<>();
+        if (entries.isEmpty()) {
+            return null;
+        }
+        Map<DynamicObjectEntry, DynamicObjectEntry> preparedEntries = null;
         for (DynamicObjectEntry entry : entries) {
+            if (entry.playerOwnerId() == null) {
+                continue;
+            }
+            if (preparedEntries == null) {
+                preparedEntries = new IdentityHashMap<>();
+            }
             preparedEntries.computeIfAbsent(entry, captured -> {
-                if (captured.playerOwnerId() == null) return captured;
                 if (captured.playerOwnerId().isNull())
                     throw new IllegalArgumentException("Captured player-bound owner role is null");
                 var owner = restoreTable.resolvePlayer(captured.playerOwnerId(), true);

@@ -83,6 +83,11 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     /** Reused result buffer for {@link #pendingCursorLoadSpawns()}; see its contract. */
     private final ArrayList<ObjectSpawn> drainedCursorLoadScratch = new ArrayList<>();
     private final BitSet deferredVerticalLoad = new BitSet();
+    /** Non-canonical occurrence keys inserted into spawnIndexMap; avoids O(N) full-map scans on restore. */
+    private final Set<ObjectSpawn> noncanonicalIndexKeys =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final int[] EMPTY_INT_ARRAY = new int[0];
+    private static final long[] EMPTY_LONG_ARRAY = new long[0];
     /**
      * ROM parity: tracks spawns whose instance was deleted via out_of_range
      * during ExecuteObjects but whose cursor position hasn't changed.
@@ -411,6 +416,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (index < 0) return null;
         ObjectSpawn copy = identityCopy(source);
         spawnIndexMap.put(copy, index);
+        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
+            noncanonicalIndexKeys.add(copy);
+        }
         return copy;
     }
 
@@ -725,30 +733,42 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.PlacementSnapshot captureRewindState(
             int twoAxisCameraYCoarse, int s2LatchedCameraX) {
-        int[] activeIndices = active.stream()
-                .mapToInt(this::getSpawnIndex)
-                .filter(index -> index >= 0)
-                .toArray();
+        int[] activeIndices = collectActiveSpawnIndices();
 
-        List<com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry> counters =
-                new ArrayList<>();
-        for (Map.Entry<ObjectSpawn, Integer> entry : spawnToCounter.entrySet()) {
-            if (twoAxisCursorPlacement && !nativeUpfrontActive) continue;
-            int index = getSpawnIndex(entry.getKey());
-            if (index >= 0) {
-                counters.add(new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry(
-                        index, entry.getValue()));
+        List<com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry> counters;
+        if (spawnToCounter.isEmpty() || (twoAxisCursorPlacement && !nativeUpfrontActive)) {
+            counters = List.of();
+        } else {
+            counters = new ArrayList<>(spawnToCounter.size());
+            for (Map.Entry<ObjectSpawn, Integer> entry : spawnToCounter.entrySet()) {
+                int index = getSpawnIndex(entry.getKey());
+                if (index >= 0) {
+                    counters.add(new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry(
+                            index, entry.getValue()));
+                }
+            }
+            if (counters.size() > 1) {
+                counters.sort(Comparator.comparingInt(
+                        com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry::spawnIndex));
             }
         }
-        counters.sort(Comparator.comparingInt(
-                com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry::spawnIndex));
+
+        int[] pendingOrder;
+        if (pendingCursorLoadOrder.isEmpty()) {
+            pendingOrder = EMPTY_INT_ARRAY;
+        } else {
+            pendingOrder = new int[pendingCursorLoadOrder.size()];
+            for (int i = 0; i < pendingOrder.length; i++) {
+                pendingOrder[i] = pendingCursorLoadOrder.get(i);
+            }
+        }
 
         return new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.PlacementSnapshot(
                 activeIndices,
-                remembered.toLongArray(),
-                stayActive.toLongArray(),
-                destroyedInWindow.toLongArray(),
-                dormant.toLongArray(),
+                remembered.isEmpty() ? EMPTY_LONG_ARRAY : remembered.toLongArray(),
+                stayActive.isEmpty() ? EMPTY_LONG_ARRAY : stayActive.toLongArray(),
+                destroyedInWindow.isEmpty() ? EMPTY_LONG_ARRAY : destroyedInWindow.toLongArray(),
+                dormant.isEmpty() ? EMPTY_LONG_ARRAY : dormant.toLongArray(),
                 cursorIndex,
                 lastCameraX,
                 lastCameraChunk,
@@ -762,13 +782,33 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 bwdCounter,
                 compactObjState(),
                 counters,
-                pendingCursorLoad.toLongArray(),
-                pendingCursorLoadOrder.stream()
-                        .mapToInt(Integer::intValue)
-                        .toArray(),
-                deferredVerticalLoad.toLongArray(),
+                pendingCursorLoad.isEmpty() ? EMPTY_LONG_ARRAY : pendingCursorLoad.toLongArray(),
+                pendingOrder,
+                deferredVerticalLoad.isEmpty() ? EMPTY_LONG_ARRAY : deferredVerticalLoad.toLongArray(),
                 twoAxisCameraYCoarse,
                 s2LatchedCameraX);
+    }
+
+    private int[] collectActiveSpawnIndices() {
+        if (active.isEmpty()) {
+            return EMPTY_INT_ARRAY;
+        }
+        int[] buf = new int[active.size()];
+        int count = 0;
+        for (ObjectSpawn spawn : active) {
+            int index = getSpawnIndex(spawn);
+            if (index >= 0) {
+                buf[count++] = index;
+            }
+        }
+        return count == buf.length ? buf : Arrays.copyOf(buf, count);
+    }
+
+    private static void restoreBitSet(BitSet target, long[] bits) {
+        target.clear();
+        if (bits.length != 0) {
+            target.or(BitSet.valueOf(bits));
+        }
     }
 
     /**
@@ -837,24 +877,18 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             }
         }
 
-        remembered.clear();
-        remembered.or(BitSet.valueOf(snapshot.rememberedBits()));
-        stayActive.clear();
-        stayActive.or(BitSet.valueOf(snapshot.stayActiveBits()));
-        destroyedInWindow.clear();
-        destroyedInWindow.or(BitSet.valueOf(snapshot.destroyedInWindowBits()));
-        dormant.clear();
-        dormant.or(BitSet.valueOf(snapshot.dormantBits()));
-        pendingCursorLoad.clear();
-        pendingCursorLoad.or(BitSet.valueOf(snapshot.pendingCursorLoadBits()));
+        restoreBitSet(remembered, snapshot.rememberedBits());
+        restoreBitSet(stayActive, snapshot.stayActiveBits());
+        restoreBitSet(destroyedInWindow, snapshot.destroyedInWindowBits());
+        restoreBitSet(dormant, snapshot.dormantBits());
+        restoreBitSet(pendingCursorLoad, snapshot.pendingCursorLoadBits());
         pendingCursorLoadOrder.clear();
         for (int index : snapshot.pendingCursorLoadOrder()) {
             if (index >= 0 && index < spawns.size() && pendingCursorLoad.get(index)) {
                 pendingCursorLoadOrder.add(index);
             }
         }
-        deferredVerticalLoad.clear();
-        deferredVerticalLoad.or(BitSet.valueOf(snapshot.deferredVerticalLoadBits()));
+        restoreBitSet(deferredVerticalLoad, snapshot.deferredVerticalLoadBits());
         int restoredTwoAxisCameraYCoarse = snapshot.twoAxisCameraYCoarse();
 
         cursorIndex = snapshot.cursorIndex();
@@ -869,8 +903,10 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         fwdCounter = snapshot.fwdCounter();
         bwdCounter = snapshot.bwdCounter();
         Arrays.fill(objState, 0);
-        for (int i = 0; i < snapshot.objState().length && i < objState.length; i++) {
-            objState[i] = snapshot.objState()[i] & 0xFF;
+        byte[] snapObjState = snapshot.objState();
+        int copyLen = Math.min(snapObjState.length, objState.length);
+        for (int i = 0; i < copyLen; i++) {
+            objState[i] = snapObjState[i] & 0xFF;
         }
 
         spawnToCounter.clear();
@@ -898,6 +934,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         nativeUpfrontActive = upfrontActive;
         replaceSpawns(newSpawns);
         occurrenceKeys.clear();
+        noncanonicalIndexKeys.clear();
         nativePlacementSource = List.copyOf(newSpawns);
         if (upfrontActive) {
             upfrontRespawnIndex = Math.max(upfrontRespawnIndex, newSpawns.size());
@@ -1686,8 +1723,14 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     }
 
     private void discardOccurrenceIndices() {
-        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
-            spawnIndexMap.entrySet().removeIf(entry -> spawns.get(entry.getValue()) != entry.getKey());
+        if (twoAxisCursorPlacement && !nativeUpfrontActive && !noncanonicalIndexKeys.isEmpty()) {
+            for (ObjectSpawn key : noncanonicalIndexKeys) {
+                Integer idx = spawnIndexMap.get(key);
+                if (idx != null && spawns.get(idx) != key) {
+                    spawnIndexMap.remove(key);
+                }
+            }
+            noncanonicalIndexKeys.clear();
         }
     }
 
@@ -1704,6 +1747,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         int source = spawns.indexOf(occurrence);
         if (source < 0) throw new IllegalArgumentException("Occurrence has no canonical placement");
         spawnIndexMap.put(occurrence, source);
+        if (spawns.get(source) != occurrence) {
+            noncanonicalIndexKeys.add(occurrence);
+        }
         spawnToCounter.put(occurrence, respawnIndex);
     }
 
@@ -1726,7 +1772,10 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (!twoAxisCursorPlacement || nativeUpfrontActive) return;
         spawnToCounter.remove(occurrence);
         int index = getSpawnIndex(occurrence);
-        if (index >= 0 && spawns.get(index) != occurrence) spawnIndexMap.remove(occurrence);
+        if (index >= 0 && spawns.get(index) != occurrence) {
+            spawnIndexMap.remove(occurrence);
+            noncanonicalIndexKeys.remove(occurrence);
+        }
     }
 
     int twoAxisYRespawnIndex(ObjectSpawn source) {

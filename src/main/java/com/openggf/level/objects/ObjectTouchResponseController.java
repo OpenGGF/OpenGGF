@@ -236,6 +236,9 @@ final class ObjectTouchResponseController {
      */
     com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.TouchResponseOverlapState
             captureRewindState() {
+        if (overlapping.isEmpty() && building.isEmpty() && sidekickOverlaps.isEmpty()) {
+            return com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.TouchResponseOverlapState.empty();
+        }
         Set<ObjectInstance> live = liveObjects();
         int[] mainOver = collectSlotIndices(overlapping, live);
         int[] mainBuild = collectSlotIndices(building, live);

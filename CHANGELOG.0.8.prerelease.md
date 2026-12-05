@@ -22,6 +22,11 @@ under the matching area heading; see the
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
+- **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
+  skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
+  object recreate plans and class lookups, memoized unchanged S3K title-card and collision-layout
+  snapshots, batched and deduplicated AniPLC tile and palette texture uploads, and cached
+  display shader uniform locations.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 - **GL uploads and state queries:** instanced pattern batches append to one
   streamed instance buffer and drain `glGetError` only when

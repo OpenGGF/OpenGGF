@@ -141,6 +141,34 @@ class TestS3kCollisionLayoutTilemapRestore {
         assertArrayEquals(collision.encoded(), adapter.capture().encoded());
     }
 
+    @Test
+    void unchangedRestoreReusesCollisionLayoutAndPreservesCowIsolation() {
+        var fixture = openLrz1();
+        var owner = GameServices.level();
+        var level = assertInstanceOf(Sonic3kLevel.class, owner.getCurrentLevel());
+        var adapter = new S3kCollisionLayoutRewindAdapter();
+        var captured = adapter.capture();
+        byte[] encodedBefore = captured.encoded();
+
+        adapter.restore(captured);
+        assertSame(captured, adapter.capture(),
+                "unchanged restore must preserve the cached capture state without recloning");
+
+        // Mutating after an unchanged restore must still COW-copy encoded bytes rather
+        // than mutating the cached state in place.
+        int[] rows = distinctBackgroundRows(encodedBefore);
+        GameServices.zoneLayoutMutationPipeline().applyImmediately(context -> {
+            level.copyLayoutRowPointer(1, rows[0], rows[1]);
+            return MutationEffects.redrawAllTilemaps();
+        }, new LayoutMutationContext(LevelMutationSurface.forLevel(level), owner::applyMutationEffects));
+
+        var afterMutation = adapter.capture();
+        assertNotSame(captured, afterMutation);
+        assertFalse(Arrays.equals(encodedBefore, afterMutation.encoded()));
+        assertArrayEquals(encodedBefore, captured.encoded(),
+                "captured snapshot must remain immutable after post-restore mutation");
+    }
+
     private static HeadlessTestFixture openLrz1() {
         return openAct(9, 0);
     }
