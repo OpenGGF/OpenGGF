@@ -266,6 +266,31 @@ class TestDezEndBossEncounter {
         assertTrue(f.manager.activeObjectsOfType(DezEndBossEscape.GravityClearer.class).isEmpty());
     }
 
+    @Test void risingPathOutlivesTheBossWithoutRetainingIt() {
+        // loc_7F854 (sonic3k.asm:170383-170393) is the path's last use of the
+        // boss signal; loc_7F872 (170395-170408) rises to y $240 on its own and
+        // can outlive the boss, which deletes itself in loc_7F2FE.
+        var f=boot(); patrol(f); sevenHits(f);
+        f.root.enemyContact(f.root.getX(),f.root.getY(),false,-1); f.game.stepIdleFrames(1);
+        for(int i=0;i<700&&f.root.codePointer!=0x7F2DC;i++) f.game.stepIdleFrames(1);
+        for(int i=0;i<100&&(GameServices.camera().getMaxX()&65535)!=0x3620;i++) f.game.stepIdleFrames(1);
+        GameServices.camera().setX((short)(0x3620-framing(320))); f.root.update(0,null);
+        assertEquals(0x7F2FE,f.root.codePointer);
+        var path=f.manager.activeObjectsOfType(DezEndBossEscape.class).stream()
+                .filter(o->o.kindForTest()==DezEndBossEscape.PATH&&o.getSpawn().subtype()==2).findFirst().orElseThrow();
+        assertEquals(0x3450,path.getX()); assertTrue(path.getY()>=0x240,"subtype 2 is still rising");
+        NativePositionOps.writeXPosPreserveSubpixel(f.game.sprite(),0x3780); f.game.stepIdleFrames(1);
+        assertTrue(f.root.isDestroyed()); assertFalse(path.isDestroyed());
+        assertFalse(f.manager.getActiveObjects().contains(f.root),"the manager retired the boss in its own pass");
+        f.manager.validateRewindReferenceClosure();
+        TestEnvironment.activeGameplayMode().getRewindRegistry().capture();
+        assertNull(path.parentForTest());
+        int y=path.getY(); path.update(2,null);
+        assertEquals(y-2,path.getY(),"the released path keeps rising");
+        for(int i=0;i<200&&!path.isDestroyed();i++) path.update(3+i,null);
+        assertTrue(path.isDestroyed(),"loc_7F884 still deletes it below y $240");
+    }
+
     @Test void defeatGraphRecreatesAndReplaysThroughForegroundAndCameraPublication() {
         var f=boot(); patrol(f); sevenHits(f);
         f.root.enemyContact(f.root.getX(),f.root.getY(),false,-1);
