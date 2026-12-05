@@ -7,19 +7,23 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
+import com.openggf.game.solid.ContactKind;
+import com.openggf.game.solid.PlayerSolidContactResult;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -59,7 +63,7 @@ import java.util.List;
  * immediately when {@code object_control(a1)} is non-zero.
  */
 public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
         RomObjectCodePointerProvider {
 
     @Override
@@ -92,8 +96,10 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
     private int timer;
     private int mappingFrame;
     private boolean sunk;
-    private boolean pressedThisFrame;
-    private boolean occupiedThisFrame;
+
+    /** {@code loc_48AD6}'s swapped {@code d6} masks for Player 1 / Player 2 (:94855-94863). */
+    private static final int P1_TOP_BOTTOM = 0x14;
+    private static final int P2_TOP_BOTTOM = 0x28;
 
     public S3kDezGravitySwitchObjectInstance(ObjectSpawn spawn) {
         super(spawn, "DEZGravitySwitch");
@@ -104,33 +110,24 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
         return SOLID_PARAMS;
     }
 
+    /**
+     * {@code loc_48AD6} and {@code loc_48B9C} call {@code SolidObjectFull} at the top of
+     * the routine and branch on its result in the same frame; {@code loc_48B7E} makes no
+     * solid call at all. The landing frame is therefore the press frame.
+     */
     @Override
-    public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
-        if (player == null) {
-            return;
-        }
-        // ROM: andi.w #$14,d0 (:94863). $14 is Player 1's top and bottom contact bits --
-        // the pad answers to being stood on and to being hit from underneath, which is the
-        // whole point: under reverse gravity the player arrives at its other face. Player 2's
-        // pair is $28 and reaches sub_48B40 only, never this test (:94887-94894).
-        boolean topOrBottom = contact.touchTop() || contact.touchBottom();
-        if (!isPlayerOne(player)) {
-            return;
-        }
-        if (contact.standing() || topOrBottom) {
-            occupiedThisFrame = true;
-            if (routine == Routine.ARMED) {
-                pressedThisFrame = true;
-            }
-        }
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         switch (routine) {
             case ARMED -> {
-                if (pressedThisFrame) {
-                    press(player);
+                // loc_48AD6 (:94855-94863): SolidObjectFull, swap d6, andi.w #$14,d0.
+                int contactBits = contactBits(checkpointAll());
+                if ((contactBits & P1_TOP_BOTTOM) != 0) {
+                    press(contactBits);
                 }
             }
             case COUNTING -> {
@@ -142,9 +139,10 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
                 }
             }
             case REARMING -> {
-                // loc_48B9C (:94932-94956): while something is still on the pad the counter
-                // is reset to 0 every frame, so it never rearms under a standing player.
-                if (occupiedThisFrame) {
+                // loc_48B9C (:94927-94933): SolidObjectFull, then btst #Status_OnObj,status(a0).
+                // Bit 3 is p1_standing_bit, so only Player 1 standing holds the pad down.
+                SolidCheckpointBatch batch = checkpointAll();
+                if (playerOneStanding(batch)) {
                     timer = 0;
                 } else if (--timer < 0) {
                     mappingFrame = 0;
@@ -154,17 +152,63 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
             }
             default -> { }
         }
-        pressedThisFrame = false;
-        occupiedThisFrame = false;
     }
 
-    private void press(PlayableEntity player) {
+    /**
+     * The swapped {@code d6} of {@code SolidObjectFull}: bit 4/5 is a new landing
+     * ({@code addi.b #$11,d4 / bset d4,d6} at loc_1E17E, sonic3k.asm:41674-41675) and
+     * bit 2/3 a hit from below or a crush ({@code addi.b #$F,d4}, loc_1E11A, :41623-41625
+     * and :41644-41646), for Player 1 / Player 2. A rider who was already standing takes
+     * the {@code MvSonicOnPtfm} branch (loc_1DCAC, :41083-41085) and sets neither.
+     */
+    private int contactBits(SolidCheckpointBatch batch) {
+        if (batch == null) {
+            return 0;
+        }
+        var query = services().playerQuery();
+        return contactBits(batch.perPlayer().get(query.mainPlayerOrNull()), 0x10, 0x04)
+                | contactBits(batch.perPlayer().get(nativePlayerTwo()), 0x20, 0x08);
+    }
+
+    private static int contactBits(PlayerSolidContactResult result, int topBit, int bottomBit) {
+        if (result == null) {
+            return 0;
+        }
+        if (result.kind() == ContactKind.TOP && result.standingNow() && !result.standingLastFrame()) {
+            return topBit;
+        }
+        if (result.kind() == ContactKind.BOTTOM || result.kind() == ContactKind.CRUSH) {
+            return bottomBit;
+        }
+        return 0;
+    }
+
+    private boolean playerOneStanding(SolidCheckpointBatch batch) {
+        if (batch == null) {
+            return false;
+        }
+        PlayerSolidContactResult result = batch.perPlayer().get(services().playerQuery().mainPlayerOrNull());
+        return result != null && result.standingNow();
+    }
+
+    private PlayableEntity nativePlayerTwo() {
+        var query = services().playerQuery();
+        PlayableEntity two = query.nativeP2OrNull();
+        return two == query.mainPlayerOrNull() ? null : two;
+    }
+
+    private void press(int contactBits) {
         mappingFrame = 1;
         timer = TOGGLE_DELAY;
         routine = Routine.COUNTING;
         applySink(true);
-        releaseRider(player);
-        // moveq #signextendB(sfx_Transporter),d0 / jsr (Play_SFX).l (:94878-94879), inside
+        // loc_48B16 (:94873-94882): the pad's own d0 (8, negated for a Y-flipped pad)
+        // nudges each player whose contact bits are in its own mask.
+        int nudge = (spawn.renderFlags() & 2) != 0 ? -SINK_PIXELS : SINK_PIXELS;
+        var query = services().playerQuery();
+        releaseRider(query.mainPlayerOrNull(), (contactBits & P1_TOP_BOTTOM) != 0, nudge);
+        releaseRider(nativePlayerTwo(), (contactBits & P2_TOP_BOTTOM) != 0, nudge);
+        // loc_48B16's moveq #signextendB(sfx_Transporter),d0 and sound call (:94873-94884), inside
         // the press branch: the toggle four updates later and the rearm are both silent.
         ObjectServices objectServices = tryServices();
         if (objectServices != null) {
@@ -173,19 +217,28 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
     }
 
     /**
-     * {@code sub_48B40} (:94891-94920). The state wipe is unconditional for a player whose
-     * {@code object_control} is clear; only the 8 px nudge is masked by the contact bits,
-     * and this pad is only ever pressed by the player it then releases.
+     * {@code sub_48B40} (:94892-94911), called for Player_1 and then Player_2 on every
+     * press. The state wipe runs for any player whose {@code object_control} is clear,
+     * wherever that player is; only {@code add.w d0,y_pos(a1)} is masked by the
+     * player's own contact bits.
      */
-    private void releaseRider(PlayableEntity player) {
-        if (player == null || player.isObjectControlled()) {
+    private void releaseRider(PlayableEntity entity, boolean touched, int nudge) {
+        if (!(entity instanceof AbstractPlayableSprite player) || player.isObjectControlled()) {
             return;
         }
+        player.setAnimationId(0);
+        player.setFlipType(0);
+        player.setDoubleJumpFlag(0);
+        player.setJumping(false);
+        player.setSpindash(false);
         player.setGSpeed((short) 0);
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setAir(true);
         player.setOnObject(false);
+        if (touched) {
+            NativePositionOps.addYPosPreserveSubpixel(player, nudge);
+        }
     }
 
     /** {@code eori.b #1,(Reverse_gravity_flag).w} (:94925): a toggle, not a write. */
@@ -211,10 +264,6 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
         sunk = down;
     }
 
-    private boolean isPlayerOne(PlayableEntity player) {
-        return !player.isCpuControlled();
-    }
-
     /** Test/diagnostic accessors for the routine the pad is in. */
     public boolean isPressed() {
         return routine != Routine.ARMED;
@@ -227,8 +276,7 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
     @Override
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
         return super.captureRewindState(context)
-                .withObjectSubclassExtra(new RewindExtra(routine, timer, mappingFrame, sunk,
-                        pressedThisFrame, occupiedThisFrame));
+                .withObjectSubclassExtra(new RewindExtra(routine, timer, mappingFrame, sunk));
     }
 
     @Override
@@ -240,17 +288,10 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
             timer = extra.timer();
             mappingFrame = extra.mappingFrame();
             sunk = extra.sunk();
-            // Solid callbacks may follow the object update, leaving these latches
-            // for the next pass. ROM loc_48AD6/loc_48B9C consumes SolidObjectFull
-            // contact in-line; our split phases must preserve pending contact across
-            // rewind or an occupied pad spuriously rearms (or loses its first press).
-            pressedThisFrame = extra.pressedThisFrame();
-            occupiedThisFrame = extra.occupiedThisFrame();
         }
     }
 
-    private record RewindExtra(Routine routine, int timer, int mappingFrame, boolean sunk,
-                               boolean pressedThisFrame, boolean occupiedThisFrame)
+    private record RewindExtra(Routine routine, int timer, int mappingFrame, boolean sunk)
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
 
     /**

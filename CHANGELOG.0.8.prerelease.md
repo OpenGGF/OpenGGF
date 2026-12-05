@@ -87,6 +87,10 @@ under the matching area heading; see the
   ride stays hidden for the frame the flash already skipped, so a CPU
   Tails' off-screen respawn count no longer resets a frame early.
 
+- Death Egg's gravity switches press on the frame a player lands on them,
+  drop the player 8 pixels with the pad and stop Tails as well, as on the
+  cartridge.
+
 - Death Egg Chainspike children keep their collision slots until the parent
   retires. Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
