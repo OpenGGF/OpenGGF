@@ -188,6 +188,7 @@ com.openggf.game.sonic2.objects.LeafParticleObjectInstance
 com.openggf.game.sonic2.objects.LeavesGeneratorObjectInstance
 com.openggf.game.sonic2.objects.MCZBrickObjectInstance
 com.openggf.game.sonic2.objects.MCZBridgeObjectInstance
+com.openggf.game.sonic2.objects.MCZDrawbridgeLogChildInstance
 com.openggf.game.sonic2.objects.MCZDrawbridgeObjectInstance
 com.openggf.game.sonic2.objects.MCZRotPformsObjectInstance
 com.openggf.game.sonic2.objects.MTZLavaBubbleObjectInstance
