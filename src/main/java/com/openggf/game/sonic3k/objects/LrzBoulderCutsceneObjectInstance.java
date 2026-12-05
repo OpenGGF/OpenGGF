@@ -97,8 +97,11 @@ public final class LrzBoulderCutsceneObjectInstance extends AbstractObjectInstan
                 // SpawnLevelMainSprites_SpawnPowerup masks to elemental shield bits.
                 ShieldType shield = player.hasShield() && player.getShieldType() != ShieldType.BASIC
                         ? player.getShieldType() : null;
-                LevelContinuationCarry.request(level, 0x16, 0, player.getRingCount(),
-                        level.getLevelGamestate().getTimerFrames(), shield);
+                // loc_63C14 (sonic3k.asm:131250-131258): Act3_flag and StartNewLevel $1600
+                // are Sonic and Tails' LRZ2 exit; an isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () ->
+                        LevelContinuationCarry.request(level, 0x16, 0, player.getRingCount(),
+                                level.getLevelGamestate().getTimerFrames(), shield));
             }
             default -> { }
         }

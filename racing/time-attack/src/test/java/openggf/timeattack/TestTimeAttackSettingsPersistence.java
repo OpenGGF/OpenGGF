@@ -60,7 +60,7 @@ class TestTimeAttackSettingsPersistence {
         TimeAttackScene scene = new TimeAttackScene(root.resolve("ghosts"), root.resolve("identity"));
         SceneContext context = context(storage, 0, false);
         scene.enter(context);
-        for (int i = 0; i < 5; i++) scene.update(context(storage, 0, true));
+        for (int i = 0; i < 6; i++) scene.update(context(storage, 0, true));
         scene.update(context(storage, SceneKeys.ENTER, false));
         storage.failures = 1;
         scene.settings().setDisplayName("Exit value");

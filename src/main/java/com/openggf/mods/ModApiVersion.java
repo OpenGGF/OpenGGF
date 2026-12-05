@@ -13,6 +13,7 @@ public final class ModApiVersion {
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
+     * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
      * Appended WIDESCREEN_DRAW_MODE and WIDESCREEN_DORMANT_STYLE preferences extend the unpublished candidate.
      * Sidekick-owned S2/S3K Tornado cockpit crops and explicit solo companion banks extend the unpublished candidate.
@@ -120,6 +121,7 @@ public final class ModApiVersion {
      * Full/Quick/Off communication with semantic quick content, a local English
      * catalogue and read-only global personal chat display preferences. Protocol 7 combines
      * these controls with private admission, invite authority and correlated master requests.
+     * RunSpec carries default ArenaOptions (native solo Match Race or Time Attack, 1-9 laps) for arena runs.
      * RunSpec carries neutral-default swap enablement. Competition rounds carry start-in,
      * standings swap taint and host-assigned solo-fallback IDs. Ghost streams reserve layer
      * bit 7 for bounded anchored respawns; RaceSignal exposes arena death respawn to hosts.

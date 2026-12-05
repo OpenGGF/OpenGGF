@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 public final class HostedArenaFixture implements AutoCloseable {
     public final InputHandler input = new InputHandler();
     public S3kCompetitionNativeHost host;
+    public S3kCompetitionRecords records;
     public HostedArenaFixture() throws Exception {
         var rom = GameServices.rom().getRom();
         TestEnvironment.configureRomFixture(rom);
@@ -21,9 +22,10 @@ public final class HostedArenaFixture implements AutoCloseable {
         engine.graphics().initHeadless();
         engine.audio().setBackend(new com.openggf.audio.NullAudioBackend());
         var resources = S3kCompetitionResources.identify(rom);
+        records = new S3kCompetitionRecords(rom.readBytes(resources.defaultRecords(), 80));
         host = new S3kCompetitionNativeHost(engine, new Sonic3kGameModule(), input, ignored -> {},
-                new S3kCompetitionRecords(rom.readBytes(resources.defaultRecords(), 80)),
-                ignored -> { throw new AssertionError("Hosted Match Race must not save records"); },
+                records,
+                ignored -> { throw new AssertionError("Hosted arenas must not save records"); },
                 mock(S3kCompetitionNativeHost.Views.class), LevelArtInternalAccess::initializeObjectArt);
     }
     public void iteration(Runnable body) {

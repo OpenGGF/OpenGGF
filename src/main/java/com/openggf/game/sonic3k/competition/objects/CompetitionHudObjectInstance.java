@@ -74,7 +74,7 @@ public final class CompetitionHudObjectInstance extends AbstractObjectInstance i
                 if ((player.statusSecondary() & 4) != 0)
                     mappingFrame = player.speeds().maxSpeed() == 0xC00 ? 1 : 2;
             }
-            case LAP -> mappingFrame = Math.min(5, session.lap(playerSlot)) % 10;
+            case LAP -> mappingFrame = lapFrame(session.lap(playerSlot), session.totalLaps());
             case TIMER -> { session.tickGoalTimer(playerSlot); packedTime = session.packedTime(playerSlot); }
             case NEON -> tickNeon(session);
             case FALSE_START -> {
@@ -116,7 +116,7 @@ public final class CompetitionHudObjectInstance extends AbstractObjectInstance i
         boolean anyStopped = false;
         for (var player : session.players()) {
             anyStopped |= session.finished(player.slot());
-            if (session.finished(player.slot()) && session.lap(player.slot()) > S3kCompetitionSession.TOTAL_LAPS)
+            if (session.finished(player.slot()) && session.lap(player.slot()) > session.totalLaps())
                 nowFinished |= 1 << player.slot();
         }
         if (!finishPhaseStarted && anyStopped) {
@@ -128,6 +128,16 @@ public final class CompetitionHudObjectInstance extends AbstractObjectInstance i
                 session.allocateAfter(this, () -> new CompetitionHudObjectInstance(Kind.LOSER_NEON, loser));
             }
         }
+    }
+
+    /**
+     * loc_37092/loc_370B4 (sonic3k.asm:74360-74384): the current-lap byte, capped by a signed
+     * compare (ble) at Competition_total_laps, then reduced mod 10 by repeated subtraction.
+     */
+    public static int lapFrame(int currentLap, int totalLaps) {
+        int lap = currentLap & 0xFF;
+        if ((byte) lap > (byte) totalLaps) lap = totalLaps & 0xFF;
+        return lap % 10;
     }
 
     private void animate(SpriteAnimationSet scripts) {

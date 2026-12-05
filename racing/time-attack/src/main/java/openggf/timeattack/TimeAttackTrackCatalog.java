@@ -11,8 +11,9 @@ import java.util.Set;
  * Time Attack tracks: the curated default list ({@link #tracksFor}, solo ghost racing phase-1
  * spec &sect;2 &mdash; signpost acts of the stable zones) and the complete eligible catalog
  * ({@link #eligibleFor}): every act a Time Attack run can finish, i.e. every act that ends in the
- * game's results tally. Special and bonus stages, and acts that end in a cutscene, a seamless
- * reload into another act or the ending without a tally, are not tracks.
+ * game's results tally, and every act whose own ROM exit (a level change or the ending it raises
+ * instead of a tally) completes an isolated-act run ({@link Finish#EXIT}). Special and bonus
+ * stages are not tracks.
  *
  * <p>{@code zone}/{@code act} are the ENGINE ints the engine's level loader takes for that
  * game &mdash; not ROM zone bytes. See the engine's {@code Sonic1ZoneConstants},
@@ -25,14 +26,29 @@ import java.util.Set;
  *   {@code GotThroughAct (_incObj/0D Signpost.asm:158-206)} from the signpost and by the prison
  *   capsule ({@code _incObj/3E Prison Capsule.asm:224}). Signposts are placed in GHZ1-2, MZ1-2,
  *   SYZ1-2, LZ1-2, SLZ1-2 and SBZ1-2, prison capsules in every act 3. SBZ2 tallies before its
- *   collapse cutscene ({@code Got_Bonus (_incObj/3A Got Through Card.asm:123-153)}). SBZ3
- *   ends in {@code DLE_SBZ3 (_inc/DynamicLevelEvents.asm:271-283)}, a restart into FZ with no
- *   tally; FZ ends in the ending.</li>
+ *   collapse cutscene ({@code Got_Bonus (_incObj/3A Got Through Card.asm:123-153)}). Two acts
+ *   end without a tally and are {@link Finish#EXIT} tracks. SBZ3 (engine SBZ act index 2; the ROM
+ *   plays it as Labyrinth act 4 data) ends when {@code DLE_SBZ3
+ *   (_inc/DynamicLevelEvents.asm:271-283)} sees the camera at $D00 or beyond with Sonic above
+ *   y $18 and restarts the level into FZ. FZ ends when the escaping Eggman passes
+ *   {@code boss_fz_end+$200} off screen and {@code BossFinal_Eggman_Escape} sets
+ *   {@code id_Ending}
+ *   ({@code .ending (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:559-569)}):
+ *   the run finishes at that request, not at the last boss hit, because
+ *   the ROM keeps the act running through Eggman's escape and only then leaves it.</li>
  *   <li><b>S2</b>: the 1P tally is launched by {@code Load_EndOfAct (s2.asm:34848-34860)}, reached
  *   from the signpost (Obj0D) and the egg prison (Obj3E, {@code s2.asm:85138}). In one-player
  *   mode the signpost parks itself in every act 2 except MTZ2 ({@code loc_19208
  *   (s2.asm:34650-34657)}), so act 2 of EHZ, CPZ, ARZ, CNZ, HTZ, MCZ and OOZ and MTZ3 end at
- *   their placed egg prison. SCZ, WFZ and DEZ have neither object and end without a tally.</li>
+ *   their placed egg prison. SCZ, WFZ and DEZ have neither object; they are {@link Finish#EXIT}
+ *   tracks. SCZ ends at {@code ObjB2_SCZ_Finished (s2.asm:78988-78991)}, when the camera has
+ *   reached $1400 and the riding player $1568; WFZ ends at {@code ObjB2_Start_DEZ
+ *   (s2.asm:79312-79319)}, after the docking Tornado's $9C0-frame count ({@code ObjB2_Dock_on_DEZ
+ *   (s2.asm:79255-79257)}); DEZ ends where the Death Egg Robot's white fade completes and sets
+ *   {@code GameModeID_EndingSequence} ({@code loc_3D9D6 (s2.asm:83196-83225)}), after the robot's
+ *   defeat rather than at its last hit, for the same reason as S1 FZ. Tails alone plays all three;
+ *   in SCZ and WFZ, with {@code Player_mode} 2, the Tornado carries Sonic as its pilot ({@code ObjB2_Init
+ *   (s2.asm:78914-78928)}, {@code ObjB2_Animate_Pilot (s2.asm:79652-79681)}).</li>
  *   <li><b>S3K</b>: see {@link #s3kEligible()}.</li>
  * </ul>
  *
@@ -40,8 +56,17 @@ import java.util.Set;
  */
 public final class TimeAttackTrackCatalog {
 
-    /** How a track's act ends: the object that launches its results tally. */
-    public enum Finish { SIGNPOST, CAPSULE, BOSS, LAPS }
+    /** How a track's act ends: the object that launches its results tally, or its own exit. */
+    public enum Finish {
+        SIGNPOST, CAPSULE, BOSS, LAPS,
+        /**
+         * The act's own ROM exit: the level change or ending request the act raises instead of a
+         * tally. These race solo only: their scripted exits (DDZ's $2000 flight wrap, HPZ's
+         * teleporter lift) move the player in ways a room's ghost-stream bounds and speed checks
+         * cannot tell from a forged stream, so rooms keep the tally-ending acts.
+         */
+        EXIT
+    }
 
     public enum Group { ACTS, ARENAS }
 
@@ -50,7 +75,8 @@ public final class TimeAttackTrackCatalog {
                         Finish finish, TrackKind kind, int lapCount, Set<CompetitionRoomSettings.Mode> modes) {
         public Track(String gameId, int zone, int act, String label, List<String> characters, Finish finish) {
             this(gameId, zone, act, label, characters, finish, TrackKind.ACT, 0,
-                    gameId.equals("s1") ? Set.of(CompetitionRoomSettings.Mode.TIME_ATTACK)
+                    finish == Finish.EXIT ? Set.of()
+                    : gameId.equals("s1") ? Set.of(CompetitionRoomSettings.Mode.TIME_ATTACK)
                             : Set.of(CompetitionRoomSettings.Mode.TIME_ATTACK, CompetitionRoomSettings.Mode.COMPETITION));
         }
         public Track {
@@ -59,6 +85,15 @@ public final class TimeAttackTrackCatalog {
         }
 
         public Group group() { return kind == TrackKind.ARENA ? Group.ARENAS : Group.ACTS; }
+
+        /**
+         * The zone the menu groups this track under: the label without its act number or BOSS
+         * ({@code LAVA REEF BOSS} sits with Lava Reef), and one {@code ARENAS} group for the arenas.
+         */
+        public String zoneName() {
+            if (kind == TrackKind.ARENA) return "ARENAS";
+            return label.replaceFirst(" ([0-9]+|BOSS)$", "");
+        }
 
         /** The protocol key: {@code game:zone:act} or {@code game:arena:index}. */
         public String key() {
@@ -97,7 +132,11 @@ public final class TimeAttackTrackCatalog {
         return tracks.stream().filter(t -> t.modes().contains(mode)).toList();
     }
 
-    /** ROM Comp_ZoneList order; zone is the arena menu index, act is always zero. */
+    /**
+     * ROM Comp_ZoneList order; zone is the arena menu index, act is always zero. Rooms race them in
+     * Competition only; solo races pick them too (design D19, Time Attack v2). {@code lapCount} is
+     * the native total; a room or a solo race may choose 1 to 9.
+     */
     public static List<Track> arenas() {
         List<String> names = List.of("AZURE LAKE", "BALLOON PARK", "CHROME GADGET", "DESERT PALACE", "ENDLESS MINE");
         List<Track> tracks = new ArrayList<>();
@@ -106,6 +145,21 @@ public final class TimeAttackTrackCatalog {
                     Finish.LAPS, TrackKind.ARENA, 5, Set.of(CompetitionRoomSettings.Mode.COMPETITION)));
         }
         return List.copyOf(tracks);
+    }
+
+    /**
+     * True when the act moves the player to its finish on its own, so a clock started by the
+     * first input would measure only how long the player waited: S2 Sky Chase's Tornado scrolls
+     * the camera and pushes the player right until the finish ({@code ObjB2_SCZ_Finished
+     * (s2.asm:78988-78991)}), and S3K Doomsday's flight controller holds Sonic with
+     * {@code object_control = $81} while it flies him in and autoscrolls the camera
+     * ({@code loc_81554}/{@code loc_8160A}, sonic3k.asm:173259-173511), so a press during the
+     * scripted entry would start the clock while waiting would not. Such an act is timed from its
+     * release instead.
+     */
+    public static boolean clockStartsAtRelease(String gameId, int zone, int act) {
+        return ("s2".equals(gameId) && zone == 8 && act == 0)
+                || ("s3k".equals(gameId) && zone == 12 && act == 0);
     }
 
     /** The eligible track for {@code game:zone:act}, if there is one. */
@@ -131,9 +185,12 @@ public final class TimeAttackTrackCatalog {
         }
     }
 
-    /** True when {@code key} names a catalog act or arena; mode eligibility is checked separately. */
+    /**
+     * True when {@code key} names a catalog act or arena a room can race (solo-only
+     * {@link Finish#EXIT} acts are not); mode eligibility is checked separately.
+     */
     public static boolean isEligibleKey(String key) {
-        return forKey(key).isPresent();
+        return forKey(key).filter(track -> !track.modes().isEmpty()).isPresent();
     }
 
     /**
@@ -151,7 +208,7 @@ public final class TimeAttackTrackCatalog {
         };
     }
 
-    // Sonic1ZoneConstants: GHZ=0, MZ=1, SYZ=2, LZ=3, SLZ=4, SBZ=5.
+    // Sonic1ZoneConstants: GHZ=0, MZ=1, SYZ=2, LZ=3, SLZ=4, SBZ=5 (SBZ3 = act 2), FZ=6.
     private static List<Track> s1Eligible() {
         List<String> sonic = List.of("sonic");
         return List.of(
@@ -171,7 +228,9 @@ public final class TimeAttackTrackCatalog {
                 new Track("s1", 4, 1, "STAR LIGHT 2", sonic, Finish.SIGNPOST),
                 new Track("s1", 4, 2, "STAR LIGHT 3", sonic, Finish.CAPSULE),
                 new Track("s1", 5, 0, "SCRAP BRAIN 1", sonic, Finish.SIGNPOST),
-                new Track("s1", 5, 1, "SCRAP BRAIN 2", sonic, Finish.SIGNPOST));
+                new Track("s1", 5, 1, "SCRAP BRAIN 2", sonic, Finish.SIGNPOST),
+                new Track("s1", 5, 2, "SCRAP BRAIN 3", sonic, Finish.EXIT),
+                new Track("s1", 6, 0, "FINAL ZONE", sonic, Finish.EXIT));
     }
 
     // Sonic2ZoneConstants (engine loadZoneAndAct index, NOT the ROM zone byte):
@@ -195,12 +254,16 @@ public final class TimeAttackTrackCatalog {
                 new Track("s2", 6, 1, "OIL OCEAN 2", team, Finish.CAPSULE),
                 new Track("s2", 7, 0, "METROPOLIS 1", team, Finish.SIGNPOST),
                 new Track("s2", 7, 1, "METROPOLIS 2", team, Finish.SIGNPOST),
-                new Track("s2", 7, 2, "METROPOLIS 3", team, Finish.CAPSULE));
+                new Track("s2", 7, 2, "METROPOLIS 3", team, Finish.CAPSULE),
+                new Track("s2", 8, 0, "SKY CHASE", team, Finish.EXIT),
+                new Track("s2", 9, 0, "WING FORTRESS", team, Finish.EXIT),
+                new Track("s2", 10, 0, "DEATH EGG", team, Finish.EXIT));
     }
 
     /**
      * S3K (Sonic3kZoneConstants: AIZ=0, HCZ=1, MGZ=2, CNZ=3, FBZ=4, ICZ=5, LBZ=6, MHZ=7, SOZ=8,
-     * LRZ=9, SSZ=10, DEZ=11; the Lava Reef boss act is ROM zone $16 act 0, engine zone 22).
+     * LRZ=9, SSZ=10, DEZ=11, DDZ=12; the Lava Reef boss act is ROM zone $16 act 0, engine zone 22,
+     * Hidden Palace is zone 22 act 1 and the Death Egg boss act is ROM zone $17 act 0, engine zone 23).
      *
      * <p>{@code Obj_LevelResults} is allocated only by the signpost ({@code Obj_EndSignResults
      * (sonic3k.asm:176326-176337)}, raised through {@code Obj_EndSignControl}), the egg capsule
@@ -212,20 +275,39 @@ public final class TimeAttackTrackCatalog {
      * a hosted run of an act 1 completes at that tally, before or during the seamless reload.
      * AIZ1 and ICZ1 reach their act-1 tally after reloading into act-2 data; a direct act-2 entry
      * skips that miniboss ({@code AIZ2_SonicResize1}, {@code Obj_ICZMiniboss}'s {@code $501} check),
-     * so act 2 runs reach their own capsule. Not tracks: LRZ2 (its end is the {@code Act3_flag}
-     * reload into the boss act, {@code loc_63C14 (sonic3k.asm:131250-131258)}, or Knuckles'
-     * {@code Obj_StartNewLevel} into HPZ), HPZ, SSZ act 2 (Knuckles' ending,
-     * {@code loc_7BCFC (sonic3k.asm:165095-165115)}), DEZ2 ({@code loc_7F310
-     * (sonic3k.asm:169871-169877)}), the Death Egg boss act and DDZ, which end without a tally.
+     * so act 2 runs reach their own capsule.
+     *
+     * <p>{@link Finish#EXIT} tracks end without a tally; an isolated-act run completes on the
+     * frame the act raises its own exit, where the shipped game leaves the act:
+     * <ul>
+     *   <li>LRZ2: Sonic and Tails at {@code loc_63C14 (sonic3k.asm:131250-131258)}, the
+     *   {@code Act3_flag} StartNewLevel {@code $1600} into the boss act after the boulder ride;
+     *   Knuckles (whose cutscene object deletes itself) at the placed {@code Obj_StartNewLevel}
+     *   subtype {@code $2D}, {@code loc_86418 (sonic3k.asm:181478-181483)}, into HPZ.</li>
+     *   <li>HPZ (zone {@code $16} act 1): Sonic and Tails at the altar teleporter,
+     *   {@code loc_45D8A (sonic3k.asm:91758-91766)}, StartNewLevel {@code $A00}; Knuckles at
+     *   {@code loc_45B94 (sonic3k.asm:91560-91573)}, StartNewLevel {@code $A01}.</li>
+     *   <li>SSZ act 2 (Knuckles only): {@code loc_7BCFC (sonic3k.asm:165095-165109)} hands the act
+     *   to the ending objects.</li>
+     *   <li>DEZ2: {@code loc_7F310 (sonic3k.asm:169871-169877)}, the {@code Act3_flag}
+     *   StartNewLevel {@code $1700} into the Death Egg boss act.</li>
+     *   <li>The Death Egg boss act (zone {@code $17} act 0): {@code loc_803D6
+     *   (sonic3k.asm:171607-171632)}, StartNewLevel {@code $C00} to DDZ with seven emeralds or
+     *   {@code $D01} to the ending.</li>
+     *   <li>DDZ: {@code loc_81CA4 (sonic3k.asm:173905-173911)}, StartNewLevel {@code $D01} to the
+     *   ending.</li>
+     * </ul>
      *
      * <p>Characters: Knuckles never plays the Lava Reef boss act (its cutscene object deletes itself
      * for him, {@code sonic3k.asm:131177-131179}) and goes from HPZ to SSZ act 2, never act 1 or DEZ
      * ({@code sub_DA4E (sonic3k.asm:17516-17532)}); Sonic and Tails (alone or together) play SSZ
-     * act 1 and DEZ1.
+     * act 1 and DEZ. DDZ follows the Death Egg boss act only for Sonic with seven emeralds
+     * ({@code loc_803D6}'s {@code Player_mode} test), so it is Sonic's alone.
      */
     private static List<Track> s3kEligible() {
         List<String> team = List.of("sonic", "tails", "knuckles");
         List<String> sonicTails = List.of("sonic", "tails");
+        List<String> knuckles = List.of("knuckles");
         return List.of(
                 new Track("s3k", 0, 0, "ANGEL ISLAND 1", team, Finish.SIGNPOST),
                 new Track("s3k", 0, 1, "ANGEL ISLAND 2", team, Finish.CAPSULE),
@@ -246,8 +328,14 @@ public final class TimeAttackTrackCatalog {
                 new Track("s3k", 8, 0, "SANDOPOLIS 1", team, Finish.SIGNPOST),
                 new Track("s3k", 8, 1, "SANDOPOLIS 2", team, Finish.CAPSULE),
                 new Track("s3k", 9, 0, "LAVA REEF 1", team, Finish.SIGNPOST),
+                new Track("s3k", 9, 1, "LAVA REEF 2", team, Finish.EXIT),
                 new Track("s3k", 22, 0, "LAVA REEF BOSS", sonicTails, Finish.CAPSULE),
+                new Track("s3k", 22, 1, "HIDDEN PALACE", team, Finish.EXIT),
                 new Track("s3k", 10, 0, "SKY SANCTUARY", sonicTails, Finish.BOSS),
-                new Track("s3k", 11, 0, "DEATH EGG 1", sonicTails, Finish.SIGNPOST));
+                new Track("s3k", 10, 1, "SKY SANCTUARY 2", knuckles, Finish.EXIT),
+                new Track("s3k", 11, 0, "DEATH EGG 1", sonicTails, Finish.SIGNPOST),
+                new Track("s3k", 11, 1, "DEATH EGG 2", sonicTails, Finish.EXIT),
+                new Track("s3k", 23, 0, "DEATH EGG BOSS", sonicTails, Finish.EXIT),
+                new Track("s3k", 12, 0, "DOOMSDAY", List.of("sonic"), Finish.EXIT));
     }
 }

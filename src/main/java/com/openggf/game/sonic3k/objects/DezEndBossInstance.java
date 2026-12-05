@@ -96,8 +96,11 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
                 var player=services().playerQuery().mainPlayerOrNull();
                 if(player!=null && (player.getCentreX()&0xFFFF)>=((nativeFramedCameraX()+0x160)&0xFFFF)) {
                     ShieldType shield=player.hasShield()&&player.getShieldType()!=ShieldType.BASIC?player.getShieldType():null;
-                    LevelContinuationCarry.request(services().levelManager(),0x17,0,player.getRingCount(),
-                            services().levelGamestate().getTimerFrames(),shield);
+                    // loc_7F310 (sonic3k.asm:169871-169877): Act3_flag and StartNewLevel $1700
+                    // are DEZ2's exit; an isolated act completes here instead.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () ->
+                            LevelContinuationCarry.request(services().levelManager(),0x17,0,player.getRingCount(),
+                                    services().levelGamestate().getTimerFrames(),shield));
                     ObjectLifetimeOps.deleteNoRespawn(this);
                 }
             }

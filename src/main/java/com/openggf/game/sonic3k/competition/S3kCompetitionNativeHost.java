@@ -118,6 +118,8 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
     // This synchronous attempt state is always drained or cleared before a frame checkpoint.
     private final List<NativeSpriteSubmissionAccess.Admission> pendingActorDraws = new ArrayList<>();
     private int newRecordIndex = -1;
+    /** A run host owns this arena: no cartridge records, native menus or results. */
+    private boolean hostedRun;
     private boolean stepping, closeRequested, closing;
     private S3kArenaFullSizeArt fullSizeArt;
 
@@ -180,6 +182,16 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
     public S3kCompetitionPaletteAnimator palettes() { return palettes; }
     public S3kCompetitionPause pause() { return pause; }
     public int newRecordIndex() { return newRecordIndex; }
+    /**
+     * Hand the arena to a run host before its first open. Time Attack then never saves a
+     * cartridge record (sub_37430) or offers the pause B exit to the native selection;
+     * the run host owns exit.
+     */
+    public void enterHostedRun() {
+        if (session != null) throw new IllegalStateException("Hosted ownership precedes the first arena");
+        hostedRun = true;
+    }
+    public boolean hostedRun() { return hostedRun; }
     @Override public List<S3kCompetitionPlayer> players() { return players; }
     @Override public AbstractPlayableSprite player(int slot) {
         return slot >= 0 && slot < players.size() ? players.get(slot).sprite() : null;
@@ -259,7 +271,8 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
             world.context().getRng().setSeed(0); OscillationManager.reset();
             // Core parallax construction may query its handler before the later
             // camera-mirror step. Native BackgroundInit runs exactly once here.
-            scroll = new S3kCompetitionScroll(rom, arena.arena(),0, S3kCompetitionSession.TOTAL_LAPS,resources);
+            // CGZ_BackgroundInit reads the Competition_total_laps byte (s3.asm:69343-69357).
+            scroll = new S3kCompetitionScroll(rom, arena.arena(),0, session.totalLaps(),resources);
             scroll.initializeFromPlayers(players.getFirst(), players.size() == 2 ? players.get(1) : null);
             terrain = null; patterns = null; palettes = null; planes = null;
             spritePages = new S3kCompetitionSpritePages(art); closeRequested = false;
@@ -421,7 +434,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
         var p1 = nativeInput(logical.player1());
         var cheats = rootModule.getGameService(Sonic3kCheatFlags.class);
         pause.acceptSample(p1.held(), p1.pressed(), cheats != null && cheats.isSlowMotionEnabled(),
-                session.config().mode() == S3kCompetitionSession.Mode.TIME_ATTACK);
+                !hostedRun && session.config().mode() == S3kCompetitionSession.Mode.TIME_ATTACK);
         syncPauseFlags();
     }
     private void syncPauseFlags() {
@@ -497,6 +510,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
     @Override public void requestArena(S3kCompetitionSession.Arena arena) { screen.requestArena(arena); }
     @Override public void requestResults(S3kCompetitionSession.Result result) { screen.requestResults(result); }
     @Override public void saveTimeAttackRecord(S3kCompetitionSession.PlayerResult result, S3kCompetitionSession.Arena arena) {
+        if (hostedRun) return; // Hosted Time Attack keeps mod-owned bests, never cartridge records.
         newRecordIndex = records.insert(arena, S3kCompetitionRecords.packCentiseconds(result.totalCentiseconds()), result.character());
         if (newRecordIndex >= 0) saveRecords.accept(records.encode());
     }

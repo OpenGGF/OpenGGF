@@ -239,19 +239,15 @@ public final class AttemptReplayHarness {
     }
 
     private static com.openggf.game.session.GameplayRunPolicy policy(AttemptStartDescriptor start) {
-        var p = start.mode() == openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION
-                ? openggf.timeattack.TimeAttackRuntime.competitionPolicy(start.monitors())
-                : openggf.timeattack.TimeAttackRuntime.runPolicy();
+        var p = openggf.timeattack.TimeAttackRuntime.policyFor(start.trackKind(), start.mode(), start.monitors());
         return new com.openggf.game.session.GameplayRunPolicy(p.specialStageEntry(),p.bonusStageEntry(),
                 p.actCompletion(),p.liveRewind(),p.editorEntry(),start.deathRestart(),p.livesCounter(),
                 p.zoneIntros(),start.monitors(),start.swapEnabled());
     }
 
     private static TimeAttackAttempt attempt(AttemptStartDescriptor start) {
-        return new TimeAttackAttempt(start.trackKind() == com.openggf.mods.run.TrackKind.ARENA
-                ? TimeAttackAttempt.TimingRule.RACE_CLOCK
-                : start.mode() == openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION
-                ? TimeAttackAttempt.TimingRule.RELEASE : TimeAttackAttempt.TimingRule.FIRST_INPUT);
+        return new TimeAttackAttempt(openggf.timeattack.TimeAttackRuntime.timingRuleFor(start.trackKind(), start.mode(),
+                start.gameId(), start.zone(), start.act()));
     }
 
     private static GhostFrame withRespawn(GhostFrame f, boolean respawn) {
@@ -269,9 +265,11 @@ public final class AttemptReplayHarness {
         if (provider == null) return failure("missing arena provider");
         var context = new com.openggf.game.nativemenu.NativeMenuHostContext(services,root,
                 new com.openggf.control.InputHandler(), ignored -> {});
+        // The arena replays under the native mode and lap total the attempt was recorded with.
         try (var arena = provider.open(new com.openggf.game.arena.HostedArenaRequest(
                 recording.start().zone(),recording.start().character(),
-                recording.start().monitors() != com.openggf.game.arena.MonitorRule.OFF),context)) {
+                recording.start().monitors() != com.openggf.game.arena.MonitorRule.OFF,
+                recording.start().arenaOptions()),context)) {
             var mode = SessionManager.getCurrentGameplayMode();
             mode.beginGameplayRun(policy(recording.start()),recording.start().zone(),0);
             var swaps = arena.raceSwaps();

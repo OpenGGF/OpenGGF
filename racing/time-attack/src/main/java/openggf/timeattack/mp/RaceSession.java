@@ -229,8 +229,9 @@ public final class RaceSession implements AutoCloseable {
         Objects.requireNonNull(setup, "setup");
         requireCredentials(policy, password);
         leave();
-        Optional<String> rejected = VoteTrackPools.rejection(setup.gameId(), setup.voteTrackKeys(),
-                setup.lockedCharacter(), setup.competition().mode());
+        Optional<String> rejected = VoteTrackPools.openerRejection(setup.gameId(), setup.kind(), setup.zone(),
+                setup.act(), setup.competition().mode()).or(() -> VoteTrackPools.rejection(setup.gameId(),
+                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode()));
         if (rejected.isPresent()) {
             fail("Cannot host: " + rejected.get());
             return;
@@ -537,7 +538,9 @@ public final class RaceSession implements AutoCloseable {
         MasterClient client = master;
         RoundSetup setup = browseSetup;
         String fingerprint = browseFingerprint;
-        Optional<String> rejected = VoteTrackPools.rejection(setup.gameId(), setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode());
+        Optional<String> rejected = VoteTrackPools.openerRejection(setup.gameId(), setup.kind(), setup.zone(),
+                setup.act(), setup.competition().mode()).or(() -> VoteTrackPools.rejection(setup.gameId(),
+                setup.voteTrackKeys(), setup.lockedCharacter(), setup.competition().mode()));
         if (rejected.isPresent()) {
             notice = "Cannot create the room: " + rejected.get();
             return;
@@ -861,23 +864,22 @@ public final class RaceSession implements AutoCloseable {
         ControlMessage.RoundConfig round = launch.config();
         launchedRound = coordinator.roundsStarted();
         String chosen = launch.effectiveCharacter();
-        List<String> permitted = TimeAttackTrackCatalog.eligibleFor(round.gameId(),
+        Optional<TimeAttackTrackCatalog.Track> raced = TimeAttackTrackCatalog.eligibleFor(round.gameId(),
                 openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(round.mode())).stream()
                 .filter(t -> t.kind().name().equals(round.trackKind()) && t.zone() == round.zone() && t.act() == round.act())
-                .findFirst().map(TimeAttackTrackCatalog.Track::characters).orElse(List.of());
+                .findFirst();
+        if (raced.isEmpty()) {
+            // Not a track this room mode races (a solo-only exit act, or unknown): never launch it.
+            notice = "This round could not be started here";
+            return;
+        }
+        List<String> permitted = raced.get().characters();
         if (!permitted.isEmpty() && !permitted.contains(chosen)) {
             notice = chosen.toUpperCase() + " cannot race this act";
             return;
         }
         TimeAttackRuntime run = runtimeFactory.get();
-        run.armForLaunch(new TimeAttackLaunchRequest(round.gameId(), round.zone(), round.act(), chosen, List.of(),
-                com.openggf.mods.run.TrackKind.valueOf(round.trackKind()),
-                openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(round.mode()),
-                switch (round.monitors()) {
-                    case "RANDOM" -> com.openggf.game.arena.MonitorRule.RANDOMISED;
-                    case "ITEMS" -> com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS;
-                    default -> com.openggf.game.arena.MonitorRule.valueOf(round.monitors());
-                }, launch.swapEnabled()));
+        run.armForLaunch(launchRequestFor(launch, chosen));
         if (!run.isActive()) {
             notice = "This round could not be started here";
             return;
@@ -1312,14 +1314,33 @@ public final class RaceSession implements AutoCloseable {
         return "Connection unavailable. Check the invite and connection settings.";
     }
 
-    private static ControlMessage.RoundConfig roundConfigFor(RoundSetup setup) {
+    /**
+     * The local launch of a frozen room launch. A room's arena races native Match Race over the
+     * room's lap total, with items per its monitor rule.
+     */
+    static TimeAttackLaunchRequest launchRequestFor(ControlMessage.RaceLaunch launch, String character) {
+        ControlMessage.RoundConfig round = launch.config();
+        var kind = com.openggf.mods.run.TrackKind.valueOf(round.trackKind());
+        return new TimeAttackLaunchRequest(round.gameId(), round.zone(), round.act(), character, List.of(),
+                kind, openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(round.mode()),
+                switch (round.monitors()) {
+                    case "RANDOM" -> com.openggf.game.arena.MonitorRule.RANDOMISED;
+                    case "ITEMS" -> com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS;
+                    default -> com.openggf.game.arena.MonitorRule.valueOf(round.monitors());
+                }, launch.swapEnabled(), kind == com.openggf.mods.run.TrackKind.ARENA
+                        ? new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, round.laps())
+                        : com.openggf.game.arena.ArenaOptions.DEFAULT);
+    }
+
+    static ControlMessage.RoundConfig roundConfigFor(RoundSetup setup) {
         return new ControlMessage.RoundConfig(setup.gameId(), setup.zone(), setup.act(), setup.windowSeconds(),
                 setup.characterPolicy(), setup.lockedCharacter(), setup.kind().name(), setup.competition().mode().name(),
                 switch (setup.competition().monitors()) {
                     case RANDOMISED -> "RANDOM";
                     case COMPETITION_ITEMS -> "ITEMS";
                     default -> setup.competition().monitors().name();
-                }, setup.competition().cutoffSeconds(), setup.competition().startInSeconds());
+                }, setup.competition().cutoffSeconds(), setup.competition().startInSeconds(),
+                setup.competition().laps());
     }
 
     static String rootMessage(Throwable failure) {

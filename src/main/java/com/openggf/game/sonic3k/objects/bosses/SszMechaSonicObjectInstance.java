@@ -1146,8 +1146,12 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
                 // loc_7BCFC: preserve the signed predecrement, independent
                 // AllocateObject calls, and delete only after both attempts.
                 if ((timer = (short) (timer - 1)) >= 0) return;
-                spawnFreeChild(com.openggf.game.sonic3k.ending.EndingKnucklesFlightObjectInstance::new);
-                spawnFreeChild(com.openggf.game.sonic3k.ending.EndingWhiteRestoreObjectInstance::new);
+                // loc_7BCFC (sonic3k.asm:165095-165109): the ending objects are Knuckles' Sky
+                // Sanctuary 2 exit; an isolated act completes here and the ending never starts.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                    spawnFreeChild(com.openggf.game.sonic3k.ending.EndingKnucklesFlightObjectInstance::new);
+                    spawnFreeChild(com.openggf.game.sonic3k.ending.EndingWhiteRestoreObjectInstance::new);
+                });
                 ObjectLifetimeOps.deleteNoRespawn(this);
             }
             default -> throw new IllegalStateException("Invalid SSZ final defeat stage");

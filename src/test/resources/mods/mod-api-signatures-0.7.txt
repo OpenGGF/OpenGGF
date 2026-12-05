@@ -324,6 +324,8 @@ CF-ANNOTATION TYPE com.openggf.game.animation.ChannelGuard visible @java.lang.Fu
 CF-ANNOTATION TYPE com.openggf.game.animation.DestinationPlan visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.animation.PhaseSource visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.animation.PhaseSource visible @java.lang.FunctionalInterface
+CF-ANNOTATION TYPE com.openggf.game.arena.ArenaMode visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.arena.ArenaOptions visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.arena.MonitorRule visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.arena.RaceClock visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.arena.RaceClock$Failure visible @com.openggf.game.ModApi
@@ -1492,6 +1494,7 @@ CONSTRUCTOR com.openggf.game.animation.AnimatedTileChannel public  <init>(java.l
 CONSTRUCTOR com.openggf.game.animation.AnimatedTileChannelGraph public  <init>()
 CONSTRUCTOR com.openggf.game.animation.ChannelContext public  <init>(com.openggf.game.animation.AnimatedTileChannelGraph,com.openggf.game.animation.AnimatedTileChannel,com.openggf.level.Level,java.lang.Object,int,int,int)
 CONSTRUCTOR com.openggf.game.animation.DestinationPlan public  <init>(int,java.lang.Integer)
+CONSTRUCTOR com.openggf.game.arena.ArenaOptions public  <init>(com.openggf.game.arena.ArenaMode,int)
 CONSTRUCTOR com.openggf.game.arena.RaceClock public  <init>(boolean,int,int,com.openggf.game.arena.RaceClock$Failure)
 CONSTRUCTOR com.openggf.game.arena.RaceEvent$SwapApply public  <init>(long,com.openggf.game.arena.SwapTarget)
 CONSTRUCTOR com.openggf.game.arena.RaceEvent$SwapFallback public  <init>(long)
@@ -1939,6 +1942,7 @@ CONSTRUCTOR com.openggf.mods.run.RunSpec public  <init>(java.lang.String,int,int
 CONSTRUCTOR com.openggf.mods.run.RunSpec public  <init>(java.lang.String,int,int,java.lang.String,com.openggf.game.session.GameplayRunPolicy,com.openggf.mods.run.RunArea)
 CONSTRUCTOR com.openggf.mods.run.RunSpec public  <init>(java.lang.String,int,int,java.lang.String,com.openggf.game.session.GameplayRunPolicy,com.openggf.mods.run.RunArea,com.openggf.mods.run.TrackKind)
 CONSTRUCTOR com.openggf.mods.run.RunSpec public  <init>(java.lang.String,int,int,java.lang.String,com.openggf.game.session.GameplayRunPolicy,com.openggf.mods.run.RunArea,com.openggf.mods.run.TrackKind,boolean)
+CONSTRUCTOR com.openggf.mods.run.RunSpec public  <init>(java.lang.String,int,int,java.lang.String,com.openggf.game.session.GameplayRunPolicy,com.openggf.mods.run.RunArea,com.openggf.mods.run.TrackKind,boolean,com.openggf.game.arena.ArenaOptions)
 CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean)
 CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean,com.openggf.game.arena.RaceClock,com.openggf.game.arena.RaceSignal,com.openggf.game.arena.RaceEventResult)
 CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean,com.openggf.game.arena.RaceClock,com.openggf.game.arena.RaceSignal,com.openggf.game.arena.RaceEventResult,int,int)
@@ -2103,6 +2107,7 @@ CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoomTrackUpdate public  <ini
 CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundConfig public  <init>(java.lang.String,int,int,int,java.lang.String,java.lang.String)
 CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundConfig public  <init>(java.lang.String,int,int,int,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int)
 CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundConfig public  <init>(java.lang.String,int,int,int,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,int)
+CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundConfig public  <init>(java.lang.String,int,int,int,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,int,int)
 CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundConfigure public  <init>(com.openggf.net.protocol.ControlMessage$RoundConfig)
 CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundConfigure public  <init>(com.openggf.net.protocol.ControlMessage$RoundConfig,long)
 CONSTRUCTOR com.openggf.net.protocol.ControlMessage$RoundEnd public  <init>(java.util.List<com.openggf.net.protocol.ControlMessage$StandingsRow>)
@@ -2949,6 +2954,12 @@ FIELD com.openggf.game.ZoneProgressionPlan$Completion public,static,final com.op
 FIELD com.openggf.game.ZoneProgressionPlan$Credits public,static,final com.openggf.game.ZoneProgressionPlan$Credits INSTANCE
 FIELD com.openggf.game.animation.AnimatedTileCachePolicy public,static,final com.openggf.game.animation.AnimatedTileCachePolicy ALWAYS
 FIELD com.openggf.game.animation.AnimatedTileCachePolicy public,static,final com.openggf.game.animation.AnimatedTileCachePolicy ON_PHASE_CHANGE
+FIELD com.openggf.game.arena.ArenaMode public,static,final com.openggf.game.arena.ArenaMode MATCH_RACE
+FIELD com.openggf.game.arena.ArenaMode public,static,final com.openggf.game.arena.ArenaMode TIME_ATTACK
+FIELD com.openggf.game.arena.ArenaOptions public,static,final com.openggf.game.arena.ArenaOptions DEFAULT
+FIELD com.openggf.game.arena.ArenaOptions public,static,final int DEFAULT_LAPS
+FIELD com.openggf.game.arena.ArenaOptions public,static,final int MAX_LAPS
+FIELD com.openggf.game.arena.ArenaOptions public,static,final int MIN_LAPS
 FIELD com.openggf.game.arena.MonitorRule public,static,final com.openggf.game.arena.MonitorRule COMPETITION_ITEMS
 FIELD com.openggf.game.arena.MonitorRule public,static,final com.openggf.game.arena.MonitorRule NORMAL
 FIELD com.openggf.game.arena.MonitorRule public,static,final com.openggf.game.arena.MonitorRule OFF
@@ -3843,6 +3854,7 @@ FIELD com.openggf.net.hub.RoomHost$ListenerAdmission public,static,final com.ope
 FIELD com.openggf.net.hub.TrackValidationProfile public,static,final int BOUNDS_MARGIN_PX
 FIELD com.openggf.net.hub.TrackValidationProfile public,static,final int FRAME_RATE_CAP
 FIELD com.openggf.net.hub.TrackValidationProfile public,static,final int GLOBAL_SPEED_CEILING_PX_PER_FRAME
+FIELD com.openggf.net.hub.TrackValidationProfile public,static,final int MAX_LAP_COUNT
 FIELD com.openggf.net.identity.DisplayNames public,static,final int MAX_CODE_POINTS
 FIELD com.openggf.net.identity.DisplayNames public,static,final int MAX_MARKS_PER_BASE
 FIELD com.openggf.net.identity.DisplayNames public,static,final int MAX_UTF8_BYTES
@@ -3856,6 +3868,9 @@ FIELD com.openggf.net.protocol.ControlMessage$InviteOperation public,static,fina
 FIELD com.openggf.net.protocol.ControlMessage$InviteOperation public,static,final com.openggf.net.protocol.ControlMessage$InviteOperation FETCH
 FIELD com.openggf.net.protocol.ControlMessage$InviteOperation public,static,final com.openggf.net.protocol.ControlMessage$InviteOperation ROTATE
 FIELD com.openggf.net.protocol.ControlMessage$InviteOperation public,static,final com.openggf.net.protocol.ControlMessage$InviteOperation SET_SHARING
+FIELD com.openggf.net.protocol.ControlMessage$RoundConfig public,static,final int DEFAULT_ARENA_LAPS
+FIELD com.openggf.net.protocol.ControlMessage$RoundConfig public,static,final int MAX_ARENA_LAPS
+FIELD com.openggf.net.protocol.ControlMessage$RoundConfig public,static,final int MIN_ARENA_LAPS
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int MAX_UPSTREAM_FRAMES_PER_PACKET
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int ROSTER_STATUS_FINISHED
 FIELD com.openggf.net.protocol.GhostPackets public,static,final int ROSTER_STATUS_IDLE
@@ -7115,6 +7130,13 @@ METHOD com.openggf.game.animation.DestinationPlan public,final  int hashCode()
 METHOD com.openggf.game.animation.DestinationPlan public,final  java.lang.String toString()
 METHOD com.openggf.game.animation.DestinationPlan public,static  com.openggf.game.animation.DestinationPlan single(int)
 METHOD com.openggf.game.animation.PhaseSource public,abstract  int resolve(com.openggf.game.animation.ChannelContext)
+METHOD com.openggf.game.arena.ArenaMode public,static  com.openggf.game.arena.ArenaMode valueOf(java.lang.String)
+METHOD com.openggf.game.arena.ArenaMode public,static  com.openggf.game.arena.ArenaMode[] values()
+METHOD com.openggf.game.arena.ArenaOptions public  com.openggf.game.arena.ArenaMode mode()
+METHOD com.openggf.game.arena.ArenaOptions public  int laps()
+METHOD com.openggf.game.arena.ArenaOptions public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.arena.ArenaOptions public,final  int hashCode()
+METHOD com.openggf.game.arena.ArenaOptions public,final  java.lang.String toString()
 METHOD com.openggf.game.arena.MonitorRule public,static  com.openggf.game.arena.MonitorRule valueOf(java.lang.String)
 METHOD com.openggf.game.arena.MonitorRule public,static  com.openggf.game.arena.MonitorRule[] values()
 METHOD com.openggf.game.arena.RaceClock public  boolean running()
@@ -12225,6 +12247,7 @@ METHOD com.openggf.mods.run.RunLevelStart public,final  boolean equals(java.lang
 METHOD com.openggf.mods.run.RunLevelStart public,final  int hashCode()
 METHOD com.openggf.mods.run.RunLevelStart public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunSpec public  boolean swapEnabled()
+METHOD com.openggf.mods.run.RunSpec public  com.openggf.game.arena.ArenaOptions arenaOptions()
 METHOD com.openggf.mods.run.RunSpec public  com.openggf.game.session.GameplayRunPolicy policy()
 METHOD com.openggf.mods.run.RunSpec public  com.openggf.mods.run.RunArea area()
 METHOD com.openggf.mods.run.RunSpec public  com.openggf.mods.run.TrackKind kind()
@@ -13177,6 +13200,7 @@ METHOD com.openggf.net.hub.TrackValidationProfile public  int levelWidthPx()
 METHOD com.openggf.net.hub.TrackValidationProfile public  int maxFramesPerSecond()
 METHOD com.openggf.net.hub.TrackValidationProfile public  int maxSpeedPxPerFrame()
 METHOD com.openggf.net.hub.TrackValidationProfile public  int maxSwapSources()
+METHOD com.openggf.net.hub.TrackValidationProfile public  int maxSwapSourcesFor(int)
 METHOD com.openggf.net.hub.TrackValidationProfile public  int wrapHeightPx()
 METHOD com.openggf.net.hub.TrackValidationProfile public  int wrapWidthPx()
 METHOD com.openggf.net.hub.TrackValidationProfile public,final  boolean equals(java.lang.Object)
@@ -13560,6 +13584,7 @@ METHOD com.openggf.net.protocol.ControlMessage$RoomTrackUpdate public,final  int
 METHOD com.openggf.net.protocol.ControlMessage$RoomTrackUpdate public,final  java.lang.String toString()
 METHOD com.openggf.net.protocol.ControlMessage$RoundConfig public  int act()
 METHOD com.openggf.net.protocol.ControlMessage$RoundConfig public  int cutoffSeconds()
+METHOD com.openggf.net.protocol.ControlMessage$RoundConfig public  int laps()
 METHOD com.openggf.net.protocol.ControlMessage$RoundConfig public  int startInSeconds()
 METHOD com.openggf.net.protocol.ControlMessage$RoundConfig public  int windowSeconds()
 METHOD com.openggf.net.protocol.ControlMessage$RoundConfig public  int zone()
@@ -16342,6 +16367,8 @@ RECORD-COMPONENT com.openggf.game.animation.ChannelContext runtimeState java.lan
 RECORD-COMPONENT com.openggf.game.animation.ChannelContext zoneIndex int
 RECORD-COMPONENT com.openggf.game.animation.DestinationPlan primaryTile int
 RECORD-COMPONENT com.openggf.game.animation.DestinationPlan secondaryTile java.lang.Integer
+RECORD-COMPONENT com.openggf.game.arena.ArenaOptions laps int
+RECORD-COMPONENT com.openggf.game.arena.ArenaOptions mode com.openggf.game.arena.ArenaMode
 RECORD-COMPONENT com.openggf.game.arena.RaceClock completedLaps int
 RECORD-COMPONENT com.openggf.game.arena.RaceClock currentLap int
 RECORD-COMPONENT com.openggf.game.arena.RaceClock failure com.openggf.game.arena.RaceClock$Failure
@@ -17754,6 +17781,7 @@ RECORD-COMPONENT com.openggf.mods.run.RunLevelStart maxSwapSources int
 RECORD-COMPONENT com.openggf.mods.run.RunLevelStart spec com.openggf.mods.run.RunSpec
 RECORD-COMPONENT com.openggf.mods.run.RunSpec act int
 RECORD-COMPONENT com.openggf.mods.run.RunSpec area com.openggf.mods.run.RunArea
+RECORD-COMPONENT com.openggf.mods.run.RunSpec arenaOptions com.openggf.game.arena.ArenaOptions
 RECORD-COMPONENT com.openggf.mods.run.RunSpec character java.lang.String
 RECORD-COMPONENT com.openggf.mods.run.RunSpec gameId java.lang.String
 RECORD-COMPONENT com.openggf.mods.run.RunSpec kind com.openggf.mods.run.TrackKind
@@ -18134,6 +18162,7 @@ RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig act int
 RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig characterPolicy java.lang.String
 RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig cutoffSeconds int
 RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig gameId java.lang.String
+RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig laps int
 RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig lockedCharacter java.lang.String
 RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig mode java.lang.String
 RECORD-COMPONENT com.openggf.net.protocol.ControlMessage$RoundConfig monitors java.lang.String
@@ -18953,6 +18982,7 @@ TYPE enum public,final com.openggf.game.ShieldType SUPER java.lang.Enum<com.open
 TYPE enum public,final com.openggf.game.SpecialStageAccessType SUPER java.lang.Enum<com.openggf.game.SpecialStageAccessType>
 TYPE enum public,final com.openggf.game.SpecialStageStartupPolicy SUPER java.lang.Enum<com.openggf.game.SpecialStageStartupPolicy>
 TYPE enum public,final com.openggf.game.animation.AnimatedTileCachePolicy SUPER java.lang.Enum<com.openggf.game.animation.AnimatedTileCachePolicy>
+TYPE enum public,final com.openggf.game.arena.ArenaMode SUPER java.lang.Enum<com.openggf.game.arena.ArenaMode>
 TYPE enum public,final com.openggf.game.arena.MonitorRule SUPER java.lang.Enum<com.openggf.game.arena.MonitorRule>
 TYPE enum public,final com.openggf.game.arena.RaceSignal SUPER java.lang.Enum<com.openggf.game.arena.RaceSignal>
 TYPE enum public,final com.openggf.game.dataselect.DataSelectActionType SUPER java.lang.Enum<com.openggf.game.dataselect.DataSelectActionType>
@@ -19439,6 +19469,7 @@ TYPE record public,final com.openggf.game.StrikeTrailStyle SUPER java.lang.Recor
 TYPE record public,final com.openggf.game.SuperFormProfile SUPER java.lang.Record
 TYPE record public,final com.openggf.game.animation.ChannelContext SUPER java.lang.Record
 TYPE record public,final com.openggf.game.animation.DestinationPlan SUPER java.lang.Record
+TYPE record public,final com.openggf.game.arena.ArenaOptions SUPER java.lang.Record
 TYPE record public,final com.openggf.game.arena.RaceClock SUPER java.lang.Record
 TYPE record public,final com.openggf.game.arena.RaceEventResult SUPER java.lang.Record
 TYPE record public,final com.openggf.game.arena.SwapTarget SUPER java.lang.Record
@@ -20257,6 +20288,8 @@ TYPE-ANNOTATION com.openggf.game.animation.ChannelGuard @java.lang.FunctionalInt
 TYPE-ANNOTATION com.openggf.game.animation.DestinationPlan @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.animation.PhaseSource @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.animation.PhaseSource @java.lang.FunctionalInterface
+TYPE-ANNOTATION com.openggf.game.arena.ArenaMode @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.arena.ArenaOptions @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.arena.MonitorRule @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.arena.RaceClock @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.arena.RaceClock$Failure @com.openggf.game.ModApi

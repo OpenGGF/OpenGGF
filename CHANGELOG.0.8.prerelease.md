@@ -68,11 +68,39 @@ under the matching area heading; see the
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
 
+- **Time Attack** adds five acts that end without a results tally: Sonic 1's
+  Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
+  Death Egg. A run finishes on the frame the act raises its own exit (Scrap
+  Brain 3's climb out of the level, Eggman's escape off screen, the Tornado's
+  arrival or the Death Egg Robot's white fade) instead of continuing into the
+  next act or the ending. The acts race in solo Time Attack only; vote pools
+  are unchanged. Campaign play still moves on as before.
+
 - **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
   supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
   fade in and out as their live streams appear or stop. The race HUD follows the
   widescreen picture's edges, and widescreen nameplates clear the stock HUD with
   either HUD anchor. Large rooms retain the eight-stream forwarding limit per player.
+
+- **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
+  tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
+  Death Egg boss act and Doomsday. Each run finishes on the frame the act reaches
+  its own exit, such as the end of Sonic's boulder ride in Lava Reef 2 or Knuckles'
+  teleporter in Hidden Palace, and does not continue into the next act or the
+  ending. Campaign play is unchanged.
+  Solo Time Attack now picks a zone and then any of its eligible acts in all
+  three games, and adds the five Sonic 3 & Knuckles Competition arenas at their
+  native size. Solo arenas race 1 to 9 laps with items on or off, start the clock
+  at the native GO, show lap and record times, and keep a best and ghost per
+  arena, character, lap count and items setting. Competition rooms gain a Laps
+  setting for arenas (1 to 9), carried through hosting, results and server
+  verification; this raises the racing protocol to 10. Default vote pools stay
+  every tally-ending act of the room's mode (plus the arenas in a Sonic 3 &
+  Knuckles Competition room). The exit-finish acts race solo only, because their
+  scripted exits (Doomsday's flight wrap, Hidden Palace's teleporter lift) cannot
+  be told apart from a forged stream by a room's position checks. Sky Chase and
+  Doomsday are timed from their release, since the Tornado and the flight
+  controller carry the player before control.
 
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
@@ -1987,6 +2015,15 @@ under the matching area heading; see the
     racers keep moving and the standings and cutoff keep counting. When the
     host ends the round, you return to the lobby: an arena has no results
     tally to end the run, so a finisher used to stay on the finish screen.
+  - Engine support for solo arena runs and shorter or longer arena races: a
+    hosted arena can run the original solo Time Attack rules (no items) as well
+    as solo Match Race, over 1 to 9 laps instead of always five. The lap total
+    is the original's own lap-total value, so the lap counter, finish, time
+    limit and Chrome Gadget's background follow it as the original code does.
+    Above five laps every lap is still timed, where the original's five-entry
+    lap table would stop the clock. Hosted runs never save cartridge records
+    or open the original menus, and the title-screen Competition mode keeps
+    five laps.
 
 ## Modding and tools
 

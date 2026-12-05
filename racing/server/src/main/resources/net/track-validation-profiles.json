@@ -102,6 +102,18 @@
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60
   }, {
+    "key" : "s1:5:2",
+    "levelWidthPx" : 8192,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
+    "key" : "s1:6:0",
+    "levelWidthPx" : 15360,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
     "key" : "s2:0:0",
     "levelWidthPx" : 16384,
     "levelHeightPx" : 2048,
@@ -221,6 +233,27 @@
     "maxFramesPerSecond" : 60,
     "maxSwapSources" : 11
   }, {
+    "key" : "s2:8:0",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60,
+    "maxSwapSources" : 0
+  }, {
+    "key" : "s2:9:0",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60,
+    "maxSwapSources" : 19
+  }, {
+    "key" : "s2:10:0",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60,
+    "maxSwapSources" : 0
+  }, {
     "key" : "s3k:0:0",
     "levelWidthPx" : 12416,
     "levelHeightPx" : 1664,
@@ -335,9 +368,21 @@
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60
   }, {
+    "key" : "s3k:9:1",
+    "levelWidthPx" : 16384,
+    "levelHeightPx" : 3072,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
     "key" : "s3k:22:0",
     "levelWidthPx" : 4096,
     "levelHeightPx" : 2048,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
+    "key" : "s3k:22:1",
+    "levelWidthPx" : 6656,
+    "levelHeightPx" : 3072,
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60
   }, {
@@ -347,9 +392,33 @@
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60
   }, {
+    "key" : "s3k:10:1",
+    "levelWidthPx" : 1152,
+    "levelHeightPx" : 2432,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
     "key" : "s3k:11:0",
     "levelWidthPx" : 15616,
     "levelHeightPx" : 4096,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
+    "key" : "s3k:11:1",
+    "levelWidthPx" : 14336,
+    "levelHeightPx" : 4096,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
+    "key" : "s3k:23:0",
+    "levelWidthPx" : 2560,
+    "levelHeightPx" : 512,
+    "maxSpeedPxPerFrame" : 32,
+    "maxFramesPerSecond" : 60
+  }, {
+    "key" : "s3k:12:0",
+    "levelWidthPx" : 2560,
+    "levelHeightPx" : 768,
     "maxSpeedPxPerFrame" : 32,
     "maxFramesPerSecond" : 60
   }, {

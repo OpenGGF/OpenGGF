@@ -184,14 +184,18 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private void finishLevel() {
         S3kFullSaveGame.complete(services()); pendingDelete=true; status|=0x80; exitFade=null;
         var character=state().playerCharacter();
-        if((character==PlayerCharacter.SONIC_ALONE || character==PlayerCharacter.SONIC_AND_TAILS)
-                && services().gameState().getEmeraldCount()==7) services().requestZoneAndAct(0xC,0,true);
-        else if(character!=PlayerCharacter.KNUCKLES) services().requestZoneAndAct(0xD,1,true);
-        else {
-            // Native Game_mode=0 selects Sega. Use the existing engine Sega/title
-            // exit request; there is no separate rendered Sega mode in this flow.
-            services().levelManager().requestGameOverExit(GameOverExit.TITLE_SCREEN);
-        }
+        // loc_803D6 (sonic3k.asm:171607-171632): every branch leaves the Death Egg boss act;
+        // an isolated act completes here instead.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),()->{
+            if((character==PlayerCharacter.SONIC_ALONE || character==PlayerCharacter.SONIC_AND_TAILS)
+                    && services().gameState().getEmeraldCount()==7) services().requestZoneAndAct(0xC,0,true);
+            else if(character!=PlayerCharacter.KNUCKLES) services().requestZoneAndAct(0xD,1,true);
+            else {
+                // Native Game_mode=0 selects Sega. Use the existing engine Sega/title
+                // exit request; there is no separate rendered Sega mode in this flow.
+                services().levelManager().requestGameOverExit(GameOverExit.TITLE_SCREEN);
+            }
+        });
     }
     @Override public void onPlayerAttack(PlayableEntity player,TouchResponseResult result) {
         if(!touchPublished || collision==0 || collisionProperty==0) return;

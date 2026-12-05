@@ -33,6 +33,19 @@ public final class VoteTrackPools {
                 .toList();
     }
 
+    /**
+     * The default pool a room racing {@code mode} carries: every tally-ending act that races in that
+     * mode and, for a Sonic 3 &amp; Knuckles Competition room, the five arenas. Exit-finish acts
+     * ({@link TimeAttackTrackCatalog.Finish#EXIT}) race solo only and are in no room mode.
+     */
+    public static List<String> defaultFor(String gameId, Mode mode) {
+        List<String> keys = new ArrayList<>();
+        for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.eligibleFor(gameId, mode)) {
+            keys.add(track.key());
+        }
+        return List.copyOf(keys);
+    }
+
     /** The protocol keys of a saved pool of {@code gameId} (its acts are {@code zone:act}). */
     public static List<String> keysOf(String gameId, VotePool pool) {
         List<String> keys = new ArrayList<>();
@@ -49,6 +62,28 @@ public final class VoteTrackPools {
      */
     public static Optional<String> rejection(String gameId, List<String> keys, String lockedCharacter) {
         return rejection(gameId, keys, lockedCharacter, Mode.TIME_ATTACK);
+    }
+
+    /**
+     * Why a room cannot open on {@code gameId}'s {@code kind} track {@code zone}/{@code act} in
+     * {@code mode}: a solo-only {@link TimeAttackTrackCatalog.Finish#EXIT} act, or a track the
+     * mode does not race. Empty when the opener is legal.
+     */
+    public static Optional<String> openerRejection(String gameId, com.openggf.mods.run.TrackKind kind,
+                                                   int zone, int act, Mode mode) {
+        TrackKey key;
+        try {
+            key = new TrackKey(gameId, kind.name(), zone, act);
+        } catch (IllegalArgumentException invalid) {
+            return Optional.of("The opening track is malformed");
+        }
+        Optional<TimeAttackTrackCatalog.Track> track = TimeAttackTrackCatalog.forKey(key.format());
+        if (track.isPresent() && track.get().modes().isEmpty()) {
+            return Optional.of(track.get().label() + " races solo only");
+        }
+        boolean raced = TimeAttackTrackCatalog.eligibleFor(gameId, mode).stream()
+                .anyMatch(t -> t.kind() == kind && t.zone() == zone && t.act() == act);
+        return raced ? Optional.empty() : Optional.of(key.format() + " is not eligible for " + mode);
     }
 
     /** Mode-aware validation for Competition pools, including arena identities. */
@@ -76,6 +111,9 @@ public final class VoteTrackPools {
             Optional<TimeAttackTrackCatalog.Track> track = TimeAttackTrackCatalog.forKey(key);
             if (track.isEmpty()) {
                 return Optional.of("Vote track " + key + " is not an act Time Attack can finish");
+            }
+            if (track.get().modes().isEmpty()) {
+                return Optional.of(track.get().label() + " races solo only");
             }
             if (!track.get().modes().contains(mode)) {
                 return Optional.of(track.get().label() + " is not eligible for " + mode);

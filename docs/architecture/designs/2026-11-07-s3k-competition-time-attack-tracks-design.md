@@ -56,7 +56,7 @@ monitor setting.
 | D16 | Ghost art | Every player in a round runs the same track, so the **local track picks the art family**. In an arena, ghosts carry miniature frames on the wire but draw with the full-size main-game art, through a ROM-derived miniature-to-main pose map (`S3kArenaPoseMap`). `GhostPose` and the stream are unchanged. |
 | D17 | Standings visibility | User decision. **Unverified rooms publish the Competition finish order, lap times and best lap, clearly labelled UNVERIFIED.** Verified rooms remain the only trusted boards: `PENDING` → `VERIFIED` as today. This deliberately amends the trust decision of the 2026-07-04 security design, which `RoomHost.java:212-216` implements by never publishing unverified standings. The amendment is scoped to Competition-mode placement boards (§8.7). **Time Attack-mode standings in unverified rooms:** the user's decision covers Competition only. This design recommends the same UNVERIFIED publication for Time Attack boards, for consistency: one room should not label one mode's board and hide the other's. It is flagged for the lead and kept behind the same host switch, so it can land with this work or be held back. |
 | D18 | Protocol | Version 9 (`Protocol.java:12`). The strict codec is kept, with no compatibility path; clients, hosts and master upgrade together. |
-| D19 | Solo arena practice | **Not in v1.** Arenas are reached only through Competition rooms. A later solo mode would use the native `TIME_ATTACK` mode with mod-owned `.ggfghost` bests, and never cartridge records. |
+| D19 | Solo arena practice | **Not in v1.** Arenas are reached only through Competition rooms. A later solo mode would use the native `TIME_ATTACK` mode with mod-owned `.ggfghost` bests, and never cartridge records. **Amended 2026-12-04 (engine contract, §4.3.1):** solo arenas get an items toggle. Items off runs native `TIME_ATTACK`; items on runs solo `MATCH_RACE`. Rooms keep `MATCH_RACE`. Both accept a lap total of 1 to 9. **Superseded by Time Attack v2 (2026-12-04):** solo Time Attack offers the five arenas with Laps (1-9) and Items rows and keeps mod-owned bests per arena, character, laps and items; Competition rooms carry a Laps setting (protocol 10). See `racing/README.md`. |
 | D20 | Death time on Competition-mode acts | Executed steps from release, with **no star-post refund** (§5, §6). |
 | D21 | S3K act monitors | RANDOMISED and COMPETITION_ITEMS are **unavailable** on S3K acts, because the S3K ROM has no 2P monitor rule (§3.2). |
 | D22 | S2 COMPETITION_ITEMS | **Superseded 2026-11-09 by the user: keep S2 accurate to the original.** S2 acts offer only the shipped `Obj2E_Init` draw (RANDOMISED, the S2 Competition default), normal monitors or off. The earlier invented set (teleport plus Robotnik on `Level_frame_counter` bit 0) made a guaranteed-style teleport worth camping for in two-player rooms, and is removed. |
@@ -196,6 +196,27 @@ These are semantic tokens with no game names in `net`. The full message list is 
 | End | arena screen | `resultsRequested()` ends the live phase: the run holds on its last frame behind the race overlay until the host closes the round, and the finisher then leaves (an arena has no results tally to end the run). The room's ghosts and hurt flashes advance one display frame on each admitted frame that takes no step, so the other racers keep moving over the held frame. Retry is refused for arenas. |
 | Lock-outs | unchanged | Live rewind is off in COMPETITION (`LiveRewindManager.isRewindableMode`). `isolatedAct()` keeps the editor and debug lock-outs. Debug use marks the step `debugAssisted`, which taints the attempt. `armForLaunch` keeps refusing trace, test and playback modes. |
 
+#### 4.3.1 Arena options (2026-12-04)
+
+`RunSpec` carries `ArenaOptions arenaOptions` (`com.openggf.game.arena`): an `ArenaMode`
+(`MATCH_RACE` or `TIME_ATTACK`) and a lap total from 1 to 9. The shorter constructors supply
+`ArenaOptions.DEFAULT` (`MATCH_RACE`, 5 laps), so existing callers are unchanged, and an `ACT`
+run must keep that default. Items stay with the policy's monitor rule: `COMPETITION_ITEMS` turns
+them on, `OFF` turns them off. `TIME_ATTACK` requires `OFF`, as the native menu stages Time
+Attack without items. `HostedArenaLaunch` passes the options in
+`HostedArenaRequest(arenaIndex, character, itemsEnabled, options)`; the three-argument request
+keeps the defaults.
+
+The S3K session holds the lap total as the `Competition_total_laps` byte: goal init writes it, and
+the lap counter, finish checks, result wait and `CGZ_BackgroundInit` read it. It is captured in the
+session's rewind state. `TrackGeometry.lapCount`, `RunLevelStart` and the validation profile report
+it. The native title-menu path always writes 5. Hosted `TIME_ATTACK` uses the native finish and
+result wait, but the host marks the run hosted: the record save `sub_37430` and the pause's
+B exit to Time Attack selection are disabled. The run host owns exit. Lap totals above five extend
+the ROM's five-entry lap-time table; see
+[known discrepancies](../../status/known-discrepancies.md#hosted-s3k-arena-lap-totals-above-five-2026-12-04).
+The verifier must replay an arena attempt with the same options it was recorded with.
+
 `AttemptReplayHarness` (`AttemptReplayHarness.java:83-160`) branches on the recording's kind:
 - `ARENA` opens the same `HostedArenaSession` headless and steps it once per recorded mask.
 - `ACT` keeps `RecordingFrameDriver`, under the recorded policy. Competition-mode deaths need the
@@ -213,7 +234,7 @@ ROM's own `participantCount == 1` path.
 - `failure` (`NONE`, `GAME_OVER`, `TIME_OVER`)
 
 `RunStep.actComplete` means **track finished**. For an arena that is
-`finished(0) && lap(0) > TOTAL_LAPS`, so the cap counts as `TIME_OVER`, not as a finish
+`finished(0) && lap(0) > totalLaps()`, so the cap counts as `TIME_OVER`, not as a finish
 (`S3kCompetitionSession.java:336-350, 503-529`).
 
 The S3K adapter reads `lap`, `highestLap` and `finished` through package-private accessors added

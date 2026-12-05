@@ -74,6 +74,34 @@ qualifies the accepted remaining semantic mechanisms, including the repaired
 pause clock, while preserving historical evidence and full-route limits. The
 authorized S2 sideways-platform exception remains unchanged.
 
+## Hosted S3K arena lap totals above five (2026-12-04)
+
+**Kind:** Engine feature
+
+A hosted S3K arena may run 1 to 9 laps (`ArenaOptions.laps`). The session holds
+the value as the `Competition_total_laps` byte, which `Obj_2PGoalMarker` init
+writes (`sonic3k.asm:74006`) and every reader reads: the lap counter
+`loc_37092 (sonic3k.asm:74360-74384)`, the finish and result-wait checks in
+`sub_371BE`, and `CGZ_BackgroundInit (s3.asm:69343-69357)`. Totals of 1 to 5
+follow the shipped code exactly. The native menu always writes 5.
+
+The ROM's per-lap time table holds five longs per player. Both `sub_36DFC`
+(`cmpi.b #5,d0`, `sonic3k.asm:74149-74150`) and the HUD timer `loc_37DB0`
+(`cmpi.w #5,d1`, `sonic3k.asm:74839-74843`) stop booking at that index, so
+with a larger byte the ROM would freeze the displayed time after lap five and
+never reach the 9'59"99 limit. OpenGGF extends the table to the configured
+total instead: laps six to nine are timed and summed like the first five, and
+the time limit still applies.
+
+BizHawk 2.11 runs of the native Desert Palace Time Attack route (2026-12-05),
+with `Competition_total_laps` (`$FFFEDA`) overwritten after the goal marker's
+init, confirm totals of 3 and 1. The race finishes on the crossing that lifts
+the lap counter to total + 1, the lap digit holds at the total, results follow
+`$78` frames later, and the results screen lists the run's laps with zero times
+in the unused slots. The ROM also saves that short race into the five-lap
+records table (`sub_37430`), which is why hosted runs keep their own bests.
+Totals of six to nine have no native capture.
+
 ## TAS hardware-level limits
 
 **Kind:** Hardware limit
@@ -160,6 +188,7 @@ no discrepancy entry was added or reclassified by the cutover.
 56. [Audio Harness Startup and Compatibility Fade Boundaries](#audio-harness-startup-and-compatibility-fade-boundaries) — Other
 57. [Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window) — Hardware limit
 58. [Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera](#held-native-widescreen-picture-draws-the-background-from-its-centred-camera) — Engine feature
+59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
 
 ---
 
