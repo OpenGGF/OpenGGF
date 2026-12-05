@@ -1779,3 +1779,11 @@ bumper wall during a visible CPU pass and requires `Tails_CPU_interact`
 to become 4. `TestDezMinibossArm#theArmPublishesItsRoutineWordAndThenFlickerMovesWord`
 requires the miniboss arm to report 7, then 8 once it becomes
 `Obj_FlickerMove` debris.
+
+## Gravity hub object_control bit 7 (2026-12-05)
+
+`TestS3kDezGravityHubHeadless#theCaptureStopsThePlayerAndTakesControl`
+requires the hub's capture (`move.b #$83,object_control(a1)`) to leave the
+player object-controlled with the CPU disallowed, so the Tails CPU's
+`tst.b object_control(a0)` / `bmi` skips its input replay. The Sonic and
+Tails SSZ replay covers a held Tails at f21600-f21615.
