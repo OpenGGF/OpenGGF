@@ -617,3 +617,17 @@ which default to those, so Tails read as off-angle and was hurt.
 multi-region touches. Single-region touches keep their collision position.
 `TestTouchResponseManager#flyingTailsMeasuresTheAttackAngleFromTheMatchedRegionCentre`
 pins the rule and fails on the parent source.
+
+## Ice Cap Act 1 solo Tails start height — 2026-12-05
+
+Solo Tails skips the ICZ1 snowboard: `loc_1BEC6` writes x_pos `$3780` and
+y_pos `$1E0` (sonic3k.asm:38228-38251, the Y at 38243-38244). SpawnPlayers'
+`loc_6B42` then adds Tails-alone's four (sonic3k.asm:8415-8422), as at every
+other fresh entry. In the solo Tails full-chain movie the CNZ segment's ICZ
+handoff tail shows y_pos `$1E0` from f40177 and `$1E4` only at f40222.
+
+The engine wrote `$1E4` in the start-location step and excluded ICZ1 from the
+SpawnPlayers +4, so the first tail row read four pixels low. The start step
+now writes `$1E0` and the ordinary +4 covers ICZ1.
+`TestSonic3kLevelStartCamera#freshIcz1TailsStartLeavesSpawnPlayersFourForLater`
+fails on the parent source.

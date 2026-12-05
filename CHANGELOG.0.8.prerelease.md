@@ -185,6 +185,8 @@ under the matching area heading; see the
 
 - Death Egg's Spikebonker keeps its mace pivot and head in separate
   slots, preserving the execution order of nearby gravity tubes.
+  before the cartridge's four-pixel adjustment at player assembly, including
+  Ice Cap Act 1's alternate start that skips the snowboard.
 
 - Death Egg's gravity-tube riders continue tumbling in the cartridge's
   direction when they leave a tube while moving left.
