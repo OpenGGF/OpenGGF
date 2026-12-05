@@ -205,6 +205,7 @@ com.openggf.game.sonic2.objects.OOZLauncherObjectInstance
 com.openggf.game.sonic2.objects.OOZLauncherObjectInstance$LauncherFragmentInstance
 com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance
 com.openggf.game.sonic2.objects.OOZSpringObjectInstance
+com.openggf.game.sonic2.objects.OilSurfaceObjectInstance
 com.openggf.game.sonic2.objects.PipeExitSpringObjectInstance
 com.openggf.game.sonic2.objects.PlatformObjectInstance
 com.openggf.game.sonic2.objects.PointPokeyObjectInstance

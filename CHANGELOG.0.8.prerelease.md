@@ -927,6 +927,8 @@ under the matching area heading; see the
   their roll animation when they pass a nearby monitor without landing on it.
   The boss retains any remaining hit cooldown while it switches weapons and
   resumes the countdown after the next hit.
+  The oil surface is now an object in its reserved slot, as on the cartridge,
+  so it runs in the level's first object pass and survives a placement reset.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while

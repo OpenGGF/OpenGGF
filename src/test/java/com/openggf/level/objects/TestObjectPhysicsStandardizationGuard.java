@@ -258,7 +258,7 @@ class TestObjectPhysicsStandardizationGuard {
                 "com/openggf/game/sonic3k/Sonic3kZoneFeatureProvider.java",
                 "playerQueryFromRuntime");
         // 165c1e481 moved the oil participation loops out of update() into the
-        // pre-physics and reserved-slot passes so the ROM's NonWaterEffects /
+        // pre-physics pass and the reserved Obj07 slot so the ROM's NonWaterEffects /
         // Obj07 ordering is honoured. The participation contract is unchanged, so
         // the guard follows the loops to the two methods that now own them rather
         // than pinning an empty update().
@@ -267,7 +267,7 @@ class TestObjectPhysicsStandardizationGuard {
                 "updatePrePhysics");
         assertOwnedSourceUsesAllEnginePlayers(
                 "com/openggf/game/sonic2/events/Sonic2OOZEvents.java",
-                "updateReservedObjectSlots");
+                "runOilSurface");
         assertOwnedQueryHelperSuppliesSidekicks(
                 "com/openggf/game/sonic2/events/Sonic2OOZEvents.java",
                 "playerQueryFromRuntime");

@@ -167,6 +167,17 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
     }
 
     @Override
+    public void installFixedSstObjects(int romZoneId, int act,
+                                       com.openggf.level.objects.FixedSstSlotSink slots) {
+        if (romZoneId == com.openggf.game.sonic2.scroll.Sonic2ZoneConstants.ROM_ZONE_OOZ) {
+            // Level_ChkWater (s2.asm:4965-4967) writes Obj07 into the reserved Oil
+            // slot ($FFB380, aliased with WaterSurface1) before ObjectsManager runs.
+            slots.install(OilSurfaceObjectInstance.NATIVE_SLOT, () -> new OilSurfaceObjectInstance(
+                    new ObjectSpawn(0, 0, Sonic2ObjectIds.OIL, 0, 0, false, 0)));
+        }
+    }
+
+    @Override
     public com.openggf.level.objects.ObjectWindowingStrategy objectWindowingStrategy() {
         return S2ObjectWindowing.INSTANCE;
     }
