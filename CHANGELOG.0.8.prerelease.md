@@ -696,7 +696,9 @@ under the matching area heading; see the
   and rewind. Knuckles uses his native balance script in both forms and
   resumes at the correct frame when turning toward an edge.
   Super Tails' Flickies use their reserved slots and select targets from the
-  current object pass before moving.
+  current object pass before moving. Each Flicky follows its target's object
+  slot, counts touch-list entries whose object a later slot cleared, and lets
+  go of a target the last sprite pass left off screen.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound

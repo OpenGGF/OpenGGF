@@ -835,6 +835,21 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     }
 
     /**
+     * An in-place code rewrite ({@code move.l #Obj_X,(a0)}) leaves the SST's
+     * {@code render_flags} untouched, so the replacement owner keeps the bit
+     * the last sprite pass wrote until its own initializer rewrites it.
+     */
+    final void inheritRetainedRenderFlag(AbstractObjectInstance predecessor) {
+        renderFlagPassSeen = predecessor.renderFlagPassSeen;
+        renderFlagOnScreen = predecessor.renderFlagOnScreen;
+    }
+
+    /** An initializer's {@code move.b #4,render_flags(a0)} clears the retained on-screen bit. */
+    final void clearRetainedRenderFlagOnScreen() {
+        renderFlagOnScreen = false;
+    }
+
+    /**
      * Current render box against the cached camera bounds, with this object's
      * {@link #getOnScreenHalfWidth()} / {@link #getOnScreenHalfHeight()}. Objects
      * whose own routine tests the render box at the time it runs use this; the

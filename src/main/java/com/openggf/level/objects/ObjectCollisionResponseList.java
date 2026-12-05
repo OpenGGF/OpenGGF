@@ -87,6 +87,20 @@ final class ObjectCollisionResponseList {
         }
     }
 
+    /**
+     * A routine that replaced its own SST's code mid-dispatch still reaches its
+     * original tail, which adds the SST whatever now runs in it; the
+     * replacement's own publication rule does not apply to that word.
+     */
+    void addRetypedSstToCurrentBuild(ObjectInstance replacement, ObjectCallbackRouter callbacks) {
+        if (replacement instanceof TouchResponseProvider
+                && currentSlots.size() + currentRings.size() < S3K_MAX_ENTRIES) {
+            currentObjects.add(replacement);
+            currentSlots.add(physicalSlot(replacement, callbacks));
+            advanceBuildCursor();
+        }
+    }
+
     void addAttractedRingToCurrentBuild(int slot) {
         // Add_SpriteToCollisionResponseList (sonic3k.asm:21236-21246) gives
         // the ring pointer the same capacity and order as ordinary objects.
@@ -171,6 +185,28 @@ final class ObjectCollisionResponseList {
     List<ObjectInstance> currentBuildView() {
         if (nativePointerResolver != null) project(currentSlots, currentObjects);
         return currentObjects;
+    }
+
+    /**
+     * The list being built, in native entry order, as the SST slot each pointer
+     * word names; an attracted ring's entry is {@code -1}. Unlike
+     * {@link #currentBuildView()}, an entry whose SST was cleared later in the
+     * pass stays: the ROM's word still counts toward the list's byte count
+     * (Add_SpriteToCollisionResponseList, sonic3k.asm:21236-21246).
+     */
+    List<Integer> currentBuildEntrySlots() {
+        List<Integer> entries = new ArrayList<>(currentSlots.size() + currentRings.size());
+        int ring = 0;
+        for (int object = 0; object <= currentSlots.size(); object++) {
+            while (ring < currentRings.size() && currentRings.get(ring).precedingObjects() == object) {
+                entries.add(-1);
+                ring++;
+            }
+            if (object < currentSlots.size()) {
+                entries.add(currentSlots.get(object));
+            }
+        }
+        return entries;
     }
 
     List<AttractedRingTouchEntry> playerRingReadView() {
