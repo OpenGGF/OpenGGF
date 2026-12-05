@@ -275,10 +275,14 @@ public class ObjectManager {
         this.nativeSstWord2C = new ObjectNativeSstWord2C(population.slots.lastProcessSlotExclusive(), this::currentNativeSstOwner, objectCallbacks, () -> rewind.capturesConstructionChildren());
         if (collisionResponseListCarriesSstWords(objectServices)) {
             // The carried Collision_response_list holds SST words, which the next
-            // frame's Touch_Loop dereferences (sonic3k.asm:20694-20699).
-            collisionResponseList.configureSlotAddressedEntries(slot ->
-                    slot >= 0 && slot < population.slots.lastProcessSlotExclusive()
-                            ? currentNativeSstOwner(slot) : null);
+            // frame's Touch_Loop dereferences, skipping an SST whose collision_flags
+            // are zero (sonic3k.asm:20695-20700). An occupant with no touch response
+            // has none, so a reused slot holding one leaves nothing to touch.
+            collisionResponseList.configureSlotAddressedEntries(slot -> {
+                ObjectInstance occupant = slot >= 0 && slot < population.slots.lastProcessSlotExclusive()
+                        ? currentNativeSstOwner(slot) : null;
+                return occupant instanceof TouchResponseProvider ? occupant : null;
+            });
         }
         this.windowingStrategy = registry != null
                 ? registry.objectWindowingStrategy()

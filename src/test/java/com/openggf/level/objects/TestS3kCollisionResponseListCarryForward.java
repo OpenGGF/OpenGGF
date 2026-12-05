@@ -125,6 +125,21 @@ class TestS3kCollisionResponseListCarryForward {
                 "Child_DrawTouch_Sprite_FlickerMove tests the parent only on its own pass");
     }
 
+    @Test
+    void aFreedSlotReusedByAnObjectWithoutTouchResponseLeavesNothingToTouch() {
+        // Touch_Loop skips an SST whose collision_flags are zero (sonic3k.asm:20695-20700).
+        Enemy head = new Enemy();
+        objects.addDynamicObjectAtSlot(head, 9);
+        objects.addDynamicObjectAtSlot(new Probe(() -> head.setDestroyed(true)), 10);
+        objects.snapshotTouchResponseState(true);
+        objects.update(0, player, List.of(), 100, false);
+
+        objects.addDynamicObjectAtSlot(new Probe(() -> { }), 9);
+
+        assertEquals(List.of(), objects.initialCollisionResponseList().playerReadView());
+        assertEquals(List.of(9), objects.initialCollisionResponseList().currentBuildEntrySlots());
+    }
+
     private static final class EmptyRegistry implements ObjectRegistry {
         @Override public ObjectInstance create(ObjectSpawn spawn) { return null; }
         @Override public void reportCoverage(List<ObjectSpawn> spawns) { }
