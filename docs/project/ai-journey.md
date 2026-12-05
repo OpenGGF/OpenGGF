@@ -1,30 +1,28 @@
 # The AI Journey
 
-*A working journal of how AI went from "useless for this" to a measurable accuracy
-multiplier on OpenGGF — and why the line "you can't prompt your way to ROM accuracy"
-is no longer quite as true as it used to be.*
+This started with a decompressor.
 
-This is the story behind one sentence in our [README](../../README.md):
+I was trying to load Sonic 2 levels from the ROM and asked ChatGPT to help me
+make sense of the compression notes. It took a few goes. By 2026 we could
+give an agent a recorded run through a level and ask it to work out why our
+engine got a particular frame wrong.
+
+That's how we ended up with this in the [README](../../README.md):
 
 > You can't prompt your way to ROM accuracy (yet!).
 
-That parenthetical "(yet!)" is doing a lot of work. This page explains how it got there.
+The dates here come from Git and my chat with James. Some of the early
+experiments only survive in memory. I'm Raiscan on GitHub. If an old commit
+or chat says Farrell, that's me too.
 
-*Dates and claims are anchored to the commit history where possible, and to the project's
-two-person chat log where the commits are silent. Where even that record is thin (early
-throwaway experiments, work done over Discord), it's flagged as recollection, not fact.*
+## 2013–2024 — James builds the engine
 
-*The maintainer's GitHub identity is **Raiscan (`@raiscan`)**. Older local commit metadata and
-some historical chat quotes use the name Farrell; this page uses the handle for reader-facing
-attribution.*
+James (jamesj999) made the first commit on **19 May 2013**. He built the
+renderer, the movement (including subpixels) and the collision sensors by
+hand. Sonic Retro and the ROM hacking guides were what we had to go on at
+the time. We started using the disassemblies much later.
 
----
-
-## 2013–2024 — James, solo, by hand
-
-The first commit landed on **19 May 2013**, by James (`jamesj999`). For most of the next
-decade this was one person teaching himself how a Mega Drive moves a hedgehog around a screen,
-one stubborn detail at a time.
+Here are a few of his early commit messages:
 
 > *"Added basic acceleration/deceleration algorithm. Sonic now has properly configured run
 > rates so our 'Sonic' will now run as if he's moving across a flat surface."*
@@ -33,251 +31,158 @@ one stubborn detail at a time.
 >
 > *"Angle is now adjustable by pressing up or down"*
 
-The hand-built core — the rendering pipeline, the physics rewrite, the subpixel movement
-model, the sensor-based collision system — was designed and written by hand, over years,
-working from Sonic Retro documentation and community hacking guides. Not the disassemblies;
-those only became the reference much later. Even the doubt was there from early on:
+By 2017 I'd asked James *"what were we thinking, wanting to make a Java
+version of this…"*
 
-> *"what were we thinking, wanting to make a Java version of this…"*
-> — Raiscan (`@raiscan`), 2017
+### I was supposed to do the audio
 
-That foundation matters to everything that follows: every later experiment with AI happened
-*on top of* a hand-built engine with a hard, objective definition of "correct" — the original
-ROM. There was always something to be wrong against.
+The build titles still say "Jamesj999 and Raiscan". James had the engine.
+I had the audio. In January 2020 I told him *"I need to do muh audio
+bungery"*. In January 2022 his verdict was *"audio is a bit bung"*. By
+September 2024 he said he'd never really thought about sound at all.
+Fair enough. I'd had a few years to get to it by then.
 
-### The audio that never got done
+## September 2024 — Getting levels out of the ROM
 
-This is a two-person project — *"Jamesj999 and Raiscan,"* as the build titles still say. James
-owned the engine. Audio was always Raiscan's to do, and for years it simply… wasn't.
+Sonic 2 stores its level layouts compressed with Kosinski. If we wanted real
+level data in the engine, we'd have to decompress it. I asked ChatGPT to
+read the Sonic Retro write-ups and interpret Nemesis's notes. My plan was
+to get some working Java out of it, pick it apart, and write a clean
+version myself.
 
-> *"I need to do muh audio bungery"* — Raiscan (`@raiscan`), **Jan 2020**
->
-> *"audio is a bit bung"* — James, **Jan 2022**
->
-> *"No idea, I never thought about sound at all… sound was never something I thought about"*
-> — James, **Sep 2024**
+The first AI-assisted commit was **`54c7056db`** on **23 September 2024**,
+"Kosinski Decompressor for Sonic data that's been compressed." Four days
+later came **`eed065ca3`**, "It's not working great yet."
 
-Hold that thread. It pays off in the most unexpected way — see [November 2025](#november-2025--agents-start-producing-work-worth-keeping).
-
-## September 2024 — The first experiments, meant to be thrown away
-
-The first time AI touched this project, nobody intended to keep a line of what it wrote.
-
-The plan was deliberately cynical, and at the time the cynicism was correct: we didn't trust
-the models to write good code. So the idea was never "let AI build it." It was to point AI at
-the enormous body of *reference* material that already exists — Sonic Retro write-ups,
-historical ROM-hacking notes — have it digest all of that and emit some terrible, barely-readable
-code that nevertheless *worked*, then reverse-engineer that throwaway code by hand into something
-clean enough to keep. AI as a research scratchpad, not an author.
-
-The first real target was **Kosinski** — the compression Sonic 2 uses for its level layouts. You
-can't read a level out of the ROM without decompressing it first, so it was the natural first
-wall. It's also the *perfect* first AI problem, for a reason that turned out to matter enormously:
-**it comes with a built-in oracle.** A decompressor is either bit-exact against the ROM or it's
-wrong — there is no "looks about right."
-
-The commit history catches the exact moment. The first AI-assisted commit in the whole repo is
-**`54c7056db` (23 Sep 2024): "Kosinski Decompressor for Sonic data that's been compressed."**
-Four days later, the honest follow-up: **`eed065ca3` (27 Sep 2024): "It's not working great yet."**
-That's the throwaway-scratchpad loop in two commits — get something that almost works, then grind
-it against the ROM until it does. The chat from those weeks is all GPT-4:
-
-> *"I've been using ChatGPT to convert the pojos… I've got a good prompt baseline going where
-> I've given it rules"* — Raiscan (`@raiscan`), 24 Sep 2024
->
-> *"I asked ChatGPT to interpret Nemesis' notes"* — 1 Oct 2024
->
-> *"it's absolutely impossible to navigate a lot of it without chatGPT"* — 15 Oct 2024
-
-And then the payoff, the day OpenAI's first "thinking" model landed:
+On **21 October**, after trying OpenAI's reasoning model, I told James:
 
 > *"Chatgpt with its new thinking model did most of the conversion of that accurate kosinski"*
-> — Raiscan (`@raiscan`), **21 Oct 2024**
 
-That's the whole thesis of this page in one sentence, eighteen months early: a model plus a
-byte-exact oracle cracked a real Mega Drive compression format. James immediately saw where it
-pointed:
+We could compare the decompressed bytes with the expected output and tell
+where it had gone wrong. James was already wondering whether a model could
+read the whole Sonic 2 disassembly and turn it into Java.
 
-> *"What we really need is an LLM with large enough recall that we can feed it the entire s2 asm
-> disassembly and ask it to convert it into java"* — James, 21 Oct 2024
+You can see the result in [the hall of shame](#the-hall-of-shame). We had
+real Emerald Hill tiles on screen. Sonic was still a white box.
 
-It was, to be clear, a mess getting there. The engine around it was still very much a work in
-progress — James's hand-coded physics had a long-running habit of letting Sonic sink through the
-floor, and the oldest clip we have (a v0.05 build) catches it in the act
-(see [the hall of shame](#the-hall-of-shame)) — but that was the *human* half of the build. The
-AI's job here was narrower and cleaner: turn ROM bytes into level data, verified against the ROM.
-And the lesson from that half stuck: **plausibility is not accuracy, and only the ROM gets a vote.**
+## June 2025 — Giving Codex jobs in the repo
 
-## June 2025 — Agentic Codex: the floodgates
+Online Codex came along in June and could run its own commands in a VM.
+I could carry on with my work in IntelliJ and review the PR when it came
+back. I put some project rules in `AGENTS.md`, which helped quite a bit
+with what it came up with.
 
-The next jump wasn't a smarter chat window; it was AI that could *run things itself*. The online
-version of Codex showed up and changed the texture of the work overnight:
+> *"Codex stuff: it makes a VM container and runs commands rofl"* — 8 Jun 2025
 
-> *"Codex stuff: it makes a VM container and runs commands rofl"* — Raiscan (`@raiscan`), 8 Jun 2025
->
-> *"Did some more experimenting with Codex last night. The AGENTS file helps a lot with
-> sensibility. I literally can't throw features fast enough at [it]"* — 11 Jun 2025
->
-> *"I like using idea for my own dev on the project, and review pull requests from codex on
-> github"* — 10 Jun 2025
+The first jobs included explaining the repo (PR #32, 9 June) and adding
+unit tests (PR #33, 15 June).
 
-This is where the workflow that still runs today was born: a human writing an `AGENTS.md`,
-queueing tasks, and reviewing agent PRs. The committed fingerprints are the `codex/*` branches —
-`codex/explain-codebase-structure-and-learning-path` (PR #32, 9 Jun 2025),
-`codex/add-unit-tests` (PR #33, 15 Jun 2025) — exploratory at first, then steadily more load-bearing.
+## November 2025 — We finally try the audio
 
-## November 2025 — Agents start producing work worth keeping
+I was using online Codex and Google's Jules at the same time. Jules had
+generous rate limits and could get quite deep into a job. It took a fair
+bit of steering to get something I'd keep. I generally had an easier time
+with Codex.
 
-By late November 2025 the relationship changed again: agents were now *building* whole subsystems,
-not just scaffolding. Two threads ran at once.
+The earliest Jules bot commits are from **24 November 2025**. They cover
+agent instructions, sprite flipping and physics angles. Codex's sound
+engine PR (#68, 27 November) landed around the time we added the music
+docs, Nemesis's Sonic 2 guide and the Sega Retro notes on Saxman compression.
 
-**Online Codex stayed the steadier hand**, grounded in scavenged reference material — the
-sound-engine branch (`codex/github-mention-add-sound-engine`, PR #68, 27 Nov 2025) landing next to
-a *"music docs and Nemesis S2 guide"* and a `Saxman compression - Sega Retro.htm` page.
+### Getting it to sound right
 
-**The Jules and Gemini experiments ran in parallel — and they were a headache.** The first
-*bot-authored* commits in the repo land on **24 November 2025** under `google-labs-jules[bot]`
-(Google's Gemini-backed Jules agent): `AGENTS.md` edits, sprite-flipping fixes, physics-angle
-corrections. Jules could go impressively deep, but steering it was the whole job — usable,
-close-to-accurate code took *many* prompts and constant correction. Good rate limits, real
-capability; controllability not yet there, and in honest side-by-side use it never clearly beat
-Codex.
+Jules started on the SMPS/YM2612 engine on **27 November**. "Implement FM
+Instrument Loading for SMPS Audio Engine" is `d0c8d5aea` on `develop`.
+Over the next few weeks Jules did about 88 commits, covering the FM chip
+(including CSM, SSG-EG and attack logic), DAC playback, the SMPS sequencer
+and PSG envelopes.
 
-### The exception that proves the rule: audio
+Then I had to listen to it.
 
-Remember the audio nobody got round to for five years? It finally got built in this window — but
-*how* is the most important story on this page, because audio is the one place where the whole
-"give the model an oracle" trick **breaks**.
+I'd get the wrong instrument, a detuned note or a horrible screech, and
+spend time in the IntelliJ debugger looking at FM operators, key-on timing
+and DAC rates. I made a sound test so I could play any track on demand and
+compare it by ear with the original driver. Later I found a wait in the
+Sonic 2 sound driver specifically for the Chemical Plant gloop sound
+(*"who puts that in the sound driver"*).
 
-The entire SMPS/YM2612 stack starts here — there are **no audio-engine commits anywhere in the repo
-before it** — with **`887eca634` (27 Nov 2025): "Implement FM Instrument Loading for SMPS Audio
-Engine,"** by Jules, which then generated the bulk of the scaffolding over the following weeks
-(~88 commits): the YM2612 implementation (CSM, SSG-EG, attack-logic), DAC handling, the SMPS
-sequencer, PSG envelopes.
-
-But Jules had **no way of knowing whether a single note of it was correct.** A decompressor is
-bit-exact or it isn't; a trace diverges on a numbered frame or it doesn't. Sound has no such
-oracle — *"does this FM patch match the real Mega Drive?"* is a question a 2025 model simply could
-not answer about its own output. So it confidently emitted code that produced ear-splitting
-screeches and reported success.
-
-Which meant a human had to *become* the oracle. Getting from Jules's blind first draft to something
-accurate was weeks of Raiscan sitting through detuned, clipping, wrong-instrument builds — ear
-against the speaker, diagnosing chip-state bugs by hand in the IntelliJ debugger: FM operators,
-key-on timing, DAC rate maths, one screech at a time. The agent typed; the human listened,
-diagnosed, and corrected, over and over. Part of becoming the oracle meant *building* one: a
-standalone [sound-test app](development-timeline.md) to play any track on demand and A/B the
-engine's output against the real driver by ear — the closest thing to an automated check that a
-subsystem like this allows. The honest record is that the audio engine is **AI-scaffolded and
-human-tuned by ear** — and it was, by some distance, the most painful work in the whole project,
-precisely because there was nothing automated to be wrong against.
-
-The crowning specimen: **Casino Night Zone confidently playing the options-menu theme**, rendered
-through the half-finished FM chip as a *garbled shotgun.* It was so bad it was perfect. The
-earliest recording survives — **3 December 2025**. The picture is deceptively calm; the sound is
-the whole point:
+This is **3 December 2025**. Casino Night is playing the options-menu theme
+and it sounds like a garbled shotgun.
 
 <video src="../assets/ai-journey/2025-12-garbled-shotgun.mp4" controls width="480"></video>
 
-> ▶ **[Listen — the first bad-sound build (mp4, with audio)](../assets/ai-journey/2025-12-garbled-shotgun.mp4)** ·
-> *the joke is entirely in the audio; a GIF could never*
+[Listen to the December build (MP4)](../assets/ai-journey/2025-12-garbled-shotgun.mp4)
 
-> *"that'll be why I could hear it going mad"* — Raiscan (`@raiscan`), on an early audio build, Jan 2026
->
-> *"hahaha no sound"* — James, Jan 2026
+## February–March 2026 — Specs and plans
 
-From there it was the long climb to accuracy, including discoveries like the Sonic 2 sound driver
-hardcoding a wait specifically for the CPZ gloop sound:
+We started writing down what we wanted a bigger change to do and how we'd
+check it before sending an agent off to implement it. The dated specs and
+plans start appearing in mid-March. When the original version of this page
+was written, we'd counted **94 specs and 146 plans**.
 
-> *"who puts that in the sound driver"* — Raiscan (`@raiscan`), Jan 2026
+Claude accounts for most of the credited work around this period and in
+the months that followed. We'd still read the disassembly and review what
+came back. [Architecture docs](../architecture/)
 
-## February–March 2026 — AI in earnest: specs and plans
+## 27 March 2026 — The first trace replay tests
 
-The point where AI use stopped being ad-hoc and became a *method* is documented, literally, in the
-dated artifacts under [`docs/architecture/`](../architecture/). Starting **14–16 March 2026**, design
-specs and implementation plans accumulate there — the artifacts of a structured spec → plan →
-implement → review workflow. At the time this account was written there were **94 design specs and
-146 implementation plans**, dated and committed.
+Near the end of 0.5 I started dabbling with an idea. What would happen if we
+recorded ourselves playing Sonic 1 in an emulator, then played the same
+controller inputs in OpenGGF? If we could see the first frame where our
+engine got something wrong, we could leave an agent to look into it.
 
-This is the real process inflection. Before it, AI was a fast pair of hands on bounded tasks.
-After it, every non-trivial change started life as a written spec and a reviewable plan, executed
-under direct architectural oversight, with the disassembly as the reference and a human gate on
-every commit. The `Co-Authored-By` trailers from this era are overwhelmingly **Claude** (Opus
-4.5 → 4.8, Sonnet 4.6, Fable 5), with Codex and Gemini also in the mix — but the agent matters
-less than the discipline around it. AI proposed; the disassembly and the reviewer disposed.
+The first commits added the BizHawk trace data types, a Green Hill Act 1
+replay test and the comparator. We'd record things like position, speed,
+angle and object state from the original game, then compare those values
+against each frame of our replay.
 
-It was faster than hand-work, sometimes dramatically so. But note what it still *wasn't*: accuracy
-*from prompting*. It was accuracy from a human holding the disassembly in one hand and the model's
-output in the other. The oracle was still a person reading assembly.
+The first loop was slow and expensive. It fixed some bugs pretty quickly,
+but we'd still desync well before the ends of levels.
 
-## 27 March 2026 — The turning point: trace replay
+### Working through a trace
 
-The real shift came with a small set of unglamorous commits on **27 March 2026**:
+1. Run the trace replay and get the first frame and field that disagree.
+2. Find the routine that writes that value in the disassembly. One report
+   pointed to the lead player's `g_speed` changing sign around frame 19089
+   on the way to the Angel Island Act 2 boss.
+3. Model what the ROM actually does, cite the routine and replay the trace.
+   The change has to hold up on another run through the level.
+4. If we get further, log it and go again. If we still break in the same
+   place, see what we missed.
 
-> *Add BizHawk trace replay foundational data types*
-> *Add AbstractTraceReplayTest base class and concrete GHZ1 test*
-> *Add TraceBinder comparison engine with tolerance tests*
+That Angel Island trace used to fail early. We got it through the
+battleship bombing run and to the approach to the end boss. By then we
+had dozens of traces across Sonic 1, Sonic 2 and Sonic 3 & Knuckles.
+For 0.6 we moved capture into TraceChaser and used headless BizHawk to
+record more than movement. That gave us sidekick and object state,
+collision data and the time spent waiting for loads.
+[TraceChaser](https://github.com/OpenGGF/TraceChaser)
 
-The idea: run the **real game** in an emulator, record a frame-by-frame trace of its actual
-internal state — positions, speeds, angles, status bits, object routines — and replay the *same
-inputs* through our engine, comparing field by field, frame by frame. The first frame where our
-engine disagrees with the ROM is, by definition, the first thing we got wrong.
+[Trace frontier log](../status/trace-frontier-log.md)
 
-This generalised the Kosinski lesson from 2024 to the *entire engine*: it turns "is this accurate?"
-from a judgement call into a number — **the first divergent frame** — and a number is something
-you can *optimise against*, including with AI.
+## July–September 2026 — More things to compare
 
-## Today — The frontier loop
+From **27 July to 19 September**, **5,004 commits** landed on
+`origin/develop` (3,772 non-merge commits and 1,232 merges). That covers
+the whole branch. Counting by subject gives 823 docs commits, 561 general
+fixes, 341 audio fixes, 235 S3K fixes, 157 test commits, 135 trace fixes
+and 118 audio tests.
 
-What we run now is a tight, repeatable loop, and it's where AI genuinely earns the "(yet!)":
+We added ways to compare what was on screen and what was going to the
+sound chip. Native checkpoint pixel capture, physical FM chip-bus capture
+and the clean-room `FastYm2612Dsp` behind `audio.fmCore=fast` all landed
+in this period.
+[Checkpoint capture](https://github.com/OpenGGF/OpenGGF/commit/fc29dcf37) ·
+[FM bus capture](https://github.com/OpenGGF/OpenGGF/commit/aefd59738) ·
+[Fast FM core](https://github.com/OpenGGF/OpenGGF/commit/354104dc0)
 
-1. Run the full `*TraceReplay` sweep. Find the trace that diverges earliest — the **frontier**.
-2. Pull the exact first-divergence frame and field (e.g. *leader `g_speed` sign flip at frame
-   19089, AIZ2 end-boss approach*).
-3. Form a hypothesis, **grounded in a real ROM instruction** — not a heuristic that happens to
-   correlate. (House rule: a parity fix has to model something the original code actually does,
-   with a disassembly citation. No zone/frame/route carve-outs.)
-4. Fix it. Re-run. The frontier moves forward — or it doesn't, and the hypothesis was wrong.
-5. Log it in [`../status/trace-frontier-log.md`](../status/trace-frontier-log.md) and pick the next target.
+### Which models were doing what?
 
-Inside this loop, AI is no longer guessing at accuracy. It reads a precise failure signal,
-cross-references the disassembly, proposes a ROM-backed change, and gets graded by the emulator on
-the very next run. The model doesn't decide whether it's right. The trace does.
-
-To pick one slice: the Sonic 3 & Knuckles Angel Island Zone trace has been driven from an
-early-frame divergence all the way **past the AIZ2 battleship bombing run and into the end-boss
-arena approach (frame ~19089)** — thousands of frames of byte-comparable, ROM-faithful play, each
-earned by closing a specific divergence the trace pointed at. Dozens of these traces run across
-S1, S2, and S3K.
-
-## July–September 2026 — the frontier becomes a production system
-
-When this page was last reorganised on **26 July 2026**, the trace frontier was already the
-right way to think about AI-assisted accuracy. The next eight weeks show what happens when that
-loop is run at project scale. From **27 July through 19 September**, `origin/develop` records
-**5,004 commits**: **3,772 non-merge commits** and **1,232 merges**. That is not 5,004 model
-outputs, and it is not a claim that every commit was AI-written. It is the size of the delivery
-stream in which the method operated.
-
-The work was not one undifferentiated AI flood. The commit subjects show several parallel
-frontiers: **823 documentation commits**, **561 general fixes**, **341 audio fixes**, **235 S3K
-fixes**, **157 test commits**, **135 trace fixes**, and **118 audio tests** in that same window.
-By September, the loop had grown beyond movement traces: native checkpoint pixel capture landed
-in [`fc29dcf37`](https://github.com/OpenGGF/OpenGGF/commit/fc29dcf37), physical FM chip-bus capture
-in [`aefd59738`](https://github.com/OpenGGF/OpenGGF/commit/aefd59738), and the clean-room
-`FastYm2612Dsp` behind `audio.fmCore=fast` in [`354104dc0`](https://github.com/OpenGGF/OpenGGF/commit/354104dc0).
-The oracle is becoming a family of oracles: ROM state, audio state, and rendered pixels.
-
-The model/tool sequence changed in the same period. The local account history first shows
-**GPT-5.6 Sol on 9 July**, **Luna on 10 July**, and **Terra on 11 July**; **Opus 5** appears on
-24 July; **Fable 5.1** on 2 September; and **GPT-6 Astra** on 4 September. These dates are first
-observed use in the local usage export, not release dates and not proof that a particular model
-authored a particular commit.
-
-The strongest attribution signal is still the Git trailer. It records a model as a credited
-collaborator when the commit includes `Co-Authored-By`; it does not capture quiet Codex work that
-lands under `@raiscan`'s local commit identity, and it does not measure rejected attempts. On `origin/develop` the
-late-period trailers are:
+In my usage history, GPT-5.6 Sol, Luna and Terra first appear on 9, 10 and
+11 July. Opus 5 appears on 24 July, Fable 5.1 on 2 September and GPT-6
+Astra on 4 September. Git trailers tell us who got credit for a commit.
+A lot of my Codex work went under my own name, and some of the sessions
+we could recover were missing model information.
 
 | Model/tool signal | Git attribution | Project-scoped usage evidence | What it appears to have done |
 |---|---:|---:|---|
@@ -288,30 +193,18 @@ late-period trailers are:
 | GPT-5.6 Luna | no reliable trailer attribution | 3.38B tokens in tagged OpenGGF sessions | Codex work visible in the project session log |
 | GPT-6 Astra | no reliable trailer attribution | 4.24B tokens in tagged OpenGGF sessions | September Codex work; especially visible around audio/native checks |
 
-There is an important measurement boundary here. `ccusage` is **account-wide mechanically**, but
-Raiscan confirms that **all usage from 1 June 2026 onward was exclusively OpenGGF work**. That
-makes the **140.6 billion tokens** and **$93.0k recorded cost** in the 1 June–20 September
-window project-only for this analysis. The larger all-history figures — **164.3 billion tokens**
-and **$107.1k** — still include pre-June usage and should not be presented as OpenGGF-only.
-The project-scoped session figures above are a useful cross-check, but remain incomplete —
-especially for Codex sessions whose model metadata was not recoverable. Git history tells us what
-landed; usage history tells us what was spent; neither one alone tells us which model deserves
-credit for a particular line.
+From **1 June to 20 September**, my usage was all for OpenGGF. For that
+period `ccusage` shows **140.6 billion tokens** and **$93.0k recorded
+cost**. The all-history totals (**164.3 billion tokens** and **$107.1k**)
+include my earlier work outside the project.
 
-### A fairer 2026 comparison: equal launch windows
+### The first two weeks with each model
 
-Raw totals are distorted by availability. To make the comparison less misleading, the table below
-normalises each model to the **first 14 calendar days in which it appears in the account-wide
-usage history**. The windows are intentionally launch-aligned rather than one shared fortnight:
-that asks, “what did the first two weeks of each model's observed use look like?” It is not a
-quality benchmark, and the concurrent `develop` commit count is context only — those commits are
-not assigned to the model.
-
-The usage values were derived from `ccusage daily --json` for **23 April–20 September 2026**;
-the commit counts were independently counted from `origin/develop` over the matching UTC-calendar
-windows. Windows beginning on or after **1 June** can be treated as OpenGGF-only under the
-confirmed usage boundary. The GPT-5.5 baseline window predates that boundary and remains a mixed
-account-wide comparison. Keeping those ledgers separate is deliberate.
+I took the first 14 calendar days from the first time each model appeared
+in my account. The usage figures come from `ccusage daily --json` from
+23 April to 20 September 2026. Commits are counted from `origin/develop`
+over the same UTC dates. The GPT-5.5 window includes work outside OpenGGF.
+Every commit count covers the whole branch.
 
 | First observed model | Equal window | Active days | Observed tokens | Recorded cost | `develop` commits in window |
 |---|---|---:|---:|---:|---:|
@@ -325,24 +218,12 @@ account-wide comparison. Keeping those ledgers separate is deliberate.
 | Claude Fable 5.1 | 2–15 Sep | 12/14 | 2.09B | $1,267.60 | 1,436 |
 | GPT-6 Astra | 4–17 Sep | 12/14 | 4.35B | $5,635.84 | 1,515 |
 
-Two useful cautions fall out of this normalisation. Sol's first observed fortnight is a very large
-OpenGGF usage burst, while Luna and Terra are sparse in the same ledger; that is a statement about
-this local account's routing and workload, not model capability. And the high commit counts in
-every row reinforce the central problem: a busy repository cannot tell us which model typed a line
-unless the workflow left an attribution signal. The next useful analysis is a model-complete
-equal-window table for the Codex session files, not a broader account-wide total.
+I ran a lot more work through Sol than Luna or Terra in those first two
+weeks. Fable 5.1 was particularly visible in the audio work. Audio appears
+in **189** of its credited commit subjects. The sessions tell us how much
+I used a model, and the trailers tell us what it was credited for.
 
-The practical lesson is more useful than a leaderboard: **models became interchangeable hands
-inside a human-owned, oracle-driven system**. Opus 5 carried a broad S3K/trace/documentation
-frontier; Fable 5.1 concentrated heavily on audio; Sol, Luna, and Astra contributed substantial
-Codex activity without leaving the same trailer fingerprint. The stable unit of progress was not
-the model. It was the loop: reproduce the ROM, isolate the first mismatch, cite the owning
-routine, change the engine, and run the oracle again.
-
-### Shareable companion graphics
-
-The source-linked fact sheets are intended for technical contributors and people building similar
-AI-assisted preservation projects:
+### Graphics
 
 - [AI × ROM accuracy — fact sheet (PNG)](../assets/ai-journey/ai-journey-fact-sheet.png) ·
   [source SVG](../assets/ai-journey/ai-journey-fact-sheet.svg)
@@ -351,72 +232,52 @@ AI-assisted preservation projects:
 - [Model roles and evidence (PNG)](../assets/ai-journey/ai-journey-model-roles.png) ·
   [source SVG](../assets/ai-journey/ai-journey-model-roles.svg)
 
-Each graphic carries its own source note. The short version: Git is the landing record, trailers
-are attribution hints, `ccusage` is mechanically account-wide but project-only from June onward in
-this confirmed history, and cwd-scoped session logs are still a partial bridge to model identity.
+## 5–6 October 2026 — Slay the Robotnik
 
-## 5–6 October 2026 — a game inside the game
+I wanted to see how far we could go with a mod. At **17:36 BST on
+5 October** I sent a brief for a deck-builder called *Slay the Robotnik*.
+Sonic would hit things quickly and often, Tails would do the fiddly utility
+stuff and Knuckles would hit things very hard. I wanted the act itself to
+be the map, with badniks as fights, Egg Robo as the merchant and Starposts
+as places to rest.
 
-Everything above is about reproducing games that already exist. In October the question flipped:
-could the engine carry a *new* game, built through the Mod API out of nothing but the player's ROM?
+Opus 5.5 led a few agents in one Claude Code session. The rules went in at
+18:25 and full-screen mod scenes at 19:16. The last mod code change came in
+at **05:26 the next morning**, **11 hours 50 minutes** after the brief. The
+API audit, docs and guard fixes were done by 07:35. PR #211 had 70 commits.
+[Rules](https://github.com/OpenGGF/OpenGGF/commit/975cd17c5) ·
+[Scene API](https://github.com/OpenGGF/OpenGGF/commit/8d668c7d8) ·
+[Last mod change](https://github.com/OpenGGF/OpenGGF/commit/8d9f021b8) ·
+[PR #211](https://github.com/OpenGGF/OpenGGF/pull/211)
 
-At **17:36 BST on 5 October**, Raiscan sent one message describing *Slay the Robotnik*: a *Slay
-the Spire*-style deck-builder with Sonic, Tails and Knuckles as its heroes. Zones would be acts,
-badniks the monsters, the Egg Robo the merchant and Starposts the campfires.
+I played the builds as they came back. The map scroll wheel was broken.
+We needed tips on the cards and top bar. I wanted the characters to stand
+in the real level and the slot machine to spin the actual bonus-stage
+reels. We cut some branches from the map and went back over the transitions.
 
-Claude Opus 5.5 took it from there, leading a few subagents in one Claude Code session:
-- the rules core was the first commit, at 18:25
-  ([`975cd17c5`](https://github.com/OpenGGF/OpenGGF/commit/975cd17c5));
-- full-screen mod scenes in the Mod API followed at 19:16
-  ([`8d668c7d8`](https://github.com/OpenGGF/OpenGGF/commit/8d668c7d8));
-- the last change to the mod's own code landed at **05:26 the next morning**
-  ([`8d9f021b8`](https://github.com/OpenGGF/OpenGGF/commit/8d9f021b8)), **11 hours 50 minutes**
-  after the brief;
-- by 07:35, an encapsulation audit of the new API, the docs and the guard fixes were done, and the
-  whole thing stood as [PR #211](https://github.com/OpenGGF/OpenGGF/pull/211) in 70 commits.
+We ended up with three heroes, 139 cards, 55 relics, 16 item monitors,
+22 events and 45 encounters. It takes you through Angel Island, Hydrocity
+and Launch Base to a Sky Sanctuary finale with Mecha Sonic. The 691 KB jar
+contains code and text. The graphics and sound come from the player's ROM.
+There were about 29,000 lines of Java and 126 rules tests, including a bot
+that plays whole runs. Other modders got a scene API in the candidate,
+a two-class starter, capture and sprite tools and a guide.
 
-What came out is a complete game, not a demo:
+For the title card we used `ObjArray_TtlCard` for positions and speeds.
+Review caught Knuckles gliding backwards and we fixed the mapping frame
+using `Knuckles_Set_Gliding_Animation`. Mecha Sonic returns as Super
+Mecha Sonic in the finale. For the new game rules, we had
+playtesting and tests. We also captured every screen headlessly.
+[Knuckles fix](https://github.com/OpenGGF/OpenGGF/commit/ea03c8d87)
 
-- **Content:** three heroes with 139 cards between them, plus 55 relics, 16 item monitors,
-  22 events and 45 encounters. They run across Angel Island, Hydrocity, Launch Base and a Sky
-  Sanctuary finale against Mecha Sonic, who returns as Super Mecha Sonic.
-- **Code:** about 29,000 lines of Java and 126 rules tests, including a bot that plays whole runs.
-- **Assets:** none. The 691 KB jar holds only code and text. Every sprite, background, title card,
-  sound and piece of music is read from the player's own ROM at runtime, by a mod that takes over
-  the whole screen.
-- **For other modders:** a scene API in the Mod API candidate, a two-class `hello-scene` starter,
-  capture and sprite tools, and a creator guide.
-
-The human part was the brief and the playtesting. Raiscan played the builds and fed back one
-round at a time:
-- the map's scroll wheel was broken;
-- card terms and the top bar needed tips;
-- the characters should stand in the real level rather than float in the sky;
-- the slot machine should spin the bonus stage's real reels;
-- the maps had too many branches;
-- finally, a polish pass over every transition and the docs.
-
-Each round came back as commits within the session.
-
-The house rules still held away from the frontier. When the act title card had to move like
-Sonic 3's, its positions and speeds came from `ObjArray_TtlCard`. When review the next day caught
-Knuckles gliding backwards on the title screen, the fix
-([`ea03c8d87`](https://github.com/OpenGGF/OpenGGF/commit/ea03c8d87)) cited
-`Knuckles_Set_Gliding_Animation` for the right mapping frame. What changed is the oracle. A game
-that never existed has no trace to replay, so the judges were a person playing it, the rules
-tests, and headless captures of every screen.
-
-Boundaries:
-- **Time:** "under twelve hours" is wall-clock time from the brief to the last change to the mod's
-  code, taken from the session transcript and Git. It is not a measure of effort, and this page
-  does not record the session's token use or cost.
-- **Status:** when this section was written, PR #211 was still open against `develop`. The Mod API
-  it builds on remains an unpublished candidate.
+The time above is elapsed time from the brief. We didn't measure the
+session's effort or cost for this write-up. The Mod API was still an
+unpublished candidate when we wrote it.
 
 ## The hall of shame
 
-Every frame of accuracy was paid for in bugs that were, at the time, very funny. A small,
-affectionate museum — drawn from the dev clips James and Raiscan fired at each other:
+James and I sent each other clips as we worked. Here's what a few of
+those builds looked like.
 
 | | |
 |:---:|:---:|
@@ -425,106 +286,29 @@ affectionate museum — drawn from the dev clips James and Raiscan fired at each
 | ![The AIZ swing-vine flinging Sonic around wildly, Feb 2026](../assets/timeline/aiz-vine.gif) | ![Twenty-one Sonics following one Tails through Angel Island Zone, Mar 2026](../assets/timeline/21-sonics.gif) |
 | **Feb 2026** — the **AIZ swing-vine completely losing it.** Shown at full speed; you're welcome. | **Mar 2026** — *"what if we could have more than one sidekick?"* **21 Sonics and 1 Tails**, and the perf graph barely flinches. |
 
-And the one exhibit you have to *hear*: 🔊 **[Casino Night Zone as a garbled shotgun](../assets/ai-journey/2025-12-garbled-shotgun.mp4)** (Dec 2025) — the audio engine's first inception, embedded up in [the November section](#the-exception-that-proves-the-rule-audio).
+The [development timeline](development-timeline.md) has clips from 40
+builds. The [Casino Night recording](../assets/ai-journey/2025-12-garbled-shotgun.mp4)
+is the one to play with the sound on.
 
-These are only the highlights. The full captioned reel — 40 builds of it, from special-stage garbage and bosses through car-crushers to Sonic learning to walk on the ceiling and the audio slowly un-mangling itself — lives in **[the Development Timeline](development-timeline.md)**.
+## Can you prompt your way to ROM accuracy?
 
-## A note on the tools themselves
+I can give an agent a trace and leave it to work on a mismatch. It can
+read the assembly, make a change and try the run again. We can see how
+far we got. We needed a working engine, the original game and a way to
+compare them before I could leave an agent with that job.
 
-The agent doing the typing changed a lot over this story, and the changes were *measurable* —
-which is the whole point of building against an oracle. Roughly in order:
-
-- **ChatGPT (GPT-4, then the o1 "thinking" model)** — the first AI to touch the project, from
-  **Sep 2024**. Used as a research scratchpad to crack Kosinski and read ROM-hacking notes. The
-  first tool to produce something worth keeping (once the ROM had vetted it).
-- **Online Codex** — from **Jun 2025**. The first *agentic* tool — VM containers, running its own
-  commands, opening PRs. This is where the modern `AGENTS.md` + review workflow was born.
-- **Jules** — adopted alongside Codex for its generous rate limits. Capable and deep, but a
-  headache to steer; in honest side-by-side use it **never really outperformed Codex**.
-- **Claude Code** — the first *measurable jump* in quality. The `Co-Authored-By` trailers start
-  around **22 January 2026** (Opus 4.5), and Claude quickly became the workhorse through Opus 4.6
-  and 4.7 — the dominant signature in the entire commit history.
-- **Opus 4.8 and GPT-5.5** — the parallel workhorses through mid-2026. GPT-5.5 commits quietly,
-  under the human's name on `codex/*` branches, so its usage is underrepresented in the trailers.
-  Opus 4.8's trailer span runs from late May into July, alongside the GPT-5.5 usage window.
-- **Fable 5** — not just the brief June experiment remembered in the first draft. The local Git
-  history contains **507 `Claude Fable 5` trailers**, from **10 June through 31 August 2026**,
-  with the densest run in July. Its credited work clusters around traces, S3K, tests, plans, and
-  rewind. It was a real phase of the project, even though it was not always available in the same
-  way as Claude Code.
-- **Opus 5** — first visible in the local usage history on **24 July 2026**, and credited by
-  **726 Git trailers** through 18 September. Its landed work is broad: S3K bring-up, trace
-  infrastructure, documentation, integration, and the large body of reviewable glue that keeps
-  the frontier moving.
-- **GPT-5.6 Sol, Terra, and Luna** — first observed in the account history on **9, 11, and 10
-  July**, respectively. Sol and Luna are visible in the recoverable project-scoped Codex sessions;
-  Terra is not observed in that tagged OpenGGF subset, so that absence should not be read as proof
-  that Terra was unused. Their commits generally land under `@raiscan` rather than a model trailer.
-- **Fable 5.1** — first observed on **2 September 2026**, with **366 Git trailers** through
-  17 September. This phase is unusually legible: **189 of its credited commit subjects mention
-  audio**, including FM timing, DAC behaviour, chip buses, and parity tests. It is the clearest
-  example yet of a model being associated with a narrow technical frontier rather than a generic
-  “AI contribution.” The US-government availability block that prompted the earlier “one that got
-  away” wording was a real interruption, but it was not the end of the story: Fable 5.1 returned
-  as a distinct, audio-heavy phase.
-- **GPT-6 Astra** — first observed on **4 September 2026**. It has no reliable Git trailer
-  fingerprint, but the recoverable OpenGGF session log contains **4.24 billion tokens** through
-  16 September. Treat that as project activity evidence, not line-level authorship.
-
-The numbers come from three different ledgers and should not be collapsed into one leaderboard:
-Git commits and trailers show what landed and how a commit was credited; `ccusage` shows local
-token volume and recorded cost, with the June-onward period confirmed as OpenGGF-only; cwd-scoped
-session logs provide a partial project view, with missing model metadata in many Codex sessions.
-In other words, **usage is not authorship, authorship is not quality, and quality is not accuracy
-until the ROM agrees**.
-
-The throughline: no single tool "won." Each raised the floor, the oracle kept score, and the
-discipline around them stayed constant.
-
-## The honest accounting
-
-So — can you prompt your way to ROM accuracy?
-
-**Not directly.** A prompt still can't *originate* hardware-exact behaviour. The things that made
-any of this possible — the hand-built engine, the architecture, the trace harness, the
-"model-the-ROM-instruction-or-don't-ship-it" discipline, and the review on every commit — are
-human. And where AI *scaffolded* a whole subsystem (the audio engine), a human still had to tune it
-to correctness by ear, in the debugger, because there was no automated oracle to lean on.
-
-**But the gap has narrowed in a way that genuinely surprised us.** With a real oracle in the loop
-— a byte-exact decompressor test in 2024, a frame-exact trace of the original game in 2026 — AI
-stops being a plausible-code generator and becomes a tireless accuracy-debugging partner: it reads
-the divergence, finds the routine in the disassembly, proposes a grounded fix, and submits to being
-graded by the ROM. That's not "prompting your way to accuracy." It's *prompting your way through
-the search space toward accuracy, with the ROM as judge.*
-
-That's the difference between a half-broken Kosinski decompressor in 2024 and the trace frontier
-loop of 2026. The thing that changed wasn't the prompt — it was that, from the very first
-experiment, we only ever trusted AI where we could give it something it couldn't fool: the real
-game, one byte (and now one frame) at a time.
-
-You still can't prompt your way to ROM accuracy.
-
-But the "(yet!)" is getting louder every frontier we close.
-
-## A note on the media
-
-The GIFs in [the hall of shame](#the-hall-of-shame) are short, silent, downscaled clips pulled
-from the James↔Raiscan dev chat (kept small to spare the repo). They're visual bugs by necessity:
-the all-time-worst moment was *audio* — a zone playing the wrong theme as a garbled shotgun — and
-a silent GIF simply can't tell that joke. The calm-looking Jan-2026 build is the closest we can
-show; the sound has to be taken on faith.
+With the early sound engine, I could get a build back just as easily.
+I still had to sit with the debugger open and listen to every version.
+Getting a test I could run again was the bit that made the difference.
 
 ---
 
-*This journal is updated as the story continues. For the live state of the accuracy work, see
-[`../status/trace-frontier-log.md`](../status/trace-frontier-log.md). For the project's stance on AI authorship, see
-the "Did you use AI to write this?" section of the [README](../../README.md).*
+The GIFs are downscaled, silent clips from my chat with James. The audio
+clip is an MP4. For current progress, see the
+[trace frontier log](../status/trace-frontier-log.md).
 
-*Authorship: the original narrative was written by Claude Opus 4.8, with Raiscan (`@raiscan`)
-dictating the history. This update was directed by Raiscan (`@raiscan`) and fact-checked against `origin/develop` at
-`98f5fe5af`, the local `ccusage` history through 20 September 2026, and recoverable
-project-scoped session logs. Fitting, for a page about exactly this. Or, in the author's own
-words: "You write it up so it's nice, I really can't be arsed writing a novel on this."
-The October 2026 section was written by Claude Opus 5.5 at Raiscan's request, and checked against
-the `feature/ai-slay-the-robotnik` history and that session's transcript.*
+*Claude Opus 4.8 wrote the first version from the history I gave it. The
+usage figures were checked against `origin/develop` at `98f5fe5af`, the
+local usage history through 20 September 2026 and the sessions we could
+recover. Claude Opus 5.5 wrote the October account from the branch and
+session transcript. Codex used my writing guide for this pass.*
