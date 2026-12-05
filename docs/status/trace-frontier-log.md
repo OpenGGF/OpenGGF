@@ -137018,3 +137018,20 @@ classes) plus 36 MGZ/FBZ/SOZ/SSZ/HPZ/MHZ segments: 0 newly divergent rows.
 
 All additions are on rows that were already red (the 2026-12-04 gate
 amendment). Every other report is byte-identical.
+
+## 2026-12-05 — MGZ2 drilling Robotnik stays hittable while escaping
+
+`MgzDrillingRobotnikInstance.getCollisionFlags` no longer zeroes the body's
+collision through ceiling-escape routines $16 and $18. Obj_MGZ2DrillingRobotnikStart
+still calls MGZ2_SpecialCheckHit and Draw_And_Touch_Sprite after those routines
+(sonic3k.asm:142484-142490). The mini-event body keeps mapping_frame 0
+(ObjDat_MGZDrillBoss), so the expired $20 flash restores collision_flags
+from $25 (sonic3k.asm:144465-144470). Native Tails full-chain MGZ3 hits the
+escaping ship at f14321, the flash ends at f14352, and Tails bounces off it again at
+f14353 (Touch_Enemy, sonic3k.asm:20945-20958). Java had no second hit.
+
+Matched pair against 80b51e81da over 12 MGZ trace classes (11 reports):
+0 newly divergent rows. Tails full-chain MGZ3 moves f14353 -> f18023
+(-21564/+1378 pairs, the additions on already-red rows); the other 10 reports are identical,
+and the same 7 classes fail on both arms. The regression test
+`escapingShipBodyBecomesHittableAgainWhenTheHitFlashEnds` fails on the parent.
