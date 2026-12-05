@@ -2661,6 +2661,9 @@ under the matching area heading; see the
   resume actual ROM-backed work; credits use their native wait and fade loops.
   Generic ending callers retain their gameplay order, and failed initialization
   preserves the original error while cleaning up its owned continuation.
+  The KiS2 complete-emerald chain records native level-load initialization
+  timing for its 28 level entries after the cold load. Hill Top's tile decode
+  includes LoadZoneTiles' chunk-patch decompression alongside the primary one.
   Recorded physics, auxiliary observations and movie input are preserved exactly.
   The LRZ title owner submits its three enemy archives in native order,
   preventing a later results-art FIFO overflow. AIZ2 art preparation preserves
