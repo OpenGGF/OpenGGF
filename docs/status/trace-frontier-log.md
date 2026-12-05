@@ -137139,3 +137139,23 @@ hook.
 `loc_1DF88` (41435-41436) sends every off-screen S3K full solid to
 `loc_1E0A2`, so the same suppressed word can affect other S3K solids. This
 change does not alter the shared gate.
+
+## 2026-12-05 — LRZ swinging platforms are range-checked by their anchor
+
+Sonic + Tails LRZ then first differed at row 34801 (`x_speed`). In the ROM,
+Sonic pushes against a swinging platform anchored at `$2020` that the engine
+had deleted at row 34512. `loc_2588C` (sonic3k.asm:51075-51089) passes the
+anchor `$30(a0)` to `Sprite_OnScreen_Test2` (37321-37326). The engine had
+tested the swinging `x_pos`. `LrzSolidMovingPlatformObjectInstance` now
+reports its anchor as the out-of-range reference.
+
+- Sonic + Tails LRZ moves from row 34801 to row 38840 (`routine`, at the act's
+  handover to the next zone). Errors go from 1,327 to 12, rows 34801-38817 newly
+  match, and the one added pair (`air`) is on row 38840, which was already
+  divergent. No row newly diverges.
+- The other seven LRZ replays (Complete LRZ, Tails LRZ/LRZ2/LRZ3, Knuckles
+  LRZ/LRZ2/LRZ3) produce byte-identical reports.
+
+The off-screen push release noted in the previous entry does not cause this
+row: the platform was missing, not releasing a push.
+

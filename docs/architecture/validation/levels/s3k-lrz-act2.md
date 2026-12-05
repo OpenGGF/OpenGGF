@@ -2009,3 +2009,17 @@ gate dropped the word. `Obj_Iwamodoki` calls `SolidObjectFull` every frame
 until it detonates (196606-196625), so the rock now declares that its
 pushing bit stays authoritative across skipped Player_2 passes.
 `TestSolidObjectManager` fails without the change.
+
+## Swinging platforms are range-checked by their anchor (2026-12-05)
+
+Sonic + Tails LRZ first differed at row 34801: Sonic's `x_speed` was `$02D3`
+where the ROM shows `$0000`. In the ROM, Sonic is pushing left against an
+`Obj_LRZSolidMovingPlatforms` (51052) placed with anchor `$2020`, subtype 2. The
+engine had already deleted that platform at row 34512, and the one anchored at
+`$2060` at row 34151. `loc_2588C` (51075-51089) ends with
+`move.w $30(a0),d0 / jmp (Sprite_OnScreen_Test2).l`, and
+`Sprite_OnScreen_Test2` (37321-37326) range-tests `d0`, the anchor. The engine
+had range-tested the current, swinging `x_pos`. The platform now reports its
+anchor as its out-of-range reference. `TestLrzSolidMovingPlatform` fails
+without the change.
+

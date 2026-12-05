@@ -378,7 +378,9 @@ Tails's hurt animation through the rising top lift and the cartridge's
 boss-defeat countdown. A moving platform's side push now ends when Tails
 steps off its edge. Tails's first balance after a hurt landing faces the
 cartridge's edge. An off-screen Iwamodoki restarts Tails's walk when he
-returns, and the replay reaches its next speed mismatch at row 34801.
+returns. Swinging platforms stay loaded while their anchor is in range, and
+the replay now first differs at row 38840, as the act hands over to the next
+zone.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /

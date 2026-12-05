@@ -143,6 +143,17 @@ public final class LrzSolidMovingPlatformObjectInstance extends AbstractObjectIn
         return 0x0002;
     }
 
+    /**
+     * {@code loc_2588C} ends {@code move.w $30(a0),d0 / jmp (Sprite_OnScreen_Test2).l}
+     * (sonic3k.asm:51088-51089), and {@code Sprite_OnScreen_Test2} (37321-37326) range-tests
+     * {@code d0}: the anchor, not the oscillating {@code x_pos}. A platform swinging past the
+     * window's edge stays loaded while its anchor is in range.
+     */
+    @Override
+    public int getOutOfRangeReferenceX() {
+        return anchorX;
+    }
+
     @Override
     public LrzSolidMovingPlatformObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         return ObjectConstructionContext.construct(ctx.objectServices(),
