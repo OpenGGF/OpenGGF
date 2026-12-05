@@ -970,7 +970,9 @@ under the matching area heading; see the
   foreground pylon keeps its reserved slot, preserving spin-tube handoff order.
   A Grabber's box, legs and string are now separate objects in their own
   slots. They run in the same object pass as the cartridge and clear their
-  slots when the Grabber is gone.
+  slots when the Grabber is gone. A Mystic Cave drawbridge's log child is
+  likewise an object that runs in the same pass; the drawbridge removes it
+  as it leaves.
 
 - **Star-post restarts after a death:** in Sonic 1, Sonic 2 and Sonic 3 &
   Knuckles, the act timer resumes from the time the star post saved, as on
