@@ -733,7 +733,8 @@ under the matching area heading; see the
   collision pass. The swinging ball keeps its chain in a separate slot at the
   fixed anchor.
   Falling spikes start solid contact on the dispatch after touchdown and
-  accept riders across the cartridge's full top surface.
+  accept riders across the cartridge's full top surface. A landed spike
+  leaves the touch list.
   Super Tails still needs a fast rolling push to break the large rocks.
   The wall ride clears the rider's roll and approach angle when it takes
   control and holds its last pose through release.
