@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 
@@ -51,11 +52,11 @@ final class RomImport {
         } catch (IOException | RuntimeException inaccessible) {
             failed++;
         }
-        return new Result(List.copyOf(files), failed);
+        return new Result(Collections.unmodifiableList(files), failed);
     }
 
     private static List<Uri> children(ContentResolver resolver, Uri tree) {
-        if (tree == null) return List.of();
+        if (tree == null) return Collections.emptyList();
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree,
                 DocumentsContract.getTreeDocumentId(tree));
         var result = new ArrayList<Uri>();
@@ -72,13 +73,7 @@ final class RomImport {
     }
 
     private static Path copyFile(ContentResolver resolver, Uri uri, Path root) throws IOException {
-        String name = "game.gen";
-        try (Cursor cursor = resolver.query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst() && cursor.getString(0) != null) {
-                name = cursor.getString(0).replaceAll("[/\\\\\\p{Cntrl}]", "_");
-                if (name.isBlank() || name.equals(".") || name.equals("..")) name = "game.gen";
-            }
-        }
+        String name = displayName(resolver, uri);
         Path directory = Files.createTempDirectory(root, "import-");
         Path copy = directory.resolve(name);
         boolean complete = false;
@@ -102,4 +97,21 @@ final class RomImport {
             }
         }
     }
+
+    private static String displayName(ContentResolver resolver, Uri uri) {
+        String name = null;
+        try (Cursor cursor = resolver.query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            int column = cursor == null ? -1 : cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+            if (column >= 0 && cursor.moveToFirst() && cursor.getString(column) != null) {
+                name = cursor.getString(column).replaceAll("[/\\\\\\p{Cntrl}]", "_");
+            }
+        } catch (RuntimeException unavailable) {
+            // Some providers expose a readable stream without supporting a metadata query.
+        }
+        if (name == null || name.trim().isEmpty() || name.equals(".") || name.equals("..")) {
+            return "game.gen";
+        }
+        return name;
+    }
+
 }

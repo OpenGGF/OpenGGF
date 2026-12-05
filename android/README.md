@@ -1,7 +1,7 @@
 # OpenGGF on Android
 
 The Android app runs the shared OpenGGF engine with OpenGL ES 3.0. The APK
-contains no ROMs and retains a minimum SDK of 34. The Android 14 (API 34)
+contains no ROMs and requires Android 10 (API 29) or later. The Android 14 (API 34)
 emulator currently crashes in Android Runtime. Use Android 16 (API 36)
 or Android 15 (API 35) for emulator play.
 

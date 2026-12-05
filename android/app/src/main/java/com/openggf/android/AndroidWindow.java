@@ -64,7 +64,7 @@ final class AndroidWindow implements HostWindow {
             EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
         };
         require(eglChooseConfig(display, flags, 0, configs, 0, configs.length, count, 0)
-                && count[0] != 0, "select an RGBA8 depth/stencil configuration");
+                && count[0] != 0, "select an OpenGL ES 3.0 configuration. OpenGGF requires OpenGL ES 3.0");
         config = configs[0];
         eglContext = eglCreateContext(display, config, EGL_NO_CONTEXT,
                 new int[] {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}, 0);

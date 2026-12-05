@@ -7,6 +7,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRouting;
 import android.media.AudioTrack;
+import android.os.Build;
 import android.os.Handler;
 
 import com.openggf.platform.PcmDevice;
@@ -94,12 +95,19 @@ final class AudioTrackDevice implements PcmDevice {
         // on small-burst devices while bounding our portion of output latency.
         int frames = Math.max(SAMPLE_RATE * 38 / 1000, 2 * Math.min(burst, SAMPLE_RATE / 30) + SAMPLE_RATE / 60);
         int target = Math.min(track.getBufferSizeInFrames(), Math.min(frames, SAMPLE_RATE * 64 / 1000));
+        if (Build.VERSION.SDK_INT < 31) {
+            // The legacy start threshold follows the effective buffer size.
+            int effectiveSize = track.setBufferSizeInFrames(target);
+            target = effectiveSize > 0 ? effectiveSize : track.getBufferSizeInFrames();
+        }
         int minimumWrite = Math.min(target, Math.max(1, Math.min(burst / 4, SAMPLE_RATE / 200)));
         // Keep a small FIFO reserve when starting so an early mixer pull does
         // not immediately consume the headroom for a late game frame.
-        int prime = Math.min(SAMPLE_RATE * 75 / 1000, target + burst / 2);
+        int prime = Math.max(target, Math.min(SAMPLE_RATE * 75 / 1000, target + burst / 2));
         buffering = new StreamBuffering(target, prime, minimumWrite);
-        track.setStartThresholdInFrames(Math.max(1, target - minimumWrite));
+        if (Build.VERSION.SDK_INT >= 31) {
+            track.setStartThresholdInFrames(Math.max(1, target - minimumWrite));
+        }
     }
 
     private int positiveProperty(String key, int fallback) {

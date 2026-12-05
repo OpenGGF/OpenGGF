@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.Display;
+import android.view.View;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -37,33 +40,65 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         super.onCreate(state);
         session = AndroidSession.get(getApplication());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        var attributes = getWindow().getAttributes();
+        attributes.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(attributes);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         game = new GameView(this, session);
         game.getHolder().addCallback(this);
         game.setOnApplyWindowInsetsListener((view, value) -> {
-            var area = value.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()
-                    | WindowInsets.Type.systemGestures());
-            int radiusLeft = cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_LEFT,
-                    android.view.RoundedCorner.POSITION_BOTTOM_LEFT);
-            int radiusRight = cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_RIGHT,
-                    android.view.RoundedCorner.POSITION_BOTTOM_RIGHT);
-            insets = new HostWindow.Insets(Math.max(area.left, radiusLeft), area.top,
-                    Math.max(area.right, radiusRight), area.bottom);
+            insets = safeArea(value);
             publish();
             return value;
         });
         setContentView(game);
         getSystemService(DisplayManager.class).registerDisplayListener(this, session.ui);
-        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                () -> {
-                    if (crashed) closeFaultedSession();
-                    else session.events.add(HostWindow.Events::backRequested);
-                });
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::requestBack);
+        }
         session.attach(this);
     }
 
+    @android.annotation.SuppressLint("GestureBackNavigation") // API 33+ registers the platform callback.
+    @Override public void onBackPressed() {
+        if (Build.VERSION.SDK_INT < 33) requestBack();
+    }
+
+    private void requestBack() {
+        if (crashed) closeFaultedSession();
+        else session.events.add(HostWindow.Events::backRequested);
+    }
+
+    @SuppressWarnings("deprecation") // Android 10 supplies gesture and cutout insets separately.
+    private static HostWindow.Insets safeArea(WindowInsets value) {
+        var area = value.getSystemGestureInsets();
+        if (Build.VERSION.SDK_INT >= 30) {
+            area = value.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()
+                    | WindowInsets.Type.systemGestures());
+        } else {
+            var cutout = value.getDisplayCutout();
+            if (cutout != null) {
+                area = android.graphics.Insets.max(area, android.graphics.Insets.of(
+                        cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
+                        cutout.getSafeInsetRight(), cutout.getSafeInsetBottom()));
+            }
+        }
+        int left = area.left;
+        int right = area.right;
+        if (Build.VERSION.SDK_INT >= 31) {
+            left = Math.max(left, cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_LEFT,
+                    android.view.RoundedCorner.POSITION_BOTTOM_LEFT));
+            right = Math.max(right, cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_RIGHT,
+                    android.view.RoundedCorner.POSITION_BOTTOM_RIGHT));
+        }
+        return new HostWindow.Insets(left, area.top, right, area.bottom);
+    }
+
+    @android.annotation.TargetApi(31)
     private static int cornerRadius(WindowInsets insets, int first, int second) {
         var a = insets.getRoundedCorner(first);
         var b = insets.getRoundedCorner(second);
@@ -100,7 +135,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         });
     }
 
+    @SuppressWarnings("deprecation") // Legacy immersive flags are the Android 10 API.
     private void immersive() {
+        if (Build.VERSION.SDK_INT < 30) {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            return;
+        }
         var controller = getWindow().getInsetsController();
         if (controller == null) return;
         controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -124,7 +167,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     private void publish() {
         if (surface != null && width > 0 && height > 0) {
-            var display = getDisplay();
+            var display = currentDisplay();
             var metrics = getResources().getDisplayMetrics();
             double dpi = Math.sqrt((double) metrics.xdpi * metrics.ydpi);
             if (!Double.isFinite(dpi) || dpi <= 0) dpi = metrics.densityDpi;
@@ -135,14 +178,30 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     void applyFrameRate(double hz) {
         if (surface == null || !surface.isValid() || hz <= 0) return;
-        surface.setFrameRate((float) hz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS);
+        if (Build.VERSION.SDK_INT >= 31) {
+            surface.setFrameRate((float) hz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                    Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS);
+        } else if (Build.VERSION.SDK_INT == 30) {
+            surface.setFrameRate((float) hz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        } else {
+            var attributes = getWindow().getAttributes();
+            if (attributes.preferredRefreshRate != (float) hz) {
+                attributes.preferredRefreshRate = (float) hz;
+                getWindow().setAttributes(attributes);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation") // Activity.getDisplay was added in Android 11.
+    private Display currentDisplay() {
+        return Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
     }
 
     @Override public void onDisplayAdded(int id) {}
     @Override public void onDisplayRemoved(int id) {}
     @Override public void onDisplayChanged(int id) {
-        if (getDisplay() != null && getDisplay().getDisplayId() == id) publish();
+        var display = currentDisplay();
+        if (display != null && display.getDisplayId() == id) publish();
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
@@ -162,25 +221,33 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @SuppressWarnings("deprecation") // Activity owns delivery across recreation while the picker is open.
     void pickRoms(boolean folder) {
-        var intent = new Intent(folder ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
-        if (!folder) {
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        }
         try {
-            startActivityForResult(intent, folder ? PICK_FOLDER : PICK_FILES);
+            if (folder) {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER);
+            } else {
+                try {
+                    startActivityForResult(filePicker(Intent.ACTION_OPEN_DOCUMENT), PICK_FILES);
+                } catch (android.content.ActivityNotFoundException unavailable) {
+                    startActivityForResult(filePicker(Intent.ACTION_GET_CONTENT), PICK_FILES);
+                }
+            }
         } catch (android.content.ActivityNotFoundException unavailable) {
             Toast.makeText(this, "The system file picker is unavailable.", Toast.LENGTH_LONG).show();
-            session.host.pickerFinished(java.util.List.of());
+            session.host.pickerFinished(java.util.Collections.emptyList());
         }
+    }
+
+    private static Intent filePicker(String action) {
+        // Selected streams are copied during the activity's temporary read grant.
+        return new Intent(action).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request != PICK_FILES && request != PICK_FOLDER) return;
         if (result != RESULT_OK || data == null) {
-            session.host.pickerFinished(java.util.List.of());
+            session.host.pickerFinished(java.util.Collections.emptyList());
             return;
         }
         var application = getApplication();

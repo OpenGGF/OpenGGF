@@ -12,7 +12,7 @@ import com.openggf.game.crash.CrashReportFile;
 import com.openggf.platform.HostWindow;
 
 import java.nio.file.Path;
-import java.util.List;
+import java.util.Collections;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
@@ -122,7 +122,7 @@ final class AndroidSession {
             Log.e("OpenGGF", "Engine stopped", fault);
             String detail = fault.toString();
             try {
-                var report = CrashReport.capture(fault, List.of());
+                var report = CrashReport.capture(fault, Collections.emptyList());
                 detail += CrashReportFile.write(report, host.storage().crashReports())
                         .map(Path::getFileName).map(name -> "\n\nReport saved in crash-reports/" + name)
                         .orElse("\n\nThe crash report could not be saved.");
