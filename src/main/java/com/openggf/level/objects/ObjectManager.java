@@ -215,6 +215,10 @@ public class ObjectManager {
     private final List<ObjectInstance> cachedSolidProviderObjects = new ArrayList<>();
     private final List<ObjectInstance> cachedTouchResponseObjects = new ArrayList<>();
     private final ObjectCollisionResponseList collisionResponseList = new ObjectCollisionResponseList();
+    // Game rule: Collision_response_list is an SST-word list built during the object
+    // pass and read by the next frame's player slots. The runtime read-view flag is
+    // also raised by every game's initial ProcessSprites assembly, so it cannot gate this.
+    private final boolean collisionListCarriesSstWords;
     private boolean activeObjectsCacheDirty = true;
     private final NativeObjectIndex nativeObjectIndex = new NativeObjectIndex();
     final Set<ObjectInstance> deferredDynamicExecThisFrame =
@@ -273,7 +277,8 @@ public class ObjectManager {
         this.rewind = new ObjectRewindLifecycle(this, population);
         this.liveObjectQuery = ObjectInstanceQueries.liveQuery(this, population.identities);
         this.nativeSstWord2C = new ObjectNativeSstWord2C(population.slots.lastProcessSlotExclusive(), this::currentNativeSstOwner, objectCallbacks, () -> rewind.capturesConstructionChildren());
-        if (collisionResponseListCarriesSstWords(objectServices)) {
+        this.collisionListCarriesSstWords = collisionResponseListCarriesSstWords(objectServices);
+        if (collisionListCarriesSstWords) {
             // The carried Collision_response_list holds SST words, which the next
             // frame's Touch_Loop dereferences, skipping an SST whose collision_flags
             // are zero (sonic3k.asm:20695-20700). An occupant with no touch response
@@ -974,7 +979,7 @@ public class ObjectManager {
                 syncActiveSpawnsLoad(true);
             }
         }
-        if (touchUsesPreviousCollisionResponseList()) {
+        if (carriesSstWordCollisionListThisFrame()) {
             // Each routine's tail added its own word while this pass ran
             // (Add_SpriteToCollisionResponseList, sonic3k.asm:21236-21246), and
             // the next frame's Touch_Loop dereferences those words as written
@@ -2007,6 +2012,11 @@ public class ObjectManager {
     }
 
     boolean touchUsesPreviousCollisionResponseList() { return collisionResponseList.usesPrevious(); }
+
+    /** The S3K SST-word list is in use for this frame's player read. */
+    boolean carriesSstWordCollisionListThisFrame() {
+        return collisionListCarriesSstWords && collisionResponseList.usesPrevious();
+    }
 
     List<ObjectManagerSnapshot.AttractedRingTouchEntry> retainedAttractedRingTouchEntries() {
         return collisionResponseList.playerRingReadView();
