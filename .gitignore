@@ -138,6 +138,8 @@ tools/*
 !tools/traces/build_s1_credits_raw_host_evidence.py
 !tools/traces/no_replace_output.py
 !tools/timing/
+!tools/release/
+/tools/release/__pycache__/
 
 # Windows Explorer folder metadata
 desktop.ini

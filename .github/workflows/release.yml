@@ -15,6 +15,12 @@ on:
         type: boolean
         default: false
 
+# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
+# this file also runs on the project's Gitea Actions back end. This is the one host
+# test; steps that need GitHub-only services gate on env.ON_GITHUB.
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
+
 jobs:
   # Validates from the head of the last master push whose policy job succeeded,
   # not only this push's event base: otherwise a push after a failed release run
@@ -42,9 +48,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
-            --workflow release.yml --job policy --branch "$REF_NAME" \
-            --head "$GITHUB_SHA" --before "$BEFORE_SHA")
+          if [[ "$ON_GITHUB" == true ]]; then
+            base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
+              --workflow release.yml --job policy --branch "$REF_NAME" \
+              --head "$GITHUB_SHA" --before "$BEFORE_SHA")
+          else
+            # Gitea has no GitHub run-history API: check this push's own range.
+            base="$BEFORE_SHA"
+          fi
           bash .githooks/validate-policy.sh ci-push "$base" "$GITHUB_SHA" "$REF_NAME"
 
   # Cloud builds must not depend on private ROM fixtures or a personal runner.
@@ -104,8 +115,15 @@ jobs:
           PYTEST
 
       - name: Preserve ordinary test evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: cloud-test-evidence
+          path: target/surefire-reports/
+
+      - name: Preserve ordinary test evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: cloud-test-evidence
           path: target/surefire-reports/
@@ -114,8 +132,15 @@ jobs:
         run: mvn -Dmse=off -Pguards test -B -Dopenggf.surefire.reports=target/guard-reports
 
       - name: Preserve guard evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: cloud-guard-evidence
+          path: target/guard-reports/
+
+      - name: Preserve guard evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: cloud-guard-evidence
           path: target/guard-reports/
@@ -255,8 +280,18 @@ jobs:
           fi
 
       - name: Upload release validation evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: release-validation-evidence
+          path: |
+            target/release-evidence/
+            target/surefire-reports/
+            target/trace-reports/
+
+      - name: Upload release validation evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: release-validation-evidence
           path: |
@@ -525,7 +560,19 @@ jobs:
           PY
 
       - name: Upload artifacts
+        if: env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-${{ matrix.platform }}
+          path: |
+            target/OpenGGF-windows.zip
+            target/OpenGGF-macos.zip
+            target/OpenGGF-linux.tar.gz
+          retention-days: 30
+
+      - name: Upload artifacts (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-${{ matrix.platform }}
           path: |
@@ -575,8 +622,16 @@ jobs:
           fi
 
       - name: Upload release creator kit
-        if: steps.creator-kit.outputs.published == 'true'
+        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: target/OpenGGF-creator-kit.zip
+          if-no-files-found: error
+
+      - name: Upload release creator kit (Gitea)
+        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-creator-kit
           path: target/OpenGGF-creator-kit.zip
@@ -693,7 +748,17 @@ jobs:
           PY
 
       - name: Upload universal JVM jar
+        if: env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
+          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload universal JVM jar (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
           path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
@@ -727,8 +792,52 @@ jobs:
             exit 1
           fi
 
+      # Off GitHub, origin is the Gitea mirror; the public tags live on Codeberg
+      # (and GitHub), and the downloads in R2. A version is never reused on any.
+      - name: Check release version is unused on Codeberg, GitHub and R2 (Gitea)
+        if: env.ON_GITHUB != 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          for remote in https://codeberg.org/OpenGGF/OpenGGF.git https://github.com/OpenGGF/OpenGGF.git; do
+            if git ls-remote --exit-code --tags "$remote" "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+              echo "::error ::Release tag v${VERSION} already exists on $remote. Bump pom.xml; versions are never reused."
+              exit 1
+            fi
+          done
+          for name in R2_ENDPOINT R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [[ -n "${!name}" ]] || { echo "::error ::$name is not configured (see release-publishing.md)."; exit 1; }
+          done
+          python3 -m venv "$RUNNER_TEMP/awscli"
+          "$RUNNER_TEMP/awscli/bin/pip" install --quiet awscli==1.42.0
+          echo "$RUNNER_TEMP/awscli/bin" >> "$GITHUB_PATH"
+          existing=$("$RUNNER_TEMP/awscli/bin/aws" s3api list-objects-v2 --endpoint-url "$R2_ENDPOINT" \
+            --bucket "$R2_BUCKET" --prefix "releases/${VERSION}/" --max-keys 1 --no-paginate \
+            --query 'KeyCount' --output text)
+          if [[ "$existing" != "0" ]]; then
+            echo "::error ::R2 already holds releases/${VERSION}/. Bump pom.xml; versions are never reused."
+            exit 1
+          fi
+
       - name: Download Windows distribution
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-windows
+          path: artifacts/openggf-windows
+
+      - name: Download Windows distribution (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-windows
           path: artifacts/openggf-windows
@@ -736,26 +845,60 @@ jobs:
       # The macOS leg cannot block publication (see the build matrix); attach it only if it built.
       - name: Download macOS distribution
         id: macos
+        if: env.ON_GITHUB == 'true'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: openggf-macos
           path: artifacts/openggf-macos
 
+      - name: Download macOS distribution (Gitea)
+        id: macos-gitea
+        if: env.ON_GITHUB != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-macos
+          path: artifacts/openggf-macos
+
       - name: Download Linux distribution
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
         with:
           name: openggf-linux
           path: artifacts/openggf-linux
 
+      - name: Download Linux distribution (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-linux
+          path: artifacts/openggf-linux
+
       - name: Download universal JVM jar
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
         with:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
 
+      - name: Download universal JVM jar (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-universal-jar
+          path: artifacts/openggf-universal-jar
+
       - name: Download universal JVM jar with all first-party mods
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-universal-jar-all-mods
+          path: artifacts/openggf-universal-jar-all-mods
+
+      - name: Download universal JVM jar with all first-party mods (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
@@ -769,8 +912,15 @@ jobs:
           fi
 
       - name: Download release creator kit
-        if: steps.mod-api.outputs.published == 'true'
+        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: artifacts/openggf-creator-kit
+
+      - name: Download release creator kit (Gitea)
+        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-creator-kit
           path: artifacts/openggf-creator-kit
@@ -786,8 +936,11 @@ jobs:
         run: |
           macos=artifacts/openggf-macos/OpenGGF-macos.zip
           if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
-            echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
-            macos=
+            # Off GitHub, the v3 download step (macos-gitea) stands in for the v4 one.
+            if [[ "${{ steps.macos-gitea.outcome }}" != "success" ]]; then
+              echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
+              macos=
+            fi
           fi
           {
             echo 'list<<EOF'
@@ -803,6 +956,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Create Release
+        if: env.ON_GITHUB == 'true'
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ steps.version.outputs.version }}
@@ -815,6 +969,75 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # GitHub-outage path: binaries, the GPL-3 source tarball of the exact commit,
+      # SHA256SUMS and latest.json go to R2 (downloads.openggf.com); Codeberg gets the
+      # tag and a notes-only release linking them. latest.json is written last, so
+      # it never names a release whose files or notes are incomplete.
+      - name: Stage release files for R2 (Gitea)
+        if: env.ON_GITHUB != 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          FILES: ${{ steps.files.outputs.list }}
+          DOWNLOADS_BASE_URL: ${{ vars.DOWNLOADS_BASE_URL || 'https://downloads.openggf.com' }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(printf '%s\n' "$FILES" | sed '/^$/d')
+          python3 tools/release/contingency_release.py stage --version "$VERSION" \
+            --commit "$GITHUB_SHA" --out target/contingency-release \
+            --base-url "$DOWNLOADS_BASE_URL" "${files[@]}"
+
+      - name: Upload release files to R2 (Gitea)
+        if: env.ON_GITHUB != 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 cp --recursive --only-show-errors --endpoint-url "$R2_ENDPOINT" \
+            target/contingency-release/files/ "s3://${R2_BUCKET}/releases/${VERSION}/"
+
+      - name: Tag and create the Codeberg release (Gitea)
+        if: env.ON_GITHUB != 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CODEBERG_TOKEN" ]] || { echo "::error ::CODEBERG_TOKEN is not configured."; exit 1; }
+          auth=$(printf 'oauth2:%s' "$CODEBERG_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          # A plain push: an existing tag is rejected, never moved.
+          git -c http.https://codeberg.org/.extraheader="Authorization: Basic $auth" \
+            push https://codeberg.org/OpenGGF/OpenGGF.git "${GITHUB_SHA}:refs/tags/v${VERSION}"
+          python3 tools/release/contingency_release.py codeberg-release --tag "v${VERSION}" \
+            --commit "$GITHUB_SHA" --notes target/contingency-release/release-notes.md
+
+      - name: Publish latest.json to R2 (Gitea)
+        if: env.ON_GITHUB != 'true'
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" \
+            --content-type application/json --cache-control 'max-age=300' \
+            target/contingency-release/latest.json "s3://${R2_BUCKET}/releases/latest.json"
+
   notify-website:
     # A separate job can be retried without trying to publish the same tag again.
     needs: release
@@ -822,6 +1045,7 @@ jobs:
     permissions: {}
     steps:
       - name: Notify website
+        if: env.ON_GITHUB == 'true'
         env:
           GH_TOKEN: ${{ secrets.WEBZONE_DISPATCH_PAT }}
         run: |
@@ -832,3 +1056,12 @@ jobs:
           gh api --method POST repos/OpenGGF/OpenGGF-WebZone/dispatches \
             -H 'Accept: application/vnd.github+json' \
             -f event_type=engine-release
+
+      # Off GitHub the WebZone dispatch is unavailable; the site refresh is handled
+      # separately. The engine release is already published, so this never fails.
+      - name: Website refresh reminder (Gitea)
+        if: env.ON_GITHUB != 'true'
+        shell: bash
+        run: |
+          echo "::notice ::Release published to R2 and Codeberg. The website was not notified:"
+          echo "::notice ::refresh openggf.com by hand (see docs/project/release-publishing.md#github-outage-contingency)."

@@ -2488,7 +2488,10 @@ class TestBuildToolingGuard {
         String macos = release.substring(release.indexOf("- name: Download macOS distribution"),
                 release.indexOf("- name: Download Linux distribution"));
         assertTrue(macos.contains("continue-on-error: true"), "a missing macOS package must not stop publication");
-        assertEquals(1, release.split("continue-on-error", -1).length - 1,
+        // Two: the GitHub (v4) and Gitea outage-contingency (v3) macOS downloads, both inside `macos`.
+        assertEquals(2, macos.split("continue-on-error", -1).length - 1,
+                "both hosts' macOS downloads must tolerate a missing package");
+        assertEquals(2, release.split("continue-on-error", -1).length - 1,
                 "Windows, Linux and universal-jar downloads must fail the release when missing");
         assertTrue(release.contains("if [[ \"${{ steps.macos.outcome }}\" != \"success\" ]]; then"),
                 "attach the macOS package only when it was downloaded");

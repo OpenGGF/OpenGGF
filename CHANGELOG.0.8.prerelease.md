@@ -1599,8 +1599,9 @@ under the matching area heading; see the
   missing ground when a level fails to load), a row of bombs, the exact error
   and where it was raised. The full report is saved to `crash-reports/`.
   **Report on GitHub** opens a pre-filled issue form (new
-  `.github/ISSUE_TEMPLATE/crash.yml`) that the player reviews and submits
-  themselves, with the home folder written as `~` and the trace shortened to fit
+  `.github/ISSUE_TEMPLATE/crash.yml`) through `openggf.com/report`, which the
+  website redirects to the current issue tracker, and the player reviews and
+  submits it themselves, with the home folder written as `~` and the trace shortened to fit
   the link; **Copy report**, **Details** and **Return to games** cover the rest.
   Choosing the picture, or the details key, swaps it for a QR code of the issue
   form with a title naming the error, for reporting from another device (Project

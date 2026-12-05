@@ -37,6 +37,7 @@ a navigation index. Nothing in the list was dropped.
 - [Shared-checkout integration](git/INTEGRATION.md): `integrate.py`
   holds a machine-local checkout lease across fail-fast delivery and preserves
   conflicts/staged work through explicit recovery and handoff (issue #256).
+- [Contingency release staging](release/contingency_release.py) stages release files, a `git archive` source tarball, `SHA256SUMS`, `latest.json` and notes for R2, and creates the notes-only Codeberg release, when GitHub Actions is unavailable. See the [GitHub outage contingency](../docs/project/release-publishing.md#github-outage-contingency). Origin: 2026-12-05 Actions block.
 - [Skill mirror sync](git/sync_skills.py) regenerates the Claude Code
   `.claude/skills/` copy from canonical `.agents/skills/`; `--check` reports drift
   without writing (2026-11-03, single-source agent guidance).

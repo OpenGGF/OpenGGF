@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
+# the artifact upload uses v3 on the project's Gitea Actions back end.
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
+
 jobs:
   creator-kit:
     if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
@@ -74,7 +79,17 @@ jobs:
           mvn -B -q -f examples/hello-scene/pom.xml package -Pcreator-tests -Dopenggf.testkit.version="$version" -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
           # A later ordinary build must not execute stale compiled integration tests.
           mvn -B -q -f examples/hello-scene/pom.xml package -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
-      - uses: actions/upload-artifact@v4
+      - name: Upload candidate creator kit
+        if: env.ON_GITHUB == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenGGF-unpublished-creator-kit
+          path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
+          if-no-files-found: error
+
+      - name: Upload candidate creator kit (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: OpenGGF-unpublished-creator-kit
           path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
