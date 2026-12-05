@@ -268,6 +268,30 @@ The recorder must preserve that
 order as well. Neither case authorizes replay to choose a slot or copy native
 art conversion progress.
 
+An S3K initial object pass splits at its first clock read. When the pass
+holds a callback whose first invocation reads `V_int_run_count` or the RNG,
+the current `initial_objects` operation ends at that reader's dispatch, and
+a second `initial_objects` operation prepares the read. Both sides key the
+split on the read alone, never on a zone, route or object name. Production
+adds the split when a live object implements `NativeInitialClockRead`. The
+recorder adds it when it observes a reviewed reader's dispatch at `$1AB02`,
+whether or not an interrupt preceded it. A dry routine-zero cut before the
+read stays in the first operation. It is admitted only when every callback
+dispatched between the cut and the reader is a reviewed clock- and RNG-free
+callback. An unreviewed callback, a wet cut, or a reader that is never
+dispatched rejects the capture.
+
+The reviewed reader is `Obj_GumballMachine`. It copies `V_int_run_count`
+into `RNG_seed` at `$60C7A` (sonic3k.asm:127404-127412). The Knuckles
+complete-run Gumball load, at BK2 row 63809, takes routine zero inside slot
+17's `Obj_GumballTriangleBumper` init, between its `lea` and
+its attribute-setup call (127639-127641). Gumball machine slot `$B65C` has
+not yet run at that point. The bumper suffix reads only ROM attributes,
+`$FF2020` and the players. It may also queue a spring SFX, then it draws
+(127642-127706). Dry `VInt_0_NoWater` (633-670) changes none of those
+inputs. Moving this service to the end of the pass would raise the seed by
+one, so the service must precede the read.
+
 #### Fresh Level display clear before the title loop
 
 After an object requests a restart, `LevelLoop` (sonic3k.asm:7925-7929)

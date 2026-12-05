@@ -202,26 +202,55 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_PLACEMENT,
                     selected::initialObjectInputs, () -> true, assembly, List.of()));
             var presentation = new com.openggf.level.NativeLevelLoadAccess.InitialPresentation[1];
-            sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
+            var tail = new java.util.ArrayList<com.openggf.game.internal.NativeLevelLoadPlan.Section>();
+            tail.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_OBJECTS,
                     selected::initialObjectInputs, () -> true,
-                    List.of(new InitStep("PrepareNativeInitialObjectState", "$647E Process_Sprites: Gumball seed precedes CreateChild1_Normal", () -> {
-                        // Placement's zero-routine services precede this real clock read.
-                        for (var machine : manager.getObjectManager().activeObjectsOfType(
-                                com.openggf.game.sonic3k.objects.GumballMachineObjectInstance.class)) machine.prepareInitialMachineState();
-                    })),
+                    List.of(new InitStep("PrepareNativeInitialClockReads", "$647E Process_Sprites: an initial clock read precedes the reader's children", () ->
+                            // Placement's and the pre-read operation's services precede this real read.
+                            prepareInitialClockReads(manager.getObjectManager()))),
                     List.of(new InitStep("ProcessNativeInitialSprites", "loc_6468 initial Process_Sprites, before $6484 Render_Sprites", () ->
                             presentation[0] = com.openggf.level.NativeLevelLoadAccess.completeInitialObjects(manager, ctx)))));
-            sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
+            tail.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_PRESENTATION,
                     selected::initialObjectInputs, () -> true,
                     List.of(new InitStep("PrepareNativeInitialSpriteTable", "$6484: CPU Render_Sprites before initial Animate_Tiles", () ->
                             presentation[0].prepare())),
                     List.of(new InitStep("AnimateNativeInitialTiles", "$648A: initial Animate_Tiles after Render_Sprites", () ->
                             presentation[0].complete()), step.apply("FinishFreshTitleCardSstInstallation"))));
+            // Evaluated after placement commits, when the initial objects exist.
             return new com.openggf.game.internal.NativeLevelLoadPlan(sections,
+                    initialClockReadOperation(manager::getObjectManager, selected::initialObjectInputs), tail,
                     titleless ? () -> terrainWaitServiced[0] = true : null);
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    }
+
+    /**
+     * The initial Process_Sprites pass (loc_647E) splits before the first
+     * callback that reads V_int_run_count or the RNG, when one is live. The
+     * returned operation does no work: services admitted in it are the ones
+     * the ROM takes before that read. Obj_GumballMachine is the reviewed
+     * reader (move.l V_int_run_count,RNG_seed at $60C7A, sonic3k.asm:127404-127412).
+     * The supplier yields the operation at most once, then null.
+     */
+    static java.util.function.Supplier<com.openggf.game.internal.NativeLevelLoadPlan.Section> initialClockReadOperation(
+            java.util.function.Supplier<com.openggf.level.objects.ObjectManager> objects,
+            java.util.function.Supplier<com.openggf.game.internal.NativeLevelLoadInputs> inputs) {
+        boolean[] offered = {false};
+        return () -> {
+            if (offered[0]) return null;
+            offered[0] = true;
+            if (objects.get().activeObjectsOfType(com.openggf.game.internal.NativeInitialClockRead.class).isEmpty()) return null;
+            return new com.openggf.game.internal.NativeLevelLoadPlan.Section(
+                    com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_OBJECTS,
+                    inputs, () -> true, List.of(), List.of());
+        };
+    }
+
+    /** Performs each live initial reader's clock or RNG read, in slot order. */
+    static void prepareInitialClockReads(com.openggf.level.objects.ObjectManager objects) {
+        for (var reader : objects.activeObjectsOfType(com.openggf.game.internal.NativeInitialClockRead.class))
+            reader.prepareInitialClockRead();
     }
 
     private com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager title() {
