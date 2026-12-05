@@ -43,7 +43,8 @@ matching area heading; see the
 - The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
   subset. Linux component pixel tests can select either API with surfaceless EGL.
 - Prepared the shared boot, menu, level-load, rewind and save paths for Android
-  14 by isolating desktop runtime services and using the engine PNG codec.
+  by isolating desktop runtime services and using the engine PNG codec. The
+  Android package backports newer Java calls for Android 10.
 - Run the live engine through a platform host for windowing, input, storage,
   ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
   desktop implementations. The Android debug app runs the cartridge hub and

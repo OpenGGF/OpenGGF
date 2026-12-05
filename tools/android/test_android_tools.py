@@ -26,6 +26,8 @@ class PackagingTest(unittest.TestCase):
                 archive.writestr("META-INF/services/example.Plugin", "example.First\n")
                 archive.writestr("library.properties", "library=true")
                 archive.writestr("META-INF/services/com.sun.source.util.Plugin", "example.DesktopCompiler\n")
+                archive.writestr("META-INF/services/jdk.javadoc.doclet.Taglet", "example.Taglet\n")
+                archive.writestr("com/ibm/icu/dev/tool/docs/Taglet.class", b"desktop")
             another = work / "another.jar"
             with ZipFile(another, "w") as archive:
                 archive.writestr("META-INF/services/example.Plugin", "# comment\nexample.Second\nexample.First\n")
@@ -74,6 +76,32 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("OverrideList.getFirst:", bytecode)
             subprocess.run([jdk("java"), "-cp", str(output), "RewriteFixture", str(work / "content")], check=True)
 
+
+    def test_api29_rewrites_match_jdk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            helper = work / "helper"
+            subprocess.run([jdk("javac"), "-d", str(classes), str(HERE / "Api29RewriteFixture.java")], check=True)
+            subprocess.run([jdk("javac"), "--release", "17", "-d", str(helper),
+                            str(HERE / "AndroidCompat.java")], check=True)
+            merge(classes, [], work / "input.jar")
+            output = work / "rewritten.jar"
+            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, output)
+
+            def run(path):
+                return subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", str(path),
+                                                "Api29RewriteFixture"], text=True)
+
+            self.assertEqual(run(classes), run(output))
+            bytecode = subprocess.check_output(
+                [jdk("javap"), "-p", "-c", "-v", "-classpath", str(output), "Api29RewriteFixture"], text=True)
+            for method in ("lines", "toList", "formatted", "getPackageName", "of", "encode", "onSpinWait",
+                           "toUnmodifiableSet", "toUnmodifiableMap", "toArray", "compareUnsigned", "readAllBytes", "readNBytes",
+                           "skipNBytes", "transferTo", "writeBytes", "toString", "nullOutputStream", "slice",
+                           "indexMessage", "indexException", "failedFuture", "copy", "orTimeout",
+                           "delayedExecutor"):
+                self.assertIn(f"AndroidCompat.{method}:", bytecode)
 
     def test_record_methods_match_javac(self):
         with tempfile.TemporaryDirectory() as directory:
