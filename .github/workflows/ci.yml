@@ -41,6 +41,13 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
+# this file also runs on the project's Gitea Actions back end, which ignores
+# `environment:` (so smoke has no quiet period there and deploy-multiplayer reads
+# per-branch repository variables). This is the one host test; steps gate on it.
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
+
 jobs:
   # Branch/trailer/changelog policy for the proposed range. The .githooks enforce
   # the same policy at commit time; push-policy.yml covers develop/next pushes and
@@ -152,6 +159,10 @@ jobs:
   # only that branch and holds AMP_INSTANCE_ID and RELEASE_TAG variables plus the
   # AMP_PASSWORD secret; AMP_URL and AMP_USERNAME are repository variables. The instances use the openggf-multi template from
   # github.com/OpenGGF/openggf-amp-templates. See racing/deploy/README.md.
+  # On Gitea (no environments) the per-branch values are the repository variables
+  # AMP_INSTANCE_ID_DEVELOP/_NEXT and RELEASE_TAG_DEVELOP/_NEXT, AMP_PASSWORD is a
+  # repository secret, and the rolling zip goes to R2 at
+  # multiplayer/<RELEASE_TAG>/openggf-racing-server.zip instead of a prerelease.
   deploy-multiplayer:
     if: github.event_name == 'push'
     needs: smoke
@@ -181,14 +192,18 @@ jobs:
       - name: Build multiplayer server distribution
         run: python3 racing/server/build.py --distribution
 
+      - name: Package rolling server build
+        shell: bash
+        run: (cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json)
+
       - name: Publish rolling prerelease
+        if: env.ON_GITHUB == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ vars.RELEASE_TAG }}
         shell: bash
         run: |
           set -euo pipefail
-          (cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json)
           git push --force origin "${GITHUB_SHA}:refs/tags/${RELEASE_TAG}"
           notes="Rolling build of the multiplayer master server from \`${GITHUB_REF_NAME}\` at ${GITHUB_SHA:0:12}, deployed to the multiplayer testbed by CI. Replaced on each deploy; not a player release."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
@@ -199,14 +214,38 @@ jobs:
               --latest=false --title "Multiplayer master (${GITHUB_REF_NAME}, rolling)" --notes "$notes"
           fi
 
+      - name: Publish rolling server build to R2 (Gitea)
+        if: env.ON_GITHUB != 'true'
+        env:
+          RELEASE_TAG: ${{ github.ref_name == 'next' && vars.RELEASE_TAG_NEXT || vars.RELEASE_TAG_DEVELOP }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in RELEASE_TAG R2_ENDPOINT R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [[ -n "${!name}" ]] || { echo "::error ::$name is not configured (see docs/project/release-publishing.md)."; exit 1; }
+          done
+          python3 -m venv "$RUNNER_TEMP/awscli"
+          "$RUNNER_TEMP/awscli/bin/pip" install --quiet awscli==1.42.0
+          "$RUNNER_TEMP/awscli/bin/aws" s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" \
+            --cache-control no-cache target/openggf-racing-server.zip \
+            "s3://${R2_BUCKET}/multiplayer/${RELEASE_TAG}/openggf-racing-server.zip"
+
       - name: Deploy to AMP
         env:
           AMP_URL: ${{ vars.AMP_URL }}
           AMP_USERNAME: ${{ vars.AMP_USERNAME }}
           AMP_PASSWORD: ${{ secrets.AMP_PASSWORD }}
+          AMP_INSTANCE_ID: ${{ env.ON_GITHUB == 'true' && vars.AMP_INSTANCE_ID || (github.ref_name == 'next' && vars.AMP_INSTANCE_ID_NEXT || vars.AMP_INSTANCE_ID_DEVELOP) }}
         run: |
           endpoint="$(python3 racing/deploy/master_channels.py endpoint "$GITHUB_REF_NAME")"
-          python3 racing/deploy/amp_deploy.py --instance-id "${{ vars.AMP_INSTANCE_ID }}" --endpoint "$endpoint"
+          python3 racing/deploy/amp_deploy.py --instance-id "$AMP_INSTANCE_ID" --endpoint "$endpoint"
 
   # Structural guards: the invariants no trace fixture can prove. PR/manual CI only
   # (non-draft pull requests and manual dispatch); release.yml runs them again

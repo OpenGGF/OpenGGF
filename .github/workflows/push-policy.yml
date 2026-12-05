@@ -23,6 +23,13 @@ concurrency:
   group: push-policy-${{ github.ref }}
   cancel-in-progress: false
 
+# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
+# this file also runs on the project's Gitea Actions back end, which has no GitHub
+# run-history API. There the check covers the push's own range (or, for a new
+# branch, everything since master).
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
+
 jobs:
   policy:
     if: github.event.deleted == false
@@ -47,7 +54,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
-            --workflow push-policy.yml --branch "$REF_NAME" \
-            --head "$GITHUB_SHA" --before "$BEFORE_SHA" --floor-ref refs/remotes/origin/master)
+          if [[ "$ON_GITHUB" == true ]]; then
+            base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
+              --workflow push-policy.yml --branch "$REF_NAME" \
+              --head "$GITHUB_SHA" --before "$BEFORE_SHA" --floor-ref refs/remotes/origin/master)
+          elif [[ "$BEFORE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            base=$(git merge-base refs/remotes/origin/master "$GITHUB_SHA")
+          else
+            base="$BEFORE_SHA"
+          fi
           bash .githooks/validate-policy.sh ci-push "$base" "$GITHUB_SHA" "$REF_NAME"

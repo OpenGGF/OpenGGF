@@ -332,6 +332,10 @@ start/stop/restart/update and console reading. The branch's GitHub environment
 `AMP_INSTANCE_ID`, `RELEASE_TAG` and the `AMP_PASSWORD` secret. The endpoint comes from
 the catalogue; an old `MULTI_ENDPOINT` environment variable is no longer read.
 Every deploy restarts the master, which disconnects rooms (see below).
+During a GitHub Actions outage the job runs on the project's Gitea back end, which
+uploads the zip to `https://downloads.openggf.com/multiplayer/<RELEASE_TAG>/openggf-racing-server.zip`
+and reads per-branch repository variables instead of environments; see the
+[GitHub outage contingency](../../docs/project/release-publishing.md#github-outage-contingency).
 
 ## Operation and updates
 
