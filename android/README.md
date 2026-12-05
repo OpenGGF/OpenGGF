@@ -2,9 +2,10 @@
 
 The Android app runs the shared OpenGGF engine with OpenGL ES 3.0. The APK
 contains no ROMs and requires Android 10 (API 29) or later. The minSdk 29
-build uses a packaged record index on every Android version. The previously
-tested Android 14 (API 34) emulator crashed in Android Runtime. Use Android
-16 (API 36) or Android 15 (API 35) for emulator play.
+build uses a packaged record index on every Android version. The earlier
+Android Runtime collector crash did not recur when this build ran the three
+cartridge opening acts on the Android 14 Google APIs x86-64 emulator. An
+Angel Island Act 1 ART probe also completed with rewind enabled.
 
 ## Build
 
@@ -42,7 +43,7 @@ not admit JARs with creator code on Android.
 
 ## Run in an emulator window
 
-Start an API 36 or API 35 phone AVD in Android Studio's Device Manager. You can
+Start an API 29 or later phone AVD in Android Studio's Device Manager. You can
 also use the SDK's `emulator -avd <name>` command. From the repository root:
 
 ```sh
@@ -54,8 +55,10 @@ If more than one device is connected, pass `-s <serial>` to each `adb` command.
 
 In **Your Games**, choose **Locate a game** and select your Sonic 1, Sonic 2 and
 Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
-multiple files. The app copies the selections into private storage excluded
-from backup. Settings and saves live in the app's data and survive restarts.
+multiple files. If the folder contains only files you want to import, you can
+also choose **Select all** in the picker menu. The app copies selections into
+private storage excluded from backup. Settings and saves live in the app's
+data and survive restarts.
 
 Touch down on the lower left and drag to steer. Jump with the round up-arrow.
 Hold rewind when its button is available. Gameplay controls fade when idle and
