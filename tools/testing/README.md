@@ -1034,6 +1034,115 @@ daily SHA is outside the new develop history, the runner reports
 `--state-dir` to establish a baseline on the rewritten history and keep the old
 directory for its records.
 
+## Local PR gate (GitHub Actions outage)
+
+While GitHub Actions is blocked for the OpenGGF organisation, `pr_gate.py`
+stands in for hosted PR CI. It posts `local-ci/*` commit statuses through
+the REST API. GraphQL and search no longer list the organisation's PRs, so
+the gate uses only `gh api`.
+
+Each `poll` lists open, non-draft PRs into `develop`, `next` or `master`
+and does the following:
+
+- `local-ci/merge`: a `git merge-tree` check of the head against the base
+  branch's current tip, on every poll. A failure names the conflicting paths.
+- `local-ci/policy`: `validate-policy.sh ci-pr` from a throwaway merge of
+  the head into the base tip, as the hosted `policy` job ran it.
+- `local-ci/tests`: `run_categories.py --base <base tip> --guards --workers 2
+  --headless-gl surfaceless-egl --run` on the same merge. The description
+  summarises the final `VERDICT` line. `PASSED`, `BOUNDED` and no selected
+  Java tests post success, `FAILED` posts failure and anything else posts error.
+
+Policy and test evidence is current only for the exact head SHA and base tip
+it tested. The test description starts with the tested base, such as
+`develop@1a2b3c4d5e: passed: ...`, and the report shows it in its own column.
+When the head changes, the PR queues for a new run. When the base moves under
+an unchanged head, the old evidence becomes stale: the policy and test
+statuses return to `pending` with "stale: tested against develop@<old>;
+queued", and the PR joins the queue. `pr_gate.py rerun <number>` also queues
+it.
+
+A poll runs at most `--max-runs` PRs (default 1), so a develop merge that
+makes every PR stale does not launch the whole queue. Candidates run in this
+order: explicit reruns, interrupted runs, heads without evidence, then stale
+evidence. Ties go to the PR updated longest ago, then the lower PR number.
+Other waiting heads show `pending` until a later poll reaches them. A head
+that conflicts with its base is not tested.
+
+Only PRs whose head repository is `OpenGGF/OpenGGF` run code. A fork PR gets
+the merge check and a pending `local-ci/tests` status, "awaiting maintainer
+approval". After reviewing the fork's code, approve exactly that head with
+`pr_gate.py approve <number> <head-sha>`. A new push needs a new approval.
+
+The throwaway merge uses `git merge --no-ff --no-commit` in a dedicated
+detached worktree. Nothing is committed or pushed. Before and after each run,
+the gate aborts the merge, resets and removes untracked files. It deletes
+`target/` before each run, so failed-run diagnostics stay until the next one. Ignored files, including the ROM links from the post-checkout hook,
+stay in place. A lock in the state directory and one in the worktree's
+metadata make an overlapping poll exit at once. Run the gate outside
+`agent-run`; `run_categories.py` queues its own Maven work.
+
+The state directory, outside the repository, holds `results/<number>.json`,
+`approvals/`, `reruns/` and per-run logs in `logs/`. Each poll writes
+`status.json` and `index.html` there. They list every open PR with its title,
+branch, head SHA, merge, policy and test states, run time and log path.
+Statuses carry no `target_url` because the logs are local. `--dry-run` prints
+the statuses and runs it would make, without posting, testing or recording.
+
+Create the dedicated worktree once and run the gate from a checkout that
+contains the script. Use absolute paths for the worktree and the state
+directory.
+
+```bash
+git fetch origin develop
+git cowtree add --detach .worktrees/pr-gate origin/develop
+STATE=/absolute/path/to/pr-gate-state
+env LUA_BIN=/usr/bin/lua5.4 python3 tools/testing/pr_gate.py --state-dir "$STATE" \
+  poll --worktree "$PWD/.worktrees/pr-gate"
+python3 tools/testing/pr_gate.py --state-dir "$STATE" status
+python3 tools/testing/pr_gate.py --state-dir "$STATE" rerun 123
+python3 tools/testing/pr_gate.py --state-dir "$STATE" approve 124 <full-head-sha>
+python3 -m unittest discover -s tools/testing -p 'test_pr_gate.py'
+```
+
+`poll --only <number>` limits statuses and runs to that PR. The report still
+lists every open PR. Guards need Lua 5.4 and `pwsh` on `PATH`, as for any
+guard run.
+
+To poll every 15 minutes, a systemd user service and timer can run it. These
+are examples; install them only when the gate should run unattended. Save
+them under `~/.config/systemd/user/`, then run
+`systemctl --user daemon-reload && systemctl --user enable --now openggf-pr-gate.timer`.
+
+```ini
+# openggf-pr-gate.service
+[Unit]
+Description=OpenGGF local PR gate poll
+
+[Service]
+Type=oneshot
+WorkingDirectory=/absolute/path/to/OpenGGF
+Environment=LUA_BIN=/usr/bin/lua5.4
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 tools/testing/pr_gate.py --state-dir %h/.local/state/openggf-pr-gate poll --worktree /absolute/path/to/OpenGGF/.worktrees/pr-gate
+```
+
+```ini
+# openggf-pr-gate.timer
+[Unit]
+Description=Poll OpenGGF PRs for the local PR gate every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Systemd does not start a oneshot service again while it is still running, and
+the gate's lock covers manual polls that overlap a timer firing.
+
 ## Local exact-candidate release pilot
 
 For local release preparation, the existing AIZ1/HCZ1 obligation tool supports

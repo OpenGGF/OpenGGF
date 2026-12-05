@@ -64,6 +64,8 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
   relative links and anchors, generated mirrors, and repository policy. Run the
   selected tests and any structural guards that read changed documentation.
   Trace and domain checks are separate.
+- While hosted CI is unavailable, `local-ci/*` statuses from the [local PR gate](tools/testing/README.md#local-pr-gate-github-actions-outage)
+  stand in for hosted CI.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.
