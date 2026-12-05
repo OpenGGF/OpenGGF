@@ -518,6 +518,82 @@ public class TestPlayableSpriteMovement {
                                 "a later sidekick must observe the shared Secondary_Angle without moving");
         }
 
+        /**
+         * The next_tilt/tilt copy belongs to the control routine, Tails_Control loc_138AA
+         * (sonic3k.asm:26283-26284). The hurt routine loc_1569C (29214-29226) lands through
+         * Tails_DoLevelCollision and returns without it. S+T LRZ f30697-f30701: native Tails
+         * keeps $01/$03 through the hurt landing, then balances on tilt=3 facing left.
+         */
+        @Test
+        public void hurtRoutineKeepsThePreviousTiltPairAtPlayerTail() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                CollisionSystem collisionSystem = new CollisionSystem(new TerrainCollisionManager());
+                installRuntimeCollisionSystem(collisionSystem);
+                Tails tails = new Tails("tails_p2", (short) 0, (short) 0);
+                setGameRulesForTest(tails, GameRules.SONIC_3K);
+                tails.setObjectControlled(true);
+                PlayableSpriteMovement movement = new PlayableSpriteMovement(
+                                tails, collisionSystem, GameServices.gameState());
+
+                collisionSystem.publishGroundAngleOutputs(false,
+                                new SensorResult((byte) 3, (byte) -1, 0, Direction.DOWN),
+                                new SensorResult((byte) 1, (byte) 16, 0x10, Direction.DOWN));
+                movement.handleMovement(false, false, false, false, false, false, false, false);
+                PlayableSpriteMovement.RewindState control = movement.captureRewindState();
+                assertEquals(1, control.latchedNextTilt(), "Tails_Control copies Primary_Angle");
+                assertEquals(3, control.latchedTilt(), "Tails_Control copies Secondary_Angle");
+
+                tails.setHurt(true);
+                collisionSystem.publishGroundAngleOutputs(false,
+                                new SensorResult((byte) 0x01, (byte) 16, 0x10, Direction.DOWN),
+                                new SensorResult((byte) 0x94, (byte) 16, 0x10, Direction.DOWN));
+                movement.handleMovement(false, false, false, false, false, false, false, false);
+
+                PlayableSpriteMovement.RewindState hurt = movement.captureRewindState();
+                assertEquals(1, hurt.latchedNextTilt(), "loc_1569C has no next_tilt copy");
+                assertEquals(3, hurt.latchedTilt(), "loc_1569C has no tilt copy");
+        }
+
+        /**
+         * Both wall AnglePos modes probe the upper edge (y - x_radius) into Primary_Angle
+         * and the lower edge into Secondary_Angle: S3K Player_WalkVertR
+         * (sonic3k.asm:18920-18949) and Player_WalkVertL (19079-19109). The wall
+         * rotations put groundSensors[0] on that upper edge. S+T LRZ: Sonic on a left
+         * wall leaves Primary/Secondary $58/$54, which airborne Tails copies when its own
+         * floor search finds no tile.
+         */
+        @Test
+        public void wallAnglePosPublishesTheUpperProbeAsPrimaryAngle() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                CollisionSystem collisionSystem = new CollisionSystem(new TerrainCollisionManager());
+                installRuntimeCollisionSystem(collisionSystem);
+                Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+                setGameRulesForTest(sonic, GameRules.SONIC_3K);
+                sonic.setGroundSensors(new Sensor[] {
+                                fixedSensor(sonic, Direction.LEFT, (byte) 0x58, (byte) 0),
+                                fixedSensor(sonic, Direction.LEFT, (byte) 0x54, (byte) 0)
+                });
+                sonic.setAir(false);
+                PlayableSpriteMovement movement = new PlayableSpriteMovement(
+                                sonic, collisionSystem, GameServices.gameState());
+
+                for (GroundMode mode : new GroundMode[] {GroundMode.LEFTWALL, GroundMode.RIGHTWALL}) {
+                        sonic.setGroundMode(mode);
+                        invokeCaptureTiltAnglesForGroundDispatch(movement);
+                        PlayableSpriteMovement.RewindState state = movement.captureRewindState();
+                        assertEquals(0x58, state.latchedNextTilt(),
+                                        mode + ": the upper probe writes Primary_Angle");
+                        assertEquals(0x54, state.latchedTilt(),
+                                        mode + ": the lower probe writes Secondary_Angle");
+                }
+
+                sonic.setGroundMode(GroundMode.GROUND);
+                invokeCaptureTiltAnglesForGroundDispatch(movement);
+                PlayableSpriteMovement.RewindState floor = movement.captureRewindState();
+                assertEquals(0x54, floor.latchedNextTilt(), "floor mode: the right probe writes Primary_Angle");
+                assertEquals(0x58, floor.latchedTilt(), "floor mode: the left probe writes Secondary_Angle");
+        }
+
         @Test
         public void spindashAnglePosPublishesGroundSeedAndOnObjectClearAtPlayerTail() throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());

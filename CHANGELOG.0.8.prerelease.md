@@ -299,6 +299,10 @@ under the matching area heading; see the
 - **Lava Reef's moving platforms** keep a side push after they move, so a
   player who steps away from the edge stops pushing on the same frame as
   the cartridge.
+- **Edge balance after a wall or a hit** reads the same edge as the
+  cartridge. A player on a wall now leaves its upper probe in the first angle
+  slot, and the hurt routine no longer refreshes the balance pair, so Tails
+  balances toward the correct edge after landing from a hit.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
