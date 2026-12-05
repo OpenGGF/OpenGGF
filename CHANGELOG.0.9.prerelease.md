@@ -7,6 +7,9 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- Add Android 10 host support for immersive display, Back, frame pacing and audio.
+  ROM imports accept providers without file metadata, and ROM copies stay out of backups.
+
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
 - Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
