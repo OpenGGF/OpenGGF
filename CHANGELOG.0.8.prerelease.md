@@ -160,6 +160,12 @@ under the matching area heading; see the
   PSG volume and signed modulation envelopes follow the cartridge driver,
   including its code-table operands and byte-wrapped durations.
 
+- **Sonic 3 & Knuckles air abilities** respond to a fresh A, B or C press
+  while another jump button is still held, as on the cartridge. Tails can
+  start flying, Sonic can use his shield move and Knuckles can glide without
+  releasing the button he jumped with. The Mushroom Hill Act 2 ending keeps
+  holding C after its scripted jump without pressing it again.
+
 - **Solo Tails title transitions** show the destination's start position
   before the cartridge's four-pixel adjustment at player assembly.
 - Death Egg Chainspike children keep their collision slots until the parent
