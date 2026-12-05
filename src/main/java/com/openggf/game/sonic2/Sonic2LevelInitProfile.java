@@ -265,7 +265,7 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                 steps.add(step);
                 if (!isPreviewCapture(ctx) && step.name().equals("InitCamera")) {
                     steps.add(new InitStep("ResetSkyChaseScroll",
-                            "S2 LevelSizeLoad / InitCam_SCZ: clear Sky Chase scroll state",
+                            "S2 LevelSizeLoad / InitCam_SCZ / DeformBgLayer: reset and arm Sky Chase scroll",
                             () -> resetSkyChaseScroll(ctx)));
                 }
                 if (!isPreviewCapture(ctx) && step.name().equals("SpawnSidekick")) {
@@ -305,6 +305,15 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
             // and InitCam_SCZ (s2.asm:15090-15093) zeros the background words.
             // A death reload can keep the same zone/act key in the scroll owner.
             GameServices.parallax().resetZoneState();
+            // The load's scroll call (s2.asm:4931-4932) follows LevelSizeLoad.
+            // In SCZ, DeformBgLayer (s2.asm:15116-15120,15174-15184) skips
+            // camera tracking but still reaches RunDynamicLevelEvents and then
+            // SwScrl_SCZ, so LevEvents_SCZ_Routine1 (s2.asm:21842-21847)
+            // arms Tornado_Velocity_X and the camera takes its first step
+            // before any title-card object pass moves ObjB2 (loc_36776).
+            var level = GameServices.level();
+            GameServices.parallax().advanceCameraDrivenScroll(
+                    level.getCurrentZone(), level.getCurrentAct(), GameServices.camera(), 0);
         }
     }
 

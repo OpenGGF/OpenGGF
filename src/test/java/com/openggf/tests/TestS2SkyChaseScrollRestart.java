@@ -35,4 +35,23 @@ class TestS2SkyChaseScrollRestart {
         assertEquals(restartX + 1, camera.getX());
         assertEquals(restartY, camera.getY());
     }
+
+    @Test
+    void levelLoadArmsTheTornadoBeforeAnyObjectPass() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(ZONE_SCZ, 0)
+                .withFreshLevelStartLifecycle().build();
+        var camera = fixture.camera();
+        var level = GameServices.level();
+        var parallax = GameServices.parallax();
+        // Leave the Tornado descending so a stale owner is visible after the reload.
+        camera.setX((short) 0x1180);
+        assertTrue(level.advanceCameraDrivenScrollForFrame());
+        assertEquals(-1, parallax.getTornadoVelocityX());
+
+        level.restartCurrentLevelAfterDeath();
+        // The load's scroll call (s2.asm:4931-4932) has already reached
+        // LevEvents_SCZ_Routine1, so ObjB2's first title-card pass moves the plane.
+        assertEquals(1, parallax.getTornadoVelocityX());
+        assertEquals(0, parallax.getTornadoVelocityY());
+    }
 }

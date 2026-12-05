@@ -412,6 +412,8 @@ under the matching area heading; see the
 - **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
   and Death Egg. The selected team returns when a later level supports it.
   Retrying Sky Chase resets the Tornado's direction and vertical scroll.
+  Loading Sky Chase also starts the Tornado moving, as the cartridge does, so
+  the plane and its rider advance during the title card.
 
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
