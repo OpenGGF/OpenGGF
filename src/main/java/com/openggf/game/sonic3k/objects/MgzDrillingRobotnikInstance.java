@@ -741,7 +741,12 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                 }
             }
             case ROUTINE_END_AIR_APPROACH -> {
+                // loc_6C5C4 opens with a full MoveSprite2: x_vel and y_vel
+                // (sonic3k.asm:143005, 36093-36102). While the player is
+                // still left of the ship it swings and calls MoveSprite2 again,
+                // so the swing velocity reaches y_pos twice per pass.
                 applyXVelocity();
+                applyYVelocity();
                 // ROM loc_6C5C4 checks status bit 6 (hit flash) before the player-X gate.
                 if (state.invulnerable
                         || (playerEntity != null && (playerEntity.getCentreX() & 0xFFFF) >= state.x)) {

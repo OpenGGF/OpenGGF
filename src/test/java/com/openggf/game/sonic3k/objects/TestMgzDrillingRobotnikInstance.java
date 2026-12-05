@@ -580,6 +580,32 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
+    void endBossAirApproachAppliesBothVelocitiesInEachMoveSprite2() throws Exception {
+        RecordingServices services = new RecordingServices(camera);
+        MgzEndBossInstance boss = createEndBoss(services);
+        setPrivateInt(boss, "waitTimer", 0);
+        boss.getState().routine = staticInt("ROUTINE_END_AIR_APPROACH");
+        boss.getState().x = 0x3E00;
+        boss.getState().y = 0x0700;
+        setPrivateInt(boss, "xSubpixel", 0);
+        setPrivateInt(boss, "ySubpixel", 0);
+        setPrivateInt(boss, "xVel", -0x80);
+        setPrivateInt(boss, "yVel", 0x40);
+        PlayableEntity player = mock(PlayableEntity.class);
+        when(player.getCentreX()).thenReturn((short) 0x3D00);
+
+        boss.update(1, player);
+
+        // loc_6C5C4 (sonic3k.asm:143004-143012): MoveSprite2, Swing_UpAndDown,
+        // MoveSprite2. Each MoveSprite2 adds x_vel and y_vel (36093-36102).
+        int swungYVel = getPrivateInt(boss, "yVel");
+        int fixedY = (boss.getState().y << 8) | getPrivateInt(boss, "ySubpixel");
+        assertEquals((0x0700 << 8) + 0x40 + swungYVel, fixedY,
+                "the pre-swing y_vel and the swung y_vel both reach y_pos");
+        assertEquals(0x3E00 - 1, boss.getState().x, "x_vel -$80 is applied twice");
+    }
+
+    @Test
     void endBossConsumesEightHitsBeforeDefeat() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzEndBossInstance boss = createEndBoss(services);
