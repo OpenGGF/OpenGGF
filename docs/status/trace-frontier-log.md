@@ -136874,3 +136874,35 @@ newly divergent rows. The other 39 classes in the selection are unchanged
 and fail the same 8 classes as the parent. At f21549 native Tails has
 passed to the lower tube in slot 11 (@$0C40,$0670, status $0A), while the
 engine still holds the upper tube in slot 6.
+
+
+## 2026-12-05 — Stacked DEZ vertical tubes share the rider angle
+
+At f21548 Sonic drops into the lower vertical tube (slot 11, $0C40,$0670).
+His first ride loads new art, so the lower tube's Player 2 pass inherits
+the dirty d6 and catches Tails far above its band on bit 1. `sub_33C34`
+clears only that bit on Tails's old interact (`bclr d6,status(a3)`,
+sonic3k.asm:70207-70211), so the upper tube keeps bit 4 from the f21529
+re-catch. Every `Obj_DEZGravityTube` points a2 at the absolute
+`_unkF7B0+0`/`+1` bytes (`loc_48EEC` :95239-95251, `loc_4906A`
+:95385-95404), so both tubes swing Tails from one shared angle. The upper
+tube passes him on every clean frame. On frames where Sonic's art
+changes, both tubes pass him and the angle advances by 16. Native Tails
+shows exactly that pattern from f21549. The engine kept one angle per
+tube and dropped every bit an old tube held once another object latched
+the rider. The upper tube therefore re-caught Tails at $80 instead of
+riding him at $88. The angle now lives in `S3kDezZoneRuntimeState` and
+is captured for rewind. A tube catch clears only its own d6 bit on a
+previous tube; other new owners still drop the latch as before.
+
+Against the f21529 parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21549 Tails frame
+$73/$72 to f21615 Tails X speed $0000/$0004. Groups go from 2,190 to
+3,937, with 132,739 field-row pairs removed and 47,238 added, and no
+newly divergent rows. The added pairs follow from the same Tails
+divergence: Tails pairs fall from 227,929 to 204,671 and Player 1 pairs
+from 252,474 to 190,231. Player 1's first non-ring divergence stays at
+f23566, and the shared ring counter's mismatch moves back to f23180,
+where Tails collects a ring. The other 39 classes in the selection are
+unchanged and fail the same 8 classes as the parent. At f21615 native
+Tails has X speed 0 while the engine's has $0004.

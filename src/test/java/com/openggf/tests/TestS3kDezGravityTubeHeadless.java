@@ -550,6 +550,54 @@ class TestS3kDezGravityTubeHeadless {
         }
     }
 
+    /**
+     * Every tube points a2 at the same {@code _unkF7B0+1} byte (loc_4906A,
+     * sonic3k.asm:95385-95404), and sub_33C34's {@code bclr d6,status(a3)} (:70207-70211)
+     * clears only the bit the new catch names. A lower tube that catches Tails on the dirty
+     * bit 1 leaves the upper tube's bit 4, so on the next clean pass the upper tube swings him
+     * from the angle the lower catch set.
+     */
+    @Test
+    void stackedTubesShareTheRiderAngleAndALowerDirtyCatchKeepsTheUpperBit() {
+        HeadlessTestFixture fixture = fixture();
+        try {
+            AbstractPlayableSprite sonic = fixture.sprite();
+            var sidekicks = GameServices.sprites().getSidekicks();
+            assertFalse(sidekicks.isEmpty(), "precondition: a native Player_2");
+            AbstractPlayableSprite tails = sidekicks.get(0);
+            S3kDezGravityTubeObjectInstance upper = place(0x98);
+            S3kDezGravityTubeObjectInstance lower = placeAt(OBJECT_X, OBJECT_Y + 0x190, 0x92);
+            moveTo(sonic, OBJECT_X + 0x100, OBJECT_Y);
+            sonic.setAir(false);
+            moveTo(tails, OBJECT_X - 0x10, OBJECT_Y);
+            tails.setAir(true);
+
+            upper.update(0, sonic);
+            lower.update(0, sonic);
+            assertEquals(1 << 4, upper.standingBitsForTest(false), "precondition: clean catch");
+
+            // Sonic drops into the lower tube; his first ride loads new art.
+            moveTo(sonic, OBJECT_X, OBJECT_Y + 0x190);
+            sonic.setMappingFrame(0x01);
+            upper.update(1, sonic);
+            lower.update(1, sonic);
+            assertEquals(1 << 1, lower.standingBitsForTest(false), "the lower tube caught on bit 1");
+            assertEquals(1 << 4, upper.standingBitsForTest(false),
+                    "bclr d6,status(a3) cleared bit 1 on the upper tube, not bit 4");
+            assertEquals(0x88, lower.angleForTest(false), "the lower catch reset the byte to $80");
+            assertEquals(0x88, upper.angleForTest(false), "and the upper tube reads the same byte");
+
+            // Sonic's frame stays $6D: clean d6, so the upper tube rides on bit 4.
+            upper.update(2, sonic);
+            lower.update(2, sonic);
+            assertEquals(0x90, upper.angleForTest(false), "the upper tube advanced the shared byte");
+            assertEquals(OBJECT_X - 0x10, tails.getCentreX(), "cos $88 swings Tails to the left wall");
+            assertEquals(0x73, tails.getMappingFrame(), "RawAni_491DA index 12 at angle $88");
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
     /** The rewind spot: the ride angle must come back, or the lift resumes out of phase. */
     @Test
     void theRideAngleSurvivesACaptureAndRestore() {

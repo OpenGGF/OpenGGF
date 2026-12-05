@@ -1754,6 +1754,13 @@ pass. The catch tests only `object_control` bit 7, so it requires bit 4
 to join bit 1 and the swing to restart at angle 0 (`x_pos` = tube + $10,
 frame $6D). The replay covers this re-catch at f21529.
 
+`TestS3kDezGravityTubeHeadless#stackedTubesShareTheRiderAngleAndALowerDirtyCatchKeepsTheUpperBit`
+stacks a $C0 tube above a $90 tube. Tails is caught by the upper tube on
+bit 4, and the lower tube's catch, on Sonic's dirty bit 1, must leave
+that bit set. Both tubes must then read the same `_unkF7B0+1` angle
+($88), and the upper tube's next clean pass must advance it to $90 with
+Tails at frame $73. The replay covers the handoff at f21548-f21614.
+
 
 ## Energy bridge CPU interact word (2026-12-04)
 
