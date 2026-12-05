@@ -14,6 +14,30 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from common import HERE, JAR, OUTPUT, ROOT, java_source, jdk, tool
 
 
+JACKSON_DATABIND_VERSION = "2.22.4"
+JACKSON_DATABIND_METADATA = "META-INF/maven/com.fasterxml.jackson.core/jackson-databind/pom.properties"
+
+
+def require_jackson_record_accessor_version(libraries):
+    versions = []
+    for library in libraries:
+        with ZipFile(library) as archive:
+            if JACKSON_DATABIND_METADATA not in archive.namelist():
+                continue
+            properties = archive.read(JACKSON_DATABIND_METADATA).decode("iso-8859-1")
+            version = next((line.removeprefix("version=") for line in properties.splitlines()
+                            if line.startswith("version=")), "<missing version>")
+            versions.append(version)
+    if versions != [JACKSON_DATABIND_VERSION]:
+        found = ", ".join(versions) or "none"
+        raise SystemExit(
+            f"Android Jackson record accessor requires exactly one jackson-databind "
+            f"{JACKSON_DATABIND_VERSION} dependency (found: {found}). "
+            "Review and update tools/android/jackson/JDK14Util$RecordAccessor.java "
+            "for the new version before packaging."
+        )
+
+
 def runtime_jars(classpath):
     for entry in classpath.strip().split(os.pathsep):
         jar = Path(entry)
@@ -72,6 +96,7 @@ def main():
     if not classes.is_dir():
         raise SystemExit("Compile the engine before packaging.")
     libraries = list(runtime_jars((ROOT / "target/cp.txt").read_text()))
+    require_jackson_record_accessor_version(libraries)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
         work = Path(directory)

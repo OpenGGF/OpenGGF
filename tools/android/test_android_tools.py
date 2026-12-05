@@ -11,7 +11,8 @@ from zipfile import ZipFile
 
 from check_portability import compare_exceptions, dex_references, shader_failures
 from common import HERE, java_source, jdk, tool
-from package_engine import merge, runtime_jars
+from package_engine import (JACKSON_DATABIND_METADATA, merge,
+                            require_jackson_record_accessor_version, runtime_jars)
 
 
 class PackagingTest(unittest.TestCase):
@@ -38,6 +39,17 @@ class PackagingTest(unittest.TestCase):
                     "engine.properties", "library.properties", "META-INF/services/example.Plugin"})
                 self.assertEqual(archive.read("META-INF/services/example.Plugin"),
                                  b"example.First\nexample.Second\n")
+
+    def test_jackson_record_accessor_rejects_a_different_databind_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            jar = Path(directory) / "jackson-databind-2.22.4.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr(JACKSON_DATABIND_METADATA, "version=2.22.4\n")
+            require_jackson_record_accessor_version([jar])
+            with ZipFile(jar, "w") as archive:
+                archive.writestr(JACKSON_DATABIND_METADATA, "version=2.23.0\n")
+            with self.assertRaisesRegex(SystemExit, r"jackson-databind 2\.22\.4.*found: 2\.23\.0"):
+                require_jackson_record_accessor_version([jar])
 
     def test_rewrites_and_excluded_dependency_closure(self):
         with tempfile.TemporaryDirectory() as directory:
