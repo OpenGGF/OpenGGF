@@ -61,9 +61,9 @@ class TestVoteTrackPools {
                 VoteTrackPools.rejection("s1", List.of("s1:0:0", "s1:0:1", "s1:zero:0"), null));
         assertEquals(Optional.of("Vote track s2:0:0 is not a S1 act"),
                 VoteTrackPools.rejection("s1", List.of("s1:0:0", "s1:0:1", "s2:0:0"), null));
-        assertEquals(Optional.of("Vote track s1:5:2 is not an act Time Attack can finish"),
-                VoteTrackPools.rejection("s1", List.of("s1:0:0", "s1:0:1", "s1:5:2"), null),
-                "SBZ3 ends in a restart into FZ with no tally");
+        assertEquals(Optional.of("Vote track s1:7:0 is not an act Time Attack can finish"),
+                VoteTrackPools.rejection("s1", List.of("s1:0:0", "s1:0:1", "s1:7:0"), null),
+                "S1 has no zone 7");
         assertEquals(Optional.of("GREEN HILL 1 is in the vote pool twice"),
                 VoteTrackPools.rejection("s1", List.of("s1:0:0", "s1:0:1", "s1:0:0"), null));
         List<String> big = new ArrayList<>();
