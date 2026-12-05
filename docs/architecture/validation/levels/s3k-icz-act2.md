@@ -505,3 +505,19 @@ span. The continued carry reaches `loc_1E1CA`
 position writes. The focused regression checks retained standing and
 both position fractions during results control, release at the right
 edge, and rejection of a new signed-control landing.
+
+## Sinking platform rebound and camera dispatch (2026-12-03)
+
+`TestS3kIczPathFollowPlatformObject#subtypeSixSinksWhileRiddenThenReboundsToStartY`
+checks two sink and rebound cycles. `loc_8A1C6`
+(sonic3k.asm:187729-187732) restores the saved integer Y while retaining
+the fraction and velocity. `loc_8A1A2` (sonic3k.asm:187714-187717) clears
+velocity when the rider leaves to start the next rebound. The first 1/8-pixel
+step in that second rebound can therefore leave the solid at the same
+integer Y, which determines whether it corrects a nearby jumping Tails.
+
+`sub_8A3C4` (sonic3k.asm:187958-187971) replaces the fast scroll request
+in each path-follow platform's slot and sets it again only for a moving
+platform with P1 standing. The focused camera cases exercise the P1/P2
+distinction and a stationary platform clearing the preceding slot's request.
+The existing route, presentation, and donor obligations remain open.

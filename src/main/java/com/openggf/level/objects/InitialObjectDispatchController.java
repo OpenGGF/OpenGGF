@@ -112,6 +112,59 @@ final class InitialObjectDispatchController {
         objects.captureCollisionResponseListForNextFrame();
     }
 
+    /**
+     * Level's leading S2 title pass has already dispatched the fixed actors.
+     * Level_FromCheckpoint (s2.asm:4980-5008) calls ObjectsManager and RingsManager before RunObjects.
+     */
+    ObjectManagerInternalAccess.NativeTitleObjectPass prepareNativeTitleObjectPass(
+            int cameraX, PlayableEntity player, List<? extends PlayableEntity> sidekicks) {
+        var reservation = capture();
+        var registry = objects.beginInitialSolidExecution(player, sidekicks, reservation);
+        try {
+            objects.solidContacts().beginInlineFrame(player, sidekicks, true);
+            objects.assignPendingPlayerSlotAllocations();
+            objects.cleanupDestroyedDynamicObjects();
+            var walk = objects.prepareObjectSlotWalk(cameraX, player, sidekicks, true, true);
+            return new ObjectManagerInternalAccess.NativeTitleObjectPass() {
+                private boolean closed;
+                private boolean ranToEnd;
+
+                @Override public ObjectManagerInternalAccess.NativeTitleCallback prepareNextCallback() {
+                    if (closed || ranToEnd) throw new IllegalStateException("The title object pass has ended");
+                    var operation = walk.prepareNextNativeCallback();
+                    if (operation == null) {
+                        walk.finish();
+                        objects.flushPostExecDynamicSpawns();
+                        reservation.requireCurrent();
+                        ranToEnd = true;
+                        return null;
+                    }
+                    return new ObjectManagerInternalAccess.NativeTitleCallback(operation.objectId(), operation::execute);
+                }
+
+                @Override public void complete() {
+                    if (closed || !ranToEnd) throw new IllegalStateException("The title object pass is incomplete");
+                    close();
+                    reservation.requireCurrent();
+                    objects.captureCollisionResponseListForNextFrame();
+                }
+
+                @Override public void close() {
+                    if (closed) return;
+                    closed = true;
+                    try {
+                        walk.close();
+                    } finally {
+                        reservation.frame.finish();
+                    }
+                }
+            };
+        } catch (RuntimeException | Error failure) {
+            if (reservation.isCurrent()) registry.clearTransientState();
+            throw failure;
+        }
+    }
+
     InitialObjectDispatchScope begin(
             int cameraX,
             PlayableEntity player,
@@ -232,7 +285,7 @@ final class InitialObjectDispatchController {
         objects.executeObjectWithSolidContext(
                 object, dispatch.player, dispatch.sidekicks, false, false);
         dispatch.original.requireCurrent();
-        objects.publishInitialCollisionResponse(object);
+        objects.publishCollisionResponseAfterDispatch(object);
         dispatch.original.requireCurrent();
     }
 

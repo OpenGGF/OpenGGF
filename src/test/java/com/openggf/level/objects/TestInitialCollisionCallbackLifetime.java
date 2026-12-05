@@ -150,7 +150,7 @@ class TestInitialCollisionCallbackLifetime {
                 objects.freezeInitialCollisionResponseReadView();
                 objects.resetInitialCollisionResponseBuild();
                 object.arm(hook, callback);
-                objects.publishInitialCollisionResponse(object);
+                objects.publishCollisionResponseAfterDispatch(object);
                 objects.finishInitialProcessSprites(scope);
             }
         }

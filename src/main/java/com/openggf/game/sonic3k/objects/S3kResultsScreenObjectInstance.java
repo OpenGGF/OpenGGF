@@ -7,6 +7,7 @@ import com.openggf.audio.GameMusic;
 import com.openggf.data.Rom;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.S3kFullSaveGame;
 import com.openggf.game.timing.HardwareWorkHandle;
@@ -19,6 +20,7 @@ import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.level.CarriedTitlePublicationTiming;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.data.compression.NemesisReader;
@@ -346,18 +348,18 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             return;
         }
 
-        int zone = services().romZoneId();
-        int numberSource = act == 0 && zone != 0x16
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+        boolean secondAct = Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act);
+        int numberSource = secondAct
+                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
         int characterSource = switch (character) {
             case KNUCKLES -> Sonic3kConstants.ART_KOSM_RESULTS_KNUCKLES_ADDR;
             case TAILS_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR;
             default -> Sonic3kConstants.ART_KOSM_RESULTS_SONIC_ADDR;
         };
-        int characterDestination = (act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2) * Pattern.PATTERN_SIZE_IN_ROM;
+        int characterDestination = (secondAct
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1) * Pattern.PATTERN_SIZE_IN_ROM;
 
         enqueueRequiredKosArchive(rom, Sonic3kConstants.ART_KOSM_RESULTS_GENERAL_ADDR,
                 Sonic3kConstants.VRAM_RESULTS_BASE * Pattern.PATTERN_SIZE_IN_ROM);
@@ -969,21 +971,16 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 }
             }
 
-            // ROM: Timer and ring count reset on act transition. For zones with
-            // seamless transitions (HCZ), the level reload in executeActTransition
-            // creates a fresh LevelGamestate. For non-seamless S3K act transitions
-            // (where acts share level data), the results screen must reset the
-            // gamestate directly since no level reload occurs. AIZ's miniboss
-            // handoff carries its Timer/Ring_count reset through the title-card
-            // request above, where it becomes visible after the title children
-            // reach their display positions (sonic3k.asm:62748-62760,
-            // 62214-62235).
+            // The in-level title owner clears the HUD in Obj_TitleCardWait
+            // after its children stop moving (sonic3k.asm:62260-62281).
+            // AIZ's retained SST and IceCap's title manager own that gate.
             // loc_2DD06 deletes the results owner for Sandopolis 1 and Death Egg 1
             // without creating Obj_TitleCard, so nothing clears Timer/Ring_count
             // here; the later act title card's Obj_TitleCardWait owns that reset
             // (sonic3k.asm:62748-62770, 62260-62275).
             if (!hasSeamlessTransition && !retainedReloadState
-                    && !aizAct1MinibossTitleHandoff && !skipTitleCard) {
+                    && !aizAct1MinibossTitleHandoff && !isIceCapActOneTitleHandoff(zone)
+                    && !skipTitleCard) {
                 resetLevelGamestateForActTransition();
             }
         }
@@ -1027,6 +1024,12 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         int zone = services().romZoneId();
         var titleCardProvider = services().titleCardProvider();
         titleCardProvider.initializeInLevel(zone, 1);
+        if (isIceCapActOneTitleHandoff(zone) && !pendingRetainedReloadTitleHandoff
+                && titleCardProvider instanceof Sonic3kTitleCardManager title) {
+            // loc_2DD06 (sonic3k.asm:62753-62765) changes the results owner;
+            // loc_2D810 (sonic3k.asm:62267-62281) clears live HUD state later.
+            title.requestLevelGamestateResetAfterCreateDispatches(TitleCardResetGates.NATIVE_WAIT_GATE);
+        }
         if (titleCardProvider instanceof Sonic3kTitleCardManager s3kTitleCard) {
             boolean retainedSstTitleOwner = carriedTitlePhase == CarriedTitlePhase.TITLE_CARD_INIT;
             if (retainedSstTitleOwner) {
@@ -1087,6 +1090,10 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         pendingPreloadedTitleHandoff = false;
         pendingAizTitleHandoff = false;
         pendingRetainedReloadTitleHandoff = false;
+    }
+
+    private boolean isIceCapActOneTitleHandoff(int zone) {
+        return zone == Sonic3kZoneIds.ZONE_ICZ && act == 0;
     }
 
     /**
@@ -1463,7 +1470,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         List<SpriteMappingFrame> rawMappings = objectArt.loadResultsMappings();
         mappingFrames = Sonic3kObjectArt.adjustTileIndices(
                 rawMappings, -Sonic3kConstants.VRAM_RESULTS_BASE);
-        if (act != 0) {
+        if (Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act)) {
             int charNameTileOffset = Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
                     - Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
             adjustCharNameFrameTiles(charNameTileOffset);
@@ -1522,9 +1529,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                         HardwareWorkKind.KOS_MODULE_QUEUE,
                         resultsCharacterArtOrdinal)
                 .orElseThrow(() -> missingRestoredResultsJob(resultsCharacterArtOrdinal));
-        int charDestination = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+        int charDestination = Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act)
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
         queuedResultsArt = Sonic3kObjectArt.QueuedResultsArt.restore(
                 S3kRuntimeArtCoordinator.from(services()).moduleQueue(),
                 List.of(general, numbers, characterName),

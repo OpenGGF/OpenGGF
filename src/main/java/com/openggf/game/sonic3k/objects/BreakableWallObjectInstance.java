@@ -5,6 +5,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ShieldType;
+import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
@@ -260,7 +261,14 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
 
     private void applyCheckpointContact(AbstractPlayableSprite player, PlayerSolidContactResult result,
             boolean playerOneLeg) {
-        if (player == null || result == null || broken || result.kind() == com.openggf.game.solid.ContactKind.NONE) {
+        if (player == null || result == null || broken || result.kind() == ContactKind.NONE) {
+            return;
+        }
+
+        // loc_215A4/loc_215B2 (sonic3k.asm:45715-45737) admit the primary
+        // break leg only from SolidObjectFull's side bit. The character and
+        // shield bypasses apply to the subsequent pushing-bit test.
+        if (config.breakMode == BreakMode.STANDARD && playerOneLeg && result.kind() != ContactKind.SIDE) {
             return;
         }
 
@@ -271,14 +279,14 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         // MGZ spin-break walls key off side-contact feedback instead of the
         // generic push flag. The other modes still require a pushing contact.
         if (config.breakMode == BreakMode.MGZ_SPIN_BREAK) {
-            if (result.kind() != com.openggf.game.solid.ContactKind.SIDE) {
+            if (result.kind() != ContactKind.SIDE) {
                 return;
             }
         } else if (config.breakMode == BreakMode.KNUCKLES_ONLY && playerOneLeg) {
             // loc_21862 tests SolidObjectFull's Player_1 side-touch bit (swap d6),
             // which loc_1E094 also sets for an airborne player without Status_Push.
             // Only the Player_2 leg (loc_218B0) consults the wall's pushing bit.
-            if (result.kind() != com.openggf.game.solid.ContactKind.SIDE) {
+            if (result.kind() != ContactKind.SIDE) {
                 return;
             }
         } else if (!result.pushingNow() && !bypassesStandardPushGate(player)) {

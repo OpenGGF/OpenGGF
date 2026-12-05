@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
@@ -78,6 +79,34 @@ class TestLrzWallRideObjectInstance {
         assertEquals(0, ride.accumulatorFor(true), "move.l #0,(a2)");
     }
 
+    @Test
+    void captureClearsRollingAndApproachAngleWithoutMovingTheRider() {
+        var ride = ride(false);
+        ride.setServices(services());
+        var player = runner(BASE_X, BASE_Y);
+        player.setRolling(true);
+        player.setCentreY((short) BASE_Y);
+        player.setPushing(true);
+        player.setAngle((byte) 0x06);
+        player.setLookDelayCounter((short) 15);
+        player.setSubpixelRaw(0x7400, 0x9100);
+
+        ride.update(1, player);
+
+        assertTrue(ride.isRidingFor(true));
+        assertFalse(player.getRolling(), "loc_42646 clears Status_Roll");
+        assertFalse(player.getPushing());
+        assertEquals(0, player.getAngle());
+        assertEquals(0, player.getLookDelayCounter());
+        assertTrue(player.getAir());
+        assertTrue(player.isOnObject());
+        assertTrue(player.isObjectMappingFrameControl());
+        assertEquals(BASE_X, player.getCentreX());
+        assertEquals(BASE_Y, player.getCentreY());
+        assertEquals(0x7400, player.getXSubpixelRaw());
+        assertEquals(0x9100, player.getYSubpixelRaw());
+    }
+
     /**
      * {@code loc_425EA} (sonic3k.asm:87812-87826): the leftward placement wants a leftward runner,
      * floors it at {@code -$400} and then negates it, so the accumulator runs forwards either way.
@@ -132,6 +161,8 @@ class TestLrzWallRideObjectInstance {
         assertTrue(player.getGSpeed() < 0, "neg.w ground_vel(a1) sends it back the way it came");
         assertEquals(player.getGSpeed(), player.getXSpeed(), "move.w ground_vel(a1),x_vel(a1)");
         assertEquals(0, player.getYSpeed(), "move.w #0,y_vel(a1)");
+        assertFalse(player.isObjectMappingFrameControl());
+        assertEquals(Sonic3kAnimationIds.RUN.id(), player.getAnimationManager().captureRewindState().lastAnimationId());
     }
 
     /** X offsets straight from the ROM sine table through {@code muls.w #$A00 / asl.l #4 / swap}. */

@@ -7,4 +7,9 @@ public interface HardwareTimingBoundaryObserver {
     };
 
     void onBoundary(HardwareServiceBoundary boundary);
+
+    /** Whether the next represented interrupt precedes this level loop's module step. */
+    default boolean holdsOrdinaryLevelModuleStep() {
+        return false;
+    }
 }

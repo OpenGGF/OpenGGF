@@ -10,7 +10,7 @@
   "start_x": "0x0040",
   "start_y": "0x0070",
   "level_entry_placement_source": "start_table",
-  "level_entry_ram": {"act3_flag": 255},
+  "level_entry_ram": {"act3_flag": 255, "act3_ring_count": 144},
   "characters": ["sonic", "tails"],
   "main_character": "sonic",
   "sidekicks": ["tails"],

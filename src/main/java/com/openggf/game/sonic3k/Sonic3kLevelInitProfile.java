@@ -6,6 +6,7 @@ import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.SidekickSpawnOffset;
 import com.openggf.game.StaticFixup;
@@ -57,6 +58,13 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
     }
 
     @Override
+    public boolean startsInactiveLevelRequestsAtLoopTail() {
+        // LevelLoop consumes Restart_level_flag after Process_Sprites
+        // (sonic3k.asm:7925-7929).
+        return true;
+    }
+
+    @Override
     public boolean continuesResultsLoadAfterFadeWait() {
         // SpecialStage_Results returns to Level; loc_5FF6's Pal_FadeToBlack
         // returns directly into loc_6000 (sonic3k.asm:7555-7568).
@@ -77,17 +85,16 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 || manager.getTransitions().isResultsReturnCardOwnedByCaller() || bonusActive;
         boolean nativeEntry = ctx.isQueueFreshLevelRuntimeArt() || callerOwnedTitle;
         if (!ctx.permitsInitialProcessSpritesRequest() || !nativeEntry
-                || com.openggf.level.LevelContinuationCarry.bypassesInitialPresentation(manager)
                 || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null
                 || com.openggf.game.competition.NativeCompetitionRoster.from(manager.getWorldSession()) != null)
             return null;
         // Standalone headless loads omit the locked title loop. Keep their
         // immediate path; production handoffs explicitly retain its owner.
-        if (!callerOwnedTitle && !com.openggf.level.NativeLevelLoadAccess.retainsTitlePresentation(manager, ctx))
+        boolean titleless = !callerOwnedTitle && com.openggf.level.NativeLevelLoadAccess.skipsInitialTitle(manager, ctx);
+        if (!callerOwnedTitle && !titleless
+                && !com.openggf.level.NativeLevelLoadAccess.retainsTitlePresentation(manager, ctx))
             return null;
-        // Eligible continuations retain the real title owner even when its
-        // pixels are omitted; standalone headless loads returned above.
-        ctx.setTitleCardRequiredInHeadlessMode(true);
+        ctx.setTitleCardRequiredInHeadlessMode(!titleless);
         nativeLoadScrollPrepared = false;
         try {
             var rom = manager.getWorldSession().getDataSource().rom().orElseThrow();
@@ -124,6 +131,13 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                         var level = ((Sonic3k) manager.getGame()).loadFreshLevelPrefix(ctx.getLevelIndex(), selected);
                         ctx.setLevel(level);
                         com.openggf.level.NativeLevelLoadAccess.installPrefix(manager, level);
+                        // loc_60DE clears the whole status byte with Object_RAM
+                        // (sonic3k.asm:7649-7651), including source facing.
+                        for (var sprite : GameServices.sprites().getAllSprites()) {
+                            if (sprite instanceof AbstractPlayableSprite playable) {
+                                PlayableSpriteInternalAccess.clearScriptedNativeStatus(playable);
+                            }
+                        }
                     }),
                     step.apply("InitAnimatedContent"),
                     ioStep("InstallTitleOnlyObjectSystem", "loc_62B6 precedes Load_Sprites", () -> {
@@ -153,8 +167,11 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 else manager.getGame().queueFreshLevelRuntimeArt(ctx.getLevelIndex());
             }));
             sections.add(com.openggf.game.internal.NativeLevelLoadPlan.Section.steps(cameraAndTerrain));
+            // loc_7870 (sonic3k.asm:9772-9780) always waits once before
+            // testing the module queue, including when loc_62FE skipped the title.
+            boolean[] terrainWaitServiced = {!titleless};
             sections.add(com.openggf.game.internal.NativeLevelLoadPlan.Section.waitFor(() ->
-                    !S3kRuntimeArtCoordinator.current().freshLevelArtWaitsForModuleQueue()));
+                    terrainWaitServiced[0] && !S3kRuntimeArtCoordinator.current().freshLevelArtWaitsForModuleQueue()));
             sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.LEVEL_DATA_DECODE,
                     selected::dataInputs, () -> true,
@@ -165,7 +182,9 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
             sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.LEVEL_SETUP,
                     selected::setupInputs, () -> true,
-                    List.of(step.apply("InitZoneFeatures"), step.apply("InitLevelEvents"), step.apply("InitBackgroundRenderer")),
+                    List.of(new InitStep("ApplyDecodedVerticalWrap", "ScreenInit sets the wrap masks after layout decode", () ->
+                                    com.openggf.level.NativeLevelLoadAccess.applyDecodedVerticalWrap(manager)),
+                            step.apply("InitZoneFeatures"), step.apply("InitLevelEvents"), step.apply("InitBackgroundRenderer")),
                     List.of(new InitStep("InstallPostTitleFixedObjects", "loc_638E..63A4: fixed water/pollen before SpawnLevelMainSprites", () ->
                             com.openggf.level.objects.ObjectManagerInternalAccess.installDeferredFixedLevelObjects(manager.getObjectManager())))));
             var assembly = new java.util.ArrayList<InitStep>();
@@ -200,7 +219,8 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                             presentation[0].prepare())),
                     List.of(new InitStep("AnimateNativeInitialTiles", "$648A: initial Animate_Tiles after Render_Sprites", () ->
                             presentation[0].complete()), step.apply("FinishFreshTitleCardSstInstallation"))));
-            return new com.openggf.game.internal.NativeLevelLoadPlan(sections);
+            return new com.openggf.game.internal.NativeLevelLoadPlan(sections,
+                    titleless ? () -> terrainWaitServiced[0] = true : null);
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }
 
@@ -641,6 +661,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 // existing load owners. The first native writer sets the bank.
                 if (leader != null) PlayableSpriteInternalAccess.bindNativeSpeedOwner(leader, world);
                 for (var follower : sprites.getSidekicks()) {
+                    follower.setNativeSlotPresent(true);
                     PlayableSpriteInternalAccess.bindNativeSpeedOwner(follower, world);
                 }
             });

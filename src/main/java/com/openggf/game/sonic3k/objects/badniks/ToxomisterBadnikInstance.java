@@ -12,6 +12,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -81,6 +82,7 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     private boolean waitOffscreenReleased;
     private boolean placeholderRenderedOnscreen;
     private boolean awake;
+    private boolean pendingOffscreenDelete;
     /** ROM {@code render_flags(a0)} bit 0: {@code Change_FlipX} sets it toward the player. */
     private boolean facingRight;
     /** ROM {@code $2E(a0)} while {@code loc_8FDA0} waits to breathe again. */
@@ -120,6 +122,10 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (pendingOffscreenDelete) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            return;
+        }
         // Obj_WaitOffscreen queues Map_Offscreen with $20 extents. loc_85B02
         // restores the saved code pointer and returns before Obj_Toxomister
         // resumes on the following dispatch (sonic3k.asm:180362-180393).
@@ -133,24 +139,41 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
             awake = true;
             breathe();
             faceNearestPlayer(vIntRunCount, playerEntity);
-            return;
-        }
-        if (rebreathTimer >= 0) {
+        } else if (rebreathTimer >= 0) {
             // loc_8FDA0: Obj_Wait on $2E(a0), still turning to face the player.
             faceNearestPlayer(vIntRunCount, playerEntity);
             rebreathTimer--;
             if (rebreathTimer < 0) {
                 breathe();
             }
-            return;
-        }
-        // loc_8FD76: watch the cloud's status bit 7.
-        if (cloud == null || cloud.isDestroyed() || cloud.puffsDispersing()) {
+        } else if (cloud == null || cloud.isDestroyed() || cloud.puffsDispersing()) {
+            // loc_8FD76 watches the cloud's status bit 7.
             rebreathTimer = REBREATH_DELAY;
             cloud = null;
-            return;
+        } else {
+            faceNearestPlayer(vIntRunCount, playerEntity);
         }
-        faceNearestPlayer(vIntRunCount, playerEntity);
+        // loc_8FD96 and loc_8FDA0 finish at Sprite_CheckDeleteTouch
+        // (sonic3k.asm:196810-196818,179103-179110). loc_85088 / loc_85094
+        // (179039-179048) expose status bit 7 to later children and leave the
+        // slot occupied until Delete_Current_Sprite dispatches.
+        pendingOffscreenDelete = !isInRangeAt(getCentreX());
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // While waiting for the placeholder to be drawn, loc_85AF0 still
+        // removes it immediately (sonic3k.asm:180370-180393).
+        return awake || waitOffscreenReleased;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !pendingOffscreenDelete;
+    }
+
+    boolean retirementVisibleToCloud() {
+        return pendingOffscreenDelete || isDestroyed();
     }
 
     /**
@@ -329,7 +352,7 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (!awake) {
+        if (!awake || pendingOffscreenDelete) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.TOXOMISTER);

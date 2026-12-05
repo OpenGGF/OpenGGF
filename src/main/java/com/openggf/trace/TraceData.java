@@ -38,6 +38,8 @@ public class TraceData {
     private final List<Integer> zoneActStateFramesAscending;
     private final Map<Integer, TraceEvent.ZoneActState> zoneActStatesByFrame;
     private final Map<Integer, HardwareCompletionEdge> unobservedDirectChildrenByFrame;
+    private final List<TraceEvent.StateSnapshot> partialObjectPassObservations = new ArrayList<>();
+    private Map<Integer, TraceFrame> completedObjectPassFrames = Map.of();
     private List<DynamicArtTransfer.Descriptor> terminalDynamicArtLedger = List.of();
     // Memoised pure derivations of the immutable event map. Both are queried
     // once per replayed frame, and each full computation is O(total events),
@@ -92,10 +94,12 @@ public class TraceData {
             ? loadAuxEvents(auxPath, metadata)
             : Collections.emptyMap();
         HardwareTimingSchedule hardwareTimingSchedule = HardwareTimingStreamLoader.load(traceDirectory, metadata);
+        validateLevelLoopModuleHolds(frames, hardwareTimingSchedule);
 
         TraceData trace = new TraceData(metadata, frames, events, hardwareTimingSchedule);
         trace.sourceDirectory = traceDirectory;
         trace.validateAdvertisedLoadQueueStates();
+        trace.indexCompletedObjectPassFrames();
         trace.validateAdvertisedDynamicArtTransferStates(
                 StoredPhysicsFrameDomain.fromTraceFrames(frames),
                 openingDynamicArtLedger);
@@ -154,10 +158,12 @@ public class TraceData {
             ? loadAuxEvents(auxPath, metadata)
             : Collections.emptyMap();
         HardwareTimingSchedule hardwareTimingSchedule = HardwareTimingStreamLoader.load(traceDirectory, metadata);
+        validateLevelLoopModuleHolds(List.of(), hardwareTimingSchedule);
 
         TraceData trace = new TraceData(
                 metadata, Collections.emptyList(), events, hardwareTimingSchedule);
         trace.sourceDirectory = traceDirectory;
+        trace.validatePartialObjectPassCapability();
         Path physicsPath = TraceFiles.resolve(traceDirectory, "physics.csv");
         StoredPhysicsFrameDomain frameDomain = physicsPath == null
                 ? null
@@ -181,6 +187,27 @@ public class TraceData {
     }
     public HardwareTimingSchedule hardwareTimingSchedule() { return hardwareTimingSchedule; }
     public int frameCount() { return frames.size(); }
+
+    private static void validateLevelLoopModuleHolds(
+            List<TraceFrame> frames, HardwareTimingSchedule schedule) throws IOException {
+        for (int row : schedule.levelLoopModuleHoldRows()) {
+            if (row < 2 || row >= frames.size()) {
+                throw new IOException("missing LevelLoop module-hold rows at frame " + row);
+            }
+            TraceFrame previous = frames.get(row - 2);
+            TraceFrame body = frames.get(row - 1);
+            TraceFrame held = frames.get(row);
+            if (previous.frame() != row - 2 || body.frame() != row - 1 || held.frame() != row
+                    || previous.gameplayFrameCounter() < 0
+                    || ((body.gameplayFrameCounter() - previous.gameplayFrameCounter()) & 0xffff) != 1
+                    || !TraceExecutionModel.isIterationHeldIntoNextRow(body, held)
+                    || ((held.vblankCounter() - body.vblankCounter()) & 0xffff) != 1
+                    || body.lagCounter() < 0 || held.lagCounter() < 0
+                    || ((held.lagCounter() - body.lagCounter()) & 0xffff) != 1) {
+                throw new IOException("invalid LevelLoop module-hold clocks at frame " + row);
+            }
+        }
+    }
 
     /**
      * Returns the playable character names recorded in this trace, in order.
@@ -243,6 +270,72 @@ public class TraceData {
             return frame.sidekick();
         }
         return null;
+    }
+
+    /** Comparison-only sample for an advertised partial row, or null for an ordinary row. */
+    public TraceFrame completedObjectPassFrame(int partialFrame) {
+        return completedObjectPassFrames.get(partialFrame);
+    }
+
+    private void indexCompletedObjectPassFrames() throws IOException {
+        if (!validatePartialObjectPassCapability()) return;
+
+        Map<Integer, Integer> indices = new HashMap<>();
+        for (int i = 0; i < frames.size(); i++) {
+            if (indices.put(frames.get(i).frame(), i) != null) {
+                throw new IOException("duplicate level trace frame " + frames.get(i).frame());
+            }
+        }
+        Map<Integer, TraceFrame> samples = new HashMap<>();
+        Set<Integer> pairedRows = new HashSet<>();
+        for (TraceEvent.StateSnapshot pass : partialObjectPassObservations) {
+            int partialFrame = (Integer) pass.fields().get("partial_frame");
+            int returnPc = (Integer) pass.fields().get("vint_return_pc");
+            // Audited sub_246DA scaler block (sonic3k.asm:49570-49811).
+            if (returnPc < 0x246DA || returnPc >= 0x249BA || (returnPc & 1) != 0
+                    || !isAdjacentHeldPass(indices, partialFrame, pass.frame())) {
+                throw new IOException("invalid partial_object_pass at frame " + pass.frame());
+            }
+            if (!pairedRows.add(partialFrame) || !pairedRows.add(pass.frame())) {
+                throw new IOException("overlapping partial_object_pass at frame " + pass.frame());
+            }
+            samples.put(partialFrame, frames.get(indices.get(pass.frame())));
+        }
+        completedObjectPassFrames = Map.copyOf(samples);
+    }
+
+    private boolean validatePartialObjectPassCapability() throws IOException {
+        boolean advertised = metadata.hasPartialObjectPassObservations();
+        boolean observed = !partialObjectPassObservations.isEmpty();
+        if (advertised && !observed) {
+            throw new IOException("advertised partial_object_pass has no observations");
+        }
+        if (observed && !advertised) {
+            throw new IOException("partial_object_pass requires its metadata capability");
+        }
+        if (advertised && (!"s3k".equals(metadata.game()) || !Integer.valueOf(5).equals(metadata.traceSchema())
+                || !"complete_run".equals(metadata.traceProfile()) || metadata.bonusStageType() != null)) {
+            throw new IOException("partial_object_pass requires an S3K V5 complete-run level trace");
+        }
+        return advertised;
+    }
+
+    private boolean isAdjacentHeldPass(Map<Integer, Integer> indices, int partialFrame, int completedFrame) {
+        Integer partialIndex = indices.get(partialFrame);
+        Integer completedIndex = indices.get(completedFrame);
+        if (partialIndex == null || completedIndex == null || completedIndex != partialIndex + 1
+                || completedFrame != partialFrame + 1) {
+            return false;
+        }
+        TraceFrame raw = frames.get(partialIndex);
+        TraceFrame completed = frames.get(completedIndex);
+        TraceFrame previous = partialIndex > 0 ? frames.get(partialIndex - 1) : null;
+        return (previous == null || (previous.gameplayFrameCounter() >= 0
+                    && ((raw.gameplayFrameCounter() - previous.gameplayFrameCounter()) & 0xFFFF) == 1))
+                && TraceExecutionModel.isIterationHeldIntoNextRow(raw, completed)
+                && ((completed.vblankCounter() - raw.vblankCounter()) & 0xFFFF) == 1
+                && raw.lagCounter() >= 0 && completed.lagCounter() >= 0
+                && ((completed.lagCounter() - raw.lagCounter()) & 0xFFFF) == 1;
     }
 
     public List<TraceEvent> getEventsForFrame(int traceFrame) {
@@ -813,6 +906,9 @@ public class TraceData {
                 } else if (event instanceof TraceEvent.ZoneActState state && !zoneActStatesByFrame.containsKey(frame)) {
                     zoneActStatesByFrame.put(frame, state);
                     zoneActStateFramesAscending.add(frame);
+                } else if (event instanceof TraceEvent.StateSnapshot snapshot
+                        && "partial_object_pass".equals(snapshot.fields().get("event"))) {
+                    partialObjectPassObservations.add(snapshot);
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.events;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.MutationEffects;
+import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessTransitionResourceHandoff;
@@ -25,6 +26,12 @@ record MhzActTransitionHandoff(Level previous, Sonic3kMHZEvents access, int adju
         var events = ((com.openggf.game.sonic3k.Sonic3kLevelEventManager)
                 access.module().getLevelEventProvider()).getMhzEvents();
         events.restoreAct1Transition(adjustedCameraX);
+        // MHZ1_BackgroundEvent calls Clear_Switches, whose $20-byte clear
+        // includes Anim_Counters after the $10-byte trigger array
+        // (sonic3k.asm:112320-112336, 104330-104338).
+        // The ordinary Animate_Tiles tail advances the cap from zero.
+        S3kRuntimeStates.currentMhz(access.zoneRuntimeRegistry()).orElseThrow()
+                .publishMushroomCapPositionCounter(0);
         manager.recomputeParallaxOnlyForCurrentFrame();
         // AnimateTiles_MHZ writes $80 words at tile $1B8 and $200 at $1D5.
         // MHZ1_BackgroundEvent calls Load_Level/LoadSolids without replacing

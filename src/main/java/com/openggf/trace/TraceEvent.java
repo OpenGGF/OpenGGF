@@ -759,6 +759,16 @@ public sealed interface TraceEvent {
 
             return switch (event) {
                 case "load_queue_state" -> parseLoadQueueState(frame, node);
+                case "partial_object_pass" -> {
+                    if (node.size() != 4) {
+                        throw new IllegalArgumentException("unexpected partial_object_pass fields");
+                    }
+                    yield new StateSnapshot(frame, Map.of(
+                            "frame", frame,
+                            "event", event,
+                            "partial_frame", DynamicArtTransfer.requiredInt(node, "partial_frame"),
+                            "vint_return_pc", DynamicArtTransfer.requiredInt(node, "vint_return_pc")));
+                }
                 case "cnz_slot_machine_state" ->
                         parseCnzSlotMachineState(frame, node);
                 case "s2_tornado_state" -> new S2TornadoState(

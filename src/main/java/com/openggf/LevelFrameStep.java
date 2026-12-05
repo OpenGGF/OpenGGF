@@ -241,7 +241,7 @@ public final class LevelFrameStep {
      * <p>The supplied clock preserves the caller's captured or live binding.
      * A failed service never spends its clock tick.
      */
-    static void serviceHeldVBlank(
+    public static void serviceHeldVBlank(
             LevelFrameContext context, PlcLifecycleFrame frame, Runnable advanceClock) {
         Objects.requireNonNull(advanceClock, "advanceClock");
         if (!frame.claimHeldVBlankService()) return;
@@ -280,6 +280,13 @@ public final class LevelFrameStep {
         executeHardwareTimedObjectScan(context, frame, phase, false, objectScan);
     }
 
+    /** The native terrain wait uses the title VInt without building a new sprite table. */
+    public static void executeNativeLevelTerrainWait(LevelFrameContext context, PlcLifecycleFrame frame,
+                                                       Runnable serviceClock) {
+        executeHardwareTimedLoop(context, frame, PlcLifecyclePhase.LEVEL_TITLE_CARD,
+                false, false, serviceClock);
+    }
+
     /** The live stage and its rewind stepper service the same finish-loop wait. */
     /**
      * Demo exit loops can keep RunObjects, sprite publication and placement running
@@ -316,10 +323,30 @@ public final class LevelFrameStep {
                         && clock.awaitsResultsEntryVblank(), scan);
     }
 
+    static void serviceSpecialStageFirstWait(LevelFrameContext context, PlcLifecycleFrame frame,
+            Runnable pollControllers, java.util.function.BooleanSupplier routineZeroFollows) {
+        executeHardwareTimedObjectScan(context, frame, PlcLifecyclePhase.SPECIAL_STAGE, false, () -> {
+            // VInt_1C polls once after loc_8454's masked sprite pass.
+            pollControllers.run();
+            advanceObjectVblankClock(context);
+            if (routineZeroFollows.getAsBoolean()) {
+                // VInt_0_Main reaches VInt_Done without another pad or art service.
+                advanceObjectVblankClock(context);
+            }
+        });
+    }
+
     static void executeHardwareTimedObjectScan(
             LevelFrameContext context, PlcLifecycleFrame frame,
             PlcLifecyclePhase phase, boolean advancesObjectClock, Runnable objectScan) {
-        Objects.requireNonNull(objectScan, "objectScan");
+        executeHardwareTimedLoop(context, frame, phase, advancesObjectClock,
+                phase == PlcLifecyclePhase.LEVEL_TITLE_CARD, objectScan);
+    }
+
+    private static void executeHardwareTimedLoop(
+            LevelFrameContext context, PlcLifecycleFrame frame, PlcLifecyclePhase phase,
+            boolean advancesObjectClock, boolean prepareSpriteTable, Runnable afterVBlank) {
+        Objects.requireNonNull(afterVBlank, "afterVBlank");
         boolean claimed = frame.claim(phase);
         if (frame.consumedHeldLoopTailPreparation()) {
             context.runtimeArtCoordinator()
@@ -334,8 +361,8 @@ public final class LevelFrameStep {
         if (claimed && advancesObjectClock) {
             advanceObjectVblankClock(context);
         }
-        objectScan.run();
-        if (phase == PlcLifecyclePhase.LEVEL_TITLE_CARD) {
+        afterVBlank.run();
+        if (prepareSpriteTable) {
             // Special stages own a separate scene/table; never scan the parked
             // level's renderers as a side effect of their hardware-only loop.
             LevelSpritePresentation.prepare(
@@ -692,7 +719,12 @@ public final class LevelFrameStep {
             context.runtimeArtCoordinator()
                     .deferProductionSubmissionForHeldLoopTail();
         }
-        serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && frame.defersLoopTailPreparation()) {
+            HardwareBoundaryDispatch.serviceOrdinaryLevelPostObjects(context.runtimeArtCoordinator(),
+                    context.hardwareTiming(), context.hardwareTimingBoundaryObserver());
+        } else {
+            serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        }
 
         // ROM LevelLoop (docs/skdisasm/sonic3k.asm:7919) services the direct queue
         // runs after this iteration's Process_Kos_Module_Queue (7908) and before

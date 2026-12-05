@@ -117,6 +117,16 @@ The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-
 cover the corresponding character contacts and record the later frontiers.
 Broader cold routes, viewports, donors and native presentation remain open.
 
+### Toxomister puff slots
+
+The child-slot witness checks that spawning the puffs leaves a vacant slot
+below their cloud untouched. `loc_8FDD8` (sonic3k.asm:196841-196849) calls
+`CreateChild1_Normal` (sonic3k.asm:177015-177044), which allocates only after
+the cloud and stops if that part of the object table is full. Leaving the
+lower slot available preserves the launcher, still sprite and hidden monitor
+allocation order on the complete route. The resulting spilled ring checks the
+floor one dispatch earlier and retires before Tails can collect it.
+
 ## Sinking-rock rider transfer (2026-12-02)
 
 The sinking rock reads the same standing bit that the solid helpers write.
@@ -2085,3 +2095,122 @@ its mask allocator from `loc_90154` (sonic3k.asm:197125-197137).
 The complete Sonic and Tails replay verifies the later camera easing and
 the rock-to-block standing transfer in the same run.
 [Replay evidence](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-crusher-sprite-mask-slot)
+
+
+## Smashing spike platform push release
+
+The rising platform updates its vertical offset in `loc_431AA`
+(sonic3k.asm:88637-88649). It then moves and calls the solid helper at
+`loc_431E0` (sonic3k.asm:88656-88674). On an X bounds miss, `loc_1E0A2`
+tests the push bit in the same live object slot (sonic3k.asm:41557-41566).
+`sub_1E0C2` clears it and the player's push bit (sonic3k.asm:41573-41577).
+`TestLrzSmashingSpikePlatformRewindSpot#risingPlatformClearsTheSamePushLatchAfterThePlayerLeavesItsSide`
+establishes a side push, then steps outside the contact width as the
+platform moves up another pixel.
+
+## Fireworm waiting sprite
+
+`Obj_WaitOffscreen` publishes a placeholder with 32-pixel half-extents.
+`loc_85B02` restores the spawner routine and returns when the preceding
+render pass marks the placeholder visible (sonic3k.asm:180362-180393).
+The next dispatch initializes the spawner through `loc_8F770`
+(sonic3k.asm:196311-196313). `loc_8F77A` then checks player proximity
+(sonic3k.asm:196315-196320).
+`TestFirewormBadnikInstance#waitingSpriteReleasesFromItsWiderRenderBoundsBeforeSpawnerInitialization`
+checks those passes from outside the real spawner's smaller extent.
+
+## Falling spike landing width
+
+`Obj_LRZFallingSpike` sets `width_pixels` to `$10` (sonic3k.asm:87992-87998).
+The landed routine `loc_42904` passes `$13` to `SolidObjectFull`
+(sonic3k.asm:88049-88054). A new landing reads the stored width again in
+`loc_1E154` (sonic3k.asm:41651-41661). The object test checks both widths.
+The Sonic + Tails route checks the inclusive left edge when Tails lands at
+`$11EE` on the spike centred at `$11FE`. The existing route rewind spot
+covers the spike's transition from falling to solid.
+
+## Falling spike solid dispatch
+
+`loc_428D6` (sonic3k.asm:88034-88046) clears damage and installs the
+landed routine on touchdown, then finishes that pass through
+`Sprite_CheckDeleteTouch3`. `loc_42904` (sonic3k.asm:88049-88055) first
+calls `SolidObjectFull` on the next dispatch.
+`TestSolidObjectManager#fallingSpikeResolvesSideContactOnTheDispatchAfterLanding`
+checks that touchdown clears damage without displacing Tails and that
+the following dispatch resolves his side contact.
+
+## Miniboss hand-shot contact geometry
+
+`loc_78A1C` (sonic3k.asm:160538-160540) moves the hand shot and
+publishes it through `Sprite_CheckDeleteTouchXY`. `Touch_Width`
+(sonic3k.asm:20710-20718) and `Touch_Height` (sonic3k.asm:20730-20735)
+read the shot's centre and subtract the collision radii.
+`TestLrzMinibossHitPath#handShotTouchesAtItsNativeCentre` checks the
+one-pixel miss above the shot and the next pass's hit. The deflection
+and rewind check exercises the same shot after its damage is cleared.
+
+## Super Tails rock side contact
+
+`AIZLRZEMZRock_CheckP1PushConditions` (sonic3k.asm:44207-44226) gives
+powered Sonic the side-break shortcut and admits Knuckles separately.
+`Tails_Transform` (sonic3k.asm:28712-28722) sets Tails's separate flag.
+On a slow side contact, the rock therefore retains the position and
+velocity that `SolidObjectFull` resolved for Super Tails. The rock
+participation tests cover a contact below the `$0480` threshold, a push
+at the threshold and powered Sonic's break at the lower speed.
+
+## Wall-ride capture state
+
+`sub_42636` (sonic3k.asm:87833-87858) is the wall ride's capture routine.
+It restores standing radii, clears the prior roll and slope angle, and
+sets the rider airborne and on the object. It leaves both position words
+and their fractions alone. `TestLrzWallRideObjectInstance` checks the
+transition from a rolling approach with a nonzero angle and confirms the
+capture leaves the rider's centre and subpixels intact.
+
+`loc_425CE` and `loc_42610` supply object control `$43`
+(sonic3k.asm:87796-87825). The player's bit-1 check skips ordinary
+animation, leaving the wall controller to publish its mappings.
+`loc_426DA` (sonic3k.asm:87876-87881) releases control and writes Walk
+and previous Run as one word. The last ride mapping stays visible through
+that dispatch. The next player animation dispatch restarts Walk.
+
+## Toxomister offscreen retirement
+
+Sprite_CheckDeleteTouch and loc_85088 / loc_85094
+(sonic3k.asm:179103-179110,179039-179048) retire the placed body after its
+routine. A miss clears the placement's respawn bit, publishes the body's
+status bit 7, and retains its slot until Delete_Current_Sprite runs.
+
+In the Sonic+Tails recording, the body crosses the left coarse boundary
+on row 19059. The later cloud slot runs loc_8FE50 and sub_8FFE0
+(sonic3k.asm:196880-196897,197024-197038) before Child_AddToTouchList
+(178159-178163) checks the parent. The cloud applies the final slowdown,
+then Go_Delete_Sprite (179227-179231) publishes the status the seven puffs
+use to disperse. Both slots delete on row 19060, leaving Tails's
+X velocity at `-$0033` and the ring bank at `$0133`.
+
+The focused object test checks the last attached pass, both deferred
+deletions, and rewind across that boundary. It complements the existing
+cloud contact, rebound and presentation tests.
+
+## Miniboss drop and slam contact
+
+`loc_786BC` (sonic3k.asm:160232-160237) arms the drop, and `loc_786DA`
+(sonic3k.asm:160240-160243) first publishes its slot. The players run
+earlier and read that slot through `Touch_Process`
+(sonic3k.asm:20691-20699) on their following pass.
+
+On impact `loc_786EA` (sonic3k.asm:160246-160255) installs the slam
+routine. `loc_7871A` (sonic3k.asm:160258-160266) calls `SolidObjectFull`
+when that routine first executes, before processing the hit and wait state.
+In the original Sonic + Tails recording, the drill publishes after
+Tails's read on row 23830, hurts him on row 23831, and starts solid
+contact on row 23833. The earlier recovery branch also publishes through
+`loc_78768` (sonic3k.asm:160280-160287).
+
+The focused checks cover the drop, impact, slam and recovery publication
+and the first solid contact. The solid witness leaves an airborne player
+at Y `$07AD` on impact and shows contact move him to `$07A3` on the
+following dispatch. Both fatal-slam witnesses and the hand-shot-centre
+witness pass with the two changes composed.

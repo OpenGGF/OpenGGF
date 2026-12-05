@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.data.Rom;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.identity.ObjectRefId;
@@ -12,6 +13,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.Sonic3kSuperStateController;
 import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -23,9 +25,11 @@ import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.sprites.playable.Tails;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -75,6 +79,31 @@ class TestSuperTailsFlickyFlockRuntime {
     }
 
     @Test
+    void firstDispatchQueuesBirdArtAndMotionWaitsForThePhysicalQueue() throws IOException {
+        Fixture fixture = new Fixture(List.of(), null);
+        var queue = mock(KosinskiModuleQueue.class);
+        var rom = mock(Rom.class);
+        fixture.services.withRom(rom).withKosinskiModuleQueue(queue);
+        when(queue.enqueue(rom, 0x14C7D4, 0xD000)).thenReturn(true);
+        var before = fixture.flock.birdRuntimeState(0);
+
+        fixture.flock.update(1, fixture.owner);
+        fixture.flock.update(2, fixture.owner);
+        verify(queue, times(1)).enqueue(rom, 0x14C7D4, 0xD000);
+        assertEquals(before, fixture.flock.birdRuntimeState(0));
+
+        when(queue.isIdle()).thenReturn(true);
+        fixture.flock.update(3, fixture.owner);
+        assertNotEquals(before, fixture.flock.birdRuntimeState(0));
+
+        when(queue.isIdle()).thenReturn(false);
+        var afterInit = fixture.flock.birdRuntimeState(0);
+        fixture.flock.update(4, fixture.owner);
+        assertNotEquals(afterInit, fixture.flock.birdRuntimeState(0));
+        verify(queue, times(1)).enqueue(rom, 0x14C7D4, 0xD000);
+    }
+
+    @Test
     void rendersExactlyFourBirdsFromStandaloneRomArt() {
         Fixture fixture = new Fixture(List.of(), null);
         PatternSpriteRenderer renderer = mock(PatternSpriteRenderer.class);
@@ -106,6 +135,25 @@ class TestSuperTailsFlickyFlockRuntime {
                     "MoveSprite2 integrates signed 8.8 velocity before Level_repeat_offset");
             assertNotEquals(0, velocity);
         }
+    }
+
+    @Test
+    void offscreenReservationStillSuppliesThisPassDestination() throws Exception {
+        var target = mock(AbstractObjectInstance.class,
+                withSettings().extraInterfaces(TouchResponseProvider.class));
+        var fixture = new Fixture(List.of(target), null);
+        fixture.setField("target0", fixture.identities.encodeObject(target));
+        when(target.isOnScreenForTouch()).thenReturn(false);
+        when(target.getX()).thenReturn(fixture.flock.birdRuntimeState(0).x() - 32);
+        when(target.getY()).thenReturn(fixture.flock.birdRuntimeState(0).y());
+        when(((TouchResponseProvider) target).getCollisionFlags()).thenReturn(0xD8);
+
+        fixture.flock.update(1, fixture.owner);
+
+        var bird = fixture.flock.birdRuntimeState(0);
+        assertTrue(bird.xVelocity() < 0, "Use the last target X for the release pass");
+        assertNull(bird.target());
+        assertEquals(120, bird.searchDelay());
     }
 
     @Test
@@ -151,6 +199,45 @@ class TestSuperTailsFlickyFlockRuntime {
         assertTrue(fixture.p2.getAir());
         assertFalse(fixture.p2.getRolling());
         assertEquals(2, fixture.p2.getAnimationId());
+    }
+
+    @Test
+    void stationaryBirdAcceleratesLeftWithTheNativeTurnSpeed() {
+        ObjectInstance target = target(0x01, 0, PoweredScreenAttackable.class);
+        Fixture fixture = new Fixture(List.of(target), null);
+        int startX = fixture.flock.birdRuntimeState(0).x();
+        when(target.getX()).thenReturn(startX - 32);
+        when(target.getY()).thenReturn(fixture.flock.birdRuntimeState(0).y());
+
+        fixture.flock.update(1, fixture.owner);
+
+        assertEquals(-0x80, fixture.flock.birdRuntimeState(0).xVelocity(),
+                "Obj_SuperTailsBirds_Move uses the left turnaround for zero velocity");
+    }
+
+    @Test
+    void aBirdChecksItsTargetBeforeMovingIntoContact() throws Exception {
+        ObjectInstance target = target(0x01, 0, PoweredScreenAttackable.class);
+        Fixture fixture = new Fixture(List.of(target), null);
+        int startX = fixture.flock.birdRuntimeState(0).x();
+        int startY = fixture.flock.birdRuntimeState(0).y();
+        when(target.getX()).thenReturn(startX + 13);
+        when(target.getY()).thenReturn(startY);
+        fixture.setField("xv0", 0x100);
+        for (int bird = 1; bird < 4; bird++) {
+            fixture.setField("delay" + bird, 10);
+        }
+
+        fixture.flock.update(1, fixture.owner);
+
+        assertEquals(startX + 1, fixture.flock.birdRuntimeState(0).x());
+        verify((PoweredScreenAttackable) target, never()).onPoweredScreenAttack(any());
+
+        fixture.flock.update(2, fixture.owner);
+
+        verify((PoweredScreenAttackable) target).onPoweredScreenAttack(fixture.p2);
+        assertEquals(startX + 1, fixture.p2.getCentreX(),
+                "The contact uses the bird's position before its next move");
     }
 
     @Test
@@ -306,6 +393,7 @@ class TestSuperTailsFlickyFlockRuntime {
         ObjectInstance target = mock(ObjectInstance.class,
                 withSettings().extraInterfaces(TouchResponseProvider.class, response));
         when(target.isDestroyed()).thenReturn(false);
+        when(target.publishesTouchResponseListEntryThisFrame()).thenReturn(true);
         when(target.getX()).thenReturn(0x100);
         when(target.getY()).thenReturn(0x100 - 0xC0);
         TouchResponseProvider provider = (TouchResponseProvider) target;
@@ -352,10 +440,7 @@ class TestSuperTailsFlickyFlockRuntime {
             identities.registerPlayer(owner, PlayerRefId.mainPlayer());
             identities.registerPlayer(p2, PlayerRefId.sidekick(0));
             when(manager.captureIdentityContext()).thenReturn(context);
-            com.openggf.level.objects.PoweredAttackSurface poweredAttacks =
-                    mock(com.openggf.level.objects.PoweredAttackSurface.class);
-            when(manager.poweredAttacks()).thenReturn(poweredAttacks);
-            when(poweredAttacks.targetReadView()).thenReturn(targets);
+            TestObjectServices.stubCurrentCollisionResponses(manager, targets);
             for (int i = 0; i < targets.size(); i++) {
                 when(targets.get(i).getX()).thenReturn((int) owner.getCentreX());
                 when(targets.get(i).getY()).thenReturn(
@@ -363,6 +448,8 @@ class TestSuperTailsFlickyFlockRuntime {
                 identities.registerObject(targets.get(i), ObjectRefId.dynamic(i + 2, 1, i + 20));
             }
             services = new RuntimeServices(manager, camera, gameState, runtime, p2);
+            // The flock behavior tests run without a hardware scheduler.
+            services.withKosinskiModuleQueue(null);
             flock = new SuperTailsFlickyFlockObjectInstance(owner);
             flock.setServices(services);
         }

@@ -15,7 +15,8 @@ import java.util.Set;
 /** Frozen, independently selected cartridge inputs of one native initialization operation. */
 public final class NativeLevelLoadInputs {
     private static final Set<String> PHASES = Set.of(
-            "display_clear", "level_data_decode", "level_setup", "initial_placement", "initial_objects", "initial_presentation");
+            "display_clear", "level_data_decode", "level_setup", "initial_placement",
+            "initial_objects", "initial_presentation", "special_stage_setup", "special_stage_entry_tail");
     private final byte[] romDigest;
     private final List<FrozenRegion> regions;
     private final List<Integer> recipeChoices;

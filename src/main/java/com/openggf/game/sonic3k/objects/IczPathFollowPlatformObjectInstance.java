@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraMotionInternalAccess;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -195,6 +196,14 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
 
         updateDynamicSpawn(x, y);
+        // sub_8A3C4 (sonic3k.asm:187958-187971) overwrites the scroll flag
+        // in each platform slot. Clear it here and let the ensuing solid
+        // callback apply that slot's P1 standing test before camera follow.
+        ObjectServices services = tryServices();
+        Camera camera = services == null ? null : services.camera();
+        if (camera != null) {
+            CameraMotionInternalAccess.clearFastVerticalScrollRequest(camera);
+        }
     }
 
     private static Phase initialPhase(int subtype) {
@@ -308,9 +317,10 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         moveSprite2();
         if (y <= spawnY) {
             phase = Phase.WAIT_STANDING_SINK;
+            // loc_8A1C6 (sonic3k.asm:187729-187732) restores only the high
+            // word. The fraction survives the next sink and loc_8A1A2
+            // clears velocity when that sink releases (sonic3k.asm:187714-187717).
             y = spawnY;
-            yVel = 0;
-            ySub = 0;
         }
     }
 
@@ -382,12 +392,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         playerEntity.setAir(true);
     }
 
-    private void requestFastVerticalScrollIfMoving() {
+    private void requestFastVerticalScrollIfMoving(PlayableEntity player) {
         if (xVel == 0 && yVel == 0) {
             return;
         }
         ObjectServices services = tryServices();
-        if (services == null) {
+        if (services == null || player == null || player != services.playerQuery().mainPlayerOrNull()) {
             return;
         }
         Camera camera = services.camera();
@@ -476,7 +486,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             standingThisFrame = true;
             // sub_8A3C4 runs after SolidObjectFull and sees a newly established
             // p1_standing_bit in this same object pass.
-            requestFastVerticalScrollIfMoving();
+            requestFastVerticalScrollIfMoving(player);
         }
         if (contact.pushing() && player != null) {
             var main = tryServices() == null ? null : services().playerQuery().mainPlayerOrNull();

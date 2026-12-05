@@ -255,11 +255,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         return ZoneFeatureRenderer.NONE;
     }
 
-    /**
-     * Initializes the CPZ pylon decorative object.
-     * The pylon is not loaded from level object data - it is created automatically
-     * when CPZ loads and added to the dynamic objects list.
-     */
+    /** Installs the parallax pylon in its level-owned SST slot. */
     private void initCPZPylon() {
         try {
             // Create a synthetic ObjectSpawn for the pylon
@@ -268,10 +264,11 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
             ObjectSpawn spawn = new ObjectSpawn(0, 0, Sonic2ObjectIds.CPZ_PYLON, 0, 0, false, 0);
             cpzPylon = new CPZPylonObjectInstance(spawn, "CPZPylon");
 
-            // Add to ObjectManager's dynamic objects list
             LevelManager levelManager = GameServices.level();
             if (levelManager != null && levelManager.getObjectManager() != null) {
-                levelManager.getObjectManager().addDynamicObject(cpzPylon);
+                // Before Level_ClrHUD (s2.asm:4961-4969), Level writes Obj7C to $FFFFB340,
+                // reserved slot $0D, before ObjectsManager fills the dynamic window.
+                levelManager.getObjectManager().addDynamicObjectAtSlot(cpzPylon, 0x0D);
                 LOGGER.info("Initialized CPZ pylon");
             }
         } catch (Exception e) {

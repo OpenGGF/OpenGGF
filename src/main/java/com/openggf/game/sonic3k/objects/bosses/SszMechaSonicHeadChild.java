@@ -2,6 +2,8 @@ package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -14,6 +16,8 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.render.PatternSpriteRenderer;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
@@ -46,6 +50,7 @@ public final class SszMechaSonicHeadChild extends AbstractObjectInstance
     private SszMechaHeadHost parent;
     private int x;
     private int y;
+    private boolean artSubmitted;
 
     public SszMechaSonicHeadChild(ObjectSpawn spawn, SszMechaHeadHost parent) {
         super(spawn, "SSZMechaSonicHead");
@@ -64,7 +69,7 @@ public final class SszMechaSonicHeadChild extends AbstractObjectInstance
         return new SszMechaSonicHeadChild(ctx.spawn());
     }
 
-    private record RewindExtra(ObjectRefId parentId, int x, int y)
+    private record RewindExtra(ObjectRefId parentId, int x, int y, boolean artSubmitted)
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra {}
 
     @Override
@@ -72,7 +77,7 @@ public final class SszMechaSonicHeadChild extends AbstractObjectInstance
         ObjectRefId parentId = context.identityTable()
                 .map(table -> table.encodeObject(parent)).orElse(null);
         return super.captureRewindState(context)
-                .withObjectSubclassExtra(new RewindExtra(parentId, x, y));
+                .withObjectSubclassExtra(new RewindExtra(parentId, x, y, artSubmitted));
     }
 
     @Override
@@ -81,6 +86,7 @@ public final class SszMechaSonicHeadChild extends AbstractObjectInstance
         if (snapshot.objectSubclassExtra() instanceof RewindExtra extra) {
             x = extra.x();
             y = extra.y();
+            artSubmitted = extra.artSubmitted();
             parent = extra.parentId() == null ? null
                     : (SszMechaHeadHost) context.requireIdentityTable()
                     .resolveObject(extra.parentId(), true);
@@ -89,6 +95,20 @@ public final class SszMechaSonicHeadChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        if (!artSubmitted && parent != null && services().kosinskiModuleQueue() != null) {
+            // Obj_MechaSonicHead (sonic3k.asm:136320-136326) owns the global
+            // request before handing later updates to Obj_MechaSonicHeadMain.
+            try {
+                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                        Sonic3kConstants.ART_KOSM_MECHA_SONIC_HEAD_ADDR,
+                        Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
+                    throw new IllegalStateException("No KosM slot for Mecha Sonic head art");
+                }
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Mecha Sonic head art", failure);
+            }
+            artSubmitted = true;
+        }
         if (parent == null || parent.isDestroyed() || parent.headShouldDelete()) {
             // tst.b (_unkFA89).w / bne -> Delete_Current_Sprite.
             ObjectLifetimeOps.deleteNoRespawn(this);

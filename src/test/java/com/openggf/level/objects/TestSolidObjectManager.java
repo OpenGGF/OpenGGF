@@ -14,6 +14,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic1.Sonic1GameModule;
@@ -26,12 +27,15 @@ import com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
 import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
+import com.openggf.game.sonic3k.objects.LbzSpinLauncherObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
+import com.openggf.game.sonic3k.objects.LrzFallingSpikeObjectInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.graphics.GLCommand;
@@ -321,6 +325,41 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    public void offscreenLbzSpinLauncherStillLaunchesCpuSidekick() {
+        int launcherX = 0x1800;
+        int launcherY = 0x05A0;
+        AbstractObjectInstance launcher = new LbzSpinLauncherObjectInstance(
+                new ObjectSpawn(launcherX, launcherY, Sonic3kObjectIds.LBZ_SPIN_LAUNCHER,
+                        0, 0, false, 0));
+        ObjectManager manager = buildManager(launcher);
+        launcher.captureNativeDisplayVisibility(false);
+
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+        sidekick.setAir(true);
+        sidekick.applyCustomRadii(7, 15);
+        sidekick.setCentreX((short) (launcherX + 0x15));
+        sidekick.setCentreY((short) (launcherY + 7));
+        sidekick.setSubpixelRaw(0xEE00, 0x4F00);
+        sidekick.setXSpeed((short) 0x48);
+        sidekick.setYSpeed((short) -0x478);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+
+        assertEquals(launcherX + 0x10, sidekick.getCentreX());
+        assertEquals(launcherY, sidekick.getCentreY());
+        assertEquals(-0xA00, sidekick.getYSpeed());
+        assertEquals(0, sidekick.getXSpeed());
+        assertEquals(0x800, sidekick.getGSpeed());
+        assertTrue(sidekick.getRolling());
+        assertEquals(0xEE00, sidekick.getXSubpixelRaw());
+        assertEquals(0x4F00, sidekick.getYSubpixelRaw());
+    }
+
+    @Test
     public void inlineOffscreenS3kCpuSidekickSkipsFullSolidBeforeAirUnseat() {
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);
         TestSolidObject object = new TestSolidObject(100, 100, params);
@@ -358,6 +397,45 @@ public class TestSolidObjectManager {
                 "Skipping the inline offscreen Player_2 pass preserves Status_InAir");
         assertTrue(manager.isRidingObject(sidekick),
                 "Inline processing keeps the ride latched when ROM skips the offscreen Player_2 solid pass");
+    }
+
+    @Test
+    void fallingSpikeResolvesSideContactOnTheDispatchAfterLanding() {
+        var spike = new LrzFallingSpikeObjectInstance(new ObjectSpawn(
+                100, 100, Sonic3kObjectIds.LBZ_CUP_ELEVATOR, 4, 0, false, 0));
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        main.setCentreX((short) 100);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setCentreX((short) 88);
+        sidekick.setCentreY((short) 78);
+        sidekick.applyCustomRadii(7, 14);
+        sidekick.setAir(true);
+        sidekick.setXSpeed((short) -0x200);
+        var services = new TestObjectServices().withGameModule(new Sonic3kGameModule())
+                .withCamera(new Camera(SonicConfigurationService.createStandalone()))
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(sidekick));
+        ObjectManager manager = buildManager(spike, services);
+        services.withDirectObjectManager(manager);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(spike.isFalling());
+        try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(100, 100, 12))
+                    .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
+            manager.update(0, main, List.of(sidekick), 1, false, true, false);
+        }
+
+        assertTrue(spike.isLanded());
+        assertEquals(0, spike.getCollisionFlags());
+        assertEquals(88, sidekick.getCentreX(), "the landing dispatch does not call SolidObjectFull");
+
+        manager.update(0, main, List.of(sidekick), 2, false, true, false);
+        assertEquals(100 - spike.getSolidParams().halfWidth(), sidekick.getCentreX(),
+                "loc_42904 resolves the side contact on the following dispatch");
     }
 
     @Test

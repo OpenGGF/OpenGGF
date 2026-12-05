@@ -55,6 +55,15 @@ class TestPlayableSpriteMovementTailsFlight {
     }
 
     @Test
+    void nativeTailsFlightAcceptsAnActionPressWhileAnotherActionIsHeld() throws Exception {
+        setField(movement, "jumpReleasedSinceJump", false);
+        pressJump(movement);
+
+        assertTrue(tails.getTailsFlightController().isActive());
+        assertFalse(tails.getRolling());
+    }
+
+    @Test
     void nativeSonic2RulesDoNotActivateTailsFlight() throws Exception {
         tails.useRules(GameRules.SONIC_2);
 
@@ -348,6 +357,10 @@ class TestPlayableSpriteMovementTailsFlight {
 
     private static void repressJump(PlayableSpriteMovement movement) throws Exception {
         setField(movement, "jumpReleasedSinceJump", true);
+        pressJump(movement);
+    }
+
+    private static void pressJump(PlayableSpriteMovement movement) throws Exception {
         setField(movement, "inputJump", true);
         setField(movement, "inputJumpPress", true);
         Method jumpHeight = PlayableSpriteMovement.class.getDeclaredMethod("doJumpHeight");

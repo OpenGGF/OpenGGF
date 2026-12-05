@@ -5,10 +5,13 @@ import com.openggf.game.PowerUpObject;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PoweredScreenAttackSpecial;
@@ -24,6 +27,8 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
@@ -36,6 +41,7 @@ import java.util.List;
 public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectInstance
         implements PowerUpObject, RewindRecreatable {
     private static final int COUNT = 4;
+    private static final int BIRD_ART_VRAM_BYTES = 0xD000;
     private static final int SUBPIXEL_SHIFT = 8;
     private static final int SEARCH_DELAY = 120;
     private static final int HIT_BOX_BIAS = 0x0C;
@@ -45,6 +51,8 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
     private AbstractPlayableSprite owner;
     private boolean visible = true;
     private boolean flyingAway;
+    private boolean artQueued;
+    private boolean initialized;
     /** ROM {@code _unkF66C}, stored here as a collision-list entry index. */
     private int targetCursor;
 
@@ -89,6 +97,9 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        if (!initializeWhenArtReady()) {
+            return;
+        }
         if (!flyingAway && !isSuperTailsActive()) {
             releaseAllTargets();
             flyingAway = true;
@@ -97,7 +108,9 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         ensureRomArtLoaded();
         ObjectManager manager = services().objectManager();
         var identities = manager.captureIdentityContext().requireIdentityTable();
-        List<ObjectInstance> frozen = manager.poweredAttacks().targetReadView();
+        // FindTarget reads the list being built after the fixed reset slot
+        // (sonic3k.asm:35333-35360), ahead of the Flickies' late slots.
+        List<ObjectInstance> responders = ObjectManagerInternalAccess.currentCollisionResponses(manager);
         boolean reverseGravity = services().gameState() != null
                 && services().gameState().isReverseGravityActive();
 
@@ -106,14 +119,14 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             ObjectInstance target = identities.resolve(target(bird));
             boolean releasedMissingTarget = false;
             if (!flyingAway && target(bird) != null
-                    && (target == null || target.isDestroyed() || !isTargetEligible(target))) {
+                    && (target == null || target.isDestroyed())) {
                 releaseTarget(bird);
                 target = null;
                 releasedMissingTarget = true;
             }
             if (!flyingAway && target == null && !releasedMissingTarget
                     && decrementSearchDelay(bird)) {
-                target = reserveNextTarget(bird, frozen, identities);
+                target = reserveNextTarget(bird, responders, identities);
             }
 
             int destinationX;
@@ -124,6 +137,12 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             } else if (target != null) {
                 destinationX = target.getX();
                 destinationY = target.getY();
+                // Obj_SuperTailsBirds_GetDestination reads target x_pos/y_pos
+                // before the render-flag release test (sonic3k.asm:35182-35203).
+                if (!targetIsOnScreen(target)) {
+                    releaseTarget(bird);
+                    target = null;
+                }
             } else {
                 int angle = angle(bird);
                 destinationX = owner.getCentreX() + (TrigLookupTable.sinHex(angle) >> 3);
@@ -131,15 +150,16 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
                         owner.getCentreY(), angle, reverseGravity);
             }
 
-            moveToward(bird, destinationX, destinationY);
-            setAngle(bird, (angle(bird) + 2) & 0xFF);
-            tickAnimation(bird);
-
+            // GetDestination checks contact before Obj_SuperTailsBirds_Move
+            // (sonic3k.asm:35100-35105,35182-35198).
             if (!flyingAway && target != null && targetIsOnScreen(target)
                     && overlapsTarget(bird, target)) {
                 hitTarget(bird, target);
                 releaseTarget(bird);
             }
+            moveToward(bird, destinationX, destinationY);
+            setAngle(bird, (angle(bird) + 2) & 0xFF);
+            tickAnimation(bird);
             anyOnScreen |= birdIsOnScreen(bird);
         }
         if (flyingAway && !anyOnScreen) {
@@ -147,20 +167,52 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         }
     }
 
+    private boolean initializeWhenArtReady() {
+        if (initialized) {
+            return true;
+        }
+        var queue = services().kosinskiModuleQueue();
+        if (queue != null) {
+            if (!artQueued) {
+                // Obj_SuperTailsBirds (sonic3k.asm:35045-35048) owns the
+                // global archive submission to ArtTile_Player_1.
+                try {
+                    if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                            Sonic3kConstants.ART_KOSM_SUPER_TAILS_BIRDS_ADDR, BIRD_ART_VRAM_BYTES)) {
+                        throw new IllegalStateException("No KosM slot for Super Tails Flicky art");
+                    }
+                } catch (IOException failure) {
+                    throw new UncheckedIOException("Super Tails Flicky art", failure);
+                }
+                artQueued = true;
+                return false;
+            }
+            // Obj_SuperTailsBirds_Init (sonic3k.asm:35060-35079) polls
+            // Kos_modules_left before latching the player's current position.
+            if (!queue.isIdle()) {
+                return false;
+            }
+            x0 = x1 = x2 = x3 = (owner.getCentreX() - 0xC0) << SUBPIXEL_SHIFT;
+            y0 = y1 = y2 = y3 = (owner.getCentreY() - 0xC0) << SUBPIXEL_SHIFT;
+        }
+        initialized = true;
+        return true;
+    }
+
     private boolean isSuperTailsActive() {
         return owner.getSuperStateController() != null
                 && owner.getSuperStateController().isSuperTailsFormActive();
     }
 
-    private ObjectInstance reserveNextTarget(int bird, List<ObjectInstance> frozen,
+    private ObjectInstance reserveNextTarget(int bird, List<ObjectInstance> responders,
             com.openggf.game.rewind.identity.RewindIdentityTable identities) {
-        if (frozen == null || frozen.isEmpty()) return null;
+        if (responders == null || responders.isEmpty()) return null;
         targetCursor++;
-        if (targetCursor >= frozen.size()) {
+        if (targetCursor >= responders.size()) {
             targetCursor = 0;
         }
-        for (int index = targetCursor; index < frozen.size(); index++) {
-            ObjectInstance candidate = frozen.get(index);
+        for (int index = targetCursor; index < responders.size(); index++) {
+            ObjectInstance candidate = responders.get(index);
             ObjectRefId id = identities.encodeObject(candidate);
             if (id != null && isTargetEligible(candidate) && !isReserved(id)) {
                 setTarget(bird, id);
@@ -189,6 +241,11 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         if (!(target instanceof TouchResponseProvider provider)) return;
         int flags = provider.getCollisionFlags() & 0xFF;
         int category = flags & 0xC0;
+        // Obj_SuperTailsBirds_GetDestination tests the target's live collision
+        // category at contact (sonic3k.asm:35213-35228).
+        if (flags == 0 || (category != 0 && category != 0xC0)) {
+            return;
+        }
         int property = provider.getCollisionProperty() & 0xFF;
         PlayableEntity p2 = services().playerQuery().nativeP2OrNull();
         PlayableEntity attacker = p2 != null ? p2 : owner;
@@ -233,7 +290,11 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         int xVelocity = xv(bird);
         int dx = destinationX - x(bird);
         int xAcceleration = dx < 0 ? -0x20 : 0x20;
-        if ((dx < 0 && xVelocity > 0) || (dx >= 0 && xVelocity < 0)) xAcceleration *= 4;
+        // Obj_SuperTailsBirds_Move (sonic3k.asm:35259-35281) also takes the
+        // faster leftward turn from rest.
+        if ((dx < 0 && xVelocity >= 0) || (dx >= 0 && xVelocity < 0)) {
+            xAcceleration *= 4;
+        }
         xVelocity += xAcceleration;
 
         int yVelocity = yv(bird);
@@ -334,6 +395,8 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
 
     private void appendNativeRenderCommands(List<GLCommand> commands) {
         if (!visible) return;
+        var objectServices = tryServices();
+        if (!initialized && objectServices != null && objectServices.kosinskiModuleQueue() != null) return;
         ensureRomArtLoaded();
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.SUPER_TAILS_BIRDS);
         if (renderer == null) return;

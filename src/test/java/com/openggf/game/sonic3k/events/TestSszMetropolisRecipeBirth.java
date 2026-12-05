@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameModule;
@@ -132,7 +134,7 @@ class TestSszMetropolisRecipeBirth {
     }
 
     /** Declared allocator component: this is not an ordinary cold SSZ route. */
-    @Test void metropolisFirstOrbAboveParentReturnsFromItsOwnSetupWithoutOrbitOrPublication() {
+    @Test @RequiresRom(SonicGame.SONIC_3K) void metropolisFirstOrbAboveParentReturnsFromItsOwnSetupWithoutOrbitOrPublication() {
         var w = new OrbWorld(4, 5, 6, 7, 8, 9, 10, 11, 12);
         w.setup();
         assertEquals(5, w.head().getSlotIndex(), "CreateChild1_Normal scans strictly after the ship");
@@ -162,7 +164,7 @@ class TestSszMetropolisRecipeBirth {
         assertEquals(List.of(6, 7, 8, 9, 10, 11, 12), w.publishedOrbSlots());
     }
 
-    @Test void metropolisFirstOrbBelowParentWaitsForOwnDispatchAndCreatesGlobalSiblings() {
+    @Test @RequiresRom(SonicGame.SONIC_3K) void metropolisFirstOrbBelowParentWaitsForOwnDispatchAndCreatesGlobalSiblings() {
         var w = new OrbWorld(8, 4, 9, 10, 11, 12, 13, 14, 15);
         w.setup();
         assertEquals(9, w.head().getSlotIndex());
@@ -186,7 +188,7 @@ class TestSszMetropolisRecipeBirth {
         w.assertGraph();
     }
 
-    @Test void metropolisSiblingAllocatedIntoAnAlreadyPassedSlotKeepsItsSeedUntilNextSweep() {
+    @Test @RequiresRom(SonicGame.SONIC_3K) void metropolisSiblingAllocatedIntoAnAlreadyPassedSlotKeepsItsSeedUntilNextSweep() {
         var w = new OrbWorld(8, 6, 9, 10, 11, 12, 13, 14);
         w.setup();
         assertEquals(List.of(6), w.orbSlots());
@@ -204,6 +206,7 @@ class TestSszMetropolisRecipeBirth {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(ints = {0, 1, 2, 3, 4, 5, 6})
+    @RequiresRom(SonicGame.SONIC_3K)
     void metropolisAllocationFailureRetainsOnlyTheSuccessfulPrefixAndNeverRetries(int siblingCapacity) {
         int[] holes = java.util.stream.IntStream.range(10, 10 + siblingCapacity).toArray();
         var w = new OrbWorld(8, java.util.stream.IntStream.concat(
@@ -231,7 +234,7 @@ class TestSszMetropolisRecipeBirth {
         }
     }
 
-    @Test void metropolisHeadConsumingTheLastSlotLeavesNoLogicalOrCapturedOrbs() {
+    @Test @RequiresRom(SonicGame.SONIC_3K) void metropolisHeadConsumingTheLastSlotLeavesNoLogicalOrCapturedOrbs() {
         var w = new OrbWorld(8, 9);
         w.setup();
         assertEquals(9, w.head().getSlotIndex());
@@ -244,7 +247,7 @@ class TestSszMetropolisRecipeBirth {
         assertTrue(w.boss().orbsForTest().isEmpty());
     }
 
-    @Test void metropolisExhaustedHeadAndOrbAllocationsLeaveNoUnregisteredReferences() {
+    @Test @RequiresRom(SonicGame.SONIC_3K) void metropolisExhaustedHeadAndOrbAllocationsLeaveNoUnregisteredReferences() {
         var w = new OrbWorld(8);
         w.setup();
         assertNull(w.boss().headForTest());
@@ -255,7 +258,7 @@ class TestSszMetropolisRecipeBirth {
         sameManager(saved, w.manager.rewindSnapshottable().capture());
     }
 
-    @Test void metropolisPendingFirstInitAndOrbitRecreateRawGraphAndReplayTwice() {
+    @Test @RequiresRom(SonicGame.SONIC_3K) void metropolisPendingFirstInitAndOrbitRecreateRawGraphAndReplayTwice() {
         var w = new OrbWorld(8, 4, 9, 10, 11, 12, 13, 14, 15);
         // Entry + Obj_Wait $1F through loc_7A712, before parent setup.
         for (int frame = 0; frame < 33; frame++) w.stepAt(frame);

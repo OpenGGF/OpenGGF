@@ -73,6 +73,16 @@ class TestRingNativeSlotDispatch {
 
     @AfterEach void cleanup() { TestEnvironment.resetAll(); }
 
+    @Test void lightningPlacementScanTreatsThePlayerEdgeAsAnUnsignedWord() {
+        NativePositionOps.writeYPosResetSubpixel(player, 0x3F);
+        rings.attractStageRings(player);
+        assertEquals(0, rings.capture().attractedRings().length, "the wrapped lower edge misses Y=64");
+
+        NativePositionOps.writeYPosResetSubpixel(player, 0x40);
+        rings.attractStageRings(player);
+        assertEquals(1, rings.capture().attractedRings().length, "the unwrapped scan finds the same ring");
+    }
+
     @Test void retainedAttractedRingMissClearsFractionOnlyDuringAnAdmittedTouchPass() {
         GameServices.sprites().addSprite(player);
         restoreRings(attracted(0, 9, 300, false, 0, 0, 0));

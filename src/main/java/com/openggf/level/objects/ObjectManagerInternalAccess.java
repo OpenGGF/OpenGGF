@@ -2,6 +2,7 @@ package com.openggf.level.objects;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.competition.NativeCompetitionRoster;
+import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,6 +24,11 @@ public final class ObjectManagerInternalAccess {
     public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
         return manager != null && manager.touchUsesPreviousCollisionResponseList();
     }
+    /** Responses already published by earlier slots in the current object pass. */
+    public static List<ObjectInstance> currentCollisionResponses(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildView();
+    }
+
     /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
     public static boolean isDispatchingObjectSlots(ObjectManager manager) {
         return manager.isDispatchingObjectSlots();
@@ -226,6 +232,17 @@ public final class ObjectManagerInternalAccess {
         manager.installDeferredFixedLevelObjects();
     }
 
+    /** Whether the native load continuation still owns fixed slot publication. */
+    public static boolean defersFixedLevelObjects(ObjectManager manager) {
+        return manager.registry instanceof DeferredLevelFixedObjectInstallation deferred
+                && deferred.defersFixedLevelObjects();
+    }
+
+    /** The real pre-LevelLoop Process_Sprites pass owns the current object dispatch. */
+    public static boolean isInitialObjectDispatchActive(ObjectManager manager) {
+        return manager != null && manager.initialDispatch().isActive();
+    }
+
     /** Native chain arithmetic input; internal gameplay state, outside the creator API. */
     public static int sineCosineInputFraction(ObjectManager manager) {
         return manager.sineCosineInputFraction();
@@ -276,6 +293,21 @@ public final class ObjectManagerInternalAccess {
 
     public static boolean isInitialDispatchCancellation(Throwable failure) {
         return failure instanceof SupersededInitialDispatch;
+    }
+
+    public interface NativeTitleObjectPass extends AutoCloseable {
+        NativeTitleCallback prepareNextCallback();
+        void complete();
+        @Override void close();
+    }
+
+    /** Only the selected live object's callback ID and execution lease leave its slot owner. */
+    public record NativeTitleCallback(int objectId, Runnable execute) { }
+
+    public static NativeTitleObjectPass prepareNativeTitleObjectPass(ObjectManager manager,
+            int cameraX, com.openggf.game.PlayableEntity player,
+            java.util.List<? extends com.openggf.game.PlayableEntity> sidekicks) {
+        return manager.initialDispatch().prepareNativeTitleObjectPass(cameraX, player, sidekicks);
     }
 
     /** S2's locked title leave runs RunObjects without another placement pass. */

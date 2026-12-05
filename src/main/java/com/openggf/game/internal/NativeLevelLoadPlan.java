@@ -10,15 +10,19 @@ import java.util.stream.Stream;
 
 /** Selected real operations and native queue waits, retained without any open execution scope. */
 public record NativeLevelLoadPlan(List<Section> sections, Supplier<Section> nextOperation,
-                                  List<Section> tail) {
+                                  List<Section> tail, Runnable titlelessTerrainWaitServiced) {
     public NativeLevelLoadPlan {
         sections = List.copyOf(sections);
         Objects.requireNonNull(nextOperation, "nextOperation");
         tail = List.copyOf(tail);
     }
 
-    public NativeLevelLoadPlan(List<Section> sections) {
-        this(sections, () -> null, List.of());
+    public NativeLevelLoadPlan(List<Section> sections, Supplier<Section> nextOperation, List<Section> tail) {
+        this(sections, nextOperation, tail, null);
+    }
+
+    public NativeLevelLoadPlan(List<Section> sections, Runnable titlelessTerrainWaitServiced) {
+        this(sections, () -> null, List.of(), titlelessTerrainWaitServiced);
     }
 
     /** A live object walk can discover its next callback only after the previous one commits. */
@@ -26,6 +30,10 @@ public record NativeLevelLoadPlan(List<Section> sections, Supplier<Section> next
         return Stream.concat(sections.stream(),
                 Stream.concat(Stream.generate(nextOperation).takeWhile(Objects::nonNull), tail.stream()))
                 .iterator();
+    }
+
+    public NativeLevelLoadPlan(List<Section> sections) {
+        this(sections, () -> null, List.of(), null);
     }
 
     public record Section(NativeLevelLoadPhaseAdmission.Phase phase,

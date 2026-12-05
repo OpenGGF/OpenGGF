@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 /**
  * Chained-driver core for multi-stage trace runs (spec: docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md).
@@ -177,6 +178,7 @@ public final class TraceRunReplayWalker {
         private final List<HardwareTimingSegment> segments;
         private final HardwareTimingInterstitialSpans interstitialSpans;
         private final com.openggf.trace.timing.InitializationTimingReplayPort initializationTiming;
+        private final com.openggf.trace.timing.InitializationTimingReplayPort specialStageInitializationTiming;
         private final com.openggf.trace.timing.InitializationHardwareTimingStream initializationReadiness;
         private Map<com.openggf.game.timing.HardwareWorkKind, com.openggf.game.timing.RecordedOrdinalSpan> remainingGapSpans;
         private Long gapReadinessLoad;
@@ -230,6 +232,17 @@ public final class TraceRunReplayWalker {
                 HardwareTimingInterstitialSpans interstitialSpans,
                 com.openggf.trace.timing.InitializationTimingSchedule initializationSchedule,
                 com.openggf.trace.timing.InitializationHardwareTimingStream initializationReadiness) {
+            this(fixture, segments, interstitialSpans, initializationSchedule, initializationReadiness,
+                    com.openggf.trace.timing.InitializationTimingSchedule.empty());
+        }
+
+        public HardwareTimingCoordinator(
+                TraceReplayFixture fixture,
+                List<HardwareTimingSegment> segments,
+                HardwareTimingInterstitialSpans interstitialSpans,
+                com.openggf.trace.timing.InitializationTimingSchedule initializationSchedule,
+                com.openggf.trace.timing.InitializationHardwareTimingStream initializationReadiness,
+                com.openggf.trace.timing.InitializationTimingSchedule specialStageSchedule) {
             this.interstitialSpans = Objects.requireNonNull(
                     interstitialSpans, "interstitialSpans");
             this.initializationReadiness = Objects.requireNonNull(initializationReadiness);
@@ -253,6 +266,11 @@ public final class TraceRunReplayWalker {
             initializationTiming = initializationSchedule.hasRecordedInput()
                     ? new com.openggf.trace.timing.InitializationTimingReplayPort(initializationSchedule, this::activateInitializationReadiness) : null;
             if (initializationTiming != null) fixture.installInitializationTimingReplay(initializationTiming);
+            specialStageInitializationTiming = specialStageSchedule.hasRecordedInput()
+                    ? new com.openggf.trace.timing.InitializationTimingReplayPort(specialStageSchedule) : null;
+            if (specialStageInitializationTiming != null) {
+                fixture.installSpecialStageInitializationTimingReplay(specialStageInitializationTiming);
+            }
         }
 
         public boolean hasInitializationTiming() { return initializationTiming != null; }
@@ -272,6 +290,9 @@ public final class TraceRunReplayWalker {
             if (movieRow < 0) throw new IllegalArgumentException("negative physical movie row");
             physicalGapRow = !closed;
             if (!closed && initializationTiming != null) initializationTiming.beginRawFrame(movieRow);
+            if (!closed && specialStageInitializationTiming != null) {
+                specialStageInitializationTiming.beginRawFrame(movieRow);
+            }
             if (!closed && gapReadinessLoad != null) {
                 var completed = initializationTiming.completedLoadRow(gapReadinessLoad);
                 if (completed != null) {
@@ -378,6 +399,10 @@ public final class TraceRunReplayWalker {
             physicalGapRow = false;
             if (initializationTiming != null) initializationTiming.beginRawFrame(
                     Math.addExact(segment.bk2FrameOffset(), traceIndex));
+            if (specialStageInitializationTiming != null) {
+                specialStageInitializationTiming.beginRawFrame(
+                        Math.addExact(segment.bk2FrameOffset(), traceIndex));
+            }
             physicalGapRow = false;
             fixture.beginTraceRow(
                     traceIndex, segment.rawFrames().get(traceIndex));
@@ -419,6 +444,7 @@ public final class TraceRunReplayWalker {
             closed = true;
             try {
                 if (initializationTiming != null) initializationTiming.verifyRunComplete();
+                if (specialStageInitializationTiming != null) specialStageInitializationTiming.verifyRunComplete();
                 initializationReadiness.verifyObservedLoads(observedReadinessLoads);
             } finally {
                 try { fixture.closeHardwareTimingReplayRun(); }
@@ -440,6 +466,11 @@ public final class TraceRunReplayWalker {
             if (initializationTiming != null) {
                 initializationTiming.abort();
                 fixture.clearInitializationTimingReplay();
+            }
+            if (specialStageInitializationTiming != null) {
+                specialStageInitializationTiming.abort();
+                fixture.installSpecialStageInitializationTimingReplay(
+                        com.openggf.game.internal.NativeLevelLoadPhaseAdmission.IMMEDIATE);
             }
         }
     }
@@ -1644,7 +1675,19 @@ public final class TraceRunReplayWalker {
     public static BoundaryObservation awaitBoundary(
             BoundaryProbe probe, TraceRunManifest.Transition boundary,
             int maxSteps, Runnable stepOneFrame) {
+        return awaitBoundary(probe, boundary, maxSteps, stepOneFrame, frame -> false);
+    }
+
+    /**
+     * A caller that already observed a real level load within the observation
+     * window may keep driving that same continuation up to destination admission.
+     * The ordinary window and step cap still apply to the boundary signal itself.
+     */
+    public static BoundaryObservation awaitBoundary(
+            BoundaryProbe probe, TraceRunManifest.Transition boundary,
+            int maxSteps, Runnable stepOneFrame, IntPredicate retainsPreparedLoad) {
         probe.arm(boundary);
+        boolean levelLoad = boundaryEntryMode(boundary.entryKind()) == BoundaryEntryMode.LEVEL_LOAD;
         int steps = 0;
         while (true) {
             stepOneFrame.run();
@@ -1652,8 +1695,9 @@ public final class TraceRunReplayWalker {
             if (probe.latched()) {
                 return probe.observation();
             }
-            if (probe.currentBk2Frame()
-                    > boundary.modeChangeBk2Frame() + LATE_BOUNDARY_GRACE_FRAMES) {
+            int currentFrame = probe.currentBk2Frame();
+            if (currentFrame > boundary.modeChangeBk2Frame() + LATE_BOUNDARY_GRACE_FRAMES
+                    && !(levelLoad && retainsPreparedLoad.test(currentFrame))) {
                 return BoundaryObservation.NOT_OBSERVED;
             }
             if (steps >= maxSteps) {

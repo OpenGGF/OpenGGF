@@ -883,3 +883,26 @@ velocity throughout the tape. The title ring reset differs for one input at
 14,989, and at 15,272 BizHawk collects the opening Act 2 rings while the
 engine ring count remains zero. These ring differences do not affect any
 route milestone. No carried state was imported.
+### Miniboss signpost results dispatch — 2026-12-03
+
+`loc_838AA` (sonic3k.asm:176282-176285) starts the landed signpost at `$40`.
+`Obj_EndSignLanded` (sonic3k.asm:176294-176311) waits through zero, then locks
+Tails after his player slot has published its input. `Obj_EndSignResults`
+(sonic3k.asm:176326-176334) applies the grounded victory pose on the pass
+that allocates the results object. The slot scan determines when that child
+first runs. `TestMhzMinibossDefeat` checks the full countdown, allocation,
+and pose through the miniboss's retained slot. Cold-route, viewport, and
+native presentation coverage remain open.
+
+### Knuckles falling intro — 2026-12-03
+
+`loc_693E` (sonic3k.asm:8255-8261) sets the first player's falling
+animation and airborne bit for a fresh Knuckles entry. `Knuckles_Init`
+(sonic3k.asm:30389-30425) initializes the slot during the setup pass.
+The first `Knux_Stand_Freespace` dispatch (sonic3k.asm:30698-30712)
+then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
+
+`TestSonic3kMHZEvents#act1FreshKnucklesFallsOnTheFirstGameplayPass`
+checks both passes through a fresh production load. The Knuckles Super
+Emeralds MHZ replay covers the fall through the first landing. This is a
+bounded fresh-entry check within the existing route matrix.

@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
@@ -112,8 +113,8 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
             case WAITING -> updateWaiting(playerEntity);
             case FALLING -> updateFalling();
             case LANDED -> {
-                // loc_42904 (sonic3k.asm:88049-88054) is the SolidObjectFull call the engine's
-                // solid checkpoint makes from getSolidParams(), then a draw test.
+                // loc_42904 (sonic3k.asm:88049-88055) loads the spike's X into d4 and calls SolidObjectFull.
+                services().solidExecution().resolveSolidNowAll();
             }
         }
     }
@@ -158,6 +159,8 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
         // add.w d1,y_pos(a0): d1 is negative, so this lifts the spike out of the floor.
         motion.y = (motion.y + floor.distance()) & 0xFFFF;
         updateDynamicSpawn(motion.x, motion.y);
+        // loc_428D6 (sonic3k.asm:88034-88046) installs loc_42904 for the next dispatch and
+        // still exits through Sprite_CheckDeleteTouch3 on this pass.
         phase = Phase.LANDED;
         try {
             services().playSfx(Sonic3kSfx.BOSS_PROJECTILE.id);
@@ -192,6 +195,13 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Obj_LRZFallingSpike writes $10 to width_pixels (sonic3k.asm:87997).
+        // loc_1E154 reads that byte for landing (sonic3k.asm:41651-41661).
+        return WIDTH_PIXELS;
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity player) {
         // Only loc_42904 calls SolidObjectFull; the waiting and falling routines never do.
         return phase == Phase.LANDED;
@@ -203,9 +213,8 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public int tailCallD4(int routineEntryX) {
-        // d4 = x_pos(a0) (sonic3k.asm:88053); a landed spike never moves again.
-        return getX();
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     // The routine tail calls Sprite_OnScreen_Test (loc_1B5A0): outside

@@ -964,6 +964,10 @@ abstract class AbstractRunChainTest {
                     "production did not publish a level-load receipt"));
         }
 
+        private java.util.Optional<RunLevelLoadTracker.Receipt> latestLoadReceiptAfter(long sourceGeneration) {
+            return levelLoads.latest().filter(receipt -> receipt.identity().loadGeneration() > sourceGeneration);
+        }
+
         private DestinationAdmissionReceipt requireAdmission(
                 List<TraceRunPlaybackCoordinator.Action> emitted,
                 int segmentIndex,
@@ -1341,6 +1345,8 @@ abstract class AbstractRunChainTest {
                         com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
                                 runDir, run, movie.getFrameCount()),
                         com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                runDir, run, movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
                                 runDir, run, movie.getFrameCount()));
         activeHardwareTiming = hardwareTiming;
         GameplayModeContext gameplayMode =
@@ -1436,6 +1442,7 @@ abstract class AbstractRunChainTest {
             activeReplaySegmentIndex = i;
             TraceRunSegmentDescriptor seg = descriptors.get(i);
             Object levelAtSegmentStart = GameServices.level().getCurrentLevel();
+            long sourceLoadGeneration = GameServices.level().getCompletedProductionLoadGeneration();
             TraceRunManifest.Transition exit = seg.exitBoundary();
             boolean last = (i == descriptors.size() - 1);
 
@@ -1860,7 +1867,10 @@ abstract class AbstractRunChainTest {
                 i++;
             } else if (entryMode == BoundaryEntryMode.LEVEL_LOAD) {
                 TraceRunSegmentDescriptor next = descriptors.get(i + 1);
-                RunLevelLoadTracker.Receipt[] observedLoad = {null};
+                record ObservedDestination(RunLevelLoadTracker.Receipt receipt, boolean ownsTitleArt) { }
+                ObservedDestination[] observedLoad = {null};
+                record PreparedDestination(Object level, int movieRow, boolean ownsTitleArt) { }
+                PreparedDestination[] preparedDestination = {null};
                 // The source comparison segment closes when the run movie clock
                 // LEAVES the source segment's manifest-declared recorded coverage
                 // (bk2_frame_offset + trace_frame_count) -- exactly the predicate
@@ -1930,6 +1940,13 @@ abstract class AbstractRunChainTest {
                                     GameServices.level().getObjectManager();
                             int fadeVblank = fadeObjects.getVblaCounter();
                             boolean loadOwnedRow = com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level());
+                            boolean timedGapRow = sourceArtWindowClosed[0]
+                                    && activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming();
+                            if (timedGapRow) {
+                                // The closed source no longer latches input through its comparator.
+                                // The fade return can prepare a load on this very physical row.
+                                activeHardwareTiming.beginGapFrame(rowBeingPlayed);
+                            }
                             stepEngineFrame(loop);
                             if (fadeVblankRow) {
                                 // Every one of Pal_FadeToBlack's passes is a
@@ -1937,21 +1954,43 @@ abstract class AbstractRunChainTest {
                                 // serviceSuppressedRowVint.
                                 serviceSuppressedRowVint(
                                         fadeObjects, fadeVblank, loadOwnedRow);
+                            }
+                            if (fadeVblankRow || (timedGapRow && loadOwnedRow)) {
                                 PhysicalMovieRowDrive.advanceIfPending(playback, rowBeingPlayed);
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);
                             closeSourceArtWindow.run();
-                            if (isNewActiveLevelSegment(
-                                    next, levelAtSegmentStart)) {
-                                RunLevelLoadTracker.Receipt receipt =
-                                        runCoordinator.latestLoadReceipt();
-                                observedLoad[0] = receipt;
-                                probe.observeSignal(
-                                        new RunBoundarySignal.LevelLoaded(
-                                                playback.getCursorFrame(),
-                                                receipt.cause(),
-                                                receipt.identity()));
+                            if (isNewActiveLevelSegment(next, levelAtSegmentStart)) {
+                                var level = GameServices.level();
+                                Object destination = level.getCurrentLevel();
+                                if (timedGapRow && preparedDestination[0] == null
+                                        && com.openggf.level.NativeLevelLoadAccess.isPending(level)
+                                        && TraceRunReplayWalker.withinBoundaryWindow(
+                                                rowBeingPlayed, exit.modeChangeBk2Frame())) {
+                                    preparedDestination[0] = new PreparedDestination(
+                                            destination, rowBeingPlayed, pendingLoadOwnsTitleArt());
+                                }
+                                runCoordinator.latestLoadReceiptAfter(sourceLoadGeneration).ifPresent(receipt -> {
+                                    var prepared = preparedDestination[0];
+                                    // The boundary's ROM edge begins the load. Release its observation
+                                    // only when that same destination has a completed production receipt.
+                                    boolean completedPreparedLoad = prepared != null
+                                            && prepared.level() == destination
+                                            && receipt.identity().loadGeneration() == sourceLoadGeneration + 1;
+                                    int boundaryFrame = completedPreparedLoad
+                                            ? prepared.movieRow() : playback.getCursorFrame();
+                                    observedLoad[0] = new ObservedDestination(
+                                            receipt, completedPreparedLoad && prepared.ownsTitleArt());
+                                    probe.observeSignal(new RunBoundarySignal.LevelLoaded(
+                                            boundaryFrame, receipt.cause(), receipt.identity()));
+                                });
                             }
+                        }, currentFrame -> {
+                            var prepared = preparedDestination[0];
+                            var level = GameServices.level();
+                            return prepared != null && prepared.level() == level.getCurrentLevel()
+                                    && currentFrame < next.segment().bk2FrameOffset()
+                                    && com.openggf.level.NativeLevelLoadAccess.isPending(level);
                         });
                 // Normally already closed inside the boundary wait, the moment
                 // recorded coverage was exhausted; this covers a source whose
@@ -1983,12 +2022,11 @@ abstract class AbstractRunChainTest {
                 anchorInterLevelVblankBeforeGapWalk(
                         seg, next, prepared, semanticSourceTailVblank,
                         playback.getCursorFrame());
+                var destination = Objects.requireNonNull(observedLoad[0],
+                        "production level-load receipt was not observed");
                 int rowsConsumed = admitLevelWhenReady(
                         gameplayMode, loop, playback, runCoordinator, exit, obs, next,
-                        prepared, stepCap,
-                        Objects.requireNonNull(observedLoad[0],
-                                "production level-load receipt was not observed"),
-                        i, runDir);
+                        prepared, stepCap, destination.receipt(), destination.ownsTitleArt(), i, runDir);
                 // The admission wait above runs engine frames the manifest
                 // budget has already accounted for. Reconcile once more, on the
                 // same source anchor and with the rows the destination really
@@ -2752,6 +2790,11 @@ abstract class AbstractRunChainTest {
                 // publishes and carries no recorded value.
                 holdPlayerArtForLevelEntryLoad(levelEntryLoadCompletionIndex >= 0);
                 levelEntryPlayerArtHoldArmed = true;
+            } else if (pendingLoadOwnsTitleArt()) {
+                // The prepared title pass owns playable DPLC publication.
+                // A census-based hold would move it from before an in-pass V-int
+                // to the row where the entire load returns.
+                releasePlayerArtForLevelEntryLoad();
             }
             int gapIndex = physicalRow.movieRow() - destinationOffset
                     + interstitialRowCount();
@@ -2907,7 +2950,7 @@ abstract class AbstractRunChainTest {
                         public void runProductionLifecycle(
                                 TraceRunFrameDriver.Step step) {
                             hostStepRan[0] = specialRows.admission(localRow)
-                                    .executeGameplay();
+                                    .executeGameplay() || ownsSpecialStageStartup(loop);
                             driveSpecial.accept(localRow);
                         }
 
@@ -3800,6 +3843,7 @@ abstract class AbstractRunChainTest {
             int preparedRowsConsumed,
             int stepCap,
             RunLevelLoadTracker.Receipt observedLoad,
+            boolean nativeTitleOwnsArt,
             int segmentIndex,
             Path runDir) {
         int destinationOffset = next.segment().bk2FrameOffset();
@@ -3830,7 +3874,10 @@ abstract class AbstractRunChainTest {
         // decision while the ROM was still loading; holding that decision
         // until this row moves only WHEN engine-created work becomes visible.
         int loadCompletionIndex = lastNonAdmittedRow(gapLag);
-        holdPlayerArtForLevelEntryLoad(loadCompletionIndex >= 0);
+        // The completed prepared load handed off to the real locked title
+        // loop. Its RunObjects work can queue new DPLC before the next title
+        // V-int drains it (Level_FromCheckpoint, s2.asm:5060-5066).
+        holdPlayerArtForLevelEntryLoad(loadCompletionIndex >= 0 && !nativeTitleOwnsArt);
         for (int step = 0; step <= stepCap; step++) {
             int cursor = playback.getCursorFrame();
             int rowsConsumed = step == 0
@@ -4164,15 +4211,8 @@ abstract class AbstractRunChainTest {
         assertNotNull(sprite,
                 "Focused sprite missing on special-stage return for " + runDir);
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
-                        entry,
-                        exit,
-                        preEntry.segment(),
-                        returnLevel.segment(),
-                        returnLevel.openingFrame(),
-                        resolvedReturnZone,
-                        returnLevel.metadata().startX() & 0xFFFF,
-                        returnLevel.metadata().startY() & 0xFFFF);
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
+                        entry, exit, preEntry, returnLevel, resolvedReturnZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         (int) sprite.getCentreX(),
@@ -4187,7 +4227,7 @@ abstract class AbstractRunChainTest {
                         GameServices.playbackDebug().getCursorFrame()
                                 - returnLevel.segment().bk2FrameOffset());
         FrameComparison comparison = TraceRunBoundaryComparator.compare(
-                exit.modeChangeBk2Frame(), expected, actual);
+                exit.modeChangeBk2Frame(), expected, actual, interior);
         List<com.openggf.trace.FieldComparison> errors =
                 comparison.divergentFields().stream()
                         .filter(field -> field.severity()
@@ -4551,10 +4591,11 @@ abstract class AbstractRunChainTest {
             // it submits, land outside the compared window entirely. Same rule
             // as S2SpecialStageReplayHarness.stepPasses / observationPhase.
             boolean ownsCompletedPass = !observationPasses.isEmpty();
-            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass;
+            boolean startupOwned = ownsSpecialStageStartup(loop);
+            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass || startupOwned;
             var beforeManager = GameServices.level().getObjectManager();
             int beforeVblank = beforeManager.getVblaCounter();
-            if (!ownsCompletedPass) {
+            if (!ownsCompletedPass && !startupOwned) {
                 admission.syntheticPlcPhase().ifPresent(
                         AbstractRunChainTest::stepUncomparedInteriorLifecycleRow);
             }
@@ -4593,11 +4634,18 @@ abstract class AbstractRunChainTest {
                 }
             }
             var afterManager = GameServices.level().getObjectManager();
-            if (admission.advancePreservedVblankIfUnchanged()
+            if (!startupOwned && admission.advancePreservedVblankIfUnchanged()
                     && afterManager.getVblaCounter() == beforeVblank) {
                 afterManager.advanceVblaCounter();
             }
         };
+    }
+
+    private static boolean ownsSpecialStageStartup(GameLoop loop) {
+        return loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE
+                && loop.getActiveSpecialStageProvider()
+                instanceof com.openggf.game.internal.NativeSpecialStageStartup startup
+                && startup.startupPhase() != com.openggf.game.internal.NativeSpecialStageStartup.Phase.NONE;
     }
 
     /**
@@ -5387,6 +5435,13 @@ abstract class AbstractRunChainTest {
             }
         }
         return -1;
+    }
+
+    private static boolean pendingLoadOwnsTitleArt() {
+        return com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())
+                && GameServices.module().getLevelInitProfile()
+                        instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner
+                && owner.nativeCompletionConsumesTitleRow();
     }
 
     private static void holdPlayerArtForLevelEntryLoad(boolean arm) {

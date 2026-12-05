@@ -12,6 +12,13 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.TouchActorContextPolicy;
+import com.openggf.level.objects.TouchAttackBouncePolicy;
+import com.openggf.level.objects.TouchCategoryDecodeMode;
+import com.openggf.level.objects.TouchOverlapStopPolicy;
+import com.openggf.level.objects.TouchResponseProfile;
+import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -51,8 +58,21 @@ import java.util.logging.Logger;
  * On player touch, determines bonus stage type based on ring count formula
  * and triggers special stage entry.
  */
-public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implements RewindRecreatable {
+public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
+        implements RewindRecreatable, TouchResponseProvider {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kStarPostBonusStarChild.class.getName());
+    // Declares the hooks below: S3K special-property decode with collision $D8
+    // (loc_2D574, sonic3k.asm:62024-62025) and no render-flag gate.
+    private static final TouchResponseProfile TOUCH_RESPONSE_PROFILE = new TouchResponseProfile(
+            TouchCategoryDecodeMode.S3K_SPECIAL_PROPERTY,
+            false,
+            false,
+            false,
+            TouchShieldDeflectCapability.NONE,
+            0,
+            TouchAttackBouncePolicy.STANDARD_ENEMY_KILL,
+            TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
+            TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS);
 
     // ROM lifecycle constants
     private static final int COLLISION_START = 0x80;  // Enable collision at this lifetime
@@ -81,6 +101,8 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
     private int currentY;
     private int mappingFrame;
     private boolean collisionEnabled;
+    /** Previous {@code Render_Sprites} result, read by the Flickies during their next pass. */
+    private boolean renderedOnScreen;
 
     public Sonic3kStarPostBonusStarChild(Sonic3kStarPostObjectInstance parent, int angleOffset,
                                          BonusStarVariant variant) {
@@ -181,8 +203,8 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         updatePosition();
         updateAnimation();
 
-        // loc_2D5B6 tail-calls Sprite_CheckDeleteTouch3 with the star's own x_pos
-        // against Camera_X_pos_coarse_back (sonic3k.asm:37399-37412), so an
+        // loc_2D5B6 (sonic3k.asm:62051-62053) tail-calls Sprite_CheckDeleteTouch3
+        // (sonic3k.asm:37409-37418) with the star's own coarse X position. An
         // orbiting star leaves on its own once its side of the orbit scrolls out.
         var camera = services().camera();
         if (camera != null) {
@@ -323,6 +345,48 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         commands.add(new GLCommand(GLCommand.CommandType.VERTEX2I, -1, GLCommand.BlendType.SOLID,
                 r, g, b, currentX, currentY + half, 0, 0));
     }
+
+    @Override
+    public int getX() { return currentX; }
+
+    @Override
+    public int getY() { return currentY; }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        // loc_2D3CC sets width_pixels=$08 and leaves height_pixels cleared
+        // (sonic3k.asm:61877-61898). loc_1AD54 tests both before setting bit 7
+        // (sonic3k.asm:36376-36410).
+        renderedOnScreen = lifetime > 0 && isWithinRenderSpriteBounds(8, 0);
+    }
+
+    @Override
+    public boolean isOnScreenForTouch() { return renderedOnScreen; }
+
+    @Override
+    public boolean requiresRenderFlagForTouch() { return false; }
+
+    @Override
+    public int getCollisionFlags() {
+        // loc_2D574 (sonic3k.asm:62024-62025) arms the star with $D8.
+        return collisionEnabled ? 0xD8 : 0;
+    }
+
+    @Override
+    public int getCollisionProperty() {
+        // loc_2D47E (sonic3k.asm:61931-61936) branches on the player's bit 0.
+        // loc_2D506 (sonic3k.asm:61973-61974) discards the Flickies' bit 1.
+        return 0;
+    }
+
+    @Override
+    public boolean usesS3kTouchSpecialPropertyResponse() { return true; }
+
+    @Override
+    public TouchResponseProfile getTouchResponseProfile() { return TOUCH_RESPONSE_PROFILE; }
+
+    @Override
+    public TouchResponseProfile getTouchResponseProfile(boolean multiRegionSource) { return TOUCH_RESPONSE_PROFILE; }
 
     @Override
     public int getPriorityBucket() {

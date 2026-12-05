@@ -1733,3 +1733,51 @@ same loop tail. `Process_Kos_Module_Queue` (sonic3k.asm:2758-2772)
 prepares the direct request there. `TestSonic3kMHZEvents` checks
 the omitted row across the swap and rewind, and verifies that pollen
 retirement at zero closes the spawn gate.
+
+### Walking pose at slope repel — 2026-12-03
+
+`Tails_Stand_Path` (sonic3k.asm:27551-27568) runs directional acceleration
+before terrain attachment and slope repel. `loc_14CD4`
+(sonic3k.asm:28160-28163) writes Walk before `loc_11E4E`
+(sonic3k.asm:23961-23972) arms the move lock. The shallow branch in
+`loc_11E70` (sonic3k.asm:23975-23979) adds `$80` and leaves Tails grounded.
+`TestPlayableSpriteMovement` exercises the first lock pass through
+ordinary movement. ZoneSlice covers the animation byte and mappings
+through the lock. Cold-route and native presentation coverage remain open.
+
+### Mushroom cap phase at the Act 2 handoff — 2026-12-03
+
+`MHZ1_BackgroundEvent` (sonic3k.asm:112320-112336) calls `Clear_Switches`
+(sonic3k.asm:104330-104338). Its `$20`-byte clear spans the `$10`-byte
+trigger array and the adjacent animation counters
+(sonic3k.constants.asm:718-719). The normal `LevelLoop` tail
+(sonic3k.asm:7937-7941) advances the newly cleared mushroom cap counter
+through `loc_28180` (sonic3k.asm:54944-54954).
+
+`TestSonic3kMHZEvents` exercises the real Act 2 resource handoff and
+checks the counter before and after that first animation pass.
+ZoneSlice covers the resulting mushroom cap motion and rider height.
+
+### Arena helper positions before player contact — 2026-12-03
+
+`loc_555D2` (sonic3k.asm:113293-113306) writes the scroll ramp's X
+positions directly into the tall support and spike objects during
+`ScreenEvents`. The next player touch scan uses those live positions
+before the helpers dispatch. `TestSonic3kMHZEvents` checks the tall
+support immediately after the event pass. ZoneSlice covers Tails missing
+the tier-one spike at f25171 and f25811 and taking the hit at f25172.
+
+### Capsule contact during post-ship walkoff — 2026-12-03
+
+`loc_763B2` (sonic3k.asm:157290-157294) calls `loc_86334`
+(sonic3k.asm:181382-181397) below X $4778. The latter decrements the
+unsigned timer word and holds A + Right while it counts down. Pushing
+reloads the timer and adds the A press for the following player pass.
+`loc_763C4` (sonic3k.asm:157297-157301) clears the logical word when
+the player reaches the threshold.
+
+`TestMhzBossObjects` exercises the underflow word inherited from the
+ship timer, a push while A is already held, hardware-copy suppression,
+timer expiry and the threshold clear. ZoneSlice f27719–27720 covers the
+recorded press and the following jump. MHZ9 covers the walkoff without
+the capsule push.
