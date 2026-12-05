@@ -205,6 +205,27 @@ final class ObjectTouchResponseController {
         }
     }
 
+    private int listedSstSlot(ObjectInstance instance) {
+        return instance instanceof AbstractObjectInstance object && !objectCallbacks.isDestroyed(object)
+                ? objectCallbacks.slotIndex(object) : -1;
+    }
+
+    private int listedSstCollisionFlags(ObjectInstance instance) {
+        return instance instanceof TouchResponseProvider provider
+                ? objectCallbacks.call(instance, provider::getCollisionFlags) & 0xFF : 0;
+    }
+
+    private void retainKilledEnemySst(ObjectInstance enemy, int slot, int flags) {
+        // Touch_EnemyNormal (sonic3k.asm:20981-21006) installs Obj_Explosion over
+        // the enemy's SST without clearing collision_flags; loc_1E626 clears them
+        // only on the explosion's own dispatch (sonic3k.asm:42226-42237). A later
+        // player's Touch_Loop this frame dereferences the listed word and still
+        // tests the enemy's byte (sonic3k.asm:20694-20699).
+        if (flags != 0 && objectManager.touchUsesPreviousCollisionResponseList()) {
+            ObjectManagerInternalAccess.retainPoweredDestroyedEnemySst(objectManager, enemy, slot, flags);
+        }
+    }
+
     private void retainPoweredEnemyExplosionContact(ObjectInstance enemy, int slot, int flags) {
         // HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) keeps collision_flags
         // when it installs Obj_Explosion. The explosion initializer clears it.
@@ -974,10 +995,13 @@ final class ObjectTouchResponseController {
                     // it does not exclude the object from the later hurt pass.
                     boolean wasAlreadyDestroyed = instance instanceof AbstractObjectInstance preAoi
                             && preAoi.isDestroyed();
+                    int killedSlot = listedSstSlot(instance);
+                    int killedFlags = listedSstCollisionFlags(instance);
                     if (instance instanceof TouchResponseAttackable attackable) {
                         objectCallbacks.run(instance,
                                 () -> attackable.onPlayerAttack(sidekick, result));
                     }
+                    retainKilledEnemySst(instance, killedSlot, killedFlags);
                     // ROM byte zero-test gate, not signed compare (see player path
                     // above): S2 s2.asm:85282-85290 Touch_Enemy_Part2 tst.b
                     // collision_property/beq; S1 React_Enemy tst.b obColProp/beq;
@@ -1159,10 +1183,13 @@ final class ObjectTouchResponseController {
                             && preAoi.isDestroyed();
                     var homing = homingAttack();
                     if (homing != null) homing.beforeAttack(player, instance);
+                    int killedSlot = listedSstSlot(instance);
+                    int killedFlags = listedSstCollisionFlags(instance);
                     if (instance instanceof TouchResponseAttackable attackable) {
                         objectCallbacks.run(instance,
                                 () -> attackable.onPlayerAttack(player, result));
                     }
+                    retainKilledEnemySst(instance, killedSlot, killedFlags);
                     // ROM gates the boss-rebound on a BYTE zero-test, not a signed
                     // compare. All three games tst.b the gated byte and beq to the
                     // kill path; a NONZERO byte (incl. the 0xFF "always-bounce" the
