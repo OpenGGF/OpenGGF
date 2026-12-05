@@ -1,10 +1,11 @@
 package com.openggf.game.resources;
 
+import com.openggf.platform.HexBytes;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 
@@ -93,7 +94,7 @@ public record QueueDiagnosticSnapshot(
             bytes.putInt(totalWork);
         }
         try {
-            return HexFormat.of().formatHex(
+            return HexBytes.format(
                     MessageDigest.getInstance("SHA-256").digest(bytes.array()));
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);

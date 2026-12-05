@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.level.CdAssetBytes;
 import java.io.IOException;
@@ -7,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.Objects;
 
 /** One finite original PCM file validator. Descriptors are private-package source facts,
@@ -52,7 +52,7 @@ final class CdPcmFileSource {
         if(descriptor!=R1 && descriptor!=R3 && descriptor!=R4)throw new IllegalArgumentException("Only finite original PCM descriptors");
     }
     private static String sha(byte[] raw) {
-        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw));}
+        try{return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(raw));}
         catch(NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
     }
 }

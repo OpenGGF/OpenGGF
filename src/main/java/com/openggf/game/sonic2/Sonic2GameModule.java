@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.platform.HexBytes;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.game.sonic2.slotmachine.CNZPrizeSoundState;
@@ -80,7 +81,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -614,7 +614,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         try {
             Rom rom = GameServices.rom().getRom();
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(rom.readAllBytes()));
+            return HexBytes.format(digest.digest(rom.readAllBytes()));
         } catch (Exception e) {
             throw new IllegalStateException("Unable to hash Sonic 2 ROM for data select image generation", e);
         }

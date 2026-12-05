@@ -1,10 +1,10 @@
 package com.openggf.game;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.Rom;
 
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Objects;
 
 import static java.security.MessageDigest.getInstance;
@@ -17,7 +17,7 @@ public final class StockGameDataSources {
         Objects.requireNonNull(rom, "rom");
         Objects.requireNonNull(module, "module");
         try {
-            String digest = HexFormat.of().formatHex(
+            String digest = HexBytes.format(
                     getInstance("SHA-256").digest(rom.readAllBytes()));
             return new RomDataSource(rom,
                     "rom:" + module.getIdentifier() + ":sha256:" + digest);

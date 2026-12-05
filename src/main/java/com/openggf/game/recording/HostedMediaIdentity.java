@@ -1,9 +1,10 @@
 package com.openggf.game.recording;
 
+import com.openggf.platform.HexBytes;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.zip.CRC32;
@@ -24,7 +25,7 @@ public record HostedMediaIdentity(String game, long crc32, String sha1) {
         crc.update(content);
         try {
             byte[] sha1 = MessageDigest.getInstance("SHA-1").digest(content);
-            return new HostedMediaIdentity(game, crc.getValue(), HexFormat.of().formatHex(sha1));
+            return new HostedMediaIdentity(game, crc.getValue(), HexBytes.format(sha1));
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }

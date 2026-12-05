@@ -1,5 +1,6 @@
 package com.openggf.sprites.render;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.sprites.art.SpriteArtSet;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -7,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 
@@ -66,7 +66,7 @@ public final class PlayerHeadProfile {
                     }
                 }
             }
-            return HexFormat.of().formatHex(digest.digest());
+            return HexBytes.format(digest.digest());
         } catch(NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
     private static List<PlayerHeadProfile> loadAll() {
@@ -103,7 +103,7 @@ public final class PlayerHeadProfile {
                     put(digest, request.startTile()); put(digest, request.count()); put(digest, request.destinationOffset());
                 }
             }
-            return HexFormat.of().formatHex(digest.digest());
+            return HexBytes.format(digest.digest());
         } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
     /**

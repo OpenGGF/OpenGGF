@@ -1,11 +1,11 @@
 package com.openggf.game.sonic2.audio.smps;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.audio.smps.SmpsLoadReadiness;
 
 import java.util.Arrays;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 
 /**
  * Cycle cost of the shipped Sonic 2 {@code OptimiseDriver=0} Saxman BGM load.
@@ -215,7 +215,7 @@ final class Sonic2SaxmanLoadReadiness implements SmpsLoadReadiness {
 
     private static String sha256(byte[] bytes) {
         try {
-            return HexFormat.of().formatHex(
+            return HexBytes.format(
                     MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException impossible) {
             throw new AssertionError("SHA-256 unavailable", impossible);

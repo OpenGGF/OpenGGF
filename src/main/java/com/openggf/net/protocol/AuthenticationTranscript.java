@@ -1,5 +1,7 @@
 package com.openggf.net.protocol;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -7,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.cert.Certificate;
-import java.util.HexFormat;
 import java.util.Objects;
 
 /** Internal, canonical Ed25519 authentication transcript. Never accept a peer-supplied binding. */
@@ -19,7 +20,7 @@ public final class AuthenticationTranscript {
 
     public static String certificateBinding(Certificate certificate) {
         try {
-            return "tls-leaf-sha256:" + HexFormat.of().formatHex(
+            return "tls-leaf-sha256:" + HexBytes.format(
                     MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()));
         } catch (GeneralSecurityException failure) {
             throw new IllegalStateException("cannot bind TLS certificate", failure);

@@ -39,13 +39,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.SequencedSet;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class RewindCodecs {
+    private static final Class<?> SEQUENCED_SET_TYPE = sequencedSetType();
+
+    private static Class<?> sequencedSetType() {
+        try {
+            return Class.forName("java.util.SequencedSet", false, Set.class.getClassLoader());
+        } catch (ClassNotFoundException olderRuntime) {
+            return null;
+        }
+    }
+
+    private static boolean isSequencedSet(Collection<?> collection) {
+        return SEQUENCED_SET_TYPE != null ? SEQUENCED_SET_TYPE.isInstance(collection)
+                : collection instanceof LinkedHashSet<?> || collection instanceof SortedSet<?>;
+    }
+
     private static final ConcurrentHashMap<Field, Optional<RewindCodec>> FIELD_CODEC_CACHE =
             new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, List<Field>> PLAIN_STATE_FIELDS_CACHE =
@@ -971,7 +986,7 @@ public final class RewindCodecs {
                 return;
             }
             Iterable<?> elements = collection;
-            if (collection instanceof Set<?> && !(collection instanceof SequencedSet<?>)
+            if (collection instanceof Set<?> && !isSequencedSet(collection)
                     && isPlayerReferenceType(elementType) && collection.size() > 1) {
                 // Unordered sets (including identity-map-backed rider sets) change
                 // bucket order when rewind recreates players. Encode membership in

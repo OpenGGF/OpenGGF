@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.StockMusicDomains;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
@@ -35,7 +36,6 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -224,7 +224,7 @@ public final class ContentImportService {
                     output.write(buffer, 0, read);
                 }
             }
-            if (!prepared.modDescriptor().sha256().equals(HexFormat.of().formatHex(digest.digest()))) {
+            if (!prepared.modDescriptor().sha256().equals(HexBytes.format(digest.digest()))) {
                 throw new IOException("Inspected mod snapshot changed; drop the package again");
             }
             requireNonSymlinkParents(modRoot);

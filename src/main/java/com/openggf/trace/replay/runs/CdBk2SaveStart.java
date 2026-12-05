@@ -1,5 +1,6 @@
 package com.openggf.trace.replay.runs;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.debug.playback.Bk2Archive;
 import com.openggf.game.soniccd.backupram.CdBackupRamHost;
 import com.openggf.game.soniccd.backupram.CdBackupRamVolume;
@@ -9,7 +10,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.zip.ZipFile;
 
@@ -77,7 +77,7 @@ final class CdBk2SaveStart {
 
     private static String sha256(byte[] bytes) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
         }

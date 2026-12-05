@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
@@ -17,7 +18,6 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -280,7 +280,7 @@ public final class BundledModSource implements AutoCloseable {
                     output.write(buffer, 0, read);
                 }
             }
-            if (written != entry.size() || !HexFormat.of().formatHex(digest.digest()).equals(entry.sha256())) {
+            if (written != entry.size() || !HexBytes.format(digest.digest()).equals(entry.sha256())) {
                 throw new IntegrityFailure("Embedded bundled mod " + entry.id()
                         + " does not match the build manifest hash; it was not loaded");
             }
@@ -403,7 +403,7 @@ public final class BundledModSource implements AutoCloseable {
             int read;
             while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
-        return HexFormat.of().formatHex(digest.digest());
+        return HexBytes.format(digest.digest());
     }
 
     private static MessageDigest digest() {

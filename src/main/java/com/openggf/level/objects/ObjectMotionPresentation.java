@@ -1,6 +1,7 @@
 package com.openggf.level.objects;
 
 import com.openggf.level.LevelMotionOwners;
+import com.openggf.platform.ClassKeyCache;
 
 import com.openggf.game.PowerUpObject;
 import com.openggf.graphics.MotionPacket;
@@ -9,19 +10,17 @@ import com.openggf.graphics.SpriteMotionInternalAccess;
 final class ObjectMotionPresentation {
     private ObjectMotionPresentation() { }
     private record Policy(boolean engine, boolean screen, boolean spatial) { }
-    private static final ClassValue<Policy> POLICY = new ClassValue<>() {
-        @Override protected Policy computeValue(Class<?> type) {
-            var relative = type.getDeclaredAnnotation(CameraRelativeDraw.class);
-            try {
-                return new Policy(type.getClassLoader() == ObjectMotionPresentation.class.getClassLoader(),
-                        relative != null && relative.value() == CameraRelativeDraw.Use.SCREEN_POSITION,
-                        type.getMethod("getX").getDeclaringClass() != ObjectInstance.class
-                                && type.getMethod("getY").getDeclaringClass() != ObjectInstance.class);
-            } catch (NoSuchMethodException exception) {
-                throw new AssertionError("ObjectInstance position contract missing", exception);
-            }
+    private static final ClassKeyCache<Policy> POLICY = new ClassKeyCache<>(type -> {
+        var relative = type.getDeclaredAnnotation(CameraRelativeDraw.class);
+        try {
+            return new Policy(type.getClassLoader() == ObjectMotionPresentation.class.getClassLoader(),
+                    relative != null && relative.value() == CameraRelativeDraw.Use.SCREEN_POSITION,
+                    type.getMethod("getX").getDeclaringClass() != ObjectInstance.class
+                            && type.getMethod("getY").getDeclaringClass() != ObjectInstance.class);
+        } catch (NoSuchMethodException exception) {
+            throw new AssertionError("ObjectInstance position contract missing", exception);
         }
-    };
+    });
     static MotionPacket.Binding resolve(ObjectInstance object, ObjectServices services) {
         var policy = POLICY.get(object.getClass());
         if (!policy.engine()) return null;
