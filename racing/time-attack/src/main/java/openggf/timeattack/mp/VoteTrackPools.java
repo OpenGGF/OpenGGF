@@ -67,7 +67,7 @@ public final class VoteTrackPools {
     /**
      * Why a room cannot open on {@code gameId}'s {@code kind} track {@code zone}/{@code act} in
      * {@code mode}: a solo-only {@link TimeAttackTrackCatalog.Finish#EXIT} act, or a track the
-     * shared room rules reject. Empty when the opener is legal.
+     * mode does not race. Empty when the opener is legal.
      */
     public static Optional<String> openerRejection(String gameId, com.openggf.mods.run.TrackKind kind,
                                                    int zone, int act, Mode mode) {
@@ -81,10 +81,9 @@ public final class VoteTrackPools {
         if (track.isPresent() && track.get().modes().isEmpty()) {
             return Optional.of(track.get().label() + " races solo only");
         }
-        if (!com.openggf.net.hub.TrackRules.legal(key, mode.name())) {
-            return Optional.of(key.format() + " is not eligible for " + mode);
-        }
-        return Optional.empty();
+        boolean raced = TimeAttackTrackCatalog.eligibleFor(gameId, mode).stream()
+                .anyMatch(t -> t.kind() == kind && t.zone() == zone && t.act() == act);
+        return raced ? Optional.empty() : Optional.of(key.format() + " is not eligible for " + mode);
     }
 
     /** Mode-aware validation for Competition pools, including arena identities. */
