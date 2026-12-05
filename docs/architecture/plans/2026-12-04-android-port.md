@@ -55,6 +55,21 @@ All new interfaces live in `com.openggf.platform` and mention neither LWJGL nor 
 | `com.openggf.desktop` | GLFW windows, desktop GL, OpenAL, and desktop runtime services |
 | `android/` | Gradle project with the Android host. Consumes Maven's classes |
 
+## Android 10 support
+
+Measured on the packaged engine at `dd5c7e8f16`: D8 converts it at minimum API 29 with no errors, but
+about 1,380 calls remain to Java APIs that Android 10 lacks. The largest groups are `Stream.toList`
+(576), `Optional.orElseThrow` (147), `HexFormat` (134), `Path.of` (87) and record reflection (67).
+
+| Gap | Answer |
+| --- | --- |
+| Record reflection (`Class.isRecord`, `getRecordComponents`), used by rewind, saves, settings and the Mod API surface | An engine-owned `com.openggf.platform.Records` facade. Desktop and Android 14 and later use the JDK. Older Android uses a record index generated while packaging, from the class files' `Record` attributes |
+| Simple newer methods (`Stream.toList`, `Optional.orElseThrow`, `readAllBytes`, `String.lines`, `Collectors.toUnmodifiable*` and similar) | Rewritten while packaging, or Android's core library desugaring, whichever the checker proves complete |
+| `HexFormat`, `ClassValue`, `StackWalker`, `MethodHandles.privateLookupIn` | Small engine-owned equivalents in shared code |
+| Android 11 to 14 host APIs (window insets, frame rate, back handling, backup rules) | Version checks in `android/` only |
+
+Gameplay must still match desktop frame for frame on every supported version.
+
 ## What was measured
 
 | Question | Result | Limit of the evidence |
@@ -487,7 +502,8 @@ claiming a permanent app ID.
 ## Owner decisions (2026-12-04)
 
 - No baseline phone. The emulator gates round 1; the engine should suit most phones.
-- Minimum version is Android 14.
+- Minimum version was Android 14; on 2026-12-05 the owner lowered it to **Android 10 (API 29)**, so
+  older phones such as a Huawei P30 Pro on EMUI 12 can run it. See [Android 10 support](#android-10-support).
 - Separate mods are out of scope. The app may ship bundled mods later.
 - Developer verification and the permanent app ID wait until public distribution. Debug-signed
   APKs are enough for now.
