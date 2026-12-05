@@ -136832,6 +136832,23 @@ Tails CNZ segment passes. The solo Tails ICZ segment, which enters ICZ1
 through the same load, is row-identical (1432 groups, first f3865, no pairs
 added or removed). No other committed S3K run enters ICZ1 as solo Tails.
 
+## 2026-12-05 — The DEZ end boss's rising path no longer holds the boss
+
+With L3's Death Egg changes (`1f602ec58a`), solo Tails reaches the end
+boss's `loc_7F2FE` exit test while path subtype 2 is still rising. The boss
+deletes itself at f3811 and the Tails SSZ3 segment threw "Invalid rewind
+reference closure" on `DezEndBossEscape#parent`. Develop `ff372c5201` never
+reached that order (441 errors, first f115).
+
+The ROM path never reads `parent3`. `loc_7F854` (sonic3k.asm:170383-170393)
+is its last boss interaction: subtype 0 sets bit 1 of `_unkFAB8`.
+`loc_7F872` (sonic3k.asm:170395-170408) rises and deletes itself below y
+$240 alone. The Java path now drops the reference at that transition, as
+the door and Robotnik children do. On the composition with L3's tip, the
+SSZ3 segment compares again: 21 groups against develop's 441, first f115
+both, 18,508 pairs removed, none added, no newly divergent rows. Every
+other SSZ/DEZ report is row-identical to the unfixed parent.
+
 ## 2026-12-03 — Death Egg gravity hub launch animation
 
 L12's reverse-gravity landing correction `dee6f3a26c` seats solo Tails at
