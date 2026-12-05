@@ -525,7 +525,9 @@ under the matching area heading; see the
   Super Tails' Flickies use their reserved slots and select targets from the
   current object pass before moving. Each Flicky follows its target's object
   slot, counts touch-list entries whose object a later slot cleared, and lets
-  go of a target the last sprite pass left off screen.
+  go of a target the last sprite pass left off screen. An object that skips
+  drawing keeps its last on-screen flag, so the Flickies ignore the
+  never-drawn Toxomister cloud.
 
 - **Super Tails:** The attack Flickies queue their cartridge art before they
   become active, preserving later art loads across a level restart.
