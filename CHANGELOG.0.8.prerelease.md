@@ -703,7 +703,10 @@ under the matching area heading; see the
   never-drawn Toxomister cloud. Attracted rings join the touch list in slot
   order, so a Flicky in a later slot counts them. An enemy a Flicky destroys
   keeps its touch-list entry until the next frame, so Super Tails still
-  bounces off its explosion as on the cartridge.
+  bounces off its explosion as on the cartridge. Each entry names an object
+  slot, read when the touch list is walked: an object deleted after listing
+  leaves nothing to touch, a reused slot is tested as its new occupant, and
+  rewind saves the slots.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound

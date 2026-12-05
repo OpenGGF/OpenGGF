@@ -273,6 +273,13 @@ public class ObjectManager {
         this.rewind = new ObjectRewindLifecycle(this, population);
         this.liveObjectQuery = ObjectInstanceQueries.liveQuery(this, population.identities);
         this.nativeSstWord2C = new ObjectNativeSstWord2C(population.slots.lastProcessSlotExclusive(), this::currentNativeSstOwner, objectCallbacks, () -> rewind.capturesConstructionChildren());
+        if (collisionResponseListCarriesSstWords(objectServices)) {
+            // The carried Collision_response_list holds SST words, which the next
+            // frame's Touch_Loop dereferences (sonic3k.asm:20694-20699).
+            collisionResponseList.configureSlotAddressedEntries(slot ->
+                    slot >= 0 && slot < population.slots.lastProcessSlotExclusive()
+                            ? currentNativeSstOwner(slot) : null);
+        }
         this.windowingStrategy = registry != null
                 ? registry.objectWindowingStrategy()
                 : ObjectWindowingStrategy.LEGACY;
@@ -2297,6 +2304,14 @@ public class ObjectManager {
     }
 
     ObjectNativeSstWord2C nativeSstWord2C() { return nativeSstWord2C; }
+
+    private static boolean collisionResponseListCarriesSstWords(ObjectServices services) {
+        GameModule module = services != null ? services.gameModule() : null;
+        var policies = module != null ? module.getPolicies() : null;
+        var rules = policies != null ? policies.rules() : null;
+        return rules != null && rules.objectInteraction() != null
+                && rules.objectInteraction().touchResponseUsesPreviousCollisionResponseList();
+    }
 
     AbstractObjectInstance currentNativeSstOwner(int slot) {
         return ObjectNativeSstOverwrite.currentOwner(population.placed.values(), population.dynamic, objectCallbacks, slot);
