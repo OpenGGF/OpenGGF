@@ -191,6 +191,9 @@ public class ObjectManager {
                 publishCollisionResponseAfterDispatch(replacement);
             }
         } else if (touchUsesPreviousCollisionResponseList() && currentNativeSstOwner(slot) == null) {
+            // The ring's tail adds its word in slot order (sonic3k.asm:35780-35787),
+            // so FindTarget in a later slot already counts it (35333-35360).
+            collisionResponseList.addAttractedRingToCurrentBuild(slot);
             attractedRingTouchSlotsThisPass.add(slot);
         }
     }

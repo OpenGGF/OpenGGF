@@ -527,7 +527,8 @@ under the matching area heading; see the
   slot, counts touch-list entries whose object a later slot cleared, and lets
   go of a target the last sprite pass left off screen. An object that skips
   drawing keeps its last on-screen flag, so the Flickies ignore the
-  never-drawn Toxomister cloud.
+  never-drawn Toxomister cloud. Attracted rings join the touch list in slot
+  order, so a Flicky in a later slot counts them.
 
 - **Super Tails:** The attack Flickies queue their cartridge art before they
   become active, preserving later art loads across a level restart.
