@@ -80,6 +80,9 @@ under the matching area heading; see the
   releases him as on the cartridge. He keeps his sub-pixel position, snaps to the
   release point, and then flaps up automatically before the player regains control.
 
+- Robotnik's drilling ship swings over the full cartridge height in its air approach
+  after the Marble Garden Act 2 floor collapse.
+
 
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.

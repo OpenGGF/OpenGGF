@@ -137059,3 +137059,17 @@ Matched pair against the 4b786d996b candidate reports over 12 MGZ trace
 classes: 0 newly divergent rows. Tails full-chain MGZ3 moves f18023 -> f18350
 (-7627/+2200 pairs, the additions on already-red rows). The other 10 reports
 are identical, and the same 7 classes fail on both arms.
+
+## 2026-12-05 — MGZ2 end boss air approach moves y in both MoveSprite2 calls
+
+loc_6C5C4 (sonic3k.asm:143004-143012) opens with MoveSprite2, which adds both
+x_vel and y_vel (36093-36102). While Player_1 is still left of the ship, it then
+calls Swing_UpAndDown and MoveSprite2 again. Java's first move applied x only, so
+the swing reached y_pos once per pass instead of twice. At native f18350 the ship
+was at y $0709; Java's was at $0704, 5px higher. Tails' flying Touch_Enemy bounce
+(sonic3k.asm:20929-20950) therefore landed five frames late.
+
+Matched pair against the 440dab8f76 candidate reports over 12 MGZ trace classes:
+0 newly divergent rows. Tails full-chain MGZ3 moves f18350 -> f18867
+(-19430/+483 pairs, the additions on already-red rows; 931 -> 306 error groups).
+The other 10 reports are identical, and the same 7 classes fail on both arms.
