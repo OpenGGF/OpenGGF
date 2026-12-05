@@ -547,7 +547,8 @@ under the matching area heading; see the
   launchers can fire when their sprite still crosses the screen edge.
   Fireworm spawners wait for their wider placeholder
   to reach the screen before initializing. Their heads start moving on the
-  dispatch after setting their initial direction. Iwamodoki stays solid
+  dispatch after setting their initial direction, and use their cartridge
+  sprite size for the on-screen flag. Iwamodoki stays solid
   for the full cartridge fuse before releasing riders. Its explosion keeps
   the original slot, and its fragments initialize collision before their
   first movement dispatch and keep their slots through their final

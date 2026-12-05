@@ -74,6 +74,7 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
     private final FirewormMotion swim = new FirewormMotion();
     @RewindTransient(reason = "child links restored from ObjectRefId sidecars in restoreRewindState")
     private final List<FirewormSegmentInstance> segments = new ArrayList<>();
+    private static final int RENDER_HALF_SIZE = 0x0C;
     @RewindTransient(reason = "read-only ROM script window, reloaded lazily from the ROM reader")
     private S3kRawAnimation scripts;
     private boolean velocityInitialised;
@@ -246,6 +247,18 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
 
     public List<FirewormSegmentInstance> segments() {
         return List.copyOf(segments);
+    }
+
+    /** ObjSlot_Fireworm {@code width_pixels} $C (sonic3k.asm:196543-196549). */
+    @Override
+    public int getOnScreenHalfWidth() {
+        return RENDER_HALF_SIZE;
+    }
+
+    /** ObjSlot_Fireworm {@code height_pixels} $C, read by Render_Sprites. */
+    @Override
+    public int getOnScreenHalfHeight() {
+        return RENDER_HALF_SIZE;
     }
 
     public int getCentreX() {
