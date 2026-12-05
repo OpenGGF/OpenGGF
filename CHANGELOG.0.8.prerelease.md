@@ -59,6 +59,14 @@ under the matching area heading; see the
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.
+- Standalone Sonic 3 & Knuckles replays can follow the real level
+  initialization through a destination load. Solo Tails starts the next
+  level on the native gameplay frame and retains the final Gumball load row.
+  The continuous Mega route resumes the Hydrocity display clear before
+  issuing the first title wait. Standalone Mushroom Hill and solo Tails
+  Flying Battery leaves that end in the titleless Hidden Palace load now follow it row by row.
+  A replay that diverges before it reaches that load reports the missed
+  load as a mismatch on its row and keeps its earlier first difference.
 
 - In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
   from the tube on the frames Sonic's ride loads new sprite art, and is
