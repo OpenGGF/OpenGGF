@@ -15,6 +15,10 @@ public final class StageCarver {
     public static final int KEEP_ABOVE = 28;
     /** Art kept above the floor where a column is opaque all the way up (walls, cave backdrops). */
     public static final int WALL_FOOT = 9;
+    /** The narrowest run of opaque-to-the-top columns treated as a wall rather than part of a prop. */
+    public static final int MIN_WALL_WIDTH = 64;
+    /** The widest gap of see-through columns inside one wall (between a waterfall's streams). */
+    public static final int WALL_GAP = 4;
 
     /**
      * One carved piece.
@@ -69,19 +73,7 @@ public final class StageCarver {
      * the jagged underside.
      */
     public Piece carve(int x, int floorY, int width, int reach, int depth, int edgeDepth, long seed) {
-        int[] floor = new int[width];
-        int last = floorY;
-        for (int i = 0; i < width; i++) {
-            int f = floorBelow(x + i, floorY - reach, reach * 2);
-            floor[i] = f < 0 ? last : f;
-            last = floor[i];
-        }
-        // Smooth single-column spikes in the collision line (posts, spring stubs).
-        for (int i = 1; i < width - 1; i++) {
-            if (Math.abs(floor[i] - floor[i - 1]) > 6 && Math.abs(floor[i] - floor[i + 1]) > 6) {
-                floor[i] = (floor[i - 1] + floor[i + 1]) / 2;
-            }
-        }
+        int[] floor = floorLine(x, floorY, width, reach);
         int top = Integer.MAX_VALUE;
         int lowest = Integer.MIN_VALUE;
         int[] depthAt = new int[width];
@@ -99,15 +91,13 @@ public final class StageCarver {
         int[] pixels = new int[width * height];
         int[] surface = new int[width];
         int[] bottom = new int[width];
+        int[] keepAt = keepAbove(x, floor);
         for (int i = 0; i < width; i++) {
             int lx = x + i;
             surface[i] = floor[i] - top;
             bottom[i] = floor[i] + depthAt[i] - top;
             int fill = 0;
-            // A column opaque all the way up is a wall or cave backdrop, not a prop: keep its foot only.
-            int run = 0;
-            while (run < KEEP_ABOVE && (pixel(lx, floor[i] - 1 - run) >>> 24) != 0) run++;
-            int keep = run >= KEEP_ABOVE ? WALL_FOOT : KEEP_ABOVE;
+            int keep = keepAt[i];
             for (int y = floor[i] - keep; y < floor[i] + depthAt[i]; y++) {
                 int argb = pixel(lx, y);
                 boolean below = y >= floor[i];
@@ -137,6 +127,61 @@ public final class StageCarver {
             }
         }
         return new Piece(new SceneImage(width, height, pixels), surface, bottom);
+    }
+
+    /**
+     * The island's floor row for each of {@code width} columns from level column {@code x}: the
+     * first floor within {@code reach} rows of {@code floorY}, with single-column spikes smoothed.
+     */
+    int[] floorLine(int x, int floorY, int width, int reach) {
+        int[] floor = new int[width];
+        int last = floorY;
+        for (int i = 0; i < width; i++) {
+            int f = floorBelow(x + i, floorY - reach, reach * 2);
+            floor[i] = f < 0 ? last : f;
+            last = floor[i];
+        }
+        // Smooth single-column spikes in the collision line (posts, spring stubs).
+        for (int i = 1; i < width - 1; i++) {
+            if (Math.abs(floor[i] - floor[i - 1]) > 6 && Math.abs(floor[i] - floor[i + 1]) > 6) {
+                floor[i] = (floor[i - 1] + floor[i + 1]) / 2;
+            }
+        }
+        return floor;
+    }
+
+    /**
+     * How many rows of art to keep above each column's floor. A column opaque all the way up is a
+     * wall or cave backdrop, not a prop, and keeps only its foot. Such columns are judged as a
+     * group (runs joined across gaps of up to {@link #WALL_GAP} columns, like a waterfall's
+     * streams): a group at least {@link #MIN_WALL_WIDTH} wide, or running off either end of the
+     * piece, is a wall. A narrower group inside the piece is the solid middle of a prop (IceCap's
+     * crystal pillars, Mushroom Hill's posts) and keeps the prop's full height: trimmed alone, its
+     * see-through edges kept their height around a cut middle and left holes in the prop.
+     */
+    int[] keepAbove(int x, int[] floor) {
+        int width = floor.length;
+        boolean[] wall = new boolean[width];
+        for (int i = 0; i < width; i++) {
+            int run = 0;
+            while (run < KEEP_ABOVE && (pixel(x + i, floor[i] - 1 - run) >>> 24) != 0) run++;
+            wall[i] = run >= KEEP_ABOVE;
+        }
+        int[] keep = new int[width];
+        java.util.Arrays.fill(keep, KEEP_ABOVE);
+        for (int i = 0; i < width; ) {
+            if (!wall[i]) {
+                i++;
+                continue;
+            }
+            int end = i + 1;
+            for (int next = end; next < width && next - end <= WALL_GAP; next++) {
+                if (wall[next]) end = next + 1;
+            }
+            if (end - i >= MIN_WALL_WIDTH || i == 0 || end == width) java.util.Arrays.fill(keep, i, end, WALL_FOOT);
+            i = end;
+        }
+        return keep;
     }
 
     /**

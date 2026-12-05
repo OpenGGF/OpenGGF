@@ -2049,6 +2049,12 @@ under the matching area heading; see the
 
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
 
+- **Super Sonic Bros.** shows Robotnik in his Egg Mobile on the character select grid and
+  the battle HUD, where only his head appeared before. IceCap's island keeps its crystal
+  pillars whole: the carver trimmed their solid middles to a stub while keeping their
+  see-through edges, which left holes in each crystal. Narrow solid props such as
+  Mushroom Hill's posts are kept whole the same way; walls are still trimmed to their foot.
+
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.
 
