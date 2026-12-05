@@ -130,6 +130,9 @@ under the matching area heading; see the
   cartridge. A player on a wall now leaves its upper probe in the first angle
   slot, and the hurt routine no longer refreshes the balance pair, so Tails
   balances toward the correct edge after landing from a hit.
+- **Lava Reef's Iwamodoki rocks** keep a sidekick's push while he is off
+  screen, so when he returns the rock restarts his walk animation as the
+  cartridge does.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.

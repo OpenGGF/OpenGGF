@@ -137116,3 +137116,26 @@ sensor first. S1 and S2 probe in the same order.
 - Complete LRZ and Tails LRZ2 produce byte-identical reports.
 
 Both new `TestPlayableSpriteMovement` cases fail without their change.
+
+## 2026-12-05 — Iwamodoki keeps an off-screen sidekick's push
+
+Sonic + Tails LRZ then first differed at row 32226 in act 2. Tails's walk
+mapping frame was `$02` where the ROM shows `$07`. Native probes showed that
+`loc_1E0A2` (sonic3k.asm:41557-41566) on the Iwamodoki at slot `$B3C2`
+wrote `$0001` to Tails's `anim`/`prev_anim` on row 32225, which restarts his
+walk script. The rock had kept his pushing bit since row 32205, when his idle
+branch (27830-27854) cleared only his own `Status_Push`. The Player_2 pass
+was skipped while he was off screen (41045-41054). An engine observer showed
+the latch surviving to row 32225 and then clearing through the engine's
+off-screen gate, whose ownership heuristic dropped the word. Iwamodoki now
+opts into the existing `preservesNativePushLatchAcrossSkippedSolidCheckpoints`
+hook.
+
+- Sonic + Tails LRZ moves from row 32226 (Tails mapping frame) to row 34801
+  (`x_speed`). Groups go from 1,328 to 1,327, rows 32226-32294 newly match,
+  and no row newly diverges.
+- Complete LRZ and Tails LRZ2 produce byte-identical reports.
+
+`loc_1DF88` (41435-41436) sends every off-screen S3K full solid to
+`loc_1E0A2`, so the same suppressed word can affect other S3K solids. This
+change does not alter the shared gate.

@@ -30,6 +30,7 @@ import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.AizLrzRockObjectInstance;
+import com.openggf.game.sonic3k.objects.badniks.IwamodokiBadnikInstance;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
@@ -408,6 +409,80 @@ public class TestSolidObjectManager {
         assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
         assertEquals(Sonic3kAnimationIds.WALK.id(), sidekick.getAnimationId());
         assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId());
+    }
+
+    /**
+     * Obj_Iwamodoki (sonic3k.asm:196606-196625) calls SolidObjectFull every frame. An
+     * off-screen Tails skips the P2 pass (41045-41054) and clears his own Status_Push in
+     * Tails_InputAcceleration_Path (27830-27854), but the rock keeps its pushing bit. When
+     * Tails is back on screen and the rock is off screen, loc_1DF88 (41435-41436) reaches
+     * loc_1E0A2 with that bit set and writes the Walk/Run word.
+     */
+    @Test
+    void iwamodokiOffscreenReleaseWritesWalkRunAfterTheSidekickDroppedItsPush() {
+        try {
+            var module = new Sonic3kGameModule();
+            AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+            var rock = new IwamodokiBadnikInstance(new ObjectSpawn(
+                    100, 100, Sonic3kObjectIds.HCZ_END_BOSS, 0, 0, false, 0));
+            var main = new TestPlayableSprite((short) 0, (short) 0);
+            var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+            var camera = new Camera(SonicConfigurationService.createStandalone());
+            var services = new TestObjectServices().withGameModule(module)
+                    .withCamera(camera)
+                    .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                    .withSidekicks(List.of(sidekick));
+            ObjectManager manager = buildManager(rock, services);
+            services.withDirectObjectManager(manager);
+            sidekick.useGameRules(GameRules.SONIC_3K);
+            sidekick.setCpuControlled(true);
+            sidekick.setRenderFlagOnScreen(true);
+            sidekick.setWidth(20);
+            sidekick.setHeight(38);
+            sidekick.setAir(false);
+            sidekick.setCentreX((short) 300);
+            sidekick.setCentreY((short) 100);
+            int frame = 0;
+            for (; frame < 3 && !rock.awake(); frame++) {
+                manager.update(0, main, List.of(sidekick), frame, false, true, false);
+                manager.refreshPostCameraRenderState();
+            }
+            assertTrue(rock.awake(), "Obj_WaitOffscreen releases the rock once it has been drawn");
+
+            sidekick.setCentreX((short) (100 - rock.getSolidParams().halfWidth() + 1));
+            sidekick.setXSpeed((short) 0x100);
+            sidekick.setAnimationId(Sonic3kAnimationIds.PUSH.id());
+            manager.update(0, main, List.of(sidekick), frame++, false, true, false);
+            manager.refreshPostCameraRenderState();
+            assertTrue(sidekick.getPushing());
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+
+            // Tails_InputAcceleration_Path clears only his own Status_Push and sets Wait.
+            sidekick.setPushing(false);
+            sidekick.setXSpeed((short) 0);
+            sidekick.setAnimationId(Sonic3kAnimationIds.WAIT.id());
+            sidekick.getAnimationManager().update(0);
+            sidekick.setRenderFlagOnScreen(false);
+            manager.update(0, main, List.of(sidekick), frame++, false, true, false);
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock),
+                    "the skipped Player_2 pass leaves the rock's pushing bit set");
+
+            // The rock's right edge is $70; a camera at $78 leaves it just off screen.
+            camera.setX((short) 0x78);
+            manager.refreshPostCameraRenderState();
+            assertFalse(rock.isWithinSolidContactBounds(), "Render_Sprites clears the rock's on-screen bit");
+            sidekick.setCentreX((short) 300);
+            sidekick.setRenderFlagOnScreen(true);
+            manager.update(0, main, List.of(sidekick), frame, false, true, false);
+            assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+            assertEquals(Sonic3kAnimationIds.WALK.id(), sidekick.getAnimationId(),
+                    "loc_1E0A2 writes Walk to anim");
+            assertEquals(Sonic3kAnimationIds.RUN.id(),
+                    sidekick.getAnimationManager().captureRewindState().lastAnimationId(),
+                    "and Run to the adjacent prev_anim byte");
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
     }
 
     @Test

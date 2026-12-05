@@ -377,7 +377,8 @@ replay reaches its next ring mismatch. The standalone Sonic + Tails replay keeps
 Tails's hurt animation through the rising top lift and the cartridge's
 boss-defeat countdown. A moving platform's side push now ends when Tails
 steps off its edge. Tails's first balance after a hurt landing faces the
-cartridge's edge, and the replay reaches Tails's mapping frame at row 32226.
+cartridge's edge. An off-screen Iwamodoki restarts Tails's walk when he
+returns, and the replay reaches its next speed mismatch at row 34801.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /

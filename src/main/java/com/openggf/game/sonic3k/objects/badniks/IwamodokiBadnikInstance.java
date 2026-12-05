@@ -270,6 +270,18 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean preservesNativePushLatchAcrossSkippedSolidCheckpoints() {
+        // Obj_Iwamodoki's tail calls SolidObjectFull every frame until detonation
+        // (sonic3k.asm:196606-196625), on screen or not. SolidObjectFull skips Player_2
+        // while the sidekick is off screen (41045-41054), and Tails's idle branch clears
+        // his own Status_Push (Tails_InputAcceleration_Path, 27830-27854), so the
+        // pushing bit outlives both. When Tails returns, an off-screen rock reaches
+        // loc_1E0A2 through loc_1DF88 (41435-41436), finds the bit and writes the
+        // Walk/Run word.
+        return !detonated;
+    }
+
+    @Override
     public int tailCallD4(int routineEntryX) {
         // d4 = x_pos(a0) and the badnik never moves, so MvSonicOnPtfm's carry is zero either way.
         return getX();
