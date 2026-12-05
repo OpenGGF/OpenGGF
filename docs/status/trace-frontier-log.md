@@ -137089,3 +137089,30 @@ other moving S3K solids do.
 
 The new `TestSolidObjectManager` case fails on the old key at the push-bit
 assertion and passes with the change.
+
+## 2026-12-05 — Tails balances toward the ROM's edge after a hurt landing
+
+Sonic + Tails LRZ then first differed at row 30701 in act 2: Tails's
+animation was `$05` where the ROM shows the balance animation `$06`. A native
+probe showed Tails's `next_tilt`/`tilt` stayed `$01`/`$03` through the hurt
+frames. The hurt routine `loc_1569C` (sonic3k.asm:29214-29226) lands through
+`Tails_DoLevelCollision` and never reaches the copy at `loc_138AA`
+(26283-26284). The engine refreshed the pair from the hurt landing (`$94`/`$01`).
+Skipping the copy on hurt dispatches made Tails balance, but facing right.
+
+A second probe of the frames before the hit showed the pre-hit `$01`/`$03`
+was Sonic's wall AnglePos output: Tails's own floor search found no tile and
+left the shared registers alone. Sonic was on a left wall, where
+`Player_WalkVertL` (19079-19109) and `Player_WalkVertR` (18920-18949) write
+the upper probe to `Primary_Angle`. The engine sent the second ground sensor
+to `Primary_Angle` in every mode, which on a wall is the lower edge, and
+published the pair reversed. Wall-mode AnglePos now publishes the upper
+sensor first. S1 and S2 probe in the same order.
+
+- Sonic + Tails LRZ moves from row 30701 (Tails animation) to row 32226
+  (Tails mapping frame, `$07` expected and `$02` actual). Groups go from
+  1,331 to 1,328. Row 30701 newly matches and no row newly diverges. No
+  mismatch pairs were added.
+- Complete LRZ and Tails LRZ2 produce byte-identical reports.
+
+Both new `TestPlayableSpriteMovement` cases fail without their change.

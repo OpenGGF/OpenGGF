@@ -1965,3 +1965,27 @@ platform on row 27911 and steps off on row 27912, where the ROM clears his
 push bit. `TestSolidObjectManager` drives the `$5F` y ramp through a step-off
 on a frame where the platform moves. The old key keeps the push bit, and the
 instance key clears it.
+
+## Balance edge after a hurt landing (2026-12-05)
+
+On row 30701 of the Sonic + Tails movie Tails takes his first control frame
+after a hurt landing. `Tails_InputAcceleration_Path` balances on the
+`next_tilt`/`tilt` pair copied at the end of the previous control frame
+(`loc_138AA`, sonic3k.asm:26283-26284). The hurt routine `loc_1569C`
+(29214-29226) lands through `sub_15716` and `Tails_DoLevelCollision` and has
+no copy, so the pair is still the one from the last control frame before the
+hit: `next_tilt` `$01`, `tilt` `$03`. The ROM takes the `tilt` branch, sets
+`Status_Facing` and plays animation `$06`.
+
+That pair is not Tails's own probe. He was airborne over empty tiles, and
+`Sonic_CheckFloor` leaves both registers alone when its search finds no tile,
+so the copy picked up what Sonic's AnglePos had left. Sonic was on a left
+wall, where `Player_WalkVertL` (19079-19109) probes the upper edge into
+`Primary_Angle` and the lower edge into `Secondary_Angle`;
+`Player_WalkVertR` (18920-18949) does the same. The engine always sent the
+second ground sensor to `Primary_Angle`, which is right for floor and ceiling
+but is the lower edge on a wall, so it published `$03`/`$01` instead.
+
+Two changes fix the row: the player tail skips the copy on a hurt-routine
+dispatch, and wall-mode AnglePos publishes the upper sensor as the primary
+probe. `TestPlayableSpriteMovement` covers both and fails without each change.
