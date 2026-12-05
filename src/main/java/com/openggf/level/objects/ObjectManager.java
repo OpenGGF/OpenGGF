@@ -1108,6 +1108,28 @@ public class ObjectManager {
                 instance, player, sidekicks, solidPostMovement, registers);
     }
 
+    /** See {@link ObjectCollisionResponseList#addRetypedSstToCurrentBuild}. */
+    void publishRetypedSstTail(ObjectInstance replacement) {
+        if (initialDispatch.isActive() || touchUsesPreviousCollisionResponseList()) {
+            collisionResponseList.addRetypedSstToCurrentBuild(replacement, objectCallbacks);
+        }
+    }
+
+    /**
+     * Publishes a routine that adds itself ahead of its own off-screen delete
+     * tail ({@link TouchListedBeforeRangeTail}):
+     * the list keeps that SST's word even when the tail then deletes it.
+     */
+    private boolean publishCollisionResponseBeforeRangeTail(ObjectInstance instance) {
+        if (objectCallbacks.call(instance, instance::isDestroyed)
+                || !(instance instanceof TouchListedBeforeRangeTail early)
+                || !objectCallbacks.call(instance, early::publishesTouchResponseBeforeRangeTail)) {
+            return false;
+        }
+        publishCollisionResponseAfterDispatch(instance);
+        return true;
+    }
+
     // Publish after the native delete/range tail.
     // Sprite_CheckDeleteTouch3 (loc_1B666) rejects range before Add_SpriteToCollisionResponseList.
     void publishCollisionResponseAfterDispatch(ObjectInstance instance) {
@@ -1488,6 +1510,7 @@ public class ObjectManager {
         // Keep placed objects that lose their slot out of the fallback pass.
         processedInExecLoopScratch.add(instance);
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        boolean publishedBeforeRangeTail = publishCollisionResponseBeforeRangeTail(instance);
 
         // S2/S3K check lifetime on the updated reference coordinate.
         if (!objectCallbacks.call(instance, instance::isDestroyed)
@@ -1499,7 +1522,9 @@ public class ObjectManager {
             finishDestroyedExecutionSlot(instance, population.spawnByInstance.get(instance), removalCallback);
             return true;
         }
-        publishCollisionResponseAfterDispatch(instance);
+        if (!publishedBeforeRangeTail) {
+            publishCollisionResponseAfterDispatch(instance);
+        }
         return false;
     }
 
@@ -1544,6 +1569,7 @@ public class ObjectManager {
             return true;
         }
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        boolean publishedBeforeRangeTail = !counterBased && publishCollisionResponseBeforeRangeTail(instance);
         // The counter pass attempts fallback range retirement before testing destruction.
         if ((counterBased || !objectCallbacks.call(instance, instance::isDestroyed))
                 && unloadIfOutsideLifetimeWindow(instance, spawn, -1, cameraX)) {
@@ -1553,7 +1579,9 @@ public class ObjectManager {
             retireDestroyedFallbackObject(instance, spawn);
             return true;
         }
-        publishCollisionResponseAfterDispatch(instance);
+        if (!publishedBeforeRangeTail) {
+            publishCollisionResponseAfterDispatch(instance);
+        }
         return false;
     }
 

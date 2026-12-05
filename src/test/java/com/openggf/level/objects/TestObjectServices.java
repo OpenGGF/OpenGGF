@@ -90,13 +90,33 @@ public class TestObjectServices implements ObjectServices {
         return this;
     }
 
-    /** Supplies the response entries already published when a mocked manager dispatches an object. */
+    /** First SST slot given to mocked collision-response owners. */
+    public static final int FIRST_STUB_RESPONSE_SLOT = 0x20;
+
+    /**
+     * Supplies the response entries already published when a mocked manager
+     * dispatches an object, publishing {@code targets} in order. A mocked
+     * {@link AbstractObjectInstance} also gets SST slot {@code FIRST_STUB_RESPONSE_SLOT + index}, and the manager
+     * resolves that slot to it, as native slot-addressed readers expect.
+     */
     public static void stubCurrentCollisionResponses(ObjectManager manager, List<ObjectInstance> targets) {
         ObjectCollisionResponseList responses = new ObjectCollisionResponseList();
-        for (ObjectInstance target : targets) {
+        for (int index = 0; index < targets.size(); index++) {
+            ObjectInstance target = targets.get(index);
+            if (target instanceof AbstractObjectInstance owner
+                    && org.mockito.Mockito.mockingDetails(owner).isMock()) {
+                int slot = FIRST_STUB_RESPONSE_SLOT + index;
+                org.mockito.Mockito.when(owner.getSlotIndex()).thenReturn(slot);
+                org.mockito.Mockito.when(manager.currentNativeSstOwner(slot)).thenReturn(owner);
+            }
             responses.addToCurrentBuild(target);
         }
         org.mockito.Mockito.when(manager.initialCollisionResponseList()).thenReturn(responses);
+    }
+
+    /** Stubs the render_flags bit 7 a mocked owner kept from the completed sprite pass. */
+    public static void stubCompletedSpritePassOnScreen(AbstractObjectInstance owner, boolean onScreen) {
+        org.mockito.Mockito.when(owner.wasVisibleInCompletedSpritePass()).thenReturn(onScreen);
     }
 
     /** Installs the real manager owned by a direct {@link ObjectManager} test. */
