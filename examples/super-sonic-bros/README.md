@@ -66,7 +66,8 @@ beaten for that fighter and the high score, and plays the ending theme.
 
 The Rules page also sets monitor frequency (off, low, medium, high) and which monitors can
 drop, team battle (red, blue, green) with optional friendly fire, up-to-jump, and a damage
-ratio. Rules are saved.
+ratio. Rules are saved. Its **Fighter voices** row (off by default) lets the fighters say their
+win lines; the announcer always speaks.
 
 ### Monitors
 
@@ -145,8 +146,9 @@ finish (`ui/VoiceChannel`), timed by each clip's length, which `ui/VoiceClips` r
 file's pages when the mod registers. A player's newer pick replaces their lines that have not
 started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
 lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
-the clip is unavailable) holds nothing. The manifest plays the announcer at gain 0.794 (-2 dB) and
-the fighters at 0.668 (-3.5 dB).
+the clip is unavailable) holds nothing. Fighter lines (`voice-*`) are dropped unless Fighter
+voices is on (`ui/Settings`, off by default); the announcer always speaks. The manifest plays the
+announcer at gain 0.794 (-2 dB) and the fighters at 0.668 (-3.5 dB).
 
 ## Select poses
 
@@ -170,7 +172,8 @@ animation on the results screen instead.
 ## Records
 
 `saves/mods/super-sonic-bros/records.txt` keeps matches played, your wins, and per fighter
-picks, wins, KOs, falls and damage dealt; `rules.txt` keeps the last rules.
+picks, wins, KOs, falls and damage dealt; `rules.txt` keeps the last rules; `settings.txt` keeps
+the Fighter voices setting.
 
 ## Build and run
 

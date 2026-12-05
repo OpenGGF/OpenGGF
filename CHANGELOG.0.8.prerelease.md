@@ -2011,6 +2011,8 @@ under the matching area heading; see the
   wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
   dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
   uses his own act-clear pose instead of Sonic's frame numbers, which drew the wrong sprites.
+  Fighter voices are off by default: a new **Fighter voices** row on the Rules page turns the
+  fighters' win lines on, and the announcer always speaks. The setting is saved.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.

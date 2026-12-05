@@ -80,7 +80,8 @@ including anyone who has voiced these characters in games, cartoons or films.
 
 Each fighter has one line, **win**: on the results screen, after the announcer names them.
 Picking a fighter on the character select (or in Classic setup) plays only the announcer's
-name line.
+name line. Fighter lines play only when **Fighter voices** is on (Rules page, off by default);
+the announcer always speaks.
 
 Max length: 2.5 s.
 

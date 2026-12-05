@@ -25,6 +25,7 @@ import java.util.function.ToIntFunction;
  *       screen change completes, so the old screen's leftovers are not said over the new one.</li>
  * </ul>
  * A line already being said always finishes: the mod cannot stop a sound effect once started.
+ * A line the {@linkplain #setAllowed filter} rejects (fighter voices switched off) is never queued.
  */
 public final class VoiceChannel {
     private record Line(String id, String group, long queued) { }
@@ -32,6 +33,7 @@ public final class VoiceChannel {
     private final ToIntFunction<String> lengthTicks;
     private final Predicate<String> player;
     private final ArrayDeque<Line> waiting = new ArrayDeque<>();
+    private Predicate<String> allowed = id -> true;
     private long now;
     private long quietAt;
 
@@ -44,6 +46,11 @@ public final class VoiceChannel {
         this.player = Objects.requireNonNull(player, "player");
     }
 
+    /** Sets which lines may be said; the rest are dropped when they are asked for. */
+    public void setAllowed(Predicate<String> allowed) {
+        this.allowed = Objects.requireNonNull(allowed, "allowed");
+    }
+
     /** Advances to {@code tick} and starts the next waiting line if the channel has gone quiet. */
     public void tick(long tick) {
         now = tick;
@@ -52,7 +59,7 @@ public final class VoiceChannel {
 
     /** Queues {@code id} behind the waiting lines. */
     public void say(String id) {
-        waiting.add(new Line(id, null, now));
+        if (allowed.test(id)) waiting.add(new Line(id, null, now));
         drain();
     }
 
@@ -60,7 +67,7 @@ public final class VoiceChannel {
     public void sayLatest(String group, String... ids) {
         Objects.requireNonNull(group, "group");
         waiting.removeIf(l -> group.equals(l.group()));
-        for (String id : ids) waiting.add(new Line(id, group, now));
+        for (String id : ids) if (allowed.test(id)) waiting.add(new Line(id, group, now));
         drain();
     }
 

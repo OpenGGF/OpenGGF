@@ -42,6 +42,7 @@ public final class Game {
     public final Roster roster = new Roster();
     public final Stages stages = new Stages();
     public final Records records = new Records();
+    public final Settings settings = new Settings();
     public final Slot[] slots = new Slot[4];
     private final Map<Integer, StageBuilder.Built> built = new HashMap<>();
     private final Map<String, Optional<SelectPose>> victoryPoses = new HashMap<>();
@@ -71,6 +72,8 @@ public final class Game {
         for (int i = 0; i < 4; i++) slots[i] = new Slot();
         rules.load(ctx.storage().read("rules.txt").orElse(null));
         records.load(ctx.storage());
+        settings.load(ctx.storage());
+        voices.setAllowed(settings::allows);
         seed = System.nanoTime();
     }
 
@@ -79,6 +82,8 @@ public final class Game {
     public int height() { return ctx.height(); }
 
     public void saveRules() { ctx.storage().write("rules.txt", rules.save()); }
+
+    public void saveSettings() { settings.save(ctx.storage()); }
 
     // ------------------------------------------------------------------ screens
 
