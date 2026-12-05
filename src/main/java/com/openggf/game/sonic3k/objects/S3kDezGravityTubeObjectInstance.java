@@ -5,6 +5,8 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.runtime.S3kDezZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
@@ -284,15 +286,63 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
     }
 
     /**
-     * RideObject_SetRide (sonic3k.asm:42067-42074) and sub_33C34 (:70207-70214) clear the
-     * previous interact owner's standing bit before assigning the new one. The live latch is
-     * the engine's equivalent: an old tube must not run its exit after an earlier slot has
-     * already taken this rider.
+     * RideObject_SetRide (sonic3k.asm:42065-42069) and sub_33C34 (:70207-70211) clear the
+     * previous interact owner's standing bit before assigning the new one. When another
+     * gravity tube took the rider, its catch already cleared exactly the bit its d6 named
+     * ({@link #clearPreviousTubeBit}), so whatever bits remain here are still live in the ROM:
+     * this tube keeps passing the rider through {@code loc_4917A} while {@code Status_OnObj}
+     * is set. For any other new owner the live latch stays the engine's stand-in.
      */
     private void dropStaleRide(AbstractPlayableSprite player, RiderState state) {
-        if (state.standingBits != 0 && player.getLatchedSolidObjectInstance() != this) {
+        Object latched = player.getLatchedSolidObjectInstance();
+        if (state.standingBits != 0 && latched != this
+                && !(latched instanceof S3kDezGravityTubeObjectInstance)) {
             state.standingBits = 0;
         }
+    }
+
+    /**
+     * The {@code bclr d6,status(a3)} that RideObject_SetRide (:42065-42069) and sub_33C34
+     * (:70207-70211) apply to the rider's current interact when {@code Status_OnObj} is set.
+     * Only the bit this catch's d6 names is cleared; a dirty Player_2 d6 can leave the old
+     * tube's clean bit set.
+     */
+    private void clearPreviousTubeBit(AbstractPlayableSprite player, RiderState state,
+                                      int standingBit) {
+        if (player.isOnObject()
+                && player.getLatchedSolidObjectInstance() instanceof S3kDezGravityTubeObjectInstance previous) {
+            RiderState previousState = state == playerOneState
+                    ? previous.playerOneState : previous.playerTwoState;
+            previousState.standingBits &= ~(1 << standingBit);
+        }
+    }
+
+    /** The rider's byte in {@code _unkF7B0}, shared by every gravity tube. */
+    private int angle(RiderState state) {
+        S3kDezZoneRuntimeState dez = dezState();
+        return dez != null ? dez.gravityTubeAngle(playerIndex(state)) : state.angle;
+    }
+
+    private void setAngle(RiderState state, int angle) {
+        S3kDezZoneRuntimeState dez = dezState();
+        if (dez != null) {
+            dez.setGravityTubeAngle(playerIndex(state), angle & 0xFF);
+        } else {
+            state.angle = angle & 0xFF;
+        }
+    }
+
+    private int playerIndex(RiderState state) {
+        return state == playerOneState ? 0 : 1;
+    }
+
+    /** Hosts without Death Egg runtime state (Stageplay, unit fixtures) keep a local byte. */
+    private S3kDezZoneRuntimeState dezState() {
+        ObjectServices objectServices = tryServices();
+        if (objectServices == null || objectServices.zoneRuntimeRegistry() == null) {
+            return null;
+        }
+        return S3kRuntimeStates.currentDez(objectServices.zoneRuntimeRegistry()).orElse(null);
     }
 
     private void runFor(AbstractPlayableSprite player, RiderState state, int vIntRunCount,
@@ -323,6 +373,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         if (isIgnorable(player)) {
             return;
         }
+        clearPreviousTubeBit(player, state, standingBit);
         setRide(player);
         // lsr.w #3,d1 then, for the bit 6 tube, lsr.w #1 again (:95284-95289). d1 is the
         // biased dy that the band test just accepted, so the index is always in range.
@@ -333,7 +384,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         } else {
             table = MOUNT_ANGLES;
         }
-        state.angle = table[Math.min(index, table.length - 1)];
+        setAngle(state, table[Math.min(index, table.length - 1)]);
         state.standingBits = 1 << standingBit;
         player.setFlipType(RIDE_FLIP_TYPE);
         publishTubeAnimationWord(player);
@@ -364,10 +415,11 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         int step = isWide() ? ANGLE_STEP_WIDE : ANGLE_STEP;
         // GetSineCosine returns the cosine in d1 (:3057); muls.w d0,d1 / swap d1 keeps the
         // high word, which is the 8.8 cosine scaled by the amplitude (:95353-95358).
-        int lift = (TrigLookupTable.cosHex(state.angle) * amplitude) >> 16;
+        int angle = angle(state);
+        int lift = (TrigLookupTable.cosHex(angle) * amplitude) >> 16;
         NativePositionOps.writeYPosPreserveSubpixel(player, (getY() + lift) & 0xFFFF);
-        player.setFlipAngle(state.angle);
-        state.angle = (state.angle + step) & 0xFF;
+        player.setFlipAngle(angle);
+        setAngle(state, angle + step);
         if (player.getGSpeed() == 0) {
             player.setGSpeed((short) 1);
             publishTubeAnimationWord(player);
@@ -418,13 +470,14 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
                 || (player.isObjectControlled() && !player.isObjectControlAllowsCpu())) {
             return false;
         }
+        clearPreviousTubeBit(player, state, regs.standingBit());
         setRide(player);
         // sub_33C34's bset d6,status(a0) (:70226): the bit this call's d6 names.
         state.standingBits |= 1 << regs.standingBit();
         player.setAngle((byte) 0xC0);
         player.setDirection(com.openggf.physics.Direction.RIGHT);
         // move.b #0,(a2) then #$80 when the player is left of the tube (:95442-95446).
-        state.angle = (short) (player.getCentreX() - getX()) < 0 ? 0x80 : 0;
+        setAngle(state, (short) (player.getCentreX() - getX()) < 0 ? 0x80 : 0);
         // move.w y_vel(a1),ground_vel(a1) / neg.w (:95448-95449).
         int groundVel = -player.getYSpeed();
         if ((short) (player.getCentreY() - getY()) < 0) {
@@ -463,11 +516,12 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         if (!player.isOnObject()) {
             return false;
         }
-        int swing = (TrigLookupTable.cosHex(state.angle) * SWING_AMPLITUDE) >> 16;
+        int angle = angle(state);
+        int swing = (TrigLookupTable.cosHex(angle) * SWING_AMPLITUDE) >> 16;
         NativePositionOps.writeXPosPreserveSubpixel(player, (getX() + swing) & 0xFFFF);
-        int frameIndex = (state.angle & 0xFF) / SWING_FRAME_DIVISOR;
+        int frameIndex = angle / SWING_FRAME_DIVISOR;
         player.setMappingFrame(SWING_FRAMES[Math.min(frameIndex, SWING_FRAMES.length - 1)]);
-        state.angle = (state.angle + SWING_ANGLE_STEP) & 0xFF;
+        setAngle(state, angle + SWING_ANGLE_STEP);
         playTunnelSfx(vIntRunCount);
         return true;
     }
@@ -604,7 +658,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
     }
 
     public int angleForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).angle;
+        return angle(playerOne ? playerOneState : playerTwoState);
     }
 
     public boolean isVerticalForTest() {
@@ -645,10 +699,10 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
 
     /**
-     * The ROM keeps the standing bit in the object's own {@code status} and the angle byte in
-     * the per-player global {@code _unkF7B0}. Only one tube can hold a given player at a time
-     * — the standing bit is what gates the mount — so holding the angle beside the bit in the
-     * object is the same state with the same lifetime, and it rewinds with the object.
+     * The ROM keeps the standing bits in the object's own {@code status} and the angle byte
+     * in the per-player global {@code _unkF7B0}. A dirty Player_2 d6 can leave two tubes
+     * holding one rider, so the angle lives in {@link S3kDezZoneRuntimeState}; the local
+     * {@link #angle} serves only hosts without that state.
      */
     private static final class RiderState {
         /**

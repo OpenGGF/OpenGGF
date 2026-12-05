@@ -63,7 +63,9 @@ under the matching area heading; see the
 - In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
   from the tube on the frames Sonic's ride loads new sprite art, and is
   caught again, restarting his swing, when he later passes the tube's
-  centre band, as on the cartridge.
+  centre band, as on the cartridge. Stacked tubes share each player's
+  swing, so Tails keeps the cartridge's rhythm when a lower tube takes
+  him while the upper one still holds him.
 
 - Death Egg's teleporters spin the rider's sprite without changing the
   direction the rider faces.
