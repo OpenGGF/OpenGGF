@@ -195,12 +195,16 @@ tracks: []
 sfx:
   - id: ann-go
     assetPath: audio/voice/ann-go.ogg
-    gain: 1.0
+    gain: 0.794
   - id: voice-sonic-select
     assetPath: audio/voice/voice-sonic-select.ogg
-    gain: 1.0
+    gain: 0.668
   # ...one entry for every id above
 ```
+
+- **Mix:** the shipped manifest plays announcer lines (`ann-*`) at gain 0.794 (−2 dB) and
+  fighter lines (`voice-*`) at 0.668 (−3.5 dB), so the voices sit under the game's music and
+  effects. Keep new lines at their group's gain rather than re-encoding the clips quieter.
 
 - **Check:** `python3 examples/super-sonic-bros/build.py` must still report
   `Validation passed: 0 findings`.

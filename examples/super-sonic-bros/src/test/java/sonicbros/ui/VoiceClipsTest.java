@@ -49,6 +49,22 @@ class VoiceClipsTest {
         }
     }
 
+    @Test void announcerPlaysTwoAndFightersThreeAndAHalfDecibelsUnderTheirClips() throws IOException {
+        String id = null;
+        int checked = 0;
+        for (String raw : new String(resource("audio/audio-manifest.yaml"), StandardCharsets.UTF_8).split("\n")) {
+            String line = raw.strip();
+            if (line.startsWith("- id:")) id = line.substring(5).strip();
+            else if (line.startsWith("gain:")) {
+                double gain = Double.parseDouble(line.substring(5).strip());
+                double db = id.startsWith("ann-") ? -2.0 : -3.5;
+                assertEquals(db, 20 * Math.log10(gain), 0.01, id);
+                checked++;
+            }
+        }
+        assertEquals(69, checked);
+    }
+
     @Test void lengthsRoundUpToWholeTicks() throws IOException {
         byte[] ogg = resource("audio/voice/ann-go.ogg");
         long samples = VoiceClips.samples(ogg);
