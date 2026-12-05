@@ -137166,3 +137166,17 @@ uses the plain byte.
   byte identical.
 - Composed with L3's c69301ef24, Tails full-chain FBZ3 is fully green. L6's
   b37d134a38 does not move Knuckles Super FBZ1 f1610 or FBZ2 f152.
+
+## 2026-12-04 - The FBZ Knuckles pilot head queues its art
+
+Knuckles Super FBZ4 then stopped at f5852. Native Kos module and direct
+queues turned busy with `ArtKosM_EggRoboHead` ($15FDDC) bound for
+`ArtTile_RobotnikShip`. `Obj_FBZRobotnikHeadInit` reaches `sub_67B14`
+for Knuckles, but the engine's FBZ head had no init step.
+
+- Lane alone: f5852 `queue.s3k_kos_direct.busy` -> f6562 (Knuckles hurt
+  during the boss: native `x_speed` $0000, engine -$0200, routine $02/$04,
+  rings 155/0), 135 -> 128 errors, -10/+0 field/row pairs, zero newly
+  divergent rows, same 8,188-row gate.
+- The other eight FBZ reports (Knuckles Super FBZ1-FBZ3, S+T FBZ and the
+  Tails full-chain FBZ set) are byte identical.

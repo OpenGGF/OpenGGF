@@ -316,7 +316,10 @@ class TestFbzCampaignBossRecipe {
             @Override public GameModule gameModule() { return module; }
             @Override public LevelEventProvider levelEventProvider() { return bridge; }
             @Override public int romZoneId() { return zone; }
+            // A Knuckles head submits ArtKosM_EggRoboHead through the native module queue.
+            @Override public com.openggf.level.resources.KosinskiModuleQueue kosinskiModuleQueue() { return kosQueue; }
         };
+        final com.openggf.level.resources.KosinskiModuleQueue kosQueue = acceptingKosQueue();
         World(PlayerCharacter character) {
             GraphicsManager.getInstance().initHeadless();
             services.withPlayerQuery(new ObjectPlayerQuery(() -> player, List::of));
@@ -338,6 +341,17 @@ class TestFbzCampaignBossRecipe {
             return controller;
         }
         void tick() { manager.update(0, player, List.of(), frame++); }
+        private static com.openggf.level.resources.KosinskiModuleQueue acceptingKosQueue() {
+            var queue = org.mockito.Mockito.mock(com.openggf.level.resources.KosinskiModuleQueue.class);
+            try {
+                org.mockito.Mockito.when(queue.enqueue(org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                        .thenReturn(true);
+            } catch (java.io.IOException impossible) {
+                throw new AssertionError(impossible);
+            }
+            return queue;
+        }
     }
     static final class DeclinedRecipe extends ObjectCallbackAbortException {
         DeclinedRecipe() { super("controlled optional provider first fault", null); }

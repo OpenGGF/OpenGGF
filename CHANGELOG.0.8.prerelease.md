@@ -198,6 +198,8 @@ under the matching area heading; see the
   take the same object slots as on the cartridge.
   Tails regains ground-wall checks when his despawn clears the cage's control.
   The Act 2 subboss stops registering body contact once its defeat wait starts.
+  With Knuckles, the final boss's pilot loads the Egg Robo head art when it
+  appears, as the cartridge does.
   The final capsule becomes solid as its body enters the camera's view.
   Tails stays on the boss platform through the victory pose.
 
