@@ -23,6 +23,8 @@ public final class StageCarver {
     public static final int MAX_FRINGE = 10;
     /** The tallest standing prop drawn whole; taller art (pillars, machinery) is left out. */
     public static final int PROP_HEIGHT = 56;
+    /** The tallest prop drawn whole when it stands clear inside a piece (IceCap's crystal pillars). */
+    public static final int TALL_PROP_HEIGHT = 160;
     /** Rows below the floor line where a left-out prop's foot is replaced by the ground beside it. */
     public static final int FOOT_DEPTH = 6;
     /** A left-out prop whose lowest pixel is within this many rows of the fringe stood on the ground. */
@@ -125,7 +127,7 @@ public final class StageCarver {
         int[] above = new int[width];
         for (int i = 0; i < width; i++) {
             above[i] = keepAt[i];
-            for (int d = PROP_HEIGHT - 1; d >= above[i]; d--) {
+            for (int d = TALL_PROP_HEIGHT - 1; d >= above[i]; d--) {
                 if (shown[d * width + i] == WHOLE) {
                     above[i] = d + 1;
                     break;
@@ -239,15 +241,15 @@ public final class StageCarver {
 
     /**
      * Which standing art the piece shows. A piece of standing art is 8-connected opaque pixels above
-     * the {@link #fringe} rows of grass or snow, followed up to {@link #PROP_HEIGHT} rows. A prop
-     * (narrower than two thirds of the piece) is drawn whole or not at all: whole, above the plain
-     * band if need be (Mushroom Hill's mushrooms), when it ends within {@link #PROP_HEIGHT} rows
-     * inside the piece; left out when it carries on above that (IceCap's crystal pillars, Mushroom
-     * Hill's pulley ratchet), past either end of the piece or into a wall trimmed to its foot. Loose
-     * bits standing under a left-out prop (the icicles at a crystal's foot) go with it, and the
-     * prop's foot is replaced by clear ground a whole number of blocks along the act, so no hole or
-     * stub is left. Wider art the piece crops (rails, hedges, tree lines) keeps the plain band;
-     * wider art that only runs too tall is left out too.
+     * the {@link #fringe} rows of grass or snow. A prop (narrower than two thirds of the piece) is
+     * drawn whole or not at all. It is drawn whole, above the plain band if need be, when it ends
+     * within {@link #PROP_HEIGHT} rows (Mushroom Hill's mushrooms), or within
+     * {@link #TALL_PROP_HEIGHT} rows (IceCap's crystal pillar stacks). It is left out when it carries
+     * on above that (Mushroom Hill's pulley ratchet), past either end of the piece or into a wall
+     * trimmed to its foot. Loose bits standing under a left-out prop go with it, and the prop's foot
+     * is replaced by clear ground a whole number of blocks along the act, so no hole or stub is
+     * left. Wider art the piece crops (rails, hedges, tree lines) keeps the plain band; wider art
+     * that only runs too tall (a crystal pillar filling a platform) is left out.
      */
     Standing standingArt(int x, int[] floor, int[] keep) {
         int width = floor.length;
@@ -255,45 +257,23 @@ public final class StageCarver {
         int[] ground = new int[width];
         java.util.Arrays.fill(ground, -1);
         boolean[] foot = new boolean[width];
-        byte[] mask = new byte[width * PROP_HEIGHT];
-        boolean[] seen = new boolean[width * PROP_HEIGHT];
-        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        byte[] mask = new byte[width * TALL_PROP_HEIGHT];
+        boolean[] seen = new boolean[width * TALL_PROP_HEIGHT];
         java.util.List<Art> arts = new java.util.ArrayList<>();
         for (int i = 0; i < width; i++) {
             for (int d = fringe; d < KEEP_ABOVE; d++) {
                 if (seen[d * width + i] || !standing(x, floor, keep, fringe, i, floor[i] - 1 - d)) continue;
-                Art art = new Art(new java.util.ArrayList<>());
-                art.left = art.right = i;
-                art.low = d;
-                seen[d * width + i] = true;
-                queue.add(new int[] {i, floor[i] - 1 - d});
-                while (!queue.isEmpty()) {
-                    int[] at = queue.poll();
-                    art.pixels.add(at);
-                    art.left = Math.min(art.left, at[0]);
-                    art.right = Math.max(art.right, at[0]);
-                    art.low = Math.min(art.low, floor[at[0]] - 1 - at[1]);
-                    for (int di = -1; di <= 1; di++) {
-                        for (int dy = -1; dy <= 1; dy++) {
-                            int ni = at[0] + di;
-                            int ny = at[1] + dy;
-                            if ((pixel(x + ni, ny) >>> 24) == 0) continue;
-                            int nd = ni < 0 || ni >= width ? 0 : floor[ni] - 1 - ny;
-                            if (ni < 0 || ni >= width || (nd >= fringe && keep[ni] != KEEP_ABOVE)) {
-                                art.cropped = true; // by an end of the piece or a trimmed wall
-                            } else if (nd >= PROP_HEIGHT) {
-                                art.tall = true;
-                            } else if (nd >= fringe && !seen[nd * width + ni]) {
-                                seen[nd * width + ni] = true;
-                                queue.add(new int[] {ni, ny});
-                            }
-                        }
-                    }
+                Art art = trace(x, floor, keep, fringe, i, d, seen, PROP_HEIGHT);
+                boolean wide = (art.right - art.left + 1) * 3 >= width * 2;
+                if (art.tall && !art.cropped && !wide) {
+                    // A tall prop standing clear inside the piece (IceCap's crystal pillars) is
+                    // drawn whole when it ends within the tall height.
+                    Art whole = trace(x, floor, keep, fringe, i, d, new boolean[seen.length], TALL_PROP_HEIGHT);
+                    if (!whole.tall && !whole.cropped && (whole.right - whole.left + 1) * 3 < width * 2) art = whole;
                 }
                 // Wide art the piece crops (rails, hedges, tree lines) keeps the plain band.
-                boolean wide = (art.right - art.left + 1) * 3 >= width * 2;
                 art.leaveOut = art.tall || art.cropped;
-                if (!wide || (art.tall && !art.cropped)) arts.add(art);
+                if (!wide || !art.cropped) arts.add(art);
             }
         }
         // Loose bits under a left-out prop (the icicles at a crystal's foot) go with it.
@@ -322,6 +302,44 @@ public final class StageCarver {
             }
         }
         return new Standing(mask, ground, groundFloor, fringe);
+    }
+
+    /**
+     * The standing art 8-connected to column {@code i}'s pixel {@code d} rows above its floor,
+     * followed up to {@code limit} rows above the floor and marked in {@code seen}.
+     */
+    private Art trace(int x, int[] floor, int[] keep, int fringe, int i, int d, boolean[] seen, int limit) {
+        int width = floor.length;
+        Art art = new Art(new java.util.ArrayList<>());
+        art.left = art.right = i;
+        art.low = d;
+        seen[d * width + i] = true;
+        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        queue.add(new int[] {i, floor[i] - 1 - d});
+        while (!queue.isEmpty()) {
+            int[] at = queue.poll();
+            art.pixels.add(at);
+            art.left = Math.min(art.left, at[0]);
+            art.right = Math.max(art.right, at[0]);
+            art.low = Math.min(art.low, floor[at[0]] - 1 - at[1]);
+            for (int di = -1; di <= 1; di++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    int ni = at[0] + di;
+                    int ny = at[1] + dy;
+                    if ((pixel(x + ni, ny) >>> 24) == 0) continue;
+                    int nd = ni < 0 || ni >= width ? 0 : floor[ni] - 1 - ny;
+                    if (ni < 0 || ni >= width || (nd >= fringe && keep[ni] != KEEP_ABOVE)) {
+                        art.cropped = true; // by an end of the piece or a trimmed wall
+                    } else if (nd >= limit) {
+                        art.tall = true;
+                    } else if (nd >= fringe && !seen[nd * width + ni]) {
+                        seen[nd * width + ni] = true;
+                        queue.add(new int[] {ni, ny});
+                    }
+                }
+            }
+        }
+        return art;
     }
 
     /**
@@ -373,7 +391,7 @@ public final class StageCarver {
     /** Whether column {@code i}'s pixel at level row {@code y} is opaque standing art above its fringe. */
     private boolean standing(int x, int[] floor, int[] keep, int fringe, int i, int y) {
         int d = floor[i] - 1 - y;
-        return keep[i] == KEEP_ABOVE && d >= fringe && d < PROP_HEIGHT && (pixel(x + i, y) >>> 24) != 0;
+        return keep[i] == KEEP_ABOVE && d >= fringe && d < KEEP_ABOVE && (pixel(x + i, y) >>> 24) != 0;
     }
 
     /**

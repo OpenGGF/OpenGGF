@@ -17,6 +17,12 @@ public final class StageArtChecks {
     public static void check(SceneRomArt rom) {
         robotnikPortraitHasTheEggMobile(new Art(rom));
         narrowSolidPropsKeepTheirWholeHeight();
+        // IceCap's two crystal pillar stacks stand whole on the island (about 130 rows each).
+        require(tallestStandingArt(rom, "ICECAP") >= 100, "the IceCap island draws its crystal pillars whole");
+        // Mushroom Hill's pulley ratchet is machinery, not scenery: nothing there stands taller
+        // than the mushrooms.
+        require(tallestStandingArt(rom, "MUSHROOM HILL") < StageCarver.PROP_HEIGHT,
+                "the Mushroom Hill island leaves the pulley ratchet out");
         standingArtIsShownWholeOrNotAtAll(rom, "ICECAP");
         standingArtIsShownWholeOrNotAtAll(rom, "MUSHROOM HILL");
     }
@@ -96,9 +102,9 @@ public final class StageArtChecks {
     /**
      * On the named stage's island and every platform, art standing on the ground (above the grass
      * or snow fringe, outside walls trimmed to their foot) is drawn whole or not at all: every
-     * opaque act pixel next to a drawn one is drawn too. IceCap's crystal pillars and Mushroom
-     * Hill's pulley ratchet run up past any kept height, and platform crops ran through crystals
-     * and flowers; each was drawn as a sliced piece.
+     * opaque act pixel next to a drawn one is drawn too. The carver used to slice IceCap's crystal
+     * pillars and Mushroom Hill's pulley ratchet at a fixed height, and platform crops ran through
+     * crystals and flowers.
      */
     private static void standingArtIsShownWholeOrNotAtAll(SceneRomArt rom, String name) {
         Stages.Stage stage = null;
@@ -124,7 +130,7 @@ public final class StageArtChecks {
         int cut = 0;
         for (int i = 0; i < width; i++) {
             if (keep[i] != StageCarver.KEEP_ABOVE) continue;
-            for (int d = fringe; d < StageCarver.PROP_HEIGHT; d++) {
+            for (int d = fringe; d < StageCarver.TALL_PROP_HEIGHT; d++) {
                 if (!drawn(image, surface, i, d)) continue;
                 int y = floor[i] - 1 - d;
                 for (int di = -1; di <= 1; di++) {
@@ -145,6 +151,21 @@ public final class StageArtChecks {
         }
         if (cut > 0) System.err.println(what + ": " + cut + " cut pixels");
         return cut;
+    }
+
+    /** How many rows above its floor the named stage's island draws art, at most. */
+    private static int tallestStandingArt(SceneRomArt rom, String name) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals(name)) stage = s;
+        require(stage != null, "the " + name + " stage");
+        StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+        SceneImage image = StageBuilder.build(rom, stage).island();
+        int[] surface = carver.carve(stage.x(), stage.floorY(), image.width(), 12, 1, 1, 0).surface();
+        int tallest = 0;
+        for (int i = 0; i < image.width(); i++) {
+            for (int d = 0; d < surface[i]; d++) if (drawn(image, surface, i, d)) tallest = Math.max(tallest, d + 1);
+        }
+        return tallest;
     }
 
     /** Whether the image draws column {@code i}'s act pixel {@code d} rows above its floor. */

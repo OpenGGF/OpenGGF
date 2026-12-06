@@ -174,7 +174,8 @@ class TestSuperSonicBrosScene {
     /**
      * The select screen's Robotnik portrait shows him in the Egg Mobile, island carving keeps
      * narrow solid props' height while trimming walls to their foot, and IceCap's and Mushroom
-     * Hill's islands and platforms draw standing art whole or not at all.
+     * Hill's islands and platforms draw standing art whole or not at all: IceCap's crystal pillars
+     * whole, Mushroom Hill's pulley ratchet left out.
      */
     @Test
     void robotnikPortraitAndIslandCarving() throws Exception {
