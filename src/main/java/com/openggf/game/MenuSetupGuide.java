@@ -346,6 +346,7 @@ public final class MenuSetupGuide {
             }
             case APPLY -> {
                 if (!consequential) return;
+                MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
                 styleAccepted = true;
                 go(Step.READY, 0);
             }

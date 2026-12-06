@@ -958,6 +958,9 @@ under the matching area heading; see the
   Sonic 2 in Game Setup or the setup guide used to start the game as Sonic,
   because Start re-checked the profile without the built-in Knuckles option.
 
+- **Solo Tails in Sonic 2** shows Tails' face and name on the HUD life
+  counter, as the cartridge loads for Tails alone, instead of Sonic's.
+
 - **Knuckles in Sonic 2:** the hub warns when starting tier one with the stock
   Sonic 2 title screen, special stages and ending and without Super Knuckles.
   The notice explains how to supply the optional lock-on image for tier two
