@@ -53,6 +53,9 @@ final class LevelPlayableArtInitializer {
     private final CrossGameFeatureProvider crossGameFeatures;
 
     private int sidekickPatternBankCursor;
+    /** The admitted team's shared follower art; replaced by every team-art initialization. */
+    private com.openggf.sprites.render.SharedPlayableArt sharedFollowerArt =
+            new com.openggf.sprites.render.SharedPlayableArt(this::reserveSidekickPatternBank);
     private final Map<String, DynamicArtDecisionOwner> playerArtDplcOwners = new HashMap<>();
 
     LevelPlayableArtInitializer(LevelManager levelManager,
@@ -197,22 +200,26 @@ final class LevelPlayableArtInitializer {
                 return;
             }
             TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
+            var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserve);
             Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
             if (mainShiftedBase == null) budget.includeFixed(mainArt);
+            boolean[] sharesArt = new boolean[sidekicks.size()];
             List<Integer> sidekickBases = new ArrayList<>(sidekickArts.size());
             for (int i = 0; i < sidekickArts.size(); i++) {
                 budget.member(i + 1);
-                sidekickBases.add(budget.reserve(sidekickArts.get(i)));
+                sharesArt[i] = followerSharesArt(i, sidekicks.get(i));
+                if (sharesArt[i]) shared.place(sidekickArts.get(i));
+                sidekickBases.add(sharesArt[i] ? null : budget.reserve(sidekickArts.get(i)));
             }
-            AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, levelManager.activeGameModule());
+            AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, shared, levelManager.activeGameModule());
             List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(sidekicks.size() + 1);
             budget.member(0);
-            auxiliaries.add(auxiliaryBanks.prepare(playable, mainArt));
+            auxiliaries.add(auxiliaryBanks.prepare(playable, mainArt, false));
             for (int i = 0; i < sidekicks.size(); i++) {
                 budget.member(i + 1);
-                auxiliaries.add(auxiliaryBanks.prepare(sidekicks.get(i), sidekickArts.get(i)));
+                auxiliaries.add(auxiliaryBanks.prepare(sidekicks.get(i), sidekickArts.get(i), sharesArt[i]));
             }
-            admitTeamArt(budget, playable, sidekicks, levelManager.activeGameModule());
+            admitTeamArt(budget, shared, playable, sidekicks, sharesArt, levelManager.activeGameModule());
 
             SpriteArtSet publishedMainArt = mainShiftedBase == null
                     ? mainArt : shiftToBank(mainArt, mainShiftedBase);
@@ -300,16 +307,20 @@ final class LevelPlayableArtInitializer {
             return;
         }
         TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
-        AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, levelManager.gameModule);
+        var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserve);
+        AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, shared, levelManager.gameModule);
         SpriteArtSet mainArt = loadBuiltinMainArt(playable, artProvider);
         PreparedAuxiliaryArt mainAuxiliary = null;
         if (validArt(mainArt)) {
             budget.includeFixed(mainArt);
-            mainAuxiliary = auxiliaryBanks.prepareBuiltin(playable, mainArt);
+            mainAuxiliary = auxiliaryBanks.prepareBuiltin(playable, mainArt, false);
         }
 
-        List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, auxiliaryBanks);
-        admitTeamArt(budget, playable, spriteManager.getSidekicks(), levelManager.gameModule);
+        List<AbstractPlayableSprite> team = spriteManager.getSidekicks();
+        boolean[] sharesArt = new boolean[team.size()];
+        List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, shared,
+                auxiliaryBanks, sharesArt);
+        admitTeamArt(budget, shared, playable, team, sharesArt, levelManager.gameModule);
 
         initializeMainPlayableLegacy(playable, mainArt, crossGame, mainAuxiliary);
         Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
@@ -431,7 +442,9 @@ final class LevelPlayableArtInitializer {
     }
 
     private List<PreparedBuiltinSidekick> prepareBuiltinSidekicks(PlayerSpriteArtProvider artProvider,
-                                                                 TeamArtBudget budget, AuxiliaryBanks auxiliaryBanks) {
+                                                                 TeamArtBudget budget,
+                                                                 com.openggf.sprites.render.SharedPlayableArt shared,
+                                                                 AuxiliaryBanks auxiliaryBanks, boolean[] sharesArt) {
         List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
         List<String> sidekickCharNames = new ArrayList<>(sidekicks.size());
         for (AbstractPlayableSprite sidekick : sidekicks) {
@@ -474,9 +487,11 @@ final class LevelPlayableArtInitializer {
                 continue;
             }
             budget.member(i + 1);
-            int shiftedBase = budget.reserve(sourceArt);
+            sharesArt[i] = followerSharesArt(i, sidekick);
+            if (sharesArt[i]) shared.place(sourceArt);
+            Integer shiftedBase = sharesArt[i] ? null : budget.reserve(sourceArt);
             prepared.add(new PreparedBuiltinSidekick(sidekick, sidekickCharName, sidekickProviders.get(i),
-                    sourceArt, shiftedBase, auxiliaryBanks.prepareBuiltin(sidekick, sourceArt)));
+                    sourceArt, shiftedBase, auxiliaryBanks.prepareBuiltin(sidekick, sourceArt, sharesArt[i])));
         }
         return prepared;
     }
@@ -486,8 +501,11 @@ final class LevelPlayableArtInitializer {
                                            CrossGameFeatureProvider crossGame, Palette mainWaterPalette) {
         AbstractPlayableSprite sidekick = prepared.sprite();
         String sidekickCharName = prepared.character();
-        SpriteArtSet sidekickArt = shiftToBank(prepared.art(), prepared.shiftedBase());
-        PlayerSpriteRenderer sidekickRenderer = new PlayerSpriteRenderer(sidekickArt);
+        SpriteArtSet sidekickArt = prepared.shiftedBase() == null
+                ? prepared.art() : shiftToBank(prepared.art(), prepared.shiftedBase());
+        PlayerSpriteRenderer sidekickRenderer = prepared.shiftedBase() == null
+                ? sharedFollowerArt.renderer(sidekickArt, graphicsManager)
+                : new PlayerSpriteRenderer(sidekickArt);
         Palette sidekickWaterPalette = loadNativeDonorWater(sidekick, sidekickCharName);
         RenderContext sidekickPaletteCtx = createSidekickPaletteContextLegacy(
                 prepared.provider(), mainArtProvider, sidekickCharName, mainCharName,
@@ -556,12 +574,15 @@ final class LevelPlayableArtInitializer {
                                    String mainCharName,
                                    SpriteArtSet sourceArt,
                                    CrossGameFeatureProvider crossGame,
-                                   int shiftedBase,
+                                   Integer shiftedBase,
                                    Palette sidekickPalette, Palette sidekickWaterPalette, Palette mainPalette, Palette mainWaterPalette,
                                    RenderContext mainCharacterContext,
                                    PreparedAuxiliaryArt auxiliary) throws IOException {
-            SpriteArtSet sidekickArt = shiftToBank(sourceArt, shiftedBase);
-            PlayerSpriteRenderer sidekickRenderer = new PlayerSpriteRenderer(sidekickArt, graphicsManager);
+            // A null base marks a follower after the first sidekick: it draws shared art.
+            SpriteArtSet sidekickArt = shiftedBase == null ? sourceArt : shiftToBank(sourceArt, shiftedBase);
+            PlayerSpriteRenderer sidekickRenderer = shiftedBase == null
+                    ? sharedFollowerArt.renderer(sidekickArt, graphicsManager)
+                    : new PlayerSpriteRenderer(sidekickArt, graphicsManager);
             RenderContext sidekickPaletteCtx = createSidekickPaletteContext(
                     sidekickCharName, mainCharName, sidekickPalette, mainPalette,
                     !sidekick.characterKey().isBuiltin() || usesDonation(sidekick) ? mainWaterPalette : null,
@@ -596,10 +617,7 @@ final class LevelPlayableArtInitializer {
 
     private void cachePlayableBank(AbstractPlayableSprite player, PlayerSpriteRenderer renderer,
                                    com.openggf.sprites.render.PlayerResidentBanks.Role role) {
-        if (GameServices.runtimeArtCoordinatorOrNull()
-                instanceof com.openggf.sprites.render.PlayerResidentBanks.Authority owner
-                && owner.getClass().getClassLoader() == com.openggf.sprites.render.PlayerResidentBanks.class.getClassLoader()
-                && owner.ownsBank(player, role)) {
+        if (claimedBank(player, role)) {
             com.openggf.sprites.render.PlayerResidentBanks.claim(renderer);
         }
         renderer.ensureCached(graphicsManager);
@@ -799,7 +817,9 @@ final class LevelPlayableArtInitializer {
             }
             if (auxiliary.dustShiftedBase() != null)
                 dustArt = shiftToBank(dustArt, auxiliary.dustShiftedBase());
-            PlayerSpriteRenderer dustRenderer = new PlayerSpriteRenderer(dustArt, graphicsManager);
+            PlayerSpriteRenderer dustRenderer = auxiliary.shared()
+                    ? sharedFollowerArt.renderer(dustArt, graphicsManager)
+                    : new PlayerSpriteRenderer(dustArt, graphicsManager);
             if (usesDonation(playable)) {
                 dustRenderer.setRenderContext(crossGameFeatures.getDonorRenderContext());
             }
@@ -878,7 +898,9 @@ final class LevelPlayableArtInitializer {
         SpriteArtSet tailsArt = prepared.art();
         if (auxiliary.tailShiftedBase() != null)
             tailsArt = shiftToBank(tailsArt, auxiliary.tailShiftedBase());
-        PlayerSpriteRenderer tailsRenderer = new PlayerSpriteRenderer(tailsArt, graphicsManager);
+        PlayerSpriteRenderer tailsRenderer = auxiliary.shared()
+                ? sharedFollowerArt.renderer(tailsArt, graphicsManager)
+                : new PlayerSpriteRenderer(tailsArt, graphicsManager);
         if (usesDonation(playable)) {
             tailsRenderer.setRenderContext(crossGameFeatures.getDonorRenderContext());
         }
@@ -919,10 +941,12 @@ final class LevelPlayableArtInitializer {
 
     /**
      * Refuses the team before any renderer claims a bank when its pattern IDs, atlas slots
-     * or the shield owner banks of the active shield sources could run out.
+     * or the shield owner banks of the active shield sources could run out. On admission the
+     * team's shared follower art replaces the previous team's.
      */
-    private void admitTeamArt(TeamArtBudget budget, AbstractPlayableSprite main,
-                              List<AbstractPlayableSprite> sidekicks, GameModule module) {
+    private void admitTeamArt(TeamArtBudget budget, com.openggf.sprites.render.SharedPlayableArt shared,
+                              AbstractPlayableSprite main, List<AbstractPlayableSprite> sidekicks,
+                              boolean[] sharesArt, GameModule module) {
         List<com.openggf.sprites.render.ShieldOwnerBankSource> shieldSources = new ArrayList<>(2);
         if (module != null && module.getObjectArtProvider()
                 instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
@@ -935,17 +959,22 @@ final class LevelPlayableArtInitializer {
         }
         // Sidekicks never hold shields; a CPU sidekick only shows the insta-shield, gated by
         // the same secondary ability PlayableSpriteMovement.tryShieldAbility checks.
-        // instaThrough[k]: insta-shield users among the first k sidekicks.
-        int[] instaThrough = new int[sidekicks.size() + 1];
-        for (int k = 1; k < instaThrough.length; k++) {
-            instaThrough[k] = instaThrough[k - 1] + (usesInstaShield(sidekicks.get(k - 1)) ? 1 : 0);
+        // privateInstaThrough[k]: insta-shield users with a private bank among the first k
+        // sidekicks; sharedInstaThrough[k]: whether one with shared art is among them.
+        int[] privateInstaThrough = new int[sidekicks.size() + 1];
+        boolean[] sharedInstaThrough = new boolean[sidekicks.size() + 1];
+        for (int k = 1; k < privateInstaThrough.length; k++) {
+            boolean insta = usesInstaShield(sidekicks.get(k - 1));
+            privateInstaThrough[k] = privateInstaThrough[k - 1] + (insta && !sharesArt[k - 1] ? 1 : 0);
+            sharedInstaThrough[k] = sharedInstaThrough[k - 1] || insta && sharesArt[k - 1];
         }
         boolean humanMain = !main.isCpuControlled();
         boolean mainInsta = usesInstaShield(main);
         budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), leading -> {
             int banks = 0;
             for (var source : shieldSources) {
-                banks = Math.max(banks, source.shieldOwnerBanksRequired(instaThrough[leading], humanMain, mainInsta));
+                banks = Math.max(banks, source.shieldOwnerBanksRequired(privateInstaThrough[leading],
+                        sharedInstaThrough[leading], humanMain, mainInsta));
             }
             return banks;
         });
@@ -957,6 +986,29 @@ final class LevelPlayableArtInitializer {
         if (donorBanks != null && !shieldSources.contains(donorBanks)) donorBanks.releaseShieldOwnerBanks();
         RenderContext.clearSidekickContexts();
         sidekickPatternBankCursor = budget.reserved();
+        // Art the team's followers reach later (a powered form, say) reserves past the team.
+        shared.allocateWith(this::reserveSidekickPatternBank);
+        sharedFollowerArt = shared;
+    }
+
+    /**
+     * The main character and the first sidekick keep their private, ROM-faithful DPLC banks.
+     * Later followers draw shared art unless a native owner models one of their banks itself.
+     */
+    private boolean followerSharesArt(int sidekickIndex, AbstractPlayableSprite sidekick) {
+        if (sidekickIndex < 1) return false;
+        for (var role : com.openggf.sprites.render.PlayerResidentBanks.Role.values()) {
+            if (claimedBank(sidekick, role)) return false;
+        }
+        return true;
+    }
+
+    private static boolean claimedBank(AbstractPlayableSprite player,
+                                       com.openggf.sprites.render.PlayerResidentBanks.Role role) {
+        return GameServices.runtimeArtCoordinatorOrNull()
+                instanceof com.openggf.sprites.render.PlayerResidentBanks.Authority owner
+                && owner.getClass().getClassLoader() == com.openggf.sprites.render.PlayerResidentBanks.class.getClassLoader()
+                && owner.ownsBank(player, role);
     }
 
     private static boolean usesInstaShield(AbstractPlayableSprite playable) {
@@ -966,20 +1018,25 @@ final class LevelPlayableArtInitializer {
     /** Uses the loaded bank sizes both for admission and for the subsequent renderer bindings. */
     private final class AuxiliaryBanks {
         private final TeamArtBudget budget;
+        private final com.openggf.sprites.render.SharedPlayableArt shared;
         private final GameModule gameModule;
         private int dustCount;
         private int tailCount;
 
-        private AuxiliaryBanks(TeamArtBudget budget, GameModule gameModule) {
+        private AuxiliaryBanks(TeamArtBudget budget, com.openggf.sprites.render.SharedPlayableArt shared,
+                               GameModule gameModule) {
             this.budget = budget;
+            this.shared = shared;
             this.gameModule = gameModule;
         }
 
-        PreparedAuxiliaryArt prepare(AbstractPlayableSprite playable, SpriteArtSet body) throws IOException {
-            return place(playable, loadSpindashDustArt(playable), loadTailsTailArt(playable, body, gameModule));
+        PreparedAuxiliaryArt prepare(AbstractPlayableSprite playable, SpriteArtSet body,
+                                     boolean sharesArt) throws IOException {
+            return place(playable, loadSpindashDustArt(playable), loadTailsTailArt(playable, body, gameModule),
+                    sharesArt);
         }
 
-        PreparedAuxiliaryArt prepareBuiltin(AbstractPlayableSprite playable, SpriteArtSet body) {
+        PreparedAuxiliaryArt prepareBuiltin(AbstractPlayableSprite playable, SpriteArtSet body, boolean sharesArt) {
             SpriteArtSet dust = null;
             PreparedTailArt tail = null;
             try {
@@ -992,15 +1049,22 @@ final class LevelPlayableArtInitializer {
             } catch (IOException e) {
                 LOGGER.log(SEVERE, "Failed to load cross-game tails tail art.", e);
             }
-            return place(playable, dust, tail);
+            return place(playable, dust, tail, sharesArt);
         }
 
-        private PreparedAuxiliaryArt place(AbstractPlayableSprite playable, SpriteArtSet dust, PreparedTailArt tail) {
+        private PreparedAuxiliaryArt place(AbstractPlayableSprite playable, SpriteArtSet dust, PreparedTailArt tail,
+                                           boolean sharesArt) {
+            if (sharesArt) {
+                // Followers after the first sidekick share their dust and tail art like their body.
+                if (validArt(dust)) shared.place(dust);
+                if (tail != null && validArt(tail.art())) shared.place(tail.art());
+                return new PreparedAuxiliaryArt(dust, null, tail, null, true);
+            }
             Integer dustBase = validArt(dust) ? place(dust, dustCount++ > 0) : null;
             Integer tailBase = tail != null && validArt(tail.art())
                     ? place(tail.art(), tailCount++ > 0 || requiresDonorTailBank(playable, tail.separate()))
                     : null;
-            return new PreparedAuxiliaryArt(dust, dustBase, tail, tailBase);
+            return new PreparedAuxiliaryArt(dust, dustBase, tail, tailBase, false);
         }
 
         private Integer place(SpriteArtSet art, boolean shifted) {
@@ -1012,10 +1076,11 @@ final class LevelPlayableArtInitializer {
 
     private record PreparedBuiltinSidekick(AbstractPlayableSprite sprite, String character,
                                            PlayerSpriteArtProvider provider, SpriteArtSet art,
-                                           int shiftedBase, PreparedAuxiliaryArt auxiliary) { }
+                                           Integer shiftedBase, PreparedAuxiliaryArt auxiliary) { }
     private record PreparedTailArt(SpriteArtSet art, boolean separate) { }
+    /** {@code shared}: the owner is a follower whose dust and tail draw shared art. */
     private record PreparedAuxiliaryArt(SpriteArtSet dustArt, Integer dustShiftedBase,
-                                        PreparedTailArt tailArt, Integer tailShiftedBase) { }
+                                        PreparedTailArt tailArt, Integer tailShiftedBase, boolean shared) { }
 
     private void initSuperState(AbstractPlayableSprite playable) {
         if (runtimeRefresh && playable.getSuperStateController() instanceof

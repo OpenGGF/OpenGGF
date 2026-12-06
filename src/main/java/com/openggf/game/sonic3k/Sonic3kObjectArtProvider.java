@@ -1072,9 +1072,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
      * moves it to virtual space; CPU sidekicks only show the insta-shield.
      */
     @Override
-    public int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain, boolean mainInstaShield) {
-        return ShieldPatternBanks.ownerBanksRequired(instaShieldSidekicks,
-                !(nativeShieldBankAllowed() && humanMain));
+    public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, boolean sharedInstaShieldFollowers,
+                                        boolean humanMain, boolean mainInstaShield) {
+        return ShieldPatternBanks.ownerBanksRequired(privateInstaShieldSidekicks,
+                !(nativeShieldBankAllowed() && humanMain),
+                sharedInstaShieldFollowers ? shieldArtSets.get(Sonic3kObjectArtKeys.INSTA_SHIELD) : null);
     }
 
     @Override

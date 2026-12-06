@@ -17,21 +17,32 @@ public final class PlayerResidentBanks {
     }
     public enum Role { BODY, APPENDAGE, ATTACHED_EFFECT }
 
-    /** Exact resident tiles and the renderer's own last-loaded frame. */
-    public record Snapshot(Pattern[] tiles, int lastFrame) {
+    /**
+     * Exact resident tiles and the renderer's own last-loaded frame. A follower drawing shared
+     * art (see {@link SharedPlayableArt}) owns no tiles: its state is which source tile each
+     * slot holds, and the shared tiles themselves are never captured or restored.
+     */
+    public record Snapshot(Pattern[] tiles, int lastFrame, int[] sharedSlots) {
         public Snapshot {
             tiles = copy(tiles);
+            sharedSlots = sharedSlots == null ? null : sharedSlots.clone();
         }
+        public Snapshot(Pattern[] tiles, int lastFrame) {
+            this(tiles, lastFrame, null);
+        }
+        @Override public int[] sharedSlots() { return sharedSlots == null ? null : sharedSlots.clone(); }
         @Override public Pattern[] tiles() { return copy(tiles); }
     }
 
     /** Ordinary initialization, draw DPLC and runtime decisions stop publishing; explicit owner writes remain. */
     public static void claim(PlayerSpriteRenderer renderer) {
+        requirePrivate(renderer);
         renderer.setResidentBankExternal(true);
     }
 
     /** Submits one frame's cues from {@code source} into the resident bank. */
     public static void load(PlayerSpriteRenderer renderer, SpriteDplcFrame cues, Pattern[] source) {
+        requirePrivate(renderer);
         if (cues != null && !cues.requests().isEmpty()) {
             renderer.ensureResidentBankCached();
             renderer.residentBank().applyRequests(cues.requests(), source);
@@ -39,11 +50,18 @@ public final class PlayerResidentBanks {
     }
 
     public static Snapshot capture(PlayerSpriteRenderer renderer) {
+        if (SharedPlayableArt.isShared(renderer)) {
+            return new Snapshot(new Pattern[0], renderer.residentLastFrame(), renderer.sharedSlots());
+        }
         return new Snapshot(renderer.residentBank().copyResident(), renderer.residentLastFrame());
     }
 
     /** Restores CPU and GPU tiles plus the last-loaded frame, without issuing cues. */
     public static void restore(PlayerSpriteRenderer renderer, Snapshot snapshot) {
+        if (SharedPlayableArt.isShared(renderer)) {
+            renderer.restoreSharedSlots(snapshot.sharedSlots, snapshot.lastFrame());
+            return;
+        }
         renderer.ensureResidentBankCached();
         renderer.residentBank().restoreResident(snapshot.tiles);
         renderer.restoreResidentLastFrame(snapshot.lastFrame());
@@ -51,8 +69,17 @@ public final class PlayerResidentBanks {
 
     /** Re-uploads a bank whose atlas indices another renderer used meanwhile. */
     public static void refreshTextures(PlayerSpriteRenderer renderer) {
+        // Shared tiles are never overwritten, so they need no refresh.
+        if (SharedPlayableArt.isShared(renderer)) return;
         renderer.ensureResidentBankCached();
         renderer.residentBank().refreshTextures();
+    }
+
+    /** A shared follower bank has no resident tiles an owner could write. */
+    private static void requirePrivate(PlayerSpriteRenderer renderer) {
+        if (SharedPlayableArt.isShared(renderer)) {
+            throw new IllegalArgumentException("A follower's shared art has no private bank to claim or load");
+        }
     }
 
     private static Pattern[] copy(Pattern[] tiles) {

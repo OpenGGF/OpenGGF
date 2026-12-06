@@ -1371,6 +1371,16 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     private void ensurePoweredPatternBank() {
         PlayerSpriteRenderer normal = normalRenderer != null ? normalRenderer : player.getSpriteRenderer();
         var privateBanks = com.openggf.graphics.PatternAtlasRange.SIDEKICK_BANKS;
+        if (superArtSet != null && com.openggf.sprites.render.SharedPlayableArt.isShared(normal)) {
+            // Followers after the first sidekick draw the Super art from shared tiles too.
+            if (!com.openggf.sprites.render.SharedPlayableArt.isShared(superRenderer)) {
+                superRenderer = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
+                if (CrossGameFeatureProvider.isActive()) {
+                    superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
+                }
+            }
+            return;
+        }
         if (superArtSet == null || normal == null
                 || !privateBanks.contains(normal.patternBankBase())
                 || privateBanks.contains(superRenderer.patternBankBase())) {

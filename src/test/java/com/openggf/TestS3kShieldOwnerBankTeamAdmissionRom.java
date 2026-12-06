@@ -11,6 +11,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.sprites.render.SharedPlayableArt;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -21,17 +22,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A direct S3K launch admits the team's shield owner banks. Sidekicks never hold shields,
- * but each CPU follower with the insta-shield (follower Sonics) needs its own bank, so a team
- * with more of them than {@link com.openggf.sprites.render.ShieldPatternBanks#OWNER_BANK_CAPACITY}
- * is refused at launch with the count that fits, a team at that count launches, and followers
- * without the insta-shield do not count.
+ * A direct S3K launch admits the team's shield owner banks. Sidekicks never hold shields, and
+ * only the main player and the first sidekick claim private banks: every later follower,
+ * insta-shield included, draws shared art, so a team far larger than
+ * {@link com.openggf.sprites.render.ShieldPatternBanks#OWNER_BANK_CAPACITY} follower Sonics
+ * launches. TestTeamArtAdmission keeps the refusal path itself covered.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 @Isolated
@@ -96,39 +96,40 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
     }
 
     @Test
-    void moreFollowerSonicsThanShieldOwnerBanksAreRefusedWithTheCountThatFits() throws Exception {
-        int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
-        launchWith(capacity + 1, "sonic");
-
-        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
-        assertNull(SessionManager.getCurrentWorldSession());
-        var offerField = com.openggf.game.MasterTitleScreen.class.getDeclaredField("teamReduction");
-        offerField.setAccessible(true);
-        var offer = (com.openggf.game.launch.TeamCapacityReduction.Offer) offerField.get(engine.getMasterTitleScreen());
-        assertEquals(capacity, offer.fittingSidekicks());
-        assertTrue(offer.reducible());
-    }
-
-    @Test
-    void followerSonicsExactlyAtShieldOwnerBankCapacityLaunchAndAllShowTheirInstaShield() {
-        int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
-        launchWith(capacity, "sonic");
+    void fourHundredFollowerSonicsLaunchOnSharedArtAndAllShowTheirInstaShield() {
+        int followers = 400;
+        launchWith(followers, "sonic");
 
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
         var sidekicks = GameServices.sprites().getSidekicks();
-        assertEquals(capacity, sidekicks.size());
-        // Frames register each owner's dormant insta-shield with the object manager. Every owner
-        // then claims its bank through that object's own art binding: the attack (its lazy art
-        // fetch), live frames and drawing.
+        assertEquals(followers, sidekicks.size());
+        var main = (com.openggf.sprites.playable.AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
+        // The main character and the first sidekick keep their private, ROM-faithful banks:
+        // the main at its native ArtTile, the first sidekick at the start of the sidekick range.
+        var range = com.openggf.graphics.PatternAtlasRange.SIDEKICK_BANKS;
+        assertFalse(SharedPlayableArt.isShared(main.getSpriteRenderer()));
+        assertFalse(range.contains(main.getSpriteRenderer().patternBankBase()));
+        assertFalse(SharedPlayableArt.isShared(sidekicks.getFirst().getSpriteRenderer()));
+        assertEquals(range.base(), sidekicks.getFirst().getSpriteRenderer().patternBankBase());
+        assertTrue(sidekicks.getFirst().getSpriteRenderer().patternBankCapacity() > 0);
+        // Every later follower draws one shared resident copy of the same art.
+        int sharedBase = sidekicks.get(1).getSpriteRenderer().patternBankBase();
+        for (var follower : sidekicks.subList(1, followers)) {
+            assertTrue(SharedPlayableArt.isShared(follower.getSpriteRenderer()), follower.getCode());
+            assertEquals(sharedBase, follower.getSpriteRenderer().patternBankBase());
+            assertTrue(SharedPlayableArt.isShared(follower.getSpindashDustController().getRenderer()));
+        }
+
+        // Frames register each owner's dormant insta-shield with the object manager; every owner
+        // then binds its art through that object's own lazy fetch, live frames and drawing.
         for (int frame = 0; frame < 2; frame++) engine.getGameLoop().step();
         var owners = new java.util.ArrayList<com.openggf.sprites.playable.AbstractPlayableSprite>();
-        owners.add((com.openggf.sprites.playable.AbstractPlayableSprite) GameServices.camera().getFocusedSprite());
+        owners.add(main);
         owners.addAll(sidekicks);
         var commands = new java.util.ArrayList<com.openggf.graphics.GLCommand>();
         for (var owner : owners) {
             assertNotNull(owner.getInstaShieldObject(), owner.getCode() + " has its insta-shield object");
-            var insta = (com.openggf.game.sonic3k.objects.InstaShieldObjectInstance) owner.getInstaShieldObject();
-            insta.triggerAttack();
+            ((com.openggf.game.sonic3k.objects.InstaShieldObjectInstance) owner.getInstaShieldObject()).triggerAttack();
         }
         for (int frame = 0; frame < 3; frame++) {
             engine.getGameLoop().step();
@@ -137,13 +138,16 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
                         .appendRenderCommands(commands);
             }
         }
-        // The main took the native bank; the followers filled the virtual pool exactly.
         var provider = (com.openggf.game.sonic3k.Sonic3kObjectArtProvider) GameServices.module().getObjectArtProvider();
-        var extra = new com.openggf.sprites.playable.Sonic("sonic", (short) 0, (short) 0);
-        extra.setCpuControlled(true);
-        var full = assertThrows(IllegalStateException.class, () -> provider.getShieldDplcRenderer(
-                com.openggf.game.sonic3k.Sonic3kObjectArtKeys.INSTA_SHIELD, extra));
-        assertEquals("Shield owner banks exceed reserved effects range", full.getMessage());
+        String insta = com.openggf.game.sonic3k.Sonic3kObjectArtKeys.INSTA_SHIELD;
+        assertFalse(SharedPlayableArt.isShared(provider.getShieldDplcRenderer(insta, main)));
+        assertFalse(SharedPlayableArt.isShared(provider.getShieldDplcRenderer(insta, sidekicks.getFirst())));
+        int sharedShield = provider.getShieldDplcRenderer(insta, sidekicks.get(1)).patternBankBase();
+        for (var follower : sidekicks.subList(1, followers)) {
+            var shield = provider.getShieldDplcRenderer(insta, follower);
+            assertTrue(SharedPlayableArt.isShared(shield), follower.getCode());
+            assertEquals(sharedShield, shield.patternBankBase());
+        }
     }
 
     @Test

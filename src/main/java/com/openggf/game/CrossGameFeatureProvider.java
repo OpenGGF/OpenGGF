@@ -663,12 +663,15 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     }
 
     /**
-     * Owner banks the donor insta-shield could need: one per insta-shield user, the main
-     * player included, since these banks never share the host's native shield bank.
+     * Owner banks the donor insta-shield could need: one per insta-shield user with a private
+     * body bank, the main player included, since these banks never share the host's native
+     * shield bank, plus the shared art followers after the first sidekick draw.
      */
-    int instaShieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain, boolean mainInstaShield) {
+    int instaShieldOwnerBanksRequired(int privateInstaShieldSidekicks, boolean sharedInstaShieldFollowers,
+                                      boolean humanMain, boolean mainInstaShield) {
         if (instaShieldArtSet == null || instaShieldArtSet.isEmpty()) return 0;
-        return com.openggf.sprites.render.ShieldPatternBanks.ownerBanksRequired(instaShieldSidekicks, mainInstaShield);
+        return com.openggf.sprites.render.ShieldPatternBanks.ownerBanksRequired(privateInstaShieldSidekicks,
+                mainInstaShield, sharedInstaShieldFollowers ? instaShieldArtSet : null);
     }
 
     /** Releases every insta-shield owner bank; see {@code ShieldOwnerBankSource#releaseShieldOwnerBanks}. */

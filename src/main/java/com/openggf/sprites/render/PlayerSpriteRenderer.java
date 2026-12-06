@@ -32,17 +32,35 @@ public class PlayerSpriteRenderer {
     private int headFragmentBase = -1;
     /** Set when a native owner models this bank's DPLC command path itself. */
     private boolean residentBankExternal;
+    /** A follower's resident shared art, or null for a private DPLC bank; see {@link SharedPlayableArt}. */
+    private final SharedPlayableArt.Resident shared;
+    /** A shared follower's bank: the source tile each slot holds, -1 while still blank. */
+    private final int[] sharedSlots;
+    private int[] pieceSources = new int[16];
+    /** Head companion-bank key; a follower's shared tiles are not its own bank. */
+    private final int headFragmentKey;
+    private static final java.util.concurrent.atomic.AtomicInteger SHARED_HEAD_KEYS =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     public PlayerSpriteRenderer(SpriteArtSet artSet) {
         this(artSet, GameServices.graphics());
     }
 
     public PlayerSpriteRenderer(SpriteArtSet artSet, GraphicsManager graphicsManager) {
+        this(artSet, graphicsManager, null);
+    }
+
+    /** With {@code shared}, a follower's bank holds slot-to-source-tile indices instead of tiles. */
+    PlayerSpriteRenderer(SpriteArtSet artSet, GraphicsManager graphicsManager, SharedPlayableArt.Resident shared) {
         this.artSet = artSet;
         this.headProfile = PlayerHeadProfile.resolve(artSet);
         this.graphicsManager = Objects.requireNonNull(graphicsManager, "graphicsManager");
         int capacity = Math.max(0, artSet.bankSize());
-        this.patternBank = new DynamicPatternBank(artSet.basePatternIndex(), capacity);
+        this.shared = shared;
+        this.patternBank = new DynamicPatternBank(artSet.basePatternIndex(), shared == null ? capacity : 0);
+        this.sharedSlots = shared == null ? null : new int[capacity];
+        if (sharedSlots != null) java.util.Arrays.fill(sharedSlots, -1);
+        this.headFragmentKey = shared == null ? artSet.basePatternIndex() : -1 - SHARED_HEAD_KEYS.getAndIncrement();
     }
 
     public void setRenderContext(RenderContext ctx) {
@@ -60,7 +78,8 @@ public class PlayerSpriteRenderer {
     }
 
     public void ensureCached(GraphicsManager graphicsManager) {
-        if (!residentBankExternal) patternBank.ensureCached(graphicsManager);
+        if (shared != null) shared.ensureCached(graphicsManager);
+        else if (!residentBankExternal) patternBank.ensureCached(graphicsManager);
     }
 
     /** Live virtual pattern-bank base used by compatibility/runtime diagnostics. */
@@ -91,9 +110,8 @@ public class PlayerSpriteRenderer {
         boolean head = subject.part() == com.openggf.graphics.SpritePresentation.Part.BODY
                 && subject.headScalePercent() != 100 && mask.kind() == PlayerHeadProfile.Kind.MASKED;
         if (head && headFragmentBase < 0)
-            headFragmentBase = graphicsManager.playerHeadFragmentBase(patternBank.getBasePatternIndex());
-        var versions = head ? com.openggf.level.render.SpritePresentationRenderer.patternVersions(
-                patternBank.getBasePatternIndex(), patternBank.getPatterns(), frame) : java.util.Map.<Integer,
+            headFragmentBase = graphicsManager.playerHeadFragmentBase(headFragmentKey);
+        var versions = head ? patternVersions(frame) : java.util.Map.<Integer,
                 com.openggf.graphics.SpritePresentation.PatternVersion>of();
         boolean collectingSat = graphicsManager.isSpriteSatCollectionActive();
         // Earlier opaque VDP pieces win. Collect in native order, but emit
@@ -101,14 +119,15 @@ public class PlayerSpriteRenderer {
         for (int ordinal = 0; ordinal < frame.pieces().size(); ordinal++) {
             int i = collectingSat ? ordinal : frame.pieces().size() - 1 - ordinal;
             var piece = frame.pieces().get(i);
+            int base = pieceBase(piece);
             Runnable nativeDraw = () -> {
                 if (graphicsManager.isSpriteSatCollectionActive()) {
                     if (sat == null) sat = SpriteSatInternalAccess.engine(graphicsManager);
-                    SpriteMappingEmitter.submitSatPiece(piece, originX, originY, patternBank.getBasePatternIndex(),
+                    SpriteMappingEmitter.submitSatPiece(piece, originX, originY, base,
                             resolveRenderPaletteIndex(artSet.paletteIndex()), hFlip, vFlip, sat,
                             SpriteMaskReplayRole.NORMAL);
                 } else {
-                    SpritePieceRenderer.renderPiece(piece, originX, originY, patternBank.getBasePatternIndex(),
+                    SpritePieceRenderer.renderPiece(piece, originX, originY, base,
                             artSet.paletteIndex(), hFlip, vFlip, this::drawPattern);
                 }
             };
@@ -133,7 +152,7 @@ public class PlayerSpriteRenderer {
         if (frame == null) return;
         for (var piece : frame.pieces()) {
             SpritePieceRenderer.renderPiece(piece, originX, originY,
-                    patternBank.getBasePatternIndex(), resolveRenderPaletteIndex(artSet.paletteIndex()),
+                    pieceBase(piece), resolveRenderPaletteIndex(artSet.paletteIndex()),
                     hFlip, vFlip, consumer);
         }
     }
@@ -163,9 +182,74 @@ public class PlayerSpriteRenderer {
         }
 
         SpriteMappingFrame frame = artSet.mappingFrames().get(frameIndex);
-        com.openggf.level.render.SpritePresentationRenderer.bindPatternBank(graphicsManager,
-                patternBank.getBasePatternIndex(), patternBank.getPatterns(), frame);
+        if (shared == null) {
+            com.openggf.level.render.SpritePresentationRenderer.bindPatternBank(graphicsManager,
+                    patternBank.getBasePatternIndex(), patternBank.getPatterns(), frame);
+        } else if (com.openggf.graphics.SpritePresentation.isPreparing(graphicsManager)) {
+            for (var piece : frame.pieces()) {
+                int first = pieceBase(piece) + piece.tileIndex();
+                com.openggf.level.Pattern[] tiles = new com.openggf.level.Pattern[piece.widthTiles() * piece.heightTiles()];
+                for (int t = 0; t < tiles.length; t++) tiles[t] = shared.pattern(first + t);
+                com.openggf.level.render.SpritePresentationRenderer.bindPatternBank(graphicsManager, first, tiles);
+            }
+        }
         return frame;
+    }
+
+    /**
+     * First tile ID a piece draws from, less its tile index: the private bank's base, or for a
+     * shared follower the resident run its slots hold.
+     */
+    private int pieceBase(com.openggf.level.render.SpriteMappingPiece piece) {
+        if (shared == null) return patternBank.getBasePatternIndex();
+        int count = Math.max(0, piece.widthTiles() * piece.heightTiles());
+        if (count == 0) return shared.base;
+        if (pieceSources.length < count) pieceSources = new int[count];
+        for (int i = 0; i < count; i++) {
+            int slot = piece.tileIndex() + i;
+            pieceSources[i] = slot >= 0 && slot < sharedSlots.length ? sharedSlots[slot] : -1;
+        }
+        return shared.runBase(pieceSources, 0, count) - piece.tileIndex();
+    }
+
+    /** Exact mapping-owned tiles by ID, frozen before later draws can reuse their addresses. */
+    private java.util.Map<Integer, com.openggf.graphics.SpritePresentation.PatternVersion> patternVersions(
+            SpriteMappingFrame frame) {
+        if (shared == null) {
+            return com.openggf.level.render.SpritePresentationRenderer.patternVersions(
+                    patternBank.getBasePatternIndex(), patternBank.getPatterns(), frame);
+        }
+        var versions = new java.util.HashMap<Integer, com.openggf.graphics.SpritePresentation.PatternVersion>();
+        for (var piece : frame.pieces()) {
+            int first = pieceBase(piece) + piece.tileIndex();
+            for (int t = 0; t < piece.widthTiles() * piece.heightTiles(); t++) {
+                versions.putIfAbsent(first + t,
+                        com.openggf.level.render.SpritePresentationRenderer.version(shared.pattern(first + t)));
+            }
+        }
+        return java.util.Map.copyOf(versions);
+    }
+
+    /** The private bank's tile load, or a shared follower's equivalent slot assignment. */
+    private void loadTiles(java.util.List<com.openggf.level.render.TileLoadRequest> requests) {
+        if (shared == null) {
+            patternBank.applyRequests(requests, artSet.artTiles());
+            return;
+        }
+        if (requests == null) return;
+        // DynamicPatternBank.applyRequests, writing source indices instead of copying tiles.
+        int dstIndex = 0;
+        for (var request : requests) {
+            int count = Math.max(0, request.count());
+            int startTile = Math.max(0, request.startTile());
+            if (request.destinationOffset() >= 0) dstIndex = request.destinationOffset();
+            for (int i = 0; i < count; i++) {
+                if (dstIndex >= sharedSlots.length) return;
+                int srcIndex = startTile + i;
+                if (srcIndex < shared.tileCount()) sharedSlots[dstIndex] = srcIndex;
+                dstIndex++;
+            }
+        }
     }
 
     /** Useful current-pose fallback status; configuring a size never invents masks for unknown art. */
@@ -212,8 +296,8 @@ public class PlayerSpriteRenderer {
             return;
         }
         if (update.submitted()) {
-            patternBank.consumeRuntimeArtState(
-                    update.tileRequests(), artSet.artTiles());
+            if (shared == null) patternBank.consumeRuntimeArtState(update.tileRequests(), artSet.artTiles());
+            else loadTiles(update.tileRequests());
             lastFrame = mappingFrame;
         } else if (lastFrame == -1 && forceInitialDplc()) {
             lastFrame = mappingFrame;
@@ -226,6 +310,24 @@ public class PlayerSpriteRenderer {
     int residentLastFrame() { return lastFrame; }
     void restoreResidentLastFrame(int frame) { lastFrame = frame; }
     void setResidentBankExternal(boolean external) { residentBankExternal = external; }
+    // Engine-internal shared-art access, reached through SharedPlayableArt and PlayerResidentBanks.
+    SharedPlayableArt.Resident sharedResident() { return shared; }
+    GraphicsManager graphics() { return graphicsManager; }
+    int[] sharedSlots() { return sharedSlots.clone(); }
+    void restoreSharedSlots(int[] slots, int frame) {
+        if (slots == null || slots.length != sharedSlots.length) {
+            throw new IllegalArgumentException("Shared slot restore requires " + sharedSlots.length + " slots");
+        }
+        System.arraycopy(slots, 0, sharedSlots, 0, slots.length);
+        lastFrame = frame;
+    }
+    /** The tile an ID this renderer draws shows: its bank's, or the shared art's. */
+    com.openggf.level.Pattern patternAt(int id) {
+        if (shared != null) return shared.pattern(id);
+        int slot = id - patternBank.getBasePatternIndex();
+        var tiles = patternBank.getPatterns();
+        return slot >= 0 && slot < tiles.length ? tiles[slot] : null;
+    }
 
     public SpritePieceRenderer.FrameBounds getFrameBounds(int frameIndex, boolean hFlip, boolean vFlip) {
         if (frameIndex < 0 || frameIndex >= artSet.mappingFrames().size()) {
@@ -257,7 +359,7 @@ public class PlayerSpriteRenderer {
             // ROM behavior: empty DPLC means "reuse previously loaded tiles"
             return false;
         }
-        patternBank.applyRequests(dplcFrame.requests(), artSet.artTiles());
+        loadTiles(dplcFrame.requests());
         return true;
     }
 
@@ -271,7 +373,7 @@ public class PlayerSpriteRenderer {
         for (int i = 0; i < artSet.dplcFrames().size(); i++) {
             SpriteDplcFrame dplcFrame = artSet.dplcFrames().get(i);
             if (dplcFrame != null && !dplcFrame.requests().isEmpty()) {
-                patternBank.applyRequests(dplcFrame.requests(), artSet.artTiles());
+                loadTiles(dplcFrame.requests());
                 return true;
             }
         }

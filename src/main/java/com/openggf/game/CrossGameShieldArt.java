@@ -15,9 +15,10 @@ public final class CrossGameShieldArt {
     public static com.openggf.sprites.render.ShieldOwnerBankSource ownerBanks(CrossGameFeatureProvider donor) {
         return new com.openggf.sprites.render.ShieldOwnerBankSource() {
             @Override
-            public int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain,
-                                                boolean mainInstaShield) {
-                return donor.instaShieldOwnerBanksRequired(instaShieldSidekicks, humanMain, mainInstaShield);
+            public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, boolean sharedInstaShieldFollowers,
+                                                boolean humanMain, boolean mainInstaShield) {
+                return donor.instaShieldOwnerBanksRequired(privateInstaShieldSidekicks, sharedInstaShieldFollowers,
+                        humanMain, mainInstaShield);
             }
 
             @Override

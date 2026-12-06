@@ -40,10 +40,18 @@ final class TeamArtBudget {
      * refuses that team before any renderer can use the base.
      */
     int reserve(SpriteArtSet art) {
+        return reserve(art.bankSize());
+    }
+
+    /**
+     * Reserves {@code count} consecutive IDs, e.g. the shared tiles of a follower art set,
+     * which only the first follower that needs them reserves.
+     */
+    int reserve(int count) {
         int base = (int) Math.min(Integer.MAX_VALUE, PatternAtlasRange.SIDEKICK_BANKS.base() + reserved);
-        reserved += art.bankSize();
+        reserved += count;
         while (memberReserved.size() <= member) memberReserved.add(0L);
-        memberReserved.set(member, memberReserved.get(member) + art.bankSize());
+        memberReserved.set(member, memberReserved.get(member) + count);
         return base;
     }
 

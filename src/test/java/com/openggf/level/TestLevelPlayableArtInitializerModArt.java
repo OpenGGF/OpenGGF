@@ -82,18 +82,60 @@ class TestLevelPlayableArtInitializerModArt {
     }
 
     @Test
-    void instaShieldSidekicksPastTheOwnerBanksAreRefusedBeforePublishingAnyRenderer() {
+    void instaShieldFollowersPastTheOldPerOwnerLimitShareTheirArtAndLaunch() {
         int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
-        var team = shieldTeam(capacity + 1, i -> SecondaryAbility.INSTA_SHIELD);
+        var team = shieldTeam(capacity * 3, i -> SecondaryAbility.INSTA_SHIELD);
+
+        team.fixture().initializer().initialize();
+
+        var first = capturedRenderer(team.followers().getFirst());
+        org.junit.jupiter.api.Assertions.assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(first));
+        assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 1, first.patternBankBase(),
+                "the first sidekick's private bank follows the mod main's");
+        int sharedBase = capturedRenderer(team.followers().get(1)).patternBankBase();
+        for (var follower : team.followers().subList(1, team.followers().size())) {
+            var renderer = capturedRenderer(follower);
+            org.junit.jupiter.api.Assertions.assertTrue(com.openggf.sprites.render.SharedPlayableArt.isShared(renderer));
+            assertEquals(sharedBase, renderer.patternBankBase());
+        }
+    }
+
+    @Test
+    void followersWithDistinctArtPastTheSidekickRangeAreRefusedWithTheCountThatFits() {
+        // Shared art costs each distinct art set once; distinct sets still add up. Four
+        // followers' sets of 9,000 different tiles exceed the 32,768 IDs of the sidekick range.
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        var registry = PlayableCharacterRegistry.empty().register(mainKey, definition(mainKey, code -> art(1)));
+        List<AbstractPlayableSprite> followers = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            CharacterKey key = CharacterKey.mod("owner", "side" + i);
+            int seed = i;
+            registry = registry.register(key, definition(key, code -> distinctArt(9000, seed)));
+            followers.add(sprite(key, key.persisted()));
+        }
+        var fixture = fixture(registry, mainKey, followers);
 
         var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
-                team.fixture().initializer()::initialize);
+                fixture.initializer()::initialize);
 
-        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains(
-                "requires 114 shield owner banks, with 113 available"), rejected.getMessage());
-        assertEquals(capacity, rejected.fittingSidekicks());
-        verify(team.fixture().main(), never()).setSpriteRenderer(any());
-        for (var follower : team.followers()) verify(follower, never()).setSpriteRenderer(any());
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("virtual pattern IDs"),
+                rejected.getMessage());
+        assertEquals(4, rejected.fittingSidekicks());
+        verify(fixture.main(), never()).setSpriteRenderer(any());
+        for (var follower : followers) verify(follower, never()).setSpriteRenderer(any());
+    }
+
+    /** {@code tiles} tiles distinct from each other and from every other seed's. */
+    private static SpriteArtSet distinctArt(int tiles, int seed) {
+        Pattern[] patterns = new Pattern[tiles];
+        for (int i = 0; i < tiles; i++) {
+            patterns[i] = new Pattern();
+            int value = seed * tiles + i;
+            for (int bit = 0; bit < 32; bit++) patterns[i].setPixel(bit % 8, bit / 8, (byte) ((value >>> bit) & 1));
+            patterns[i].setPixel(0, 7, (byte) 1);
+        }
+        return new SpriteArtSet(patterns, List.of(new SpriteMappingFrame(List.of())),
+                List.of(new SpriteDplcFrame(List.of(new TileLoadRequest(0, 1, 0)))), 0, 0, 1, 1, null, null);
     }
 
     @Test
@@ -113,15 +155,12 @@ class TestLevelPlayableArtInitializerModArt {
     }
 
     @Test
-    void mixedTeamFitsUpToTheLastSidekickBeforeTheHundredAndFourteenthInstaShield() {
-        // tails, knuckles, sonic repeated: the 114th Sonic is sidekick 342, so the
-        // longest fitting prefix is 341 sidekicks (113 Sonics, then Tails and Knuckles).
+    void mixedTeamWithMoreInstaShieldFollowersThanOwnerBanksLaunches() {
+        // tails, knuckles, sonic repeated: 120 follower Sonics, which once needed a bank each.
         SecondaryAbility[] cycle = {SecondaryAbility.FLY, SecondaryAbility.GLIDE, SecondaryAbility.INSTA_SHIELD};
         var team = shieldTeam(360, i -> cycle[i % 3]);
-        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
-                team.fixture().initializer()::initialize);
-        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("shield owner banks"));
-        assertEquals(341, rejected.fittingSidekicks());
+        team.fixture().initializer().initialize();
+        verify(team.followers().getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
     }
 
     /** A mod-art team whose game is S3K: its real object-art provider supplies the shield demand. */
@@ -680,9 +719,12 @@ class TestLevelPlayableArtInitializerModArt {
         verify(provider, never()).loadPlayerSpriteArt("knuckles_p3");
         capturedRenderer(fixture.main());
         assertEquals(LevelManager.SIDEKICK_PATTERN_BASE, rendererArt(capturedRenderer(tails)).basePatternIndex());
+        // Later followers share one resident copy of their equal art after Tails' private bank.
         assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 4,
                 rendererArt(capturedRenderer(knuckles)).basePatternIndex());
-        assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 8, rendererArt(capturedRenderer(mod)).basePatternIndex());
+        assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 4, rendererArt(capturedRenderer(mod)).basePatternIndex());
+        org.junit.jupiter.api.Assertions.assertTrue(com.openggf.sprites.render.SharedPlayableArt.isShared(
+                capturedRenderer(mod)));
     }
 
     @Test

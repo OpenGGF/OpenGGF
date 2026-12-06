@@ -81,7 +81,9 @@ class TestDonorTailsTailBanks {
         }
         List<PlayerSpriteRenderer> banks = new ArrayList<>();
         banks.add(renderer(main));
-        for (var sprite : sidekicks) banks.add(renderer(sprite));
+        banks.add(renderer(side));
+        // A follower after the first sidekick draws shared art, outside the private banks.
+        if (prepared) assertTrue(com.openggf.sprites.render.SharedPlayableArt.isShared(renderer(sidekicks.get(1))));
         if (!tailsSidekick) banks.add(tailRenderer(main));
         banks.add(tailRenderer(side));
         for (int i = 0; i < banks.size(); i++) {

@@ -9,7 +9,10 @@ import java.util.Map;
 
 /**
  * Level-art-owned shield banks. Obj_*Shield shares ArtTile_Shield for the native
- * player; extended teams need one bank per owner because their cursors differ.
+ * player; the main player and the first sidekick need one bank per owner because their
+ * cursors differ. Later followers draw their shield art from shared tiles (see
+ * {@link SharedPlayableArt}), reserved once, from the top of the range down, so a team's
+ * demand no longer grows with its size.
  * Shield types remain mutually exclusive for one player, including insta-shield.
  */
 public final class ShieldPatternBanks {
@@ -21,7 +24,12 @@ public final class ShieldPatternBanks {
     /** Owner banks that fit the reserved range; team admission refuses teams that could need more. */
     public static final int OWNER_BANK_CAPACITY = (END - BASE) / OWNER_CAPACITY;
     private final Map<AbstractPlayableSprite, OwnerBank> owners = new IdentityHashMap<>();
+    private final Map<AbstractPlayableSprite, Map<SpriteArtSet, PlayerSpriteRenderer>> followers =
+            new IdentityHashMap<>();
     private int nextBase = BASE;
+    /** Lowest ID the shared follower tiles occupy; they grow down from {@link #END}. */
+    private int sharedFloor = END;
+    private SharedPlayableArt shared = new SharedPlayableArt(this::reserveShared);
     private boolean nativeBankClaimed;
 
     public PlayerSpriteRenderer renderer(AbstractPlayableSprite owner, SpriteArtSet art) {
@@ -33,6 +41,11 @@ public final class ShieldPatternBanks {
         if (art == null || owner == null) return null;
         if (art.bankSize() < 0 || art.bankSize() > OWNER_CAPACITY) {
             throw new IllegalArgumentException("Shield art exceeds owner bank capacity: " + art.bankSize());
+        }
+        // A follower whose body draws shared art has no shield bank of its own either.
+        if (SharedPlayableArt.isShared(owner.getSpriteRenderer())) {
+            return followers.computeIfAbsent(owner, ignored -> new IdentityHashMap<>())
+                    .computeIfAbsent(art, source -> shared.renderer(source, owner.getSpriteRenderer().graphics()));
         }
         OwnerBank bank = owners.get(owner);
         // Donation can be enabled after initial level boot but before playable-art
@@ -46,7 +59,7 @@ public final class ShieldPatternBanks {
                 nativeBankClaimed = true;
                 base = art.basePatternIndex();
             } else {
-                if (nextBase > END - OWNER_CAPACITY) {
+                if (nextBase > sharedFloor - OWNER_CAPACITY) {
                     throw new IllegalStateException("Shield owner banks exceed reserved effects range");
                 }
                 base = nextBase;
@@ -68,19 +81,42 @@ public final class ShieldPatternBanks {
 
     /**
      * Owner banks a team could claim outside the native ArtTile_Shield bank. Sidekicks never
-     * hold shields; a CPU sidekick only shows the insta-shield, so each one with
-     * {@code SecondaryAbility.INSTA_SHIELD} needs its own bank. The main player's shields
-     * (monitors, insta-shield, restored or granted) need one more bank only when
-     * {@code mainNeedsBank}, i.e. when it cannot use the native bank.
+     * hold shields; a CPU sidekick only shows the insta-shield. Each sidekick with
+     * {@code SecondaryAbility.INSTA_SHIELD} and a private body bank (the first sidekick) needs
+     * its own bank; followers with shared body art share the insta-shield's tiles, which count
+     * once, as the owner banks they displace. The main player's shields (monitors,
+     * insta-shield, restored or granted) need one more bank only when {@code mainNeedsBank},
+     * i.e. when it cannot use the native bank.
+     *
+     * @param privateInstaShieldSidekicks insta-shield sidekicks with a private body bank
+     * @param sharedInstaShield           the insta-shield art followers with shared body art
+     *                                    show, or null when none of them uses it
      */
-    public static int ownerBanksRequired(int instaShieldSidekicks, boolean mainNeedsBank) {
-        return Math.max(0, instaShieldSidekicks) + (mainNeedsBank ? 1 : 0);
+    public static int ownerBanksRequired(int privateInstaShieldSidekicks, boolean mainNeedsBank,
+                                         SpriteArtSet sharedInstaShield) {
+        int shared = sharedInstaShield == null ? 0
+                : (SharedPlayableArt.cost(sharedInstaShield) + OWNER_CAPACITY - 1) / OWNER_CAPACITY;
+        return Math.max(0, privateInstaShieldSidekicks) + (mainNeedsBank ? 1 : 0) + shared;
     }
 
     public void clear() {
         owners.clear();
+        followers.clear();
         nextBase = BASE;
+        sharedFloor = END;
+        shared = new SharedPlayableArt(this::reserveShared);
         nativeBankClaimed = false;
+    }
+
+    /** Shared tiles take whole owner banks from the top, the admission's unit. */
+    private int reserveShared(int count) {
+        int banks = (count + OWNER_CAPACITY - 1) / OWNER_CAPACITY;
+        int floor = sharedFloor - banks * OWNER_CAPACITY;
+        if (floor < nextBase) {
+            throw new IllegalStateException("Shield owner banks exceed reserved effects range");
+        }
+        sharedFloor = floor;
+        return floor;
     }
 
     private static final class OwnerBank {
