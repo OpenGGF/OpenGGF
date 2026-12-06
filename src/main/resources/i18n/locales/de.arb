@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "Nichts ändern",
   "menu.setup.style.recommended_caps": "EMPFOHLEN",
   "menu.setup.style.sets_caps": "DAS WIRD GESETZT",
-  "menu.setup.style.stock_caveat": "Am nächsten an den Originalspielen. OpenGGF ist kein Emulator; manche Hardware-Effekte weichen ab.",
+  "menu.setup.style.stock_caveat": "So nah an den Originalspielen, wie wir es schaffen.",
   "menu.setup.style.smooth_caveat": "Flüssige Bewegung braucht einen Bildschirm mit mehr als 60 Hz.",
   "menu.setup.style.multiplayer_sets": "Ändert keine Einstellungen; öffnet Gemeinsam spielen.",
   "menu.setup.style.keep_sets": "Deine aktuellen Einstellungen bleiben genau, wie sie sind.",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },
