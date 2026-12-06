@@ -1913,7 +1913,15 @@ under the matching area heading; see the
 
 - **Larger CPU sidekick teams:** Settings and authored teams can use more than
   16 sidekicks. Both team editors warn above 32, and launch shows an error if
-  the selected team exceeds the available character art space.
+  the selected team exceeds the available character art space. In Sonic 3 &
+  Knuckles, and with Sonic 3 & Knuckles donating, that check also counts the
+  shield art banks. Sidekicks never hold shields, but each follower with the
+  insta-shield (a follower Sonic) needs its own bank, so a team with more than
+  113 of them (112 with donation) is refused at launch instead of crashing
+  when one first uses it; Tails and Knuckles followers do not count. The error says how many of the team's first sidekicks fit
+  and, when the team came from Settings, the game's launch setup, a save slot
+  or a Data Select extra team, offers to reduce it to that many and save it.
+  Teams set by a mod or a recording are not changed there.
 
 - **Separate music and sound-effect volumes:** Settings → Audio has Music
   volume and Sound effects volume sliders (`audio.musicVolume`,

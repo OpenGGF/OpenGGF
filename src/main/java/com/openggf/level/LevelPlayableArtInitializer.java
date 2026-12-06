@@ -200,16 +200,19 @@ final class LevelPlayableArtInitializer {
             Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
             if (mainShiftedBase == null) budget.includeFixed(mainArt);
             List<Integer> sidekickBases = new ArrayList<>(sidekickArts.size());
-            for (SpriteArtSet sidekickArt : sidekickArts) {
-                sidekickBases.add(budget.reserve(sidekickArt));
+            for (int i = 0; i < sidekickArts.size(); i++) {
+                budget.member(i + 1);
+                sidekickBases.add(budget.reserve(sidekickArts.get(i)));
             }
             AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, levelManager.activeGameModule());
             List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(sidekicks.size() + 1);
+            budget.member(0);
             auxiliaries.add(auxiliaryBanks.prepare(playable, mainArt));
             for (int i = 0; i < sidekicks.size(); i++) {
+                budget.member(i + 1);
                 auxiliaries.add(auxiliaryBanks.prepare(sidekicks.get(i), sidekickArts.get(i)));
             }
-            admitTeamArt(budget);
+            admitTeamArt(budget, playable, sidekicks, levelManager.activeGameModule());
 
             SpriteArtSet publishedMainArt = mainShiftedBase == null
                     ? mainArt : shiftToBank(mainArt, mainShiftedBase);
@@ -306,7 +309,7 @@ final class LevelPlayableArtInitializer {
         }
 
         List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, auxiliaryBanks);
-        admitTeamArt(budget);
+        admitTeamArt(budget, playable, spriteManager.getSidekicks(), levelManager.gameModule);
 
         initializeMainPlayableLegacy(playable, mainArt, crossGame, mainAuxiliary);
         Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
@@ -470,6 +473,7 @@ final class LevelPlayableArtInitializer {
                         + " (" + sidekickCharName + "): art unavailable or empty.");
                 continue;
             }
+            budget.member(i + 1);
             int shiftedBase = budget.reserve(sourceArt);
             prepared.add(new PreparedBuiltinSidekick(sidekick, sidekickCharName, sidekickProviders.get(i),
                     sourceArt, shiftedBase, auxiliaryBanks.prepareBuiltin(sidekick, sourceArt)));
@@ -913,10 +917,50 @@ final class LevelPlayableArtInitializer {
         return end;
     }
 
-    private void admitTeamArt(TeamArtBudget budget) {
-        budget.checkAtlas(levelManager.getCurrentLevel());
+    /**
+     * Refuses the team before any renderer claims a bank when its pattern IDs, atlas slots
+     * or the shield owner banks of the active shield sources could run out.
+     */
+    private void admitTeamArt(TeamArtBudget budget, AbstractPlayableSprite main,
+                              List<AbstractPlayableSprite> sidekicks, GameModule module) {
+        List<com.openggf.sprites.render.ShieldOwnerBankSource> shieldSources = new ArrayList<>(2);
+        if (module != null && module.getObjectArtProvider()
+                instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
+            shieldSources.add(source);
+        }
+        com.openggf.sprites.render.ShieldOwnerBankSource donorBanks = crossGameFeatures == null
+                ? null : com.openggf.game.CrossGameShieldArt.ownerBanks(crossGameFeatures);
+        if (donorBanks != null && CrossGameFeatureProvider.isActive()) {
+            shieldSources.add(donorBanks);
+        }
+        // Sidekicks never hold shields; a CPU sidekick only shows the insta-shield, gated by
+        // the same secondary ability PlayableSpriteMovement.tryShieldAbility checks.
+        // instaThrough[k]: insta-shield users among the first k sidekicks.
+        int[] instaThrough = new int[sidekicks.size() + 1];
+        for (int k = 1; k < instaThrough.length; k++) {
+            instaThrough[k] = instaThrough[k - 1] + (usesInstaShield(sidekicks.get(k - 1)) ? 1 : 0);
+        }
+        boolean humanMain = !main.isCpuControlled();
+        boolean mainInsta = usesInstaShield(main);
+        budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), leading -> {
+            int banks = 0;
+            for (var source : shieldSources) {
+                banks = Math.max(banks, source.shieldOwnerBanksRequired(instaThrough[leading], humanMain, mainInsta));
+            }
+            return banks;
+        });
+        // Owner banks are keyed by sprite identity and outlive the team: the donor's pool is
+        // reset only when donation is re-initialized, and a rebuilt team (new session, reduced
+        // team) can reuse a provider without an object-art reload. Admission counted only this
+        // team, so release earlier owners; current owners rebind on their next shield frame.
+        for (var source : shieldSources) source.releaseShieldOwnerBanks();
+        if (donorBanks != null && !shieldSources.contains(donorBanks)) donorBanks.releaseShieldOwnerBanks();
         RenderContext.clearSidekickContexts();
         sidekickPatternBankCursor = budget.reserved();
+    }
+
+    private static boolean usesInstaShield(AbstractPlayableSprite playable) {
+        return playable.getSecondaryAbility() == com.openggf.sprites.playable.SecondaryAbility.INSTA_SHIELD;
     }
 
     /** Uses the loaded bank sizes both for admission and for the subsequent renderer bindings. */

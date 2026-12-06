@@ -18,6 +18,8 @@ public final class ShieldPatternBanks {
     private static final int END = BASE + 0x1000;
     // Maximum of the shipped fire/lightning/bubble/insta mapping and DPLC capacities.
     private static final int OWNER_CAPACITY = 36;
+    /** Owner banks that fit the reserved range; team admission refuses teams that could need more. */
+    public static final int OWNER_BANK_CAPACITY = (END - BASE) / OWNER_CAPACITY;
     private final Map<AbstractPlayableSprite, OwnerBank> owners = new IdentityHashMap<>();
     private int nextBase = BASE;
     private boolean nativeBankClaimed;
@@ -62,6 +64,17 @@ public final class ShieldPatternBanks {
         if (bank.lastRenderer != renderer) renderer.invalidateDplcCache();
         bank.lastRenderer = renderer;
         return renderer;
+    }
+
+    /**
+     * Owner banks a team could claim outside the native ArtTile_Shield bank. Sidekicks never
+     * hold shields; a CPU sidekick only shows the insta-shield, so each one with
+     * {@code SecondaryAbility.INSTA_SHIELD} needs its own bank. The main player's shields
+     * (monitors, insta-shield, restored or granted) need one more bank only when
+     * {@code mainNeedsBank}, i.e. when it cannot use the native bank.
+     */
+    public static int ownerBanksRequired(int instaShieldSidekicks, boolean mainNeedsBank) {
+        return Math.max(0, instaShieldSidekicks) + (mainNeedsBank ? 1 : 0);
     }
 
     public void clear() {
