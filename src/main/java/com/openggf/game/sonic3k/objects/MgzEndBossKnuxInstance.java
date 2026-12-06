@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.AbstractLevelEventManager;
@@ -462,9 +463,12 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             postResultsInputTimer = 0x1F;
             input |= AbstractPlayableSprite.INPUT_JUMP;
         }
-        visualControlOwners.acquire(sprite).setForcedInputMask(input);
+        // loc_86334 (sonic3k.asm:181382-181396) sets the pressed byte only on a
+        // pushing frame; the held-A pulse that follows has an empty pressed byte.
+        int pressed = sprite.getPushing() ? AbstractPlayableSprite.INPUT_JUMP : 0;
+        PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite), input, pressed);
         sprite.setLogicalInputState(false, false, false, true,
-                (input & AbstractPlayableSprite.INPUT_JUMP) != 0);
+                (input & AbstractPlayableSprite.INPUT_JUMP) != 0, pressed != 0);
     }
 
     private void lockPlayerAfterResults(PlayableEntity player) {

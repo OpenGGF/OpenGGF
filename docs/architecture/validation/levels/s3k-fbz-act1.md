@@ -864,3 +864,47 @@ starts Tails with the vertical cage's wall-check suppression active.
 clearing its wall-check bit while keeping the native position fractions,
 velocity and animation. The standalone segment checks a ground-wall
 contact after the marker and return to ordinary movement.
+
+## Flight keeps a fast jump's upward speed (2026-12-04)
+
+`TestPlayableSpriteMovementTailsFlight#establishedFlightKeepsItsUpwardImpulseWhenJumpIsReleased`
+starts Tails in established flight at y_vel -$0630 with the button
+released. `Tails_Stand_Freespace` (sonic3k.asm:27593-27595) tests
+`double_jump_flag` first and branches to `Tails_FlyingSwimming`, which
+never calls `Tails_JumpHeight`, so the -$0400 release cap does not
+apply. Flight gravity alone gives -$0628. The solo Tails segment
+observes this one frame after flight starts, and a native GPGX write
+probe confirms the same velocity and Y fraction.
+
+## Platform block balance width (2026-12-04)
+
+`TestFbzPolePropellerPistonAndBlocks#pistonAndEveryBlockSubtypeDecodeExactMotionAndSolids`
+checks each block subtype's balance width. `Obj_FBZPlatformBlocks`
+(sonic3k.asm:80079-80085) writes `width_pixels` from `byte_3C344`, and
+the balance test at `loc_14A16` (sonic3k.asm:27847-27866) reads that
+byte rather than the solid width. The solo Tails segment stands Tails
+16 pixels right of a $20-wide block's centre, where the cartridge plays
+the Wait pose instead of Balance.
+
+## Magnet ceiling probes and spike ball wait states (2026-12-04)
+
+`TestFbzMagneticObjects#spikeBallHoldsAtTheNativeCeilingUntilTheMagnetTurnsOff`
+and the magnetic cases in `TestFbzBlaster` pin the probe entry. The ball's
+rising pointer `loc_3B1C4` and the Blaster's `loc_895C6`
+(sonic3k.asm:78904-78914, 186627-186635) call `ObjCheckCeilingDist`, the
+upward `FindFloor` entry. The ball then waits in `loc_3B1EA` or
+`loc_3B1B2` (78895-78919) without moving until `_unkF7C1` flips. The
+solo Tails segment checks a falling ball hitting Tails one frame after the
+magnet switches off.
+
+## Bent pipes keep the X-only lifetime (2026-12-04)
+
+`TestFbzSnakeAndRotatingPlatforms#bentPipeStaysLoadedFarAboveTheCameraWhileItsXIsInRange`
+pins the lifetime. `loc_3B718` (sonic3k.asm:79301-79311) ends in
+`Sprite_OnScreen_Test` (37302-37307), which tests only the coarse X distance.
+Two FBZ1 pipes, `$1D82/$8319` and `$1E27/$8213`, set the layout's
+load-regardless-of-Y bit. The native solo Tails segment keeps them in slots
+21 and 6 while the camera is near Y $0800, so its f9235 ring spill fills slots
+37-63. The engine pipe deleted itself with a vertical on-screen test, which
+moved every later allocation down by two slots and changed the spilled rings'
+slot-phased floor checks.

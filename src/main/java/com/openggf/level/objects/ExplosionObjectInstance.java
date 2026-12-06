@@ -267,6 +267,10 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
         playPendingSfxIfPossible();
         spawnDestructionChildrenOnce();
         if (animFrameDuration < 0) {
+            // The initializer writes move.b #4,render_flags(a0) (S3K loc_1E626,
+            // sonic3k.asm:42229-42237; S2 Obj27_Init, s2.asm:46717-46734), clearing
+            // any on-screen bit an in-place retype carried over.
+            clearRetainedRenderFlagOnScreen();
             animFrameDuration = resolveInitialAnimDuration();
             if (!initFallsThroughToAnimate()) {
                 // Expl_Main returned rather than falling through, so this frame

@@ -191,6 +191,9 @@ public class ObjectManager {
                 publishCollisionResponseAfterDispatch(replacement);
             }
         } else if (touchUsesPreviousCollisionResponseList() && currentNativeSstOwner(slot) == null) {
+            // The ring's tail adds its word in slot order (sonic3k.asm:35780-35787),
+            // so FindTarget in a later slot already counts it (35333-35360).
+            collisionResponseList.addAttractedRingToCurrentBuild(slot);
             attractedRingTouchSlotsThisPass.add(slot);
         }
     }
@@ -212,6 +215,10 @@ public class ObjectManager {
     private final List<ObjectInstance> cachedSolidProviderObjects = new ArrayList<>();
     private final List<ObjectInstance> cachedTouchResponseObjects = new ArrayList<>();
     private final ObjectCollisionResponseList collisionResponseList = new ObjectCollisionResponseList();
+    // Game rule: Collision_response_list is an SST-word list built during the object
+    // pass and read by the next frame's player slots. The runtime read-view flag is
+    // also raised by every game's initial ProcessSprites assembly, so it cannot gate this.
+    private final boolean collisionListCarriesSstWords;
     private boolean activeObjectsCacheDirty = true;
     private final NativeObjectIndex nativeObjectIndex = new NativeObjectIndex();
     final Set<ObjectInstance> deferredDynamicExecThisFrame =
@@ -270,6 +277,18 @@ public class ObjectManager {
         this.rewind = new ObjectRewindLifecycle(this, population);
         this.liveObjectQuery = ObjectInstanceQueries.liveQuery(this, population.identities);
         this.nativeSstWord2C = new ObjectNativeSstWord2C(population.slots.lastProcessSlotExclusive(), this::currentNativeSstOwner, objectCallbacks, () -> rewind.capturesConstructionChildren());
+        this.collisionListCarriesSstWords = collisionResponseListCarriesSstWords(objectServices);
+        if (collisionListCarriesSstWords) {
+            // The carried Collision_response_list holds SST words, which the next
+            // frame's Touch_Loop dereferences, skipping an SST whose collision_flags
+            // are zero (sonic3k.asm:20695-20700). An occupant with no touch response
+            // has none, so a reused slot holding one leaves nothing to touch.
+            collisionResponseList.configureSlotAddressedEntries(slot -> {
+                ObjectInstance occupant = slot >= 0 && slot < population.slots.lastProcessSlotExclusive()
+                        ? currentNativeSstOwner(slot) : null;
+                return occupant instanceof TouchResponseProvider ? occupant : null;
+            });
+        }
         this.windowingStrategy = registry != null
                 ? registry.objectWindowingStrategy()
                 : ObjectWindowingStrategy.LEGACY;
@@ -973,7 +992,18 @@ public class ObjectManager {
                 syncActiveSpawnsLoad(true);
             }
         }
-        captureCollisionResponseListForNextFrame();
+        if (carriesSstWordCollisionListThisFrame()) {
+            // Each routine's tail added its own word while this pass ran
+            // (Add_SpriteToCollisionResponseList, sonic3k.asm:21236-21246), and
+            // the next frame's Touch_Loop dereferences those words as written
+            // (sonic3k.asm:20694-20699). A later slot that deletes or retypes an
+            // earlier SST (HyperTouch_DestroyEnemy, sonic3k.asm:21395-21424)
+            // leaves that SST's word in place, so the list is not re-derived.
+            collisionResponseList.captureCompletedBuild();
+            attractedRingTouchSlotsThisPass.clear();
+        } else {
+            captureCollisionResponseListForNextFrame();
+        }
     }
 
     @EngineOnly
@@ -1119,6 +1149,28 @@ public class ObjectManager {
             SolidEntryRegisters registers) {
         return solidContacts.processCompatibilityCheckpoint(
                 instance, player, sidekicks, solidPostMovement, registers);
+    }
+
+    /** See {@link ObjectCollisionResponseList#addRetypedSstToCurrentBuild}. */
+    void publishRetypedSstTail(ObjectInstance replacement) {
+        if (initialDispatch.isActive() || touchUsesPreviousCollisionResponseList()) {
+            collisionResponseList.addRetypedSstToCurrentBuild(replacement, objectCallbacks);
+        }
+    }
+
+    /**
+     * Publishes a routine that adds itself ahead of its own off-screen delete
+     * tail ({@link TouchListedBeforeRangeTail}):
+     * the list keeps that SST's word even when the tail then deletes it.
+     */
+    private boolean publishCollisionResponseBeforeRangeTail(ObjectInstance instance) {
+        if (objectCallbacks.call(instance, instance::isDestroyed)
+                || !(instance instanceof TouchListedBeforeRangeTail early)
+                || !objectCallbacks.call(instance, early::publishesTouchResponseBeforeRangeTail)) {
+            return false;
+        }
+        publishCollisionResponseAfterDispatch(instance);
+        return true;
     }
 
     // Publish after the native delete/range tail.
@@ -1591,6 +1643,7 @@ public class ObjectManager {
         // Keep placed objects that lose their slot out of the fallback pass.
         processedInExecLoopScratch.add(instance);
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        boolean publishedBeforeRangeTail = publishCollisionResponseBeforeRangeTail(instance);
 
         // S2/S3K check lifetime on the updated reference coordinate.
         if (!objectCallbacks.isDestroyed(instance)
@@ -1602,7 +1655,9 @@ public class ObjectManager {
             finishDestroyedExecutionSlot(instance, population.spawnByInstance.get(instance), removalCallback);
             return true;
         }
-        publishCollisionResponseAfterDispatch(instance);
+        if (!publishedBeforeRangeTail) {
+            publishCollisionResponseAfterDispatch(instance);
+        }
         return false;
     }
 
@@ -1647,6 +1702,7 @@ public class ObjectManager {
             return true;
         }
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        boolean publishedBeforeRangeTail = !counterBased && publishCollisionResponseBeforeRangeTail(instance);
         // The counter pass attempts fallback range retirement before testing destruction.
         if ((counterBased || !objectCallbacks.isDestroyed(instance))
                 && unloadIfOutsideLifetimeWindow(instance, spawn, -1, cameraX)) {
@@ -1656,7 +1712,9 @@ public class ObjectManager {
             retireDestroyedFallbackObject(instance, spawn);
             return true;
         }
-        publishCollisionResponseAfterDispatch(instance);
+        if (!publishedBeforeRangeTail) {
+            publishCollisionResponseAfterDispatch(instance);
+        }
         return false;
     }
 
@@ -2058,6 +2116,11 @@ public class ObjectManager {
 
     boolean touchUsesPreviousCollisionResponseList() { return collisionResponseList.usesPrevious(); }
 
+    /** The S3K SST-word list is in use for this frame's player read. */
+    boolean carriesSstWordCollisionListThisFrame() {
+        return collisionListCarriesSstWords && collisionResponseList.usesPrevious();
+    }
+
     List<ObjectManagerSnapshot.AttractedRingTouchEntry> retainedAttractedRingTouchEntries() {
         return collisionResponseList.playerRingReadView();
     }
@@ -2255,6 +2318,14 @@ public class ObjectManager {
     }
 
     ObjectNativeSstWord2C nativeSstWord2C() { return nativeSstWord2C; }
+
+    private static boolean collisionResponseListCarriesSstWords(ObjectServices services) {
+        GameModule module = services != null ? services.gameModule() : null;
+        var policies = module != null ? module.getPolicies() : null;
+        var rules = policies != null ? policies.rules() : null;
+        return rules != null && rules.objectInteraction() != null
+                && rules.objectInteraction().touchResponseUsesPreviousCollisionResponseList();
+    }
 
     AbstractObjectInstance currentNativeSstOwner(int slot) {
         return ObjectNativeSstOverwrite.currentOwner(population.placed.values(), population.dynamic, objectCallbacks, slot);

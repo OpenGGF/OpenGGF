@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.events;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
@@ -470,8 +471,11 @@ public class Sonic2WFZEvents extends Sonic2ZoneEvents {
         for (PlayableEntity entity : query.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
             if (entity instanceof AbstractPlayableSprite player) {
                 int mask = player.getLogicalInputState();
+                // Control_Locked freezes the whole Ctrl_1_Logical word, so the
+                // pressed byte stays latched alongside the held byte.
+                int pressed = player.isLogicalJumpPressActive() ? AbstractPlayableSprite.INPUT_JUMP : 0;
                 player.setControlLocked(true);
-                player.setForcedInputMask(mask);
+                PlayableSpriteInternalAccess.setForcedInputMasks(player, mask, pressed);
             }
         }
     }

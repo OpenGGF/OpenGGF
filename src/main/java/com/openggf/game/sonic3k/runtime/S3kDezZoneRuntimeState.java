@@ -33,7 +33,8 @@ import java.util.Objects;
  * stays in {@code GameStateManager} where rewind already captures it.
  */
 public final class S3kDezZoneRuntimeState implements S3kZoneRuntimeState, S3kCameraStoredBounds {
-    private static final int CAPTURE_BYTES = 12 * Short.BYTES + Integer.BYTES + 2 * Long.BYTES + DezTransitionPlaneState.SNAPSHOT_BYTES;
+    private static final int CAPTURE_BYTES = 12 * Short.BYTES + Integer.BYTES + 2 * Long.BYTES
+            + DezTransitionPlaneState.SNAPSHOT_BYTES + 2;
 
     private final int actIndex;
     private final PlayerCharacter playerCharacter;
@@ -67,6 +68,8 @@ public final class S3kDezZoneRuntimeState implements S3kZoneRuntimeState, S3kCam
     private long blockJobOrdinal = -1;
     private long artJobOrdinal = -1;
     private final DezTransitionPlaneState transitionPlane = new DezTransitionPlaneState();
+    /** {@code _unkF7B0+0} / {@code _unkF7B0+1}: the gravity tubes' per-player angle bytes. */
+    private final byte[] gravityTubeAngles = new byte[2];
 
     public S3kDezZoneRuntimeState(int actIndex, PlayerCharacter playerCharacter) {
         this.actIndex = actIndex;
@@ -147,6 +150,20 @@ public final class S3kDezZoneRuntimeState implements S3kZoneRuntimeState, S3kCam
     public int panelBits() { return panelBits & 0xFF; }
     public void setPanelBits(int value) { panelBits = (short) (value & 0xFF); }
 
+    /**
+     * {@code _unkF7B0+0} for Player_1 and {@code +1} for Player_2. Every
+     * {@code Obj_DEZGravityTube} points a2 at these absolute bytes (loc_48EEC
+     * sonic3k.asm:95239-95251, loc_4906A :95385-95404), so all tubes share one angle per
+     * player, and two tubes that both pass a rider in one frame each advance it.
+     */
+    public int gravityTubeAngle(int nativePlayerIndex) {
+        return gravityTubeAngles[nativePlayerIndex] & 0xFF;
+    }
+
+    public void setGravityTubeAngle(int nativePlayerIndex, int angle) {
+        gravityTubeAngles[nativePlayerIndex] = (byte) angle;
+    }
+
     @Override public int cameraStoredMinX() { return cameraStoredMinX & 0xFFFF; }
     @Override public int cameraStoredMaxX() { return cameraStoredMaxX & 0xFFFF; }
     @Override public int cameraStoredMinY() { return cameraStoredMinY; }
@@ -174,6 +191,7 @@ public final class S3kDezZoneRuntimeState implements S3kZoneRuntimeState, S3kCam
         buffer.putShort((short) (centerNativeArenaCamera ? 1 : 0));
         buffer.putInt(widescreenHorizontalAnchor);
         transitionPlane.capture(buffer);
+        buffer.put(gravityTubeAngles);
         return buffer.array();
     }
 
@@ -199,5 +217,6 @@ public final class S3kDezZoneRuntimeState implements S3kZoneRuntimeState, S3kCam
         centerNativeArenaCamera = buffer.getShort() != 0;
         widescreenHorizontalAnchor = buffer.getInt();
         transitionPlane.restore(buffer);
+        buffer.get(gravityTubeAngles);
     }
 }

@@ -30,9 +30,61 @@ public final class ObjectManagerInternalAccess {
     public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
         return manager != null && manager.touchUsesPreviousCollisionResponseList();
     }
+    /**
+     * Rewrites a live SST's code owner in place: the replacement takes the
+     * predecessor's slot and its retained {@code render_flags}, as a ROM
+     * {@code move.l #Obj_X,(a0)} does. The caller then retires the predecessor.
+     */
+    public static void retypeSstInPlace(ObjectManager manager, AbstractObjectInstance predecessor,
+            AbstractObjectInstance replacement) {
+        java.util.Objects.requireNonNull(replacement, "replacement")
+                .inheritRetainedRenderFlag(java.util.Objects.requireNonNull(predecessor, "predecessor"));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(manager, replacement,
+                ObjectLifetimeOps.detachSlotForTransfer(predecessor));
+        // Not a fresh child in a passed slot: the SST already carries its render bit.
+        replacement.clearAwaitingFirstTouchExecution();
+    }
+
+    /**
+     * The retyping routine's own tail adds the SST it just retyped, as
+     * {@code loc_42EBA}'s {@code Sprite_CheckDeleteTouch3} does after
+     * {@code sub_42EC0} (sonic3k.asm:88388-88405).
+     */
+    public static void publishRetypedSstTail(ObjectManager manager, ObjectInstance replacement) {
+        if (manager != null && replacement != null) manager.publishRetypedSstTail(replacement);
+    }
+
+    /**
+     * The current pass's list entries as SST slots in native order, keeping
+     * entries whose SST has since been cleared; attracted rings are {@code -1}.
+     */
+    public static List<Integer> currentCollisionResponseEntrySlots(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildEntrySlots();
+    }
+
     /** Responses already published by earlier slots in the current object pass. */
     public static List<ObjectInstance> currentCollisionResponses(ObjectManager manager) {
         return manager.initialCollisionResponseList().currentBuildView();
+    }
+
+    /**
+     * HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) and Touch_EnemyNormal
+     * (sonic3k.asm:20981-21006) install Obj_Explosion over the enemy's SST without
+     * touching collision_flags or render_flags. The explosion keeps
+     * both, and every collision-list entry for that SST now dereferences it, until
+     * loc_1E626 initializes it on its own dispatch.
+     */
+    public static void retainPoweredDestroyedEnemySst(ObjectManager manager, ObjectInstance enemy,
+            int slot, int collisionFlags) {
+        if (slot < 0 || !(enemy instanceof AbstractObjectInstance destroyed) || !destroyed.isDestroyed()
+                || !(manager.currentNativeSstOwner(slot) instanceof ExplosionObjectInstance explosion)
+                || explosion == enemy) {
+            return;
+        }
+        explosion.retainPendingEnemyContact(collisionFlags);
+        explosion.inheritRetainedRenderFlag(destroyed);
+        explosion.clearAwaitingFirstTouchExecution();
+        manager.initialCollisionResponseList().rebindRetainedAddress(slot, explosion);
     }
 
     /** Whether dynamic allocations can interleave with the current object-slot dispatch. */

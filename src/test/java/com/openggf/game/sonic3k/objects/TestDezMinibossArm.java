@@ -30,6 +30,16 @@ class TestDezMinibossArm {
         if(free>=0) manager.reserveAllButNFreeSlots(free);
         DezMinibossArm.spawnPair(parent); return new Fixture(game,manager,parent);
     }
+    /** sub_13EFC reads word 0 of the stood-on SST: $0007 for the arm, $0008 for Obj_FlickerMove. */
+    @Test void theArmPublishesItsRoutineWordAndThenFlickerMovesWord() {
+        var f=boot(-1); f.game.stepIdleFrames(2);
+        var arms=f.manager.activeObjectsOfType(DezMinibossArm.class);
+        assertEquals(2,arms.size());
+        for(var arm:arms) assertEquals(0x0007,((RomObjectCodePointerProvider)(Object)arm).romObjectCodePointerHighWord());
+        f.parent.status|=0x80; f.game.stepIdleFrames(1);
+        for(var arm:f.manager.activeObjectsOfType(DezMinibossArm.class))
+            assertEquals(0x0008,((RomObjectCodePointerProvider)(Object)arm).romObjectCodePointerHighWord());
+    }
     @Test void chainRewiresOnlyOnTheThirtySecondArmPassAndRetainsRootFractions() {
         var f=boot(-1); var arms=f.manager.activeObjectsOfType(DezMinibossArm.class);
         var first=arms.get(0); var second=arms.get(1);

@@ -2214,3 +2214,36 @@ and the first solid contact. The solid witness leaves an airborne player
 at Y `$07AD` on impact and shows contact move him to `$07A3` on the
 following dispatch. Both fatal-slam witnesses and the hand-shot-centre
 witness pass with the two changes composed.
+
+`loc_786DA` (sonic3k.asm:160240-160243) adds four to the Y word.
+The clamps in `loc_78628` (sonic3k.asm:160185-160189) and `loc_7878C`
+(sonic3k.asm:160296-160300) also store the word. All three preserve the
+fraction carried by `MoveSprite2`. In the original Sonic + Tails movie
+the second impact reaches `$07B8.8000` and the first solid call lifts
+Tails to `$07A4`. The two-slam test checks the resulting height and fraction.
+
+`sub_78C14` (sonic3k.asm:160736-160764) sets status bit 6 at the start
+of the hit flash. The same bit stores the Player 2 push latch.
+`loc_1E0A2` (sonic3k.asm:41557-41577) can consume it on a later solid
+miss and write Walk with previous Run while Tails recoils. The focused
+miniboss test checks that the hit dispatch leaves the hurt animation
+alone, the next miss can release the latch and the remaining flash
+updates leave the consumed latch clear.
+
+A rising player inside the top slice takes `loc_1E154` and returns
+through `loc_1E198` (sonic3k.asm:41651-41681). That return lifts the
+player but never reaches `loc_1E0A2` or `sub_1E0C2`. In the Sonic + Tails
+movie Tails rises into the slam at Y `$07A1` on row 24581. The ROM keeps
+the hit-flash latch and his Hurt animation. The next pass misses at
+`$07A0` and writes Walk on row 24582. The shared solid test checks that
+the lift keeps the object's pushing bit and the anim word.
+
+The fatal hit runs `BossDefeated_StopTimer`, which falls through
+`BossDefeated` and writes `$3F` to `$2E` (sonic3k.asm:180905-180914).
+In the Sonic + Tails movie the drill is defeated at V-int `$64EDB` with
+`$5F` left in `$2E`. The ROM replaces it with `$3F`, and `loc_7871A`'s
+`Obj_Wait` tail takes one count the same frame. `loc_787E0` then runs at
+`$64F1A`. The engine kept the `$5F`, so the signpost and the results
+pose started about 32 frames late. Three miniboss tests check the reseed. One
+checks a fatal hit mid-wait, one a fatal hit at `$2E` zero, and one the
+exact `$3F`-frame fade.

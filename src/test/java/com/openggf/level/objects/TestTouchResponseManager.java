@@ -724,6 +724,39 @@ public class TestTouchResponseManager {
     }
 
     @Test
+    void flyingTailsMeasuresTheAttackAngleFromTheMatchedRegionCentre() {
+        // Touch_Enemy takes GetArcTan from x_pos/y_pos(a1), the touched
+        // object's own position (sonic3k.asm:20936-20943). The composite's
+        // collision origin sits up and to the left, as CnzEndBossInstance's
+        // top-left does; measured from there, Tails below reads as off-angle.
+        com.openggf.sprites.playable.Tails tails = mock(com.openggf.sprites.playable.Tails.class);
+        when(tails.getCentreX()).thenReturn((short) 160);
+        when(tails.getCentreY()).thenReturn((short) 140);
+        when(tails.getYRadius()).thenReturn((short) 15);
+        when(tails.getDoubleJumpFlag()).thenReturn(1);
+        when(tails.getAnimationId()).thenReturn(0x21);
+        when(tails.getRolling()).thenReturn(false);
+        when(tails.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        MockAttackableEnemy boss = new MockAttackableEnemy(160 - 0x40, 126 - 0x14, 0x08) {
+            @Override
+            public TouchResponseProvider.TouchRegion[] getMultiTouchRegions() {
+                return new TouchResponseProvider.TouchRegion[] {
+                    new TouchResponseProvider.TouchRegion(160, 126, 0x08, 0)
+                };
+            }
+            @Override
+            public TouchResponseProfile getTouchResponseProfile() {
+                return TouchResponseProfile.fromProvider(this, true);
+            }
+        };
+        setupTableSize(8, 16, 16);
+        objectManager.addDynamicObject(boss);
+        objectManager.update(0, tails, List.of(), 1);
+        assertTrue(boss.wasAttacked, "Tails directly below the matched region attacks it");
+        verify(tails, never()).applyHurt(anyInt());
+    }
+
+    @Test
     void elementalShieldsDoNotEnableAnExplicitlyDisabledGlideAttack() {
         GameRules base = GameRules.SONIC_3K;
         var c = base.playerCapability();

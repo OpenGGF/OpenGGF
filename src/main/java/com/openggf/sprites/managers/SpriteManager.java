@@ -40,6 +40,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.playable.CustomPlayablePhysics;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.SensorConfiguration;
@@ -1788,8 +1789,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 		logicalLeft |= playable.isForcedInputActive(AbstractPlayableSprite.INPUT_LEFT);
 		logicalRight |= playable.isForcedInputActive(AbstractPlayableSprite.INPUT_RIGHT);
 		logicalJump |= playable.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP);
+		// The forced word's pressed byte, not its held byte, is the logical press:
+		// loc_76404 (sonic3k.asm:157316-157317) holds C with no press every frame.
 		boolean forcedJumpPress = creditsDemoPress != null && creditsDemoPress.player() == playable
-                ? creditsDemoPress.jumpPress() : playable.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP);
+                ? creditsDemoPress.jumpPress()
+                : (PlayableSpriteInternalAccess.forcedPressedMask(playable) & AbstractPlayableSprite.INPUT_JUMP) != 0;
 		logicalJumpPress |= forcedJumpPress;
 		playable.setJumpInputPressed(
 				rawJump || playable.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP),

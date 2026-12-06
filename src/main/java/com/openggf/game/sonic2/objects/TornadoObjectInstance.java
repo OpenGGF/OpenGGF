@@ -1568,6 +1568,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (forcedMask == 0) {
             player.clearForcedInputMask();
         } else {
+            // ObjB2 writes the same buttons to the held and pressed bytes of Ctrl_1_Logical
+            // every frame (s2.asm:79163, 79178, 79235), so held and pressed masks match.
             player.setForcedInputMask(forcedMask & (INPUT_UP | INPUT_DOWN | INPUT_RIGHT | INPUT_JUMP));
         }
         if (lock || forcedMask != 0) {

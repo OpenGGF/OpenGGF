@@ -432,6 +432,27 @@ class TestCnzCylinderInstance {
     }
 
     @Test
+    void hurtPlayerLandsOnAndIsCapturedByAnIdleCylinder() {
+        CnzCylinderInstance cylinder = new CnzCylinderInstance(spawnAtWithSubtype(0x19D0, 0x0160, 0x42));
+        cylinder.setServices(new TestObjectServices());
+        TestPlayableSprite player = new TestPlayableSprite();
+        player.setCentreX((short) (cylinder.getX() - 0x09));
+        player.setCentreY((short) 0x0130);
+        player.setHurt(true);
+
+        assertTrue(cylinder.isSolidFor(player),
+                "SolidObject_cont rejects only routine >= 6, so a hurt player still lands "
+                        + "(docs/skdisasm/sonic3k.asm:41483-41487)");
+
+        cylinder.onSolidContact(player, new SolidContact(true, true, false, true, false), 31765);
+        cylinder.update(31766, player);
+
+        assertTrue(player.isObjectControlled(),
+                "sub_324C0's (a2)==0 path tests only the standing bit before writing "
+                        + "object_control=$03 (docs/skdisasm/sonic3k.asm:68030-68056)");
+    }
+
+    @Test
     void jumpReleaseKeepsHeldStandingYAndClearsObjectSupport() {
         CnzCylinderInstance cylinder = new CnzCylinderInstance(spawnAtWithSubtype(0x19D0, 0x0160, 0x42));
         cylinder.setServices(new TestObjectServices());

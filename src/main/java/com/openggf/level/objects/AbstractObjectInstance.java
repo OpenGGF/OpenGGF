@@ -829,9 +829,29 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
                 ? getOnScreenHalfHeight()
                 : BUILD_SPRITES_ASSUMED_Y_RADIUS;
         int halfWidth = getOnScreenHalfWidth();
+        renderFlagPassSeen = true;
+        if (this instanceof SpritePassSubmission submission && !submission.submitsToSpritePass()) {
+            // Render_Sprites writes render_flags only for queued SSTs
+            // (sonic3k.asm:36376-36410); an unqueued object keeps its bit.
+            return;
+        }
         renderFlagOnScreen = cameraBounds.containsRenderSpriteBounds(getX(), getY(), halfWidth, yRadius)
                 || stageplayVisible(getX(), getY(), halfWidth, yRadius);
-        renderFlagPassSeen = true;
+    }
+
+    /**
+     * An in-place code rewrite ({@code move.l #Obj_X,(a0)}) leaves the SST's
+     * {@code render_flags} untouched, so the replacement owner keeps the bit
+     * the last sprite pass wrote until its own initializer rewrites it.
+     */
+    final void inheritRetainedRenderFlag(AbstractObjectInstance predecessor) {
+        renderFlagPassSeen = predecessor.renderFlagPassSeen;
+        renderFlagOnScreen = predecessor.renderFlagOnScreen;
+    }
+
+    /** An initializer's {@code move.b #4,render_flags(a0)} clears the retained on-screen bit. */
+    final void clearRetainedRenderFlagOnScreen() {
+        renderFlagOnScreen = false;
     }
 
     /**

@@ -266,7 +266,7 @@ class TestFbzBlaster {
         blaster.update(2, p1);
         assertEquals("MAGNET_RISE", blaster.stateName());
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-            terrain.when(() -> ObjectTerrainUtils.checkCeilingDist(anyInt(), anyInt(), eq(0xE)))
+            terrain.when(() -> ObjectTerrainUtils.checkNativeUpwardCeilingDist(anyInt(), anyInt(), eq(0xE)))
                     .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
             blaster.update(3, p1);
             assertEquals("MAGNET_WAIT", blaster.stateName());
@@ -294,7 +294,7 @@ class TestFbzBlaster {
             blaster.update(100, target);
             assertEquals("MAGNET_RISE", blaster.stateName(), expectedState);
             try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-                terrain.when(() -> ObjectTerrainUtils.checkCeilingDist(anyInt(), anyInt(), eq(0xE)))
+                terrain.when(() -> ObjectTerrainUtils.checkNativeUpwardCeilingDist(anyInt(), anyInt(), eq(0xE)))
                         .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
                 terrain.when(() -> ObjectTerrainUtils.checkFloorDist(anyInt(), anyInt(), eq(0xE)))
                         .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
@@ -317,7 +317,7 @@ class TestFbzBlaster {
         events.setMagneticState(Sonic3kFBZEvents.MagneticPolarity.ACTIVE, 0);
         original.update(100, target);
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-            terrain.when(() -> ObjectTerrainUtils.checkCeilingDist(anyInt(), anyInt(), eq(0xE)))
+            terrain.when(() -> ObjectTerrainUtils.checkNativeUpwardCeilingDist(anyInt(), anyInt(), eq(0xE)))
                     .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
             original.update(101, target);
         }

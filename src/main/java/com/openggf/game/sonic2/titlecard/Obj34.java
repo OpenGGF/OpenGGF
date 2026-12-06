@@ -157,73 +157,101 @@ final class Obj34 {
     }
 
     boolean runObjectPass() {
-        boolean initPass=parts[NAME].alive && parts[NAME].routine==0;
-        if(initPass) initializeParts();
-        boolean deletedName=false;
-        for(int i=0;i<6;i++) {
-            Part p=parts[i];p.displayed=false;
-            if(!p.alive) continue;
-            // Init overwrites its own zone-name slot: that slot is not dispatched again.
-            if(initPass && i==0) continue;
-            switch(p.routine) {
-                case 2 -> {
-                    if(p.location!=(twoPlayer?32:16)) {
-                        p.dest=target(0,0,p.location*(twoPlayer?1:2));
-                        if(twoPlayer) p.dest2=target(1,0,p.location);
-                        p.location++;
-                    }
-                }
-                case 4,6,8,10,12 -> {
-                    if(p.waitIn()) break;
-                    if(p.routine==12 && singleAct) {p.delete();break;}
-                    if(p.routine==8) p.frame=zoneFrame;
-                    if(p.routine==12) p.frame=actFrame;
-                    if(p.routine==4 && (short)p.location>=0) {
-                        p.dest=target(0,p.location,twoPlayer?10:20);
-                        if(twoPlayer) p.dest2=target(1,p.location,10);
-                        p.location=(p.location-2)&65535;p.split=p.location;
-                        // seq writes only the HIGH BYTE, retaining the low byte (fixBugs=0).
-                        p.location=(p.location&255)|(p.location==6?0xff00:0);
-                    }
-                    if(p.routine==6 && (short)p.location>=0) {
-                        p.dest=target(0,0,0);if(twoPlayer) p.dest2=target(1,0,0);
-                        p.location=(p.location+2)&65535;p.split=p.location;
-                        p.location=(p.location&255)|(p.location==14?0xff00:0);
-                    }
-                    p.move(p.target,16);
-                }
-                case 14 -> {
-                    if((short)p.location<0) {
-                        parts[BOTTOM].routine=16;parts[BOTTOM].location=0;p.delete();
-                    } else {
-                        p.dest=target(0,p.location,0);if(twoPlayer) p.dest2=target(1,p.location,0);
-                        p.location=(p.location-4)&65535;
-                        if(p.location==65534) p.location=0;
-                        p.move(p.source,32);
-                    }
-                }
-                case 16 -> {
-                    if(p.location==40) {parts[BACKGROUND].routine=18;p.delete();}
-                    else {
-                        p.dest=target(0,p.location,twoPlayer?10:20);
-                        if(twoPlayer) p.dest2=target(1,p.location,10);
-                        p.location+=4;p.move(p.source,32);
-                    }
-                }
-                case 18,20 -> {
-                    if(p.routine==18) {p.routine=20;p.location=240;}
-                    int next=(p.location-32)&65535;
-                    if(next==0xffd0) p.delete();
-                    else {p.location=next;p.dest=new Target(null,(int)(short)next);}
-                }
-                case 22 -> {
-                    if(p.duration!=0) {p.duration=(p.duration-1)&65535;p.displayed=true;}
-                    else if(p.x==p.source) p.delete();
-                    else {p.move(p.source,32);if(!p.displayed) p.delete();}
-                    if(i==NAME && !p.alive) {deletedName=true;leave=false;}
-                }
-                default -> throw new IllegalStateException("Obj34 routine "+p.routine);
+        boolean deletedName = false;
+        for (int slot = nextLiveSlot(0); slot < parts.length; slot = nextLiveSlot(slot + 1)) {
+            deletedName |= dispatchSlot(slot);
+        }
+        return deletedName;
+    }
+
+    TitleCardManager.InitialTitleObjectPass prepareInitialObjectPass() {
+        return new TitleCardManager.InitialTitleObjectPass() {
+            private int nextSlot;
+
+            @Override
+            public Runnable prepareNextCallback() {
+                int slot = nextLiveSlot(nextSlot);
+                if (slot == parts.length) return null;
+                nextSlot = slot + 1;
+                return () -> dispatchSlot(slot);
             }
+        };
+    }
+
+    private int nextLiveSlot(int first) {
+        int slot = first;
+        while (slot < parts.length && !parts[slot].alive) slot++;
+        return slot;
+    }
+
+    private boolean dispatchSlot(int slot) {
+        Part p = parts[slot];
+        p.displayed = false;
+        // Obj34_Init (s2.asm:27328-27353) fills later slots and returns.
+        // RunObject (s2.asm:29833-29846) proceeds to the next live slot.
+        if (slot == NAME && p.routine == 0) {
+            initializeParts();
+            return false;
+        }
+        boolean deletedName = false;
+        switch(p.routine) {
+            case 2 -> {
+                if(p.location!=(twoPlayer?32:16)) {
+                    p.dest=target(0,0,p.location*(twoPlayer?1:2));
+                    if(twoPlayer) p.dest2=target(1,0,p.location);
+                    p.location++;
+                }
+            }
+            case 4,6,8,10,12 -> {
+                if(p.waitIn()) break;
+                if(p.routine==12 && singleAct) {p.delete();break;}
+                if(p.routine==8) p.frame=zoneFrame;
+                if(p.routine==12) p.frame=actFrame;
+                if(p.routine==4 && (short)p.location>=0) {
+                    p.dest=target(0,p.location,twoPlayer?10:20);
+                    if(twoPlayer) p.dest2=target(1,p.location,10);
+                    p.location=(p.location-2)&65535;p.split=p.location;
+                    // seq writes only the HIGH BYTE, retaining the low byte (fixBugs=0).
+                    p.location=(p.location&255)|(p.location==6?0xff00:0);
+                }
+                if(p.routine==6 && (short)p.location>=0) {
+                    p.dest=target(0,0,0);if(twoPlayer) p.dest2=target(1,0,0);
+                    p.location=(p.location+2)&65535;p.split=p.location;
+                    p.location=(p.location&255)|(p.location==14?0xff00:0);
+                }
+                p.move(p.target,16);
+            }
+            case 14 -> {
+                if((short)p.location<0) {
+                    parts[BOTTOM].routine=16;parts[BOTTOM].location=0;p.delete();
+                } else {
+                    p.dest=target(0,p.location,0);if(twoPlayer) p.dest2=target(1,p.location,0);
+                    p.location=(p.location-4)&65535;
+                    if(p.location==65534) p.location=0;
+                    p.move(p.source,32);
+                }
+            }
+            case 16 -> {
+                if(p.location==40) {parts[BACKGROUND].routine=18;p.delete();}
+                else {
+                    p.dest=target(0,p.location,twoPlayer?10:20);
+                    if(twoPlayer) p.dest2=target(1,p.location,10);
+                    p.location+=4;p.move(p.source,32);
+                }
+            }
+            case 18,20 -> {
+                if(p.routine==18) {p.routine=20;p.location=240;}
+                int next=(p.location-32)&65535;
+                if(next==0xffd0) p.delete();
+                else {p.location=next;p.dest=new Target(null,(int)(short)next);}
+            }
+            case 22 -> {
+                if(p.duration!=0) {p.duration=(p.duration-1)&65535;p.displayed=true;}
+                else if(p.x==p.source) p.delete();
+                else {p.move(p.source,32);if(!p.displayed) p.delete();}
+                if(slot==NAME && !p.alive) {deletedName=true;leave=false;}
+            }
+            default -> throw new IllegalStateException("Obj34 routine "+p.routine);
         }
         return deletedName;
     }
