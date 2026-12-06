@@ -25,7 +25,9 @@ under the matching area heading; see the
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
   object recreate plans and class lookups, memoized unchanged S3K title-card and collision-layout
-  snapshots, batched and deduplicated AniPLC tile and palette texture uploads, and cached
+  snapshots, batched and deduplicated AniPLC tile and palette texture uploads (a palette row
+  counts as uploaded only after the GPU write, and releasing a scoped palette bank always
+  clears its rows), and cached
   display shader uniform locations.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 - **GL uploads and state queries:** instanced pattern batches append to one
