@@ -35,7 +35,7 @@ These were decided on 2026-12-06 and are not open questions.
 | Starting rings | 3 by default; configurable from 0 to 50. |
 | Lives | 3 by default; configurable from none to 99. Losing a life either retries the current boss or restarts the run (configurable). |
 | Character | Pick a character, including mod characters where mods are enabled. |
-| Transitions | No loading: runway, parallax crossfade, seamless arrival at the next arena (§6). |
+| Transitions | No loading: runway, parallax crossfade, seamless arrival at the next arena (§6). A priority: it ships in the MVP (§9). |
 | Clock | Frozen during the transition. Each boss's clock starts when its arena triggers (the native start: music fade, screen lock) and stops on the killing hit. |
 | Carry-over | Rings and shield carry over between bosses. |
 | Final boss | Option **Carry into Final Boss**: None, Rings, Shield or All. Default All. |
@@ -154,9 +154,14 @@ Equal scores are broken by time. Ring Horde has its own boards.
    trigger, and the native level events take over.
 5. At a rest stop the runway opens into the rest room (§7) first.
 
-Within S3K the prepared load already exists. S1, S2 and Sonic CD need `PreparableLevelLoader`
-implementations. A change of game keeps a fade to black until cross-game seamless handoff
-(milestone M8) exists.
+Seamless switching is a priority and ships in the MVP (§9), in Sonic 2. The generic seamless
+executor can already reload an S2 level in place: with no prepared build,
+`LevelManager.loadLevelData` falls back to the game's synchronous `loadLevel` on the install
+frame, so S2 can switch without a fade today, at the cost of a load hitch on that frame. The MVP
+adds an S2 `PreparableLevelLoader` to remove the hitch. S3K's loader already exists, so S3K
+encounters get seamless switching as they join the catalogue. S1 and Sonic CD need loaders
+(M5) and fade until then. A change of game keeps a fade to black until cross-game seamless
+handoff (M8) exists.
 
 ## 7. Rest stops
 
@@ -188,21 +193,45 @@ donation must become expressible in a run's policy and fingerprint.
 
 ## 9. Delivery plan
 
-### MVP: Sonic 2 Boss Rush (low risk, low effort)
+### MVP: seamless Sonic 2 Boss Rush (medium effort, bounded risk)
 
-Sonic 2 is the cheapest start: every S2 boss uses `AbstractBossInstance`, `currentBossId` gives
-the arena trigger, and each zone boss from EHZ to MTZ ends at an egg prison that the existing
-completion signal detects.
+The owner made seamless switching an MVP priority on 2026-12-06. That raises the MVP from low to
+medium effort; the risky part is built first, behind a kill condition, so the risk stays
+bounded.
 
-- Bundled mod scaffold: Extras entry, settings, results screen.
-- The 8 S2 zone bosses EHZ to MTZ, each entry qualified by a headless test from a cold load and
-  after a death. A boss that does not enter cleanly is deferred to M1.
-- S2 stock characters only.
-- Engine: read-only `bossArenaActive` and `bossDefeated` signals in `RunStep`; a small loadout API
-  to set rings and shield at encounter start and read them at its end.
-- Lives in the mod; fade to black between bosses; rest stop as the menu card only (plain shield
-  and 3 rings).
-- Splits HUD, results screen and local personal bests. No leaderboard.
+Sonic 2 is still the cheapest catalogue: every S2 boss uses `AbstractBossInstance`,
+`currentBossId` gives the arena trigger, and each zone boss from EHZ to MTZ ends at an egg prison
+that the existing completion signal detects. It is also a short step to seamless: the generic
+executor already reloads S2 in place with a synchronous fallback (§6).
+
+Build order:
+
+1. **Seamless spike.** In a headless test, chain the EHZ boss into the CPZ boss through
+   `RELOAD_TARGET_LEVEL`. Check that the player keeps speed, rings and shield, that the camera and
+   level events are clean, and that the player arrives before CPZ's camera-lock trigger. Measure
+   the install frame's cost. **Kill condition:** if S2 cannot arrive in a clean state through the
+   generic path (level events, objects, palette or music left from the previous zone), the MVP
+   ships with fades and seamless moves back to M5. The spike decides this before any other MVP
+   work starts.
+2. **S2 prepared loads.** `PreparableLevelLoader` for `Sonic2`: build `Sonic2Level` from the ROM
+   off the frame thread and publish its graphics on the install frame. A missed or mismatched
+   build takes the synchronous path. A test compares a prepared install with a synchronous load
+   for every MVP level.
+3. **Runway and crossfade.** The treadmill runway on the outgoing zone's ground, the background
+   crossfade in the mod's draw layer and the install before the next arena trigger (§6). The
+   clock stays frozen throughout.
+4. **Encounters.** The 8 S2 zone bosses EHZ to MTZ, each qualified by a headless test for a
+   seamless arrival, a cold load and a retry after a death. A boss whose seamless arrival does
+   not qualify uses a fade; one that does not enter cleanly at all is deferred to M1.
+5. **Rules and UI.** Bundled mod scaffold (Extras entry, settings, results screen); S2 stock
+   characters only; read-only `bossArenaActive` and `bossDefeated` signals in `RunStep` and a
+   small loadout API to set rings and shield at encounter start and read them at its end; lives
+   in the mod; the rest stop as a menu card over the runway (plain shield and 3 rings); splits
+   HUD, results screen and local personal bests. No leaderboard.
+
+The main risk is the shared level-loading path, which S3K's own seamless transitions also use.
+Changes there keep `TestS3kAiz1SkipHeadless` and `TestSonic3kLevelLoading` green and run
+change-based smoke.
 
 ### Milestones
 
@@ -211,17 +240,18 @@ Each milestone is sized to medium effort and medium risk.
 | # | Milestone | Contents | Main risk |
 |---|---|---|---|
 | M1 | S1 and the rest of S2, basic UI | S1 bosses (Labyrinth 3's chase as Special, Scrap Brain 2's cutscene, Final Zone); S2 Wing Fortress and Death Egg (DEZ event entry state); tiers; game selection; chronological order; single-boss practice, fight card, round card | Finales without a tally; level events that stall on direct entry |
-| M2 | S3K part 1 (AIZ to LBZ) | S3 bosses and minibosses, including act 1 bosses that appear only after the act-2 data reload; elemental shield choice at the card; Knuckles route encounters | Defeat signals for boss families off the shared base |
+| M2 | S3K part 1 (AIZ to LBZ) | S3 bosses and minibosses, including act 1 bosses that appear only after the act-2 data reload; seamless switching on S3K's existing prepared loader; elemental shield choice at the card; Knuckles route encounters | Defeat signals for boss families off the shared base |
 | M3 | S3K part 2 (MHZ to DDZ) | S&K bosses, the Lava Reef boss act, Hidden Palace, both Sky Sanctuary acts, Death Egg 2, Doomsday with the 50-ring floor, Carry into Final Boss | Finale entry state; forced Super; finales without a tally |
 | M4 | Sonic CD and all four combined | CD bosses, Good/Bad Future variants, Metal Sonic's race as Special; combined runs with a fade between games; Cross-game collation; per-game character rules; the moveset option in stock runs; elemental shields verified in a CD host | No shared CD boss base; donor inside stock runs |
-| M5 | Seamless within a game | Runway, crossfade, playable rest room; S3K first, then `PreparableLevelLoader` for S1, S2 and Sonic CD | Core level-loading and rewind paths |
+| M5 | Seamless in S1 and Sonic CD; rest room | `PreparableLevelLoader` for S1 and Sonic CD; the playable rest room on the runway in every game | Core level-loading and rewind paths; Sonic CD's disc-backed stage loads |
 | M6 | Score modes and characters | Ring Horde (partial ring-loss hook, Doomsday 10-ring floor); no-hit medals; gold splits, sum of best, failed-run results, per-boss stats; mod-character lane (local records) | Partial ring loss in hurt handling; mod characters in runs |
 | M7 | Ranked play | Per-encounter recording and verification, versioned presets, leaderboards, per-boss ghosts, rooms, seeded daily/weekly orders | Chaining the verifier across encounters and games |
 | M8 (stretch) | Seamless across games | Prepare the next game's module, level and sound driver in the background; switch on one frame with an audio crossfade | No load-free game switch exists |
 
-M1 to M4 extend the catalogue and can run in any order after the MVP. M5 needs catalogue entry
-points before each camera lock for the games it covers. M7 follows M6 so the ruleset is settled.
-M8 needs M4 and M5.
+M1 to M4 extend the catalogue and can run in any order after the MVP. S2 and S3K encounters
+arrive seamlessly as they are added; S1 and Sonic CD encounters fade until M5, which needs their
+catalogue entry points before each camera lock. M7 follows M6 so the ruleset is settled. M8 needs
+M4 and M5.
 
 ## 10. Open questions
 
