@@ -258,6 +258,9 @@ public final class PlayableSpriteInternalAccess {
      * is consumed; it supplies the frame's logical jump press.
      */
     public static void setForcedInputMasks(AbstractPlayableSprite sprite, int heldMask, int pressedMask) {
+        // The held word goes through the public setter (as restoreForcedInput);
+        // the write that follows replaces only the pressed byte.
+        sprite.setForcedInputMask(heldMask);
         PlayableForcedInput.write(sprite, heldMask, pressedMask);
     }
 
@@ -283,6 +286,7 @@ public final class PlayableSpriteInternalAccess {
     }
 
     public static void writeScriptedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
+        sprite.setForcedInputMask(heldMask);
         PlayableForcedInput.write(sprite, heldMask, jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
         sprite.forceInputRight = false;
         sprite.logicalInputStateForScript(heldMask, jumpPress);
