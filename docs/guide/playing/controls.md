@@ -153,11 +153,15 @@ icon of the character you started with. A shield moves to the member you
 control; invincibility and speed shoes stay with the member who collected them.
 Air countdowns follow their bodies when you switch.
 
-When the leader turns Super, the whole team does. Every member takes its own
-Super or Hyper form when its emeralds allow it, with its own colours. A member
-without a form, such as Tails with only the Chaos Emeralds, gets Super
-invincibility and a gold shield. Everyone reverts together when the rings run
-out.
+When the member you control turns Super, the whole team does; a CPU follower
+cannot start it. Every member takes its own Super or Hyper form when its
+emeralds allow it, with its own colours. A member without a form, such as Tails
+with only the Chaos Emeralds, gets Super invincibility and a gold shield.
+Everyone reverts together when the rings run out. If switching stops, as in a
+bonus stage or when a recording starts, the members you are not controlling
+leave their Super state and the one you control keeps its own form.
+
+Changing the setting applies from the next game.
 
 ## Zone Navigation
 

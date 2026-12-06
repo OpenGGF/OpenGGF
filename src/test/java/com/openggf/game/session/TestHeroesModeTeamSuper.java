@@ -46,16 +46,30 @@ class TestHeroesModeTeamSuper {
     }
 
     private void boot() {
+        boot(true);
+    }
+
+    private void boot(boolean heroesMode) {
         SonicConfigurationService config = SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, true);
         config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
         config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails,knuckles");
-        config.setConfigValue(SonicConfiguration.HEROES_MODE, true);
+        config.setConfigValue(SonicConfiguration.HEROES_MODE, heroesMode);
         fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
         heroes = TestEnvironment.activeGameplayMode().getHeroesMode();
         sprites = GameServices.sprites();
         fixture.stepIdleFrames(90);
-        assertTrue(heroes.active(), "Heroes mode active");
+        assertEquals(heroesMode, heroes.active(), "Heroes mode active");
+    }
+
+    /** Super Knuckles colours that Super Sonic's cycle and Sonic's normal colours never use. */
+    private static Set<Integer> knucklesOnlyColours(Palette line0, Palette knucklesPalette) throws Exception {
+        Set<Integer> superKnuckles = cycleWords(Sonic3kConstants.PAL_CYCLE_SUPER_KNUCKLES_ADDR, 10);
+        superKnuckles.addAll(words(knucklesPalette, 2, 3, 4));
+        Set<Integer> superSonic = cycleWords(Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ADDR, 10);
+        superSonic.addAll(words(line0, 2, 3, 4));
+        superKnuckles.removeAll(superSonic);
+        return superKnuckles;
     }
 
     private AbstractPlayableSprite body(String code) {
@@ -227,5 +241,91 @@ class TestHeroesModeTeamSuper {
 
         // A member in its own form draws no team shield.
         assertFalse(HeroesModeRuntime.joinedWithoutForm(sonic));
+    }
+
+    /**
+     * With Heroes mode off, a CPU Knuckles that transforms (here through the S3K Super monitor's
+     * entry point) cycles its own palette context. Before the fix the cycle wrote line 0 and
+     * recoloured Sonic.
+     */
+    @Test
+    void offModeCpuKnucklesSuperLeavesTheMainsLine0Alone() throws Exception {
+        boot(false);
+        for (int emerald = 0; emerald < 7; emerald++) GameServices.gameState().markEmeraldCollected(emerald);
+        AbstractPlayableSprite sonic = body("sonic");
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        sonic.addRings(60);
+        assertTrue(knuckles.isCpuControlled(), "Knuckles follows as a CPU sidekick");
+        Palette line0 = GameServices.level().getCurrentLevel().getPalette(0);
+        Palette knucklesPalette = ownPalette(knuckles);
+        List<Integer> sonicNormal = words(line0, 2, 3, 4);
+        List<Integer> knucklesNormal = words(knucklesPalette, 2, 3, 4);
+
+        assertTrue(knuckles.getSuperStateController().activateFromMonitor(), "CPU Knuckles transforms");
+        boolean cycled = false;
+        for (int frame = 0; frame < 120; frame++) {
+            fixture.stepIdleFrames(1);
+            assertEquals(sonicNormal, words(line0, 2, 3, 4), "frame " + frame + ": the main's line 0 is untouched");
+            cycled |= !knucklesNormal.equals(words(knucklesPalette, 2, 3, 4));
+        }
+        assertTrue(knuckles.getSuperStateController().isSuper(), "Super Knuckles");
+        assertFalse(sonic.isSuperSonic(), "Heroes mode off: no team Super");
+        assertTrue(cycled, "Knuckles's own palette cycles");
+    }
+
+    @Test
+    void onlyTheControlledLeaderStartsTheTeamsSuper() throws Exception {
+        boot();
+        for (int emerald = 0; emerald < 7; emerald++) GameServices.gameState().markEmeraldCollected(emerald);
+        AbstractPlayableSprite sonic = body("sonic");
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        sonic.addRings(60);
+        assertFalse(knuckles.getSuperStateController().activateFromMonitor(),
+                "a CPU follower's Super monitor does not transform it");
+        assertFalse(knuckles.getSuperStateController().activateFromAirAbility(),
+                "a CPU follower's air ability does not transform it");
+        fixture.stepIdleFrames(2);
+        for (AbstractPlayableSprite member : List.of(sonic, body("tails_p2"), knuckles)) {
+            assertFalse(member.isSuperSonic(), member.getCode() + " stays normal");
+        }
+        switchTo(knuckles, -1);
+        assertTrue(knuckles.getSuperStateController().activateFromMonitor(), "the controlled leader transforms");
+        fixture.stepIdleFrames(2);
+        assertTrue(sonic.getSuperStateController().isSuper(), "the team follows its leader into Super");
+    }
+
+    @Test
+    void teamSuperGrantsEndWhenSwitchingBecomesUnavailable() throws Exception {
+        boot();
+        for (int emerald = 0; emerald < 7; emerald++) GameServices.gameState().markEmeraldCollected(emerald);
+        AbstractPlayableSprite sonic = body("sonic");
+        AbstractPlayableSprite tails = body("tails_p2");
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        sonic.addRings(60);
+        sonic.getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(2);
+        assertTrue(HeroesModeRuntime.joinedWithoutForm(tails), "Tails has the team's invincibility");
+        assertTrue(knuckles.getSuperStateController().isSuper(), "Knuckles joined the team's Super");
+        heroes.drawMember(tails, () -> { });
+        assertTrue(heroes.teamShieldHoldsRowsForTest(), "the gold shield holds its palette rows");
+
+        // A recording starts: live input is protected and switching stops.
+        com.openggf.sprites.managers.SpriteManagerInternalAccess.suppressLiveDebugInput(sprites, true);
+        fixture.stepIdleFrames(2);
+        assertFalse(heroes.active(), "switching unavailable");
+        assertFalse(tails.isSuperSonic(), "Tails's team invincibility ends");
+        assertFalse(knuckles.isSuperSonic(), "Knuckles leaves the form the team gave it");
+        assertFalse(heroes.teamShieldHoldsRowsForTest(), "the gold shield returned its palette rows");
+        assertTrue(sonic.getSuperStateController().isSuper(), "the leader keeps its own form");
+
+        // The leader now drains the rings itself and reverts when they run out.
+        int rings = sonic.getRingCount();
+        fixture.stepIdleFrames(122);
+        assertEquals(rings - 2, sonic.getRingCount(), "the leader drains one ring a second");
+        sonic.setRingCount(1);
+        fixture.stepIdleFrames(62);
+        for (AbstractPlayableSprite member : List.of(sonic, tails, knuckles)) {
+            assertFalse(member.isSuperSonic(), member.getCode() + " is back to normal");
+        }
     }
 }

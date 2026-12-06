@@ -315,6 +315,71 @@ class TestHeroesModeSwitch {
     }
 
     @Test
+    void switchedLeaderSurvivesABonusStageReturn() {
+        boot(true);
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        List<AbstractPlayableSprite> followers = List.copyOf(sprites.getRegisteredSidekicks());
+        InputHandler input = new InputHandler();
+        GameLoop loop = new GameLoop(input);
+        loop.setGameMode(GameMode.LEVEL);
+        GameServices.level().requestBonusStageEntry(com.openggf.game.BonusStageType.GUMBALL);
+        for (int i = 0; i < 600 && loop.getCurrentGameMode() != GameMode.BONUS_STAGE; i++) loop.step();
+        assertEquals(GameMode.BONUS_STAGE, loop.getCurrentGameMode());
+        for (int i = 0; i < 90; i++) loop.step();
+        assertFalse(heroes.active(), "no switching inside a bonus stage");
+        GameServices.bonusStage().requestExit();
+        boolean returned = false;
+        for (int i = 0; i < 3000 && !returned; i++) {
+            loop.step();
+            returned = loop.getCurrentGameMode() == GameMode.LEVEL && sprites.getMainPlayable() != null
+                    && !sprites.getMainPlayable().isObjectControlled();
+        }
+        assertTrue(returned, "back in the level, mode " + loop.getCurrentGameMode());
+        for (int i = 0; i < 90; i++) loop.step();
+        assertLeads(knuckles, followers);
+        assertTrue(heroes.active(), "switching is available again");
+    }
+
+    @Test
+    void theSettingHoldsForTheWholeSession() {
+        boot(true);
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        // Settings label Heroes mode "next game": turning it off mid-session changes nothing now.
+        SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.HEROES_MODE, false);
+        fixture.stepIdleFrames(5);
+        assertTrue(heroes.enabled(), "the session keeps the setting it started with");
+        assertSame(knuckles, sprites.getMainPlayable(), "the switched leader keeps control");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(1).kind(),
+                "switching back still works in this session");
+        assertSame(body("sonic"), sprites.getMainPlayable());
+    }
+
+    @Test
+    void aSessionStartedWithTheSettingOffKeepsTheBuiltInMain() {
+        boot(false);
+        AbstractPlayableSprite sonic = body("sonic");
+        SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.HEROES_MODE, true);
+        heroes.requestSwitch(1);
+        fixture.stepIdleFrames(HeroesModeRuntime.BUFFER_FRAMES + 2);
+        assertFalse(heroes.enabled(), "turning the setting on mid-session waits for the next game");
+        assertNull(heroes.lastOutcome(), "no switch was attempted");
+        assertLeads(sonic, List.of(body("tails_p2"), body("knuckles_p3")));
+    }
+
+    @Test
+    void theSwitchPressLogBelongsToItsLevel() throws Exception {
+        boot(true);
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        assertEquals(1, heroes.loggedPressesForTest(), "the press is logged for replay");
+        GameServices.level().nextAct();
+        fixture.stepIdleFrames(1);
+        // Rewind history restarts at a level load, so no replay can reach the act-1 press.
+        assertEquals(0, heroes.loggedPressesForTest(), "the act-1 press log is dropped");
+    }
+
+    @Test
     void lifeIconFollowsTheLeaderWhereTheRomHasOne() {
         boot(true);
         var level = GameServices.level();

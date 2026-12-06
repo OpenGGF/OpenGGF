@@ -3949,18 +3949,18 @@ public class SidekickCpuController {
         clearInputs();
     }
 
-    /**
-     * Prototype (Heroes/Switch experiment): installs this controller on a body that just
-     * gave up the controlled-leader role. Engine feature, not ROM behaviour: no ROM
-     * routine hands Player 1 to the follower AI. Starts directly in NORMAL follow
-     * (Tails_CPU_routine 6 clean-start fields, s2.asm:39260-39271 /
-     * sonic3k.asm:26656-26666) so INIT never teleports or prefills history. Unlike
-     * {@link #reset()} it never releases the main player through the carry owner.
-     */
+    /** The body this controller steers. */
     AbstractPlayableSprite ownerBody() {
         return sidekick;
     }
 
+    /**
+     * Heroes mode: installs this controller on a body that just gave up the controlled-leader
+     * role. Engine feature, not ROM behaviour: no ROM routine hands Player 1 to the follower AI.
+     * Starts directly in NORMAL follow (Tails_CPU_routine 6 clean-start fields,
+     * s2.asm:39260-39271 / sonic3k.asm:26656-26666) so INIT never teleports or prefills history.
+     * Unlike {@link #reset()} it never releases the main player through the carry owner.
+     */
     void adoptFollowerRole(AbstractPlayableSprite newLeader, int chainLength) {
         this.leader = newLeader;
         this.sidekickCount = Math.max(1, chainLength);

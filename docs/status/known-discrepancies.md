@@ -113,23 +113,40 @@ teleport swap (`swap_players`, `s2.asm:26003-26190`), exchanges body state
 between fixed slots instead. OpenGGF keeps every body where it is and moves
 only control: the new leader takes the human input, camera focus, the touch
 response main role and the follow trail; the old leader joins the chain as a
-CPU follower. With the setting off, nothing changes.
+CPU follower. The setting is read once, when a game session starts, so changing
+it applies from the next game. With the setting off, switching, team Super and
+the gold shield never run; two shared fixes listed below also apply then.
 
 Character checks: objects that test the controlled character, such as
 Knuckles-only walls, test the body touching them or the controlled leader,
 not the session's `Player_mode`. With the setting off they read `Player_mode`
-as before. Load-time choices (layout, palette, 1-up icon) follow the team chosen
-at level start; `Player_mode` never changes mid-level.
+as before, except the MGZ miniboss, which now tests the body through the
+character archetype as the ROM does (`Player_1+character_id`). This also
+matches a creator character declared as behaving like Knuckles, which the old
+character-code test did not. The HCZ end boss places its capsule by the body
+the session made Player 1 (`sonic3k.asm:141033-141034`), not by a switched
+leader, because the capsule must sit in the arena locked at the fight's start.
+Load-time choices (layout, palette, 1-up icon) follow the team chosen at level
+start; `Player_mode` never changes mid-level.
 
 Status: the elemental shield moves to the new leader; invincibility and speed
-shoes stay with their body. Super is a team state: a transformation that any
-member starts gives every member its own Super or Hyper form under that body's
-own emerald rules. Tails's form no longer needs Player 1's slot, matching the
-`Player_mode` gate in `Tails_Test_For_Flight` (`sonic3k.asm:28669-28678`) for
-whichever member he is. Each form's palette cycle writes the palette its body
-renders through: the main character keeps line 0, and a sidekick with its own
-palette writes its own context. The shared rings drain once per frame and the
-team reverts together.
+shoes stay with their body. Super is a team state: when the controlled leader
+transforms, every member takes its own Super or Hyper form under that body's
+own emerald rules. A CPU follower's own triggers (jump, air ability, Super
+monitor) do not start a form. Super Tails joins from any team position. This is
+a feature divergence: the ROM allows Super Tails only when Tails plays alone
+(the `Player_mode` gate in `Tails_Test_For_Flight`, `sonic3k.asm:28669-28678`).
+The shared rings drain once per frame and the team reverts together. When
+switching becomes unavailable mid-Super (a recording, demo or playback starts,
+or a bonus stage), the team's grants end: members without a form lose the
+invincibility, followers leave the forms the team gave them, and the leader
+keeps its own form and drains the rings normally.
+
+Each form's palette cycle writes the palette its body renders through: the main
+character keeps line 0, and a sidekick with its own palette writes its own
+context. This applies with the setting off too. Before, a CPU sidekick that
+transformed (for example Knuckles in a Sonic, Tails and Knuckles team) wrote
+its Super colours to line 0 and recoloured Sonic.
 
 A member without a form (Tails with only the Chaos Emeralds, Sonic 2 Tails, a
 donor body without Super art) gets Super invincibility and a gold-tinted shield

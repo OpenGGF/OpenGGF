@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.CharacterKey;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -759,10 +760,17 @@ public class HczEndBossInstance extends AbstractBossInstance
 
         // AllocateObject scans from the beginning, independently of the camera
         // helper's after-current allocation. Failure does not retry the capsule.
-        // The capsule position is a Player_mode route choice, like the boss's other
-        // Knuckles branches; Heroes mode keeps it on the session team.
-        boolean isKnuckles = S3kRuntimeStates.resolvePlayerCharacter(
-                services().zoneRuntimeRegistry(), services().configuration()) == PlayerCharacter.KNUCKLES;
+        // cmpi.b #2,(Player_1+character_id).w (sonic3k.asm:141033-141034) reads the body,
+        // not Player_mode. Heroes mode: the body the session made Player 1, not the switched
+        // leader. The capsule must land in the arena the camera locked for Player 1's
+        // character at fight start (KN_/ST_LOCK above), and a switch never moves that arena;
+        // with no switch this is the main playable, exactly as before.
+        var sprites = services().spriteManager();
+        var main = com.openggf.sprites.managers.SpriteManagerInternalAccess.controlledLeaderOverride(sprites) != null
+                ? com.openggf.sprites.managers.SpriteManagerInternalAccess.builtInMainBody(sprites)
+                : services().playerQuery().mainPlayerOrNull();
+        boolean isKnuckles = main instanceof AbstractPlayableSprite sprite
+                && CharacterKey.KNUCKLES.equals(sprite.characterKey());
         int capsuleX = isKnuckles ? K_CAPSULE_X : ST_CAPSULE_X;
         int capsuleY = isKnuckles ? K_CAPSULE_Y : ST_CAPSULE_Y;
         spawnFreeChild(() -> new HczEndBossEggCapsuleInstance(capsuleX, capsuleY));

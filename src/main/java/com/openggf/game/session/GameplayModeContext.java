@@ -1308,13 +1308,6 @@ public final class GameplayModeContext implements ModeContext {
 
     // ── Bonus stage provider ─────────────────────────────────────────────
 
-    /**
-     * Returns the active bonus stage provider, or
-     * {@link NoOpBonusStageProvider#INSTANCE} when no bonus stage is active.
-     * Owned here (gameplay-scoped) so callers can resolve it via
-     * {@link com.openggf.game.session.SessionManager#getCurrentGameplayMode()}
-     * without consulting a process-wide gameplay locator.
-     */
     /** Heroes mode's switch owner for this session, or {@code null} for a native competition roster. */
     public HeroesModeRuntime getHeroesMode() {
         return heroesMode;
@@ -1324,6 +1317,13 @@ public final class GameplayModeContext implements ModeContext {
         this.heroesMode = runtime;
     }
 
+    /**
+     * Returns the active bonus stage provider, or
+     * {@link NoOpBonusStageProvider#INSTANCE} when no bonus stage is active.
+     * Owned here (gameplay-scoped) so callers can resolve it via
+     * {@link com.openggf.game.session.SessionManager#getCurrentGameplayMode()}
+     * without consulting a process-wide gameplay locator.
+     */
     public BonusStageProvider getActiveBonusStageProvider() {
         return activeBonusStageProvider;
     }
@@ -1384,6 +1384,7 @@ public final class GameplayModeContext implements ModeContext {
             cleanup.run(plcFrameLifecycle::reset);
             cleanup.run(seamlessTransitionResourceHandoffs::resetForMissingSnapshot);
             hardwareTimingBoundaryObserver = HardwareTimingBoundaryObserver.NO_OP;
+            cleanup.whenPresent(heroesMode, HeroesModeRuntime::release);
             cleanup.whenPresent(zoneLayoutMutationPipeline, ZoneLayoutMutationPipeline::clear);
             cleanup.run(kosinskiModuleQueue::clear);
             cleanup.whenPresent(solidExecutionRegistry, SolidExecutionRegistry::clearTransientState);

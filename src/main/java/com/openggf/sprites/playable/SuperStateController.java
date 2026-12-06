@@ -145,7 +145,7 @@ public abstract class SuperStateController {
      */
     public boolean activateFromMonitor() {
         if (!transformationSupported() || state != SuperState.NORMAL || player.isSuperSonic()
-                || player.getDead() || player.isHurt() || player.isDebugMode()) {
+                || player.getDead() || player.isHurt() || player.isDebugMode() || cpuTeamFollower()) {
             return false;
         }
         startTransformation();
@@ -409,6 +409,7 @@ public abstract class SuperStateController {
 
     private boolean canTransform() {
         if (!transformationSupported()) return false;
+        if (cpuTeamFollower()) return false;
         if (player.isSuperSonic()) return false;
         if (!hasTransformationEmeralds()) return false;
         if (player.getRingCount() < getMinRingsToTransform()) return false;
@@ -574,6 +575,15 @@ public abstract class SuperStateController {
 
     boolean isTeamFormMember() {
         return teamFormMember;
+    }
+
+    /**
+     * Heroes mode: the team transforms when its controlled leader does, so a CPU-driven follower's
+     * own triggers (jump, air ability, Super monitor) do not start a form; it joins through
+     * {@link #startTeamTransformation}. Always false outside Heroes mode.
+     */
+    private boolean cpuTeamFollower() {
+        return teamFormMember && player.isCpuControlled();
     }
 
     void bindOwnPaletteContext(RenderContext context) {

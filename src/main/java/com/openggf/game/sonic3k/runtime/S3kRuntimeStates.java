@@ -99,11 +99,4 @@ public final class S3kRuntimeStates {
         return (!playerOneLegOnly || player == leader)
                 && com.openggf.sprites.playable.PlayableArchetype.isKnuckles(player);
     }
-
-    /** ROM {@code character_id(Player_1)}: is the controlled leader Knuckles? (See {@link #touchingKnuckles}.) */
-    public static boolean leaderIsKnuckles(com.openggf.level.objects.ObjectServices services) {
-        var leader = com.openggf.sprites.managers.SpriteManagerInternalAccess
-                .controlledLeaderOverride(services.spriteManager());
-        return touchingKnuckles(services, leader, true);
-    }
 }

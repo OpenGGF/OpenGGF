@@ -38,7 +38,8 @@ import java.util.TreeMap;
  * live press is logged against {@link SpriteManager#getFrameCounter()}, which the sprites rewind
  * snapshot captures, and a replayed frame (logical input override) re-applies the logged press.
  * A new live press discards logged presses from its frame on, the same way new input overwrites
- * the rewind tape's future.
+ * the rewind tape's future. Rewind never crosses a level load (the load resets the history), so
+ * the log is cleared when the level changes.
  */
 public final class HeroesModeRuntime {
     /** Frames a refused press keeps retrying before it drops (about 0.3 s). */
@@ -59,6 +60,8 @@ public final class HeroesModeRuntime {
     private final SonicConfigurationService config;
     private final AudioManager audio;
     private final TreeMap<Integer, Integer> pressLog = new TreeMap<>();
+    /** The level the press log belongs to; the log is scoped to it, as the rewind history is. */
+    private Object pressLogLevel;
     private final TeamSuperShield teamShield = new TeamSuperShield();
     /** Life icon presentation: the HUD it was applied to (a level load builds a new one). */
     private Object iconHud;
@@ -67,6 +70,14 @@ public final class HeroesModeRuntime {
     private String iconRefusal;
     private int requested;
     private Outcome lastOutcome;
+    /**
+     * The setting, latched at the session's first level frame: the setting applies from the next
+     * game ({@link com.openggf.configuration.SettingTiming#NEXT_GAME}), so a mid-session change
+     * can never strand a switched leader. Null until latched.
+     */
+    private Boolean enabled;
+    /** Whether switching was ever admitted this session; only then can team grants exist. */
+    private boolean everActive;
 
     public HeroesModeRuntime(GameplayModeContext gameplay, SonicConfigurationService config, AudioManager audio) {
         this.gameplay = Objects.requireNonNull(gameplay, "gameplay");
@@ -84,11 +95,17 @@ public final class HeroesModeRuntime {
         return lastOutcome;
     }
 
+    /** Whether this session plays Heroes mode: the setting as it stood when the session first ran. */
+    public boolean enabled() {
+        if (enabled == null) enabled = config != null && config.getBoolean(SonicConfiguration.HEROES_MODE);
+        return enabled;
+    }
+
     /** Whether switching is admitted for this run and moment. */
     public boolean active() {
         SpriteManager sprites = gameplay.getSpriteManager();
         return sprites != null
-                && config != null && config.getBoolean(SonicConfiguration.HEROES_MODE)
+                && enabled()
                 && gameplay.getRunPolicy().teamSwitch()
                 && !SpriteManagerInternalAccess.liveInputProtected(sprites)
                 && gameplay.getActiveBonusStageProvider() == NoOpBonusStageProvider.INSTANCE
@@ -101,16 +118,17 @@ public final class HeroesModeRuntime {
     }
 
     void onFrameBoundary(InputHandler input) {
+        // With the setting off nothing runs: no press, no team list, no body is touched.
+        if (!enabled()) return;
         SpriteManager sprites = gameplay.getSpriteManager();
         int counter = sprites.getFrameCounter();
         int press = takePress(input, counter);
         if (!active()) {
             SpriteManagerInternalAccess.setPendingSwitch(sprites, 0, 0);
-            for (AbstractPlayableSprite member : team()) {
-                SuperStateInternalAccess.setTeamFormMember(member.getSuperStateController(), false);
-            }
+            if (everActive) releaseTeamSuper(sprites);
             return;
         }
+        everActive = true;
         if (press != 0) SpriteManagerInternalAccess.setPendingSwitch(sprites, press, BUFFER_FRAMES);
         int direction = SpriteManagerInternalAccess.pendingSwitchDirection(sprites);
         if (direction != 0) attempt(sprites, direction);
@@ -203,6 +221,7 @@ public final class HeroesModeRuntime {
                 if (member.isSuperSonic()) member.setSuperSonic(false);
                 SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), false);
             }
+            teamShield.release();
             return;
         }
         if (owner.getRingCount() <= 0) {
@@ -223,12 +242,31 @@ public final class HeroesModeRuntime {
     }
 
     /**
+     * Switching became unavailable (a recording, demo or playback started, a bonus stage, a
+     * one-member team): the team's Super grants end. Members that joined without a form lose
+     * their invincibility, followers leave the forms the team gave them, and the leader keeps its
+     * own form and drains the rings itself. Heroes rules still apply, so a CPU follower cannot
+     * start a form of its own meanwhile. Derived from body state each frame, like the grants.
+     */
+    private void releaseTeamSuper(SpriteManager sprites) {
+        AbstractPlayableSprite leader = sprites.getMainPlayable();
+        for (AbstractPlayableSprite member : team()) {
+            var form = member.getSuperStateController();
+            SuperStateInternalAccess.setTeamFormMember(form, true);
+            SuperStateInternalAccess.setTeamDrainSuppressed(form, false);
+            if (member != leader) SuperStateInternalAccess.revertWithTeam(form);
+            if (joinedWithoutForm(member)) member.setSuperSonic(false);
+        }
+        teamShield.release();
+    }
+
+    /**
      * Draws a playable's body and, for a member that joined the team's Super state without a
      * form of its own, the gold team shield in front of it (a shield object's priority, $80,
      * is ahead of the player's $100). Presentation only.
      */
     void drawMember(AbstractPlayableSprite body, Runnable drawBody) {
-        if (!joinedWithoutForm(body) || body.isHidden() || !active()) {
+        if (!joinedWithoutForm(body) || body.isHidden() || !enabled()) {
             drawBody.run();
             return;
         }
@@ -241,6 +279,21 @@ public final class HeroesModeRuntime {
                 level != null ? level.getCurrentLevel() : null, graphics,
                 gameplay.getSpriteManager().getFrameCounter());
         if (frontFirst) drawBody.run();
+    }
+
+    /** Logged switch presses that a replayed frame could re-apply, for tests. */
+    int loggedPressesForTest() {
+        return pressLog.size();
+    }
+
+    /** The session ended: the gold shield returns its private palette rows. */
+    void release() {
+        teamShield.release();
+    }
+
+    /** Whether the gold shield holds private palette rows, for tests. */
+    boolean teamShieldHoldsRowsForTest() {
+        return teamShield.holdsRows();
     }
 
     /** The gold shield's composed palette line 0, for tests; null before it first draws. */
@@ -261,6 +314,13 @@ public final class HeroesModeRuntime {
     private int takePress(InputHandler input, int counter) {
         int programmatic = requested;
         requested = 0;
+        // A level load resets the rewind history, so no replay can reach a press logged before it.
+        var levelManager = gameplay.getLevelManager();
+        Object level = levelManager != null ? levelManager.getCurrentLevel() : null;
+        if (level != pressLogLevel) {
+            pressLog.clear();
+            pressLogLevel = level;
+        }
         boolean replaying = input == null || input.hasLogicalOverride();
         if (replaying && programmatic == 0) {
             return pressLog.getOrDefault(counter, 0);

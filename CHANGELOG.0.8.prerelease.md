@@ -70,6 +70,11 @@ under the matching area heading; see the
   [Heroes mode](docs/guide/playing/controls.md#heroes-mode) and
   [known discrepancies](docs/status/known-discrepancies.md#heroes-mode-team-switching-2026-12-06).
 
+- A CPU sidekick that turns Super, such as Knuckles in a Sonic 3&K Sonic, Tails
+  and Knuckles team, now cycles its own palette instead of recolouring Player 1.
+  In Sonic 3&K, the MGZ miniboss treats a creator character that behaves like
+  Knuckles as Knuckles, as the ROM's character test does.
+
 - **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
   explosions and clips the escaping exhaust at the original object boundary.
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
