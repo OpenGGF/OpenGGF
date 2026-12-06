@@ -1337,6 +1337,26 @@
   "@hub.team_art_capacity.detail": {
     "description": "Launch error when the selected team's art exceeds the available pattern space."
   },
+  "hub.team_art_capacity.detail_reducible": "This team needs more space for character art than the game has. It fits with {count, plural, =0 {no sidekicks} one {its first sidekick} other {its first # sidekicks}}.",
+  "@hub.team_art_capacity.detail_reducible": {
+    "description": "Launch error when the selected team exceeds a character art limit and the player can reduce it from this page. count is how many of the team's leading sidekicks fit."
+  },
+  "hub.team_art_capacity.detail_fixed": "This team needs more space for character art than the game has. It fits with {count, plural, =0 {no sidekicks} one {its first sidekick} other {its first # sidekicks}}, but a mod or recording sets it, so it can't be reduced here.",
+  "@hub.team_art_capacity.detail_fixed": {
+    "description": "Launch error when the selected team exceeds a character art limit but comes from a source the player cannot edit here, such as a mod. count is how many leading sidekicks fit."
+  },
+  "hub.team_art_capacity.reduce": "{count, plural, =0 {Remove all sidekicks} one {Reduce team to # sidekick} other {Reduce team to # sidekicks}}",
+  "@hub.team_art_capacity.reduce": {
+    "description": "Button on the team art limit page that keeps only the team's first count sidekicks, saves that team and returns to the game card to launch again."
+  },
+  "hub.team_art_capacity.reduce_failed": "The smaller team could not be saved. Choose fewer sidekicks in the team settings and try again.",
+  "@hub.team_art_capacity.reduce_failed": {
+    "description": "Shown on the team art limit page when saving the reduced team failed."
+  },
+  "hub.action.reduce_team": "REDUCE TEAM",
+  "@hub.action.reduce_team": {
+    "description": "Footer key hint on the team art limit page for the button that reduces the team."
+  },
   "hub.ui.unable_to_start_caps": "UNABLE TO START",
   "@hub.ui.unable_to_start_caps": {
     "description": "OpenGGF host UI: hub.ui.unable_to_start_caps. Translate the complete message; preserve named arguments."

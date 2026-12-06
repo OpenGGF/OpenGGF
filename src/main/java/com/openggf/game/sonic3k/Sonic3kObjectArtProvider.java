@@ -67,6 +67,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         com.openggf.game.internal.RuntimeObjectArtQueue,
         com.openggf.game.internal.TeamSuperShieldArt,
         com.openggf.game.internal.TeamLifeIconArt,
+        com.openggf.sprites.render.ShieldOwnerBankSource,
         com.openggf.game.rewind.RewindSnapshottable<com.openggf.game.rewind.snapshot.PlcProgressSnapshot> {
     private static final Logger LOG = Logger.getLogger(Sonic3kObjectArtProvider.class.getName());
     /** Map_HUD, locked-on S&K half; six-byte pieces, including bonus frames four and five. */
@@ -1087,8 +1088,27 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     /** Mutable shield playback belongs to its player, across shield object recreation. */
     public PlayerSpriteRenderer getShieldDplcRenderer(String key,
             com.openggf.sprites.playable.AbstractPlayableSprite owner) {
-        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key),
-                !com.openggf.game.CrossGameFeatureProvider.isActive());
+        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key), nativeShieldBankAllowed());
+    }
+
+    /**
+     * Every shield type reaches the main player, which owns the native bank unless donation
+     * moves it to virtual space; CPU sidekicks only show the insta-shield.
+     */
+    @Override
+    public int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain, boolean mainInstaShield) {
+        return ShieldPatternBanks.ownerBanksRequired(instaShieldSidekicks,
+                !(nativeShieldBankAllowed() && humanMain));
+    }
+
+    @Override
+    public void releaseShieldOwnerBanks() {
+        shieldPatternBanks.clear();
+    }
+
+    /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */
+    private static boolean nativeShieldBankAllowed() {
+        return !com.openggf.game.CrossGameFeatureProvider.isActive();
     }
 
     /**

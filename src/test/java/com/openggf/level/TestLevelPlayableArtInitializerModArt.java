@@ -81,6 +81,73 @@ class TestLevelPlayableArtInitializerModArt {
         verify(follower, never()).setSpriteRenderer(any());
     }
 
+    @Test
+    void instaShieldSidekicksPastTheOwnerBanksAreRefusedBeforePublishingAnyRenderer() {
+        int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
+        var team = shieldTeam(capacity + 1, i -> SecondaryAbility.INSTA_SHIELD);
+
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                team.fixture().initializer()::initialize);
+
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains(
+                "requires 114 shield owner banks, with 113 available"), rejected.getMessage());
+        assertEquals(capacity, rejected.fittingSidekicks());
+        verify(team.fixture().main(), never()).setSpriteRenderer(any());
+        for (var follower : team.followers()) verify(follower, never()).setSpriteRenderer(any());
+    }
+
+    @Test
+    void instaShieldSidekicksExactlyAtTheOwnerBanksLaunch() {
+        var team = shieldTeam(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY,
+                i -> SecondaryAbility.INSTA_SHIELD);
+        team.fixture().initializer().initialize();
+        verify(team.followers().getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
+    }
+
+    @Test
+    void sidekicksWithoutTheInstaShieldNeedNoShieldOwnerBanks() {
+        // Flying and gliding followers never hold a shield, however many there are.
+        var team = shieldTeam(300, i -> i % 2 == 0 ? SecondaryAbility.FLY : SecondaryAbility.GLIDE);
+        team.fixture().initializer().initialize();
+        verify(team.followers().getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
+    }
+
+    @Test
+    void mixedTeamFitsUpToTheLastSidekickBeforeTheHundredAndFourteenthInstaShield() {
+        // tails, knuckles, sonic repeated: the 114th Sonic is sidekick 342, so the
+        // longest fitting prefix is 341 sidekicks (113 Sonics, then Tails and Knuckles).
+        SecondaryAbility[] cycle = {SecondaryAbility.FLY, SecondaryAbility.GLIDE, SecondaryAbility.INSTA_SHIELD};
+        var team = shieldTeam(360, i -> cycle[i % 3]);
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                team.fixture().initializer()::initialize);
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("shield owner banks"));
+        assertEquals(341, rejected.fittingSidekicks());
+    }
+
+    /** A mod-art team whose game is S3K: its real object-art provider supplies the shield demand. */
+    private ShieldTeam shieldTeam(int sidekicks, java.util.function.IntFunction<SecondaryAbility> ability) {
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        CharacterKey sideKey = CharacterKey.mod("owner", "side");
+        var registry = PlayableCharacterRegistry.empty()
+                .register(mainKey, definition(mainKey, code -> art(1)))
+                .register(sideKey, definition(sideKey, code -> art(1)));
+        List<AbstractPlayableSprite> followers = new java.util.ArrayList<>();
+        for (int i = 0; i < sidekicks; i++) {
+            var follower = sprite(sideKey, sideKey.persisted());
+            when(follower.isCpuControlled()).thenReturn(true);
+            when(follower.getSecondaryAbility()).thenReturn(ability.apply(i));
+            followers.add(follower);
+        }
+        var fixture = fixture(registry, mainKey, followers);
+        when(fixture.main().getSecondaryAbility()).thenReturn(SecondaryAbility.INSTA_SHIELD);
+        GameModule module = mock(GameModule.class);
+        when(module.getObjectArtProvider()).thenReturn(new com.openggf.game.sonic3k.Sonic3kObjectArtProvider());
+        when(fixture.level().activeGameModule()).thenReturn(module);
+        return new ShieldTeam(fixture, followers);
+    }
+
+    private record ShieldTeam(Fixture fixture, List<AbstractPlayableSprite> followers) { }
+
     private static CharacterDefinition withWater(CharacterDefinition d, Palette water) {
         return new CharacterDefinition(d.key(), d.displayName(), d.spriteFactory(), d.respawnStrategyFactory(),
                 d.behavesLike(), d.secondaryAbility(), false, d.artSupplier(), d.paletteSupplier(),

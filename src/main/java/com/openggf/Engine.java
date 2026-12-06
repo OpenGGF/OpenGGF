@@ -1367,7 +1367,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
-			showTeamArtCapacityError();
+			showTeamArtCapacityError(rejected);
 		}
 	}
 
@@ -1394,7 +1394,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				gameLoop.requestSaveForCurrentSession(com.openggf.game.save.SaveReason.NEW_SLOT_START);
 			}
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
-			showTeamArtCapacityError();
+			showTeamArtCapacityError(rejected);
 		} catch (com.openggf.mods.code.ModFaultBoundary.CallbackAborted aborted) {
 			LOGGER.log(java.util.logging.Level.SEVERE,
 					"Standalone mod callback aborted launch", aborted);
@@ -1617,10 +1617,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		showModLaunchError(owner);
 	}
 
-	private void showTeamArtCapacityError() {
+	private void showTeamArtCapacityError(com.openggf.level.TeamArtCapacityRejection rejected) {
 		String gameId = configService.getString(SonicConfiguration.DEFAULT_ROM);
+		// Resolve the team's source while the refused session still names it.
+		var offer = com.openggf.game.launch.TeamCapacityReduction.resolve(configService,
+				SessionManager.getCurrentWorldSession(), gameId, rejected.fittingSidekicks(),
+				new com.openggf.game.save.SaveManager(com.openggf.game.save.SavePaths.root()));
 		gameLoop.returnToMasterTitle();
-		masterTitleScreen.showTeamArtCapacityError(gameId);
+		masterTitleScreen.showTeamArtCapacityError(gameId, offer);
 	}
 
 	private void showStartupRomError(String message) {
@@ -4288,7 +4292,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			gameLoop.stepPresentationFrameWithMotion(livePacedMotion);
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
-			showTeamArtCapacityError();
+			showTeamArtCapacityError(rejected);
 		}
 		String stageplayExportStatus = stageplaySession.pollExport();
 		if (stageplayExportStatus != null) stageplay.setStatus(stageplayExportStatus);
