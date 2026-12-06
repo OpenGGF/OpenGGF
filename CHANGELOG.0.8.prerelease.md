@@ -848,8 +848,8 @@ under the matching area heading; see the
   dump. It saves the paths even when the files are in separate subfolders.
   Sonic CD (USA) in CHD or CUE format shows Found until its whole disc is checked
   at start. An incomplete, foreign or unreadable disc names the problem and the
-  fix without blocking the other games. **Stock** keeps 4:3 and the original
-  timing choices, **Balanced** (recommended) is a 16:9 picture with Native
+  fix without blocking the other games. **Stock** is as close as we can get to
+  the original games, keeping 4:3 and the original timing choices, **Balanced** (recommended) is a 16:9 picture with Native
   widescreen gameplay, **Enhanced** adds smooth motion and rewind, and
   **Just here for multiplayer** changes no
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades

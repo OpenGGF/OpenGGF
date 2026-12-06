@@ -757,9 +757,9 @@
   "@menu.setup.style.sets_caps": {
     "description": "First-run setup guide: Caption above the settings a play style writes, capitals."
   },
-  "menu.setup.style.stock_caveat": "Closest to the original games. OpenGGF is not an emulator; some hardware effects differ.",
+  "menu.setup.style.stock_caveat": "As close as we can get to the original games.",
   "@menu.setup.style.stock_caveat": {
-    "description": "First-run setup guide: Honest caveat for Stock: OpenGGF reimplements the games and is not an emulator."
+    "description": "First-run setup guide: Honest caveat for Stock: it matches the original games as closely as OpenGGF can."
   },
   "menu.setup.style.smooth_caveat": "Smooth motion needs a display faster than 60 Hz.",
   "@menu.setup.style.smooth_caveat": {
