@@ -108,9 +108,6 @@ under the matching area heading; see the
   retires. Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
 
-- Sonic 3 & Knuckles Tails can start flying with a fresh action-button
-  press while another action button stays held.
-
 - Death Egg's conveyor pads preserve the running animation when a
   grounded player slides out from under the edge of a pad.
 
@@ -180,19 +177,6 @@ under the matching area heading; see the
   measured from the boss's top-left corner.
 
 - **Solo Tails title transitions** show the destination's start position
-  before the cartridge's four-pixel adjustment at player assembly.
-- Death Egg Chainspike children keep their collision slots until the parent
-  retires. Super Tails' Flickies keep their target position through the pass
-  that releases it and use the native monitor and bonus-star response lists.
-
-- Sonic 3 & Knuckles Tails can start flying with a fresh action-button
-  press while another action button stays held.
-
-- Death Egg's conveyor pads preserve the running animation when a
-  grounded player slides out from under the edge of a pad.
-
-- Death Egg's Spikebonker keeps its mace pivot and head in separate
-  slots, preserving the execution order of nearby gravity tubes.
   before the cartridge's four-pixel adjustment at player assembly, including
   Ice Cap Act 1's alternate start that skips the snowboard.
 
@@ -213,10 +197,6 @@ under the matching area heading; see the
   buttons, so a script that holds jump without pressing it, such as
   Mushroom Hill's final-boss launch, no longer triggers a fresh jump press
   every frame.
-
-- In Sonic 3 & Knuckles, Tails' flight, Knuckles' glide and Sonic's shield
-  moves start on a fresh A, B or C press even while another jump button is
-  still held, as on the cartridge.
 
 - In Marble Garden Act 2, Robotnik's drilling ship can be hit again while it
   climbs back into the ceiling once its hit flash ends, as on the cartridge.
@@ -249,13 +229,6 @@ under the matching area heading; see the
 
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
-- Standalone Sonic 3 & Knuckles replays can follow the real level
-  initialization through a destination load. Solo Tails starts the next
-  level on the native gameplay frame and retains the final Gumball load row.
-  The continuous Mega route resumes the Hydrocity display clear before
-  issuing the first title wait. Standalone Mushroom Hill leaves that end in
-  the titleless Hidden Palace load now follow it row by row.
-
 - Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
   terrain before gameplay. IceCap wraps at the cartridge boundary.
 
@@ -823,6 +796,7 @@ under the matching area heading; see the
   Releasing one direction while holding the other no longer counts toward escape.
 
 - **Death Egg's act boss** reloads its defeat delay to $3F before the fall.
+  Its rising escape-path explosions can be rewound after the boss leaves.
 - **Positioned S3K captures** retain the live native title-card graph while
   resetting the previous screen's objects. Fixed-slot objects and authored
   gizmos are reinstalled before placement. Deferred zones initialize their
