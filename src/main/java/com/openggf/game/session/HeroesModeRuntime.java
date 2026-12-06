@@ -1,0 +1,329 @@
+package com.openggf.game.session;
+
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.GameSound;
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputHandler;
+import com.openggf.game.GameStateManager;
+import com.openggf.game.NoOpBonusStageProvider;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.playable.SidekickCpuController;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
+import com.openggf.sprites.playable.SuperState;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.TreeMap;
+
+/**
+ * Heroes mode: hands the controlled-leader role between members of the sidekick team.
+ *
+ * <p>Engine feature divergence, not ROM behaviour. No shipped game gives Player 1's role to the
+ * follower AI's body; bodies keep their state and positions, only control moves. The closest
+ * native operation, the S2 two-player teleport swap ({@code swap_players}, s2.asm:26003-26190),
+ * swaps body state between fixed slots instead.
+ *
+ * <p>Presses commit at the level frame boundary, before held input is published, so the whole
+ * frame (level events, movement, objects) sees one leader. A press that cannot commit waits
+ * {@link #BUFFER_FRAMES} frames, then drops with the refusal sound. Cycling skips members that
+ * cannot take control now.
+ *
+ * <p>Replay: switch presses are physical controls outside the recorded Genesis input rows. Each
+ * live press is logged against {@link SpriteManager#getFrameCounter()}, which the sprites rewind
+ * snapshot captures, and a replayed frame (logical input override) re-applies the logged press.
+ * A new live press discards logged presses from its frame on, the same way new input overwrites
+ * the rewind tape's future.
+ */
+public final class HeroesModeRuntime {
+    /** Frames a refused press keeps retrying before it drops (about 0.3 s). */
+    public static final int BUFFER_FRAMES = 18;
+    /** Leader-to-leader distance from which the camera cuts instead of panning. */
+    static final int CUT_DISTANCE_X = 160;
+    static final int CUT_DISTANCE_Y = 112;
+
+    /** What the last frame boundary did with a switch request. */
+    public enum OutcomeKind { COMMITTED, WAITING, DROPPED }
+
+    /** One frame-boundary result; {@code refusal} names the gate that blocked a waiting or dropped press. */
+    public record Outcome(OutcomeKind kind, AbstractPlayableSprite oldLeader, AbstractPlayableSprite newLeader,
+                          String refusal, boolean cameraCut) {
+    }
+
+    private final GameplayModeContext gameplay;
+    private final SonicConfigurationService config;
+    private final AudioManager audio;
+    private final TreeMap<Integer, Integer> pressLog = new TreeMap<>();
+    private int requested;
+    private Outcome lastOutcome;
+
+    public HeroesModeRuntime(GameplayModeContext gameplay, SonicConfigurationService config, AudioManager audio) {
+        this.gameplay = Objects.requireNonNull(gameplay, "gameplay");
+        this.config = config;
+        this.audio = audio;
+    }
+
+    /** Requests a switch at the next frame boundary, exactly as a press of the switch control. */
+    public void requestSwitch(int direction) {
+        requested = Integer.signum(direction);
+    }
+
+    /** The result of the most recent frame boundary that handled a request, or {@code null}. */
+    public Outcome lastOutcome() {
+        return lastOutcome;
+    }
+
+    /** Whether switching is admitted for this run and moment. */
+    public boolean active() {
+        SpriteManager sprites = gameplay.getSpriteManager();
+        return sprites != null
+                && config != null && config.getBoolean(SonicConfiguration.HEROES_MODE)
+                && gameplay.getRunPolicy().teamSwitch()
+                && !SpriteManagerInternalAccess.liveInputProtected(sprites)
+                && gameplay.getActiveBonusStageProvider() == NoOpBonusStageProvider.INSTANCE
+                && SpriteManagerInternalAccess.teamOrder(sprites).size() > 1;
+    }
+
+    /** The team in cycle order: the session's main first, then the sidekicks by chain slot. */
+    public List<AbstractPlayableSprite> team() {
+        return SpriteManagerInternalAccess.teamOrder(gameplay.getSpriteManager());
+    }
+
+    void onFrameBoundary(InputHandler input) {
+        SpriteManager sprites = gameplay.getSpriteManager();
+        int counter = sprites.getFrameCounter();
+        int press = takePress(input, counter);
+        if (!active()) {
+            SpriteManagerInternalAccess.setPendingSwitch(sprites, 0, 0);
+            for (AbstractPlayableSprite member : team()) {
+                SuperStateInternalAccess.setTeamFormDelegate(member.getSuperStateController(), null);
+            }
+            return;
+        }
+        if (press != 0) SpriteManagerInternalAccess.setPendingSwitch(sprites, press, BUFFER_FRAMES);
+        int direction = SpriteManagerInternalAccess.pendingSwitchDirection(sprites);
+        if (direction != 0) attempt(sprites, direction);
+        coordinateTeamSuper(sprites);
+    }
+
+    // ------------------------------------------------------------------
+    // Team Super
+    // ------------------------------------------------------------------
+
+    /**
+     * Super is a team state in Heroes mode, and its form lives on the session main: the engine's
+     * Super palette cycle writes the main character's palette line, so a Super form on another
+     * body would recolour the main and leave itself unchanged. A transformation that any other
+     * member starts (a switched-in leader's double jump) starts the main's form instead, under
+     * the main's own emerald and form rules. While the main is Super every other member has
+     * Super invincibility on its normal physics. One member drains the shared rings once per
+     * frame; when they run out the whole team reverts together. Stateless: everything is derived
+     * from the bodies' rewind-captured forms at each frame boundary.
+     */
+    private void coordinateTeamSuper(SpriteManager sprites) {
+        List<AbstractPlayableSprite> team = team();
+        AbstractPlayableSprite main = SpriteManagerInternalAccess.builtInMainBody(sprites);
+        var mainForm = main != null ? main.getSuperStateController() : null;
+        for (AbstractPlayableSprite member : team) {
+            SuperStateInternalAccess.setTeamFormDelegate(member.getSuperStateController(), mainForm);
+        }
+        AbstractPlayableSprite leader = sprites.getMainPlayable();
+        AbstractPlayableSprite owner = null;
+        for (AbstractPlayableSprite member : team) {
+            if (inSuperForm(member) && (owner == null || member == leader)) owner = member;
+        }
+        if (owner == null) {
+            // No member holds a Super form: invincibility granted for the team ends.
+            for (AbstractPlayableSprite member : team) {
+                if (member.isSuperSonic()) member.setSuperSonic(false);
+                SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), false);
+            }
+            return;
+        }
+        if (owner.getRingCount() <= 0) {
+            for (AbstractPlayableSprite member : team) {
+                SuperStateInternalAccess.revertWithTeam(member.getSuperStateController());
+                if (member.isSuperSonic() && !inSuperForm(member)) member.setSuperSonic(false);
+            }
+            return;
+        }
+        for (AbstractPlayableSprite member : team) {
+            if (!inSuperForm(member) && !member.isSuperSonic() && !member.getDead()) {
+                member.setSuperSonic(true);
+            }
+            SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), member != owner);
+        }
+    }
+
+    private static boolean inSuperForm(AbstractPlayableSprite body) {
+        var controller = body.getSuperStateController();
+        return controller != null && controller.isSuper();
+    }
+
+    private int takePress(InputHandler input, int counter) {
+        int programmatic = requested;
+        requested = 0;
+        boolean replaying = input == null || input.hasLogicalOverride();
+        if (replaying && programmatic == 0) {
+            return pressLog.getOrDefault(counter, 0);
+        }
+        int press = programmatic != 0 ? programmatic
+                : input.heroesSwitchPress(config.getInt(SonicConfiguration.HEROES_SWITCH_BACK_KEY),
+                        config.getInt(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY));
+        pressLog.tailMap(counter, true).clear();
+        if (press != 0) pressLog.put(counter, press);
+        return press;
+    }
+
+    private void attempt(SpriteManager sprites, int direction) {
+        AbstractPlayableSprite leader = sprites.getMainPlayable();
+        String refusal = leaderRefusal(leader);
+        AbstractPlayableSprite candidate = null;
+        if (refusal == null) {
+            List<AbstractPlayableSprite> order = team();
+            int index = order.indexOf(leader);
+            if (index < 0) {
+                refusal = "leader:not-in-team";
+            } else {
+                for (int step = 1; step < order.size() && candidate == null; step++) {
+                    AbstractPlayableSprite next = order.get(Math.floorMod(index + direction * step, order.size()));
+                    String reason = candidateRefusal(sprites, next);
+                    if (reason == null) candidate = next;
+                    else if (refusal == null) refusal = reason;
+                }
+            }
+        }
+        if (candidate != null) {
+            SpriteManagerInternalAccess.setPendingSwitch(sprites, 0, 0);
+            boolean cut = commit(sprites, leader, candidate);
+            lastOutcome = new Outcome(OutcomeKind.COMMITTED, leader, candidate, null, cut);
+            playSfx(GameSound.TEAM_SWITCH);
+            return;
+        }
+        int framesLeft = SpriteManagerInternalAccess.pendingSwitchFrames(sprites) - 1;
+        if (framesLeft < 0) {
+            SpriteManagerInternalAccess.setPendingSwitch(sprites, 0, 0);
+            lastOutcome = new Outcome(OutcomeKind.DROPPED, leader, null, refusal, false);
+            playSfx(GameSound.TEAM_SWITCH_REFUSED);
+        } else {
+            SpriteManagerInternalAccess.setPendingSwitch(sprites, direction, framesLeft);
+            lastOutcome = new Outcome(OutcomeKind.WAITING, leader, null, refusal, false);
+        }
+    }
+
+    private void playSfx(GameSound sound) {
+        if (audio != null) audio.playSfx(sound);
+    }
+
+    // ------------------------------------------------------------------
+    // Eligibility
+    // ------------------------------------------------------------------
+
+    /** Refusal reason for the current leader handing over now, or {@code null}. */
+    String leaderRefusal(AbstractPlayableSprite leader) {
+        if (leader == null) return "leader:none";
+        String reason = bodyRefusal(leader);
+        if (reason != null) return "leader:" + reason;
+        GameStateManager state = gameplay.getGameStateManager();
+        if (state != null && state.isBossFightActive()) return "global:boss";
+        if (state != null && state.isEndOfLevelActive()) return "global:end-of-level";
+        if (carrying(leader)) return "global:carry";
+        return null;
+    }
+
+    /** Refusal reason for {@code candidate} taking control now, or {@code null}. Off-screen members may. */
+    String candidateRefusal(SpriteManager sprites, AbstractPlayableSprite candidate) {
+        if (!candidate.isCpuControlled()) return "follower:not-following";
+        String reason = bodyRefusal(candidate);
+        if (reason != null) return "follower:" + reason;
+        SidekickCpuController controller = candidate.getCpuController();
+        if (controller == null) return "follower:no-controller";
+        SidekickCpuController.State state = controller.getState();
+        // Tails_CPU_routine 6/8 (normal follow / panic): the body is on the field and steerable.
+        if (state != SidekickCpuController.State.NORMAL && state != SidekickCpuController.State.PANIC) {
+            return "follower:state-" + state;
+        }
+        if (controller.isController2SignedLocked()) return "follower:ctrl2-locked";
+        if (!sprites.getSidekicks().contains(candidate)) return "follower:suppressed";
+        if (carrying(candidate)) return "follower:carry";
+        return null;
+    }
+
+    /**
+     * Per-body gate, both sides of a switch: ROM routine below 4 (not hurt or dead),
+     * {@code obj_control} clear, controls unlocked, plus engine states that own the body
+     * (debug, forced input, move lock, pinball, hidden, mid-transformation).
+     *
+     * <p>Air: only the last two seconds before drowning (air below 2, after the "0" countdown
+     * bubble is due) and the drowning animation refuse. The rest of the countdown admits a
+     * switch because the countdown music follows the leader (see {@link #commit}).
+     */
+    private static String bodyRefusal(AbstractPlayableSprite body) {
+        if (body.getDead()) return "dead";
+        if (body.isHurt()) return "hurt";
+        if (body.isDebugMode()) return "debug";
+        if (body.isObjectControlled()) return "object-control";
+        if (body.isControlLocked()) return "control-lock";
+        if (body.getForcedInputMask() != 0 || body.isForceInputRight()) return "forced-input";
+        if (body.getMoveLockTimer() != 0) return "move-lock";
+        if (body.getPinballMode() || body.getPinballSpeedLock()) return "pinball";
+        if (body.isHidden()) return "hidden";
+        var superState = body.getSuperStateController();
+        if (superState != null && superState.getState() == SuperState.TRANSFORMING) return "transforming";
+        var drowning = body.getDrowningController();
+        if (body.isDrowningPreDeath() || (drowning != null && body.isInWater() && drowning.getRemainingAir() < 2)) {
+            return "drowning";
+        }
+        return null;
+    }
+
+    private static boolean carrying(AbstractPlayableSprite body) {
+        return body.getTailsCarryController().isCarryingMainCharacter();
+    }
+
+    // ------------------------------------------------------------------
+    // Commit
+    // ------------------------------------------------------------------
+
+    /** Moves control to {@code next}; returns whether the camera cut. */
+    private boolean commit(SpriteManager sprites, AbstractPlayableSprite old, AbstractPlayableSprite next) {
+        Camera camera = gameplay.getCamera();
+        int dx = next.getCentreX() - old.getCentreX();
+        int dy = next.getCentreY() - old.getCentreY();
+        boolean cut = camera != null && (!camera.isOnScreen(next)
+                || Math.abs(dx) >= CUT_DISTANCE_X || Math.abs(dy) >= CUT_DISTANCE_Y);
+        var view = camera != null ? camera.capture() : null;
+
+        SpriteManagerInternalAccess.commitLeaderRole(sprites, old, next);
+        // ROM Reset_Player_Position_Array (sonic3k.asm:22202-22215): the new leader's follow
+        // trail restarts at its own position with cleared input/status bytes, so followers do
+        // not replay presses recorded while this body was CPU driven.
+        next.resetPositionAndStatTableHistory();
+        var level = gameplay.getLevelManager();
+        ObjectManagerInternalAccess.handOverTouchResponseMainRole(
+                level != null ? level.getObjectManager() : null, old, next);
+        PlayableSpriteInternalAccess.exchangeShields(old, next);
+        PlayableSpriteInternalAccess.handOverCountdownAudio(old, next);
+
+        if (camera != null) {
+            camera.restore(view, next);
+            // The same reset callers clear the horizontal scroll delay.
+            camera.setHorizScrollDelay(0);
+            if (cut) {
+                camera.setX((short) clamp(view.x() + dx, camera.getMinX(), camera.getMaxX()));
+                camera.setY((short) clamp(view.y() + dy, camera.getMinY(), camera.getMaxY()));
+            }
+        }
+        return cut;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        if (max < min) return value;
+        return Math.max(min, Math.min(max, value));
+    }
+}

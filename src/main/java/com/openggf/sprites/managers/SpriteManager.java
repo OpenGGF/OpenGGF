@@ -170,6 +170,58 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 	private com.openggf.sprites.playable.PlayableMutatorPolicySource mutatorPolicySource;
 	private com.openggf.game.mutators.MotionMutatorRuntime motionMutators;
+	/** Heroes mode: which body holds the controlled-leader role (see {@link TeamLeaderRoles}). */
+	private final TeamLeaderRoles teamRoles = new TeamLeaderRoles(this);
+	/** Heroes mode frame-boundary owner: runs before held input is published for a level frame. */
+	private java.util.function.Consumer<InputHandler> frameBoundaryHook;
+
+	TeamLeaderRoles teamRoles() {
+		return teamRoles;
+	}
+
+	AbstractPlayableSprite controlledLeaderOverride() {
+		return teamRoles.leader();
+	}
+
+	/** Role lookup for code-keyed main consumers: the switched leader, else the body registered under {@code mainCode}. */
+	Sprite mainRoleSprite(String mainCode) {
+		AbstractPlayableSprite leader = teamRoles.leader();
+		return leader != null ? leader : getSprite(mainCode);
+	}
+
+	/** The body the configured/session team made the main, regardless of who leads now. */
+	AbstractPlayableSprite builtInMainBody() {
+		var roster = nativeCompetitionRoster();
+		if (roster != null) return roster.player(0);
+		if (sprites.get(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService))
+				instanceof AbstractPlayableSprite playable) {
+			return playable;
+		}
+		return teamRoles.leader() == null ? getMainPlayable() : null;
+	}
+
+	void setFrameBoundaryHook(java.util.function.Consumer<InputHandler> hook) {
+		frameBoundaryHook = hook;
+	}
+
+	boolean isTemporarySidekick(AbstractPlayableSprite sprite) {
+		return temporarySidekicks.contains(sprite);
+	}
+
+	/** Rebuilds the follower list in chain order after a leader-role change. */
+	void rebuildFollowerList(List<AbstractPlayableSprite> followerOrder) {
+		java.util.Map<AbstractPlayableSprite, String> names = new IdentityHashMap<>(sidekickCharacterNames);
+		sidekicks.clear();
+		for (AbstractPlayableSprite follower : followerOrder) {
+			if (sprites.get(follower.getCode()) != follower) {
+				throw new IllegalStateException("Follower is not registered: " + follower.getCode());
+			}
+			sidekicks.add(follower);
+			sidekickCharacterNames.put(follower,
+					names.getOrDefault(follower, follower.characterKey().persisted()));
+		}
+		bucketsDirty = true;
+	}
 
 	void bindMotionMutators(com.openggf.game.mutators.MotionMutatorRuntime runtime) {
 		motionMutators = runtime;
@@ -420,6 +472,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		removedRecreatableTemporaries.clear();
 		rewindRetiredSidekicks.clear();
 		retiredRosterOrder.clear();
+		teamRoles.clear();
 		bucketsDirty = true;
 	}
 
@@ -430,6 +483,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		clearAllSprites();
 		mutatorPolicySource = null;
 		motionMutators = null;
+		// frameBoundaryHook is session wiring (GameplaySessionFactory), kept across state resets.
 		levelManager = null;
 		frameCounter = 0;
 		inputSuppressed = false;
@@ -559,6 +613,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	public AbstractPlayableSprite getMainPlayable() {
 		var roster = nativeCompetitionRoster();
 		if (roster != null) return roster.player(0);
+		AbstractPlayableSprite switchedLeader = controlledLeaderOverride();
+		if (switchedLeader != null) return switchedLeader;
 		String mainCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
 		Sprite namedMain = sprites.get(mainCode);
 		if (namedMain instanceof AbstractPlayableSprite playable && !playable.isCpuControlled()) {
@@ -611,6 +667,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 		if (handler == null) {
 			return;
 		}
+		// Heroes mode commits a team switch here, at the frame boundary, so level events and
+		// every playable pass of this frame see one leader.
+		if (frameBoundaryHook != null) frameBoundaryHook.accept(handler);
 		boolean suppressInput = inputSuppressed
 				|| (playbackInputSuppressed && !handler.hasLogicalOverride());
 		PlayerInputState raw = handler.logical().player1();
@@ -2147,6 +2206,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 		this.liveDebugInputSuppressed = suppressed;
 	}
 
+	boolean isLiveDebugInputSuppressed() {
+		return liveDebugInputSuppressed;
+	}
+
 	/**
 	 * Suppresses keyboard-driven gameplay input specifically for playback mode.
 	 * This is separate from generic suppression used by title cards/credits.
@@ -2174,7 +2237,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		return false;
 	}
 
-	private boolean isCpuSidekickSuppressed() {
+	boolean isCpuSidekickSuppressed() {
 		return resolveCpuSidekickSuppressed();
 	}
 
@@ -2676,7 +2739,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 				}
 				return new com.openggf.game.rewind.snapshot.SpriteManagerSnapshot(
 						frameCounter,
-						snap.toArray(new com.openggf.game.rewind.snapshot.SpriteManagerSnapshot.SpriteEntry[0]));
+						snap.toArray(new com.openggf.game.rewind.snapshot.SpriteManagerSnapshot.SpriteEntry[0]),
+						nativeCompetitionRoster() == null ? teamRoles.capture() : null);
 			}
 
 			@Override
@@ -2719,6 +2783,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 						}
 					}
 				}
+				// Heroes mode: put controllers back on the bodies that held CPU state before the
+				// per-body restore needs them, and rebuild the chain and leader identity.
+				AbstractPlayableSprite restoredLeader = nativeRoster == null
+						? teamRoles.restore(s.teamRoles(), builtInMainBody()) : null;
 				for (Sprite sprite : sprites.values()) {
 					if (sprite instanceof AbstractPlayableSprite aps) {
 						com.openggf.level.objects.PerObjectRewindSnapshot perSprite = null;
@@ -2734,6 +2802,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 					}
 				}
 				if (gameplay != null && gameplay.getSpriteManager() == SpriteManager.this) {
+					if (restoredLeader != null && gameplay.getCamera() != null) {
+						var camera = gameplay.getCamera();
+						camera.restore(camera.capture(), restoredLeader);
+					}
 					com.openggf.game.session.WorldSessionPolicyAccess.bindRoster(gameplay.getWorldSession(), SpriteManager.this);
 					if (nativeRoster != null) {
 						// Object reconstruction resolves participants through both native cameras.

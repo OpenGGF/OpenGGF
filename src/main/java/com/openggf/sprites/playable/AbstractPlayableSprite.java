@@ -1665,6 +1665,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void giveShield(ShieldType type) {
+                grantShield(type, true);
+        }
+
+        /** {@code replenishAir} false moves a bubble shield without the pickup's air refill (Heroes mode). */
+        void grantShield(ShieldType type, boolean replenishAir) {
                 if (type == ShieldType.BASIC && nativeSecondaryInvincibility() != null) {
                         // shield_monitor (s2.asm:25953-25967) writes the recipient's fixed ID/parent, without clearing animation.
                         shield = true;
@@ -1675,17 +1680,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
                 // Monitor shield rewards set shield status even while transformed (S2 and S3K).
                 // Remove existing shield before granting new one
-                if (hasShield()) {
-                        if (shieldObject != null) {
-                                shieldObject.destroy();
-                                shieldObject = null;
-                        }
+                if (hasShield() && shieldObject != null) {
+                        shieldObject.destroy();
+                        shieldObject = null;
                 }
                 this.shield = true;
                 this.shieldType = type;
-                LOGGER.fine("DEBUG: Shield flag set to true, type=" + type);
                 // Bubble shield replenishes air (s3.asm:34932 Player_ResetAirTimer)
-                if (type == ShieldType.BUBBLE && controller != null && controller.getDrowning() != null) {
+                if (replenishAir && type == ShieldType.BUBBLE && controller != null && controller.getDrowning() != null) {
                         controller.getDrowning().replenishAir();
                 }
                 try {

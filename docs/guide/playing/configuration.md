@@ -147,6 +147,26 @@ title) and the configured sidekick/manual-input paths elsewhere. **Level debug
 mode** selects [ROM placement](controls.md#rom-item-placement) by default.
 Choose **Engine free-fly** to use the `D` shortcut with Debug tools enabled.
 
+## How do I switch between team members (Heroes mode)?
+
+Turn on **Settings → Gameplay → Heroes mode**, or set:
+
+```yaml
+characters:
+  heroesMode: true
+  heroesSwitchBackKey: A      # previous team member; gamepad LT also works
+  heroesSwitchForwardKey: S   # next team member; gamepad RT also works
+```
+
+During a level, the switch keys hand control to another member of your team, and
+the one you leave follows as a CPU sidekick. Change the keys in **Settings →
+Controls → Shortcuts**. Heroes mode needs a sidekick team: Sonic 2 and Sonic 3&K
+have one, while Sonic 1 and Sonic CD need **Borrow from** in Game Setup or a mod
+that adds characters. Settings shows the row as unavailable when the selected game
+has no sidekicks. Switching is off during trace replay and recording, in
+Competition and Time Attack, and in special and bonus stages. The setting takes
+effect when you next start a game.
+
 ## How do I enable cross-game features?
 
 Cross-game feature donation lets a donor game provide player sprites, spindash, and

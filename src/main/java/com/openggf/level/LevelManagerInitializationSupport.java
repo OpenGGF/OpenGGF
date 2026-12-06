@@ -77,7 +77,7 @@ final class LevelManagerInitializationSupport {
             SpriteManager spriteManager,
             String mainCharacterCode) {
         DefaultPowerUpSpawner spawner = new DefaultPowerUpSpawner(objectManager);
-        Sprite player = spriteManager.getSprite(mainCharacterCode);
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCharacterCode);
         if (player instanceof AbstractPlayableSprite playable) {
             playable.setPowerUpSpawner(spawner);
         }

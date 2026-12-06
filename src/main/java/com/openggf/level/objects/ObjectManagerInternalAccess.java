@@ -17,6 +17,12 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** Heroes mode: moves the leader-role touch-response overlap buffer to the new leader. */
+    public static void handOverTouchResponseMainRole(ObjectManager manager, com.openggf.game.PlayableEntity oldLeader,
+                                                     com.openggf.game.PlayableEntity newLeader) {
+        if (manager != null) manager.handOverTouchResponseMainRole(oldLeader, newLeader);
+    }
+
     public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
         if (manager != null) manager.publishAttractedRingTouchSlot(slot);
     }

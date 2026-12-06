@@ -485,6 +485,7 @@ CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot 
 CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.SpriteManagerSnapshot visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.WaterSystemSnapshot visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.rewind.snapshot.ZoneRuntimeSnapshot visible @com.openggf.game.ModApi
@@ -1615,8 +1616,10 @@ CONSTRUCTOR com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot public 
 CONSTRUCTOR com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot public  <init>(java.util.Map<com.openggf.game.render.SpecialRenderEffectStage,java.util.List<com.openggf.game.render.SpecialRenderEffect>>,java.util.Map<com.openggf.game.render.SpecialRenderEffectStage,java.util.List<com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState>>)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState public  <init>(int,java.lang.String,java.lang.Object)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public  <init>(int,com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry[])
+CONSTRUCTOR com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public  <init>(int,com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry[],com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public  <init>(int,java.util.Map<java.lang.String,com.openggf.level.objects.PerObjectRewindSnapshot>)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry public  <init>(java.lang.String,com.openggf.level.objects.PerObjectRewindSnapshot)
+CONSTRUCTOR com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public  <init>(java.lang.String,java.lang.String[],java.lang.String[],int,int)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.WaterSystemSnapshot public  <init>(int,java.util.Map<java.lang.String,com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry>)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry public  <init>(int,int,int,boolean,int,boolean,boolean,int,boolean)
 CONSTRUCTOR com.openggf.game.rewind.snapshot.ZoneRuntimeSnapshot public  <init>(byte[])
@@ -1659,6 +1662,7 @@ CONSTRUCTOR com.openggf.game.session.EngineContext public  <init>(com.openggf.co
 CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean)
 CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule)
 CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule,boolean)
+CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule,boolean,boolean)
 CONSTRUCTOR com.openggf.game.session.WorldSession public  <init>(com.openggf.game.GameModule)
 CONSTRUCTOR com.openggf.game.session.WorldSession public  <init>(com.openggf.game.GameModule,com.openggf.game.GameModule,com.openggf.game.GameDataSource,com.openggf.game.save.SaveSessionContext)
 CONSTRUCTOR com.openggf.game.session.WorldSession public  <init>(com.openggf.game.GameModule,com.openggf.game.GameModule,com.openggf.game.save.SaveSessionContext)
@@ -2313,6 +2317,8 @@ FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSoun
 FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound SPRING
 FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound TAILS_FLYING
 FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound TAILS_FLY_TIRED
+FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound TEAM_SWITCH
+FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound TEAM_SWITCH_REFUSED
 FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound THUMP
 FIELD com.openggf.audio.GameSound public,static,final com.openggf.audio.GameSound WALL_SMASH
 FIELD com.openggf.audio.StreamedMusicPort public,static,final com.openggf.audio.StreamedMusicPort EMPTY
@@ -2484,6 +2490,9 @@ FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openg
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration FRAME_STEP_KEY
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration GIVE_EMERALDS_KEY
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration GIVE_SUPER_EMERALDS_KEY
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration HEROES_MODE
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration HEROES_SWITCH_BACK_KEY
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration HEROES_SWITCH_FORWARD_KEY
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration HUB_CONTINUE_S1_ACT
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration HUB_CONTINUE_S1_CHARACTER
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration HUB_CONTINUE_S1_ZONE
@@ -5186,6 +5195,7 @@ METHOD com.openggf.control.InputHandler public  com.openggf.control.LogicalInput
 METHOD com.openggf.control.InputHandler public  com.openggf.control.PhysicalInput capturePhysicalInput()
 METHOD com.openggf.control.InputHandler public  double getMouseX()
 METHOD com.openggf.control.InputHandler public  double getMouseY()
+METHOD com.openggf.control.InputHandler public  int heroesSwitchPress(int,int)
 METHOD com.openggf.control.InputHandler public  java.lang.String consumeTypedText()
 METHOD com.openggf.control.InputHandler public  void captureKeyboardText()
 METHOD com.openggf.control.InputHandler public  void clearKeyState()
@@ -8250,6 +8260,7 @@ METHOD com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState 
 METHOD com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState public,final  int hashCode()
 METHOD com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState public,final  java.lang.String toString()
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public  com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry[] sprites()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public  com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles teamRoles()
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public  int frameCounter()
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot public,final  int hashCode()
@@ -8259,6 +8270,14 @@ METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry public
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry public,final  int hashCode()
 METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry public,final  java.lang.String toString()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public  int pendingDirection()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public  int pendingFrames()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public  java.lang.String leaderCode()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public  java.lang.String[] controllerCodes()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public  java.lang.String[] followerCodes()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public,final  int hashCode()
+METHOD com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles public,final  java.lang.String toString()
 METHOD com.openggf.game.rewind.snapshot.WaterSystemSnapshot public  int waterEnteredCounter()
 METHOD com.openggf.game.rewind.snapshot.WaterSystemSnapshot public  java.util.Map<java.lang.String,com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry> dynamicStates()
 METHOD com.openggf.game.rewind.snapshot.WaterSystemSnapshot public,final  boolean equals(java.lang.Object)
@@ -8586,6 +8605,7 @@ METHOD com.openggf.game.session.GameplayRunPolicy public  boolean livesCounter()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean returnsToHostOnActCompletion()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean specialStageEntry()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean swapEnabled()
+METHOD com.openggf.game.session.GameplayRunPolicy public  boolean teamSwitch()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean zoneIntros()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.arena.MonitorRule monitors()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.session.GameplayRunPolicy withFastRestarts()
@@ -15340,6 +15360,7 @@ NESTED com.openggf.game.rewind.snapshot.RingSnapshot com.openggf.game.rewind.sna
 NESTED com.openggf.game.rewind.snapshot.RingSnapshot com.openggf.game.rewind.snapshot.RingSnapshot$SparkleEntry
 NESTED com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState
 NESTED com.openggf.game.rewind.snapshot.SpriteManagerSnapshot com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry
+NESTED com.openggf.game.rewind.snapshot.SpriteManagerSnapshot com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles
 NESTED com.openggf.game.rewind.snapshot.WaterSystemSnapshot com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry
 NESTED com.openggf.game.session.GameplayRunPolicy com.openggf.game.session.GameplayRunPolicy$ActCompletion
 NESTED com.openggf.game.session.GameplayRunPolicy com.openggf.game.session.GameplayRunPolicy$DeathRestart
@@ -16702,8 +16723,14 @@ RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$Ef
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState snapshot java.lang.Object
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot frameCounter int
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot sprites com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry[]
+RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot teamRoles com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry code java.lang.String
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry state com.openggf.level.objects.PerObjectRewindSnapshot
+RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles controllerCodes java.lang.String[]
+RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles followerCodes java.lang.String[]
+RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles leaderCode java.lang.String
+RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles pendingDirection int
+RECORD-COMPONENT com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles pendingFrames int
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.WaterSystemSnapshot dynamicStates java.util.Map<java.lang.String,com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry>
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.WaterSystemSnapshot waterEnteredCounter int
 RECORD-COMPONENT com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry currentLevel int
@@ -16899,6 +16926,7 @@ RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy livesCounter boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy monitors com.openggf.game.arena.MonitorRule
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy specialStageEntry boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy swapEnabled boolean
+RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy teamSwitch boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy zoneIntros boolean
 RECORD-COMPONENT com.openggf.game.solid.PlayerSolidContactResult kind com.openggf.game.solid.ContactKind
 RECORD-COMPONENT com.openggf.game.solid.PlayerSolidContactResult postContact com.openggf.game.solid.PostContactState
@@ -19728,6 +19756,7 @@ TYPE record public,static,final com.openggf.game.rewind.snapshot.RingSnapshot$Lo
 TYPE record public,static,final com.openggf.game.rewind.snapshot.RingSnapshot$SparkleEntry SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry SUPER java.lang.Record
+TYPE record public,static,final com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry SUPER java.lang.Record
 TYPE record public,static,final com.openggf.graphics.PatternAtlas$Entry SUPER java.lang.Record
 TYPE record public,static,final com.openggf.graphics.PatternAtlas$PatternRange SUPER java.lang.Record
@@ -20449,6 +20478,7 @@ TYPE-ANNOTATION com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot @co
 TYPE-ANNOTATION com.openggf.game.rewind.snapshot.SpecialRenderEffectSnapshot$EffectState @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.rewind.snapshot.SpriteManagerSnapshot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$SpriteEntry @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.rewind.snapshot.SpriteManagerSnapshot$TeamRoles @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.rewind.snapshot.WaterSystemSnapshot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.rewind.snapshot.WaterSystemSnapshot$DynamicWaterEntry @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.rewind.snapshot.ZoneRuntimeSnapshot @com.openggf.game.ModApi

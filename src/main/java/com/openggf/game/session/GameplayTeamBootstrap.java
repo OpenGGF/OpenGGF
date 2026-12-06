@@ -37,6 +37,19 @@ public final class GameplayTeamBootstrap {
     private GameplayTeamBootstrap() {
     }
 
+    /**
+     * Whether a team on {@code module} may field sidekicks: the game has its own, or active
+     * cross-game donation supplies them. Configured sidekicks are dropped otherwise.
+     */
+    public static boolean sidekicksAvailable(GameModule module) {
+        return sidekicksAvailable(module, CrossGameFeatureProvider.isActive());
+    }
+
+    /** {@link #sidekicksAvailable(GameModule)} with the donation state given rather than read. */
+    public static boolean sidekicksAvailable(GameModule module, boolean donationActive) {
+        return Objects.requireNonNull(module, "module").supportsSidekick() || donationActive;
+    }
+
     public static BootstrappedTeam registerActiveTeam(GameModule module,
                                                       SpriteManager spriteManager,
                                                       SonicConfigurationService configService) {
@@ -96,8 +109,7 @@ public final class GameplayTeamBootstrap {
             throw new IllegalArgumentException("SONIC_ALONE mod main cannot be configured with sidekicks: "
                     + mainCharacter);
         }
-        List<String> sidekickNames = (module.supportsSidekick() || CrossGameFeatureProvider.isActive())
-                ? configuredSidekickNames : List.of();
+        List<String> sidekickNames = sidekicksAvailable(module) ? configuredSidekickNames : List.of();
         AbstractPlayableSprite mainSprite = main.definition().spriteFactory()
                 .create(mainCharacter, mainX, mainY);
 

@@ -118,6 +118,42 @@ public final class EngineSettingsScreen {
         pausedGameTakes = appliesOnResume;
     }
 
+    /** Why Heroes mode cannot be used with the game these settings are about; null when it can. */
+    private java.util.function.Supplier<String> heroesUnavailable = () -> null;
+    private String heroesReason;
+    private boolean heroesResolved;
+
+    /**
+     * Says whether the game these settings are about can field a sidekick team (see
+     * {@link HeroesModeAvailability}); a non-null reason greys the Heroes mode row. Asked once,
+     * when the row is first needed. Without a call the row is available.
+     */
+    public void setHeroesAvailability(java.util.function.Supplier<String> unavailableReasonOrNull) {
+        heroesUnavailable = java.util.Objects.requireNonNull(unavailableReasonOrNull, "unavailableReasonOrNull");
+        heroesResolved = false;
+        rowLayout = null;
+        descriptionText = null;
+        presentationRevision = -1;
+    }
+
+    /** Why {@code key} cannot be changed for the current game, or null when it can. */
+    String unavailableReason(SonicConfiguration key) {
+        if (key != SonicConfiguration.HEROES_MODE) return null;
+        if (!heroesResolved) {
+            heroesReason = heroesUnavailable.get();
+            heroesResolved = true;
+        }
+        return heroesReason;
+    }
+
+    /** An unavailable row keeps its value: a change flashes why instead. */
+    private boolean refuseUnavailable() {
+        if (unavailableReason(selected()) == null) return false;
+        flash(UiMessages.text("settings.heroes.unavailable_flash"));
+        MenuFeedback.emit(ERROR);
+        return true;
+    }
+
     private boolean displayPrompt;
     private boolean keepDisplay;
     private LanguagePickerScreen languagePicker;
@@ -227,6 +263,7 @@ public final class EngineSettingsScreen {
             else focusRow((row + 1) % keys.size());
             MenuFeedback.emit(NAVIGATE); return;
         }
+        if ((MenuInput.left(input) || MenuInput.right(input) || MenuInput.accept(input)) && refuseUnavailable()) return;
         try {
             if (MenuInput.left(input) || MenuInput.right(input)) {
                 String before = draft.text(selected());
@@ -331,7 +368,7 @@ public final class EngineSettingsScreen {
                 int percent = Math.clamp((pointer.x() - sliderX) * 100 / 85, 0, 100);
                 draft.set(selected(), Integer.toString(percent)); MenuFeedback.emit(NAVIGATE); return true;
             }
-            if (pointer.leftPressed()) { openEditor(); return true; }
+            if (pointer.leftPressed()) { if (!refuseUnavailable()) openEditor(); return true; }
             return false;
         }
         return false;
@@ -482,7 +519,8 @@ public final class EngineSettingsScreen {
         for (var key : keys) {
             int badge = restartPending(key) ? Math.min(restartTagWidth(), (frame.width() - 58) / 3) : 0;
             int indent = EngineSettingLabels.parent(key) == null ? 0 : 8;
-            int toggle = ConfigCatalog.meta(key).type() == ConfigType.BOOL ? MenuChrome.TOGGLE_W + 5 : 0;
+            int toggle = ConfigCatalog.meta(key).type() == ConfigType.BOOL && unavailableReason(key) == null
+                    ? MenuChrome.TOGGLE_W + 5 : 0;
             int budget = frame.width() - 58 - indent - toggle - (badge == 0 ? 0 : badge + 4);
             String label = rowLabel(key);
             String value = shownValue(key);
@@ -1022,7 +1060,8 @@ public final class EngineSettingsScreen {
             RowText text = layout.rows().get(index);
             SonicConfiguration key = line.key();
             int indent = EngineSettingLabels.parent(key) == null ? 0 : 8;
-            boolean live = inEffect(key);
+            boolean available = unavailableReason(key) == null;
+            boolean live = available && inEffect(key);
             boolean focused = !tabsFocused && !saveFocused && !resetFocused && !groupsFocused && row == index && !prompt && !resetPrompt;
             if (focused) MenuChrome.focus(font, 8, y - 1, width - 22, rowHeight(), focusTicks);
             boolean nonDefault = draft.nonDefault(key);
@@ -1062,7 +1101,7 @@ public final class EngineSettingsScreen {
             if (!focused && text.label().size() == 1 && text.value().size() == 1)
                 leader(18 + indent + MenuChrome.compactWidth(text.label().getFirst()) + 4,
                         valueX - text.badgeWidth() - (text.badgeWidth() == 0 ? 4 : 14), y + 7);
-            if (focused) {
+            if (focused && available) {
                 MenuChrome.triangle(font, valueX - 7, y + 2, 3, 'L', MenuChrome.GOLD, 1f);
                 MenuChrome.triangle(font, width - 25, y + 2, 3, 'R', MenuChrome.GOLD, 1f);
             }
@@ -1076,7 +1115,7 @@ public final class EngineSettingsScreen {
      * returns the new left edge of the value so arrows and leaders stay clear of it.
      */
     private int switchBeside(SonicConfiguration key, int valueX, int y) {
-        if (ConfigCatalog.meta(key).type() != ConfigType.BOOL) return valueX;
+        if (ConfigCatalog.meta(key).type() != ConfigType.BOOL || unavailableReason(key) != null) return valueX;
         int x = valueX - 5 - MenuChrome.TOGGLE_W;
         MenuChrome.toggle(font, x, y, Boolean.parseBoolean(draft.text(key)), true);
         return x;
@@ -1148,6 +1187,7 @@ public final class EngineSettingsScreen {
     }
 
     private String shownValue(SonicConfiguration key) {
+        if (unavailableReason(key) != null) return UiMessages.text("settings.value.unavailable");
         String value = valueLabels.get(key);
         return value == null || value.isEmpty() ? UiMessages.text("settings.screen.none") : value;
     }
@@ -1178,7 +1218,8 @@ public final class EngineSettingsScreen {
                 colors.add(MenuChrome.DIM);
             }
         } else {
-            String description = EngineSettingLabels.rowDescription(selected());
+            String unavailable = unavailableReason(selected());
+            String description = unavailable != null ? unavailable : EngineSettingLabels.rowDescription(selected());
             if (!description.equals(descriptionText) || width != descriptionWidth) {
                 descriptionText = description;
                 descriptionWidth = width;
@@ -1187,7 +1228,7 @@ public final class EngineSettingsScreen {
             // A setting that needs a restart, or a paused game's status, takes the second line;
             // Details has the full description.
             List<SonicConfiguration> conflicts = draft.bindingConflicts(selected());
-            Timing status = conflicts.isEmpty() ? status(selected()) : new Timing(
+            Timing status = unavailable != null ? null : conflicts.isEmpty() ? status(selected()) : new Timing(
                     pageCompact(UiMessages.text("settings.also_bound", java.util.Map.of("settings", String.join(", ", conflicts.stream().map(EngineSettingLabels::label).toList()))), width - 28), MenuChrome.AMBER);
             int capacity = Math.max(1, (descriptionHeight() - 6) / Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight()) - 1);
             int rows = status == null ? capacity : Math.max(0, capacity - 1);

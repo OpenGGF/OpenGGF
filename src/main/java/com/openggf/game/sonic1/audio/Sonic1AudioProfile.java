@@ -68,6 +68,10 @@ public class Sonic1AudioProfile extends AbstractAudioProfile {
         // GameSound.CNZ_ELEVATOR - CNZ-specific, not in S1
         // GameSound.SLOW_SMASH - special stage bomb, not in S1
         map.put(GameSound.WALL_SMASH, Sonic1Sfx.WALL_SMASH.id);
+        // Heroes mode (engine feature): sfx_Switch for a switch; S1 has no error sound, so a
+        // dropped press uses the short sfx_HitBoss clunk.
+        map.put(GameSound.TEAM_SWITCH, Sonic1Sfx.SWITCH.id);
+        map.put(GameSound.TEAM_SWITCH_REFUSED, Sonic1Sfx.HIT_BOSS.id);
         // GameSound.ERROR - no direct S1 equivalent
         // GameSound.CASINO_BONUS - CNZ-specific, not in S1
         SOUND_MAP = Collections.unmodifiableMap(map);

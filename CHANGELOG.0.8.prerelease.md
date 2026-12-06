@@ -56,6 +56,17 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
+  triggers) hand control to the previous or next team member mid-level; the
+  member you leave follows as a CPU sidekick. The new leader inherits the camera,
+  the elemental shield and Knuckles-only routes for its own body. Super becomes a
+  team state. A refused switch waits briefly, then plays the game's error sound.
+  It is off by default and unavailable in trace replay and recording,
+  Competition, Time Attack, and special and bonus stages. Rewind restores the
+  controlled member. See
+  [Heroes mode](docs/guide/playing/controls.md#heroes-mode) and
+  [known discrepancies](docs/status/known-discrepancies.md#heroes-mode-team-switching-2026-12-06).
+
 - **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
   explosions and clips the escaping exhaust at the original object boundary.
   Sonic's roll holds its facing until the next animation frame, and the end-of-act

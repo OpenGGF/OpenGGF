@@ -227,6 +227,10 @@ class TestLevelPlayableArtInitializerModArt {
         try (var nativeBinding = mockStatic(SpriteManagerInternalAccess.class)) {
             nativeBinding.when(() -> SpriteManagerInternalAccess.usesNativeScriptedArt(
                     fixture.sprites(), nativeSide)).thenReturn(true);
+            // The static mock replaces the team-order lookup too; without Heroes mode it is the sidekick list.
+            List<AbstractPlayableSprite> sidekicks = fixture.sprites().getSidekicks();
+            nativeBinding.when(() -> SpriteManagerInternalAccess.sidekicksInTeamOrder(fixture.sprites()))
+                    .thenReturn(sidekicks);
             initializeDonated(fixture, donor);
         }
         org.junit.jupiter.api.Assertions.assertNull(capturedRenderer(nativeSide).getRenderContext(),

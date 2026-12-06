@@ -102,6 +102,40 @@ in the unused slots. The ROM also saves that short race into the five-lap
 records table (`sub_37430`), which is why hosted runs keep their own bests.
 Totals of six to nine have no native capture.
 
+## Heroes mode team switching (2026-12-06)
+
+**Kind:** Engine feature
+
+Heroes mode (`HEROES_MODE`, off by default) lets the player hand control to
+another member of the sidekick team. No shipped game gives Player 1's role to
+the follower AI's body. The closest native operation, the S2 two-player
+teleport swap (`swap_players`, `s2.asm:26003-26190`), exchanges body state
+between fixed slots instead. OpenGGF keeps every body where it is and moves
+only control: the new leader takes the human input, camera focus, the touch
+response main role and the follow trail; the old leader joins the chain as a
+CPU follower. With the setting off, nothing changes.
+
+Character checks: objects that test the controlled character, such as
+Knuckles-only walls, test the body touching them or the controlled leader,
+not the session's `Player_mode`. With the setting off they read `Player_mode`
+as before. Load-time choices (layout, palette, HUD art, 1-up icon) follow the
+team chosen at level start; `Player_mode` never changes mid-level.
+
+Status: the elemental shield moves to the new leader; invincibility and speed
+shoes stay with their body. Super is a team state: a transformation that any
+member starts gives the session's main character its Super form under that
+character's own emerald rules, and every other member gets Super invincibility
+on its normal physics. The main's form owns the Super palette cycle, which
+writes the main character's palette line; a sidekick body in its own Super form
+would recolour the main and keep its normal colours. The shared rings drain once
+per frame and the team reverts together. Other members show no gold tint.
+
+Switching is refused for trace replay and recording, demos, Competition, Time
+Attack and bonus or special stages. Presses are physical controls outside the
+recorded Genesis input rows; the rewind tape logs them by sprite frame so a
+replayed frame applies the same press. See the
+[player guide](../guide/playing/controls.md#heroes-mode).
+
 ## TAS hardware-level limits
 
 **Kind:** Hardware limit
@@ -189,6 +223,7 @@ no discrepancy entry was added or reclassified by the cutover.
 57. [Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window) — Hardware limit
 58. [Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera](#held-native-widescreen-picture-draws-the-background-from-its-centred-camera) — Engine feature
 59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
+60. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
 
 ---
 

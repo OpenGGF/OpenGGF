@@ -169,6 +169,7 @@ public final class GameplayModeContext implements ModeContext {
     private final KosinskiModuleQueue kosinskiModuleQueue = new KosinskiModuleQueue();
 
     private BonusStageProvider activeBonusStageProvider = NoOpBonusStageProvider.INSTANCE;
+    private HeroesModeRuntime heroesMode;
     private GameplayInputFilter gameplayInputFilter = GameplayInputFilter.IDENTITY;
     private boolean managersTornDown;
     private boolean managersTearingDown;
@@ -1314,6 +1315,15 @@ public final class GameplayModeContext implements ModeContext {
      * {@link com.openggf.game.session.SessionManager#getCurrentGameplayMode()}
      * without consulting a process-wide gameplay locator.
      */
+    /** Heroes mode's switch owner for this session, or {@code null} for a native competition roster. */
+    public HeroesModeRuntime getHeroesMode() {
+        return heroesMode;
+    }
+
+    void attachHeroesMode(HeroesModeRuntime runtime) {
+        this.heroesMode = runtime;
+    }
+
     public BonusStageProvider getActiveBonusStageProvider() {
         return activeBonusStageProvider;
     }

@@ -131,6 +131,42 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void heroesModeWithoutASidekickTeamIsGreyedAndKeepsItsValue() {
+        Fixture f = new Fixture();
+        f.screen.setHeroesAvailability(() -> "No sidekicks here.");
+        f.tab(GAMEPLAY);
+        f.focus(HEROES_MODE);
+        assertTrue(f.texts().contains("Unavailable"), f.texts().toString());
+        assertTrue(f.descriptionLines().contains("No sidekicks here."), "the help says why");
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        f.press(GLFW_KEY_ENTER);
+        List<String> texts = f.texts();
+        assertTrue(texts.contains("Needs a sidekick"), texts.toString());
+        assertFalse(texts.contains("SAVE CHANGES"), "a greyed row cannot change the draft");
+        assertEquals(HEROES_MODE, f.screen.selectedForTest(), "no chooser opened");
+        f.press(GLFW_KEY_ESCAPE);
+        assertFalse(f.config.getBoolean(HEROES_MODE));
+    }
+
+    @Test
+    void heroesModeWithASidekickTeamTogglesLikeAnySwitch() {
+        Fixture f = new Fixture();
+        f.screen.setHeroesAvailability(() -> null);
+        f.tab(GAMEPLAY);
+        f.focus(HEROES_MODE);
+        assertTrue(f.texts().contains("Heroes mode"));
+        assertFalse(f.texts().contains("Unavailable"));
+        f.press(GLFW_KEY_RIGHT);
+        assertTrue(f.texts().contains("SAVE CHANGES"));
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.config.getBoolean(HEROES_MODE));
+        assertTrue(SonicConfigurationService.createStandalone(directory).getBoolean(HEROES_MODE));
+    }
+
+    @Test
     void widescreenHudAnchorHasReadableChoiceLabels() {
         assertEquals("HUD position", EngineSettingLabels.label(DISPLAY_HUD_ANCHOR));
         assertEquals("Native (centred)", EngineSettingLabels.value(DISPLAY_HUD_ANCHOR, "DEFAULT"));

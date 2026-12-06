@@ -87,7 +87,7 @@ final class GameLoopTitleCardLifecycle {
 
         // Freeze the player during title card - full state reset
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (!freshBoundary && sprite instanceof AbstractPlayableSprite playable) {
             // Freeze all movement
             playable.setXSpeed((short) 0);

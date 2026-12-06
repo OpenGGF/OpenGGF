@@ -222,7 +222,7 @@ final class GameLoopEndingSession {
 
         // Apply demo input to player
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (sprite instanceof AbstractPlayableSprite player) {
             if (!endingProvider.shouldRunDemoGameplay()) {
                 player.setForcedInputMask(0);
@@ -357,7 +357,7 @@ final class GameLoopEndingSession {
         host.sprites().setInputSuppressed(false);
         host.level().setForceHudSuppressed(false);
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (sprite instanceof AbstractPlayableSprite player) {
             player.setControlLocked(false);
             player.clearForcedInputMask();

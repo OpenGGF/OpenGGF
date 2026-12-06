@@ -233,6 +233,13 @@ public final class ModApiVersion {
      * SonicConfiguration appends SETUP_GUIDE (hub.setupGuide), the first-run setup guide's
      * finished/skipped state owned by the hub; existing ordinals are preserved and the candidate
      * remains 0.7.0.
+     * Heroes mode appends SonicConfiguration HEROES_MODE, HEROES_SWITCH_BACK_KEY and
+     * HEROES_SWITCH_FORWARD_KEY (characters.heroesMode/heroesSwitchBackKey/heroesSwitchForwardKey),
+     * GameSound TEAM_SWITCH and TEAM_SWITCH_REFUSED, a teamSwitch component on GameplayRunPolicy
+     * (the ten-argument constructor remains and leaves it off) and a nullable teamRoles component
+     * on SpriteManagerSnapshot (the earlier constructors remain), and InputHandler gains
+     * heroesSwitchPress(int, int); ordinals are preserved and the
+     * candidate remains 0.7.0.
      * GameModule.getPolicies() owns the immutable GamePolicies record (GameRules rules);
      * GameModule/DelegatingGameModule/PhysicsProvider getRules() are removed,
      * PhysicsProvider.fixed drops its rules argument, StandaloneGameSpec gains policies(), and

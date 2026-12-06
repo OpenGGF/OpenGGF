@@ -216,6 +216,23 @@ final class ObjectTouchResponseController {
     }
 
     /**
+     * Heroes mode: the main double buffer belongs to the leader role. Moves the old leader's
+     * overlaps into its own follower entry and the new leader's follower entry into the main
+     * buffer, so neither body sees a fresh touch edge for an object it already overlaps.
+     */
+    void handOverMainRole(PlayableEntity oldLeader, PlayableEntity newLeader) {
+        OverlapBufferPair former = new OverlapBufferPair();
+        former.overlapping.addAll(overlapping);
+        OverlapBufferPair incoming = sidekickOverlaps.remove(newLeader);
+        bufferA.clear();
+        bufferB.clear();
+        overlapping = bufferA;
+        building = bufferB;
+        if (incoming != null) overlapping.addAll(incoming.overlapping);
+        sidekickOverlaps.put(oldLeader, former);
+    }
+
+    /**
      * Captures the double-buffer overlap state for rewind. Encodes set
      * content as slot indices (object Java refs change identity on
      * restore). See

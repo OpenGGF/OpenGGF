@@ -160,7 +160,7 @@ public class DebugRenderer {
                         renderOverlayShortcuts(false);
                 }
 
-                Sprite sprite = getSpriteManager().getSprite(getMainCharacterCode());
+                Sprite sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(getSpriteManager(), getMainCharacterCode());
                 AbstractPlayableSprite playable = null;
                 if (sprite != null) {
                         int ringCount = 0;
@@ -340,7 +340,7 @@ public class DebugRenderer {
                 if (!glyphBatch.isBatchActive()) {
                         return;
                 }
-                Sprite sprite = getSpriteManager().getSprite(getMainCharacterCode());
+                Sprite sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(getSpriteManager(), getMainCharacterCode());
                 if (!(sprite instanceof AbstractPlayableSprite playable)) {
                         return;
                 }

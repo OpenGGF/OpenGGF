@@ -176,7 +176,7 @@ final class LevelPlayableArtInitializer {
                     playable.characterKey().persisted(), artProvider);
             Palette mainWaterPalette = loadNativeDonorWater(playable,
                     playable.characterKey().persisted());
-            List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
+            List<AbstractPlayableSprite> sidekicks = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
             List<SpriteArtSet> sidekickArts = new ArrayList<>(sidekicks.size());
             List<Palette> sidekickPalettes = new ArrayList<>(sidekicks.size());
             List<Palette> sidekickWaterPalettes = new ArrayList<>(sidekicks.size());
@@ -272,7 +272,7 @@ final class LevelPlayableArtInitializer {
                 && !playable.characterKey().isBuiltin()) {
             return false;
         }
-        return spriteManager.getSidekicks().stream()
+        return SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager).stream()
                 .allMatch(sidekick -> sidekick.characterKey().isBuiltin());
     }
 
@@ -429,7 +429,7 @@ final class LevelPlayableArtInitializer {
 
     private List<PreparedBuiltinSidekick> prepareBuiltinSidekicks(PlayerSpriteArtProvider artProvider,
                                                                  TeamArtBudget budget, AuxiliaryBanks auxiliaryBanks) {
-        List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
+        List<AbstractPlayableSprite> sidekicks = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
         List<String> sidekickCharNames = new ArrayList<>(sidekicks.size());
         for (AbstractPlayableSprite sidekick : sidekicks) {
             String name = spriteManager.getSidekickCharacterName(sidekick);

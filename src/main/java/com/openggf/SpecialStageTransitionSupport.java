@@ -127,7 +127,7 @@ final class SpecialStageTransitionSupport {
         // Restore after native player assembly and before its initial object pass.
         // The locked title prefix can precede player creation.
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (sprite instanceof AbstractPlayableSprite playable) {
             RespawnState checkpointState = host.level().getCheckpointState();
 

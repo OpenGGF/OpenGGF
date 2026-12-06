@@ -26,6 +26,10 @@ public abstract class SuperStateController {
     private int ringDrainCounter;
     private SpriteAnimationProfile normalAnimProfile;
     private boolean romDataPreLoaded;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team drain owner; re-derived at every level frame boundary from the team's forms")
+    private boolean teamDrainSuppressed;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team form owner; re-derived at every level frame boundary before movement")
+    private SuperStateController teamFormDelegate;
 
     protected SuperStateController(AbstractPlayableSprite player) {
         this.player = player;
@@ -406,6 +410,9 @@ public abstract class SuperStateController {
     }
 
     private void startTransformation() {
+        // Heroes mode: the team's Super form lives on the session main, whose body owns the Super
+        // palette line; this body joins with Super invincibility at the next frame boundary.
+        if (teamFormDelegate != null && teamFormDelegate.startTeamTransformation()) return;
         state = SuperState.TRANSFORMING;
         player.setSuperSonic(true);
         // ROM: move.b #$1F,anim(a0) - play transformation sparkle animation
@@ -516,6 +523,8 @@ public abstract class SuperStateController {
         // already zero -- a reload of 60 therefore yields 61 frames between
         // drains, which is the cadence the complete-emerald recording shows
         // (ARZ1 drains at rows 4019, 4080, 4141).
+        // Heroes mode: a Super team drains the shared rings once per frame, through one member.
+        if (teamDrainSuppressed) return;
         ringDrainCounter--;
         if (ringDrainCounter < 0) {
             ringDrainCounter = getRingDrainInterval();
@@ -525,6 +534,32 @@ public abstract class SuperStateController {
                 return;
             }
         }
+    }
+
+    /**
+     * Heroes mode: joins the leader's Super form. The game's own emerald and form rules apply
+     * (a body the game would not let transform returns false); the jump/ring trigger does not.
+     */
+    boolean startTeamTransformation() {
+        if (state != SuperState.NORMAL || !transformationSupported() || !hasTransformationEmeralds()
+                || !passesGameSpecificTransformGates() || player.getDead() || player.isDebugMode()) {
+            return false;
+        }
+        startTransformation();
+        return true;
+    }
+
+    /** Heroes mode: the team leaves its Super form together. */
+    void revertWithTeam() {
+        if (state != SuperState.NORMAL) revertToNormal();
+    }
+
+    void setTeamDrainSuppressed(boolean suppressed) {
+        teamDrainSuppressed = suppressed;
+    }
+
+    void setTeamFormDelegate(SuperStateController delegate) {
+        teamFormDelegate = delegate == this ? null : delegate;
     }
 
     private void revertToNormal() {

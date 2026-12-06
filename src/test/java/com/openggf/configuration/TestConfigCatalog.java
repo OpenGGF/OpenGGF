@@ -81,6 +81,22 @@ class TestConfigCatalog {
     }
 
     @Test
+    void heroesModeKeysLiveBesideTheSidekicksWithTheirDefaults(@TempDir Path tempDir) {
+        assertEquals(SonicConfiguration.HEROES_MODE, ConfigCatalog.byPath("characters.heroesMode"));
+        assertEquals(SonicConfiguration.HEROES_SWITCH_BACK_KEY, ConfigCatalog.byPath("characters.heroesSwitchBackKey"));
+        assertEquals(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY, ConfigCatalog.byPath("characters.heroesSwitchForwardKey"));
+        assertEquals(ConfigType.BOOL, ConfigCatalog.meta(SonicConfiguration.HEROES_MODE).type());
+        assertEquals(ConfigType.KEY, ConfigCatalog.meta(SonicConfiguration.HEROES_SWITCH_BACK_KEY).type());
+        assertEquals(ConfigType.KEY, ConfigCatalog.meta(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY).type());
+        List<SonicConfiguration> order = ConfigCatalog.emitOrder();
+        assertEquals(order.indexOf(SonicConfiguration.SIDEKICK_CHARACTER_CODE) + 1, order.indexOf(SonicConfiguration.HEROES_MODE));
+        SonicConfigurationService cfg = SonicConfigurationService.createStandalone(tempDir);
+        assertFalse(cfg.getBoolean(SonicConfiguration.HEROES_MODE), "Heroes mode is off by default");
+        assertEquals("A", cfg.getString(SonicConfiguration.HEROES_SWITCH_BACK_KEY));
+        assertEquals("S", cfg.getString(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY));
+    }
+
+    @Test
     void reverseLookupRoundTrips() {
         SonicConfiguration key = ConfigCatalog.byPath("input.player1.a");
         assertEquals(SonicConfiguration.P1_A, key);

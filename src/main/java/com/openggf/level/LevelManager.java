@@ -1373,7 +1373,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void updateObjectPositions() {
         if (objectManager != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
             objectManager.update(camera.getX(), playable, sidekicks, frameCounter);
@@ -1472,7 +1472,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     void updateObjectPositionsWithoutTouches(boolean advanceOscillation, boolean advanceVblankClock) {
         if (objectManager != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
 
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
@@ -1517,7 +1517,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     public void updateObjectPositionsPostPhysicsWithoutTouches(
             Runnable afterExecBeforePlacement, boolean advanceOscillation) {
         if (objectManager != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
             objectManager.update(camera.getX(), playable, sidekicks, frameCounter,
@@ -1624,7 +1624,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void updateZoneFeaturesPrePhysics() {
         if (zoneFeatureProvider != null && level != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
             zoneFeatureProvider.updatePrePhysics(playable, camera.getX(), getFeatureZoneId());
         }
@@ -1693,7 +1693,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         AbstractPlayableSprite playable = null;
         boolean needsPlayer = ringManager != null || zoneFeatureProvider != null || levelGamestate != null;
         if (needsPlayer) {
-            player = spriteManager.getSprite(resolveMainCharacterCode());
+            player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
         }
         if (ringManager != null) {
@@ -1734,7 +1734,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void updateEndingDemoScene() {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
 
         if (ringManager != null) {
@@ -1842,7 +1842,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     void resetPlayerState() {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player instanceof AbstractPlayableSprite playable) {
             playable.resetState();
         }
@@ -3102,7 +3102,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void spawnPlayerAtStartPosition(LevelLoadContext ctx) {
         String mainCode = resolveMainCharacterCode();
-        Sprite player = spriteManager.getSprite(mainCode);
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         if (player == null) {
             LOGGER.warning("SpawnPlayer: no sprite registered for code '" + mainCode
                     + "' — skipping. Register the player sprite before loadZoneAndAct().");
@@ -3172,7 +3172,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void resetPlayerForLevelStart(LevelLoadContext ctx) {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (!(player instanceof AbstractPlayableSprite playable)) {
             return;
         }
@@ -3231,7 +3231,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     void initCameraForLevel(boolean initializeLoadRegisters,
                             com.openggf.game.session.LevelEntryProvenance entryProvenance,
                             Integer restoredCameraMaxY) {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (!(player instanceof AbstractPlayableSprite playable)) {
             checkpointCoordinator.consumePersistentRespawnForCameraSnap();
             return;
@@ -3402,7 +3402,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     private void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
         spriteManager.removeTemporarySidekicks();
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player == null) {
             return;
         }
@@ -4099,7 +4099,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     private AbstractPlayableSprite mainPlayableSprite() {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         return player instanceof AbstractPlayableSprite playable ? playable : null;
     }
 

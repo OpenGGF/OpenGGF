@@ -42,5 +42,7 @@ public enum GameSound {
     GRAB,       // SFX $4B - Knuckles wall grab (SndID_Grab)
     THUMP,      // Powered wall impact
     GLIDE_LAND, // SFX $4C - Knuckles glide land/slide (SndID_GlideLand)
-    CHARGE_STOP // Sonic CD FM_CHARGESTOP $AB: a timed charge is cancelled or the player balances
+    CHARGE_STOP, // Sonic CD FM_CHARGESTOP $AB: a timed charge is cancelled or the player balances
+    TEAM_SWITCH, // Heroes mode: control moved to another team member (engine feature, per-game ROM SFX)
+    TEAM_SWITCH_REFUSED // Heroes mode: a buffered switch press dropped (engine feature, per-game ROM SFX)
 }

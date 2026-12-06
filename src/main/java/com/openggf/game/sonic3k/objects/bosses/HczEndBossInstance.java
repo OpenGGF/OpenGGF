@@ -1,6 +1,5 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
-import com.openggf.game.CharacterKey;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -760,9 +759,10 @@ public class HczEndBossInstance extends AbstractBossInstance
 
         // AllocateObject scans from the beginning, independently of the camera
         // helper's after-current allocation. Failure does not retry the capsule.
-        var main = services().playerQuery().mainPlayerOrNull();
-        boolean isKnuckles = main instanceof AbstractPlayableSprite sprite
-                && CharacterKey.KNUCKLES.equals(sprite.characterKey());
+        // The capsule position is a Player_mode route choice, like the boss's other
+        // Knuckles branches; Heroes mode keeps it on the session team.
+        boolean isKnuckles = S3kRuntimeStates.resolvePlayerCharacter(
+                services().zoneRuntimeRegistry(), services().configuration()) == PlayerCharacter.KNUCKLES;
         int capsuleX = isKnuckles ? K_CAPSULE_X : ST_CAPSULE_X;
         int capsuleY = isKnuckles ? K_CAPSULE_Y : ST_CAPSULE_Y;
         spawnFreeChild(() -> new HczEndBossEggCapsuleInstance(capsuleX, capsuleY));

@@ -16,7 +16,7 @@ final class EndingDemoLevelAssembly {
         // Position the player at the demo start position (ROM uses center coordinates)
         DemoLamppostState lamppost = provider.getDemoLamppostState();
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (sprite instanceof AbstractPlayableSprite player) {
             // The immediate demo caller owns its fresh playable state.
             player.setRingCount(0);

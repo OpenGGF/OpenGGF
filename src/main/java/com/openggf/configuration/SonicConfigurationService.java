@@ -882,6 +882,9 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
 		putDefault(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
 		putDefault(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+		putDefault(SonicConfiguration.HEROES_MODE, false);
+		putDefaultKey(SonicConfiguration.HEROES_SWITCH_BACK_KEY, GLFW_KEY_A);
+		putDefaultKey(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY, GLFW_KEY_S);
 		putDefault(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS, "");
 		putDefault(SonicConfiguration.SONIC_1_ROM, "s1.gen");
 		putDefault(SonicConfiguration.SONIC_2_ROM, "s2.gen");
