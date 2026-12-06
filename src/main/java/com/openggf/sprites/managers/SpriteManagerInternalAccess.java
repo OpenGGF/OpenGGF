@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 
 /** Engine-only binding, deliberately outside the creator-facing Mod API. */
@@ -245,5 +246,12 @@ public final class SpriteManagerInternalAccess {
             java.util.function.Consumer<com.openggf.control.InputHandler> hook) {
         requireEngineCaller();
         manager.setFrameBoundaryHook(hook);
+    }
+
+    /** Heroes mode: the owner that draws each playable's body and any team effect around it. */
+    public static void setPlayableDrawHook(SpriteManager manager,
+            java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> hook) {
+        requireEngineCaller();
+        manager.setPlayableDrawHook(hook);
     }
 }

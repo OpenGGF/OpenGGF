@@ -19,6 +19,8 @@ public final class ShieldPatternBanks {
     // Maximum of the shipped fire/lightning/bubble/insta mapping and DPLC capacities.
     private static final int OWNER_CAPACITY = 36;
     private final Map<AbstractPlayableSprite, OwnerBank> owners = new IdentityHashMap<>();
+    /** Presentation-only copies (Heroes mode's team shield), each in a virtual bank of its own. */
+    private final Map<AbstractPlayableSprite, OwnerBank> presentationOwners = new IdentityHashMap<>();
     private int nextBase = BASE;
     private boolean nativeBankClaimed;
 
@@ -64,8 +66,33 @@ public final class ShieldPatternBanks {
         return renderer;
     }
 
+    /**
+     * A presentation-only copy of {@code art} for {@code owner}, in a virtual bank of its own so
+     * the owner's real shield keeps its bank and DPLC cursor.
+     */
+    public PlayerSpriteRenderer presentationRenderer(AbstractPlayableSprite owner, SpriteArtSet art) {
+        if (art == null || owner == null) return null;
+        if (art.bankSize() < 0 || art.bankSize() > OWNER_CAPACITY) {
+            throw new IllegalArgumentException("Shield art exceeds owner bank capacity: " + art.bankSize());
+        }
+        OwnerBank bank = presentationOwners.get(owner);
+        if (bank == null) {
+            if (nextBase > END - OWNER_CAPACITY) {
+                throw new IllegalStateException("Shield owner banks exceed reserved effects range");
+            }
+            bank = new OwnerBank(nextBase);
+            nextBase += OWNER_CAPACITY;
+            presentationOwners.put(owner, bank);
+        }
+        int base = bank.base;
+        return bank.renderers.computeIfAbsent(art, source -> new PlayerSpriteRenderer(new SpriteArtSet(
+                source.artTiles(), source.mappingFrames(), source.dplcFrames(), source.paletteIndex(),
+                base, source.frameDelay(), source.bankSize(), source.animationProfile(), source.animationSet())));
+    }
+
     public void clear() {
         owners.clear();
+        presentationOwners.clear();
         nextBase = BASE;
         nativeBankClaimed = false;
     }

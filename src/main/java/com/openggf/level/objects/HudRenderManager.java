@@ -127,6 +127,32 @@ public class HudRenderManager {
     private boolean characterLifeIcon;
 
     void setCharacterLifeIcon(boolean enabled) { characterLifeIcon = enabled; }
+    /** Heroes mode: the palette line the life icon's face draws on (the leader's), or null. */
+    private java.util.function.IntUnaryOperator lifeIconPaletteLine;
+
+    /**
+     * Heroes mode: shows another character's life icon. The replacement static art is cached over
+     * the current static art's patterns at the same base (it must not be larger), and the icon's
+     * face tiles draw on {@code iconLine}'s palette line (null keeps the art's own lines).
+     * Returns false, changing nothing, when there is no static art yet or the art does not fit.
+     */
+    boolean replaceStaticHudArt(HudStaticArt art, java.util.function.IntUnaryOperator iconLine) {
+        if (art == null || art.patterns() == null || staticHudArt == null || staticHudArt.patterns() == null
+                || staticHudPatternIndex <= 0 || art.patterns().length > staticHudArt.patterns().length) {
+            return false;
+        }
+        for (int i = 0; i < art.patterns().length; i++) {
+            graphicsManager.cachePatternTexture(art.patterns()[i], staticHudPatternIndex + i);
+        }
+        staticHudArt = art;
+        lifeIconPaletteLine = iconLine;
+        return true;
+    }
+
+    /** The static art currently drawn (the lives frame shows the life icon). */
+    HudStaticArt staticHudArt() {
+        return staticHudArt;
+    }
     private Palette lastAppliedLivesPaletteOverride;
     private Supplier<Palette> livesPaletteOverrideSupplier;
     private boolean routeLivesPaletteOverrideThroughOwnership;
@@ -668,10 +694,14 @@ public class HudRenderManager {
         }
         descIndex |= (paletteIndex & 0x3) << 13;
         staticPieceDesc.set(descIndex);
-        if (characterLifeIcon && staticHudArt != null && staticHudArt.livesFrame() != null) {
+        if ((characterLifeIcon || lifeIconPaletteLine != null) && staticHudArt != null
+                && staticHudArt.livesFrame() != null) {
             int first = staticHudPatternIndex + staticHudArt.livesFrame().pieces().getFirst().tileIndex();
-            if (patternId >= first && patternId < first + 4)
-                staticPieceDesc.setPaletteIndex(com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex));
+            if (patternId >= first && patternId < first + 4) {
+                int line = characterLifeIcon
+                        ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex) : paletteIndex;
+                staticPieceDesc.setPaletteIndex(lifeIconPaletteLine != null ? lifeIconPaletteLine.applyAsInt(line) : line);
+            }
         }
         // renderPatternWithId consumes the desc immediately (batch copies
         // floats; PatternRenderCommand.init copies fields), so the reusable

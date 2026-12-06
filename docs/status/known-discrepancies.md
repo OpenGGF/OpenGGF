@@ -118,17 +118,41 @@ CPU follower. With the setting off, nothing changes.
 Character checks: objects that test the controlled character, such as
 Knuckles-only walls, test the body touching them or the controlled leader,
 not the session's `Player_mode`. With the setting off they read `Player_mode`
-as before. Load-time choices (layout, palette, HUD art, 1-up icon) follow the
-team chosen at level start; `Player_mode` never changes mid-level.
+as before. Load-time choices (layout, palette, 1-up icon) follow the team chosen
+at level start; `Player_mode` never changes mid-level.
 
 Status: the elemental shield moves to the new leader; invincibility and speed
 shoes stay with their body. Super is a team state: a transformation that any
-member starts gives the session's main character its Super form under that
-character's own emerald rules, and every other member gets Super invincibility
-on its normal physics. The main's form owns the Super palette cycle, which
-writes the main character's palette line; a sidekick body in its own Super form
-would recolour the main and keep its normal colours. The shared rings drain once
-per frame and the team reverts together. Other members show no gold tint.
+member starts gives every member its own Super or Hyper form under that body's
+own emerald rules. Tails's form no longer needs Player 1's slot, matching the
+`Player_mode` gate in `Tails_Test_For_Flight` (`sonic3k.asm:28669-28678`) for
+whichever member he is. Each form's palette cycle writes the palette its body
+renders through: the main character keeps line 0, and a sidekick with its own
+palette writes its own context. The shared rings drain once per frame and the
+team reverts together.
+
+A member without a form (Tails with only the Chaos Emeralds, Sonic 2 Tails, a
+donor body without Super art) gets Super invincibility and a gold-tinted shield
+while the team is Super. No game draws this. The shield uses ROM art and ROM
+colours: in Sonic 3&K the Bubble Shield (`Obj_BubbleShield`,
+`sonic3k.asm:34917-34956`) with colours $C and $D taken from Super Sonic's
+palette-cycle frame 8 (`PalCycle_SuperSonic`, `sonic3k.asm:4874`); in Sonic 2
+the Obj38 shield (`s2.asm:42382-42410`, `Ani_obj38` `s2.asm:42682`) with colours
+2-5 from `CyclingPal_SSTransformation` frame 13 (`s2.asm:3240-3241`). It is drawn
+over the body and never changes the body's real shield state.
+
+The HUD life icon follows the controlled member where the ROM has that icon:
+Sonic, Tails and Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2
+(`PlrList_TailsLife`, `s2.asm:89488-89490`). Sonic 2 Knuckles and mod characters
+keep the starting character's icon. The 1-up monitor icon stays the load-time
+icon.
+
+The fixed air-countdown slots (S3K `Breathing_bubbles` and
+`Breathing_bubbles_P2`, the Sonic 2 pair, the Sonic 1 single slot) move their
+countdown state with their body when a switch reassigns the slots. A body that
+enters a slot from outside them starts a fresh countdown with full air, as a
+water entry does; this applies to Sonic 1's single slot and to the third member
+of a Sonic 2 or Sonic 3&K team, which has no native countdown.
 
 Switching is refused for trace replay and recording, demos, Competition, Time
 Attack and bonus or special stages. Presses are physical controls outside the

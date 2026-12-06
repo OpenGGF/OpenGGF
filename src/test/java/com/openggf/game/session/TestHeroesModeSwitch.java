@@ -229,36 +229,6 @@ class TestHeroesModeSwitch {
     }
 
     @Test
-    void superIsATeamStateOwnedByTheSessionMain() {
-        boot(true);
-        for (int emerald = 0; emerald < 7; emerald++) GameServices.gameState().markEmeraldCollected(emerald);
-        AbstractPlayableSprite sonic = body("sonic");
-        AbstractPlayableSprite tails = body("tails_p2");
-        AbstractPlayableSprite knuckles = body("knuckles_p3");
-        sonic.addRings(60);
-        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
-        assertSame(knuckles, sprites.getMainPlayable());
-
-        // The switched-in leader's transformation starts the session main's form instead.
-        knuckles.getSuperStateController().debugActivate();
-        fixture.stepIdleFrames(2);
-        assertTrue(sonic.getSuperStateController().isSuper(), "the main takes its Super form");
-        assertFalse(knuckles.getSuperStateController().isSuper(), "the leader keeps its own palette");
-        assertTrue(knuckles.isSuperSonic() && tails.isSuperSonic(), "the others get Super invincibility");
-
-        // One drain for the team, then everyone reverts together.
-        fixture.stepIdleFrames(60);
-        int rings = sonic.getRingCount();
-        fixture.stepIdleFrames(60);
-        assertEquals(rings - 1, sonic.getRingCount(), "one ring a second for the whole team");
-        sonic.setRingCount(0);
-        fixture.stepIdleFrames(3);
-        for (AbstractPlayableSprite member : List.of(sonic, tails, knuckles)) {
-            assertFalse(member.isSuperSonic(), member.getCode() + " reverted");
-        }
-    }
-
-    @Test
     void switchedInTailsSpindashReleasesWithSpeed() {
         boot(true);
         AbstractPlayableSprite tails = body("tails_p2");
@@ -281,5 +251,101 @@ class TestHeroesModeSwitch {
         }
         assertTrue(Math.abs(releaseSpeed) >= 0x800, "spindash release speed " + releaseSpeed
                 + " at x=" + tails.getCentreX() + " pushing=" + tails.getPushing());
+    }
+
+    @Test
+    void switchedInTailsFliesOnTheJumpRepress() {
+        boot(true);
+        AbstractPlayableSprite tails = body("tails_p2");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(1).kind());
+        int guard = 0;
+        while (tails.getAir() && guard++ < 600) fixture.stepIdleFrames(1);
+        fixture.stepIdleFrames(5);
+        // Jump, release, then press again in the air: Tails_Test_For_Flight (sonic3k.asm:28663-28679).
+        fixture.runner().stepFrame(false, false, false, false, true);
+        for (int i = 0; i < 6; i++) fixture.runner().stepFrame(false, false, false, false, false);
+        assertTrue(tails.getAir(), "airborne after the jump");
+        fixture.runner().stepFrame(false, false, false, false, true);
+        fixture.runner().stepFrame(false, false, false, false, false);
+        assertTrue(tails.getTailsFlightController().isActive(), "the switched-in Tails flies");
+        assertFalse(tails.isCpuControlled(), "flight comes from the player's press, not the follower AI");
+    }
+
+    @Test
+    void switchedLeaderSurvivesAnActTransition() throws Exception {
+        boot(true);
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        List<AbstractPlayableSprite> followers = List.copyOf(sprites.getRegisteredSidekicks());
+        int act = GameServices.level().getCurrentAct();
+        GameServices.level().nextAct();
+        fixture.stepIdleFrames(90);
+        assertEquals(act + 1, GameServices.level().getCurrentAct(), "the next act loaded");
+        assertLeads(knuckles, followers);
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(1).kind(),
+                "switching still works in the new act");
+    }
+
+    @Test
+    void switchedLeaderSurvivesASpecialStageReturn() {
+        boot(true);
+        AbstractPlayableSprite knuckles = body("knuckles_p3");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        List<AbstractPlayableSprite> followers = List.copyOf(sprites.getRegisteredSidekicks());
+        InputHandler input = new InputHandler();
+        GameLoop loop = new GameLoop(input);
+        loop.setGameMode(GameMode.LEVEL);
+        loop.enterSpecialStage();
+        for (int i = 0; i < 300 && loop.getCurrentGameMode() != GameMode.SPECIAL_STAGE; i++) loop.step();
+        assertEquals(GameMode.SPECIAL_STAGE, loop.getCurrentGameMode());
+        for (int i = 0; i < 90; i++) loop.step();
+        int completeKey = SonicConfigurationService.getInstance().getInt(SonicConfiguration.SPECIAL_STAGE_COMPLETE_KEY);
+        input.handleKeyEvent(completeKey, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        loop.step();
+        input.handleKeyEvent(completeKey, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+        boolean returned = false;
+        for (int i = 0; i < 3000 && !returned; i++) {
+            loop.step();
+            returned = loop.getCurrentGameMode() == GameMode.LEVEL && sprites.getMainPlayable() != null
+                    && !sprites.getMainPlayable().isObjectControlled();
+        }
+        assertTrue(returned, "back in the level, mode " + loop.getCurrentGameMode());
+        for (int i = 0; i < 90; i++) loop.step();
+        assertLeads(knuckles, followers);
+    }
+
+    @Test
+    void lifeIconFollowsTheLeaderWhereTheRomHasOne() {
+        boot(true);
+        var level = GameServices.level();
+        var icons = (com.openggf.game.internal.TeamLifeIconArt) level.getGameModule().getObjectArtProvider();
+        var start = com.openggf.level.LevelHudCoverAccess.staticArt(level);
+        assertNotNull(start, "the level load cached a HUD");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        fixture.stepIdleFrames(1);
+        assertSamePatterns(icons.hudStaticArtForLifeIcon("knuckles"),
+                com.openggf.level.LevelHudCoverAccess.staticArt(level), "Knuckles leads: Knuckles icon");
+        assertNull(heroes.lifeIconRefusal());
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        fixture.stepIdleFrames(1);
+        assertSamePatterns(icons.hudStaticArtForLifeIcon("tails"),
+                com.openggf.level.LevelHudCoverAccess.staticArt(level), "Tails leads: Tails icon");
+        assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, switchTeam(-1).kind());
+        fixture.stepIdleFrames(1);
+        assertSame(start, com.openggf.level.LevelHudCoverAccess.staticArt(level), "Sonic leads: the start icon");
+    }
+
+    private static void assertSamePatterns(com.openggf.level.objects.HudStaticArt expected,
+                                           com.openggf.level.objects.HudStaticArt actual, String message) {
+        assertNotNull(expected, message + " (ROM icon)");
+        assertNotNull(actual, message + " (HUD art)");
+        assertEquals(expected.patterns().length, actual.patterns().length, message);
+        for (int i = 0; i < expected.patterns().length; i++) {
+            byte[] want = new byte[com.openggf.level.Pattern.PATTERN_SIZE_IN_MEM];
+            byte[] got = new byte[com.openggf.level.Pattern.PATTERN_SIZE_IN_MEM];
+            expected.patterns()[i].copyInto(want, 0);
+            actual.patterns()[i].copyInto(got, 0);
+            assertTrue(java.util.Arrays.equals(want, got), message + " pattern " + i);
+        }
     }
 }

@@ -146,12 +146,18 @@ respawning or riding an object. If nobody can, the press waits about a third of 
 second and then gives up with the game's error sound. The camera pans to the new
 leader, or cuts when it is far away.
 
-Rings, lives and score belong to the team; the HUD's life icon keeps showing the
-character you started with. A shield moves to the member you
+Rings, lives and score belong to the team. The HUD's life icon shows the member
+you control when the game has an icon for that character: Sonic, Tails and
+Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2. Other characters keep the
+icon of the character you started with. A shield moves to the member you
 control; invincibility and speed shoes stay with the member who collected them.
-When the leader turns Super, the whole team does: the character you started with
-takes its Super form, the others get Super invincibility, and everyone reverts
-together when the rings run out.
+Air countdowns follow their bodies when you switch.
+
+When the leader turns Super, the whole team does. Every member takes its own
+Super or Hyper form when its emeralds allow it, with its own colours. A member
+without a form, such as Tails with only the Chaos Emeralds, gets Super
+invincibility and a gold shield. Everyone reverts together when the rings run
+out.
 
 ## Zone Navigation
 

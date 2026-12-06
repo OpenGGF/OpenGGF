@@ -127,6 +127,7 @@ public final class GameplaySessionFactory {
             HeroesModeRuntime heroes = new HeroesModeRuntime(gameplayMode, services.configuration(), services.audio());
             gameplayMode.attachHeroesMode(heroes);
             SpriteManagerInternalAccess.setFrameBoundaryHook(spriteManager, heroes::onFrameBoundary);
+            SpriteManagerInternalAccess.setPlayableDrawHook(spriteManager, heroes::drawMember);
         }
         com.openggf.game.competition.NativeCompetitionCameras.register(gameplayMode);
         WorldSessionPolicyAccess.bindGameplay(gameplayMode);

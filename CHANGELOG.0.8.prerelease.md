@@ -59,8 +59,11 @@ under the matching area heading; see the
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the
   member you leave follows as a CPU sidekick. The new leader inherits the camera,
-  the elemental shield and Knuckles-only routes for its own body. Super becomes a
-  team state. A refused switch waits briefly, then plays the game's error sound.
+  the elemental shield and Knuckles-only routes for its own body, and the HUD
+  life icon shows it where the game has that icon. Super becomes a team state:
+  each member takes its own Super or Hyper form and colours, and a member without
+  one shows a gold shield. A refused switch waits briefly, then plays the game's
+  error sound.
   It is off by default and unavailable in trace replay and recording,
   Competition, Time Attack, and special and bonus stages. Rewind restores the
   controlled member. See

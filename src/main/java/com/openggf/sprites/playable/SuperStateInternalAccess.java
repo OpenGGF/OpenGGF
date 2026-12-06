@@ -28,7 +28,7 @@ public final class SuperStateInternalAccess {
         controller.finishNativeTransformationAfterPalette();
     }
 
-    /** Heroes mode: joins the leader's Super form under the game's own form rules. */
+    /** Heroes mode: joins the team's Super form under the body's own form rules. */
     public static boolean startTeamTransformation(SuperStateController controller) {
         return controller != null && controller.startTeamTransformation();
     }
@@ -39,11 +39,29 @@ public final class SuperStateInternalAccess {
     }
 
     /**
-     * Heroes mode: a body whose transformation starts {@code delegate}'s form instead (the session
-     * main's), or {@code null} for its own.
+     * Heroes mode: marks a body as a member of a switchable team, whose form rules apply wherever
+     * it stands in the team (Tails's Super form does not require Player 1's slot).
      */
-    public static void setTeamFormDelegate(SuperStateController controller, SuperStateController delegate) {
-        if (controller != null) controller.setTeamFormDelegate(delegate);
+    public static void setTeamFormMember(SuperStateController controller, boolean member) {
+        if (controller != null) controller.setTeamFormMember(member);
+    }
+
+    /** Whether {@link #setTeamFormMember} marked this controller's body as a team member. */
+    public static boolean isTeamFormMember(SuperStateController controller) {
+        return controller != null && controller.isTeamFormMember();
+    }
+
+    /**
+     * Binds the palette context a sidekick body renders through, so its Super palette cycle
+     * writes that context rather than the main character's line 0. {@code null} shares line 0.
+     */
+    public static void bindOwnPaletteContext(SuperStateController controller, com.openggf.graphics.RenderContext context) {
+        if (controller != null) controller.bindOwnPaletteContext(context);
+    }
+
+    /** Whether the body writes its own palette context rather than the level's palette line. */
+    public static boolean hasOwnPaletteContext(SuperStateController controller) {
+        return controller != null && controller.hasOwnPaletteContext();
     }
 
     /** Heroes mode: only the team's drain owner drains the shared rings. */

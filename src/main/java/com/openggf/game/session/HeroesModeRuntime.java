@@ -59,6 +59,12 @@ public final class HeroesModeRuntime {
     private final SonicConfigurationService config;
     private final AudioManager audio;
     private final TreeMap<Integer, Integer> pressLog = new TreeMap<>();
+    private final TeamSuperShield teamShield = new TeamSuperShield();
+    /** Life icon presentation: the HUD it was applied to (a level load builds a new one). */
+    private Object iconHud;
+    private com.openggf.level.objects.HudStaticArt startHudArt;
+    private AbstractPlayableSprite iconLeader;
+    private String iconRefusal;
     private int requested;
     private Outcome lastOutcome;
 
@@ -101,7 +107,7 @@ public final class HeroesModeRuntime {
         if (!active()) {
             SpriteManagerInternalAccess.setPendingSwitch(sprites, 0, 0);
             for (AbstractPlayableSprite member : team()) {
-                SuperStateInternalAccess.setTeamFormDelegate(member.getSuperStateController(), null);
+                SuperStateInternalAccess.setTeamFormMember(member.getSuperStateController(), false);
             }
             return;
         }
@@ -109,6 +115,61 @@ public final class HeroesModeRuntime {
         int direction = SpriteManagerInternalAccess.pendingSwitchDirection(sprites);
         if (direction != 0) attempt(sprites, direction);
         coordinateTeamSuper(sprites);
+        syncLifeIcon(sprites);
+    }
+
+    // ------------------------------------------------------------------
+    // HUD life icon
+    // ------------------------------------------------------------------
+
+    /**
+     * The HUD's life icon follows the controlled leader when the game's own ROM has an icon for
+     * that character (S3K: Sonic, Tails, Knuckles; S2: Sonic, Tails); its face draws on the
+     * leader's own palette context, as a sidekick body does. A character without a ROM icon here
+     * (a donor's or a mod's) keeps the starting character's icon. Presentation only.
+     */
+    private void syncLifeIcon(SpriteManager sprites) {
+        var level = gameplay.getLevelManager();
+        Object hud = level != null ? com.openggf.level.LevelHudCoverAccess.hudIdentity(level) : null;
+        if (hud == null) return;
+        AbstractPlayableSprite main = SpriteManagerInternalAccess.builtInMainBody(sprites);
+        if (hud != iconHud) {
+            // A fresh HUD shows the starting character's icon, as the level load cached it.
+            iconHud = hud;
+            startHudArt = com.openggf.level.LevelHudCoverAccess.staticArt(level);
+            iconLeader = main;
+        }
+        AbstractPlayableSprite leader = sprites.getMainPlayable();
+        if (leader == null || leader == iconLeader) return;
+        iconLeader = leader;
+        com.openggf.level.objects.HudStaticArt art = null;
+        java.util.function.IntUnaryOperator line = null;
+        iconRefusal = null;
+        if (main != null && leader.characterKey().equals(main.characterKey())) {
+            art = startHudArt;
+        } else if (leader.characterKey().isBuiltin() && level.getGameModule() != null
+                && level.getGameModule().getObjectArtProvider()
+                        instanceof com.openggf.game.internal.TeamLifeIconArt icons) {
+            art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted());
+            line = fallback -> ownPaletteLine(leader, fallback);
+        }
+        if (art == null || !com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, art, line)) {
+            iconRefusal = "no-rom-icon:" + leader.characterKey();
+            com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, startHudArt, null);
+        }
+    }
+
+    /** The palette line a body's own palette context gives logical line 0, or {@code fallback}. */
+    private static int ownPaletteLine(AbstractPlayableSprite body, int fallback) {
+        var renderer = body.getSpriteRenderer();
+        var context = renderer != null ? renderer.getRenderContext() : null;
+        return context != null && com.openggf.graphics.RenderContext.getSidekickContexts().contains(context)
+                ? context.getEffectivePaletteLine(fallback) : fallback;
+    }
+
+    /** Why the HUD kept the starting character's icon at the last leader change, or null. */
+    String lifeIconRefusal() {
+        return iconRefusal;
     }
 
     // ------------------------------------------------------------------
@@ -116,21 +177,20 @@ public final class HeroesModeRuntime {
     // ------------------------------------------------------------------
 
     /**
-     * Super is a team state in Heroes mode, and its form lives on the session main: the engine's
-     * Super palette cycle writes the main character's palette line, so a Super form on another
-     * body would recolour the main and leave itself unchanged. A transformation that any other
-     * member starts (a switched-in leader's double jump) starts the main's form instead, under
-     * the main's own emerald and form rules. While the main is Super every other member has
-     * Super invincibility on its normal physics. One member drains the shared rings once per
-     * frame; when they run out the whole team reverts together. Stateless: everything is derived
-     * from the bodies' rewind-captured forms at each frame boundary.
+     * Super is a team state in Heroes mode: when any member takes a Super form, every member
+     * transforms under its own form rules, and each member's palette cycle writes its own palette
+     * (the main character's line 0, or a sidekick's own palette context). Sonic becomes Super or
+     * Hyper Sonic, Knuckles Super or Hyper Knuckles, and Tails with the Super Emeralds becomes
+     * Super Tails, whoever leads. A member the game would not let transform (Tails with only the
+     * Chaos Emeralds, or a character without a Super form) gets Super invincibility on its normal
+     * physics and the team's gold shield ({@link TeamSuperShield}). One member drains the shared
+     * rings once per frame; when they run out the whole team reverts together. Stateless:
+     * everything is derived from the bodies' rewind-captured forms at each frame boundary.
      */
     private void coordinateTeamSuper(SpriteManager sprites) {
         List<AbstractPlayableSprite> team = team();
-        AbstractPlayableSprite main = SpriteManagerInternalAccess.builtInMainBody(sprites);
-        var mainForm = main != null ? main.getSuperStateController() : null;
         for (AbstractPlayableSprite member : team) {
-            SuperStateInternalAccess.setTeamFormDelegate(member.getSuperStateController(), mainForm);
+            SuperStateInternalAccess.setTeamFormMember(member.getSuperStateController(), true);
         }
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         AbstractPlayableSprite owner = null;
@@ -153,11 +213,44 @@ public final class HeroesModeRuntime {
             return;
         }
         for (AbstractPlayableSprite member : team) {
-            if (!inSuperForm(member) && !member.isSuperSonic() && !member.getDead()) {
+            var form = member.getSuperStateController();
+            if (!inSuperForm(member) && !member.getDead()
+                    && !SuperStateInternalAccess.startTeamTransformation(form) && !member.isSuperSonic()) {
                 member.setSuperSonic(true);
             }
-            SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), member != owner);
+            SuperStateInternalAccess.setTeamDrainSuppressed(form, member != owner);
         }
+    }
+
+    /**
+     * Draws a playable's body and, for a member that joined the team's Super state without a
+     * form of its own, the gold team shield in front of it (a shield object's priority, $80,
+     * is ahead of the player's $100). Presentation only.
+     */
+    void drawMember(AbstractPlayableSprite body, Runnable drawBody) {
+        if (!joinedWithoutForm(body) || body.isHidden() || !active()) {
+            drawBody.run();
+            return;
+        }
+        var graphics = com.openggf.game.GameServices.graphics();
+        // Sprite-table collection submits front-first; painter rendering back-first.
+        boolean frontFirst = graphics != null && graphics.isSpriteSatCollectionActive();
+        if (!frontFirst) drawBody.run();
+        var level = gameplay.getLevelManager();
+        teamShield.draw(body, level != null ? level.getGameModule() : null,
+                level != null ? level.getCurrentLevel() : null, graphics,
+                gameplay.getSpriteManager().getFrameCounter());
+        if (frontFirst) drawBody.run();
+    }
+
+    /** The gold shield's composed palette line 0, for tests; null before it first draws. */
+    com.openggf.graphics.PaletteView teamShieldPaletteForTest() {
+        return teamShield.composedLine();
+    }
+
+    /** A member with the team's Super invincibility but no Super form of its own. */
+    static boolean joinedWithoutForm(AbstractPlayableSprite body) {
+        return body.isSuperSonic() && !inSuperForm(body);
     }
 
     private static boolean inSuperForm(AbstractPlayableSprite body) {

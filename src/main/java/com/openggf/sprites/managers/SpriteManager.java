@@ -174,6 +174,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private final TeamLeaderRoles teamRoles = new TeamLeaderRoles(this);
 	/** Heroes mode frame-boundary owner: runs before held input is published for a level frame. */
 	private java.util.function.Consumer<InputHandler> frameBoundaryHook;
+	/** Heroes mode presentation owner: draws a playable's body and any team effect around it. */
+	private java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> playableDrawHook;
 
 	TeamLeaderRoles teamRoles() {
 		return teamRoles;
@@ -202,6 +204,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 	void setFrameBoundaryHook(java.util.function.Consumer<InputHandler> hook) {
 		frameBoundaryHook = hook;
+	}
+
+	void setPlayableDrawHook(java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> hook) {
+		playableDrawHook = hook;
 	}
 
 	boolean isTemporarySidekick(AbstractPlayableSprite sprite) {
@@ -483,7 +489,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		clearAllSprites();
 		mutatorPolicySource = null;
 		motionMutators = null;
-		// frameBoundaryHook is session wiring (GameplaySessionFactory), kept across state resets.
+		// frameBoundaryHook and playableDrawHook are session wiring (GameplaySessionFactory), kept across state resets.
 		levelManager = null;
 		frameCounter = 0;
 		inputSuppressed = false;
@@ -1831,8 +1837,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 		return handler.isKeyDown(GLFW_KEY_LEFT_CONTROL) || handler.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
 	}
 
-	private static void drawSprite(Sprite sprite) {
+	private void drawSprite(Sprite sprite) {
 		if (sprite instanceof AbstractPlayableSprite playable && LevelDebugPlacement.drawPreview(playable)) {
+			return;
+		}
+		if (playableDrawHook != null && sprite instanceof AbstractPlayableSprite playable) {
+			playableDrawHook.accept(playable, sprite::draw);
 			return;
 		}
 		sprite.draw();

@@ -501,6 +501,7 @@ final class LevelPlayableArtInitializer {
             propagateSidekickPaletteContext(sidekick, sidekickPaletteCtx);
         }
         initSuperState(sidekick);
+        bindSuperPaletteContext(sidekick, sidekickPaletteCtx);
     }
 
     private RenderContext createSidekickPaletteContextLegacy(
@@ -575,6 +576,16 @@ final class LevelPlayableArtInitializer {
                 propagateSidekickPaletteContext(sidekick, sidekickPaletteCtx);
             }
             initSuperState(sidekick);
+            bindSuperPaletteContext(sidekick, sidekickPaletteCtx);
+    }
+
+    /**
+     * A sidekick's Super palette cycle writes the context its body renders through; line 0 stays
+     * the main character's (null shares line 0, as a duplicate of the main character does).
+     */
+    private static void bindSuperPaletteContext(AbstractPlayableSprite sidekick, RenderContext ctx) {
+        com.openggf.sprites.playable.SuperStateInternalAccess.bindOwnPaletteContext(
+                sidekick.getSuperStateController(), ctx);
     }
 
     static SpriteArtSet shiftToBank(SpriteArtSet sourceArt, int shiftedBase) {

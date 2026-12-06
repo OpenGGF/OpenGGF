@@ -65,6 +65,8 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.internal.RuntimeObjectArtQueue,
+        com.openggf.game.internal.TeamSuperShieldArt,
+        com.openggf.game.internal.TeamLifeIconArt,
         com.openggf.game.rewind.RewindSnapshottable<com.openggf.game.rewind.snapshot.PlcProgressSnapshot> {
     private static final Logger LOG = Logger.getLogger(Sonic3kObjectArtProvider.class.getName());
     /** Map_HUD, locked-on S&K half; six-byte pieces, including bonus frames four and five. */
@@ -369,6 +371,28 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
             return Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR;
         }
         return Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR;
+    }
+
+    /** Heroes mode: the ROM's three life icons (PLC_01 Sonic, PLC_07 Tails, PLC_05 Knuckles). */
+    @Override
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
+        int addr;
+        if ("sonic".equalsIgnoreCase(characterCode)) {
+            addr = Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR;
+        } else if ("tails".equalsIgnoreCase(characterCode)) {
+            addr = Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR;
+        } else if ("knuckles".equalsIgnoreCase(characterCode)) {
+            addr = Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR;
+        } else {
+            return null;
+        }
+        if (hudTextPatterns == null) return null;
+        try {
+            return Sonic3kHudStaticArtFactory.create(hudTextPatterns,
+                    PatternDecompressor.nemesis(GameServices.rom().getRom(), addr));
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private Pattern[] loadUncompressedPatterns(Rom rom, int addr, int size) throws IOException {
@@ -1065,6 +1089,45 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
             com.openggf.sprites.playable.AbstractPlayableSprite owner) {
         return shieldPatternBanks.renderer(owner, shieldArtSets.get(key),
                 !com.openggf.game.CrossGameFeatureProvider.isActive());
+    }
+
+    /**
+     * Heroes mode's team shield is the Bubble Shield (Obj_BubbleShield, sonic3k.asm:34917-34956),
+     * whose art draws with line 0 entries 1, $C and $D only. S3K has no plain shield art: the
+     * leftover Obj_S2Shield (sonic3k.asm:33736-33780) has mappings but no art. Its two blue-white
+     * entries $C/$D take the deepest gold frame of PalCycle_SuperSonic, words $8EE/$0EE
+     * (sonic3k.asm:4874, frame 8 of the steady Super cycle); the white highlight stays.
+     */
+    @Override
+    public com.openggf.game.internal.TeamSuperShieldArt.Tint teamSuperShieldTint() {
+        if (shieldArtSets.get(Sonic3kObjectArtKeys.BUBBLE_SHIELD) == null) return null;
+        RomByteReader reader;
+        try {
+            reader = RomByteReader.fromRom(GameServices.rom().getRom());
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        int frame = Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ADDR
+                + 8 * Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ENTRY_SIZE;
+        return new com.openggf.game.internal.TeamSuperShieldArt.Tint(new int[] {0xC, 0xD},
+                new int[] {reader.readU16BE(frame), reader.readU16BE(frame + 2)},
+                "PalCycle_SuperSonic frame 8 (sonic3k.asm:4874)");
+    }
+
+    @Override
+    public void drawTeamSuperShield(com.openggf.sprites.playable.AbstractPlayableSprite body, int frameCounter,
+                                    com.openggf.graphics.RenderContext context) {
+        SpriteArtSet art = shieldArtSets.get(Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        PlayerSpriteRenderer renderer = shieldPatternBanks.presentationRenderer(body, art);
+        if (renderer == null) return;
+        renderer.setRenderContext(context);
+        // Ani_BubbleShield script 0, the idle wobble, by elapsed frames: presentation only.
+        SpriteAnimationScript idle = art.animationSet() != null ? art.animationSet().getScript(0) : null;
+        int frame = 0;
+        if (idle != null && !idle.frames().isEmpty()) {
+            frame = idle.frames().get(Math.floorMod(frameCounter / (idle.delay() + 1), idle.frames().size()));
+        }
+        renderer.drawFrame(frame, body.getCentreX(), body.getCentreY(), false, false);
     }
 
     /** Returns the art set for a shield type, or null. */

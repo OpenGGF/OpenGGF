@@ -28,8 +28,10 @@ public abstract class SuperStateController {
     private boolean romDataPreLoaded;
     @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team drain owner; re-derived at every level frame boundary from the team's forms")
     private boolean teamDrainSuppressed;
-    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team form owner; re-derived at every level frame boundary before movement")
-    private SuperStateController teamFormDelegate;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team membership; re-derived at every level frame boundary before movement")
+    private boolean teamFormMember;
+    @com.openggf.game.rewind.RewindTransient(reason = "level-load art binding; the art initializer rebinds it at every level load and art refresh")
+    private RenderContext ownPaletteContext;
 
     protected SuperStateController(AbstractPlayableSprite player) {
         this.player = player;
@@ -262,10 +264,21 @@ public abstract class SuperStateController {
      * affects the palette the sprite actually renders from (GPU line 4+).
      * In normal mode, uses the level's palette at the given logical line.
      *
+     * <p>A sidekick body that renders through its own palette context (the art initializer
+     * binds it) writes that context instead: line 0 belongs to the main character, as in the
+     * ROM, and a sidekick's form must recolour the sidekick. A sidekick that shares line 0
+     * (a duplicate of the main character) has no context of its own and shares the cycle.
+     *
      * @param logicalLine logical palette line (e.g., 0 for Sonic's palette)
      * @return the palette and GPU line to write to, or null if unavailable
      */
     protected PaletteTarget resolvePaletteTarget(int logicalLine) {
+        if (ownPaletteContext != null) {
+            Palette own = ownPaletteContext.getPalette(logicalLine);
+            if (own != null) {
+                return new PaletteTarget(own, ownPaletteContext.getEffectivePaletteLine(logicalLine));
+            }
+        }
         if (CrossGameFeatureProvider.isActive()) {
             CrossGameFeatureProvider crossGame = player.currentCrossGameFeatures();
             RenderContext donor = crossGame.getDonorRenderContext();
@@ -410,9 +423,6 @@ public abstract class SuperStateController {
     }
 
     private void startTransformation() {
-        // Heroes mode: the team's Super form lives on the session main, whose body owns the Super
-        // palette line; this body joins with Super invincibility at the next frame boundary.
-        if (teamFormDelegate != null && teamFormDelegate.startTeamTransformation()) return;
         state = SuperState.TRANSFORMING;
         player.setSuperSonic(true);
         // ROM: move.b #$1F,anim(a0) - play transformation sparkle animation
@@ -537,7 +547,7 @@ public abstract class SuperStateController {
     }
 
     /**
-     * Heroes mode: joins the leader's Super form. The game's own emerald and form rules apply
+     * Heroes mode: joins the team's Super form. The body's own emerald and form rules apply
      * (a body the game would not let transform returns false); the jump/ring trigger does not.
      */
     boolean startTeamTransformation() {
@@ -558,8 +568,20 @@ public abstract class SuperStateController {
         teamDrainSuppressed = suppressed;
     }
 
-    void setTeamFormDelegate(SuperStateController delegate) {
-        teamFormDelegate = delegate == this ? null : delegate;
+    void setTeamFormMember(boolean member) {
+        teamFormMember = member;
+    }
+
+    boolean isTeamFormMember() {
+        return teamFormMember;
+    }
+
+    void bindOwnPaletteContext(RenderContext context) {
+        ownPaletteContext = context;
+    }
+
+    boolean hasOwnPaletteContext() {
+        return ownPaletteContext != null;
     }
 
     private void revertToNormal() {

@@ -31,4 +31,26 @@ public final class LevelHudCoverAccess {
     public static void setRunTime(LevelManager level, long frames, boolean hundredths) {
         HudProfileAccess.setHostTime(level.hudRenderManager, frames, hundredths);
     }
+
+    /** Heroes mode: the HUD manager the last level load built (a new one per load), or null. */
+    public static Object hudIdentity(LevelManager level) {
+        return level.hudRenderManager;
+    }
+
+    /** The static HUD art (with the lives icon) currently drawn, or null without a HUD. */
+    public static com.openggf.level.objects.HudStaticArt staticArt(LevelManager level) {
+        return level.hudRenderManager == null ? null
+                : com.openggf.level.objects.HudPaletteBridgeAccess.staticHudArt(level.hudRenderManager);
+    }
+
+    /**
+     * Heroes mode: shows another character's life icon (presentation only), its face drawn on
+     * {@code iconLine}'s palette line; false when there is no HUD or the art does not fit.
+     */
+    public static boolean showLifeIcon(LevelManager level, com.openggf.level.objects.HudStaticArt art,
+                                       java.util.function.IntUnaryOperator iconLine) {
+        return level.hudRenderManager != null
+                && com.openggf.level.objects.HudPaletteBridgeAccess.replaceStaticHudArt(
+                        level.hudRenderManager, art, iconLine);
+    }
 }
