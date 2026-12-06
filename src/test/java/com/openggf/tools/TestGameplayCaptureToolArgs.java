@@ -25,6 +25,21 @@ class TestGameplayCaptureToolArgs {
 
 
     @Test
+    void heroesSwitchPressesParseByFrameAndDirection() {
+        var args = GameplayCaptureTool.Arguments.parse(new String[] {"--game", "s3k", "--zone", "aiz", "--act", "1",
+                "--out-dir", "out", "--switch", "120:fwd", "--switch", "0x100:back"});
+        assertEquals(java.util.Map.of(120, 1, 0x100, -1), args.teamSwitches());
+        assertTrue(GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "aiz", "--act", "1", "--out-dir", "out"}).teamSwitches().isEmpty());
+        for (String bad : new String[] {"120", "120:up", "120:fwd,121:back"}) {
+            assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.Arguments.parse(new String[] {
+                    "--zone", "aiz", "--act", "1", "--out-dir", "out", "--switch", bad}), bad);
+        }
+        assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "aiz", "--act", "1", "--out-dir", "out", "--switch", "5:fwd", "--switch", "5:back"}));
+    }
+
+    @Test
     void dataSelectSetupNeedsTheTitleScreen() {
         String[] base = {"--game", "s3k", "--zone", "aiz", "--act", "1", "--out-dir", "out",
                 "--save-slots", "saves.json", "--extra-teams", "sonic,knuckles;knuckles,tails"};
