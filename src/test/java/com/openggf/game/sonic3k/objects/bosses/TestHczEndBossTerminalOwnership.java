@@ -84,11 +84,12 @@ class TestHczEndBossTerminalOwnership {
         assertTrue((boolean) get(capsule, "tailsEndingPoseApplied"),
                 "P2 ending pose is queued for the next native player slot");
         var results = world.only(S3kResultsScreenObjectInstance.class);
-        Method artDelay = S3kResultsScreenObjectInstance.class.getDeclaredMethod(
-                "shouldDeferInitialResultsArtLoadDispatch");
-        artDelay.setAccessible(true);
-        assertFalse((boolean) artDelay.invoke(results),
+        assertTrue((boolean) get(results, "resultsArtLoadPending"));
+        world.frame();
+        assertFalse((boolean) get(results, "resultsArtLoadPending"),
                 "Obj_LevelResultsInit submits its art without an extra HCZ dispatch");
+        assertNotNull(get(results, "queuedResultsArt"),
+                "Obj_LevelResultsInit (sonic3k.asm:62557) queues the results art on its first dispatch");
     }
 
     @Test
