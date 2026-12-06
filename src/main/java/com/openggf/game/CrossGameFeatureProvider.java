@@ -671,6 +671,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return com.openggf.sprites.render.ShieldPatternBanks.ownerBanksRequired(instaShieldSidekicks, mainInstaShield);
     }
 
+    /** Releases every insta-shield owner bank; see {@code ShieldOwnerBankSource#releaseShieldOwnerBanks}. */
+    void releaseInstaShieldOwnerBanks() {
+        instaShieldBanks.clear();
+    }
+
     public SpriteArtSet getInstaShieldArtSet() {
         return instaShieldArtSet;
     }

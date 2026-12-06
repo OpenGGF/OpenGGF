@@ -17,4 +17,12 @@ public interface ShieldOwnerBankSource {
      * @param mainInstaShield      whether the main player's secondary ability is the insta-shield
      */
     int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain, boolean mainInstaShield);
+
+    /**
+     * Releases every owner bank. Banks are keyed by sprite identity, and admission counts
+     * only the team being initialized, so each team-art initialization releases the owners
+     * of earlier teams. Shield objects fetch their renderer on every update and draw, so
+     * current owners rebind on their next frame.
+     */
+    void releaseShieldOwnerBanks();
 }

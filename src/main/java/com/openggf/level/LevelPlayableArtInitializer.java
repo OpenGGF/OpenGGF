@@ -928,8 +928,10 @@ final class LevelPlayableArtInitializer {
                 instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
             shieldSources.add(source);
         }
-        if (crossGameFeatures != null && CrossGameFeatureProvider.isActive()) {
-            shieldSources.add(com.openggf.game.CrossGameShieldArt.ownerBanks(crossGameFeatures));
+        com.openggf.sprites.render.ShieldOwnerBankSource donorBanks = crossGameFeatures == null
+                ? null : com.openggf.game.CrossGameShieldArt.ownerBanks(crossGameFeatures);
+        if (donorBanks != null && CrossGameFeatureProvider.isActive()) {
+            shieldSources.add(donorBanks);
         }
         // Sidekicks never hold shields; a CPU sidekick only shows the insta-shield, gated by
         // the same secondary ability PlayableSpriteMovement.tryShieldAbility checks.
@@ -947,6 +949,12 @@ final class LevelPlayableArtInitializer {
             }
             return banks;
         });
+        // Owner banks are keyed by sprite identity and outlive the team: the donor's pool is
+        // reset only when donation is re-initialized, and a rebuilt team (new session, reduced
+        // team) can reuse a provider without an object-art reload. Admission counted only this
+        // team, so release earlier owners; current owners rebind on their next shield frame.
+        for (var source : shieldSources) source.releaseShieldOwnerBanks();
+        if (donorBanks != null && !shieldSources.contains(donorBanks)) donorBanks.releaseShieldOwnerBanks();
         RenderContext.clearSidekickContexts();
         sidekickPatternBankCursor = budget.reserved();
     }

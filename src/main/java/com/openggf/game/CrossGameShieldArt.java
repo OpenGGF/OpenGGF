@@ -13,6 +13,17 @@ public final class CrossGameShieldArt {
 
     /** The donor's per-owner insta-shield banks, for team admission. */
     public static com.openggf.sprites.render.ShieldOwnerBankSource ownerBanks(CrossGameFeatureProvider donor) {
-        return donor::instaShieldOwnerBanksRequired;
+        return new com.openggf.sprites.render.ShieldOwnerBankSource() {
+            @Override
+            public int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain,
+                                                boolean mainInstaShield) {
+                return donor.instaShieldOwnerBanksRequired(instaShieldSidekicks, humanMain, mainInstaShield);
+            }
+
+            @Override
+            public void releaseShieldOwnerBanks() {
+                donor.releaseInstaShieldOwnerBanks();
+            }
+        };
     }
 }

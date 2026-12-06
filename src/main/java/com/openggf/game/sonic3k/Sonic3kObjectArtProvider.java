@@ -1077,6 +1077,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
                 !(nativeShieldBankAllowed() && humanMain));
     }
 
+    @Override
+    public void releaseShieldOwnerBanks() {
+        shieldPatternBanks.clear();
+    }
+
     /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */
     private static boolean nativeShieldBankAllowed() {
         return !com.openggf.game.CrossGameFeatureProvider.isActive();
