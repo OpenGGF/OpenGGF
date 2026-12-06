@@ -5,7 +5,15 @@ import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneLevelKit;
 import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneSprite;
+import java.util.List;
+import sonicbros.content.Roster;
 import sonicbros.content.Stages;
+import sonicbros.sim.Arena;
+import sonicbros.sim.Fighter;
+import sonicbros.sim.FighterDef;
+import sonicbros.sim.Match;
+import sonicbros.sim.Pad;
+import sonicbros.sim.Rules;
 
 /**
  * Select-screen portrait and island-carving checks; invoked by TestSuperSonicBrosScene with the
@@ -25,6 +33,7 @@ public final class StageArtChecks {
                 "the Mushroom Hill island leaves the pulley ratchet out");
         standingArtIsShownWholeOrNotAtAll(rom, "ICECAP");
         standingArtIsShownWholeOrNotAtAll(rom, "MUSHROOM HILL");
+        icecapPlatformsBobClearOfThePillars(rom);
     }
 
     /** The menus' Robotnik is the head in the Egg Mobile, not frame 0's head alone. */
@@ -172,6 +181,94 @@ public final class StageArtChecks {
     private static boolean drawn(SceneImage image, int[] surface, int i, int d) {
         int r = surface[i] - 1 - d;
         return r >= 0 && r < image.height() && (image.pixel(i, r) >>> 24) != 0;
+    }
+
+    /**
+     * IceCap's two ledges stand outboard of the crystal pillar stacks and bob up and down: no
+     * opaque platform pixel touches (or sits next to) opaque island art at any frame of the bob,
+     * every fighter's single full jump from the island clears the ledge at its highest, and a
+     * fighter that lands on a ledge rides it for whole cycles, its feet on the moving top every
+     * frame.
+     */
+    private static void icecapPlatformsBobClearOfThePillars(SceneRomArt rom) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals("ICECAP")) stage = s;
+        require(stage != null, "the ICECAP stage");
+        StageBuilder.Built built = StageBuilder.build(rom, stage);
+        Arena arena = built.arena();
+        require(arena.platforms.size() == 2, "IceCap has two ledges");
+        SceneImage island = built.island();
+        int ix0 = (int) Math.floor(built.islandX());
+        int iy0 = (int) Math.floor(built.islandY());
+        double highest = 0;
+        for (int i = 0; i < 2; i++) {
+            Arena.Platform p = arena.platforms.get(i);
+            require(p.period() > 0 && p.ay() > 0 && p.ax() == 0, "IceCap ledge " + i + " bobs vertically");
+            StageBuilder.PlatformArt pa = built.platforms().get(i);
+            require(pa.image().width() == (int) Math.round(p.x1() - p.x0()), "ledge " + i + " art spans its collision");
+            int touching = 0;
+            for (long f = 0; f < p.period(); f++) {
+                highest = Math.min(highest, p.top(f));
+                int ax = (int) Math.floor(p.left(f) + pa.offsetX());
+                int ay = (int) Math.floor(p.top(f) + pa.offsetY());
+                for (int y = 0; y < pa.image().height(); y++) {
+                    for (int x = 0; x < pa.image().width(); x++) {
+                        if ((pa.image().pixel(x, y) >>> 24) == 0) continue;
+                        for (int dy = -1; dy <= 1; dy++) {
+                            for (int dx = -1; dx <= 1; dx++) {
+                                int u = ax + x + dx - ix0;
+                                int v = ay + y + dy - iy0;
+                                if (u >= 0 && v >= 0 && u < island.width() && v < island.height()
+                                        && (island.pixel(u, v) >>> 24) != 0) touching++;
+                            }
+                        }
+                    }
+                }
+            }
+            require(touching == 0, "IceCap ledge " + i + " touches island art during its bob (" + touching + ")");
+        }
+        Roster roster = new Roster();
+        for (FighterDef def : roster.all()) {
+            Match m = new Match(new Rules(), arena, List.of(new Match.Entrant(def, 0, 0, 0),
+                    new Match.Entrant(roster.byId("sonic"), 0, 1, 0)), 1);
+            Pad[] idle = {Pad.none(), Pad.none()};
+            while (m.frame == 0) m.step(idle);
+            Fighter f = m.fighters.get(0);
+            double floor = arena.surfaceAt(0);
+            f.x = 0;
+            f.y = floor;
+            double apex = floor;
+            Pad[] pads = {new Pad(Pad.JUMP, Pad.JUMP), Pad.none()};
+            for (int t = 0; t < 90; t++) {
+                m.step(pads);
+                pads[0] = new Pad(Pad.JUMP, 0);
+                apex = Math.min(apex, f.y);
+            }
+            require(apex <= highest - 4, def.id + "'s full jump (" + (floor - apex)
+                    + " px) clears the IceCap ledges at their highest (top " + highest + ")");
+        }
+        for (int i = 0; i < 2; i++) {
+            Arena.Platform p = arena.platforms.get(i);
+            Match m = new Match(new Rules(), arena, List.of(new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                    new Match.Entrant(roster.byId("knuckles"), 0, 1, 0)), 1);
+            Pad[] idle = {Pad.none(), Pad.none()};
+            while (m.frame == 0) m.step(idle);
+            Fighter f = m.fighters.get(0);
+            double cx = (p.x0() + p.x1()) / 2;
+            f.x = cx;
+            f.y = p.top(m.frame) - 24;
+            f.vy = 0;
+            f.ground = -1;
+            f.state = Fighter.State.AIR;
+            for (int t = 0; t < 60 && f.ground != i + 1; t++) m.step(idle);
+            require(f.ground == i + 1, "a fighter dropped onto IceCap ledge " + i + " lands on it");
+            for (int t = 0; t < 2 * p.period(); t++) {
+                m.step(idle);
+                require(f.ground == i + 1 && f.y == p.top(m.frame) && f.x == cx,
+                        "the fighter rides IceCap ledge " + i + " at frame " + m.frame + ": y " + f.y + " top "
+                                + p.top(m.frame) + " x " + f.x + " ground " + f.ground);
+            }
+        }
     }
 
     private static void require(boolean ok, String message) {

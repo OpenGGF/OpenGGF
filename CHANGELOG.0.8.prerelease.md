@@ -2059,6 +2059,9 @@ under the matching area heading; see the
   platform's end, which left crystal fragments, half-drawn flowers and the ratchet's shaft
   on the stages. Walls are still trimmed to their foot, and wide rails and tree lines keep
   the plain band.
+  IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
+  and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
+  one rides it, and every fighter's full jump from the island reaches it at its highest.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.

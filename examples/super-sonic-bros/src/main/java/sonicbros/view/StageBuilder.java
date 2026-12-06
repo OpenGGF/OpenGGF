@@ -52,6 +52,14 @@ public final class StageBuilder {
                 platforms.add(new Arena.Platform(-98, -34, -62, 0, 0, 0, 0));
                 platforms.add(new Arena.Platform(34, 98, -62, 0, 0, 0, 0));
             }
+            case BOBBING -> {
+                // Outboard of IceCap's crystal pillar stacks (island x -95..-33 and 35..95), so
+                // neither ledge ever overlaps pillar art. Each bobs 8 px over four seconds, half
+                // a cycle apart, like a classic floating platform; at its highest (-60) it stays
+                // inside every fighter's single full jump from the island.
+                platforms.add(new Arena.Platform(-150, -100, -52, 0, 8, 240, 0));
+                platforms.add(new Arena.Platform(100, 150, -52, 0, 8, 240, Math.PI));
+            }
             case TRIPLE -> {
                 platforms.add(new Arena.Platform(-120, -70, -46, 0, 0, 0, 0));
                 platforms.add(new Arena.Platform(-26, 26, -78, 0, 0, 0, 0));
