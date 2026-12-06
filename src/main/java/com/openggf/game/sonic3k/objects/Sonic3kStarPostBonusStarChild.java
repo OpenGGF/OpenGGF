@@ -83,7 +83,7 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
     private int currentY;
     private int mappingFrame;
     private boolean collisionEnabled;
-    /** Previous {@code Render_Sprites} result, read by the Flickies during their next pass. */
+    /** Previous {@code Render_Sprites} result, read by the player's touch gate. */
     private boolean renderedOnScreen;
 
     public Sonic3kStarPostBonusStarChild(Sonic3kStarPostObjectInstance parent, int angleOffset,
@@ -341,6 +341,18 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
         // (sonic3k.asm:36376-36410).
         renderedOnScreen = lifetime > 0 && isWithinRenderSpriteBounds(8, 0);
     }
+
+    /**
+     * loc_2D3CC sets width_pixels=$08 (sonic3k.asm:61877-61898). Render_Sprites
+     * tests it when it writes render_flags bit 7 (sonic3k.asm:36376-36410), the
+     * bit the Super Tails Flickies read (sonic3k.asm:35182-35184,35365-35367).
+     */
+    @Override
+    public int getOnScreenHalfWidth() { return 8; }
+
+    /** loc_2D3CC leaves height_pixels cleared (sonic3k.asm:61877-61898). */
+    @Override
+    public int getOnScreenHalfHeight() { return 0; }
 
     @Override
     public boolean isOnScreenForTouch() { return renderedOnScreen; }
