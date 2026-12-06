@@ -1,6 +1,6 @@
 ---
 name: release-publishing
-description: Publish an OpenGGF GitHub release or diagnose a skipped release job in GitHub Actions.
+description: Publish an OpenGGF GitHub release or diagnose a skipped release job in GitHub Actions, or upload the Cloudflare R2 fallback.
 ---
 
 # Release publishing
@@ -54,3 +54,46 @@ promoting versions.
   from completed publication. Confirm the `release` job, release URL, tag,
   and all four downloads before claiming the release is published. Inspect
   partial publication before retrying a failed run.
+
+## Cloudflare R2 download fallback
+
+For an authorized release mirror upload, use the same verified distribution
+files as the public release. Keep GitHub as the primary download source and
+offer R2 as the fallback on the website. Use the actual release tag, including
+its version suffix, as the directory under `releases/`. Mirror only the
+release files approved for public distribution, including any required source
+archive. Keep ROMs and private fixtures out of the upload directory.
+
+On the release machine, the `openggf-release` S3 profile lives in
+`~/.config/openggf/r2-release-s3.ini` with mode `0600`. It has object read/write
+access to `openggf-downloads`. Set `AWS_SHARED_CREDENTIALS_FILE` for the
+upload process so rclone reads the key directly. Keep the credential out of
+Git, command arguments, logs, and the website. On a machine without the
+profile, use a bucket-scoped R2 S3 credential provisioned for that machine.
+
+From the directory containing the verified files, set `tag` to the approved
+release tag and populate `assets` with the exact filenames available for that
+release. Run the following in Bash with those variables set:
+
+```bash
+(
+  set -euo pipefail
+  export AWS_SHARED_CREDENTIALS_FILE="$HOME/.config/openggf/r2-release-s3.ini"
+  : "${tag:?Set tag to the approved release tag}"
+  : "${assets[0]:?List the verified release files in assets}"
+  sha256sum -- "${assets[@]}" > SHA256SUMS
+  for asset in "${assets[@]}" SHA256SUMS; do
+    rclone copyto --immutable --checksum --s3-provider Cloudflare \
+      --s3-endpoint https://a1bd33432673121bbf3947830bd18103.r2.cloudflarestorage.com \
+      --s3-env-auth --s3-profile openggf-release --s3-no-check-bucket \
+      "$asset" ":s3:openggf-downloads/releases/$tag/$asset"
+  done
+)
+```
+
+`--s3-no-check-bucket` keeps rclone from attempting bucket creation with the
+object-only credential. `--immutable` makes a retry fail if it encounters a
+different remote file. Verify the public `SHA256SUMS` and download each mirrored
+asset from `https://downloads.openggf.com/releases/<tag>/` to compare its
+SHA-256 with the local manifest before updating the website fallback. Confirm
+the live fallback points at the verified tag and files.
