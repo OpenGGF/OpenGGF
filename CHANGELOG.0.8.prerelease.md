@@ -2040,7 +2040,7 @@ under the matching area heading; see the
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
-- **Starpost Valley** heads the bedtime tally with "FARM DAY CLEARED" in the S3K title-card lettering for every farmer. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
+- **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 

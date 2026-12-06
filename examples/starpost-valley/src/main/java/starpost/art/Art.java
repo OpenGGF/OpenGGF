@@ -87,6 +87,8 @@ public final class Art implements AutoCloseable {
     public final HudArt hud;
     /** Sonic 3 &amp; Knuckles title-card lettering and the card's red banner (null if unavailable). */
     public final CardFont cardFont;
+    /** Sonic & Knuckles' ending-credits letters, for headings that sit straight on a scene. */
+    public final CreditsFont creditsFont;
     public final SceneImage cardBanner;
     private final Facades facades;
 
@@ -234,6 +236,7 @@ public final class Art implements AutoCloseable {
         facades = new Facades(this);
         hud = new HudArt(s1, ghzPalette);
         cardFont = new CardFont(s3k);
+        creditsFont = new CreditsFont(s3k);
         cardBanner = s3k.hasTitleCard(0, 0) ? plainBanner(s3k.titleCard(0, 0).frame(0).image()) : null;
     }
 

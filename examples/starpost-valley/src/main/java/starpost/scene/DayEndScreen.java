@@ -18,10 +18,10 @@ import starpost.ui.Text;
 public final class DayEndScreen implements Screen {
     private static final int COUNT_TICKS = 6;
     /**
-     * The tally's heading for every farmer, in the title-card lettering: a cheerful day's-work
-     * line. Sonic 1's act-clear "SONIC HAS PASSED" read as a death notice out of context.
+     * The tally's heading for every farmer, in Sonic & Knuckles' ending-credits lettering: a cheerful
+     * line about the haul. Sonic 1's act-clear "SONIC HAS PASSED" read as a death notice out of context.
      */
-    public static final String HEADING = "FARM DAY CLEARED";
+    public static final String HEADING = "NICE HARVEST!";
 
     private final boolean fainted;
     private final List<Item> items = new ArrayList<>();
@@ -89,10 +89,8 @@ public final class DayEndScreen implements Screen {
         if (fainted) {
             Text.centred(canvas, game.farmer.toUpperCase() + " PASSED OUT", 100, Text.YELLOW);
         } else {
-            // The title-card letters fill their lower halves with opaque grey, made for the card's
-            // black ground: a black band, as on the morning card, keeps them from boxing the sky.
-            canvas.fill(0, 87, w, 30, 0xFF000000);
-            shell.art.cardFont.centred(canvas, HEADING, 90, SceneDraw.plain());
+            // The ending-credits letters are clear around each stroke, so they sit straight on the sky.
+            shell.art.creditsFont.centred(canvas, HEADING, 94, SceneDraw.plain());
         }
         int y = 118;
         int total = 0;

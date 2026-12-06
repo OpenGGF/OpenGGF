@@ -210,7 +210,7 @@ class TestStarpostValleyScene {
     }
 
     @Test
-    void theNightTallyHeadingIsDrawnWholeFromTheRomTitleCardLettering() throws Exception {
+    void theNightTallyHeadingIsDrawnWholeFromTheRomCreditsLettering() throws Exception {
         level = SharedLevel.load(SonicGame.SONIC_3K, 0, 0);
         var sonic1 = RomTestUtils.ensureSonic1RomAvailable();
         assumeTrue(sonic1 != null, "Sonic 1 must be supplied for the farm scene");
@@ -226,7 +226,7 @@ class TestStarpostValleyScene {
             Object shell = shell(harness);
             Object screen = shell.getClass().getMethod("screen").invoke(shell);
             String heading = (String) screen.getClass().getField("HEADING").get(null);
-            Object font = member(member(shell, "art"), "cardFont");
+            Object font = member(member(shell, "art"), "creditsFont");
             var has = font.getClass().getMethod("has", char.class);
             for (char c : heading.toCharArray()) {
                 assertTrue((boolean) has.invoke(font, c), "the ROM lettering draws '" + c + "' of " + heading);

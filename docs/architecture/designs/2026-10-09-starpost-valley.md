@@ -797,7 +797,8 @@ suite (23 engine-free tests at `94c3d883c`):
   - The title screen.
   - The opening cutscene to Sonic 1's ending theme, played by the real game with scripted
     input.
-  - The morning card, and the night tally headed "FARM DAY CLEARED" in the title-card font
+  - The morning card, and the night tally headed "NICE HARVEST!" in Sonic & Knuckles'
+    ending-credits letters (`CreditsFont`: ArtNem_CreditsText laid out by CreditsText_PlaneMap)
     (until 2026-12-06 Sonic 1's act-clear "SONIC HAS PASSED", which read as a death notice).
   - Buildings are assembled from Green Hill's pixels (`Facades`): sod roofs of the grass lip,
     checker walls, plank doors from block 6, windows of the lake.
