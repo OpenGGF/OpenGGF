@@ -180,9 +180,17 @@ public final class ObjectManagerInternalAccess {
         manager.placement.enableSpawnerBeforeObjectPass();
     }
 
-    /** Selects the cursor input order before an initial load or a layout replacement. */
+    /**
+     * Selects the cursor input order before an initial load or a layout replacement. Only a retail
+     * cartridge inventory carries the ROM's stored order. An edited inventory ({@link com.openggf.level.MutableLevel})
+     * or a creator-authored zone ({@link com.openggf.game.ZoneKey.Mod}) has no ROM order to keep.
+     */
     public static void configureStoredLayoutOrder(ObjectManager manager, com.openggf.game.GameModule module,
-            boolean editedLayout) {
+            com.openggf.level.Level level, int zone) {
+        var zones = module.getZoneRegistry();
+        boolean editedLayout = level instanceof com.openggf.level.MutableLevel
+                || zones != null && zone >= 0 && zone < zones.getZoneCount()
+                        && zones.zoneKey(zone) instanceof com.openggf.game.ZoneKey.Mod;
         var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
         manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
     }

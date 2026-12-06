@@ -2028,6 +2028,11 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Creator-authored zones spawn their objects in spatial order again. The
+  retail object cursor stops at the first stored record beyond the camera
+  window, which only suits cartridge layouts; a creator layout listing a far
+  signpost before a nearer star post left the star post unspawned.
+
 - Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
 
 - Narrowed the unpublished 0.7 Mod API before its first baseline. The pin went
