@@ -207,7 +207,9 @@ class TestSecondStrikeCampaign {
                 when(player.getRingCount()).thenReturn(1);
                 monitor.onTouchResponse(player, new TouchResponseResult(0, 14, 14, TouchCategory.SPECIAL), 0);
                 for (int tick = 1; tick <= 34; tick++) monitor.update(tick, player);
-                verify(player).applyHurtOrDeath(0, false, true);
+                // sub_24280 (sonic3k.asm:49245-49264) passes the contents object (a0 -> a2) to HurtCharacter,
+                // so the knock-back source is the monitor contents X, not the player.
+                verify(player).applyHurtOrDeath(spawn.x(), false, true);
                 verify(player, never()).addRings(anyInt());
                 var restored = monitor.recreateForRewind(new com.openggf.level.objects.RewindRecreateContext(
                         spawn, monitor.captureRewindState(), new TestObjectServices()));

@@ -110,7 +110,12 @@ class TestMgzEndBossHandoffHeadless {
             sonic.setRingCount(50);
             assertTrue(controller.activateFromMonitor());
         }
-        for (int i = 0; i < 40; i++) controller.update();
+        // Native Sonic's transformation fade runs at the level's AnPal_Load phase
+        // (sonic3k.asm:5050-5063), not in the bare controller tick; step real frames.
+        for (int i = 0; i < 0x80 && controller.getState() == com.openggf.sprites.playable.SuperState.TRANSFORMING; i++) {
+            fixture.stepIdleFrames(1);
+        }
+        assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
         var before = controller.captureRewindState();
         GameServices.level().refreshPlayableSpriteArt();
 
