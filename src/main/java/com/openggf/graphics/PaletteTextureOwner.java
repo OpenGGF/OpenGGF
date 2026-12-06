@@ -253,6 +253,8 @@ final class PaletteTextureOwner {
         try {
 			if(RenderContext.scopedPaletteBankValid(lease.token(),lease.base())) {
 				for(int line=lease.base();line<lease.base()+4;line++) {
+					// Release always clears the GPU row; it must not rely on the upload cache.
+					paletteRowUploaded[line]=false;
 					uploadPaletteLine(ScopedUnderwaterBasis.blankLine(),line);paletteTextureMap.remove("palette_"+line);
 					if(line<lastCachedPaletteLines.length)lastCachedPaletteLines[line]=null;
                     displayedPaletteArgb[line] = null;
@@ -481,7 +483,9 @@ final class PaletteTextureOwner {
             for (int i = 0; i < COLORS_PER_PALETTE * 4; i++) {
                 cached[i] = paletteBuffer.get(i);
             }
-            paletteRowUploaded[paletteId] = true;
+            // The row counts as uploaded only once glTexSubImage2D returns; a failed
+            // upload must leave the next identical request free to retry it.
+            paletteRowUploaded[paletteId] = false;
             int[] submitted = displayedPaletteArgb[paletteId];
             if (submitted == null) {
                 submitted = new int[COLORS_PER_PALETTE];
@@ -496,6 +500,9 @@ final class PaletteTextureOwner {
 
 		glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
 		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, 16, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
+		if (paletteId >= 0 && paletteId < paletteRowUploaded.length) {
+			paletteRowUploaded[paletteId] = true;
+		}
 
 		paletteTextureMap.put("palette_" + paletteId, combinedPaletteTextureId);
 	}
