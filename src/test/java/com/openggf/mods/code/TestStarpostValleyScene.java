@@ -209,6 +209,35 @@ class TestStarpostValleyScene {
         }
     }
 
+    @Test
+    void theNightTallyHeadingIsDrawnWholeFromTheRomTitleCardLettering() throws Exception {
+        level = SharedLevel.load(SonicGame.SONIC_3K, 0, 0);
+        var sonic1 = RomTestUtils.ensureSonic1RomAvailable();
+        assumeTrue(sonic1 != null, "Sonic 1 must be supplied for the farm scene");
+        catalogue = RomCatalogueFixture.bind(GameServices.configuration(), GameServices.rom(),
+                Map.of(RomGame.S1, sonic1.toPath()));
+        try (ExampleModHarness harness = ExampleModHarness.build(PROJECT, work.resolve("build"))) {
+            harness.open(harness.apply(GameServices.module()), work.resolve("saves"), 400, 224);
+            step(harness, "new sonic", 1);
+            step(harness, "close", 1);
+            step(harness, "sleep", 1);
+            for (int i = 0; i < 40 && !screen(harness).equals("DayEndScreen"); i++) harness.tick();
+            assertEquals("DayEndScreen", screen(harness));
+            Object shell = shell(harness);
+            Object screen = shell.getClass().getMethod("screen").invoke(shell);
+            String heading = (String) screen.getClass().getField("HEADING").get(null);
+            Object font = member(member(shell, "art"), "cardFont");
+            var has = font.getClass().getMethod("has", char.class);
+            for (char c : heading.toCharArray()) {
+                assertTrue((boolean) has.invoke(font, c), "the ROM lettering draws '" + c + "' of " + heading);
+            }
+            int width = (int) font.getClass().getMethod("width", String.class).invoke(font, heading);
+            assertTrue(width > 0 && width <= 400 - 32, "the heading fits the 400-pixel tally: " + width);
+            play(harness, 120);
+            assertEquals(Map.of(), harness.findings());
+        }
+    }
+
     private static Object prepareFarm(ExampleModHarness harness, String farmer, int x, boolean left) throws Exception {
         step(harness, "new " + farmer, 1);
         step(harness, "close", 1);
