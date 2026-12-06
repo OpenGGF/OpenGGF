@@ -749,7 +749,9 @@ under the matching area heading; see the
   Super Tails' Flickies use their reserved slots and select targets from the
   current object pass before moving. Each Flicky follows its target's object
   slot, counts touch-list entries whose object a later slot cleared, and lets
-  go of a target the last sprite pass left off screen. An object that skips
+  go of a target the last sprite pass left off screen. A bonus star's
+  on-screen flag uses its own 8-pixel width and no height, so the Flickies
+  skip a star just past the screen edge. An object that skips
   drawing keeps its last on-screen flag, so the Flickies ignore the
   never-drawn Toxomister cloud. Attracted rings join the touch list in slot
   order, so a Flicky in a later slot counts them. An enemy a Flicky destroys
