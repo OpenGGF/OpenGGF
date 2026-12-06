@@ -17,6 +17,11 @@ import starpost.ui.Text;
  */
 public final class DayEndScreen implements Screen {
     private static final int COUNT_TICKS = 6;
+    /**
+     * The tally's heading for every farmer, in Sonic & Knuckles' ending-credits lettering: a cheerful
+     * line about the haul. Sonic 1's act-clear "SONIC HAS PASSED" read as a death notice out of context.
+     */
+    public static final String HEADING = "NICE HARVEST!";
 
     private final boolean fainted;
     private final List<Item> items = new ArrayList<>();
@@ -83,16 +88,9 @@ public final class DayEndScreen implements Screen {
         }
         if (fainted) {
             Text.centred(canvas, game.farmer.toUpperCase() + " PASSED OUT", 100, Text.YELLOW);
-        } else if (game.farmer.equals("sonic") && shell.art.gotThrough.frameCount() > 1) {
-            // Sonic 1's own words for the end of an act: he passed the day.
-            var has = shell.art.gotThrough.frame(0);
-            var passed = shell.art.gotThrough.frame(1);
-            float total = has.width() + 8 + passed.width();
-            canvas.draw(has, (w - total) / 2f + has.originX(), 96 + has.originY(), SceneDraw.plain());
-            canvas.draw(passed, (w - total) / 2f + has.width() + 8 + passed.originX(), 96 + passed.originY(),
-                    SceneDraw.plain());
         } else {
-            shell.art.cardFont.centred(canvas, game.farmer.toUpperCase() + " GOT THROUGH", 90, SceneDraw.plain());
+            // The ending-credits letters are clear around each stroke, so they sit straight on the sky.
+            shell.art.creditsFont.centred(canvas, HEADING, 94, SceneDraw.plain());
         }
         int y = 118;
         int total = 0;

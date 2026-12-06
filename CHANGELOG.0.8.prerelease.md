@@ -25,7 +25,9 @@ under the matching area heading; see the
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
   object recreate plans and class lookups, memoized unchanged S3K title-card and collision-layout
-  snapshots, batched and deduplicated AniPLC tile and palette texture uploads, and cached
+  snapshots, batched and deduplicated AniPLC tile and palette texture uploads (a palette row
+  counts as uploaded only after the GPU write, and releasing a scoped palette bank always
+  clears its rows), and cached
   display shader uniform locations.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 - **GL uploads and state queries:** instanced pattern batches append to one
@@ -1022,8 +1024,8 @@ under the matching area heading; see the
   dump. It saves the paths even when the files are in separate subfolders.
   Sonic CD (USA) in CHD or CUE format shows Found until its whole disc is checked
   at start. An incomplete, foreign or unreadable disc names the problem and the
-  fix without blocking the other games. **Stock** keeps 4:3 and the original
-  timing choices, **Balanced** (recommended) is a 16:9 picture with Native
+  fix without blocking the other games. **Stock** is as close as we can get to
+  the original games, keeping 4:3 and the original timing choices, **Balanced** (recommended) is a 16:9 picture with Native
   widescreen gameplay, **Enhanced** adds smooth motion and rewind, and
   **Just here for multiplayer** changes no
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
@@ -2212,6 +2214,11 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Creator-authored zones spawn their objects in spatial order again. The
+  retail object cursor stops at the first stored record beyond the camera
+  window, which only suits cartridge layouts; a creator layout listing a far
+  signpost before a nearer star post left the star post unspawned.
+
 - Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
 
 - Narrowed the unpublished 0.7 Mod API before its first baseline. The pin went
@@ -2224,7 +2231,28 @@ under the matching area heading; see the
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
+- **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
+
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
+
+- **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
+  the countdown no longer stack voice clips on top of each other: lines wait
+  for the one before to finish, using each clip's length read from its Ogg file when the mod
+  registers. A newer pick replaces the same player's lines that have not started, countdown and
+  "Game!" calls drop lines still waiting, and a screen change drops the old screen's leftovers.
+  A pick says only the announcer's name for the fighter; fighters speak only their win line on
+  the results screen, and the unused select and intro clips are gone.
+  The announcer now sounds like an arena: every line has a short hall, a slapback echo and a
+  little saturation, and the next line starts when the words end while the tail rings on under it.
+  The announcer plays 4 dB and the fighters 3.5 dB quieter than before. On the character select
+  screen a confirmed fighter strikes a pose from their own ROM animation: Sonic's act-clear finger
+  wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
+  dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
+  uses his own act-clear pose instead of Sonic's frame numbers, which drew the wrong sprites.
+  The voices are AI-generated example voices, and each set can be switched off on the Rules
+  page. **Fighter voices** (off by default) turns the fighters' win lines on; **Announcer voice**
+  (on by default) silences every announcer line when off, while screen text, the countdown and
+  round flow keep their timing. Both settings are saved.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.

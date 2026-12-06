@@ -74,7 +74,9 @@ class TestNativeCarriedPlayerArtBinding {
         assertSame(physics, player.getPhysicsProfile());
         assertSame(ordinaryController, player.getSuperStateController());
         assertEquals(0x91, player.getMappingFrame());
-        assertEquals(0x0A, player.getAnimationTick(), "two native carry dispatches share the raw timer");
+        // Solo Sonic: Tails_FlyingSwimming skips its post-movement Tails_Carry_Sonic when
+        // Player_mode != 0 (sonic3k.asm:27618-27623), leaving only the CPU pass.
+        assertEquals(0x0B, player.getAnimationTick(), "only the pre-movement carry dispatch ticks the raw timer");
         var carrier = GameServices.sprites().getRegisteredSidekicks().getFirst();
         int untilRelease = 0;
         while (carrier.getTailsCarryController().isCarryingMainCharacter() && untilRelease < 900) {

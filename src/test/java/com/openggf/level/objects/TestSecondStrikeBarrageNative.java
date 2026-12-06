@@ -244,6 +244,8 @@ class TestSecondStrikeBarrageNative {
     @Test void nativePoweredScreenKeepsStockEnemyGateAndDeflectsHurtSeeds() throws Exception {
         var gunner = f.gunner(); f.firstRelease(gunner);
         f.manager.update(0, f.player, List.of(), 1, false);
+        // HyperTouch_ChkValue reads the render bit from the completed sprite pass.
+        f.manager.refreshPostCameraRenderState();
         f.manager.poweredAttacks().apply(f.player);
         assertEquals(1, touch(gunner).getCollisionProperty(), "stock screen eligibility skips nonzero enemy property");
         assertEquals(10, f.shots().size(), "native screen deflection preserves projectile slots, not enemy kills");

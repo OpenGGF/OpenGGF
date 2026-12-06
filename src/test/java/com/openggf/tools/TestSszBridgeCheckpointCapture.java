@@ -98,7 +98,9 @@ class TestSszBridgeCheckpointCapture {
                 assertCheckpoint();
                 assertConfiguration(width, donor);
                 assertEquals(0x140, GameServices.sprites().getMainPlayable().getCentreX());
-                assertEquals(0xC6C, GameServices.sprites().getMainPlayable().getCentreY());
+                // Saved_Y_pos, then loc_6B42 (sonic3k.asm:8415-8422) adds four for Tails as Player_1.
+                assertEquals(0xC6C + (main.equals("tails") ? 4 : 0),
+                        GameServices.sprites().getMainPlayable().getCentreY());
                 assertNotSame(oldState, S3kRuntimeStates.currentSsz(GameServices.zoneRuntimeRegistry()).orElseThrow());
                 for (int frame = 0; frame < 180; frame++) {
                     step(session, drawing, false);

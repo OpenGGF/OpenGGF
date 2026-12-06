@@ -181,7 +181,12 @@ class TestS3kSuperStars {
         int nextFree = objects.firstFreeDynamicSlot();
         assertTrue(controller.activateFromAirAbility());
         assertEquals(nextFree, objects.firstFreeDynamicSlot());
-        fixture.stepIdleFrames(32);
+        // The transformation fade advances only at AnPal_Load, which Animate_Palette skips
+        // while the fresh level's Palette_fade_timer (loc_64DC: $16) still runs
+        // (sonic3k.asm:5050-5063, 7906-7914). Step the real frames until it completes.
+        for (int frame = 0; frame < 0x80 && controller.getState() == SuperState.TRANSFORMING; frame++) {
+            fixture.stepIdleFrames(1);
+        }
         assertEquals(SuperState.SUPER, controller.getState());
     }
 

@@ -103,9 +103,12 @@ class TestOrderedGameplayRomAdmission {
             do {
                 session.step(null); session.renderFrame();
                 assertTrue(++setup < 600, "production entry/landing did not complete");
+            // loc_64DC (sonic3k.asm:7906-7912) marks every non-Start button held before the
+            // first LevelLoop poll, so a tap on that primed poll produces no press; wait past it.
             } while (session.loop().getCurrentGameMode() != GameMode.LEVEL
                     || level.hasPendingFreshLevelTransitionBoundary() || session.player().getAir()
-                    || session.player().isControlLocked());
+                    || session.player().isControlLocked()
+                    || com.openggf.level.LevelControllerPoll.isPrimed(level));
             var config = EngineServices.current().configuration();
             config.setConfigValue(SonicConfiguration.P1_A, GLFW_KEY_SPACE);
             var input = new InputHandler(InputBindingFactory.supplier(config));

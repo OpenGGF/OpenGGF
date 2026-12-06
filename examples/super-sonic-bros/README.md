@@ -66,7 +66,9 @@ beaten for that fighter and the high score, and plays the ending theme.
 
 The Rules page also sets monitor frequency (off, low, medium, high) and which monitors can
 drop, team battle (red, blue, green) with optional friendly fire, up-to-jump, and a damage
-ratio. Rules are saved.
+ratio. Rules are saved. Two rows switch the AI-generated example voices: **Fighter voices**
+(off by default) lets the fighters say their win lines, and **Announcer voice** (on by default)
+silences the announcer when off. Screens and the countdown keep their timing either way.
 
 ### Monitors
 
@@ -136,14 +138,54 @@ Repeating the same move stales it (up to 45% weaker), and fresh moves get a 5% b
 
 ## Voices
 
+Both voice sets, the announcer and the fighters, are AI-generated example voices made with
+Google's Gemini 3.8 Flash TTS through OpenRouter on 19 October 2026 (the announcer is the voice
+"Charon"). Each set can be switched off on the Rules page: **Announcer voice** (on by default)
+and **Fighter voices** (off by default). See [VOICES.md](VOICES.md#provenance-and-switches).
+
 [VOICES.md](VOICES.md) is the voice brief: style prompts for the announcer and each fighter,
-all 69 lines with their ids, when each plays, and the delivery format. Voice clips are not
-included yet.
+all 55 lines with their ids, when each plays, and the delivery format. The clips ship in
+`src/main/resources/audio/voice`. The announcer is recorded dry; its dry masters are kept in
+`voice-src/` (outside the jar), and `tools/bake_announcer.py` gives every line its arena sound
+(a short hall, a 150 ms slapback, light saturation) and writes the shipped clips.
+
+The game has one voice channel, like an arcade announcer: a line waits for the one before it to
+finish speaking (`ui/VoiceChannel`), and the reverb tail rings on under the next line. The
+speech length comes from the clip's `SPEECH_SAMPLES` Vorbis comment (written by the bake) and
+the whole length from its Ogg pages; `ui/VoiceClips` reads both when the mod registers, and a clip
+without the tag speaks for its whole length. A player's newer pick replaces their lines that have not
+started yet, countdown and "Game!" calls drop anything still waiting, and a screen change drops
+lines the old screen queued before it asked to leave. A line the host does not start (no audio, or
+the clip is unavailable) holds nothing. Fighter lines (`voice-*`) are dropped unless Fighter
+voices is on (`ui/Settings`, off by default), and announcer lines (`ann-*`) are dropped when
+Announcer voice is off (on by default). A dropped line never enters the channel, so nothing waits
+for it. The manifest plays the
+announcer at gain 0.631 (-4 dB) and the fighters at 0.668 (-3.5 dB).
+
+## Select poses
+
+When a player confirms a fighter on the character select screen, the fighter strikes a pose taken
+from their own Sonic 3 & Knuckles animation data, frames and timings both (`content/SelectPose`
+cites each script):
+
+| Fighter | Pose | Then |
+| --- | --- | --- |
+| Sonic | act-clear finger wag (`AniSonic13`) | holds the raised finger |
+| Knuckles | the shadow-boxing end of his wait animation (`AniKnuckles05`) | stands again |
+| Robotnik | his laughing head (`AniRaw_RobotnikHead`) | keeps laughing |
+| Mecha Sonic | the landing power-up before his Super form (`byte_7D5B6`) | holds the stance |
+| Egg Robo | a laser shot (`loc_91756`) | stands once it leaves the panel |
+| Rhinobot | the dust of his charge (`AniRaw_RhinobotChargeEffect`) | stands |
+
+Taking the pick back cancels the pose, and a new pick starts it again. Tails has none: his
+act-clear animation (`AniTails13`) is a fist-up hop rather than a finger wag. It is his victory
+animation on the results screen instead.
 
 ## Records
 
 `saves/mods/super-sonic-bros/records.txt` keeps matches played, your wins, and per fighter
-picks, wins, KOs, falls and damage dealt; `rules.txt` keeps the last rules.
+picks, wins, KOs, falls and damage dealt; `rules.txt` keeps the last rules; `settings.txt` keeps
+the Fighter voices and Announcer voice settings.
 
 ## Build and run
 

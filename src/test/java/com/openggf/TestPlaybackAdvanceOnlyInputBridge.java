@@ -49,6 +49,7 @@ class TestPlaybackAdvanceOnlyInputBridge {
                     .build();
             GameLoop loop = new GameLoop(new InputHandler());
             loop.changeGameModeWithoutRewindBoundary(GameMode.LEVEL);
+            spendFreshLevelSetupAndPrimedPoll(loop);
             playback.startSession(heldActionMovie(), 0);
             playback.setFrameObserver(new FirstRowAdvanceOnlyObserver());
 
@@ -72,12 +73,6 @@ class TestPlaybackAdvanceOnlyInputBridge {
                     "the playback bridge must not mutate gameplay-owned input latches");
             invokeUpdateLevelMode(loop);
 
-            assertTrue(playback.isCurrentForcedJumpPress(),
-                    "the initial Process_Sprites setup pass must not consume the pending gameplay edge");
-            assertFalse(GameServices.level().hasPendingInitialProcessSpritesPass(),
-                    "the setup-only retry should consume the fresh-level setup authority");
-            invokeUpdateLevelMode(loop);
-
             assertFalse(playback.isCurrentForcedJumpPress(),
                     "the gameplay dispatch must consume the pending edge exactly once");
             assertTrue(fixture.sprite().getAir(),
@@ -87,6 +82,50 @@ class TestPlaybackAdvanceOnlyInputBridge {
                     "a later held row must not repeat the consumed action edge");
             assertFalse(fixture.sprite().isForcedJumpPress(),
                     "the consumed edge must not be republished to gameplay");
+        } finally {
+            config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS,
+                    oldSkipIntros != null ? oldSkipIntros : false);
+        }
+    }
+
+    @Test
+    void freshLevelSetupPassCarriesPendingEdgeIntoThePrimedFirstPoll() throws Exception {
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        Object oldSkipIntros = config.getConfigValue(SonicConfiguration.S3K_SKIP_INTROS);
+        config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, true);
+        try {
+            HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                    .withZoneAndAct(0, 0)
+                    .build();
+            GameLoop loop = new GameLoop(new InputHandler());
+            loop.changeGameModeWithoutRewindBoundary(GameMode.LEVEL);
+            playback.startSession(heldActionMovie(), 0);
+            playback.setFrameObserver(new FirstRowAdvanceOnlyObserver());
+
+            invokeSyncPlaybackInputBridge(loop);
+            invokeUpdateLevelMode(loop);
+            assertTrue(playback.isCurrentForcedJumpPress(),
+                    "skipping gameplay must leave the action edge pending");
+
+            invokeSyncPlaybackInputBridge(loop);
+            invokeUpdateLevelMode(loop);
+            assertTrue(playback.isCurrentForcedJumpPress(),
+                    "the initial Process_Sprites setup pass must not consume the pending gameplay edge");
+            assertFalse(GameServices.level().hasPendingInitialProcessSpritesPass(),
+                    "the setup-only retry should consume the fresh-level setup authority");
+
+            invokeUpdateLevelMode(loop);
+            assertFalse(playback.isCurrentForcedJumpPress(),
+                    "the first LevelLoop dispatch must consume the pending edge exactly once");
+            // loc_64DC (sonic3k.asm:7906-7912) writes every non-Start button as held into
+            // Ctrl_1 before the first level poll, so Poll_Controller's press byte
+            // (sonic3k.asm:1310-1327) has no action bit on that frame.
+            assertFalse(fixture.sprite().getAir(),
+                    "the primed first poll must not turn a button held through the load into a jump");
+            invokeSyncPlaybackInputBridge(loop);
+            invokeUpdateLevelMode(loop);
+            assertFalse(fixture.sprite().getAir(),
+                    "a later held row must not replay the edge the primed poll swallowed");
         } finally {
             config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS,
                     oldSkipIntros != null ? oldSkipIntros : false);
@@ -122,11 +161,11 @@ class TestPlaybackAdvanceOnlyInputBridge {
                     .build();
             GameLoop loop = new GameLoop(new InputHandler());
             loop.changeGameModeWithoutRewindBoundary(GameMode.LEVEL);
+            spendFreshLevelSetupAndPrimedPoll(loop);
             playback.startSession(heldActionMovie(), 0);
             fixture.sprite().setControlLocked(true);
 
             invokeSyncPlaybackInputBridge(loop);
-            invokeUpdateLevelMode(loop);
             invokeUpdateLevelMode(loop);
 
             assertEquals(0x01, loop.getInputHandler().logical()
@@ -238,6 +277,18 @@ class TestPlaybackAdvanceOnlyInputBridge {
                         new Bk2FrameInput(0, 0, 0, true, "start"),
                         new Bk2FrameInput(1, 0, 0, false, "release")),
                 1);
+    }
+
+    /**
+     * Runs the fresh S3K level's setup-only Process_Sprites pass and its first LevelLoop frame
+     * with a neutral pad. loc_64DC (sonic3k.asm:7906-7912) marks every non-Start button held
+     * before that first poll, so a press can only reach gameplay on a later frame.
+     */
+    private void spendFreshLevelSetupAndPrimedPoll(GameLoop loop) throws Exception {
+        invokeUpdateLevelMode(loop);
+        assertFalse(GameServices.level().hasPendingInitialProcessSpritesPass(),
+                "the neutral setup pass consumes the fresh-level setup authority");
+        invokeUpdateLevelMode(loop);
     }
 
     private static void invokeSyncPlaybackInputBridge(GameLoop loop) throws Exception {

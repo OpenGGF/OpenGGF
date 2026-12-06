@@ -19,8 +19,11 @@ public final class MutatorPlayerStateAssertions {
             assertEquals(expected.getClass(), actual.getClass(), path);
             for (var component : expected.getClass().getRecordComponents()) {
                 try {
-                    assertNativeStateEquals(component.getAccessor().invoke(expected),
-                            component.getAccessor().invoke(actual), path + "." + component.getName());
+                    // Engine snapshot records may be package-private (PlayableEngineRewindExtra).
+                    var accessor = component.getAccessor();
+                    accessor.setAccessible(true);
+                    assertNativeStateEquals(accessor.invoke(expected),
+                            accessor.invoke(actual), path + "." + component.getName());
                 } catch (IllegalAccessException | InvocationTargetException failure) {
                     throw new AssertionError("Cannot inspect " + path, failure);
                 }

@@ -909,6 +909,27 @@
       "note": "Sonic CD disc and BizHawk native reference"
     },
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#changedCompletedSampleFailsJUnitAndPublishesPhysicalRow",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdStageTraceReplay.java:38",
+      "allowed_when_absent": "soniccd_native",
+      "note": "User-local R52B BizHawk native trace and movie (soniccd.native.root)"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#rejectsWrongMovieAndDiscBeforePreparingAnyRow",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdStageTraceReplay.java:38",
+      "allowed_when_absent": "soniccd_native",
+      "note": "User-local R52B BizHawk native trace and movie (soniccd.native.root)"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#replayMatchesTrace",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdStageTraceReplay.java:38",
+      "allowed_when_absent": "soniccd_native",
+      "note": "User-local R52B BizHawk native trace and movie (soniccd.native.root)"
+    },
+    {
       "match": "com.openggf.game.soniccd.TestPpzR11aBackgroundCamera#backgroundCameraMatchesNativeForEveryLevelFrame",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/TestPpzR11aBackgroundCamera.java:79",

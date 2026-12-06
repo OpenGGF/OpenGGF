@@ -58,6 +58,7 @@ class TestTraceSessionLauncherAdvanceOnlyRewind {
             HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                     .withZoneAndAct(0, 0)
                     .build();
+            spendFreshLevelSetupAndPrimedPoll(fixture);
             TraceReplayFixture timingFixture = mock(TraceReplayFixture.class);
             GameLoop loop = new GameLoop(new InputHandler());
             Bk2Movie movie = heldActionMovie();
@@ -130,6 +131,7 @@ class TestTraceSessionLauncherAdvanceOnlyRewind {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(0, 0)
                 .build();
+        spendFreshLevelSetupAndPrimedPoll(fixture);
         GameLoop loop = new GameLoop(new InputHandler());
         Bk2Movie movie = heldActionMovie();
         RewindSeekAwareEngineStepper stepper = visualStepper(
@@ -183,6 +185,7 @@ class TestTraceSessionLauncherAdvanceOnlyRewind {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(0, 0)
                 .build();
+        spendFreshLevelSetupAndPrimedPoll(fixture);
         GameLoop loop = new GameLoop(new InputHandler());
         Bk2Movie movie = heldActionMovie();
         RewindSeekAwareEngineStepper stepper = visualStepper(
@@ -478,5 +481,20 @@ class TestTraceSessionLauncherAdvanceOnlyRewind {
                 (byte) 0, false, false, 0,
                 0, 0, -1, -1, -1, -1, -1,
                 gameplay, -1, vblank, 0);
+    }
+
+    /**
+     * Runs the fresh S3K level's setup pass and its primed first LevelLoop poll with a neutral
+     * pad. loc_64DC (sonic3k.asm:7906-7912) marks every non-Start button held before that poll,
+     * so a recorded press can only reach gameplay on a later frame.
+     */
+    private static void spendFreshLevelSetupAndPrimedPoll(HeadlessTestFixture fixture) {
+        var level = GameServices.level();
+        for (int frame = 0; frame < 120 && (level.hasPendingInitialProcessSpritesPass()
+                || com.openggf.level.LevelControllerPoll.isPrimed(level)); frame++) {
+            fixture.stepIdleFrames(1);
+        }
+        assertFalse(com.openggf.level.LevelControllerPoll.isPrimed(level),
+                "the neutral first poll consumes the fresh-level controller baseline");
     }
 }

@@ -239,7 +239,9 @@ class TestS3kCnz2KnucklesCapsuleHandoff {
                 "prerequisite: real button/open/$40-underflow/grounded checks must produce results");
         var results = resultsObjects.getFirst();
         assertTrue(player.isObjectControlled());
-        assertTrue(player.isControlLocked());
+        // Set_PlayerEndingPose (sonic3k.asm:182073-182083) writes object_control only;
+        // no capsule routine writes Ctrl_1_locked.
+        assertFalse(player.isControlLocked());
         assertEquals(Sonic3kCNZEvents.FG_ACT2_KNUCKLES_ROUTE, events.getForegroundRoutine());
 
         return new ResultsEntry(fixture, results);

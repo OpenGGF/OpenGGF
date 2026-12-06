@@ -253,8 +253,9 @@ final class PaletteTextureOwner {
         try {
 			if(RenderContext.scopedPaletteBankValid(lease.token(),lease.base())) {
 				for(int line=lease.base();line<lease.base()+4;line++) {
-					// Release writes every blank row even when the texture already holds those bytes.
-					uploadPaletteLine(ScopedUnderwaterBasis.blankLine(),line,true);paletteTextureMap.remove("palette_"+line);
+					// Release always clears the GPU row; it must not rely on the upload cache.
+					paletteRowUploaded[line]=false;
+					uploadPaletteLine(ScopedUnderwaterBasis.blankLine(),line);paletteTextureMap.remove("palette_"+line);
 					if(line<lastCachedPaletteLines.length)lastCachedPaletteLines[line]=null;
                     displayedPaletteArgb[line] = null;
                     uploadedPaletteRgba[line] = null;
@@ -310,7 +311,7 @@ final class PaletteTextureOwner {
 
 	/** Uploads a composed appearance row; it fades with {@code fadeLine}, the row it mirrors. */
 	void uploadAppearanceRow(PaletteView palette, int row, int fadeLine) {
-		uploadPaletteRow(palette, row, fadeLine, false);
+		uploadPaletteRow(palette, row, fadeLine);
 	}
 
 	/** Appearance rows were reserved or released: draws and the water texture see new rows. */
@@ -391,20 +392,12 @@ final class PaletteTextureOwner {
 	}
 
 	private void uploadPaletteLine(PaletteView palette, int paletteId) {
-		uploadPaletteLine(palette, paletteId, false);
-	}
-
-	private void uploadPaletteLine(PaletteView palette, int paletteId, boolean always) {
-		uploadPaletteRow(palette, paletteId, paletteId, always);
+		uploadPaletteRow(palette, paletteId, paletteId);
 		// Private appearance rows mirror this row; recompose them from what it now holds.
 		appearancePaletteRows.sourceUploaded(paletteId, palette);
 	}
 
-	/**
-	 * Uploads one texture row. Unless {@code always}, a row whose last successful upload held the
-	 * same bytes is skipped (rewind replays many unchanged rows).
-	 */
-	private void uploadPaletteRow(PaletteView palette, int paletteId, int fadeLineId, boolean always) {
+	private void uploadPaletteRow(PaletteView palette, int paletteId, int fadeLineId) {
 		if (graphics.paletteHeadlessMode()) {
 			// In headless mode, just record that the palette was cached
 			paletteTextureMap.put("palette_" + paletteId, -1);
@@ -480,11 +473,9 @@ final class PaletteTextureOwner {
 		paletteBuffer.flip();
         if (paletteId >= 0 && paletteId < uploadedPaletteRgba.length) {
             byte[] cached = uploadedPaletteRgba[paletteId];
-            if (!always && paletteRowUploaded[paletteId] && cached != null && matchesBuffer(cached, paletteBuffer)) {
+            if (paletteRowUploaded[paletteId] && cached != null && matchesBuffer(cached, paletteBuffer)) {
                 return;
             }
-            // Marked uploaded only once glTexSubImage2D returns: a failed upload is not a skip reason.
-            paletteRowUploaded[paletteId] = false;
             if (cached == null) {
                 cached = new byte[COLORS_PER_PALETTE * 4];
                 uploadedPaletteRgba[paletteId] = cached;
@@ -492,6 +483,9 @@ final class PaletteTextureOwner {
             for (int i = 0; i < COLORS_PER_PALETTE * 4; i++) {
                 cached[i] = paletteBuffer.get(i);
             }
+            // The row counts as uploaded only once glTexSubImage2D returns; a failed
+            // upload must leave the next identical request free to retry it.
+            paletteRowUploaded[paletteId] = false;
             int[] submitted = displayedPaletteArgb[paletteId];
             if (submitted == null) {
                 submitted = new int[COLORS_PER_PALETTE];
@@ -506,7 +500,9 @@ final class PaletteTextureOwner {
 
 		glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
 		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, 16, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
-		if (paletteId >= 0 && paletteId < paletteRowUploaded.length) paletteRowUploaded[paletteId] = true;
+		if (paletteId >= 0 && paletteId < paletteRowUploaded.length) {
+			paletteRowUploaded[paletteId] = true;
+		}
 
 		paletteTextureMap.put("palette_" + paletteId, combinedPaletteTextureId);
 	}
