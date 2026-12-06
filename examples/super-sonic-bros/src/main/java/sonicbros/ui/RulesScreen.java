@@ -8,7 +8,8 @@ import sonicbros.sim.Rules;
 /**
  * Match rules: the mode (stock, time or stamina) and its limit, how often monitors drop and which
  * ones can, teams, friendly fire, tap-jump and the damage ratio, plus whether fighters speak
- * ({@link Settings#fighterVoices}). Saved between sessions.
+ * ({@link Settings#fighterVoices}) and whether the announcer does ({@link Settings#announcerVoice}).
+ * Saved between sessions.
  */
 public final class RulesScreen implements Screen {
     private static final int VISIBLE = 9;
@@ -21,10 +22,12 @@ public final class RulesScreen implements Screen {
         this.g = g;
     }
 
-    private int rows() { return VOICES + 2; }
+    private int rows() { return ANNOUNCER + 2; }
 
-    /** The fighter voices row, after the monitor list and before BACK. */
+    /** The fighter voices row, after the monitor list. */
     private static final int VOICES = 7 + Item.KINDS;
+    /** The announcer voice row, after the fighter voices row and before BACK. */
+    private static final int ANNOUNCER = VOICES + 1;
 
     @Override public void update() {
         t++;
@@ -59,6 +62,10 @@ public final class RulesScreen implements Screen {
             g.settings.fighterVoices = !g.settings.fighterVoices;
             return;
         }
+        if (row == ANNOUNCER) {
+            g.settings.announcerVoice = !g.settings.announcerVoice;
+            return;
+        }
         switch (row) {
             case 0 -> r.mode = Rules.Mode.values()[Math.floorMod(r.mode.ordinal() + d, 3)];
             case 1 -> {
@@ -89,7 +96,7 @@ public final class RulesScreen implements Screen {
             case 4 -> "FRIENDLY FIRE";
             case 5 -> "UP TO JUMP";
             case 6 -> "DAMAGE RATIO";
-            default -> row == VOICES ? "FIGHTER VOICES" : row - 7 < Item.KINDS ? "  " + Item.name(row - 7) : "BACK";
+            default -> row == VOICES ? "FIGHTER VOICES" : row == ANNOUNCER ? "ANNOUNCER VOICE" : row - 7 < Item.KINDS ? "  " + Item.name(row - 7) : "BACK";
         };
     }
 
@@ -104,6 +111,7 @@ public final class RulesScreen implements Screen {
             case 5 -> r.tapJump ? "ON" : "OFF";
             case 6 -> String.format("%.1fX", r.damageRatio);
             default -> row == VOICES ? (g.settings.fighterVoices ? "ON" : "OFF")
+                    : row == ANNOUNCER ? (g.settings.announcerVoice ? "ON" : "OFF")
                     : row - 7 < Item.KINDS ? ((r.itemMask & (1 << (row - 7))) != 0 ? "ON" : "OFF") : "";
         };
     }
@@ -118,7 +126,8 @@ public final class RulesScreen implements Screen {
             case 4 -> "WHETHER TEAMMATES CAN HIT EACH OTHER";
             case 5 -> "PRESSING UP ALSO JUMPS (CPUS NEVER USE IT)";
             case 6 -> "MULTIPLIES ALL DAMAGE";
-            default -> row == VOICES ? "FIGHTERS SAY A WIN LINE; THE ANNOUNCER ALWAYS SPEAKS"
+            default -> row == VOICES ? "AI EXAMPLE VOICES: FIGHTERS SAY A WIN LINE"
+                    : row == ANNOUNCER ? "AI EXAMPLE VOICE: THE ANNOUNCER CALLS EACH MATCH"
                     : row >= 7 && row - 7 < Item.KINDS ? itemHelp(row - 7) : "";
         };
     }

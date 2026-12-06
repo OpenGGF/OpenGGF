@@ -25,7 +25,8 @@ import java.util.function.ToIntFunction;
  *       screen change completes, so the old screen's leftovers are not said over the new one.</li>
  * </ul>
  * A line already being said always finishes: the mod cannot stop a sound effect once started.
- * A line the {@linkplain #setAllowed filter} rejects (fighter voices switched off) is never queued.
+ * A line the {@linkplain #setAllowed filter} rejects (fighter voices or the announcer switched
+ * off) is never queued, so it holds nothing.
  */
 public final class VoiceChannel {
     private record Line(String id, String group, long queued) { }

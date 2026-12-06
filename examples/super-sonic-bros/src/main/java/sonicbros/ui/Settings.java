@@ -8,15 +8,24 @@ import com.openggf.mods.scene.SceneStorage;
  */
 public final class Settings {
     public static final String FILE = "settings.txt";
-    /** Every fighter voice line's id starts with this; announcer lines start with {@code ann-}. */
+    /** Every fighter voice line's id starts with this. */
     public static final String FIGHTER_VOICE_PREFIX = "voice-";
+    /** Every announcer line's id starts with this. */
+    public static final String ANNOUNCER_PREFIX = "ann-";
 
-    /** Whether fighters say their lines (the win lines). Off by default; the announcer always speaks. */
+    /** Whether fighters say their lines (the win lines). Off by default. */
     public boolean fighterVoices;
+    /**
+     * Whether the announcer speaks. On by default. Off, no {@code ann-} line plays; screens and
+     * the countdown run on the tick count, so they keep their timing without it.
+     */
+    public boolean announcerVoice = true;
 
     /** Whether the voice line {@code id} may play with these settings. */
     public boolean allows(String id) {
-        return fighterVoices || !id.startsWith(FIGHTER_VOICE_PREFIX);
+        if (id.startsWith(FIGHTER_VOICE_PREFIX)) return fighterVoices;
+        if (id.startsWith(ANNOUNCER_PREFIX)) return announcerVoice;
+        return true;
     }
 
     public void load(SceneStorage storage) {
@@ -29,6 +38,7 @@ public final class Settings {
                 String key = line.substring(0, eq).trim();
                 String value = line.substring(eq + 1).trim();
                 if (key.equals("fighterVoices")) fighterVoices = Boolean.parseBoolean(value);
+                if (key.equals("announcerVoice")) announcerVoice = Boolean.parseBoolean(value);
             }
         } catch (RuntimeException missing) {
             // No settings yet: the defaults stand.
@@ -37,7 +47,7 @@ public final class Settings {
 
     public void save(SceneStorage storage) {
         try {
-            storage.write(FILE, "fighterVoices=" + fighterVoices + "\n");
+            storage.write(FILE, "fighterVoices=" + fighterVoices + "\nannouncerVoice=" + announcerVoice + "\n");
         } catch (RuntimeException ignored) {
             // Settings are a nicety; a failed write must not end the game.
         }
