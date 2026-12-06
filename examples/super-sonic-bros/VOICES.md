@@ -9,6 +9,20 @@ them by id with `SceneAudio.playSfx("<id>")` at the moments listed.
 All performances must be original. Do not clone, imitate or reference any real voice actor,
 including anyone who has voiced these characters in games, cartoons or films.
 
+## Provenance and switches
+
+The shipped clips are AI-generated example voices, not recorded performances. Both sets, the
+announcer (`ann-*`) and the fighters (`voice-*`), were generated with Google's Gemini 3.8 Flash
+TTS through OpenRouter on 19 October 2026; the announcer uses the voice "Charon". The announcer's
+arena sound was added afterwards by `tools/bake_announcer.py` from those takes.
+
+Each set can be switched off on the Rules page (saved in `settings.txt`):
+
+| Setting | Default | Off means |
+| --- | --- | --- |
+| **Announcer voice** | On | No `ann-*` line plays. Screen text, the countdown and round flow keep their timing. |
+| **Fighter voices** | Off | No `voice-*` line plays. |
+
 ## Announcer
 
 ### Style prompt
@@ -86,8 +100,8 @@ stay under 3 s.
 
 Each fighter has one line, **win**: on the results screen, after the announcer names them.
 Picking a fighter on the character select (or in Classic setup) plays only the announcer's
-name line. Fighter lines play only when **Fighter voices** is on (Rules page, off by default);
-the announcer always speaks.
+name line. Fighter lines play only when **Fighter voices** is on (Rules page, off by default).
+Announcer lines play while **Announcer voice** is on (Rules page, on by default).
 
 Max length: 2.5 s.
 

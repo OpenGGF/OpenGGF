@@ -53,7 +53,7 @@ class FighterVoicesTest {
         Settings on = new Settings();
         on.fighterVoices = true;
         on.save(storage);
-        assertEquals("fighterVoices=true\n", storage.files.get(Settings.FILE));
+        assertEquals("fighterVoices=true\nannouncerVoice=true\n", storage.files.get(Settings.FILE));
         Settings loaded = new Settings();
         loaded.load(storage);
         assertTrue(loaded.fighterVoices);
