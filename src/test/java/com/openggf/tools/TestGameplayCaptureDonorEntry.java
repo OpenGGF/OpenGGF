@@ -66,7 +66,10 @@ class TestGameplayCaptureDonorEntry {
             int address = table + (3 * 2) * 4;
             var rom = GameServices.rom().getRom();
             assertEquals(rom.read16BitAddr(address), player.getCentreX() & 0xFFFF, "host ROM start X");
-            assertEquals(rom.read16BitAddr(address + 2), player.getCentreY() & 0xFFFF, "host ROM start Y");
+            // loc_6B42 (sonic3k.asm:8415-8422) adds four to the table Y when Tails is Player_1.
+            int tailsSpawn = row.main().equals("tails") ? 4 : 0;
+            assertEquals(rom.read16BitAddr(address + 2) + tailsSpawn, player.getCentreY() & 0xFFFF,
+                    "host ROM start Y after SpawnLevelMainSprites");
             assertRoster(row, player);
             int lives = GameServices.gameState().getLives();
             for (int frame = 0; frame < 4; frame++) {
