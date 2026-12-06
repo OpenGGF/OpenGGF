@@ -113,7 +113,8 @@ class TestFbzNativeCharacterRoutes {
         GameServices.level().respawnPlayer();
 
         assertEquals(checkpoint.x(), fixture.sprite().getCentreX() & 0xFFFF);
-        assertEquals(checkpoint.y(), fixture.sprite().getCentreY() & 0xFFFF);
+        // The restored Saved_Y_pos also takes loc_6B42 (sonic3k.asm:8415-8422)'s four for Tails.
+        assertEquals(checkpoint.y() + team.groundSnapYOffset(), fixture.sprite().getCentreY() & 0xFFFF);
         int[] frames = {0};
         TestFbzAct2TraversalPreboss.runOrdinaryPlaneApproach(fixture, () -> frames[0]++);
         int frame = frames[0];

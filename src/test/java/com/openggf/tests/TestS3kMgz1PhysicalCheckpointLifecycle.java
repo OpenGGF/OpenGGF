@@ -395,7 +395,10 @@ class TestS3kMgz1PhysicalCheckpointLifecycle {
             assertSaved();
             var p1 = GameServices.sprites().getMainPlayable();
             assertEquals(POST_X, p1.getCentreX() & 0xFFFF, "respawn at the post's own Saved_X_pos");
-            assertEquals(POST_Y, p1.getCentreY() & 0xFFFF, "respawn at the post's own Saved_Y_pos");
+            // Load_Starpost_Settings restores Saved_Y_pos; loc_6B42 (sonic3k.asm:8415-8422)
+            // then adds four when Tails is Player_1.
+            assertEquals(POST_Y + (row.main().equals("tails") ? 4 : 0), p1.getCentreY() & 0xFFFF,
+                    "respawn at the post's own Saved_Y_pos, after loc_6B42");
             assertTrue(outgoing > 10, "the outgoing world recorded live history");
             var incoming = fixture.gameplayMode().getRewindController();
             assertTrue(incoming == null || incoming.currentFrame() < outgoing, "the reload retires outgoing history");
