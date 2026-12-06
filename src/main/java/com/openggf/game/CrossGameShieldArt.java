@@ -10,4 +10,9 @@ public final class CrossGameShieldArt {
     public static PlayerSpriteRenderer renderer(CrossGameFeatureProvider donor, AbstractPlayableSprite owner) {
         return donor.getOwnedInstaShieldRenderer(owner);
     }
+
+    /** The donor's per-owner insta-shield banks, for team admission. */
+    public static com.openggf.sprites.render.ShieldOwnerBankSource ownerBanks(CrossGameFeatureProvider donor) {
+        return donor::instaShieldOwnerBanksRequired;
+    }
 }

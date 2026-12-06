@@ -140,7 +140,12 @@ teams in `characters.dataSelectExtraCombos`, written as
 **Settings > Advanced > Extra character teams** edits them without typing: add a
 team, choose its player and sidekicks, and reorder or remove teams. Both team
 editors warn above 32 sidekicks. Launching a team requires enough space for its
-character art, which depends on the characters and the level.
+character art, which depends on the characters and the level. In Sonic 3 &
+Knuckles each sidekick also needs its own shield art, which allows at most 113
+sidekicks (112 when another game donates characters or Sonic 3 & Knuckles
+donates to another game). A team that does not fit is refused at launch; the
+error says how many of its first sidekicks fit and, for a team from Settings,
+Game Setup, a save slot or the extra teams, offers to reduce it to that many.
 
 Player 2 bindings control Tails in Sonic 2's Competition mode (2 PLAYER on the
 title) and the configured sidekick/manual-input paths elsewhere. **Level debug

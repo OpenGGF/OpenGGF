@@ -123,10 +123,16 @@ class TestEngineConfiguredHeadlessStartupRom {
 
         assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
         assertNull(SessionManager.getCurrentWorldSession());
+        var offerField = com.openggf.game.MasterTitleScreen.class.getDeclaredField("teamReduction");
+        offerField.setAccessible(true);
+        var offer = (com.openggf.game.launch.TeamCapacityReduction.Offer) offerField.get(engine.getMasterTitleScreen());
+        // The configured team is the source, so the page offers to trim it to the prefix that fits.
+        assertEquals(com.openggf.game.launch.TeamCapacityReduction.Source.CONFIGURED_TEAM, offer.source());
+        assertTrue(offer.fittingSidekicks() > 0 && offer.fittingSidekicks() < 1024, "fit " + offer.fittingSidekicks());
         var detail = com.openggf.game.MasterTitleScreen.class.getDeclaredField("launchErrorDetail");
         detail.setAccessible(true);
-        assertEquals("This team needs more space for character art. Choose fewer sidekicks and try again.",
-                detail.get(engine.getMasterTitleScreen()));
+        assertEquals(com.openggf.i18n.UiMessages.text("hub.team_art_capacity.detail_reducible",
+                java.util.Map.of("count", offer.fittingSidekicks())), detail.get(engine.getMasterTitleScreen()));
     }
 
     private void assertRealConfiguredStartupRetainsOwner(boolean synthesisEnabled) {

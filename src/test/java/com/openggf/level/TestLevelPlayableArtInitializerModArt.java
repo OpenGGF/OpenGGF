@@ -81,6 +81,37 @@ class TestLevelPlayableArtInitializerModArt {
         verify(follower, never()).setSpriteRenderer(any());
     }
 
+    @Test
+    void shieldOwnerBanksOfTheActiveObjectArtAreAdmittedBeforePublishingAnyRenderer() {
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        CharacterKey sideKey = CharacterKey.mod("owner", "side");
+        var registry = PlayableCharacterRegistry.empty()
+                .register(mainKey, definition(mainKey, code -> art(1)))
+                .register(sideKey, definition(sideKey, code -> art(1)));
+        var followers = List.of(sprite(sideKey, sideKey.persisted()), sprite(sideKey, sideKey.persisted()),
+                sprite(sideKey, sideKey.persisted()));
+        var fixture = fixture(registry, mainKey, followers);
+        var shields = mock(ObjectArtProvider.class,
+                withSettings().extraInterfaces(com.openggf.sprites.render.ShieldOwnerBankSource.class));
+        var source = (com.openggf.sprites.render.ShieldOwnerBankSource) shields;
+        // A stand-in source whose demand exceeds the owner banks past two members.
+        int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
+        when(source.shieldOwnerBanksRequired(anyInt(), anyBoolean()))
+                .thenAnswer(call -> (int) call.getArgument(0) > 2 ? capacity + 1 : capacity);
+        GameModule module = mock(GameModule.class);
+        when(module.getObjectArtProvider()).thenReturn(shields);
+        when(fixture.level().activeGameModule()).thenReturn(module);
+
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                fixture.initializer()::initialize);
+
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("shield owner banks"));
+        assertEquals(1, rejected.fittingSidekicks());
+        verify(source).shieldOwnerBanksRequired(4, true);
+        verify(fixture.main(), never()).setSpriteRenderer(any());
+        for (var follower : followers) verify(follower, never()).setSpriteRenderer(any());
+    }
+
     private static CharacterDefinition withWater(CharacterDefinition d, Palette water) {
         return new CharacterDefinition(d.key(), d.displayName(), d.spriteFactory(), d.respawnStrategyFactory(),
                 d.behavesLike(), d.secondaryAbility(), false, d.artSupplier(), d.paletteSupplier(),

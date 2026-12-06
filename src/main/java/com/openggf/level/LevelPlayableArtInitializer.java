@@ -200,16 +200,19 @@ final class LevelPlayableArtInitializer {
             Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
             if (mainShiftedBase == null) budget.includeFixed(mainArt);
             List<Integer> sidekickBases = new ArrayList<>(sidekickArts.size());
-            for (SpriteArtSet sidekickArt : sidekickArts) {
-                sidekickBases.add(budget.reserve(sidekickArt));
+            for (int i = 0; i < sidekickArts.size(); i++) {
+                budget.member(i + 1);
+                sidekickBases.add(budget.reserve(sidekickArts.get(i)));
             }
             AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, levelManager.activeGameModule());
             List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(sidekicks.size() + 1);
+            budget.member(0);
             auxiliaries.add(auxiliaryBanks.prepare(playable, mainArt));
             for (int i = 0; i < sidekicks.size(); i++) {
+                budget.member(i + 1);
                 auxiliaries.add(auxiliaryBanks.prepare(sidekicks.get(i), sidekickArts.get(i)));
             }
-            admitTeamArt(budget);
+            admitTeamArt(budget, playable, sidekicks, levelManager.activeGameModule());
 
             SpriteArtSet publishedMainArt = mainShiftedBase == null
                     ? mainArt : shiftToBank(mainArt, mainShiftedBase);
@@ -306,7 +309,7 @@ final class LevelPlayableArtInitializer {
         }
 
         List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, auxiliaryBanks);
-        admitTeamArt(budget);
+        admitTeamArt(budget, playable, spriteManager.getSidekicks(), levelManager.gameModule);
 
         initializeMainPlayableLegacy(playable, mainArt, crossGame, mainAuxiliary);
         Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
@@ -470,6 +473,7 @@ final class LevelPlayableArtInitializer {
                         + " (" + sidekickCharName + "): art unavailable or empty.");
                 continue;
             }
+            budget.member(i + 1);
             int shiftedBase = budget.reserve(sourceArt);
             prepared.add(new PreparedBuiltinSidekick(sidekick, sidekickCharName, sidekickProviders.get(i),
                     sourceArt, shiftedBase, auxiliaryBanks.prepareBuiltin(sidekick, sourceArt)));
@@ -913,8 +917,33 @@ final class LevelPlayableArtInitializer {
         return end;
     }
 
-    private void admitTeamArt(TeamArtBudget budget) {
-        budget.checkAtlas(levelManager.getCurrentLevel());
+    /**
+     * Refuses the team before any renderer claims a bank when its pattern IDs, atlas slots
+     * or the shield owner banks of the active shield sources could run out.
+     */
+    private void admitTeamArt(TeamArtBudget budget, AbstractPlayableSprite main,
+                              List<AbstractPlayableSprite> sidekicks, GameModule module) {
+        List<com.openggf.sprites.render.ShieldOwnerBankSource> shieldSources = new ArrayList<>(2);
+        if (module != null && module.getObjectArtProvider()
+                instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
+            shieldSources.add(source);
+        }
+        if (crossGameFeatures != null && CrossGameFeatureProvider.isActive()) {
+            shieldSources.add(com.openggf.game.CrossGameShieldArt.ownerBanks(crossGameFeatures));
+        }
+        // humanThrough[n]: some member among the first n is human-controlled.
+        boolean[] humanThrough = new boolean[sidekicks.size() + 2];
+        for (int n = 1; n < humanThrough.length; n++) {
+            AbstractPlayableSprite member = n == 1 ? main : sidekicks.get(n - 2);
+            humanThrough[n] = humanThrough[n - 1] || !member.isCpuControlled();
+        }
+        budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), members -> {
+            int banks = 0;
+            for (var source : shieldSources) {
+                banks = Math.max(banks, source.shieldOwnerBanksRequired(members, humanThrough[members]));
+            }
+            return banks;
+        });
         RenderContext.clearSidekickContexts();
         sidekickPatternBankCursor = budget.reserved();
     }

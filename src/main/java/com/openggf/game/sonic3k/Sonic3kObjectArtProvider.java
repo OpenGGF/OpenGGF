@@ -65,6 +65,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.internal.RuntimeObjectArtQueue,
+        com.openggf.sprites.render.ShieldOwnerBankSource,
         com.openggf.game.rewind.RewindSnapshottable<com.openggf.game.rewind.snapshot.PlcProgressSnapshot> {
     private static final Logger LOG = Logger.getLogger(Sonic3kObjectArtProvider.class.getName());
     /** Map_HUD, locked-on S&K half; six-byte pieces, including bonus frames four and five. */
@@ -1063,8 +1064,18 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     /** Mutable shield playback belongs to its player, across shield object recreation. */
     public PlayerSpriteRenderer getShieldDplcRenderer(String key,
             com.openggf.sprites.playable.AbstractPlayableSprite owner) {
-        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key),
-                !com.openggf.game.CrossGameFeatureProvider.isActive());
+        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key), nativeShieldBankAllowed());
+    }
+
+    /** Fire, lightning, bubble and insta-shields can reach any team member. */
+    @Override
+    public int shieldOwnerBanksRequired(int members, boolean humanMember) {
+        return ShieldPatternBanks.ownerBanksRequired(members, humanMember, nativeShieldBankAllowed());
+    }
+
+    /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */
+    private static boolean nativeShieldBankAllowed() {
+        return !com.openggf.game.CrossGameFeatureProvider.isActive();
     }
 
     /** Returns the art set for a shield type, or null. */

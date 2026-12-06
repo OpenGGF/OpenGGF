@@ -219,6 +219,11 @@ public class LaunchProfileStore {
             Map<MasterTitleScreen.GameEntry, com.openggf.game.PlayableCharacterRegistry> registries) {
     }
 
+    /** The persisted per-game sidekick team that a hub launch applies as a session override. */
+    public static SonicConfiguration sidekickKey(MasterTitleScreen.GameEntry entry) {
+        return keysFor(entry).sidekick();
+    }
+
     private static Keys keysFor(MasterTitleScreen.GameEntry entry) {
         Objects.requireNonNull(entry, "entry");
         return switch (entry) {

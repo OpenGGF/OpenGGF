@@ -18,6 +18,8 @@ public final class ShieldPatternBanks {
     private static final int END = BASE + 0x1000;
     // Maximum of the shipped fire/lightning/bubble/insta mapping and DPLC capacities.
     private static final int OWNER_CAPACITY = 36;
+    /** Owner banks that fit the reserved range; team admission refuses teams that could need more. */
+    public static final int OWNER_BANK_CAPACITY = (END - BASE) / OWNER_CAPACITY;
     private final Map<AbstractPlayableSprite, OwnerBank> owners = new IdentityHashMap<>();
     private int nextBase = BASE;
     private boolean nativeBankClaimed;
@@ -62,6 +64,15 @@ public final class ShieldPatternBanks {
         if (bank.lastRenderer != renderer) renderer.invalidateDplcCache();
         bank.lastRenderer = renderer;
         return renderer;
+    }
+
+    /**
+     * Worst-case owner banks for a team of {@code members} playables, any of which may gain
+     * a shield (insta-shield, monitor, restored or granted). Only one human owner can share
+     * the native ArtTile_Shield bank, and only when {@code nativeBankAllowed}.
+     */
+    public static int ownerBanksRequired(int members, boolean humanMember, boolean nativeBankAllowed) {
+        return Math.max(0, members - (nativeBankAllowed && humanMember ? 1 : 0));
     }
 
     public void clear() {
