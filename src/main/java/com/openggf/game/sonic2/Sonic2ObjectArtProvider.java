@@ -756,7 +756,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * ({@code Graphics_Flags} bit 7 clear); the engine runs the overseas art set
      * throughout, as the 1-up monitor face already does.
      */
-    private boolean overrideLivesArtForNativeTails() {
+    private boolean overrideLivesArtForNativeTails() throws IOException {
         Pattern[] tailsLife = nativeTailsLifeArt();
         if (tailsLife == null || tailsLife.length == 0) {
             return false;
@@ -767,18 +767,13 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     /** {@code ArtNem_TailsLife} when the lead character is Tails, otherwise {@code null}. */
-    private Pattern[] nativeTailsLifeArt() {
+    private Pattern[] nativeTailsLifeArt() throws IOException {
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
         if (!"tails".equalsIgnoreCase(mainChar)) {
             return null;
         }
-        try {
-            return com.openggf.util.PatternDecompressor.nemesis(
-                    GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
-        } catch (Exception e) {
-            LOGGER.warning("Failed to load Tails life icon: " + e.getMessage());
-            return null;
-        }
+        return com.openggf.util.PatternDecompressor.nemesis(
+                GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
     }
 
     private void overrideLivesArtFromDonor() {
@@ -842,7 +837,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * or {@code null} to keep the Sonic default. Tails uses native S2 art; Knuckles
      * uses the palette-remapped S3K donor art (only when the donor is active).
      */
-    private Pattern[] resolveMonitorIconLifeArt(String mainChar) {
+    private Pattern[] resolveMonitorIconLifeArt(String mainChar) throws IOException {
         Pattern[] patchIcon = patchLifeIcon();
         if (patchIcon != null) {
             return patchIcon;
