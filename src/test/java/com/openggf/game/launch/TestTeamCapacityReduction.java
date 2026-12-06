@@ -55,12 +55,69 @@ class TestTeamCapacityReduction {
     void hubLaunchTeamIsTrimmedInTheGamesLaunchProfile() throws Exception {
         var config = config();
         config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails,knuckles,sonic");
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails,knuckles,sonic");
-        var offer = TeamCapacityReduction.resolve(config, null, "s3k", 0, saves());
+        hubLaunch(config);
+        var offer = TeamCapacityReduction.resolve(config, null, "s3k", 1, saves());
         assertEquals(TeamCapacityReduction.Source.LAUNCH_PROFILE, offer.source());
         offer.apply().run();
-        assertEquals("none", reloaded().getString(SonicConfiguration.LAUNCH_S3K_SIDEKICK));
-        assertEquals("", config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE));
+        assertEquals("tails", reloaded().getString(SonicConfiguration.LAUNCH_S3K_SIDEKICK));
+        assertEquals("tails", config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE));
+        // The trimmed override is still the profile's: a second refusal can trim it again.
+        assertEquals(TeamCapacityReduction.Source.LAUNCH_PROFILE,
+                TeamCapacityReduction.resolve(config, null, "s3k", 0, saves()).source());
+    }
+
+    @Test
+    void recordingWhoseTeamMatchesTheLaunchProfileIsNotOffered() {
+        var config = config();
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails,knuckles,sonic");
+        hubLaunch(config);
+        // GameplayTeamBootstrapContext.applyRecordingConfiguration: the recording's own team,
+        // equal to the player's profile, replaces the hub's overrides.
+        config.clearSessionOverrides();
+        config.setSessionOverride(SonicConfiguration.DEFAULT_ROM, "s3k");
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails,knuckles,sonic");
+        var offer = TeamCapacityReduction.resolve(config, null, "s3k", 1, saves());
+        assertEquals(TeamCapacityReduction.Source.FIXED, offer.source());
+        assertFalse(offer.reducible());
+    }
+
+    @Test
+    void modSceneTeamWrittenOverAHubLaunchIsNotOffered() {
+        var config = config();
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails,knuckles,sonic");
+        hubLaunch(config);
+        // ModSceneActBridge writes its act's team over the hub's, without clearing.
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails,knuckles,sonic");
+        assertFalse(TeamCapacityReduction.resolve(config, null, "s3k", 1, saves()).reducible());
+    }
+
+    @Test
+    void hubLaunchWhoseProfileMainCharacterChangedIsNotOffered() {
+        var config = config();
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails,knuckles,sonic");
+        hubLaunch(config);
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER, "knuckles");
+        assertFalse(TeamCapacityReduction.resolve(config, null, "s3k", 1, saves()).reducible());
+    }
+
+    @Test
+    void hubLaunchOfAnotherGameIsNotOfferedForThisGame() {
+        var config = config();
+        config.setConfigValue(SonicConfiguration.LAUNCH_S2_SIDEKICK, "tails,knuckles,sonic");
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails,knuckles,sonic");
+        new LaunchProfileApplier(config).apply(new LaunchProfileStore(config).load(
+                com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2), com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2);
+        assertFalse(TeamCapacityReduction.resolve(config, null, "s3k", 1, saves()).reducible());
+    }
+
+    /** MasterTitleLaunchCoordinator.prepareExit for a player's hub launch. */
+    private static void hubLaunch(SonicConfigurationService config) {
+        var entry = com.openggf.game.MasterTitleScreen.GameEntry.SONIC_3K;
+        config.clearSessionOverrides();
+        new LaunchProfileApplier(config).apply(new LaunchProfileStore(config).load(entry), entry);
+        assertTrue(config.hasSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE));
     }
 
     @Test

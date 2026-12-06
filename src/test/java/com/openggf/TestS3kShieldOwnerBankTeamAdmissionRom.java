@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -108,12 +110,40 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
     }
 
     @Test
-    void followerSonicsExactlyAtShieldOwnerBankCapacityLaunch() {
-        launchWith(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY, "sonic");
+    void followerSonicsExactlyAtShieldOwnerBankCapacityLaunchAndAllShowTheirInstaShield() {
+        int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
+        launchWith(capacity, "sonic");
 
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
-        assertEquals(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY,
-                GameServices.sprites().getSidekicks().size());
+        var sidekicks = GameServices.sprites().getSidekicks();
+        assertEquals(capacity, sidekicks.size());
+        // Frames register each owner's dormant insta-shield with the object manager. Every owner
+        // then claims its bank through that object's own art binding: the attack (its lazy art
+        // fetch), live frames and drawing.
+        for (int frame = 0; frame < 2; frame++) engine.getGameLoop().step();
+        var owners = new java.util.ArrayList<com.openggf.sprites.playable.AbstractPlayableSprite>();
+        owners.add((com.openggf.sprites.playable.AbstractPlayableSprite) GameServices.camera().getFocusedSprite());
+        owners.addAll(sidekicks);
+        var commands = new java.util.ArrayList<com.openggf.graphics.GLCommand>();
+        for (var owner : owners) {
+            assertNotNull(owner.getInstaShieldObject(), owner.getCode() + " has its insta-shield object");
+            var insta = (com.openggf.game.sonic3k.objects.InstaShieldObjectInstance) owner.getInstaShieldObject();
+            insta.triggerAttack();
+        }
+        for (int frame = 0; frame < 3; frame++) {
+            engine.getGameLoop().step();
+            for (var owner : owners) {
+                ((com.openggf.game.sonic3k.objects.InstaShieldObjectInstance) owner.getInstaShieldObject())
+                        .appendRenderCommands(commands);
+            }
+        }
+        // The main took the native bank; the followers filled the virtual pool exactly.
+        var provider = (com.openggf.game.sonic3k.Sonic3kObjectArtProvider) GameServices.module().getObjectArtProvider();
+        var extra = new com.openggf.sprites.playable.Sonic("sonic", (short) 0, (short) 0);
+        extra.setCpuControlled(true);
+        var full = assertThrows(IllegalStateException.class, () -> provider.getShieldDplcRenderer(
+                com.openggf.game.sonic3k.Sonic3kObjectArtKeys.INSTA_SHIELD, extra));
+        assertEquals("Shield owner banks exceed reserved effects range", full.getMessage());
     }
 
     @Test

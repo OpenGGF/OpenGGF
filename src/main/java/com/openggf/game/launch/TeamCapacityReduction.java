@@ -1,5 +1,6 @@
 package com.openggf.game.launch;
 
+import com.openggf.configuration.ConfigurationInternalAccess;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -122,19 +123,33 @@ public final class TeamCapacityReduction {
             return new Offer(fit, Source.CONFIGURED_TEAM,
                     () -> ConfigurationPersistence.apply(config, Map.of(team, reduced)));
         }
-        // The hub applies the game's launch team as a session override; anything else set it.
-        MasterTitleScreen.GameEntry entry = Arrays.stream(MasterTitleScreen.GameEntry.values())
-                .filter(game -> game.gameId.equalsIgnoreCase(gameId)).findFirst().orElse(null);
-        if (entry == null) return fixed(fit);
+        // A session override belongs to whoever wrote it. Only the hub's launch profile is the
+        // player's; recordings, mod scenes and Stageplay write the same keys without its claim.
+        if (!(ConfigurationInternalAccess.sessionTeamOwner(config) instanceof LaunchProfileTeam owner)
+                || !owner.entry().gameId.equalsIgnoreCase(gameId)) {
+            return fixed(fit);
+        }
+        MasterTitleScreen.GameEntry entry = owner.entry();
         SonicConfiguration key = LaunchProfileStore.sidekickKey(entry);
+        SonicConfiguration mainKey = LaunchProfileStore.mainCharacterKey(entry);
         String profile = config.getString(key);
         List<String> profileSidekicks = "none".equals(profile) ? List.of()
                 : ActiveGameplayTeamResolver.parseConfiguredSidekicks(profile);
-        if (config.hasSessionOverride(key) || !profileSidekicks.equals(sidekicks)) return fixed(fit);
+        // The persisted profile must still hold the launched team, main character included.
+        if (config.hasSessionOverride(key) || config.hasSessionOverride(mainKey)
+                || !owner.mainCharacter().equals(normalized(config.getString(mainKey)))
+                || !profileSidekicks.equals(sidekicks)) {
+            return fixed(fit);
+        }
         return new Offer(fit, Source.LAUNCH_PROFILE, () -> {
             ConfigurationPersistence.apply(config, Map.of(key, reduced.isEmpty() ? "none" : reduced));
             config.setSessionOverride(team, reduced);
+            ConfigurationInternalAccess.claimSessionTeam(config, owner);
         });
+    }
+
+    private static String normalized(String code) {
+        return code == null ? "" : code.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static List<String> configuredSidekicks(SonicConfigurationService config) {

@@ -90,18 +90,24 @@ class TestShieldOwnerBankRelease {
     }
 
     @Test
-    void ownersKeepingTheirIdentityAcrossReloadsReuseTheirBanks() throws Exception {
-        // Level loads, act transitions and rewind restores keep the same sidekick objects:
-        // re-requesting for the same owners never grows the pool past the team.
+    void currentOwnersRebindToAFreshBankAfterTheirTeamIsInitialized() throws Exception {
+        // A shield object holding its renderer across the release gets a new owner bank on its
+        // next fetch, with its tile cache invalidated, and the pool counts only that rebind.
         Sonic3kObjectArtProvider provider = providerWithShieldArt();
         List<Sonic> team = new ArrayList<>();
         for (int i = 0; i < CAPACITY; i++) team.add(sonic());
-        for (int pass = 0; pass < 3; pass++) {
-            for (Sonic owner : team) {
-                assertNotNull(provider.getShieldDplcRenderer(Sonic3kObjectArtKeys.INSTA_SHIELD, owner));
-            }
-            initializeTeam(null, provider);
+        List<Object> before = new ArrayList<>();
+        for (Sonic owner : team) before.add(provider.getShieldDplcRenderer(Sonic3kObjectArtKeys.INSTA_SHIELD, owner));
+
+        initializeTeam(null, provider);
+
+        for (int i = 0; i < CAPACITY; i++) {
+            var after = provider.getShieldDplcRenderer(Sonic3kObjectArtKeys.INSTA_SHIELD, team.get(i));
+            assertNotSame(before.get(i), after, "owner " + i + " must rebind after the release");
         }
+        assertThrows(IllegalStateException.class,
+                () -> provider.getShieldDplcRenderer(Sonic3kObjectArtKeys.INSTA_SHIELD, sonic()),
+                "the rebound team fills the pool exactly");
     }
 
     private static void fill(Consumer<AbstractPlayableSprite> claim) {
