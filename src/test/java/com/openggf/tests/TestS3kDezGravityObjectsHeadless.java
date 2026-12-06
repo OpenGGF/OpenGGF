@@ -8,7 +8,14 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kDezGravitySwapObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kDezGravitySwitchObjectInstance;
-import com.openggf.level.objects.SolidContact;
+import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.ContactKind;
+import com.openggf.game.solid.PlayerSolidContactResult;
+import com.openggf.game.solid.PostContactState;
+import com.openggf.game.solid.PreContactState;
+import com.openggf.game.solid.SolidCheckpointBatch;
+import com.openggf.game.solid.SolidExecutionRegistry;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.sprites.NativePositionOps;
@@ -20,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -327,8 +335,7 @@ class TestS3kDezGravityObjectsHeadless {
             int transitions = 0;
             boolean previous = GameServices.gameState().isReverseGravityActive();
             for (int frame = 0; frame < 120; frame++) {
-                pad.onSolidContact(sprite, STANDING_ON_PAD, frame);
-                pad.update(0, sprite);
+                updateWith(pad, sprite, Map.of(sprite, STANDING_ON_PAD));
                 boolean now = GameServices.gameState().isReverseGravityActive();
                 if (now != previous) {
                     transitions++;
@@ -388,6 +395,9 @@ class TestS3kDezGravityObjectsHeadless {
             sprite.setYSpeed((short) 0x0200);
             sprite.setAir(false);
             sprite.setOnObject(true);
+            sprite.setJumping(true);
+            sprite.setAnimationId(2);
+            int landedY = sprite.getCentreY();
 
             pressPad(pad, sprite);
 
@@ -396,6 +406,70 @@ class TestS3kDezGravityObjectsHeadless {
             assertEquals(0, sprite.getYSpeed(), "sub_48B40: move.w d1,y_vel(a1)");
             assertTrue(sprite.getAir(), "sub_48B40: bset #Status_InAir,status(a1)");
             assertFalse(sprite.isOnObject(), "sub_48B40: bclr #Status_OnObj,status(a1)");
+            assertFalse(sprite.isJumping(), "sub_48B40: move.b d1,jumping(a1)");
+            assertEquals(0, sprite.getAnimationId(), "sub_48B40: move.b d1,anim(a1)");
+            assertEquals(landedY + 8, sprite.getCentreY(),
+                    "Player 1's landing bit is in $14, so add.w d0,y_pos(a1) moves it down 8");
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
+    /**
+     * {@code loc_48AD6} branches on the {@code SolidObjectFull} it has just called, so the
+     * landing frame is the press frame. Before, the pad read a contact latched by the solid
+     * pass that follows its update and pressed one frame late, leaving the rider standing on
+     * it for that frame (S+T SSZ f23566).
+     */
+    @Test
+    void theGravitySwitchPressesOnTheFrameThePlayerLands() {
+        HeadlessTestFixture fixture = fixture();
+        try {
+            AbstractPlayableSprite sprite = fixture.sprite();
+            GameServices.gameState().setReverseGravityActive(false);
+            S3kDezGravitySwitchObjectInstance pad = placeSwitch(0);
+            sprite.setXSpeed((short) -0x00AD);
+            sprite.setAir(false);
+
+            updateWith(pad, sprite, Map.of(sprite, LANDED_ON_PAD));
+
+            assertTrue(pad.isPressed(), "the press is in the same routine call as the landing");
+            assertEquals(0, sprite.getXSpeed(), "and sub_48B40 runs in that call too");
+            assertTrue(sprite.getAir(), "so the rider leaves the landing frame airborne");
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
+    /**
+     * {@code loc_48B16} (:94873-94882) runs the rider release for Player_2 as well. The
+     * wipe needs only a clear {@code object_control}, so a CPU Tails anywhere in the level
+     * loses its speed and gets {@code Status_InAir}; its 8 px nudge stays masked off by
+     * {@code $28}, because Tails did not touch the pad.
+     */
+    @Test
+    void theGravitySwitchReleasesPlayerTwoWithoutNudgingIt() {
+        HeadlessTestFixture fixture = fixture();
+        try {
+            AbstractPlayableSprite sprite = fixture.sprite();
+            AbstractPlayableSprite tails = playerTwo();
+            GameServices.gameState().setReverseGravityActive(false);
+            S3kDezGravitySwitchObjectInstance pad = placeSwitch(0);
+            tails.setObjectControlled(false);
+            NativePositionOps.writeXPosResetSubpixel(tails, 0x1900);
+            NativePositionOps.writeYPosResetSubpixel(tails, 0x0500);
+            tails.setXSpeed((short) 0x0336);
+            tails.setYSpeed((short) 0x01E8);
+            tails.setGSpeed((short) 0x0336);
+            tails.setAir(false);
+
+            pressPad(pad, sprite);
+
+            assertEquals(0, tails.getXSpeed(), "sub_48B40 on Player_2: move.w d1,x_vel(a1)");
+            assertEquals(0, tails.getYSpeed(), "sub_48B40 on Player_2: move.w d1,y_vel(a1)");
+            assertEquals(0, tails.getGSpeed(), "sub_48B40 on Player_2: move.w d1,ground_vel(a1)");
+            assertTrue(tails.getAir(), "sub_48B40 on Player_2: bset #Status_InAir");
+            assertEquals(0x0500, tails.getCentreY(), "no $28 bit, so no add.w d0,y_pos(a1)");
         } finally {
             SessionManager.clear();
         }
@@ -414,8 +488,7 @@ class TestS3kDezGravityObjectsHeadless {
             GameServices.gameState().setReverseGravityActive(false);
             S3kDezGravitySwitchObjectInstance pad = placeSwitch(0);
 
-            pad.onSolidContact(sprite, BONKED_FROM_BELOW, 0);
-            pad.update(0, sprite);
+            updateWith(pad, sprite, Map.of(sprite, BONKED_FROM_BELOW));
             assertTrue(pad.isPressed(), "$14 covers the bottom bit, not just the top one");
         } finally {
             SessionManager.clear();
@@ -431,51 +504,13 @@ class TestS3kDezGravityObjectsHeadless {
             GameServices.gameState().setReverseGravityActive(false);
             S3kDezGravitySwitchObjectInstance pad = placeSwitch(0);
 
-            pad.onSolidContact(sprite, PUSHED_SIDEWAYS, 0);
+            updateWith(pad, sprite, Map.of(sprite, PUSHED_SIDEWAYS));
             for (int update = 0; update < 6; update++) {
                 pad.update(0, sprite);
             }
             assertFalse(pad.isPressed(), "a side contact is outside the $14 mask");
             assertFalse(GameServices.gameState().isReverseGravityActive(),
                     "and nothing toggled");
-        } finally {
-            SessionManager.clear();
-        }
-    }
-
-    /**
-     * Contact callbacks can remain pending at the frame boundary. Both the initial
-     * press and the occupied rearm need to survive restore before the next update.
-     */
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
-    void gravityPadContactAwaitingItsNextUpdateSurvivesRestore(boolean rearming) {
-        HeadlessTestFixture fixture = fixture();
-        try {
-            var sprite = fixture.sprite();
-            GameServices.gameState().setReverseGravityActive(false);
-            var pad = placeSwitch(2);
-            if (rearming) {
-                pressPad(pad, sprite);
-                for (int i = 0; i < 4; i++) pad.update(0, sprite);
-                pad.onSolidContact(sprite, STANDING_ON_PAD, 0);
-                pad.update(0, sprite); // occupied rearm counter is now zero
-            }
-            // Solid callbacks can run after this object's update. These contact
-            // latches are then live across a frame-boundary snapshot.
-            pad.onSolidContact(sprite, STANDING_ON_PAD, 1);
-            var registry = TestEnvironment.activeGameplayMode().getRewindRegistry();
-            var saved = registry.capture();
-            pad.update(0, sprite);
-            int expectedY = pad.getY();
-            assertTrue(pad.isPressed());
-            registry.restore(saved);
-            var restored = restoredSwitch(pad);
-            restored.update(0, sprite);
-            assertTrue(restored.isPressed(),
-                    "restore must retain the queued press/occupied contact, not rearm or miss a press");
-            assertEquals(expectedY, restored.getY());
-            assertEquals(rearming, GameServices.gameState().isReverseGravityActive());
         } finally {
             SessionManager.clear();
         }
@@ -584,17 +619,49 @@ class TestS3kDezGravityObjectsHeadless {
         }
     }
 
-    private static final SolidContact STANDING_ON_PAD =
-            new SolidContact(true, false, false, true, false);
-    private static final SolidContact BONKED_FROM_BELOW =
-            new SolidContact(false, false, true, false, false);
-    private static final SolidContact PUSHED_SIDEWAYS =
-            new SolidContact(false, true, false, false, true);
+    private static final PlayerSolidContactResult LANDED_ON_PAD = contact(ContactKind.TOP, true, false);
+    private static final PlayerSolidContactResult STANDING_ON_PAD = contact(ContactKind.TOP, true, true);
+    private static final PlayerSolidContactResult BONKED_FROM_BELOW = contact(ContactKind.BOTTOM, false, false);
+    private static final PlayerSolidContactResult PUSHED_SIDEWAYS = contact(ContactKind.SIDE, false, false);
 
-    /** Reports a standing contact and runs the pad's update, which is the press frame. */
+    private static PlayerSolidContactResult contact(ContactKind kind, boolean standingNow,
+            boolean standingLastFrame) {
+        return new PlayerSolidContactResult(kind, standingNow, standingLastFrame,
+                kind == ContactKind.SIDE, false,
+                new PreContactState((short) 0, (short) 0, false, 0),
+                new PostContactState((short) 0, (short) 0, false, standingNow, false), 0);
+    }
+
+    /**
+     * Runs one pad routine with its inline {@code SolidObjectFull} answering {@code contacts},
+     * the way the object pass opens a solid window around the routine.
+     */
+    private void updateWith(S3kDezGravitySwitchObjectInstance pad, AbstractPlayableSprite sprite,
+            Map<PlayableEntity, PlayerSolidContactResult> contacts) {
+        SolidExecutionRegistry registry = GameServices.solidExecutionRegistry();
+        registry.beginObject(pad, call -> new SolidCheckpointBatch(pad, contacts));
+        try {
+            pad.update(0, sprite);
+        } finally {
+            registry.endObject(pad);
+        }
+    }
+
+    /** Player 1 lands on the pad: the landing frame is the press frame. */
     private void pressPad(S3kDezGravitySwitchObjectInstance pad, AbstractPlayableSprite sprite) {
-        pad.onSolidContact(sprite, STANDING_ON_PAD, 0);
-        pad.update(0, sprite);
+        updateWith(pad, sprite, Map.of(sprite, LANDED_ON_PAD));
+    }
+
+    private AbstractPlayableSprite playerTwo() {
+        var sidekicks = GameServices.sprites().getSidekicks();
+        if (!sidekicks.isEmpty()) {
+            return sidekicks.getFirst();
+        }
+        Tails tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setCpuControlled(true);
+        GameServices.sprites().addTemporarySidekick(tails, "tails",
+                () -> new Tails("tails", (short) 0, (short) 0));
+        return tails;
     }
 
     private S3kDezGravitySwitchObjectInstance placeSwitch(int renderFlags) {

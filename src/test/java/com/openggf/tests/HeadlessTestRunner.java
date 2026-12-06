@@ -278,6 +278,10 @@ public class HeadlessTestRunner {
         return driver.drivesRecordedBonusEntry();
     }
 
+    public boolean drivesProductionDestination() {
+        return driver.drivesProductionDestination();
+    }
+
     public int getRecordingFramesRemaining() {
         return driver.getRecordingFramesRemaining();
     }

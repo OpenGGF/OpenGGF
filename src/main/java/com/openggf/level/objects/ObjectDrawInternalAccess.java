@@ -36,6 +36,11 @@ public final class ObjectDrawInternalAccess {
         if(nativeDisplayOwned(owner,owner.tryServices())) owner.captureNativeDisplayVisibility(onScreen);
     }
 
+    /** ROM {@code render_flags.on_screen} as the completed sprite pass left it. */
+    public static boolean completedSpritePassOnScreen(AbstractObjectInstance owner) {
+        return java.util.Objects.requireNonNull(owner).wasVisibleInCompletedSpritePass();
+    }
+
     /** Initializes an object's retained visibility from its native object data. */
     public static void seedObjectRenderVisibility(AbstractObjectInstance owner) {
         Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -206,7 +207,10 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         if((p.getCentreX()&0xFFFF)>=0x5468){xFixed=p.getCentreX()<<16|(xFixed&0xFFFF);yFixed=p.getCentreY()<<16|(yFixed&0xFFFF);xVelocity=p.getXSpeed();yVelocity=0;
             escapePhase=7;if(!knuckles()){ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(p));p.setAnimationId(0x1A);}return;}
         boolean jump=p.getPushing()||forcedJumpTimer!=0;if(p.getPushing())forcedJumpTimer=0x1F;else if(forcedJumpTimer!=0)forcedJumpTimer--;
-        visualControlOwners.acquire(p).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT|(jump?AbstractPlayableSprite.INPUT_JUMP:0));
+        // loc_86334 (sonic3k.asm:181382-181396): pushing writes A held and pressed;
+        // the $1F timer that follows writes A held with an empty pressed byte.
+        PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(p), AbstractPlayableSprite.INPUT_RIGHT|(jump?AbstractPlayableSprite.INPUT_JUMP:0),
+                p.getPushing()?AbstractPlayableSprite.INPUT_JUMP:0);
         p.setLogicalInputState(false,false,false,true,jump,p.getPushing());}
     private void exitMove(PlayableEntity entity){if(!(entity instanceof AbstractPlayableSprite p))return;move();
         if(!knuckles()&&getX()>=0x54C0){xVelocity=0;yVelocity=0;timer=0x7F;escapePhase=8;runtime().events().endBossFallStarted(true);services().camera().requestFastVerticalScroll();}

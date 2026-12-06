@@ -140,7 +140,8 @@ class TestWestCampaignNativeRecipes {
         assertEquals(0x5F, field(boss, "waitTimer"));
         assertEquals(true, field(boss, "airZoomCueActive"));
         invoke(boss, "advanceAirAttackWait", new Class<?>[0]);
-        assertEquals(0x20, field(boss, "waitTimer"));
+        // loc_6C646 (sonic3k.asm:143040-143043) installs the native $1F wait.
+        assertEquals(0x1F, field(boss, "waitTimer"));
         invoke(boss, "advanceAirAttackWait", new Class<?>[0]);
         assertEquals(0xFF, field(boss, "waitTimer"));
         assertEquals(false, field(boss, "airZoomCueActive"));

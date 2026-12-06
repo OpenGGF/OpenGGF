@@ -76,6 +76,9 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
 
     private enum Phase { WAITING, FALLING, LANDED }
 
+    /** Whether this pass ran {@code loc_42904}, whose tail never lists the SST. */
+    private boolean landedRoutineRan;
+
     /** ROM {@code $2E(a0)} as the word the subtype byte lands in. */
     private int triggerDistance;
     private Phase phase = Phase.WAITING;
@@ -109,6 +112,7 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        landedRoutineRan = phase == Phase.LANDED;
         switch (phase) {
             case WAITING -> updateWaiting(playerEntity);
             case FALLING -> updateFalling();
@@ -175,6 +179,18 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * The hanging and falling routines exit through Sprite_CheckDeleteTouch3, so the
+     * landing pass still lists the SST with collision_flags 0: loc_428D0
+     * (sonic3k.asm:88030-88031), loc_428FE (sonic3k.asm:88045-88046). The landed
+     * routine loc_42904 (sonic3k.asm:88049-88055) tail-calls the on-screen test,
+     * which adds nothing.
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !landedRoutineRan;
     }
 
     @Override
@@ -245,6 +261,11 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
 
     public boolean isLanded() {
         return phase == Phase.LANDED;
+    }
+
+    /** Test-only: the landing pass's {@code move.l #loc_42904,(a0)} without level terrain. */
+    void landForTest() {
+        phase = Phase.LANDED;
     }
 
     @Override

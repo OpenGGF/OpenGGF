@@ -32,7 +32,21 @@ public final class FbzPlatformBlocksObjectInstance
   }
   int mappingFrame() { return frame; }
   int nativeWidth() { return width; }
+  @Override
+  public int getBalanceWidthPixels() {
+    // Obj_FBZPlatformBlocks writes width_pixels from byte_3C344
+    // (sonic3k.asm:80079-80085); Tails_Move's balance test reads that byte
+    // at loc_14A16 (sonic3k.asm:27847-27866), not the +$B solid width.
+    return width;
+  }
   int travel() { return travel; }
+  @Override
+  public int getOutOfRangeReferenceX() {
+    // Obj_FBZPlatformBlocks saves its placed X in $44 (sonic3k.asm:80091) and
+    // its loc_3C3EE tail culls on that anchor, not the slid x_pos
+    // (move.w $44(a0),d0 / Sprite_OnScreen_Test2, 80144-80145).
+    return spawn.x();
+  }
   public int getX() {
     int d = (spawn.renderFlags() & 1) != 0 ? -offset : offset;
     return spawn.x() + d;

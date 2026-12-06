@@ -664,6 +664,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         protected int forcedInputMask = 0;
+        /** Pressed byte of the forced logical word; owned by {@link PlayableForcedInput}. */
+        int forcedPressedMask = 0;
         /**
          * When true, BK2 playback detected a new action button press edge (A/B/C cycling).
          */
@@ -1007,6 +1009,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.priorityBucket = RenderPriority.PLAYER_DEFAULT;
                 this.forceInputRight = false;
                 this.forcedInputMask = 0;
+                this.forcedPressedMask = 0;
                 this.forcedAnimationId = -1;
                 writeControlLocked(false, false);
                 this.hasQueuedControlLockedState = false;
@@ -1180,7 +1183,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         doubleJumpFlag, doubleJumpProperty,
                         shield, shieldType, instaShieldRegistered,
                         speedShoes, currentSpeedShoesRemainingTicks(), superSonic,
-                        forceInputRight, forcedInputMask,
+                        forceInputRight, PlayableForcedInput.pack(this),
                         forcedJumpPress, suppressNextJumpPress,
                         deferredObjectControlRelease,
                         controlLocked, hasQueuedControlLockedState, queuedControlLocked,
@@ -1356,7 +1359,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 restoreSpeedShoesTimer(extra.speedShoesRemainingTicks());
                 this.superSonic = extra.superSonic();
                 this.forceInputRight = extra.forceInputRight();
-                this.forcedInputMask = extra.forcedInputMask();
+                PlayableForcedInput.unpack(this, extra.forcedInputMask());
                 this.forcedJumpPress = extra.forcedJumpPress();
                 this.suppressNextJumpPress = extra.suppressNextJumpPress();
                 this.deferredObjectControlRelease = extra.deferredObjectControlRelease();
@@ -2906,11 +2909,19 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setInvulnerableFrames(int frames) {
+                // Sonic_Display / Tails_Display choose this frame's draw when they tick the
+                // timer: lsr.b #3,d0 / bcc skips Draw_Sprite unless bit 2 of the pre-decrement
+                // value is set (sonic3k.asm:26318-26324). A later write of 0 in the same frame,
+                // such as loc_48DF6 closing the DEZ teleporter's window (:95127-95135), cannot
+                // undo that skip. The draw test reads timer + decremented, so after a 0 write the
+                // flag carries the tick's own decision.
+                boolean tickSkippedDraw = invulnerabilityDisplayTimerDecrementedThisFrame
+                                && ((invulnerableFrames + 1) & 0x04) == 0;
                 invulnerableFrames = Math.max(0, frames);
                 if (invulnerableFrames == 0) {
                         suppressNextInvulnerabilityDecrement = false;
                         invulnerabilityDisplayTimerTickedThisFrame = false;
-                        invulnerabilityDisplayTimerDecrementedThisFrame = false;
+                        invulnerabilityDisplayTimerDecrementedThisFrame = tickSkippedDraw;
                 }
         }
 
@@ -3510,19 +3521,20 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return forcedInputMask;
         }
 
+        /**
+         * Forces a logical word whose pressed byte equals its held byte, as a
+         * script that writes {@code (mask<<8)|mask} and then locks the copy does
+         * (for example loc_6E7E4, sonic3k.asm:146152-146160). Scripts that write
+         * different held and pressed bytes use {@link PlayableSpriteInternalAccess#setForcedInputMasks}.
+         */
         @EngineOnly
         public void setForcedInputMask(int forcedInputMask) {
-                this.forcedInputMask = forcedInputMask & (INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT | INPUT_JUMP);
-                this.forceInputRight = (this.forcedInputMask & INPUT_RIGHT) != 0;
+                PlayableForcedInput.write(this, forcedInputMask, forcedInputMask);
         }
 
         @EngineOnly
         public void clearForcedInputMask() {
-                this.forcedInputMask = 0;
-                this.forceInputRight = false;
-                this.forcedJumpPress = false;
-                this.suppressNextJumpPress = false;
-                this.deferredObjectControlRelease = false;
+                PlayableForcedInput.clear(this);
         }
 
         @EngineOnly

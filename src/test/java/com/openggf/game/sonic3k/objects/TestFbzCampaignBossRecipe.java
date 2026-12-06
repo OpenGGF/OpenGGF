@@ -240,6 +240,20 @@ class TestFbzCampaignBossRecipe {
         assertThrows(IllegalStateException.class, () -> started.commitEncounterRecipe(FlyingBatteryBossRecipe.EXTRA_BEAT));
     }
 
+    @Test void capsuleWaitLeftBoundaryDoesNotEaseAfterTheLastNativeWrite() throws Exception {
+        // loc_708AA (sonic3k.asm:148990-148993) copies Camera_X_pos to Camera_min_X_pos;
+        // Camera_target_min_X_pos is never read, so nothing eases it afterwards.
+        World world = new World(PlayerCharacter.KNUCKLES);
+        FbzEndBossInstance boss = world.boss(null);
+        world.camera.setMinXTarget((short) 0x2E00);
+        world.camera.setX((short) 0x2FDC);
+        world.gameState.setEndOfLevelActive(true);
+        invoke(boss, "updateCapsuleWait");
+        world.camera.updateBoundaryEasing();
+        assertEquals(0x2FDC, world.camera.getMinX());
+        assertEquals(0x2FDC, world.camera.getMinXTarget());
+    }
+
     static ObjectSpawn spawn() { return new ObjectSpawn(0x31C0, 0x690, 0xAC, 0, 0, false, 0); }
     static void prepareAttack(FbzEndBossInstance boss) throws Exception {
         set(boss, "nativeStarted", true);
@@ -316,7 +330,10 @@ class TestFbzCampaignBossRecipe {
             @Override public GameModule gameModule() { return module; }
             @Override public LevelEventProvider levelEventProvider() { return bridge; }
             @Override public int romZoneId() { return zone; }
+            // A Knuckles head submits ArtKosM_EggRoboHead through the native module queue.
+            @Override public com.openggf.level.resources.KosinskiModuleQueue kosinskiModuleQueue() { return kosQueue; }
         };
+        final com.openggf.level.resources.KosinskiModuleQueue kosQueue = acceptingKosQueue();
         World(PlayerCharacter character) {
             GraphicsManager.getInstance().initHeadless();
             services.withPlayerQuery(new ObjectPlayerQuery(() -> player, List::of));
@@ -338,6 +355,17 @@ class TestFbzCampaignBossRecipe {
             return controller;
         }
         void tick() { manager.update(0, player, List.of(), frame++); }
+        private static com.openggf.level.resources.KosinskiModuleQueue acceptingKosQueue() {
+            var queue = org.mockito.Mockito.mock(com.openggf.level.resources.KosinskiModuleQueue.class);
+            try {
+                org.mockito.Mockito.when(queue.enqueue(org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                        .thenReturn(true);
+            } catch (java.io.IOException impossible) {
+                throw new AssertionError(impossible);
+            }
+            return queue;
+        }
     }
     static final class DeclinedRecipe extends ObjectCallbackAbortException {
         DeclinedRecipe() { super("controlled optional provider first fault", null); }

@@ -80,6 +80,25 @@ class TestLrzFallingSpikeObjectInstance {
         assertFalse(spike.isSolidFor(null), "a falling spike calls no SolidObjectFull");
     }
 
+    /**
+     * loc_42898 and loc_428D6 exit through Sprite_CheckDeleteTouch3; loc_42904 ends in
+     * SolidObjectFull and Sprite_OnScreen_Test, so a landed spike leaves the collision
+     * response list the Flickies scan (sonic3k.asm:88030-88031,88045-88055).
+     */
+    @Test
+    void onlyTheHangingAndFallingRoutinesListTheSpike() {
+        LrzFallingSpikeObjectInstance spike = spike(5);
+        spike.setServices(services());
+        spike.update(1, playerAt(BASE_X + 0x40));
+        assertTrue(spike.isWaiting());
+        assertTrue(spike.publishesTouchResponseListEntryThisFrame(), "loc_42898");
+        spike.update(2, playerAt(BASE_X));
+        assertTrue(spike.publishesTouchResponseListEntryThisFrame(), "loc_428D6");
+        spike.landForTest();
+        spike.update(3, playerAt(BASE_X));
+        assertFalse(spike.publishesTouchResponseListEntryThisFrame(), "loc_42904");
+    }
+
     /** {@code move.w #$13,d1 / #$10,d2 / #$11,d3} (sonic3k.asm:88050-88052). */
     @Test
     void solidParamsAreTheLandedRoutineArguments() {

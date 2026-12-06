@@ -1703,3 +1703,121 @@ the active bridge's object pass. Under reverse gravity, `loc_1E4D6`
 plus the live Y radius and preserves the position fraction.
 The Sonic and Tails SSZ segment, which runs in Death Egg at this point,
 compares the same transfer from the invisible block at f21124.
+
+
+## Gravity hub launch animation (2026-12-03)
+
+`TestS3kDezGravityHubHeadless#theLaunchedStateOnlyResetsOnceThePlayerHasLeftTheWindow`
+checks the ordinary player animation permission at launch and the hub's
+mapping write during the last pass inside the window. The first pass
+outside keeps the mapping written in the player slot. The solo Tails SSZ
+replay exercises the original input through the DEZ2 hub and tube mount.
+
+
+## Reverse-gravity unroll on object landings (2026-12-04)
+
+`TestSolidObjectManager#s3kReverseGravityRollingObjectLandingMirrorsTheRadiusDelta`
+lands a rolling and a standing body on the same object under reverse
+gravity and requires the same final centre. The solo Tails SSZ replay
+covers the original rolling spring landing at f17841.
+
+
+## Reverse-gravity Tails catch-up (2026-12-04)
+
+`TestSidekickCpuControllerCatchUpFlight#reverseGravityCatchUpTeleportsTailsBelowSonic`
+requires the catch-up teleport to place Tails $C0 below the player while
+reverse gravity is active. The Sonic and Tails SSZ replay covers the
+original re-entry at f21187.
+
+
+## Teleporter pose flip (2026-12-04)
+
+`TestS3kDezTeleporterHeadless#theSpinPoseFlipsTheRenderFlagsButNotTheFacing`
+spins a left-facing rider through the whole ramp and requires its facing
+to stay left while the pose table's flip reaches the render flags. The
+solo Tails SSZ replay now passes through every DEZ2 teleporter ride in
+its route.
+
+
+## Vertical gravity tube dirty Player 2 registers (2026-12-04)
+
+`TestS3kDezGravityTubeHeadless#playerOnesDplcLoadHandsThePlayerTwoPassItsDirtyRegisters`
+mounts Sonic on a vertical tube while Tails is airborne $153 pixels above
+it. It requires Tails to be caught on status bit 1 with `x_vel` cleared,
+and requires the next pass, where Sonic's frame does not change, to leave
+Tails alone. The Sonic and Tails SSZ replay covers the original catch at
+f21476.
+
+`TestS3kDezGravityTubeHeadless#aCleanPassInsideTheBandCatchesTheDirtyBitRiderAgain`
+moves that rider into the $C0 band, right of the tube, before a clean
+pass. The catch tests only `object_control` bit 7, so it requires bit 4
+to join bit 1 and the swing to restart at angle 0 (`x_pos` = tube + $10,
+frame $6D). The replay covers this re-catch at f21529.
+
+`TestS3kDezGravityTubeHeadless#stackedTubesShareTheRiderAngleAndALowerDirtyCatchKeepsTheUpperBit`
+stacks a $C0 tube above a $90 tube. Tails is caught by the upper tube on
+bit 4, and the lower tube's catch, on Sonic's dirty bit 1, must leave
+that bit set. Both tubes must then read the same `_unkF7B0+1` angle
+($88), and the upper tube's next clean pass must advance it to $90 with
+Tails at frame $73. The replay covers the handoff at f21548-f21614.
+
+
+## Energy bridge CPU interact word (2026-12-04)
+
+`TestS3kDezGravityTubeInteractWord#theEnergyBridgeRefreshesTheCpuWordThatAnOffscreenTubeCatchCompares`
+stands Tails on an energy bridge during a visible CPU pass and requires
+`Tails_CPU_interact` to become 4. A gravity tube then catches Tails off
+screen, and the test requires Tails to stay in play. The Sonic and Tails
+SSZ replay covers the original catch at f21477.
+
+
+## Rideable DEZ object CPU interact words (2026-12-04)
+
+`TestS3kDezGravityTubeInteractWord#everyRideableDeathEggSolidPublishesWordFour`
+stands Tails on each of the staircase, gravity switch, gravity puzzle and
+bumper wall during a visible CPU pass and requires `Tails_CPU_interact`
+to become 4. `TestDezMinibossArm#theArmPublishesItsRoutineWordAndThenFlickerMovesWord`
+requires the miniboss arm to report 7, then 8 once it becomes
+`Obj_FlickerMove` debris.
+
+## Gravity hub object_control bit 7 (2026-12-05)
+
+`TestS3kDezGravityHubHeadless#theCaptureStopsThePlayerAndTakesControl`
+requires the hub's capture (`move.b #$83,object_control(a1)`) to leave the
+player object-controlled with the CPU disallowed, so the Tails CPU's
+`tst.b object_control(a0)` / `bmi` skips its input replay. The Sonic and
+Tails SSZ replay covers a held Tails at f21600-f21615.
+
+## Invulnerability flash ending in the teleporter (2026-12-05)
+
+`TestInvulnerabilityDisplayDecision#aZeroWriteAfterTheTickKeepsTheTicksSkip`
+requires a timer of 1, ticked by `Tails_Display` and then rewritten to 0
+(as `loc_48DF6` does when the teleporter's window closes), to keep the
+tick's skipped draw. `aZeroWriteAfterTheTickKeepsTheTicksDraw` is the
+control: a tick that saw bit 2 set still draws. The Sonic and Tails SSZ
+replay covers the teleporter ride ending at f22813.
+
+## Gravity switch press frame and Player 2 release (2026-12-05)
+
+`TestS3kDezGravityObjectsHeadless#theGravitySwitchPressesOnTheFrameThePlayerLands`
+requires the pad's own `SolidObjectFull` call (`loc_48AD6`) to press it
+and run `sub_48B40` in the same routine call as the landing.
+`theGravitySwitchReleasesTheRiderThatPressedIt` adds the `anim` and
+`jumping` wipe and the 8 px `add.w d0,y_pos(a1)` nudge for a player whose
+contact bits are in its mask. `theGravitySwitchReleasesPlayerTwoWithoutNudgingIt`
+requires the Player_2 call to wipe Tails' speeds without the nudge. The
+tests answer the inline solid call through the solid execution registry;
+the old pending-contact restore test was removed with the latches it
+covered. The Sonic and Tails SSZ replay covers a press at f23566.
+
+## Tilting bridge contact state (2026-12-05)
+
+`TestS3kDezTiltingBridgeHeadless#fallingSectionsKeepTheirSolidBitsOnTheSlotNotTheMovingSpawn`
+requires every section to key its solid bits on the instance, because a
+falling section moves its dynamic spawn each frame and `loc_1E0A2` must
+still find a pusher's bit to write `move.w #1,anim(a1)`.
+`walkingOffASectionClearsItsStandingBitInTheSameSolidCall` requires
+`loc_1DC98` to clear the section's standing bit in the call that unseats
+the rider, because `loc_46E4C` reads that bit for the next tilt pass. The
+Sonic and Tails SSZ replay covers the push at f24241 and the walk-off at
+f29992.

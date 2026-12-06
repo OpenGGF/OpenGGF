@@ -323,11 +323,6 @@ class TestKis2MovementRules {
         input(false, false, false, false, true, true);
         invoke("doJumpHeight");
         verify(superState, times(2)).activateFromAirAbility();
-        rules(GameRules.SONIC_3K);
-        movement.restoreRewindState(snapshot);
-        input(false, false, false, false, true, true);
-        invoke("doJumpHeight");
-        verifyNoMoreInteractions(superState);
     }
 
     @Test

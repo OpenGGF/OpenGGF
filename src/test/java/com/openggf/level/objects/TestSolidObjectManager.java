@@ -28,6 +28,8 @@ import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.objects.badniks.IwamodokiBadnikInstance;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
@@ -38,6 +40,7 @@ import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
 import com.openggf.game.sonic3k.objects.LrzFallingSpikeObjectInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
+import com.openggf.game.sonic3k.objects.LrzSolidMovingPlatformObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.ParallaxManager;
 import com.openggf.physics.Sensor;
@@ -57,6 +60,7 @@ import org.mockito.MockedStatic;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -606,6 +610,108 @@ public class TestSolidObjectManager {
         } finally {
             GameModuleRegistry.setCurrent(previous);
         }
+    }
+
+    // loc_1E154 lifts a rising player and branches to loc_1E198 on y_vel < 0
+    // (sonic3k.asm:41651-41681). That return never reaches loc_1E0A2 or
+    // sub_1E0C2 (41557-41577), so the object's pushing bit and the player's
+    // anim word survive. LRZ miniboss f24581: native keeps Tails's Hurt $1A
+    // until the next pass misses and releases the hit-flash latch.
+    @Test
+    public void s3kRisingTopLiftKeepsTheObjectPushLatchAndAnimWord() {
+        GameModule previous = GameModuleRegistry.getCurrent();
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        try {
+            SolidObjectParams params = new SolidObjectParams(0x33, 4, 4);
+            TestSolidObject object = new TestSolidObject(100, 100, params, false, 0x33);
+            ObjectManager manager = buildManager(object);
+
+            TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+            player.useGameRules(GameRules.SONIC_3K);
+            player.setWidth(20);
+            player.setHeight(38);
+            int maxTop = params.airHalfHeight() + player.getYRadius();
+            player.setCentreX((short) 100);
+            player.setCentreY((short) (100 - 4 - maxTop + 1));
+            player.setYSpeed((short) -0x100);
+            player.setAir(true);
+            player.setAnimationId(Sonic3kAnimationIds.HURT.id());
+            manager.solidContacts().setPushLatch(player, object);
+
+            int startCentreY = player.getCentreY();
+            runObjectPass(manager, player);
+
+            assertEquals(startCentreY + 2, player.getCentreY(), "loc_1E154 lifts the rising player");
+            assertFalse(player.isOnObject(), "loc_1E198 returns d4=0 without RideObject_SetRide");
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, player, object),
+                    "loc_1E198 skips sub_1E0C2, so the object's pushing bit survives");
+            assertEquals(Sonic3kAnimationIds.HURT.id(), player.getAnimationId(),
+                    "loc_1E198 skips loc_1E0A2's Walk/Run anim word");
+        } finally {
+            GameModuleRegistry.setCurrent(previous);
+        }
+    }
+
+    // loc_2588C (sonic3k.asm:51075-51089) moves Obj_LRZSolidMovingPlatforms and then
+    // runs SolidObjectFull on the same SST. The edge contact's pushing bit lives in that
+    // slot's status byte (loc_1E06E, 41533-41545), so the next miss still finds and
+    // clears it at loc_1E0A2 / sub_1E0C2 (41557-41577) after the platform has moved.
+    // S+T LRZ f27911-f27912: Tails touches the edge, steps off, and the ROM clears
+    // Status_Push.
+    @Test
+    void s3kLrzMovingPlatformReleasesItsSidePushAfterItMoves() {
+        var module = new Sonic3kGameModule();
+        // Mover 6 is loc_25938, the $5F ramp on y: still for ten frames, then one pixel.
+        var platform = new LrzSolidMovingPlatformObjectInstance(
+                new ObjectSpawn(0xA0, 0x100, 0x2D, 0x06, 0, false, 0));
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = new TestObjectServices().withGameModule(module)
+                .withCamera(camera)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(sidekick));
+        ObjectManager manager = buildManager(platform, services);
+        services.withDirectObjectManager(manager);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setWidth(20);
+        sidekick.setHeight(38);
+        int edgeX = 0xA0 + platform.getSolidParams().halfWidth();
+        sidekick.setCentreX((short) edgeX);
+        sidekick.setCentreY((short) (0x100 - 0x60));
+        sidekick.setAir(false);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(sidekick.getPushing(), "loc_1E06E: bset #Status_Push on the edge contact");
+        assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, platform),
+                "loc_1E06E: bset d4,status(a0)");
+
+        // Step off every other frame; stop on the step-off frame where loc_25938 also moves
+        // the platform, so the miss has to find the bit the moved slot still owns.
+        int beforeY = platform.getCentreY();
+        for (int frame = 1; frame < 64; frame++) {
+            beforeY = platform.getCentreY();
+            sidekick.setCentreX((short) (edgeX + 1));
+            sidekick.setXSpeed((short) 0x80);
+            sidekick.setGSpeed((short) 0x80);
+            manager.update(0, main, List.of(sidekick), frame, false, true, false);
+            if (platform.getCentreY() != beforeY) {
+                break;
+            }
+            // Still frames: put the sidekick back on the edge, so the bit is set again.
+            sidekick.setCentreX((short) edgeX);
+            sidekick.setXSpeed((short) 0);
+            sidekick.setGSpeed((short) 0);
+            manager.update(0, main, List.of(sidekick), ++frame, false, true, false);
+            assertTrue(sidekick.getPushing(), "frame " + frame);
+        }
+        assertNotEquals(beforeY, platform.getCentreY(), "loc_25938 moved the platform on the step-off frame");
+        assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, platform),
+                "sub_1E0C2 clears the moved slot's pushing bit");
+        assertFalse(sidekick.getPushing(),
+                "sub_1E0C2: bclr #Status_Push, because the slot still owns the bit");
     }
 
     @Test
@@ -2453,6 +2559,34 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    public void s3kTopLandingKeepsTheLiveRadiusUnlessRolling() {
+        for (boolean rolling : new boolean[] {false, true}) {
+            var object = new com.openggf.game.sonic3k.objects.CnzRisingPlatformInstance(
+                    new ObjectSpawn(100, 100, 0, 0, 0, false, 0));
+            ObjectManager manager = buildManager(object);
+            object.snapshotPreUpdatePosition();
+            TestPlayableSprite player = topWindowPlayer();
+            int standRadius = player.getYRadius();
+            // Knuckles keeps the $A glide radius while climbing; a roll uses $E.
+            int liveRadius = rolling ? 0xE : 0xA;
+            if (rolling) player.setRolling(true);
+            player.applyCustomRadii(rolling ? 7 : 0xA, liveRadius);
+            int y = 100 - 0x11 - liveRadius - 4 + 8;
+            player.setCentreY((short) y);
+            player.resetPositionHistory();
+
+            runObjectPass(manager, player);
+
+            assertTrue(player.isOnObject(), "rolling=" + rolling);
+            assertEquals(standRadius, player.getYRadius(), "Player_TouchFloor restores the default radius");
+            // loc_1E45A (sonic3k.asm:42044-42062) snaps with the live radius;
+            // Knux_TouchFloor (32869-32894) moves y only under Status_Roll.
+            int expected = 100 - 0x11 - (rolling ? standRadius : liveRadius) - 1;
+            assertEquals(expected, player.getCentreY(), "rolling=" + rolling);
+        }
+    }
+
+    @Test
     public void s3kFlatTopWindowMirrorsTheNativeReverseEntry() {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         com.openggf.game.GameServices.gameState().setReverseGravityActive(true);
@@ -2475,6 +2609,36 @@ public class TestSolidObjectManager {
                 assertEquals(100 + 0x11 + radius, player.getCentreY());
             }
         }
+    }
+
+    @Test
+    public void s3kReverseGravityRollingObjectLandingMirrorsTheRadiusDelta() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        com.openggf.game.GameServices.gameState().setReverseGravityActive(true);
+        SolidObjectParams params = new SolidObjectParams(16, 8, 8);
+        int[] landed = new int[2];
+        for (int rolling = 0; rolling < 2; rolling++) {
+            TestSolidObject object = new TestSolidObject(100, 100, params);
+            ObjectManager manager = buildManager(object);
+            TestPlayableSprite player = topWindowPlayer();
+            player.setRolling(rolling == 1);
+            int radius = player.getYRadius();
+            // Mirrored arrival from below, two pixels inside the surface.
+            player.setCentreY((short) (100 + params.groundHalfHeight() + radius - 2));
+            player.resetPositionHistory();
+
+            runObjectPass(manager, player);
+
+            assertTrue(player.isOnObject(), "rolling=" + rolling);
+            assertFalse(player.getRolling(), "rolling=" + rolling);
+            landed[rolling] = player.getCentreY();
+        }
+        // Player_TouchFloor (sonic3k.asm:24388-24392) negates the old-minus-standing
+        // y_radius word under Reverse_gravity_flag, as Tails_TouchFloor does
+        // (sonic3k.asm:29181-29185), so the unrolled body keeps its feet on the
+        // same mirrored surface.
+        assertEquals(landed[0], landed[1],
+                "a rolling arrival unrolls toward the mirrored surface");
     }
 
     @Test
@@ -4173,6 +4337,80 @@ public class TestSolidObjectManager {
         @Override
         public void draw() {
             // No-op for tests.
+        }
+    }
+
+    /**
+     * Obj_Iwamodoki (sonic3k.asm:196606-196625) calls SolidObjectFull every frame. An
+     * off-screen Tails skips the P2 pass (41045-41054) and clears his own Status_Push in
+     * Tails_InputAcceleration_Path (27830-27854), but the rock keeps its pushing bit. When
+     * Tails is back on screen and the rock is off screen, loc_1DF88 (41435-41436) reaches
+     * loc_1E0A2 with that bit set and writes the Walk/Run word.
+     */
+    @Test
+    void iwamodokiOffscreenReleaseWritesWalkRunAfterTheSidekickDroppedItsPush() {
+        try {
+            var module = new Sonic3kGameModule();
+            AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+            var rock = new IwamodokiBadnikInstance(new ObjectSpawn(
+                    100, 100, Sonic3kObjectIds.HCZ_END_BOSS, 0, 0, false, 0));
+            var main = new TestPlayableSprite((short) 0, (short) 0);
+            var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+            var camera = new Camera(SonicConfigurationService.createStandalone());
+            var services = new TestObjectServices().withGameModule(module)
+                    .withCamera(camera)
+                    .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                    .withSidekicks(List.of(sidekick));
+            ObjectManager manager = buildManager(rock, services);
+            services.withDirectObjectManager(manager);
+            sidekick.useGameRules(GameRules.SONIC_3K);
+            sidekick.setCpuControlled(true);
+            sidekick.setRenderFlagOnScreen(true);
+            sidekick.setWidth(20);
+            sidekick.setHeight(38);
+            sidekick.setAir(false);
+            sidekick.setCentreX((short) 300);
+            sidekick.setCentreY((short) 100);
+            int frame = 0;
+            for (; frame < 3 && !rock.awake(); frame++) {
+                manager.update(0, main, List.of(sidekick), frame, false, true, false);
+                manager.refreshPostCameraRenderState();
+            }
+            assertTrue(rock.awake(), "Obj_WaitOffscreen releases the rock once it has been drawn");
+
+            sidekick.setCentreX((short) (100 - rock.getSolidParams().halfWidth() + 1));
+            sidekick.setXSpeed((short) 0x100);
+            sidekick.setAnimationId(Sonic3kAnimationIds.PUSH.id());
+            manager.update(0, main, List.of(sidekick), frame++, false, true, false);
+            manager.refreshPostCameraRenderState();
+            assertTrue(sidekick.getPushing());
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+
+            // Tails_InputAcceleration_Path clears only his own Status_Push and sets Wait.
+            sidekick.setPushing(false);
+            sidekick.setXSpeed((short) 0);
+            sidekick.setAnimationId(Sonic3kAnimationIds.WAIT.id());
+            sidekick.getAnimationManager().update(0);
+            sidekick.setRenderFlagOnScreen(false);
+            manager.update(0, main, List.of(sidekick), frame++, false, true, false);
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock),
+                    "the skipped Player_2 pass leaves the rock's pushing bit set");
+
+            // The rock's right edge is $70; a camera at $78 leaves it just off screen.
+            camera.setX((short) 0x78);
+            manager.refreshPostCameraRenderState();
+            assertFalse(rock.isWithinSolidContactBounds(), "Render_Sprites clears the rock's on-screen bit");
+            sidekick.setCentreX((short) 300);
+            sidekick.setRenderFlagOnScreen(true);
+            manager.update(0, main, List.of(sidekick), frame, false, true, false);
+            assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
+            assertEquals(Sonic3kAnimationIds.WALK.id(), sidekick.getAnimationId(),
+                    "loc_1E0A2 writes Walk to anim");
+            assertEquals(Sonic3kAnimationIds.RUN.id(),
+                    sidekick.getAnimationManager().captureRewindState().lastAnimationId(),
+                    "and Run to the adjacent prev_anim byte");
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
         }
     }
 }

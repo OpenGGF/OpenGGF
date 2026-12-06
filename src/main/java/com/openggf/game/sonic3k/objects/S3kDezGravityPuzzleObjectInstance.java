@@ -19,6 +19,7 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
@@ -69,7 +70,18 @@ import java.util.List;
  * {@code flip_speed = 4}, {@code anim = 0}).
  */
 public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        RomObjectCodePointerProvider {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_DEZGravityPuzzle (sonic3k.asm:96133) installs only
+        // loc_49986 (:96184).
+        // Every routine is $0004xxxx. Its SolidObjectFull2 rides publish Status_OnObj with this
+        // interact, so sub_13EFC (sonic3k.asm:26856-26883) reads the word for the Tails CPU.
+        return 0x0004;
+    }
+
 
     // Native shaft and six marker-panel frames describe gravity settings, not horizontal-facing bodies.
 

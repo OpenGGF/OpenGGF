@@ -108,7 +108,8 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
                 if (partner) {
                     PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, jump, jump);
                 } else {
-                    sprite.setForcedInputMask(jump);
+                    // sub_58002 (sonic3k.asm:117154-117161) writes $2020: C held and pressed.
+                    PlayableSpriteInternalAccess.setForcedInputMasks(sprite, jump, jump);
                     sprite.writeLogicalInputAndCurrentFollowerHistory(jump, true);
                 }
                 sprite.setForcedJumpPress(true);
@@ -133,7 +134,9 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
             if (partner) {
                 PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, held, 0);
             } else {
-                sprite.setForcedInputMask(held);
+                // loc_58034/loc_58044 (sonic3k.asm:117175-117182) write $2800 or $2400:
+                // C and a direction held, with an empty pressed byte.
+                PlayableSpriteInternalAccess.setForcedInputMasks(sprite, held, 0);
                 sprite.writeLogicalInputAndCurrentFollowerHistory(held, false);
             }
             sprite.suppressNextJumpPress();

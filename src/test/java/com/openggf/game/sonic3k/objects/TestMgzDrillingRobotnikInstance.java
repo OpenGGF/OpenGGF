@@ -401,6 +401,44 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
+    void escapingShipBodyBecomesHittableAgainWhenTheHitFlashEnds() throws Exception {
+        RecordingServices services = new RecordingServices(camera);
+        MgzDrillingRobotnikInstance boss = createBoss(services);
+        boss.update(0, null);
+
+        setPrivateInt(boss, "waitTimer", 0);
+        boss.getState().routine = staticInt("ROUTINE_HANG");
+
+        boss.onPlayerAttack(null, null);
+        boss.update(1, null);
+        boss.update(2, null);
+        assertEquals(staticInt("ROUTINE_CEILING_ESCAPE"), boss.getState().routine);
+        assertEquals(0, boss.getCollisionFlags(), "the $20-frame hit flash is still running");
+
+        int frame = 3;
+        while (boss.getState().invulnerable) {
+            boss.update(frame++, null);
+        }
+        int routine = boss.getState().routine;
+        assertTrue(routine == staticInt("ROUTINE_CEILING_ESCAPE")
+                        || routine == staticInt("ROUTINE_ESCAPE_WAIT"),
+                "the escape outlasts the flash");
+        // Obj_MGZ2DrillingRobotnikStart runs MGZ2_SpecialCheckHit and
+        // Draw_And_Touch_Sprite after every routine, including $16/$18
+        // (sonic3k.asm:142484-142490); with mapping_frame 0 the expired
+        // flash restores collision_flags from $25 (sonic3k.asm:144465-144470).
+        assertEquals(0x0F, boss.getCollisionFlags(),
+                "the escaping ship's body is touchable again once the flash ends");
+        assertEquals(0x0F, boss.getMultiTouchRegions()[0].collisionFlags());
+
+        boss.onPlayerAttack(null, null);
+        boss.update(frame, null);
+        assertTrue(boss.getState().invulnerable,
+                "a second hit during the escape starts a new flash (Touch_Enemy, sonic3k.asm:20945-20958)");
+        assertEquals(0, boss.getCollisionFlags());
+    }
+
+    @Test
     void thrusterFlamesFlickerFromGameplayFrameNotRenderPass() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzDrillingRobotnikInstance boss = createBoss(services);
@@ -542,6 +580,32 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
+    void endBossAirApproachAppliesBothVelocitiesInEachMoveSprite2() throws Exception {
+        RecordingServices services = new RecordingServices(camera);
+        MgzEndBossInstance boss = createEndBoss(services);
+        setPrivateInt(boss, "waitTimer", 0);
+        boss.getState().routine = staticInt("ROUTINE_END_AIR_APPROACH");
+        boss.getState().x = 0x3E00;
+        boss.getState().y = 0x0700;
+        setPrivateInt(boss, "xSubpixel", 0);
+        setPrivateInt(boss, "ySubpixel", 0);
+        setPrivateInt(boss, "xVel", -0x80);
+        setPrivateInt(boss, "yVel", 0x40);
+        PlayableEntity player = mock(PlayableEntity.class);
+        when(player.getCentreX()).thenReturn((short) 0x3D00);
+
+        boss.update(1, player);
+
+        // loc_6C5C4 (sonic3k.asm:143004-143012): MoveSprite2, Swing_UpAndDown,
+        // MoveSprite2. Each MoveSprite2 adds x_vel and y_vel (36093-36102).
+        int swungYVel = getPrivateInt(boss, "yVel");
+        int fixedY = (boss.getState().y << 8) | getPrivateInt(boss, "ySubpixel");
+        assertEquals((0x0700 << 8) + 0x40 + swungYVel, fixedY,
+                "the pre-swing y_vel and the swung y_vel both reach y_pos");
+        assertEquals(0x3E00 - 1, boss.getState().x, "x_vel -$80 is applied twice");
+    }
+
+    @Test
     void endBossConsumesEightHitsBeforeDefeat() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzEndBossInstance boss = createEndBoss(services);
@@ -552,6 +616,7 @@ class TestMgzDrillingRobotnikInstance {
 
         for (int i = 7; i >= 0; i--) {
             boss.getState().invulnerable = false;
+            setPrivateBoolean(boss, "pendingMiniHit", false);
             boss.onPlayerAttack(null, null);
             assertEquals(i, boss.getCollisionProperty());
         }
@@ -574,6 +639,7 @@ class TestMgzDrillingRobotnikInstance {
 
         for (int i = 0; i < 8; i++) {
             boss.getState().invulnerable = false;
+            setPrivateBoolean(boss, "pendingMiniHit", false);
             boss.onPlayerAttack(null, null);
         }
 
@@ -612,6 +678,7 @@ class TestMgzDrillingRobotnikInstance {
 
         for (int i = 0; i < 8; i++) {
             boss.getState().invulnerable = false;
+            setPrivateBoolean(boss, "pendingMiniHit", false);
             boss.onPlayerAttack(null, null);
         }
 
@@ -1368,7 +1435,7 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
-    void movingAirAttackPublishesFoldedDrillTouchFromLaterChildSlotPosition() throws Exception {
+    void movingAirAttackDrillTouchReadsTheChildsLiveSstPosition() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzEndBossInstance boss = createEndBoss(services);
         boss.update(0, null);
@@ -1384,8 +1451,11 @@ class TestMgzDrillingRobotnikInstance {
 
         TouchResponseProvider.TouchRegion[] regions = boss.getMultiTouchRegions();
 
-        assertEquals(0x06E2, regions[1].y(),
-                "loc_6C9E8 refreshes after the parent MoveSprite2 slot, so the folded drill tip publishes from y-$34");
+        // Touch_Loop reads the listed child's live y_pos (sonic3k.asm:20696-20731).
+        // Players run before the boss, so the drill tip still sits at the
+        // previous pass's parent y-$34; nothing projects the next MoveSprite2.
+        assertEquals(0x06E4, regions[1].y(),
+                "the drill tip is touched at its live child-slot position, parent y-$34");
     }
 
     @Test
@@ -1411,7 +1481,7 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
-    void movingAirAttackPublishesFoldedBodyFromLiveCollisionListPosition() throws Exception {
+    void movingAirAttackBodyTouchReadsTheLiveSstPosition() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzEndBossInstance boss = createEndBoss(services);
         boss.update(0, null);
@@ -1425,8 +1495,8 @@ class TestMgzDrillingRobotnikInstance {
 
         TouchResponseProvider.TouchRegion[] regions = boss.getMultiTouchRegions();
 
-        assertEquals(0x3D44, regions[0].x(),
-                "the native collision-list pointer is live across the remaining parent/V-int phases");
+        assertEquals(0x3D40, regions[0].x(),
+                "Touch_Loop reads the body's live x_pos before the boss's next MoveSprite2 (sonic3k.asm:20696-20715)");
         assertEquals(0x0710, regions[0].y());
     }
 
@@ -1472,7 +1542,7 @@ class TestMgzDrillingRobotnikInstance {
     }
 
     @Test
-    void airApproachHitImmediatelyForcesRightwardSweep() throws Exception {
+    void airApproachHitForcesRightwardSweepOnTheNextPass() throws Exception {
         RecordingServices services = new RecordingServices(camera);
         MgzEndBossInstance boss = createEndBoss(services);
         PlayableEntity player = mock(PlayableEntity.class);
@@ -1486,6 +1556,15 @@ class TestMgzDrillingRobotnikInstance {
 
         boss.onPlayerAttack(player, null);
         boss.update(1, player);
+
+        // Touch_Enemy clears collision_flags only; MGZ2_SpecialCheckHit sets
+        // status bit 6 after this pass's routine (sonic3k.asm:142785-142791,
+        // 144456-144457), so loc_6C5C4 still swings here.
+        assertEquals(staticInt("ROUTINE_END_AIR_APPROACH"), boss.getState().routine,
+                "loc_6C5C4's btst #6 cannot see the hit on the touch pass (sonic3k.asm:143004-143007)");
+        assertEquals(0, boss.getCollisionFlags(), "the touch already cleared the hitbox");
+
+        boss.update(2, player);
 
         assertEquals(staticInt("ROUTINE_END_AIR_SWEEP"), boss.getState().routine,
                 "loc_6C5C4 checks status bit 6 before Sonic's X-position and forces the flying attack sweep after a hit");
@@ -1518,8 +1597,8 @@ class TestMgzDrillingRobotnikInstance {
                 "loc_6D710's x_pos word write preserves the native fractional position");
         assertEquals(0x40, getPrivateInt(boss, "ySubpixel"),
                 "loc_6D710's y_pos word write preserves the native fractional position");
-        assertEquals(0x20, getPrivateInt(boss, "waitTimer"),
-                "The folded drill graph retains its later native child-publication phase after loc_6C646's $1F wait");
+        assertEquals(0x1F, getPrivateInt(boss, "waitTimer"),
+                "loc_6C646 installs a $1F Obj_Wait: 32 passes before loc_6C658 (sonic3k.asm:143040-143043)");
     }
 
     @Test

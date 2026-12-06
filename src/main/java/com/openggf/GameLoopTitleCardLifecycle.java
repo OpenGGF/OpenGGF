@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.camera.Camera;
 import com.openggf.control.InputHandler;
 import com.openggf.game.TitleCardProvider;
@@ -213,17 +214,15 @@ final class GameLoopTitleCardLifecycle {
                 .filter(AbstractPlayableSprite.class::isInstance)
                 .map(AbstractPlayableSprite.class::cast)
                 .toList();
-        int[] forcedInputMasks = new int[playables.size()];
+        int[] forcedInputs = new int[playables.size()];
         for (int i = 0; i < playables.size(); i++) {
-            AbstractPlayableSprite playable = playables.get(i);
-            forcedInputMasks[i] = playable.getForcedInputMask();
-            playable.clearForcedInputMask();
+            forcedInputs[i] = PlayableSpriteInternalAccess.takeForcedInput(playables.get(i));
         }
         try {
             host.sprites().update(host.input());
         } finally {
             for (int i = 0; i < playables.size(); i++) {
-                playables.get(i).setForcedInputMask(forcedInputMasks[i]);
+                PlayableSpriteInternalAccess.restoreForcedInput(playables.get(i), forcedInputs[i]);
             }
         }
     }

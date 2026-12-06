@@ -10,6 +10,7 @@ import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
@@ -64,7 +65,8 @@ import java.util.List;
  * {@code Delete_Sprite_If_Not_In_Range} reads back, so it is recorded rather than modelled.
  */
 public final class S3kDezEnergyBridgeObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        RomObjectCodePointerProvider {
 
     // Native energy-bridge phase and mounting flips describe a geometric surface without logical facing.
 
@@ -82,6 +84,14 @@ public final class S3kDezEnergyBridgeObjectInstance extends AbstractObjectInstan
     private static final int MAPPING_FRAME_MASK = 3;
     /** {@code andi.b #7,d0 / bne} (:93996-93997). */
     private static final int ZAP_PERIOD_MASK = 7;
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_DEZEnergyBridge (sonic3k.asm:93955) installs loc_47E62 (:93972) or
+        // loc_47E8C (:93988); every routine is $0004xxxx. sub_13EFC refreshes and
+        // compares Tails_CPU_interact against this word (sonic3k.asm:26856-26883).
+        return 0x0004;
+    }
 
     /** Which routine is installed: {@code loc_47E8C} when true, {@code loc_47E62} when false. */
     private boolean on;

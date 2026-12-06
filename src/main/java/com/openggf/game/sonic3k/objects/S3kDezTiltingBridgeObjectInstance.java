@@ -128,6 +128,21 @@ public final class S3kDezTiltingBridgeObjectInstance extends AbstractObjectInsta
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.MANUAL_CHECKPOINT; }
     @Override public SolidObjectParams getSolidParams() { return SolidObjectParams.of(0x1B,0x10,0x11); }
     @Override public SolidRoutineProfile getSolidRoutineProfile() { return SolidRoutineProfile.fullSolid(false); }
+    /**
+     * loc_46F54's SolidObjectFull keeps each player's standing and pushing bits in this
+     * section's own status(a0), and a falling section moves its dynamic spawn every frame.
+     * The bits must follow the SST slot, or loc_1E0A2 (sonic3k.asm:41557-41577) cannot
+     * find a pusher's bit once the section has dropped away and never writes
+     * move.w #1,anim(a1), which restarts the walk animation on the next frame.
+     */
+    @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
+    /**
+     * SolidObjectFull_1P (sonic3k.asm:41060-41074) sends an airborne rider, or one
+     * outside the section's width, to loc_1DC98 (:41075-41080), which clears d6 in
+     * this section's status(a0) in the same call. loc_46E4C (:92823-92830) reads
+     * that bit for the next tilt pass, so the walk-off frame must not leave it set.
+     */
+    @Override public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) { return true; }
     @Override public boolean isSolidFor(PlayableEntity player) { return initialized; }
     @Override public boolean allowsObjectControlledSolidContacts() { return true; }
     @Override public boolean checksOutOfRangeAfterRoutine() { return true; }

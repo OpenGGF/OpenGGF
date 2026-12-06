@@ -1946,3 +1946,80 @@ The focused checks cover the two read phases, contact before movement and the
 stationary left turn. The [replay evidence](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-crusher-rebound-with-flicky-art)
 includes the paired complete, solo Tails and Sonic+Tails comparisons. Act 2
 cold-route breadth, viewport coverage and native visuals remain open.
+
+## Moving platform side push survives the move (2026-12-04)
+
+`loc_2588C` (sonic3k.asm:51075-51089) moves `Obj_LRZSolidMovingPlatforms`
+and then calls `SolidObjectFull` on the same SST. An edge
+contact sets that slot's pushing bit and the player's `Status_Push` at
+`loc_1E06E` (41533-41545). The next miss finds the slot's bit and clears
+both at `loc_1E0A2` / `sub_1E0C2` (41557-41577), however far the platform
+has moved since. The engine keyed the latch by the platform's dynamic
+spawn, and `updateDynamicSpawn` rebuilds that spawn whenever the platform
+moves. The latch from the contact frame was orphaned, the miss found no
+bit, and Tails kept pushing. The platform now keys its latches by the live
+instance, as the other moving S3K solids already do.
+
+In the Sonic + Tails movie Tails touches the right edge of the subtype 5
+platform on row 27911 and steps off on row 27912, where the ROM clears his
+push bit. `TestSolidObjectManager` drives the `$5F` y ramp through a step-off
+on a frame where the platform moves. The old key keeps the push bit, and the
+instance key clears it.
+
+## Balance edge after a hurt landing (2026-12-05)
+
+On row 30701 of the Sonic + Tails movie Tails takes his first control frame
+after a hurt landing. `Tails_InputAcceleration_Path` balances on the
+`next_tilt`/`tilt` pair copied at the end of the previous control frame
+(`loc_138AA`, sonic3k.asm:26283-26284). The hurt routine `loc_1569C`
+(29214-29226) lands through `sub_15716` and `Tails_DoLevelCollision` and has
+no copy, so the pair is still the one from the last control frame before the
+hit: `next_tilt` `$01`, `tilt` `$03`. The ROM takes the `tilt` branch, sets
+`Status_Facing` and plays animation `$06`.
+
+That pair is not Tails's own probe. He was airborne over empty tiles, and
+`Sonic_CheckFloor` leaves both registers alone when its search finds no tile,
+so the copy picked up what Sonic's AnglePos had left. Sonic was on a left
+wall, where `Player_WalkVertL` (19079-19109) probes the upper edge into
+`Primary_Angle` and the lower edge into `Secondary_Angle`;
+`Player_WalkVertR` (18920-18949) does the same. The engine always sent the
+second ground sensor to `Primary_Angle`, which is right for floor and ceiling
+but is the lower edge on a wall, so it published `$03`/`$01` instead.
+
+Two changes fix the row: the player tail skips the copy on a hurt-routine
+dispatch, and wall-mode AnglePos publishes the upper sensor as the primary
+probe. `TestPlayableSpriteMovement` covers both and fails without each change.
+
+## Iwamodoki push release while the rock is off screen (2026-12-05)
+
+In the Sonic + Tails movie Tails pushes an Iwamodoki until row 32204. On row
+32205 his idle branch in `Tails_InputAcceleration_Path`
+(sonic3k.asm:27830-27854) clears his own `Status_Push`, but the rock keeps
+his pushing bit. He is off screen, so `SolidObjectFull` skips the Player_2
+pass (41045-41054) for the next twenty frames. On row 32225 he is back on
+screen while the rock is not. `loc_1DF88` (41435-41436) sends the off-screen
+rock to `loc_1E0A2`, which finds the bit and writes `$0001` to `anim` and
+`prev_anim`. Tails's walk script restarts at mapping frame `$07` on row
+32226.
+
+The engine reaches the same release through its off-screen solid gate, which
+writes the Walk/Run word only when it can tell the object still owns the
+push. Tails was no longer pushing and had no push at frame start, so the
+gate dropped the word. `Obj_Iwamodoki` calls `SolidObjectFull` every frame
+until it detonates (196606-196625), so the rock now declares that its
+pushing bit stays authoritative across skipped Player_2 passes.
+`TestSolidObjectManager` fails without the change.
+
+## Swinging platforms are range-checked by their anchor (2026-12-05)
+
+Sonic + Tails LRZ first differed at row 34801: Sonic's `x_speed` was `$02D3`
+where the ROM shows `$0000`. In the ROM, Sonic is pushing left against an
+`Obj_LRZSolidMovingPlatforms` (51052) placed with anchor `$2020`, subtype 2. The
+engine had already deleted that platform at row 34512, and the one anchored at
+`$2060` at row 34151. `loc_2588C` (51075-51089) ends with
+`move.w $30(a0),d0 / jmp (Sprite_OnScreen_Test2).l`, and
+`Sprite_OnScreen_Test2` (37321-37326) range-tests `d0`, the anchor. The engine
+had range-tested the current, swinging `x_pos`. The platform now reports its
+anchor as its out-of-range reference. `TestLrzSolidMovingPlatform` fails
+without the change.
+

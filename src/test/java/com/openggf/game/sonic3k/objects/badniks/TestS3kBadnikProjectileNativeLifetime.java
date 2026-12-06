@@ -220,13 +220,16 @@ class TestS3kBadnikProjectileNativeLifetime {
 
     private static void assertListOwnsProjectile(
             com.openggf.game.rewind.snapshot.ObjectManagerSnapshot snapshot, boolean expected) {
-        var id = snapshot.dynamicObjects().stream().filter(entry -> entry.slotIndex() == 43)
-                .findFirst().orElseThrow().objectId();
-        // Spawn-stable refs need not encode a physical slot. Compare the actual
-        // captured owner's identity rather than reinterpreting its fields.
-        assertNotNull(id);
-        assertEquals(expected, snapshot.collisionResponseState().currentCollisionBuildObjectIds().contains(id));
-        assertEquals(expected, snapshot.collisionResponseState().previousCollisionObjectIds().contains(id));
+        var owner = snapshot.dynamicObjects().stream().filter(entry -> entry.slotIndex() == 43)
+                .findFirst().orElseThrow();
+        assertNotNull(owner.objectId());
+        // S3K's list holds SST words (Add_SpriteToCollisionResponseList,
+        // sonic3k.asm:21236-21246), so the snapshot stores the listed slot and
+        // the captured slot-43 owner above is the object that word names.
+        var state = snapshot.collisionResponseState();
+        assertTrue(state.slotAddressed(), "S3K captures the list as SST slots");
+        assertEquals(expected, state.currentCollisionSlots().contains(43));
+        assertEquals(expected, state.previousCollisionSlots().contains(43));
     }
 
     private static void camera(int x, int y) {
