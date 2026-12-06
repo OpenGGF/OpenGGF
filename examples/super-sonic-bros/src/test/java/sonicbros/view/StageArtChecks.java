@@ -17,7 +17,8 @@ public final class StageArtChecks {
     public static void check(SceneRomArt rom) {
         robotnikPortraitHasTheEggMobile(new Art(rom));
         narrowSolidPropsKeepTheirWholeHeight();
-        iceCapCrystalsAreCutInOnePiece(rom);
+        standingArtIsShownWholeOrNotAtAll(rom, "ICECAP");
+        standingArtIsShownWholeOrNotAtAll(rom, "MUSHROOM HILL");
     }
 
     /** The menus' Robotnik is the head in the Egg Mobile, not frame 0's head alone. */
@@ -93,25 +94,63 @@ public final class StageArtChecks {
     }
 
     /**
-     * IceCap's island carries crystal pillars whose middles are opaque to the top: every column of
-     * the island keeps the same height of art, so no crystal is cut into a trimmed middle between
-     * full-height edges.
+     * On the named stage's island and every platform, art standing on the ground (above the grass
+     * or snow fringe, outside walls trimmed to their foot) is drawn whole or not at all: every
+     * opaque act pixel next to a drawn one is drawn too. IceCap's crystal pillars and Mushroom
+     * Hill's pulley ratchet run up past any kept height, and platform crops ran through crystals
+     * and flowers; each was drawn as a sliced piece.
      */
-    private static void iceCapCrystalsAreCutInOnePiece(SceneRomArt rom) {
-        Stages.Stage ice = null;
-        for (Stages.Stage s : new Stages().all()) if (s.name().equals("ICECAP")) ice = s;
-        require(ice != null, "the IceCap stage");
-        StageCarver carver = new StageCarver(rom.levelKit(ice.zone(), ice.act()));
-        int[] floor = carver.floorLine(ice.x(), ice.floorY(), ice.width(), 12);
-        int[] keep = carver.keepAbove(ice.x(), floor);
-        int pillarColumns = 0;
-        for (int i = 0; i < keep.length; i++) {
-            require(keep[i] == StageCarver.KEEP_ABOVE, "IceCap column " + i + " keeps the crystals whole: " + keep[i]);
-            int run = 0;
-            while (run < StageCarver.KEEP_ABOVE && (carver.pixel(ice.x() + i, floor[i] - 1 - run) >>> 24) != 0) run++;
-            if (run >= StageCarver.KEEP_ABOVE) pillarColumns++;
+    private static void standingArtIsShownWholeOrNotAtAll(SceneRomArt rom, String name) {
+        Stages.Stage stage = null;
+        for (Stages.Stage s : new Stages().all()) if (s.name().equals(name)) stage = s;
+        require(stage != null, "the " + name + " stage");
+        StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+        StageBuilder.Built built = StageBuilder.build(rom, stage);
+        int cut = wholeOrNothing(carver, stage.x(), stage.floorY(), built.island(), name + " island");
+        for (int i = 0; i < built.platforms().size(); i++) {
+            StageBuilder.PlatformArt p = built.platforms().get(i);
+            cut += wholeOrNothing(carver, p.levelX(), stage.floorY(), p.image(), name + " platform " + i);
         }
-        require(pillarColumns > 20, "the IceCap island still stands crystal pillars (" + pillarColumns + " columns)");
+        require(cut == 0, name + ": " + cut + " drawn pixels of standing art are cut from the rest of it");
+    }
+
+    private static int wholeOrNothing(StageCarver carver, int x, int floorY, SceneImage image, String what) {
+        int width = image.width();
+        int[] floor = carver.floorLine(x, floorY, width, 12);
+        int[] keep = carver.keepAbove(x, floor);
+        int fringe = carver.fringe(x, floor);
+        // The image row of each column's floor depends only on the floor and the art kept above it.
+        int[] surface = carver.carve(x, floorY, width, 12, 1, 1, 0).surface();
+        int cut = 0;
+        for (int i = 0; i < width; i++) {
+            if (keep[i] != StageCarver.KEEP_ABOVE) continue;
+            for (int d = fringe; d < StageCarver.PROP_HEIGHT; d++) {
+                if (!drawn(image, surface, i, d)) continue;
+                int y = floor[i] - 1 - d;
+                for (int di = -1; di <= 1; di++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int ni = i + di;
+                        int ny = y + dy;
+                        if ((carver.pixel(x + ni, ny) >>> 24) == 0) continue;
+                        if (ni < 0 || ni >= width) {
+                            cut++;
+                            continue;
+                        }
+                        int nd = floor[ni] - 1 - ny;
+                        if (nd < fringe || keep[ni] != StageCarver.KEEP_ABOVE) continue;
+                        if (!drawn(image, surface, ni, nd)) cut++;
+                    }
+                }
+            }
+        }
+        if (cut > 0) System.err.println(what + ": " + cut + " cut pixels");
+        return cut;
+    }
+
+    /** Whether the image draws column {@code i}'s act pixel {@code d} rows above its floor. */
+    private static boolean drawn(SceneImage image, int[] surface, int i, int d) {
+        int r = surface[i] - 1 - d;
+        return r >= 0 && r < image.height() && (image.pixel(i, r) >>> 24) != 0;
     }
 
     private static void require(boolean ok, String message) {

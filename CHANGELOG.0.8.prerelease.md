@@ -2050,10 +2050,14 @@ under the matching area heading; see the
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
 
 - **Super Sonic Bros.** shows Robotnik in his Egg Mobile on the character select grid and
-  the battle HUD, where only his head appeared before. IceCap's island keeps its crystal
-  pillars whole: the carver trimmed their solid middles to a stub while keeping their
-  see-through edges, which left holes in each crystal. Narrow solid props such as
-  Mushroom Hill's posts are kept whole the same way; walls are still trimmed to their foot.
+  the battle HUD, where only his head appeared before. Stage islands and platforms draw
+  standing art whole or not at all. Props that end within the carver's prop height, such as
+  Mushroom Hill's mushrooms, are drawn whole. Art that runs higher (IceCap's crystal pillars,
+  Mushroom Hill's pulley ratchet) is left out. Its foot is filled with nearby clear ground
+  from the act. Platform crops move so their ends do not cut through a prop. Before, the
+  carver sliced this art at a fixed height or at a platform's end, which left crystal
+  fragments, half-drawn flowers and the ratchet's shaft on the stages. Walls are still
+  trimmed to their foot, and wide rails and tree lines keep the plain band.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.

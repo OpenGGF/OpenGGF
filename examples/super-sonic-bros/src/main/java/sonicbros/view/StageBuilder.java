@@ -15,8 +15,11 @@ import sonicbros.sim.Arena;
  * floor lines the pictures show.
  */
 public final class StageBuilder {
-    /** A drawable platform: the picture and where its top-left sits relative to the platform's left/top. */
-    public record PlatformArt(SceneImage image, double offsetX, double offsetY) { }
+    /**
+     * A drawable platform: the picture, where its top-left sits relative to the platform's
+     * left/top, and the act column its art was carved from.
+     */
+    public record PlatformArt(SceneImage image, double offsetX, double offsetY, int levelX) { }
 
     /** Everything a match on this stage needs. */
     public record Built(Stages.Stage stage, Arena arena, SceneImage island, double islandX, double islandY,
@@ -65,10 +68,10 @@ public final class StageBuilder {
         for (int i = 0; i < platforms.size(); i++) {
             Arena.Platform p = platforms.get(i);
             int w = (int) Math.round(p.x1() - p.x0());
-            int px = s.x() + 24 + (i * 97) % Math.max(1, s.width() - w - 48);
+            int px = carver.cropStart(s.x() + 24 + (i * 97) % Math.max(1, s.width() - w - 48), s.floorY(), w, 12, 24);
             StageCarver.Piece piece = carver.carve(px, s.floorY(), w, 12, 20, 9, s.zone() * 57L + i);
             int pm = median(piece.surface());
-            arts.add(new PlatformArt(piece.image(), 0, -pm));
+            arts.add(new PlatformArt(piece.image(), 0, -pm, px));
         }
         Arena arena = new Arena(left, surface, bottom, platforms, left - 190, -left + 190, -290, 210,
                 new double[] {left * 0.62, -left * 0.62, left * 0.22, -left * 0.22});
