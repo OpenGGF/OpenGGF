@@ -44,7 +44,7 @@ final class Sonic1FixedAirCountdownManager {
         // Heroes mode: a switch moves the leader's slot to another body; its state stays with the
         // body it counted for, and the new leader takes back its own.
         bodies.follow(java.util.Collections.singletonList(player),
-                com.openggf.game.GameServices.sprites().getRegisteredSidekicks(), p1);
+                Sonic1ZoneEvents.participants(player), p1);
         p1.update(player);
     }
 
