@@ -254,4 +254,18 @@ public final class SpriteManagerInternalAccess {
         requireEngineCaller();
         manager.setPlayableDrawHook(hook);
     }
+
+    /** Heroes mode: installs the session's answer to whether its team may switch leaders. */
+    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier source) {
+        requireEngineCaller();
+        manager.setTeamSwitchSource(source);
+    }
+
+    /**
+     * Whether this session plays Heroes mode, so the shield and the human role can move between
+     * team members. Team-art admission counts shield owner banks for that case.
+     */
+    public static boolean teamSwitchEnabled(SpriteManager manager) {
+        return manager != null && manager.teamSwitchEnabled();
+    }
 }

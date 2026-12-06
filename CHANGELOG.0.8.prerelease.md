@@ -66,7 +66,8 @@ under the matching area heading; see the
   error sound.
   It is off by default and unavailable in trace replay and recording,
   Competition, Time Attack, and special and bonus stages. Rewind restores the
-  controlled member. See
+  controlled member. In Sonic 3 & Knuckles a Heroes team counts two shield art
+  banks per member at launch, so at most 56 members fit. See
   [Heroes mode](docs/guide/playing/controls.md#heroes-mode) and
   [known discrepancies](docs/status/known-discrepancies.md#heroes-mode-team-switching-2026-12-06).
 

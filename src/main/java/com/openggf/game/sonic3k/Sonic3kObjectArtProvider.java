@@ -1101,6 +1101,16 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
                 !(nativeShieldBankAllowed() && humanMain));
     }
 
+    /**
+     * Heroes mode: real shields follow the leader into virtual banks, and members without a
+     * Super form draw the gold team shield through presentation banks of this same pool.
+     */
+    @Override
+    public int switchableTeamOwnerBanksRequired(int members, int instaShieldSidekicks, boolean humanMain,
+                                                boolean mainInstaShield) {
+        return ShieldPatternBanks.switchableTeamOwnerBanksRequired(members);
+    }
+
     @Override
     public void releaseShieldOwnerBanks() {
         shieldPatternBanks.clear();

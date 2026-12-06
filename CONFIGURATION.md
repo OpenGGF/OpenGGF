@@ -632,7 +632,10 @@ sidekicks. At launch, the selected team's sprite banks must fit the available
 character art space for that scene, and in Sonic 3 & Knuckles (or with it
 donating) every follower with the insta-shield (a follower Sonic) needs its own
 shield art bank: at most 113 of them, or 112 with donation. Sidekicks never
-hold other shields, so Tails and Knuckles followers do not count. A refused launch offers to keep
+hold other shields, so Tails and Knuckles followers do not count. With
+`HEROES_MODE` on, every member of a Sonic 3 & Knuckles team counts for two banks
+(a shield that follows the leader and the gold team shield), so at most 56
+members fit. A refused launch offers to keep
 the team's first sidekicks that fit and saves that shorter team where it was
 chosen.
 

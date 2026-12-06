@@ -128,6 +128,7 @@ public final class GameplaySessionFactory {
             gameplayMode.attachHeroesMode(heroes);
             SpriteManagerInternalAccess.setFrameBoundaryHook(spriteManager, heroes::onFrameBoundary);
             SpriteManagerInternalAccess.setPlayableDrawHook(spriteManager, heroes::drawMember);
+            SpriteManagerInternalAccess.setTeamSwitchSource(spriteManager, heroes::enabled);
         }
         com.openggf.game.competition.NativeCompetitionCameras.register(gameplayMode);
         WorldSessionPolicyAccess.bindGameplay(gameplayMode);

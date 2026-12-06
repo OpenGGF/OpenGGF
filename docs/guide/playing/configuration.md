@@ -144,7 +144,10 @@ character art, which depends on the characters and the level. In Sonic 3 &
 Knuckles each follower that can use the insta-shield (a follower Sonic) also
 needs its own shield art, which allows at most 113 of them (112 when another
 game donates characters or Sonic 3 & Knuckles donates to another game). Tails
-and Knuckles followers never use shields and do not count. A team that does not fit is refused at launch; the
+and Knuckles followers never use shields and do not count. With
+[Heroes mode](controls.md#heroes-mode) on, any member can hold a shield and the
+gold team shield, so every member needs two banks: a Sonic 3 & Knuckles team
+fits at most 56 members. A team that does not fit is refused at launch; the
 error says how many of its first sidekicks fit and, for a team from Settings,
 Game Setup, a save slot or the extra teams, offers to reduce it to that many.
 

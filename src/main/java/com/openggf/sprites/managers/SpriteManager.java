@@ -175,6 +175,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private final TeamLeaderRoles teamRoles = new TeamLeaderRoles(this);
 	/** Heroes mode frame-boundary owner: runs before held input is published for a level frame. */
 	private java.util.function.Consumer<InputHandler> frameBoundaryHook;
+	/** Heroes mode: whether this session's team may switch leaders (session wiring, like the hooks). */
+	private java.util.function.BooleanSupplier teamSwitchSource;
 	/** Heroes mode presentation owner: draws a playable's body and any team effect around it. */
 	private java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> playableDrawHook;
 
@@ -209,6 +211,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 	void setPlayableDrawHook(java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> hook) {
 		playableDrawHook = hook;
+	}
+
+	void setTeamSwitchSource(java.util.function.BooleanSupplier source) {
+		teamSwitchSource = source;
+	}
+
+	boolean teamSwitchEnabled() {
+		return teamSwitchSource != null && teamSwitchSource.getAsBoolean();
 	}
 
 	boolean isTemporarySidekick(AbstractPlayableSprite sprite) {
@@ -490,7 +500,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		clearAllSprites();
 		mutatorPolicySource = null;
 		motionMutators = null;
-		// frameBoundaryHook and playableDrawHook are session wiring (GameplaySessionFactory), kept across state resets.
+		// frameBoundaryHook, playableDrawHook and teamSwitchSource are session wiring (GameplaySessionFactory),
+		// kept across state resets.
 		levelManager = null;
 		frameCounter = 0;
 		inputSuppressed = false;

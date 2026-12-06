@@ -103,6 +103,17 @@ public final class ShieldPatternBanks {
         return Math.max(0, instaShieldSidekicks) + (mainNeedsBank ? 1 : 0);
     }
 
+    /**
+     * Heroes mode's worst case for a team of {@code members} whose leader can switch. Banks are
+     * keyed by body and released only when team art is admitted again. A switch moves the
+     * elemental shield to the new leader, and the native bank stays with its first human owner,
+     * so every member may end up holding a virtual bank for a real shield. Each member may also
+     * hold one {@link #presentationRenderer presentation} bank for the team's gold shield.
+     */
+    public static int switchableTeamOwnerBanksRequired(int members) {
+        return 2 * Math.max(0, members);
+    }
+
     public void clear() {
         owners.clear();
         presentationOwners.clear();

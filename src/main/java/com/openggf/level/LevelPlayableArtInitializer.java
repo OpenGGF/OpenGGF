@@ -953,10 +953,15 @@ final class LevelPlayableArtInitializer {
         }
         boolean humanMain = !main.isCpuControlled();
         boolean mainInsta = usesInstaShield(main);
+        // Heroes mode moves the shield and the human role between members, so a switchable team
+        // is counted by each source's worst case for that many members.
+        boolean switchable = com.openggf.sprites.managers.SpriteManagerInternalAccess.teamSwitchEnabled(spriteManager);
         budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), leading -> {
             int banks = 0;
             for (var source : shieldSources) {
-                banks = Math.max(banks, source.shieldOwnerBanksRequired(instaThrough[leading], humanMain, mainInsta));
+                banks = Math.max(banks, switchable
+                        ? source.switchableTeamOwnerBanksRequired(1 + leading, instaThrough[leading], humanMain, mainInsta)
+                        : source.shieldOwnerBanksRequired(instaThrough[leading], humanMain, mainInsta));
             }
             return banks;
         });
