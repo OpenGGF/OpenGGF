@@ -1124,7 +1124,7 @@ public class MasterTitleScreen {
         teamReduction = null;
         try {
             reduction.apply().run();
-        } catch (java.io.IOException | RuntimeException failure) {
+        } catch (java.io.IOException failure) {
             LOGGER.log(java.util.logging.Level.WARNING, "Could not save the reduced team", failure);
             launchErrorDetail = UiMessages.text("hub.team_art_capacity.reduce_failed");
             playErrorSound();
