@@ -41,7 +41,8 @@ These were decided on 2026-12-06 and are not open questions.
 | Final boss | Option **Carry into Final Boss**: None, Rings, Shield or All. Default All. |
 | Doomsday | Entering Doomsday raises rings to 50 if the player has fewer; it never adds rings at or above 50. In Ring Horde the floor is 10. This is a mode rule: the ROM's Death Egg hand-off instead adds 50 and sets Super, `loc_8160A (sonic3k.asm:173380-173389)`. |
 | Shields | Each game's own shields. The player picks which one at the rest stop. S1, S2 and Sonic CD rest stops offer the plain shield and 3 rings. |
-| Shield donation | A ruleset option, **on by default**: S3K elemental shields are available in S1, S2 and Sonic CD through the existing donor path (§8). |
+| Moveset | Chosen once at the start and kept for the whole run (§8): **Native** (each game's own) or one game's moveset borrowed into every game through the existing donor path. The default is the S3K moveset, so S3K elemental shields are available in S1, S2 and Sonic CD. |
+| Order | An option: **Ordered** (each game's bosses in its own order, game by game) or **Cross-game collation**, which interleaves the games by how far through each game a boss falls (for example GHZ3, EHZ2, AIZ1, AIZ2), so difficulty rises across the whole run instead of resetting at each game. Proposed by James Johnstone on 2026-12-06. |
 | Rest stop | Both a playable rest room (a break; break a monitor to take the shield you want) and a menu card. The clock is paused. |
 | Rest stop supplies | A configuration option: **Restock** (every rest stop offers its full supplies) or **Shared stock** (one stock for the whole run; rings and items taken are gone from every later rest stop, and what is left stays available). |
 | Score modes | **Time Attack** (default) and **Ring Horde**: start with 100 rings; each hit scatters 25 (configurable); rings kept at the end are the score. |
@@ -161,8 +162,9 @@ implementations. A change of game keeps a fade to black until cross-game seamles
 
 A rest stop is a playable rest room on the runway with monitors for the shields the current
 ruleset allows, plus a menu card showing splits, the next encounter and the carried supplies. The
-card's **Continue** skips the room. The clock is paused throughout. Rest stops appear at tier
-boundaries and game changes. The default grant is 3 rings and a shield of the player's choice.
+card's **Continue** skips the room. The clock is paused throughout. In an Ordered run, rest
+stops appear at tier boundaries and game changes. In a Cross-game collation run the game changes
+at almost every boss, so rest stops follow rounds of encounters instead. The default grant is 3 rings and a shield of the player's choice.
 
 The **Rest stop supplies** option decides whether that grant renews. With **Restock**, every
 rest stop offers its full supplies. With **Shared stock**, all rest stops draw on one stock for
@@ -171,12 +173,16 @@ anything left is still there next time. The stock is part of the run's recorded 
 retry or a restart restores it with the rest of the entry supplies. Shared stock turns each rest
 stop into a decision about what to save for the finales.
 
-## 8. Shield donation option
+## 8. Moveset option
 
-With the option on (the default), S1, S2 and Sonic CD runs take S3K as the donor so elemental
-shields exist there. Today the donor path also brings the S3K spin dash, insta-shield and Tails'
-flight. Until a shields-only switch is built in `CrossGameRuleComposer`, the option is named for
-everything it donates. S1 and S2 monitors have no elemental subtypes, so the shield is chosen at
+The player commits to one moveset at the start, so a mixed-game run does not swap moves at each
+game change. The option maps to the existing **Borrow from** donation, applied to every game in
+the run: the chosen game's sprites, moves and sounds are borrowed into the others, and that game
+itself plays natively. Each game keeps its own physics and objects. **Native** turns donation
+off, so each game plays with its own moveset.
+
+The default is the S3K moveset. S1, S2 and Sonic CD runs then take S3K as the donor, so elemental
+shields exist there. The S3K donor also brings the S3K spin dash, insta-shield and Tails' flight. S1 and S2 monitors have no elemental subtypes, so the shield is chosen at
 the menu card or from donor S3K monitors in the rest room. Boss Rush runs are stock runs, so
 donation must become expressible in a run's policy and fingerprint.
 
@@ -207,7 +213,7 @@ Each milestone is sized to medium effort and medium risk.
 | M1 | S1 and the rest of S2, basic UI | S1 bosses (Labyrinth 3's chase as Special, Scrap Brain 2's cutscene, Final Zone); S2 Wing Fortress and Death Egg (DEZ event entry state); tiers; game selection; chronological order; single-boss practice, fight card, round card | Finales without a tally; level events that stall on direct entry |
 | M2 | S3K part 1 (AIZ to LBZ) | S3 bosses and minibosses, including act 1 bosses that appear only after the act-2 data reload; elemental shield choice at the card; Knuckles route encounters | Defeat signals for boss families off the shared base |
 | M3 | S3K part 2 (MHZ to DDZ) | S&K bosses, the Lava Reef boss act, Hidden Palace, both Sky Sanctuary acts, Death Egg 2, Doomsday with the 50-ring floor, Carry into Final Boss | Finale entry state; forced Super; finales without a tally |
-| M4 | Sonic CD and all four combined | CD bosses, Good/Bad Future variants, Metal Sonic's race as Special; combined runs with a fade between games; per-game character rules; the shield-donation option in stock runs; elemental shields verified in a CD host | No shared CD boss base; donor inside stock runs |
+| M4 | Sonic CD and all four combined | CD bosses, Good/Bad Future variants, Metal Sonic's race as Special; combined runs with a fade between games; Cross-game collation; per-game character rules; the moveset option in stock runs; elemental shields verified in a CD host | No shared CD boss base; donor inside stock runs |
 | M5 | Seamless within a game | Runway, crossfade, playable rest room; S3K first, then `PreparableLevelLoader` for S1, S2 and Sonic CD | Core level-loading and rewind paths |
 | M6 | Score modes and characters | Ring Horde (partial ring-loss hook, Doomsday 10-ring floor); no-hit medals; gold splits, sum of best, failed-run results, per-boss stats; mod-character lane (local records) | Partial ring loss in hurt handling; mod characters in runs |
 | M7 | Ranked play | Per-encounter recording and verification, versioned presets, leaderboards, per-boss ghosts, rooms, seeded daily/weekly orders | Chaining the verifier across encounters and games |
@@ -223,6 +229,9 @@ M8 needs M4 and M5.
 - Whether donation-off runs get their own stock boards or count as Custom.
 - Rest stop frequency (every three or four encounters was suggested) and whether the playable
   room has a time cap.
-- Whether to build the shields-only donor switch or keep the full S3K package.
+- The default **Order**. Cross-game collation changes game at almost every boss, so until M8 it
+  fades to black at almost every transition. That raises M8's priority if it becomes the default.
+- Whether Cross-game collation is ranked, and how bosses are placed when the games have different
+  numbers of zones (by fraction of the game, with finales grouped last, is the proposal).
 - The default for **Rest stop supplies** (Restock is assumed until decided), the size of the
   shared stock, and whether Shared stock is a ranked preset rule.
