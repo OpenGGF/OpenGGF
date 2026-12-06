@@ -43,6 +43,7 @@ These were decided on 2026-12-06 and are not open questions.
 | Shields | Each game's own shields. The player picks which one at the rest stop. S1, S2 and Sonic CD rest stops offer the plain shield and 3 rings. |
 | Shield donation | A ruleset option, **on by default**: S3K elemental shields are available in S1, S2 and Sonic CD through the existing donor path (§8). |
 | Rest stop | Both a playable rest room (a break; break a monitor to take the shield you want) and a menu card. The clock is paused. |
+| Rest stop supplies | A configuration option: **Restock** (every rest stop offers its full supplies) or **Shared stock** (one stock for the whole run; rings and items taken are gone from every later rest stop, and what is left stays available). |
 | Score modes | **Time Attack** (default) and **Ring Horde**: start with 100 rings; each hit scatters 25 (configurable); rings kept at the end are the score. |
 
 ## 3. What already exists
@@ -163,6 +164,13 @@ ruleset allows, plus a menu card showing splits, the next encounter and the carr
 card's **Continue** skips the room. The clock is paused throughout. Rest stops appear at tier
 boundaries and game changes. The default grant is 3 rings and a shield of the player's choice.
 
+The **Rest stop supplies** option decides whether that grant renews. With **Restock**, every
+rest stop offers its full supplies. With **Shared stock**, all rest stops draw on one stock for
+the run: the room shows only what remains, anything taken is gone for every later stop, and
+anything left is still there next time. The stock is part of the run's recorded state, so a
+retry or a restart restores it with the rest of the entry supplies. Shared stock turns each rest
+stop into a decision about what to save for the finales.
+
 ## 8. Shield donation option
 
 With the option on (the default), S1, S2 and Sonic CD runs take S3K as the donor so elemental
@@ -216,3 +224,5 @@ M8 needs M4 and M5.
 - Rest stop frequency (every three or four encounters was suggested) and whether the playable
   room has a time cap.
 - Whether to build the shields-only donor switch or keep the full S3K package.
+- The default for **Rest stop supplies** (Restock is assumed until decided), the size of the
+  shared stock, and whether Shared stock is a ranked preset rule.
