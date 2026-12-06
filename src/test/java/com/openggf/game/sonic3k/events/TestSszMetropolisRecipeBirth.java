@@ -334,9 +334,13 @@ class TestSszMetropolisRecipeBirth {
         List<Integer> orbSlots() { return boss().orbsForTest().stream().map(o -> o.getSlotIndex()).toList(); }
         List<Integer> publishedOrbSlots() {
             var snapshot = (ObjectManagerSnapshot) manager.rewindSnapshottable().capture();
-            var ids = snapshot.collisionResponseState().previousCollisionObjectIds();
+            // S3K's list holds SST words (Add_SpriteToCollisionResponseList,
+            // sonic3k.asm:21236-21246), so the snapshot stores listed slots.
+            var state = snapshot.collisionResponseState();
+            assertTrue(state.slotAddressed(), "S3K captures the list as SST slots");
+            var slots = state.previousCollisionSlots();
             return snapshot.dynamicObjects().stream()
-                    .filter(entry -> ids.contains(entry.objectId()))
+                    .filter(entry -> slots.contains(entry.slotIndex()))
                     .filter(entry -> entry.className().endsWith("SszMtzBossOrbChild"))
                     .map(entry -> entry.slotIndex()).sorted().toList();
         }
