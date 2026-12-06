@@ -155,6 +155,25 @@ class TestScopedPaletteGraphicsAccess {
         } finally { graphics.setHeadlessMode(true);graphics.cleanup();RenderContext.reset(); }
     }
 
+    /** Unchanged rows may skip their upload, but only after an upload of those bytes succeeded. */
+    @Test void failedRowUploadIsRetriedWithTheSameColours() {
+        RenderContext.reset();var graphics=new GraphicsManager();graphics.initHeadless();
+        try (var uploads=new FailingPaletteUploads()) {
+            graphics.setHeadlessMode(false);
+            Object owner=new Object();Palette[] owned=palettes();
+            for(int row=0;row<4;row++)owned[row].setColor(1,new Palette.Color((byte)(row+1),(byte)17,(byte)33));
+            uploads.failOnceAt(4);
+            assertSame(uploads.failure,assertThrows(IllegalStateException.class,()->ScopedPaletteGraphicsAccess.acquire(graphics,owner,owned)));
+            uploads.attempted.clear();
+            var bank=ScopedPaletteGraphicsAccess.acquire(graphics,owner,owned);
+            assertEquals(java.util.List.of(4,5,6,7),uploads.attempted,"the failed row is uploaded again");
+            uploads.attempted.clear();
+            ScopedPaletteGraphicsAccess.acquire(graphics,owner,owned);
+            assertTrue(uploads.attempted.isEmpty(),"rows the texture already holds are not uploaded again");
+            ScopedPaletteGraphicsAccess.release(bank,owner);
+        } finally { graphics.setHeadlessMode(true);graphics.cleanup();RenderContext.reset(); }
+    }
+
     @Test void staleUnreleasedAliasCannotReleaseReplacementLeaseForTheSameOwner() {
         RenderContext.reset();var graphics=new GraphicsManager();graphics.initHeadless();
         try (var uploads=new FailingPaletteUploads()) {
