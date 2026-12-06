@@ -67,12 +67,14 @@ public final class ShieldPatternBanks {
     }
 
     /**
-     * Worst-case owner banks for a team of {@code members} playables, any of which may gain
-     * a shield (insta-shield, monitor, restored or granted). Only one human owner can share
-     * the native ArtTile_Shield bank, and only when {@code nativeBankAllowed}.
+     * Owner banks a team could claim outside the native ArtTile_Shield bank. Sidekicks never
+     * hold shields; a CPU sidekick only shows the insta-shield, so each one with
+     * {@code SecondaryAbility.INSTA_SHIELD} needs its own bank. The main player's shields
+     * (monitors, insta-shield, restored or granted) need one more bank only when
+     * {@code mainNeedsBank}, i.e. when it cannot use the native bank.
      */
-    public static int ownerBanksRequired(int members, boolean humanMember, boolean nativeBankAllowed) {
-        return Math.max(0, members - (nativeBankAllowed && humanMember ? 1 : 0));
+    public static int ownerBanksRequired(int instaShieldSidekicks, boolean mainNeedsBank) {
+        return Math.max(0, instaShieldSidekicks) + (mainNeedsBank ? 1 : 0);
     }
 
     public void clear() {

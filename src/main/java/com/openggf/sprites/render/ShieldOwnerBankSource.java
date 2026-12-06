@@ -8,11 +8,13 @@ package com.openggf.sprites.render;
  */
 public interface ShieldOwnerBankSource {
     /**
-     * Owner banks this source could need for a team of {@code members} playables;
-     * zero when it has no per-owner shield art.
+     * Owner banks this source could need for a team; zero when it has no per-owner shield art.
      *
-     * @param humanMember whether any member is human-controlled (only a human owner
-     *                    may share the native shield bank)
+     * @param instaShieldSidekicks CPU sidekicks whose secondary ability is the insta-shield
+     *                             (sidekicks never hold elemental or monitor shields)
+     * @param humanMain            whether the main player is human-controlled (only a human
+     *                             owner may share the native shield bank)
+     * @param mainInstaShield      whether the main player's secondary ability is the insta-shield
      */
-    int shieldOwnerBanksRequired(int members, boolean humanMember);
+    int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain, boolean mainInstaShield);
 }

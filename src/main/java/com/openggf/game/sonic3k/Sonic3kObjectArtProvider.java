@@ -1067,10 +1067,14 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         return shieldPatternBanks.renderer(owner, shieldArtSets.get(key), nativeShieldBankAllowed());
     }
 
-    /** Fire, lightning, bubble and insta-shields can reach any team member. */
+    /**
+     * Every shield type reaches the main player, which owns the native bank unless donation
+     * moves it to virtual space; CPU sidekicks only show the insta-shield.
+     */
     @Override
-    public int shieldOwnerBanksRequired(int members, boolean humanMember) {
-        return ShieldPatternBanks.ownerBanksRequired(members, humanMember, nativeShieldBankAllowed());
+    public int shieldOwnerBanksRequired(int instaShieldSidekicks, boolean humanMain, boolean mainInstaShield) {
+        return ShieldPatternBanks.ownerBanksRequired(instaShieldSidekicks,
+                !(nativeShieldBankAllowed() && humanMain));
     }
 
     /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */

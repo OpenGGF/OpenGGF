@@ -26,8 +26,8 @@ class TestTeamArtAdmission {
     void shieldOwnerBanksAdmitATeamExactlyAtCapacityAndRefuseOneMore() {
         int capacity = ShieldPatternBanks.OWNER_BANK_CAPACITY;
         assertEquals(113, capacity, "0x1000 reserved IDs hold 113 owner banks of 36 tiles");
-        // A human main may share the native ArtTile_Shield bank: every sidekick needs its own.
-        IntUnaryOperator nativeMain = members -> ShieldPatternBanks.ownerBanksRequired(members, true, true);
+        // Every sidekick uses the insta-shield; the human main shares the native bank.
+        IntUnaryOperator nativeMain = leading -> ShieldPatternBanks.ownerBanksRequired(leading, false);
         assertDoesNotThrow(() -> new TeamArtBudget(null).admit(null, capacity, nativeMain));
         var rejected = assertThrows(TeamArtCapacityRejection.class,
                 () -> new TeamArtBudget(null).admit(null, capacity + 1, nativeMain));
@@ -36,7 +36,7 @@ class TestTeamArtAdmission {
         assertEquals(capacity, rejected.fittingSidekicks());
 
         // Donation keeps the native bank for donated body art, so the main needs a bank too.
-        IntUnaryOperator donated = members -> ShieldPatternBanks.ownerBanksRequired(members, true, false);
+        IntUnaryOperator donated = leading -> ShieldPatternBanks.ownerBanksRequired(leading, true);
         assertDoesNotThrow(() -> new TeamArtBudget(null).admit(null, capacity - 1, donated));
         var donatedRejection = assertThrows(TeamArtCapacityRejection.class,
                 () -> new TeamArtBudget(null).admit(null, 383, donated));
@@ -44,10 +44,11 @@ class TestTeamArtAdmission {
     }
 
     @Test
-    void onlyAHumanOwnerSharesTheNativeShieldBank() {
-        assertEquals(3, ShieldPatternBanks.ownerBanksRequired(4, true, true));
-        assertEquals(4, ShieldPatternBanks.ownerBanksRequired(4, false, true));
-        assertEquals(4, ShieldPatternBanks.ownerBanksRequired(4, true, false));
+    void onlyInstaShieldSidekicksAndABanklessMainNeedOwnerBanks() {
+        assertEquals(4, ShieldPatternBanks.ownerBanksRequired(4, false));
+        assertEquals(5, ShieldPatternBanks.ownerBanksRequired(4, true));
+        assertEquals(0, ShieldPatternBanks.ownerBanksRequired(0, false));
+        assertEquals(1, ShieldPatternBanks.ownerBanksRequired(0, true));
     }
 
     @Test
@@ -96,7 +97,7 @@ class TestTeamArtAdmission {
     void theFirstExceededLimitAmongEveryCheckDecidesTheCount() {
         // Patterns admit three sidekicks, shields only two: two fit.
         int each = PatternAtlasRange.SIDEKICK_BANKS.size() / 4 + 1;
-        IntUnaryOperator shields = members -> members > 3 ? ShieldPatternBanks.OWNER_BANK_CAPACITY + 1 : 0;
+        IntUnaryOperator shields = leading -> leading > 2 ? ShieldPatternBanks.OWNER_BANK_CAPACITY + 1 : 0;
         var rejected = assertThrows(TeamArtCapacityRejection.class,
                 () -> budgetWithSidekickBanks(null, 6, each).admit(null, 6, shields));
         assertEquals(2, rejected.fittingSidekicks());

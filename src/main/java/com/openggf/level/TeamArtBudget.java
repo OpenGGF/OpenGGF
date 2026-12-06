@@ -69,7 +69,8 @@ final class TeamArtBudget {
      * prefixes that fit are exactly those up to that count; it is found by re-checking them.
      *
      * @param sidekicks        team sidekicks, whether or not their art reserved a bank
-     * @param shieldOwnerBanks shield owner banks that a team of the given size could need
+     * @param shieldOwnerBanks shield owner banks that the main player with the given number of
+     *                         leading sidekicks could need; must not decrease as that grows
      */
     void admit(Level level, int sidekicks, IntUnaryOperator shieldOwnerBanks) {
         includeLevelPatterns(level);
@@ -109,7 +110,7 @@ final class TeamArtBudget {
         if (patterns > range) {
             return "requires at least " + patterns + " virtual pattern IDs, with " + range + " available";
         }
-        int banks = shieldOwnerBanks.applyAsInt(sidekicks + 1);
+        int banks = shieldOwnerBanks.applyAsInt(sidekicks);
         if (banks > ShieldPatternBanks.OWNER_BANK_CAPACITY) {
             return "requires " + banks + " shield owner banks, with "
                     + ShieldPatternBanks.OWNER_BANK_CAPACITY + " available";

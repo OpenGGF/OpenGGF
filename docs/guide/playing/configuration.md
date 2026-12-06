@@ -141,9 +141,10 @@ teams in `characters.dataSelectExtraCombos`, written as
 team, choose its player and sidekicks, and reorder or remove teams. Both team
 editors warn above 32 sidekicks. Launching a team requires enough space for its
 character art, which depends on the characters and the level. In Sonic 3 &
-Knuckles each sidekick also needs its own shield art, which allows at most 113
-sidekicks (112 when another game donates characters or Sonic 3 & Knuckles
-donates to another game). A team that does not fit is refused at launch; the
+Knuckles each follower that can use the insta-shield (a follower Sonic) also
+needs its own shield art, which allows at most 113 of them (112 when another
+game donates characters or Sonic 3 & Knuckles donates to another game). Tails
+and Knuckles followers never use shields and do not count. A team that does not fit is refused at launch; the
 error says how many of its first sidekicks fit and, for a team from Settings,
 Game Setup, a save slot or the extra teams, offers to reduce it to that many.
 

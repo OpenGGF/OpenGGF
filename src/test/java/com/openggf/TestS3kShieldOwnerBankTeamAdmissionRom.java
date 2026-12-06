@@ -25,10 +25,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A direct S3K launch admits the team's worst-case shield owner banks: every CPU sidekick may
- * gain a shield (insta-shield, monitor, restored or granted) and needs its own bank, so a team
- * past {@link com.openggf.sprites.render.ShieldPatternBanks#OWNER_BANK_CAPACITY} is refused at
- * launch with the count that fits, and a team at that count launches.
+ * A direct S3K launch admits the team's shield owner banks. Sidekicks never hold shields,
+ * but each CPU follower with the insta-shield (follower Sonics) needs its own bank, so a team
+ * with more of them than {@link com.openggf.sprites.render.ShieldPatternBanks#OWNER_BANK_CAPACITY}
+ * is refused at launch with the count that fits, a team at that count launches, and followers
+ * without the insta-shield do not count.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 @Isolated
@@ -93,9 +94,9 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
     }
 
     @Test
-    void aTeamNeedingMoreShieldOwnerBanksThanReservedIsRefusedWithTheCountThatFits() throws Exception {
+    void moreFollowerSonicsThanShieldOwnerBanksAreRefusedWithTheCountThatFits() throws Exception {
         int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
-        launchWithTails(capacity + 1);
+        launchWith(capacity + 1, "sonic");
 
         assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
         assertNull(SessionManager.getCurrentWorldSession());
@@ -107,20 +108,29 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
     }
 
     @Test
-    void aTeamExactlyAtShieldOwnerBankCapacityLaunches() {
-        launchWithTails(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY);
+    void followerSonicsExactlyAtShieldOwnerBankCapacityLaunch() {
+        launchWith(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY, "sonic");
 
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
         assertEquals(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY,
                 GameServices.sprites().getSidekicks().size());
     }
 
-    private void launchWithTails(int sidekicks) {
+    @Test
+    void followersWithoutTheInstaShieldDoNotCountTowardShieldOwnerBanks() {
+        int sidekicks = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY + 37;
+        launchWith(sidekicks, "tails");
+
+        assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        assertEquals(sidekicks, GameServices.sprites().getSidekicks().size());
+    }
+
+    private void launchWith(int sidekicks, String character) {
         var config = services.configuration();
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
         config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
-                String.join(",", java.util.Collections.nCopies(sidekicks, "tails")));
+                String.join(",", java.util.Collections.nCopies(sidekicks, character)));
         engine = new Engine(services);
         engine.initializeConfiguredHeadlessSession(new InputHandler(), new NullAudioBackend());
     }

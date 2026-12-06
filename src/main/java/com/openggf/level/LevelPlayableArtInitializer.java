@@ -931,21 +931,28 @@ final class LevelPlayableArtInitializer {
         if (crossGameFeatures != null && CrossGameFeatureProvider.isActive()) {
             shieldSources.add(com.openggf.game.CrossGameShieldArt.ownerBanks(crossGameFeatures));
         }
-        // humanThrough[n]: some member among the first n is human-controlled.
-        boolean[] humanThrough = new boolean[sidekicks.size() + 2];
-        for (int n = 1; n < humanThrough.length; n++) {
-            AbstractPlayableSprite member = n == 1 ? main : sidekicks.get(n - 2);
-            humanThrough[n] = humanThrough[n - 1] || !member.isCpuControlled();
+        // Sidekicks never hold shields; a CPU sidekick only shows the insta-shield, gated by
+        // the same secondary ability PlayableSpriteMovement.tryShieldAbility checks.
+        // instaThrough[k]: insta-shield users among the first k sidekicks.
+        int[] instaThrough = new int[sidekicks.size() + 1];
+        for (int k = 1; k < instaThrough.length; k++) {
+            instaThrough[k] = instaThrough[k - 1] + (usesInstaShield(sidekicks.get(k - 1)) ? 1 : 0);
         }
-        budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), members -> {
+        boolean humanMain = !main.isCpuControlled();
+        boolean mainInsta = usesInstaShield(main);
+        budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), leading -> {
             int banks = 0;
             for (var source : shieldSources) {
-                banks = Math.max(banks, source.shieldOwnerBanksRequired(members, humanThrough[members]));
+                banks = Math.max(banks, source.shieldOwnerBanksRequired(instaThrough[leading], humanMain, mainInsta));
             }
             return banks;
         });
         RenderContext.clearSidekickContexts();
         sidekickPatternBankCursor = budget.reserved();
+    }
+
+    private static boolean usesInstaShield(AbstractPlayableSprite playable) {
+        return playable.getSecondaryAbility() == com.openggf.sprites.playable.SecondaryAbility.INSTA_SHIELD;
     }
 
     /** Uses the loaded bank sizes both for admission and for the subsequent renderer bindings. */
