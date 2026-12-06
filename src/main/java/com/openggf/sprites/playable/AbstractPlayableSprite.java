@@ -664,8 +664,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         protected int forcedInputMask = 0;
-        /** Pressed byte of the forced logical word; see {@link #writeForcedInputMasks}. */
-        private int forcedPressedMask = 0;
+        /** Pressed byte of the forced logical word; owned by {@link PlayableForcedInput}. */
+        int forcedPressedMask = 0;
         /**
          * When true, BK2 playback detected a new action button press edge (A/B/C cycling).
          */
@@ -1183,7 +1183,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         doubleJumpFlag, doubleJumpProperty,
                         shield, shieldType, instaShieldRegistered,
                         speedShoes, currentSpeedShoesRemainingTicks(), superSonic,
-                        forceInputRight, packForcedInputMasks(),
+                        forceInputRight, PlayableForcedInput.pack(this),
                         forcedJumpPress, suppressNextJumpPress,
                         deferredObjectControlRelease,
                         controlLocked, hasQueuedControlLockedState, queuedControlLocked,
@@ -1359,7 +1359,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 restoreSpeedShoesTimer(extra.speedShoesRemainingTicks());
                 this.superSonic = extra.superSonic();
                 this.forceInputRight = extra.forceInputRight();
-                unpackForcedInputMasks(extra.forcedInputMask());
+                PlayableForcedInput.unpack(this, extra.forcedInputMask());
                 this.forcedJumpPress = extra.forcedJumpPress();
                 this.suppressNextJumpPress = extra.suppressNextJumpPress();
                 this.deferredObjectControlRelease = extra.deferredObjectControlRelease();
@@ -3529,46 +3529,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void setForcedInputMask(int forcedInputMask) {
-                writeForcedInputMasks(forcedInputMask, forcedInputMask);
-        }
-
-        /**
-         * Forces the held and pressed bytes of the logical pad word separately
-         * (Ctrl_*_held_logical / Ctrl_*_pressed_logical). Only the jump bit of the
-         * pressed mask is consumed; it supplies the frame's logical jump press.
-         */
-        void writeForcedInputMasks(int heldMask, int pressedMask) {
-                int buttons = INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT | INPUT_JUMP;
-                this.forcedInputMask = heldMask & buttons;
-                this.forcedPressedMask = pressedMask & buttons;
-                this.forceInputRight = (this.forcedInputMask & INPUT_RIGHT) != 0;
-        }
-
-        int forcedPressedMask() {
-                return forcedPressedMask;
-        }
-
-        /**
-         * The rewind record keeps one forced-input int: the held mask in the low
-         * byte and the pressed mask in the next byte.
-         */
-        private int packForcedInputMasks() {
-                return forcedInputMask | (forcedPressedMask << 8);
-        }
-
-        private void unpackForcedInputMasks(int packed) {
-                this.forcedInputMask = packed & 0xFF;
-                this.forcedPressedMask = (packed >>> 8) & 0xFF;
+                PlayableForcedInput.write(this, forcedInputMask, forcedInputMask);
         }
 
         @EngineOnly
         public void clearForcedInputMask() {
-                this.forcedInputMask = 0;
-                this.forcedPressedMask = 0;
-                this.forceInputRight = false;
-                this.forcedJumpPress = false;
-                this.suppressNextJumpPress = false;
-                this.deferredObjectControlRelease = false;
+                PlayableForcedInput.clear(this);
         }
 
         @EngineOnly

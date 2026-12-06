@@ -214,22 +214,15 @@ final class GameLoopTitleCardLifecycle {
                 .filter(AbstractPlayableSprite.class::isInstance)
                 .map(AbstractPlayableSprite.class::cast)
                 .toList();
-        int[] forcedInputMasks = new int[playables.size()];
-        int[] forcedPressedMasks = new int[playables.size()];
+        int[] forcedInputs = new int[playables.size()];
         for (int i = 0; i < playables.size(); i++) {
-            AbstractPlayableSprite playable = playables.get(i);
-            forcedInputMasks[i] = playable.getForcedInputMask();
-            forcedPressedMasks[i] = PlayableSpriteInternalAccess.forcedPressedMask(playable);
-            playable.clearForcedInputMask();
+            forcedInputs[i] = PlayableSpriteInternalAccess.takeForcedInput(playables.get(i));
         }
         try {
             host.sprites().update(host.input());
         } finally {
             for (int i = 0; i < playables.size(); i++) {
-                // The public setter restores the held word; the internal write then
-                // restores its separate pressed byte.
-                playables.get(i).setForcedInputMask(forcedInputMasks[i]);
-                PlayableSpriteInternalAccess.setForcedInputMasks(playables.get(i), forcedInputMasks[i], forcedPressedMasks[i]);
+                PlayableSpriteInternalAccess.restoreForcedInput(playables.get(i), forcedInputs[i]);
             }
         }
     }
