@@ -16,6 +16,7 @@ import sonicbros.ui.SelectScreen;
 import sonicbros.ui.Slot;
 import sonicbros.ui.StageScreen;
 import sonicbros.ui.TitleScreen;
+import sonicbros.ui.VoiceClips;
 
 /**
  * The whole game in one mod scene: it owns a {@link Game} (input, art, rules, slots) and
@@ -32,10 +33,20 @@ import sonicbros.ui.TitleScreen;
  * </ul>
  */
 public final class BrosScene implements ModScene, DebuggableScene {
+    private final VoiceClips clips;
     private Game game;
 
+    public BrosScene() {
+        this(VoiceClips.none());
+    }
+
+    /** @param clips the voice clips' lengths, measured when the mod registered */
+    public BrosScene(VoiceClips clips) {
+        this.clips = clips;
+    }
+
     @Override public void enter(SceneContext ctx) {
-        game = new Game(ctx);
+        game = new Game(ctx, clips);
         game.jump(new TitleScreen(game));
     }
 

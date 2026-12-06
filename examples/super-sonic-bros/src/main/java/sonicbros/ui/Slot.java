@@ -19,6 +19,8 @@ public final class Slot {
     public int stocks;
     /** The fighter actually used after resolving random, for this match. */
     public int resolved;
+    /** The game tick a player confirmed {@link #fighter} on the select screen, or -1. */
+    public long confirmedAt = -1;
 
     public static final int NONE = -1;
     public static final int RANDOM = -2;
@@ -26,4 +28,21 @@ public final class Slot {
     public boolean active() { return kind != Kind.OFF; }
 
     public boolean chosen() { return kind == Kind.CPU || kind == Kind.HUMAN && fighter != NONE; }
+
+    /** A player picks {@code pick} on tick {@code tick}: a fighter starts their select pose. */
+    public void confirm(int pick, long tick) {
+        fighter = pick;
+        confirmedAt = pick >= 0 ? tick : -1;
+    }
+
+    /** A player takes their pick back, which also cancels its pose. */
+    public void unpick() {
+        fighter = NONE;
+        confirmedAt = -1;
+    }
+
+    /** Ticks since a player confirmed their fighter, at {@code now}; -1 without a player's confirmed fighter. */
+    public long sinceConfirmed(long now) {
+        return kind == Kind.HUMAN && fighter >= 0 && confirmedAt >= 0 ? now - confirmedAt : -1;
+    }
 }
