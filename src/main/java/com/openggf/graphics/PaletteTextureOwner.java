@@ -683,6 +683,7 @@ final class PaletteTextureOwner {
 
 	private void discardPaletteTextures(boolean deleteGlTextures) {
 		invalidateScopedPaletteBanks();
+		RenderContext.lowerScopedPaletteHighWater();
         clearScopedUnderwaterBasis();scopedPaletteWorld=null;
 		paletteTextureMap.clear();
 		// This is a session boundary, so discard the Java-side presentation

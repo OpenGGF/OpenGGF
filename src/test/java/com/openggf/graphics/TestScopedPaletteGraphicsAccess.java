@@ -51,6 +51,26 @@ class TestScopedPaletteGraphicsAccess {
             assertThrows(IllegalStateException.class,()->ScopedPaletteGraphicsAccess.acquire(graphics,new Object(),palettes()));
         } finally { graphics.cleanup();RenderContext.reset(); }
     }
+    /** A released bank keeps the live texture's height; a discarded texture's successor does not inherit it. */
+    @Test void discardedPaletteTexturesDropReleasedScopedRowsButKeepLiveContexts() {
+        RenderContext.reset();var graphics=new GraphicsManager();graphics.initHeadless();
+        try {
+            Object owner=new Object();var bank=ScopedPaletteGraphicsAccess.acquire(graphics,owner,palettes());
+            assertEquals(4,ScopedPaletteGraphicsAccess.base(bank,graphics,owner));
+            ScopedPaletteGraphicsAccess.release(bank,owner);
+            assertEquals(8,RenderContext.getTotalPaletteLines(),"the live texture keeps its rows and UVs");
+            graphics.clearPaletteTextures();
+            assertEquals(4,RenderContext.getTotalPaletteLines(),"the next texture is as tall as a fresh process's");
+
+            Object held=new Object();var heldBank=ScopedPaletteGraphicsAccess.acquire(graphics,held,palettes());
+            assertEquals(4,ScopedPaletteGraphicsAccess.base(heldBank,graphics,held));
+            var donor=RenderContext.getOrCreateDonor(GameId.S1);
+            assertEquals(8,donor.getPaletteLineBase());
+            graphics.clearPaletteTextures();
+            assertEquals(12,RenderContext.getTotalPaletteLines(),"a live donor keeps its rows");
+            assertEquals(12,RenderContext.createSidekickContext(GameId.S2).getPaletteLineBase());
+        } finally { graphics.cleanup();RenderContext.reset(); }
+    }
     @Test void fullScopedBankBudgetDoesNotCapOrdinaryContextsAndReleasedRowsRemainReusable() {
         RenderContext.reset();var graphics=new GraphicsManager();graphics.initHeadless();
         try {

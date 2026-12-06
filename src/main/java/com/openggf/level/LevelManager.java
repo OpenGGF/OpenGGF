@@ -65,6 +65,7 @@ import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.audio.AudioManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteFadePresentation;
+import com.openggf.graphics.RenderContext;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.render.BackgroundRenderer;
 import com.openggf.level.objects.DefaultObjectServices;
@@ -668,6 +669,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // history on completion. In-place act reloads bypass this phase and
         // retain the live objects, SAT and native art they carry forward.
         PatternAtlasInternalAccess.reclaimLevelPatterns(graphicsManager.getPatternAtlas());
+        // The previous load's sidekick palette contexts go too (InitArt builds this team's), before
+        // this load's palettes size the palette texture: a stale context made it taller than the
+        // same load in a fresh process, with uninitialised rows.
+        RenderContext.clearSidekickContexts();
     }
 
     /**
