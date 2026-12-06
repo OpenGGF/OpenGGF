@@ -1372,18 +1372,23 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         PlayerSpriteRenderer normal = normalRenderer != null ? normalRenderer : player.getSpriteRenderer();
         var privateBanks = com.openggf.graphics.PatternAtlasRange.SIDEKICK_BANKS;
         if (superArtSet != null && com.openggf.sprites.render.SharedPlayableArt.isShared(normal)) {
-            // Followers after the first sidekick draw the Super art from shared tiles too.
-            if (!com.openggf.sprites.render.SharedPlayableArt.isShared(superRenderer)) {
-                superRenderer = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
+            // A follower drawing shared art draws the Super art from the same resident tiles
+            // when they are already there (Super Sonic's art is Sonic's); otherwise it takes
+            // a private bank below, as before followers shared art.
+            if (com.openggf.sprites.render.SharedPlayableArt.samePool(normal, superRenderer)) return;
+            PlayerSpriteRenderer derived = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
+            if (derived != null) {
+                superRenderer = derived;
                 if (CrossGameFeatureProvider.isActive()) {
                     superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
                 }
+                return;
             }
-            return;
         }
         if (superArtSet == null || normal == null
                 || !privateBanks.contains(normal.patternBankBase())
-                || privateBanks.contains(superRenderer.patternBankBase())) {
+                || privateBanks.contains(superRenderer.patternBankBase())
+                        && !com.openggf.sprites.render.SharedPlayableArt.isShared(superRenderer)) {
             return;
         }
         // Native Player_1 keeps ArtTile_Player_1 (0x680), including its Hyper trail.

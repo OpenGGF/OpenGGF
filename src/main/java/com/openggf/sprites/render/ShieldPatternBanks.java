@@ -1,18 +1,22 @@
 package com.openggf.sprites.render;
 
+import com.openggf.game.GameServices;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Level-art-owned shield banks. Obj_*Shield shares ArtTile_Shield for the native
- * player; the main player and the first sidekick need one bank per owner because their
- * cursors differ. Later followers draw their shield art from shared tiles (see
- * {@link SharedPlayableArt}), reserved once, from the top of the range down, so a team's
- * demand no longer grows with its size.
+ * player; every other owner needs one bank because their cursors differ. When team admission
+ * finds it cheaper ({@link #sharesInstaShield}), the insta-shield users after the first
+ * sidekick instead draw shared tiles (see {@link SharedPlayableArt}), reserved once, from the
+ * top of the range down. Admission records those owners ({@link #admit}); the decision never
+ * depends on which renderer an owner has installed when its shield first draws.
  * Shield types remain mutually exclusive for one player, including insta-shield.
  */
 public final class ShieldPatternBanks {
@@ -30,6 +34,8 @@ public final class ShieldPatternBanks {
     /** Lowest ID the shared follower tiles occupy; they grow down from {@link #END}. */
     private int sharedFloor = END;
     private SharedPlayableArt shared = new SharedPlayableArt(this::reserveShared);
+    /** The admitted team's owners that draw shared shield tiles. */
+    private Set<AbstractPlayableSprite> sharedOwners = Set.of();
     private boolean nativeBankClaimed;
 
     public PlayerSpriteRenderer renderer(AbstractPlayableSprite owner, SpriteArtSet art) {
@@ -42,10 +48,10 @@ public final class ShieldPatternBanks {
         if (art.bankSize() < 0 || art.bankSize() > OWNER_CAPACITY) {
             throw new IllegalArgumentException("Shield art exceeds owner bank capacity: " + art.bankSize());
         }
-        // A follower whose body draws shared art has no shield bank of its own either.
-        if (SharedPlayableArt.isShared(owner.getSpriteRenderer())) {
+        // Admission counted this follower's shield as shared tiles, not an owner bank.
+        if (sharedOwners.contains(owner)) {
             return followers.computeIfAbsent(owner, ignored -> new IdentityHashMap<>())
-                    .computeIfAbsent(art, source -> shared.renderer(source, owner.getSpriteRenderer().graphics()));
+                    .computeIfAbsent(art, source -> shared.renderer(source, GameServices.graphics()));
         }
         OwnerBank bank = owners.get(owner);
         // Donation can be enabled after initial level boot but before playable-art
@@ -82,23 +88,61 @@ public final class ShieldPatternBanks {
     /**
      * Owner banks a team could claim outside the native ArtTile_Shield bank. Sidekicks never
      * hold shields; a CPU sidekick only shows the insta-shield. Each sidekick with
-     * {@code SecondaryAbility.INSTA_SHIELD} and a private body bank (the first sidekick) needs
-     * its own bank; followers with shared body art share the insta-shield's tiles, which count
-     * once, as the owner banks they displace. The main player's shields (monitors,
-     * insta-shield, restored or granted) need one more bank only when {@code mainNeedsBank},
-     * i.e. when it cannot use the native bank.
+     * {@code SecondaryAbility.INSTA_SHIELD} needs its own bank, except that the followers
+     * after the first sidekick share the insta-shield's tiles when that takes fewer banks
+     * ({@link #sharesInstaShield}). The main player's shields (monitors, insta-shield,
+     * restored or granted) need one more bank only when {@code mainNeedsBank}, i.e. when it
+     * cannot use the native bank.
      *
-     * @param privateInstaShieldSidekicks insta-shield sidekicks with a private body bank
-     * @param sharedInstaShield           the insta-shield art followers with shared body art
-     *                                    show, or null when none of them uses it
+     * @param privateInstaShieldSidekicks   insta-shield sidekicks that always keep a bank (the
+     *                                      first sidekick, or one whose bank a native owner
+     *                                      models)
+     * @param shareableInstaShieldFollowers the other insta-shield sidekicks
+     * @param instaShield                   the insta-shield art, or null when it is not loaded
      */
-    public static int ownerBanksRequired(int privateInstaShieldSidekicks, boolean mainNeedsBank,
-                                         SpriteArtSet sharedInstaShield) {
-        int shared = sharedInstaShield == null ? 0
-                : (SharedPlayableArt.cost(sharedInstaShield) + OWNER_CAPACITY - 1) / OWNER_CAPACITY;
-        return Math.max(0, privateInstaShieldSidekicks) + (mainNeedsBank ? 1 : 0) + shared;
+    public static int ownerBanksRequired(int privateInstaShieldSidekicks, int shareableInstaShieldFollowers,
+                                         boolean mainNeedsBank, SpriteArtSet instaShield) {
+        int followers = Math.max(0, shareableInstaShieldFollowers);
+        int followerBanks = sharesInstaShield(instaShield, followers) ? sharedBanks(instaShield) : followers;
+        return Math.max(0, privateInstaShieldSidekicks) + (mainNeedsBank ? 1 : 0) + followerBanks;
     }
 
+    /**
+     * Whether {@code followers} insta-shield users after the first sidekick draw shared tiles:
+     * only when the art can be drawn from resident tiles and its tiles, with the pool's blank
+     * run, take fewer owner banks than one per follower.
+     */
+    public static boolean sharesInstaShield(SpriteArtSet instaShield, int followers) {
+        return instaShield != null && instaShield.artTiles() != null
+                && sharedBanks(instaShield) < followers
+                && SharedPlayableArt.drawsWithoutComposites(instaShield);
+    }
+
+    private static int sharedBanks(SpriteArtSet art) {
+        return (SharedPlayableArt.cost(art) + SharedPlayableArt.BLANK_RUN + OWNER_CAPACITY - 1) / OWNER_CAPACITY;
+    }
+
+    /**
+     * Releases every owner bank and records the admitted team's insta-shield users after the
+     * first sidekick, which share tiles when {@link #sharesInstaShield} holds for them. Banks
+     * are keyed by sprite identity, so each team admission releases earlier teams' owners;
+     * shield objects fetch their renderer on every update and draw, so current owners rebind
+     * on their next frame.
+     */
+    public void admit(Set<AbstractPlayableSprite> shareableInstaShieldFollowers, SpriteArtSet instaShield) {
+        clear();
+        Set<AbstractPlayableSprite> owners = Collections.newSetFromMap(new IdentityHashMap<>());
+        if (sharesInstaShield(instaShield, shareableInstaShieldFollowers.size())) {
+            owners.addAll(shareableInstaShieldFollowers);
+        }
+        sharedOwners = Collections.unmodifiableSet(owners);
+    }
+
+    /**
+     * Releases every owner bank and the shared tiles. The admitted team's shared owners stay
+     * recorded, since an object-art reload does not re-admit the team; their tiles become
+     * resident again on their next shield frame, within the banks admission counted.
+     */
     public void clear() {
         owners.clear();
         followers.clear();

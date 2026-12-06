@@ -1915,14 +1915,17 @@ under the matching area heading; see the
   16 sidekicks. Both team editors warn above 32, and launch shows an error if
   the selected team exceeds the available character art space. The main
   character and the first sidekick keep their own art banks, exactly as the
-  original games load them. Every later follower shares one copy of each
-  distinct art set (body, Super form, tails, dust and insta-shield) and keeps
-  only which tiles its frames would have loaded, so the art a team needs grows
-  with the characters it uses rather than its size: a team of 400 follower
-  Sonics launches in Sonic 3 & Knuckles, where each follower Sonic used to need
-  its own insta-shield bank and more than 113 were refused. The launch check
-  still counts the shield art banks in Sonic 3 & Knuckles, and with it
-  donating, and still refuses a team that does not fit. The error says how many of the team's first sidekicks fit
+  original games load them. Later followers share one copy of a character's
+  art (body, Super form, tails, dust and insta-shield) and keep only which
+  tiles their frames would have loaded, but only where sharing takes less
+  space than a bank for each of them; otherwise they keep their own banks, so
+  no team needs more space than before. Many followers of the same characters
+  now fit: a team of 400 follower Sonics launches in Sonic 3 & Knuckles, where
+  each follower Sonic used to need its own insta-shield bank and more than 113
+  were refused. A few followers, or many different characters, gain little and
+  can still be refused. The launch check still counts the shield art banks in
+  Sonic 3 & Knuckles, and with it donating, and still refuses a team that does
+  not fit. The error says how many of the team's first sidekicks fit
   and, when the team came from Settings, the game's launch setup, a save slot
   or a Data Select extra team, offers to reduce it to that many and save it.
   Teams set by a mod or a recording are not changed there.

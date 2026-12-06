@@ -28,9 +28,10 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shared follower art draws exactly what a private DPLC bank draws for the ROMs' own art sets
- * (bodies, Super Sonic, tails, dust and the insta-shield), over long random sequences of their
- * animation scripts, and reports what each art set costs once resident.
+ * Which of the ROMs' own art sets (bodies, Super Sonic, tails, dust and the insta-shield)
+ * {@link SharedPlayableArt#drawsWithoutComposites} proves drawable from resident tiles, and that
+ * each proven set draws exactly what a private DPLC bank draws over long random sequences of
+ * its animation scripts. Reports what each set costs once resident.
  */
 @ExtendWith(SingletonResetExtension.class)
 class TestSharedPlayableArtRom {
@@ -38,7 +39,7 @@ class TestSharedPlayableArtRom {
     @RequiresRom(SonicGame.SONIC_1)
     void sonic1ArtMatchesThePrivateBank() throws Exception {
         var reader = RomByteReader.fromRom(TestEnvironment.currentRom());
-        verify("S1", Map.of("sonic", new Sonic1PlayerArt(reader).loadSonic()));
+        verify("S1", Map.of("sonic", new Sonic1PlayerArt(reader).loadSonic()), List.of());
     }
 
     @Test
@@ -52,7 +53,7 @@ class TestSharedPlayableArtRom {
         sets.put("tails", player.loadTails());
         sets.put("sonic dust", dust.loadSonicDust());
         sets.put("tails dust", dust.loadTailsDust());
-        verify("S2", sets);
+        verify("S2", sets, List.of("sonic dust", "tails dust"));
     }
 
     @Test
@@ -68,61 +69,37 @@ class TestSharedPlayableArtRom {
         sets.put("knuckles", player.loadKnuckles());
         sets.put("dust", new Sonic3kDustArt(reader).loadForCharacter("sonic"));
         sets.put("insta-shield", instaShield(reader));
-        verify("S3K", sets);
+        verify("S3K", sets, List.of("dust"));
     }
 
-    private static void verify(String game, Map<String, SpriteArtSet> sets) {
+    /**
+     * @param unprovable the sets with a piece that some DPLC writes only in part while another
+     *                   frame reads it unwritten (the dust), so some frame sequence would
+     *                   need composite tiles: their followers keep private banks
+     */
+    private static void verify(String game, Map<String, SpriteArtSet> sets, List<String> unprovable) {
         StringBuilder report = new StringBuilder("Shared follower art cost (" + game + "):");
+        List<String> found = new ArrayList<>();
         for (var entry : sets.entrySet()) {
             SpriteArtSet art = entry.getValue();
             assertNotNull(art, entry.getKey());
             int cost = SharedPlayableArt.cost(art);
-            long distinct = art.dplcFrames().stream().map(SpriteDplcFrame::requests)
-                    .filter(requests -> !requests.isEmpty()).distinct().count();
-            report.append(String.format("%n  %-12s bank %3d tiles, %3d frames, %3d distinct DPLCs, "
-                            + "shared %5d pattern IDs (= %.1f private banks)",
-                    entry.getKey(), art.bankSize(), art.mappingFrames().size(),
-                    distinct, cost, cost / (double) art.bankSize()));
+            boolean provable = SharedPlayableArt.drawsWithoutComposites(art);
+            report.append(String.format("%n  %-12s bank %3d tiles, %3d frames, shared %5d pattern IDs "
+                            + "(+%d blank run; cheaper from %d followers), drawable from resident tiles: %s",
+                    entry.getKey(), art.bankSize(), art.mappingFrames().size(), cost, SharedPlayableArt.BLANK_RUN,
+                    (cost + SharedPlayableArt.BLANK_RUN) / art.bankSize() + 1, provable));
             assertTrue(cost > 0, entry.getKey());
-            report.append(diagnose(art));
+            if (!provable) {
+                found.add(entry.getKey());
+                assertFalse(SharedPlayableArt.cheaperShared(java.util.Collections.nCopies(1000, art))[0],
+                        entry.getKey() + " is never shared");
+                continue;
+            }
             compareRandomSequences(game + " " + entry.getKey(), art);
         }
         System.out.println(report);
-    }
-
-    private static String diagnose(SpriteArtSet art) {
-        int staleFrames = 0, emptyFrames = 0, pieces = 0, splitPieces = 0, stalePieces = 0;
-        StringBuilder which = new StringBuilder();
-        int cap = art.bankSize();
-        for (int f = 0; f < art.mappingFrames().size(); f++) {
-            var dplc = f < art.dplcFrames().size() ? art.dplcFrames().get(f) : null;
-            if (dplc == null || dplc.requests().isEmpty()) { emptyFrames++; continue; }
-            int[] src = new int[Math.max(cap, 1)];
-            java.util.Arrays.fill(src, -1);
-            int dst = 0;
-            outer:
-            for (var r : dplc.requests()) {
-                if (r.destinationOffset() >= 0) dst = r.destinationOffset();
-                for (int i = 0; i < r.count(); i++) { if (dst >= cap) break outer; src[dst++] = r.startTile() + i; }
-            }
-            boolean stale = false;
-            for (var piece : art.mappingFrames().get(f).pieces()) {
-                pieces++;
-                int n = piece.widthTiles() * piece.heightTiles();
-                boolean pieceStale = false, split = false;
-                for (int i = 0; i < n; i++) {
-                    int slot = piece.tileIndex() + i;
-                    if (slot < 0 || slot >= cap || src[slot] < 0) pieceStale = true;
-                    else if (i > 0 && slot - 1 < cap && src[slot - 1] >= 0 && src[slot] != src[slot - 1] + 1) split = true;
-                }
-                if (pieceStale) { stalePieces++; stale = true; }
-                if (split) splitPieces++;
-            }
-            if (stale) { staleFrames++; if (which.length() < 200) which.append(f).append(' '); }
-        }
-        return String.format("%n      empty-DPLC frames %d, frames reading unwritten slots %d [%s], pieces %d, "
-                + "stale pieces %d, pieces spanning source runs %d", emptyFrames, staleFrames, which.toString().trim(),
-                pieces, stalePieces, splitPieces);
+        assertEquals(unprovable, found, "shipped art sets drawable from resident tiles");
     }
 
     private static void compareRandomSequences(String name, SpriteArtSet art) {

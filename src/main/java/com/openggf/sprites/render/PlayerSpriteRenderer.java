@@ -37,10 +37,11 @@ public class PlayerSpriteRenderer {
     /** A shared follower's bank: the source tile each slot holds, -1 while still blank. */
     private final int[] sharedSlots;
     private int[] pieceSources = new int[16];
-    /** Head companion-bank key; a follower's shared tiles are not its own bank. */
+    /**
+     * Head companion-bank key: a private bank's base, or for a shared follower a key from its
+     * team's pool (shared tiles are not its own bank), reused by the next admitted team.
+     */
     private final int headFragmentKey;
-    private static final java.util.concurrent.atomic.AtomicInteger SHARED_HEAD_KEYS =
-            new java.util.concurrent.atomic.AtomicInteger();
 
     public PlayerSpriteRenderer(SpriteArtSet artSet) {
         this(artSet, GameServices.graphics());
@@ -60,7 +61,7 @@ public class PlayerSpriteRenderer {
         this.patternBank = new DynamicPatternBank(artSet.basePatternIndex(), shared == null ? capacity : 0);
         this.sharedSlots = shared == null ? null : new int[capacity];
         if (sharedSlots != null) java.util.Arrays.fill(sharedSlots, -1);
-        this.headFragmentKey = shared == null ? artSet.basePatternIndex() : -1 - SHARED_HEAD_KEYS.getAndIncrement();
+        this.headFragmentKey = shared == null ? artSet.basePatternIndex() : shared.nextHeadKey();
     }
 
     public void setRenderContext(RenderContext ctx) {
@@ -207,9 +208,12 @@ public class PlayerSpriteRenderer {
         if (pieceSources.length < count) pieceSources = new int[count];
         for (int i = 0; i < count; i++) {
             int slot = piece.tileIndex() + i;
+            // A slot at or past the bank's capacity reads blank here. A private bank would
+            // instead draw whatever lies at base+slot (the next bank in the atlas), which only
+            // malformed creator art can reach; the native VDP tile there is undefined anyway.
             pieceSources[i] = slot >= 0 && slot < sharedSlots.length ? sharedSlots[slot] : -1;
         }
-        return shared.runBase(pieceSources, 0, count) - piece.tileIndex();
+        return shared.runBase(pieceSources, count) - piece.tileIndex();
     }
 
     /** Exact mapping-owned tiles by ID, frozen before later draws can reuse their addresses. */
@@ -236,20 +240,7 @@ public class PlayerSpriteRenderer {
             patternBank.applyRequests(requests, artSet.artTiles());
             return;
         }
-        if (requests == null) return;
-        // DynamicPatternBank.applyRequests, writing source indices instead of copying tiles.
-        int dstIndex = 0;
-        for (var request : requests) {
-            int count = Math.max(0, request.count());
-            int startTile = Math.max(0, request.startTile());
-            if (request.destinationOffset() >= 0) dstIndex = request.destinationOffset();
-            for (int i = 0; i < count; i++) {
-                if (dstIndex >= sharedSlots.length) return;
-                int srcIndex = startTile + i;
-                if (srcIndex < shared.tileCount()) sharedSlots[dstIndex] = srcIndex;
-                dstIndex++;
-            }
-        }
+        SharedPlayableArt.applyRequests(sharedSlots, requests, shared.tileCount());
     }
 
     /** Useful current-pose fallback status; configuring a size never invents masks for unknown art. */
@@ -313,6 +304,7 @@ public class PlayerSpriteRenderer {
     // Engine-internal shared-art access, reached through SharedPlayableArt and PlayerResidentBanks.
     SharedPlayableArt.Resident sharedResident() { return shared; }
     GraphicsManager graphics() { return graphicsManager; }
+    int mappingFrameCount() { return artSet.mappingFrames().size(); }
     int[] sharedSlots() { return sharedSlots.clone(); }
     void restoreSharedSlots(int[] slots, int frame) {
         if (slots == null || slots.length != sharedSlots.length) {

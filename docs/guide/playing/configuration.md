@@ -141,10 +141,11 @@ teams in `characters.dataSelectExtraCombos`, written as
 team, choose its player and sidekicks, and reorder or remove teams. Both team
 editors warn above 32 sidekicks. Launching a team requires enough space for its
 character art, which depends on the characters and the level. The main
-character and the first sidekick use their own art space; every later follower
-shares one copy of each different character's art (including its insta-shield
-in Sonic 3 & Knuckles), so many followers of the same characters take little
-more space than one. A team that does not fit is refused at launch; the
+character and the first sidekick use their own art space. Later followers share
+one copy of a character's art (including its insta-shield in Sonic 3 &
+Knuckles) when that takes less space than giving each of them their own, so
+many followers of the same characters take little more space than one, while a
+team of many different characters still needs space for each. A team that does not fit is refused at launch; the
 error says how many of its first sidekicks fit and, for a team from Settings,
 Game Setup, a save slot or the extra teams, offers to reduce it to that many.
 

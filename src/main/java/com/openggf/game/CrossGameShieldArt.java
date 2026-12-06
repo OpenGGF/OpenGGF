@@ -15,15 +15,16 @@ public final class CrossGameShieldArt {
     public static com.openggf.sprites.render.ShieldOwnerBankSource ownerBanks(CrossGameFeatureProvider donor) {
         return new com.openggf.sprites.render.ShieldOwnerBankSource() {
             @Override
-            public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, boolean sharedInstaShieldFollowers,
+            public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, int shareableInstaShieldFollowers,
                                                 boolean humanMain, boolean mainInstaShield) {
-                return donor.instaShieldOwnerBanksRequired(privateInstaShieldSidekicks, sharedInstaShieldFollowers,
+                return donor.instaShieldOwnerBanksRequired(privateInstaShieldSidekicks, shareableInstaShieldFollowers,
                         humanMain, mainInstaShield);
             }
 
             @Override
-            public void releaseShieldOwnerBanks() {
-                donor.releaseInstaShieldOwnerBanks();
+            public void admitShieldOwners(java.util.Set<com.openggf.sprites.playable.AbstractPlayableSprite>
+                                                  shareableInstaShieldFollowers) {
+                donor.admitInstaShieldOwners(shareableInstaShieldFollowers);
             }
         };
     }

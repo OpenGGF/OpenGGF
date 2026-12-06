@@ -663,20 +663,21 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     }
 
     /**
-     * Owner banks the donor insta-shield could need: one per insta-shield user with a private
-     * body bank, the main player included, since these banks never share the host's native
-     * shield bank, plus the shared art followers after the first sidekick draw.
+     * Owner banks the donor insta-shield could need: one per insta-shield user, the main
+     * player included, since these banks never share the host's native shield bank, except
+     * that followers after the first sidekick share tiles when that takes fewer banks.
      */
-    int instaShieldOwnerBanksRequired(int privateInstaShieldSidekicks, boolean sharedInstaShieldFollowers,
+    int instaShieldOwnerBanksRequired(int privateInstaShieldSidekicks, int shareableInstaShieldFollowers,
                                       boolean humanMain, boolean mainInstaShield) {
         if (instaShieldArtSet == null || instaShieldArtSet.isEmpty()) return 0;
         return com.openggf.sprites.render.ShieldPatternBanks.ownerBanksRequired(privateInstaShieldSidekicks,
-                mainInstaShield, sharedInstaShieldFollowers ? instaShieldArtSet : null);
+                shareableInstaShieldFollowers, mainInstaShield, instaShieldArtSet);
     }
 
-    /** Releases every insta-shield owner bank; see {@code ShieldOwnerBankSource#releaseShieldOwnerBanks}. */
-    void releaseInstaShieldOwnerBanks() {
-        instaShieldBanks.clear();
+    /** Releases every insta-shield owner bank; see {@code ShieldOwnerBankSource#admitShieldOwners}. */
+    void admitInstaShieldOwners(java.util.Set<com.openggf.sprites.playable.AbstractPlayableSprite>
+                                        shareableInstaShieldFollowers) {
+        instaShieldBanks.admit(shareableInstaShieldFollowers, instaShieldArtSet);
     }
 
     public SpriteArtSet getInstaShieldArtSet() {

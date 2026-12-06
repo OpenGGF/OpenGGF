@@ -1072,16 +1072,16 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
      * moves it to virtual space; CPU sidekicks only show the insta-shield.
      */
     @Override
-    public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, boolean sharedInstaShieldFollowers,
+    public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, int shareableInstaShieldFollowers,
                                         boolean humanMain, boolean mainInstaShield) {
-        return ShieldPatternBanks.ownerBanksRequired(privateInstaShieldSidekicks,
-                !(nativeShieldBankAllowed() && humanMain),
-                sharedInstaShieldFollowers ? shieldArtSets.get(Sonic3kObjectArtKeys.INSTA_SHIELD) : null);
+        return ShieldPatternBanks.ownerBanksRequired(privateInstaShieldSidekicks, shareableInstaShieldFollowers,
+                !(nativeShieldBankAllowed() && humanMain), shieldArtSets.get(Sonic3kObjectArtKeys.INSTA_SHIELD));
     }
 
     @Override
-    public void releaseShieldOwnerBanks() {
-        shieldPatternBanks.clear();
+    public void admitShieldOwners(java.util.Set<com.openggf.sprites.playable.AbstractPlayableSprite>
+                                          shareableInstaShieldFollowers) {
+        shieldPatternBanks.admit(shareableInstaShieldFollowers, shieldArtSets.get(Sonic3kObjectArtKeys.INSTA_SHIELD));
     }
 
     /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */

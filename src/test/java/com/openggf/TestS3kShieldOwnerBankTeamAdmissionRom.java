@@ -27,11 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A direct S3K launch admits the team's shield owner banks. Sidekicks never hold shields, and
- * only the main player and the first sidekick claim private banks: every later follower,
- * insta-shield included, draws shared art, so a team far larger than
- * {@link com.openggf.sprites.render.ShieldPatternBanks#OWNER_BANK_CAPACITY} follower Sonics
- * launches. TestTeamArtAdmission keeps the refusal path itself covered.
+ * A direct S3K launch admits the team's art and shield owner banks. Sidekicks never hold
+ * shields. The main player and the first sidekick always claim private banks; every later
+ * follower draws shared art, insta-shield included, once that is cheaper than private banks,
+ * so a team far larger than {@link com.openggf.sprites.render.ShieldPatternBanks#OWNER_BANK_CAPACITY}
+ * follower Sonics launches, and shared followers draw exactly the first sidekick's tiles.
+ * TestTeamArtAdmission keeps the refusal path itself covered.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 @Isolated
@@ -117,7 +118,8 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
         for (var follower : sidekicks.subList(1, followers)) {
             assertTrue(SharedPlayableArt.isShared(follower.getSpriteRenderer()), follower.getCode());
             assertEquals(sharedBase, follower.getSpriteRenderer().patternBankBase());
-            assertTrue(SharedPlayableArt.isShared(follower.getSpindashDustController().getRenderer()));
+            // Dust art has a piece some DPLC writes only in part, so followers keep its bank.
+            assertFalse(SharedPlayableArt.isShared(follower.getSpindashDustController().getRenderer()));
         }
 
         // Frames register each owner's dormant insta-shield with the object manager; every owner
@@ -156,7 +158,35 @@ class TestS3kShieldOwnerBankTeamAdmissionRom {
         launchWith(sidekicks, "tails");
 
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
-        assertEquals(sidekicks, GameServices.sprites().getSidekicks().size());
+        var team = GameServices.sprites().getSidekicks();
+        assertEquals(sidekicks, team.size());
+        // This many Tails make shared body and tail art cheaper than private banks; the shared
+        // follower draws exactly what the first sidekick's private banks draw. Dust art cannot
+        // be drawn from resident tiles, so it keeps private banks.
+        var first = team.getFirst();
+        var follower = team.get(1);
+        assertSameTiles(first.getSpriteRenderer(), follower.getSpriteRenderer(), "body");
+        assertSameTiles(first.getTailsTailsController().getRenderer(),
+                follower.getTailsTailsController().getRenderer(), "tail");
+        assertFalse(SharedPlayableArt.isShared(follower.getSpindashDustController().getRenderer()));
+    }
+
+    @Test
+    void aFewFollowersKeepPrivateBanksWhereSharingWouldCostMore() {
+        launchWith(3, "sonic");
+
+        assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        for (var sidekick : GameServices.sprites().getSidekicks()) {
+            assertFalse(SharedPlayableArt.isShared(sidekick.getSpriteRenderer()), sidekick.getCode());
+            assertFalse(SharedPlayableArt.isShared(sidekick.getSpindashDustController().getRenderer()));
+        }
+    }
+
+    private static void assertSameTiles(com.openggf.sprites.render.PlayerSpriteRenderer privateBank,
+                                        com.openggf.sprites.render.PlayerSpriteRenderer shared, String name) {
+        assertFalse(SharedPlayableArt.isShared(privateBank), name);
+        assertTrue(SharedPlayableArt.isShared(shared), name);
+        com.openggf.sprites.render.SharedArtTestAccess.assertSameTiles(privateBank, shared, 0x7A11, name);
     }
 
     private void launchWith(int sidekicks, String character) {
