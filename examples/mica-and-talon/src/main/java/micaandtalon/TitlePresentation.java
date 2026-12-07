@@ -24,6 +24,7 @@ final class TitlePresentation {
         int[] rgb = PresentationImages.backing(assets, root + "s1-0.png", 0).rgb();
         var result = new EnumMap<Host, TitleMascot>(Host.class);
         for (var host : Host.values()) {
+            if (!Hosts.hasTitle(host)) continue;
             var table =
                     FrameTable.read(
                             assets, root + host.name().toLowerCase(Locale.ROOT) + "-frames.txt");

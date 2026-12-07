@@ -38,11 +38,12 @@ public final class PlayableSheetMaterializer {
             var script = materializeAnimation(animation);
             if (animation.speedDriven()) {
                 int flag = switch (canonical) {
-                    case WALK, RUN -> 0xFF; case ROLL, ROLL2 -> 0xFE; case PUSH -> 0xFD;
+                    case WALK, RUN, PEELOUT -> 0xFF; case ROLL, ROLL2 -> 0xFE; case PUSH -> 0xFD;
                     default -> throw new IOException("Unsupported speed-driven animation");
                 };
                 List<Integer> cycle = script.frames();
-                if (canonical == com.openggf.game.CanonicalAnimation.WALK || canonical == com.openggf.game.CanonicalAnimation.RUN) {
+                if (canonical == com.openggf.game.CanonicalAnimation.WALK || canonical == com.openggf.game.CanonicalAnimation.RUN
+                        || canonical == com.openggf.game.CanonicalAnimation.PEELOUT) {
                     // Native slope selector yields 0,2,4,6; pad each set to an even stride.
                     int width = (cycle.size() + 1) & ~1;
                     int first = mappings.size();

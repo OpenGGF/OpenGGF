@@ -28,7 +28,9 @@ OPTIONAL |= {name: (8, 'loop') for name in (
     'NULL_ANIM', 'BLANK', 'BLINK', 'GET_UP', 'BALANCE2', 'BALANCE3', 'BALANCE4',
     'HANG2', 'BUBBLE', 'HURT2', 'SLIDE', 'VICTORY', 'HURT_FALL', 'TAILS_CARRIED', 'GLIDE_SLIDE')}
 
-SPEED = {'WALK', 'RUN', 'ROLL', 'ROLL2', 'PUSH'}
+SPEED = {'WALK', 'RUN', 'PEELOUT', 'ROLL', 'ROLL2', 'PUSH'}
+# Locomotion cycles with four slope sets; PEELOUT is CD's optional top-speed run.
+SLOPED = ('WALK', 'RUN', 'PEELOUT')
 SLOPES = ('flat', 'up45', 'steep', 'inverted')
 # Atlas cell per frame. Mappings are cut into 32x32 pieces, so the cell only bounds the source
 # atlas layout; 64 rows fit tall forms such as a crest above a 37 px body.
@@ -77,7 +79,7 @@ def assemble(root, output):
             groups[frame['animation']].append((frame, i))
         elif frame['animation'] != 'NATIVE_POSE':
             raise ValueError('Unknown animation: ' + frame['animation'])
-    required = set(handoff.get('requiredAnimations', (SPEED - {'ROLL2'}) | FIXED.keys()))
+    required = set(handoff.get('requiredAnimations', (SPEED - {'ROLL2', 'PEELOUT'}) | FIXED.keys()))
     # Scripts may reuse drawings already owned by another canonical cycle.
     for name in handoff.get('scripts', {}):
         if name in fixed:
@@ -91,7 +93,7 @@ def assemble(root, output):
         spec = dict(frames=indices, end='loop')
         if name in SPEED:
             spec['speedDriven'] = True
-            if name in ('WALK', 'RUN'):
+            if name in SLOPED:
                 cycles = [[i for f, i in entries if f['angle_set'] == slope] for slope in SLOPES]
                 if cycles[0] and not any(cycles[1:]):
                     # Flat-only first sheets: the converter repeats the flat cycle on every slope.

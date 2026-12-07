@@ -2469,6 +2469,22 @@ under the matching area heading; see the
   asked for by character now, and a team whose art cannot be loaded says so in
   the log.
 
+- **MICA and TALON in Sonic CD:** both characters can now be played in Sonic
+  CD's stages. Before, they stood frozen on their first idle frame, because the
+  disc host gave creator sheets no animation vocabulary to bind to. They use the
+  shared timed Super Peel Out and spin dash. The HUD life icon, the 1-up monitor
+  face, the signpost and the results name show the leading character, and the
+  results name is spelled in CD's own lettering. Three CD player faults that
+  touched mod characters are also fixed: three minutes of idling no longer
+  plays Sonic's give-up jump and "I'm outta here" voice on another sheet;
+  Metallic Madness no longer gives TALON Sonic's standing height outside the
+  shrink sections; and a timed-charge host now reports the spin dash in a
+  character's move list. Sheets can author an optional `PEELOUT` top-speed
+  cycle. MICA and TALON have no Peel Out drawings yet, so they keep their run
+  cycle at top speed. Their powered forms, the Time Warp cutscene, the CD title
+  screen and the special stage are planned for 0.9, and the endings are video
+  and stay as Sonic.
+
 - **Dust of mod sidekicks:** a mod character in a sidekick slot drew its spin
   dash dust, skid dust and water splash near black, as MICA's and TALON's did,
   while the same character leading the team drew them white. The dust is the

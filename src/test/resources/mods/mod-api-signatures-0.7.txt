@@ -2725,6 +2725,7 @@ FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.C
 FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation LEAP2
 FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation LOOK_UP
 FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation NULL_ANIM
+FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation PEELOUT
 FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation PUSH
 FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation ROLL
 FIELD com.openggf.game.CanonicalAnimation public,static,final com.openggf.game.CanonicalAnimation ROLL2
@@ -2766,6 +2767,7 @@ FIELD com.openggf.game.CharacterPresentation$CompetitionSurface public,static,fi
 FIELD com.openggf.game.CharacterPresentation$Host public,static,final com.openggf.game.CharacterPresentation$Host S1
 FIELD com.openggf.game.CharacterPresentation$Host public,static,final com.openggf.game.CharacterPresentation$Host S2
 FIELD com.openggf.game.CharacterPresentation$Host public,static,final com.openggf.game.CharacterPresentation$Host S3K
+FIELD com.openggf.game.CharacterPresentation$Host public,static,final com.openggf.game.CharacterPresentation$Host SCD
 FIELD com.openggf.game.CharacterPresentation$Style public,static,final com.openggf.game.CharacterPresentation$Style HUD
 FIELD com.openggf.game.CharacterPresentation$Style public,static,final com.openggf.game.CharacterPresentation$Style RESULTS
 FIELD com.openggf.game.CharacterPresentation$Style public,static,final com.openggf.game.CharacterPresentation$Style TITLE

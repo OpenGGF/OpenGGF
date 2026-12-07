@@ -34,7 +34,7 @@ final class MicaPresentation {
     }
 
     private static Art art(ModAssetRoot assets, Host host) throws IOException {
-        String prefix = host.name().toLowerCase(Locale.ROOT);
+        String prefix = Hosts.art(host);
         var face = pose(assets, prefix + "-sign");
         var alternate = host == Host.S2 ? pose(assets, prefix + "-sign-alternate") : null;
         var sign =
@@ -44,7 +44,8 @@ final class MicaPresentation {
                         pose(assets, prefix + "-spin1"),
                         null,
                         pose(assets, prefix + "-spin3"));
-        var screens = MicaScreenFrames.load(assets, host);
+        // Sonic CD has no continue, data select or snowboard screen of its own.
+        var screens = host == Host.SCD ? null : MicaScreenFrames.load(assets, host);
         return new Art(
                 image(assets, prefix + "-hud"),
                 image(assets, prefix + "-monitor"),

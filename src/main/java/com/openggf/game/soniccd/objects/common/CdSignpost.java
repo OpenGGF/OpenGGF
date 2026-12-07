@@ -101,8 +101,22 @@ public final class CdSignpost extends CdObject implements ObjectVisualFacing.Non
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (routine != 0) drawFrame(CommonObjectArt.SIGNPOST, mapFrame, hFlip(), vFlip());
+        if (routine == 0) return;
+        if (!hFlip() && !vFlip() && admitsWorldSprite()) {
+            var provider = artProvider();
+            // Mappings (Post).asm: the board is 32 pixels at y=$D4 (-44); frames 3 (SonicFace), 1 (TurnA),
+            // 2 (TurnB) and 4 (TurnC, TurnA mirrored) are the face and spin poses
+            // (scddisasm src/Level/_Objects/Level End/Data/Mappings (Post).asm:6-46).
+            if (provider != null && characterSign.draw(services(), com.openggf.game.CharacterPresentation.Host.SCD,
+                    provider.getSheet(CommonObjectArt.SIGNPOST), mapFrame, 3, -1, 1, 2, 4, x, y, BOARD_Y)) return;
+        }
+        drawFrame(CommonObjectArt.SIGNPOST, mapFrame, hFlip(), vFlip());
     }
+
+    /** {@code dc.b $D4}: the sign board's top edge. */
+    private static final int BOARD_Y = -44;
+    private final transient com.openggf.game.presentation.CharacterSignRenderer characterSign =
+            new com.openggf.game.presentation.CharacterSignRenderer();
 
     @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
 }

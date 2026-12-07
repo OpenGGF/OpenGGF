@@ -37,7 +37,7 @@ class TestCrossGamePolicyComposer {
     private static final Set<String> DONATED_CAPABILITY_FIELDS = Set.of(
             "spindashEnabled", "spindashSpeedTable", "elementalShieldsEnabled",
             "instaShieldEnabled", "tailsFlightEnabled", "lightningShieldEnabled",
-            "glideAttacksEnabled");
+            "glideAttacksEnabled", "timedChargeMoves");
 
     private static List<GameModule> hosts() {
         return List.of(new Sonic1GameModule(), new Sonic2GameModule(), new Sonic3kGameModule(),
@@ -76,9 +76,9 @@ class TestCrossGamePolicyComposer {
                         capabilities, composed.rules().playerCapability());
             }
         }
-        // S1, S2 and S3K donate to every host of another game: S1 and S3K reach four hosts
-        // each; S2 reaches three, because the KiS2 lock-on host is a Sonic 2 game.
-        assertEquals(11, donatingPairs);
+        // Every game donates to every host of another game: S1, S3K and Sonic CD reach four
+        // hosts each; S2 reaches three, because the KiS2 lock-on host is a Sonic 2 game.
+        assertEquals(15, donatingPairs);
     }
 
     @Test
@@ -133,8 +133,11 @@ class TestCrossGamePolicyComposer {
 
     private static void assertCapabilities(String pair, PlayerCapabilityRules host, PlayerCapabilityRules donor,
             DonorCapabilities capabilities, PlayerCapabilityRules composed) throws Exception {
-        assertEquals(capabilities.hasSpindash(), composed.spindashEnabled(), pair);
-        if (capabilities.hasSpindash()) {
+        // A timed donor (Sonic CD) brings its charge moves instead of the rev dash.
+        boolean timedDash = capabilities.hasSpindash() && donor.timedChargeMoves();
+        assertEquals(host.timedChargeMoves() || timedDash, composed.timedChargeMoves(), pair);
+        assertEquals(capabilities.hasSpindash() && !timedDash, composed.spindashEnabled(), pair);
+        if (capabilities.hasSpindash() && !timedDash) {
             assertArrayEquals(donor.spindashSpeedTable(), composed.spindashSpeedTable(), pair);
         } else {
             assertNull(composed.spindashSpeedTable(), pair);

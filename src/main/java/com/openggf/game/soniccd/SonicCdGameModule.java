@@ -602,6 +602,15 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         playerStage.applySpecialChunks(player);
     }
 
+    /**
+     * The disc host's native player vocabulary. Creator sheets bind to it exactly as they do on the
+     * cartridge hosts; without it they kept their unbound first WAIT frame.
+     */
+    @Override
+    public com.openggf.game.DonorCapabilities getDonorCapabilities() {
+        return CdGameDonor.HOST_CAPABILITIES;
+    }
+
     /** CD native IDs resolve directly ({@link CdAnimationIds}). */
     @Override
     public int resolveAnimationId(CanonicalAnimation canonical) {
