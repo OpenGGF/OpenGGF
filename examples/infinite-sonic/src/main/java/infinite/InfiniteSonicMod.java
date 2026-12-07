@@ -77,6 +77,9 @@ public final class InfiniteSonicMod implements GgfMod {
         private boolean active;
         private int activeIndex = -1;
         private CourseZones zones;
+        private CourseScroll scroll;
+        private CoursePhysics coursePhysics;
+        private DryWater dryWater;
         private final CourseFeatures dryFeatures = new CourseFeatures();
         private final ChallengeClock clock = new ChallengeClock();
         private final CourseSession session = new CourseSession();
@@ -143,11 +146,12 @@ public final class InfiniteSonicMod implements GgfMod {
             if (zones == null || zones.base() != stock) zones = new CourseZones(stock, COURSE_ZONES, this::courseStartY);
             return zones;
         }
-        private CourseScroll scroll;
         @Override public ScrollHandlerProvider getScrollHandlerProvider() {
             ScrollHandlerProvider stock = super.getScrollHandlerProvider();
             if (stock == null) return null;
-            if (scroll == null || scroll.base() != stock) scroll = new CourseScroll(stock, this::courseOrigin);
+            if (scroll == null || scroll.base() != stock) {
+                scroll = new CourseScroll(stock, this::courseOrigin);
+            }
             return scroll;
         }
         /** The live course window's origin in pixels, which the background scrolls from; 0 off the course. */
@@ -171,11 +175,19 @@ public final class InfiniteSonicMod implements GgfMod {
         /** On the course Sonic's top running speed is {@link CourseController#COURSE_MAX_SPEED}. */
         @Override public PhysicsProvider getPhysicsProvider() {
             PhysicsProvider stock = super.getPhysicsProvider();
-            return active && stock != null ? new CoursePhysics(stock) : stock;
+            if (!active || stock == null) return stock;
+            if (coursePhysics == null || coursePhysics.stock() != stock) {
+                coursePhysics = new CoursePhysics(stock);
+            }
+            return coursePhysics;
         }
         @Override public WaterDataProvider getWaterDataProvider() {
             WaterDataProvider stock = super.getWaterDataProvider();
-            return active && stock != null ? new DryWater(stock) : stock;
+            if (stock == null) return null;
+            if (dryWater == null || dryWater.stock() != stock) {
+                dryWater = new DryWater(stock);
+            }
+            return active ? dryWater : dryWater.stock();
         }
         // The course draws its own GAME OVER and restart prompt, so replace the
         // stock card pair. Returning a provider (rather than null) still lets the

@@ -4,6 +4,7 @@ import com.openggf.configuration.*;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.level.Level;
@@ -23,6 +24,9 @@ import java.net.URLClassLoader;
 import java.nio.file.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 
 @RequiresRom(SonicGame.SONIC_1)
 class TestInfiniteSonic {
@@ -289,8 +293,68 @@ class TestInfiniteSonic {
         assertTrue(rebases >= 2, "must traverse several windows; got " + rebases + ", x=" + previous);
     }
 
+    @Test void courseProviderIdentitiesStayStableWithStockSonic1() throws Exception {
+        launch(WidescreenAspect.WIDE_16_9, 4, 0);
+        var module = GameServices.module();
+        var physics = module.getPhysicsProvider();
+        var water = module.getWaterDataProvider();
+        var scroll = module.getScrollHandlerProvider();
+        var features = module.getZoneFeatureProvider();
+        assertAll(
+                () -> assertSame(physics, module.getPhysicsProvider(), "course physics"),
+                () -> assertSame(water, module.getWaterDataProvider(), "dry course water"),
+                () -> assertSame(scroll, module.getScrollHandlerProvider(), "logical course scroll"),
+                () -> assertSame(features, module.getZoneFeatureProvider(), "dry course features"));
+    }
+
+    @Test void courseProvidersRefreshWhenDelegatesAreReplaced() throws Exception {
+        bootstrap = SharedLevel.load(SonicGame.SONIC_1, 0, 0);
+        var base = spy(new Sonic1GameModule());
+        var stockPhysics = mock(PhysicsProvider.class);
+        var stockWater = mock(WaterDataProvider.class);
+        var stockScroll = mock(ScrollHandlerProvider.class);
+        doReturn(stockPhysics).when(base).getPhysicsProvider();
+        doReturn(stockWater).when(base).getWaterDataProvider();
+        doReturn(stockScroll).when(base).getScrollHandlerProvider();
+        var storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(temp.resolve("saves"), "infinite-sonic");
+        var module = (GameModule) loader.loadClass("infinite.InfiniteSonicMod$Module")
+                .getConstructor(GameModule.class, com.openggf.mods.ModStorage.class)
+                .newInstance(base, storage);
+        module.createGame(GameServices.rom().getRom());
+        assertSame(stockPhysics, module.getPhysicsProvider());
+        assertSame(stockWater, module.getWaterDataProvider());
+        module.loadLevelOverride(levelIndex(0, 0));
+
+        var physics = module.getPhysicsProvider();
+        var water = module.getWaterDataProvider();
+        var scroll = module.getScrollHandlerProvider();
+        assertNotSame(stockPhysics, physics, "the active course must wrap stock physics");
+        var replacementPhysics = mock(PhysicsProvider.class);
+        var replacementWater = mock(WaterDataProvider.class);
+        var replacementScroll = mock(ScrollHandlerProvider.class);
+        doReturn(replacementPhysics).when(base).getPhysicsProvider();
+        doReturn(replacementWater).when(base).getWaterDataProvider();
+        doReturn(replacementScroll).when(base).getScrollHandlerProvider();
+
+        var newPhysics = module.getPhysicsProvider();
+        var newWater = module.getWaterDataProvider();
+        var newScroll = module.getScrollHandlerProvider();
+        assertAll(
+                () -> assertNotSame(physics, newPhysics, "changed physics delegate"),
+                () -> assertNotSame(water, newWater, "changed water delegate"),
+                () -> assertNotSame(scroll, newScroll, "changed scroll delegate"),
+                () -> assertSame(newPhysics, module.getPhysicsProvider(), "replacement physics"),
+                () -> assertSame(newWater, module.getWaterDataProvider(), "replacement water"),
+                () -> assertSame(newScroll, module.getScrollHandlerProvider(), "replacement scroll"));
+
+        module.loadLevelOverride(levelIndex(6, 0));
+        assertSame(replacementPhysics, module.getPhysicsProvider());
+        assertSame(replacementWater, module.getWaterDataProvider());
+    }
+
     @Test void freshReloadResetsTheCourseAndFinalZoneRemainsStock() throws Exception {
         var fixture = launch(WidescreenAspect.NATIVE_4_3);
+        var firstArt = GameServices.module().getObjectArtProvider();
         byte[] initial = GameServices.level().getCurrentLevel().getMap().getData().clone();
         fixture.stepIdleFrames(2);
         assertTrue(GameServices.level().getLevelGamestate().isTimerPaused());
@@ -299,6 +363,9 @@ class TestInfiniteSonic {
         GameServices.level().loadZoneAndAct(0, 0);
         assertArrayEquals(initial, GameServices.level().getCurrentLevel().getMap().getData());
         assertEquals(1, GameServices.level().getCurrentLevel().getObjects().size());
+        var reloadedArt = GameServices.module().getObjectArtProvider();
+        assertNotSame(firstArt, reloadedArt, "the mod facade follows the level's replacement art provider");
+        assertSame(reloadedArt, GameServices.module().getObjectArtProvider());
     }
 
     @Test void everyLoadLaysAFreshRandomCourseUnlessTheSeedIsPinned() throws Exception {
