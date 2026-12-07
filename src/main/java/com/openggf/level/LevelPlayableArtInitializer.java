@@ -202,30 +202,33 @@ final class LevelPlayableArtInitializer {
                 return;
             }
             TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
-            var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserve);
+            var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserveUncharged);
             Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
             if (mainShiftedBase == null) budget.includeFixed(mainArt);
             boolean[] mayShare = new boolean[sidekicks.size()];
             for (int i = 0; i < mayShare.length; i++) mayShare[i] = followerMayShareArt(i, sidekicks.get(i));
-            boolean[] bodyShared = sharedWhenCheaper(sidekickArts, mayShare);
+            var bodies = bodySharing(sidekickArts, mayShare);
             List<Integer> sidekickBases = new ArrayList<>(sidekickArts.size());
             for (int i = 0; i < sidekickArts.size(); i++) {
                 budget.member(i + 1);
-                if (bodyShared[i]) shared.place(sidekickArts.get(i));
-                sidekickBases.add(bodyShared[i] ? null : budget.reserve(sidekickArts.get(i)));
+                if (bodies.shares()[i]) {
+                    shared.place(sidekickArts.get(i));
+                    budget.charge(bodies.charges()[i]);
+                }
+                sidekickBases.add(bodies.shares()[i] ? null : budget.reserve(sidekickArts.get(i)));
             }
             AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, shared, levelManager.activeGameModule());
             LoadedAuxiliaryArt mainLoaded = auxiliaryBanks.load(playable, mainArt);
             List<LoadedAuxiliaryArt> loaded = new ArrayList<>(sidekicks.size());
             for (int i = 0; i < sidekicks.size(); i++) loaded.add(auxiliaryBanks.load(sidekicks.get(i), sidekickArts.get(i)));
-            AuxiliarySharing sharing = auxiliarySharing(loaded, mayShare);
+            AuxiliarySharing sharing = auxiliarySharing(mainLoaded, loaded, sidekicks, mayShare);
             List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(sidekicks.size() + 1);
             budget.member(0);
-            auxiliaries.add(auxiliaryBanks.place(playable, mainLoaded, false, false));
+            auxiliaries.add(auxiliaryBanks.place(playable, mainLoaded, -1, -1));
             for (int i = 0; i < sidekicks.size(); i++) {
                 budget.member(i + 1);
                 auxiliaries.add(auxiliaryBanks.place(sidekicks.get(i), loaded.get(i),
-                        sharing.dust()[i], sharing.tail()[i]));
+                        sharing.dustCharge(i), sharing.tailCharge(i)));
             }
             admitTeamArt(budget, shared, playable, sidekicks, mayShare, levelManager.activeGameModule());
 
@@ -315,20 +318,21 @@ final class LevelPlayableArtInitializer {
             return;
         }
         TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
-        var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserve);
+        var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserveUncharged);
         AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, shared, levelManager.gameModule);
         SpriteArtSet mainArt = loadBuiltinMainArt(playable, artProvider);
         PreparedAuxiliaryArt mainAuxiliary = null;
+        LoadedAuxiliaryArt mainLoaded = null;
         if (validArt(mainArt)) {
             budget.includeFixed(mainArt);
-            mainAuxiliary = auxiliaryBanks.place(playable, auxiliaryBanks.loadBuiltin(playable, mainArt),
-                    false, false);
+            mainLoaded = auxiliaryBanks.loadBuiltin(playable, mainArt);
+            mainAuxiliary = auxiliaryBanks.place(playable, mainLoaded, -1, -1);
         }
 
         List<AbstractPlayableSprite> team = spriteManager.getSidekicks();
         boolean[] mayShare = new boolean[team.size()];
         List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, shared,
-                auxiliaryBanks, mayShare);
+                auxiliaryBanks, mainLoaded, mayShare);
         admitTeamArt(budget, shared, playable, team, mayShare, levelManager.gameModule);
 
         initializeMainPlayableLegacy(playable, mainArt, crossGame, mainAuxiliary);
@@ -453,7 +457,8 @@ final class LevelPlayableArtInitializer {
     private List<PreparedBuiltinSidekick> prepareBuiltinSidekicks(PlayerSpriteArtProvider artProvider,
                                                                  TeamArtBudget budget,
                                                                  com.openggf.sprites.render.SharedPlayableArt shared,
-                                                                 AuxiliaryBanks auxiliaryBanks, boolean[] mayShare) {
+                                                                 AuxiliaryBanks auxiliaryBanks,
+                                                                 LoadedAuxiliaryArt mainLoaded, boolean[] mayShare) {
         List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
         List<String> sidekickCharNames = new ArrayList<>(sidekicks.size());
         for (AbstractPlayableSprite sidekick : sidekicks) {
@@ -488,13 +493,13 @@ final class LevelPlayableArtInitializer {
         for (int i = 0; i < sidekicks.size(); i++) {
             mayShare[i] = sidekickSourceArts.get(i) != null && followerMayShareArt(i, sidekicks.get(i));
         }
-        boolean[] bodyShared = sharedWhenCheaper(sidekickSourceArts, mayShare);
+        var bodies = bodySharing(sidekickSourceArts, mayShare);
         List<LoadedAuxiliaryArt> loaded = new ArrayList<>(sidekicks.size());
         for (int i = 0; i < sidekicks.size(); i++) {
             SpriteArtSet sourceArt = sidekickSourceArts.get(i);
             loaded.add(sourceArt == null ? null : auxiliaryBanks.loadBuiltin(sidekicks.get(i), sourceArt));
         }
-        AuxiliarySharing sharing = auxiliarySharing(loaded, mayShare);
+        AuxiliarySharing sharing = auxiliarySharing(mainLoaded, loaded, sidekicks, mayShare);
 
         List<PreparedBuiltinSidekick> prepared = new ArrayList<>(sidekicks.size());
         for (int i = 0; i < sidekicks.size(); i++) {
@@ -507,11 +512,14 @@ final class LevelPlayableArtInitializer {
                 continue;
             }
             budget.member(i + 1);
-            if (bodyShared[i]) shared.place(sourceArt);
-            Integer shiftedBase = bodyShared[i] ? null : budget.reserve(sourceArt);
+            if (bodies.shares()[i]) {
+                shared.place(sourceArt);
+                budget.charge(bodies.charges()[i]);
+            }
+            Integer shiftedBase = bodies.shares()[i] ? null : budget.reserve(sourceArt);
             prepared.add(new PreparedBuiltinSidekick(sidekick, sidekickCharName, sidekickProviders.get(i),
                     sourceArt, shiftedBase, auxiliaryBanks.place(sidekick, loaded.get(i),
-                            sharing.dust()[i], sharing.tail()[i])));
+                            sharing.dustCharge(i), sharing.tailCharge(i))));
         }
         return prepared;
     }
@@ -1020,7 +1028,7 @@ final class LevelPlayableArtInitializer {
     /**
      * The main character and the first sidekick keep their private, ROM-faithful DPLC banks.
      * Later followers may draw shared art unless a native owner models one of their banks
-     * itself; they do so per art set only when it is cheaper ({@link #sharedWhenCheaper}).
+     * itself; they do so per art set only when it is cheaper ({@link #sharing}).
      */
     private boolean followerMayShareArt(int sidekickIndex, AbstractPlayableSprite sidekick) {
         if (sidekickIndex < 1) return false;
@@ -1039,30 +1047,72 @@ final class LevelPlayableArtInitializer {
     }
 
     /**
-     * Which sidekicks draw {@code arts} from shared tiles: those that may share, per distinct
-     * tile set, only when the shared tiles cost fewer pattern IDs than those sidekicks' private
-     * banks would, so a team never needs more than it did with private banks alone.
+     * Which sidekicks draw {@code arts} from shared tiles and what each is charged
+     * ({@link com.openggf.sprites.render.SharedPlayableArt#plan}): those that may share, per
+     * distinct tile set, only when the shared tiles cost fewer pattern IDs than those
+     * sidekicks' private banks ({@code privateCost}) would, so a team never needs more than it
+     * did with private banks alone.
      */
-    private static boolean[] sharedWhenCheaper(List<SpriteArtSet> arts, boolean[] mayShare) {
+    private static com.openggf.sprites.render.SharedPlayableArt.SharingPlan sharing(
+            List<SpriteArtSet> arts, int[] privateCost, boolean[] mayShare) {
         List<SpriteArtSet> candidates = new ArrayList<>(arts.size());
         for (int i = 0; i < arts.size(); i++) {
             SpriteArtSet art = arts.get(i);
             candidates.add(mayShare[i] && validArt(art) ? art : null);
         }
-        return com.openggf.sprites.render.SharedPlayableArt.cheaperShared(candidates);
+        return com.openggf.sprites.render.SharedPlayableArt.plan(candidates, privateCost);
     }
 
-    private static AuxiliarySharing auxiliarySharing(List<LoadedAuxiliaryArt> loaded, boolean[] mayShare) {
+    /** Every sidekick body with private art reserves its own bank. */
+    private static com.openggf.sprites.render.SharedPlayableArt.SharingPlan bodySharing(
+            List<SpriteArtSet> arts, boolean[] mayShare) {
+        int[] privateCost = new int[arts.size()];
+        for (int i = 0; i < privateCost.length; i++) {
+            privateCost[i] = validArt(arts.get(i)) ? Math.max(0, arts.get(i).bankSize()) : 0;
+        }
+        return sharing(arts, privateCost, mayShare);
+    }
+
+    /**
+     * Dust and tail sharing, costed as {@link AuxiliaryBanks#place} would place them all
+     * privately: the first member in team order with that art, the main character included,
+     * takes the fixed native bank, which costs no sidekick IDs (for a tail, unless it needs a
+     * donor tail bank); every later one reserves its own.
+     */
+    private AuxiliarySharing auxiliarySharing(LoadedAuxiliaryArt main, List<LoadedAuxiliaryArt> loaded,
+                                              List<AbstractPlayableSprite> sidekicks, boolean[] mayShare) {
         List<SpriteArtSet> dust = new ArrayList<>(loaded.size());
         List<SpriteArtSet> tails = new ArrayList<>(loaded.size());
-        for (LoadedAuxiliaryArt art : loaded) {
-            dust.add(art == null ? null : art.dust());
-            tails.add(art == null || art.tail() == null ? null : art.tail().art());
+        int[] dustCost = new int[loaded.size()];
+        int[] tailCost = new int[loaded.size()];
+        boolean dustTaken = main != null && validArt(main.dust());
+        boolean tailTaken = main != null && main.tail() != null && validArt(main.tail().art());
+        for (int i = 0; i < loaded.size(); i++) {
+            LoadedAuxiliaryArt art = loaded.get(i);
+            SpriteArtSet dustArt = art == null ? null : art.dust();
+            PreparedTailArt tail = art == null ? null : art.tail();
+            SpriteArtSet tailArt = tail == null ? null : tail.art();
+            dust.add(dustArt);
+            tails.add(tailArt);
+            if (validArt(dustArt)) {
+                dustCost[i] = dustTaken ? Math.max(0, dustArt.bankSize()) : 0;
+                dustTaken = true;
+            }
+            if (validArt(tailArt)) {
+                tailCost[i] = tailTaken || requiresDonorTailBank(sidekicks.get(i), tail.separate())
+                        ? Math.max(0, tailArt.bankSize()) : 0;
+                tailTaken = true;
+            }
         }
-        return new AuxiliarySharing(sharedWhenCheaper(dust, mayShare), sharedWhenCheaper(tails, mayShare));
+        return new AuxiliarySharing(sharing(dust, dustCost, mayShare), sharing(tails, tailCost, mayShare));
     }
 
-    private record AuxiliarySharing(boolean[] dust, boolean[] tail) { }
+    /** Per sidekick: the pattern IDs its shared dust or tail is charged, or -1 for a private bank. */
+    private record AuxiliarySharing(com.openggf.sprites.render.SharedPlayableArt.SharingPlan dust,
+                                    com.openggf.sprites.render.SharedPlayableArt.SharingPlan tail) {
+        int dustCharge(int i) { return dust.shares()[i] ? dust.charges()[i] : -1; }
+        int tailCharge(int i) { return tail.shares()[i] ? tail.charges()[i] : -1; }
+    }
 
     private static boolean usesInstaShield(AbstractPlayableSprite playable) {
         return playable.getSecondaryAbility() == com.openggf.sprites.playable.SecondaryAbility.INSTA_SHIELD;
@@ -1103,20 +1153,29 @@ final class LevelPlayableArtInitializer {
             return new LoadedAuxiliaryArt(dust, tail);
         }
 
-        /** Places a member's dust and tail art: shared tiles, or private banks as before sharing. */
+        /**
+         * Places a member's dust and tail art: shared tiles charged {@code dustCharge} /
+         * {@code tailCharge} pattern IDs, or, when that is -1, private banks as before sharing.
+         */
         PreparedAuxiliaryArt place(AbstractPlayableSprite playable, LoadedAuxiliaryArt loaded,
-                                   boolean dustShared, boolean tailShared) {
+                                   int dustCharge, int tailCharge) {
             SpriteArtSet dust = loaded.dust();
             PreparedTailArt tail = loaded.tail();
+            boolean dustShared = dustCharge >= 0;
+            boolean tailShared = tailCharge >= 0;
             Integer dustBase = null;
             Integer tailBase = null;
             if (validArt(dust)) {
-                if (dustShared) shared.place(dust);
-                else dustBase = place(dust, dustCount++ > 0);
+                if (dustShared) {
+                    shared.place(dust);
+                    budget.charge(dustCharge);
+                } else dustBase = place(dust, dustCount++ > 0);
             }
             if (tail != null && validArt(tail.art())) {
-                if (tailShared) shared.place(tail.art());
-                else tailBase = place(tail.art(), tailCount++ > 0 || requiresDonorTailBank(playable, tail.separate()));
+                if (tailShared) {
+                    shared.place(tail.art());
+                    budget.charge(tailCharge);
+                } else tailBase = place(tail.art(), tailCount++ > 0 || requiresDonorTailBank(playable, tail.separate()));
             }
             return new PreparedAuxiliaryArt(dust, dustBase, tail, tailBase, dustShared, tailShared);
         }

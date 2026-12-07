@@ -1916,10 +1916,11 @@ under the matching area heading; see the
   the selected team exceeds the available character art space. The main
   character and the first sidekick keep their own art banks, exactly as the
   original games load them. Later followers share one copy of a character's
-  art (body, Super form, tails, dust and insta-shield) and keep only which
-  tiles their frames would have loaded, but only where sharing takes less
-  space than a bank for each of them; otherwise they keep their own banks, so
-  no team needs more space than before. Many followers of the same characters
+  body, Tails' tails and the insta-shield, and keep only which tiles their
+  frames would have loaded, but only where sharing takes less space than a
+  bank for each of them; otherwise they keep their own banks, so no team needs
+  more space than before. In Sonic 3 & Knuckles, Super Sonic shares Sonic's
+  copy; other powered forms and the games' spindash dust keep their own banks. Many followers of the same characters
   now fit: a team of 400 follower Sonics launches in Sonic 3 & Knuckles, where
   each follower Sonic used to need its own insta-shield bank and more than 113
   were refused. A few followers, or many different characters, gain little and

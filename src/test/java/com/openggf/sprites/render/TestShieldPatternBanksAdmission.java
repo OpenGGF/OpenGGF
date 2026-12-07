@@ -33,6 +33,19 @@ class TestShieldPatternBanksAdmission {
         assertEquals(shared.patternBankBase(), banks.renderer(second, art).patternBankBase());
         assertFalse(SharedPlayableArt.isShared(banks.renderer(unrecorded, art)));
 
+        // Only the admitted insta-shield art is shared: other art was neither proven nor
+        // counted, so it takes an owner bank. Equal tiles from a reloaded art set still share.
+        var other = TestSharedPlayableArt.art();
+        var otherTiles = new com.openggf.level.Pattern[other.artTiles().length];
+        for (int i = 0; i < otherTiles.length; i++) {
+            otherTiles[i] = new com.openggf.level.Pattern();
+            otherTiles[i].setPixel(0, 0, (byte) (i + 1));
+        }
+        var fire = new com.openggf.sprites.art.SpriteArtSet(otherTiles, other.mappingFrames(), other.dplcFrames(),
+                0, 0, 1, other.bankSize(), null, null);
+        assertFalse(SharedPlayableArt.isShared(banks.renderer(first, fire)));
+        assertTrue(SharedPlayableArt.isShared(banks.renderer(second, TestSharedPlayableArt.art())));
+
         // An object-art reload releases the banks but keeps the admitted team's decision.
         banks.clear();
         assertTrue(SharedPlayableArt.isShared(banks.renderer(first, art)));

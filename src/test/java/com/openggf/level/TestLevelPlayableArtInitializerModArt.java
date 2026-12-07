@@ -129,12 +129,46 @@ class TestLevelPlayableArtInitializerModArt {
         }
     }
 
+    @Test
+    void theSidekicksARefusedTeamIsOfferedAreAdmittedWithTheirOwnSharing() {
+        // A 32,700-tile first sidekick, then twelve followers whose 100 shared tiles (+16 blank)
+        // beat their 10-tile banks only from twelve of them. The full team needs 32,817 IDs.
+        // Shorter teams keep private banks, so the offer must count those, not the shared tiles.
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        CharacterKey bigKey = CharacterKey.mod("owner", "big");
+        CharacterKey sideKey = CharacterKey.mod("owner", "side");
+        var registry = PlayableCharacterRegistry.empty()
+                .register(mainKey, definition(mainKey, code -> art(1)))
+                .register(bigKey, definition(bigKey, code -> art(32700)))
+                .register(sideKey, definition(sideKey, code -> distinctArt(100, 7, 10)));
+        List<AbstractPlayableSprite> team = new java.util.ArrayList<>();
+        team.add(sprite(bigKey, bigKey.persisted()));
+        for (int i = 0; i < 12; i++) team.add(sprite(sideKey, sideKey.persisted()));
+
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                fixture(registry, mainKey, team).initializer()::initialize);
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("virtual pattern IDs"),
+                rejected.getMessage());
+        // 1 + 32,700 + 10 per private follower fits 32,768: six followers.
+        assertEquals(7, rejected.fittingSidekicks());
+
+        List<AbstractPlayableSprite> reduced = new java.util.ArrayList<>();
+        reduced.add(sprite(bigKey, bigKey.persisted()));
+        for (int i = 1; i < rejected.fittingSidekicks(); i++) reduced.add(sprite(sideKey, sideKey.persisted()));
+        fixture(registry, mainKey, reduced).initializer().initialize();
+        verify(reduced.getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
+    }
+
     private ShieldTeam equalArtTeam(int sidekicks) {
         return shieldTeam(sidekicks, i -> SecondaryAbility.FLY);
     }
 
     /** {@code tiles} tiles distinct from each other and from every other seed's. */
     private static SpriteArtSet distinctArt(int tiles, int seed) {
+        return distinctArt(tiles, seed, 1);
+    }
+
+    private static SpriteArtSet distinctArt(int tiles, int seed, int bankSize) {
         Pattern[] patterns = new Pattern[tiles];
         for (int i = 0; i < tiles; i++) {
             patterns[i] = new Pattern();
@@ -143,7 +177,7 @@ class TestLevelPlayableArtInitializerModArt {
             patterns[i].setPixel(0, 7, (byte) 1);
         }
         return new SpriteArtSet(patterns, List.of(new SpriteMappingFrame(List.of())),
-                List.of(new SpriteDplcFrame(List.of(new TileLoadRequest(0, 1, 0)))), 0, 0, 1, 1, null, null);
+                List.of(new SpriteDplcFrame(List.of(new TileLoadRequest(0, 1, 0)))), 0, 0, 1, bankSize, null, null);
     }
 
     @Test

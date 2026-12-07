@@ -93,6 +93,20 @@ class TestSharedPlayableArt {
     }
 
     @Test
+    void aSharedGroupIsChargedInTeamOrderAndAFixedNativeBankNeverShares() {
+        SpriteArtSet art = art();
+        // The first member costs nothing privately (the fixed native bank, e.g. the first
+        // tail user): it never shares, and the four others' 24 IDs do not beat the 24 shared.
+        var fixedFirst = SharedPlayableArt.plan(java.util.Collections.nCopies(5, art), new int[]{0, 6, 6, 6, 6});
+        assertArrayEquals(new boolean[5], fixedFirst.shares());
+        // Five banked members share; the 24 shared IDs are charged up to each one's bank in
+        // order, so any leading part is charged what its own plan would cost.
+        var banked = SharedPlayableArt.plan(java.util.Collections.nCopies(6, art), new int[]{0, 6, 6, 6, 6, 6});
+        assertArrayEquals(new boolean[]{false, true, true, true, true, true}, banked.shares());
+        assertArrayEquals(new int[]{0, 6, 6, 6, 6, 0}, banked.charges());
+    }
+
+    @Test
     void artWhosePiecesReadOtherwiseUnprovableSlotsIsNeverShared() {
         assertTrue(SharedPlayableArt.drawsWithoutComposites(art()));
         // Frame 6 loads one tile into slot 0 and its two-tile piece also reads slot 1.

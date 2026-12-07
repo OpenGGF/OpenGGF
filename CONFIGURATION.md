@@ -628,10 +628,12 @@ The direct-launch and extra-team editors warn when a team has more than 32 CPU
 sidekicks. At launch, the selected team's sprite banks must fit the available
 character art space for that scene. The main character and the first sidekick
 keep private art banks. Later followers share one resident copy of each art set
-(body, Super form, tails, dust and, in Sonic 3 & Knuckles or with it donating,
-the insta-shield) wherever that copy takes less space than a private bank for
-each follower using it; otherwise they keep private banks, so a team never
-needs more space than with private banks alone. Many followers of the same
+(body, Tails' tails and, in Sonic 3 & Knuckles or with it donating, the
+insta-shield) wherever that copy takes less space than a private bank for each
+follower using it; otherwise they keep private banks, so a team never needs
+more space than with private banks alone. In Sonic 3 & Knuckles, Super Sonic
+draws from Sonic's shared copy; other powered forms and the games' spindash dust
+keep private banks. Many followers of the same
 characters therefore fit, while a few followers or many different characters
 gain little. In Sonic 3 & Knuckles (or with it donating) the check also counts
 shield art banks: one for each insta-shield user that keeps a private bank

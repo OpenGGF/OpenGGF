@@ -36,6 +36,10 @@ public final class ShieldPatternBanks {
     private SharedPlayableArt shared = new SharedPlayableArt(this::reserveShared);
     /** The admitted team's owners that draw shared shield tiles. */
     private Set<AbstractPlayableSprite> sharedOwners = Set.of();
+    /** The insta-shield art admission proved and costed for {@link #sharedOwners}. */
+    private SpriteArtSet sharedArt;
+    /** The last art found to show {@link #sharedArt}'s tiles, so the per-frame check is one compare. */
+    private SpriteArtSet matchedArt;
     private boolean nativeBankClaimed;
 
     public PlayerSpriteRenderer renderer(AbstractPlayableSprite owner, SpriteArtSet art) {
@@ -48,8 +52,9 @@ public final class ShieldPatternBanks {
         if (art.bankSize() < 0 || art.bankSize() > OWNER_CAPACITY) {
             throw new IllegalArgumentException("Shield art exceeds owner bank capacity: " + art.bankSize());
         }
-        // Admission counted this follower's shield as shared tiles, not an owner bank.
-        if (sharedOwners.contains(owner)) {
+        // Admission counted this follower's insta-shield as shared tiles, not an owner bank.
+        // Any other art it shows was neither proven nor counted for sharing.
+        if (sharedOwners.contains(owner) && showsSharedArt(art)) {
             return followers.computeIfAbsent(owner, ignored -> new IdentityHashMap<>())
                     .computeIfAbsent(art, source -> shared.renderer(source, GameServices.graphics()));
         }
@@ -136,6 +141,17 @@ public final class ShieldPatternBanks {
             owners.addAll(shareableInstaShieldFollowers);
         }
         sharedOwners = Collections.unmodifiableSet(owners);
+        sharedArt = owners.isEmpty() ? null : instaShield;
+        matchedArt = sharedArt;
+    }
+
+    /** Whether {@code art} shows the admitted insta-shield's tiles, even after an art reload. */
+    private boolean showsSharedArt(SpriteArtSet art) {
+        if (sharedArt == null) return false;
+        if (art == matchedArt) return true;
+        if (!SharedPlayableArt.sameTiles(art, sharedArt) || !SharedPlayableArt.drawsWithoutComposites(art)) return false;
+        matchedArt = art;
+        return true;
     }
 
     /**

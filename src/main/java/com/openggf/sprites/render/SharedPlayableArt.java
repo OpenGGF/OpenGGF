@@ -131,30 +131,67 @@ public final class SharedPlayableArt {
 
     /**
      * For each candidate art set (null when that member may not share), whether it draws
-     * shared art: when the art can be drawn from resident tiles, and its tiles plus a blank
-     * run cost fewer pattern IDs than the private banks of every candidate showing the same
-     * tiles. Otherwise those candidates keep private banks, so sharing never costs more.
+     * shared art, charging each candidate its own bank size; see {@link #plan}.
      */
     public static boolean[] cheaperShared(List<SpriteArtSet> candidates) {
+        int[] privateCost = new int[candidates.size()];
+        for (int i = 0; i < privateCost.length; i++) {
+            SpriteArtSet art = candidates.get(i);
+            privateCost[i] = art == null ? 0 : Math.max(0, art.bankSize());
+        }
+        return plan(candidates, privateCost).shares();
+    }
+
+    /**
+     * Which candidates (null when that member may not share) draw shared art, and what each is
+     * charged. A candidate shares when its art can be drawn from resident tiles and its tiles,
+     * plus a blank run, cost fewer pattern IDs than the private banks ({@code privateCost}, in
+     * team order) of every candidate showing the same tiles; otherwise they keep private
+     * banks, so sharing never costs more. A candidate whose private bank costs nothing (a fixed
+     * native bank) never shares.
+     *
+     * <p>A shared group's cost is charged to its members in order, each at most its private
+     * cost, until the tiles and blank run are paid. Any leading part of the team is then
+     * charged exactly what its own plan would cost: its private banks while sharing is not
+     * cheaper for it, else the shared tiles. A refused team's offer of the sidekicks that fit
+     * therefore never overstates what that shorter team needs.
+     */
+    public static SharingPlan plan(List<SpriteArtSet> candidates, int[] privateCost) {
         boolean[] shares = new boolean[candidates.size()];
+        int[] charges = new int[candidates.size()];
         Map<SpriteArtSet, Boolean> provable = new IdentityHashMap<>();
         Map<Pattern[], Tiles> keys = new IdentityHashMap<>();
         Map<Tiles, List<Integer>> groups = new LinkedHashMap<>();
         for (int i = 0; i < candidates.size(); i++) {
             SpriteArtSet art = candidates.get(i);
-            if (art == null || art.artTiles() == null
+            if (art == null || art.artTiles() == null || privateCost[i] <= 0
                     || !provable.computeIfAbsent(art, SharedPlayableArt::drawsWithoutComposites)) continue;
             groups.computeIfAbsent(keys.computeIfAbsent(art.artTiles(), Tiles::of), ignored -> new ArrayList<>()).add(i);
         }
         for (List<Integer> group : groups.values()) {
-            long privateCost = 0;
-            for (int i : group) privateCost += Math.max(0, candidates.get(i).bankSize());
-            if (cost(candidates.get(group.getFirst())) + BLANK_RUN < privateCost) {
-                for (int i : group) shares[i] = true;
+            long privateTotal = 0;
+            for (int i : group) privateTotal += privateCost[i];
+            long sharedCost = cost(candidates.get(group.getFirst())) + BLANK_RUN;
+            if (sharedCost >= privateTotal) continue;
+            long remaining = sharedCost;
+            for (int i : group) {
+                shares[i] = true;
+                charges[i] = (int) Math.min(privateCost[i], remaining);
+                remaining -= charges[i];
             }
         }
-        return shares;
+        return new SharingPlan(shares, charges);
     }
+
+    /** Whether both art sets show equal source tiles (and so share one resident copy). */
+    static boolean sameTiles(SpriteArtSet first, SpriteArtSet second) {
+        if (first.artTiles() == second.artTiles()) return true;
+        if (first.artTiles() == null || second.artTiles() == null) return false;
+        return Tiles.of(first.artTiles()).equals(Tiles.of(second.artTiles()));
+    }
+
+    /** {@link #plan}'s decision per candidate and the pattern IDs charged to each. */
+    public record SharingPlan(boolean[] shares, int[] charges) { }
 
     /**
      * Whether every piece of every frame, after any sequence of the art's own DPLCs, reads
