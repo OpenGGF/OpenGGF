@@ -66,6 +66,41 @@ class TestStageplayLiveWorldRom {
         }
     }
 
+    @Test void nativeScaleFollowAndSmoothPanSettleOnPixelsAndReplayFromCheckpoints() throws Exception {
+        var source = platform();
+        var start = source.camera().getFirst();
+        // The platform carries the cast horizontally. Let authored easing drive X and follow drive Y.
+        var follow = new CameraFollow(List.of("lead"), 960, 0, 0, .2, 0, .25);
+        var scene = source.withCamera(List.of(
+                new CameraKey(0, start.x(), start.y(), 1, Interpolation.SMOOTH, follow),
+                new CameraKey(48, start.x() + 43.25, start.y(), 1, Interpolation.HOLD, follow)));
+        try (var library = SceneRomLibrary.open(Map.of("s3k", Path.of(System.getProperty("s3k.rom.path"))));
+             var world = StageplayLiveWorld.adoptOffline(library, SessionManager.getCurrentGameplayMode())) {
+            StageplayTimeline.Frame midPan = null;
+            StageplayTimeline.CameraPose settled = null;
+            StageplayTimeline.Frame current = null;
+            double previousX = start.x();
+            for (int frame = 0; frame < 150; frame++) {
+                current = world.resolve(scene, StageplayTimeline.sample(scene, frame));
+                var camera = current.camera();
+                assertEquals(Math.round(camera.x()), camera.x(), "horizontal pixel at frame " + frame);
+                assertEquals(Math.round(camera.y()), camera.y(), "vertical pixel at frame " + frame);
+                assertTrue(camera.x() >= previousX, "smooth pan reversed at frame " + frame);
+                previousX = camera.x();
+                if (frame == 24) midPan = current;
+                if (frame == 100) settled = camera;
+                if (frame > 100) assertEquals(settled, camera, "settled view moved at frame " + frame);
+            }
+            assertEquals(start.x() + 22, midPan.camera().x());
+            assertEquals(start.x() + 43, settled.x());
+            double targetY = Math.floor(current.actors().getFirst().y()) - scene.height() / 2.0 + follow.offsetY();
+            assertEquals(targetY, current.baseCamera().y(), 1e-8, "follow converges toward the native actor centre");
+            assertEquals(Math.round(targetY), settled.y());
+            assertEquals(midPan, world.resolve(scene, StageplayTimeline.sample(scene, 24)));
+            assertEquals(current, world.resolve(scene, StageplayTimeline.sample(scene, 149)));
+        }
+    }
+
     @Test void boundedWaitGatesLaterInputAndReportsTimeoutThroughReplay() throws Exception {
         var scene=platform().withPuppets(List.of(new PuppetTrack("lead",false,0,List.of(
                 new PuppetCommand("brake",0,PuppetCommandKind.STOP,0,0,0,0),
@@ -116,7 +151,10 @@ class TestStageplayLiveWorldRom {
             var held=world.resolve(scene,StageplayTimeline.sample(scene,100));
             assertEquals(5280,held.baseCamera().x()); assertEquals(1888,held.baseCamera().y());
             var authored=StageplayTimeline.sample(scene,100);
-            assertEquals(authored.camera().x()-authored.baseCamera().x(),held.camera().x()-held.baseCamera().x(),1e-9);
+            double shakeX = authored.camera().x() - authored.baseCamera().x();
+            double shakeY = authored.camera().y() - authored.baseCamera().y();
+            assertEquals(Math.round(held.baseCamera().x() + shakeX), held.camera().x());
+            assertEquals(Math.round(held.baseCamera().y() + shakeY), held.camera().y());
             var handed=world.resolve(scene,StageplayTimeline.sample(scene,180));
             var partner=handed.actors().get(1);
             assertEquals(Math.floor(partner.x())-160+16,handed.baseCamera().x());
