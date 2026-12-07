@@ -73,7 +73,7 @@ public final class FbzSpiderCraneObjectInstance extends AbstractObjectInstance
             if (main instanceof AbstractPlayableSprite sprite) {
                 int nativeX = sprite.getCentreX();
                 int nativeY = sprite.getCentreY();
-                sprite.setAnimationId(0xE);
+                sprite.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT);
                 ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(sprite));
                 sprite.setSpindash(false);
                 sprite.setXSpeed((short) 0);

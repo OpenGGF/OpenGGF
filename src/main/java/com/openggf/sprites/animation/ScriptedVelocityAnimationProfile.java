@@ -820,6 +820,10 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
                 : -1;
     }
 
+    int[] copyTumbleTypeFrameBases() {
+        return tumbleTypeFrameBases.clone();
+    }
+
     public ScriptedVelocityAnimationProfile withRunSpeedThreshold(int newThreshold) {
         ScriptedVelocityAnimationProfile copy = new ScriptedVelocityAnimationProfile();
         copy.idleAnimId = this.idleAnimId;
@@ -866,6 +870,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         copy.doubleWalkRunAnimationSpeedWhenSliding = this.doubleWalkRunAnimationSpeedWhenSliding;
         copy.tumbleFrameBase = this.tumbleFrameBase;
         copy.tumbleTypeFrameBases = this.tumbleTypeFrameBases.clone();
+        copy.staticFrameScriptFlags = this.staticFrameScriptFlags;
+        copy.miniForm = this.miniForm;
         return copy;
     }
 

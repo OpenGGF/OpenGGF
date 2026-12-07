@@ -89,7 +89,7 @@ public final class IczTailsIntroInstance extends AbstractObjectInstance implemen
         player.setAir(true);
         player.setXSpeed((short) -0x200);
         player.setYSpeed((short) -0x400);
-        player.setAnimationId(0x19);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT_INTRO);
         visualControlOwners.relinquish(player).setControlLocked(false);
         services().camera().setMinY((short) -0x100);
         S3kIczEventWriteSupport.triggerScreenShake(services(), 0x14);

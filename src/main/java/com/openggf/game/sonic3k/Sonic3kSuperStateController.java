@@ -621,7 +621,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!usesSonicFormPresentation()) return;
         if (superAnimSet != null) {
             if (normalAnimSet == null) normalAnimSet = player.getAnimationSet();
-            player.setAnimationSet(superAnimSet);
+            player.setAnimationSet(effectiveSuperAnimSet());
         }
         if (superRenderer != null) {
             if (normalRenderer == null) normalRenderer = player.getSpriteRenderer();
@@ -1222,7 +1222,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             if (normalAnimSet == null) {
                 normalAnimSet = player.getAnimationSet();
             }
-            player.setAnimationSet(superAnimSet);
+            player.setAnimationSet(effectiveSuperAnimSet());
         }
         // Swap to Super Sonic sprite renderer (different mappings/DPLCs)
         if (usesSonicFormPresentation() && superRenderer != null) {
@@ -1277,6 +1277,21 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (superTailsCompanionPaletteFrame >= CYCLE_WRAP_OFFSET) {
             superTailsCompanionPaletteFrame = FADE_COMPLETE_OFFSET;
         }
+    }
+
+    private SpriteAnimationSet effectiveSuperAnimSet() {
+        if (superAnimSet == null) {
+            return null;
+        }
+        if (!CrossGameFeatureProvider.isActive()) {
+            return superAnimSet;
+        }
+        if (normalAnimSet == null && player != null) {
+            normalAnimSet = player.getAnimationSet();
+        }
+        return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+                player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
+                superAnimSet, normalAnimSet);
     }
 
     @Override

@@ -46,14 +46,56 @@ final class CdGameDonor implements HostedGameDonor.Source {
 
     private static final class Capabilities implements DonorCapabilities {
         private static final Map<Integer, AnimationFamilies.Binding> FAMILIES =
-                AnimationFamilies.load("/animation-families/s1.json");
-        private static final Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS = fallbacks();
+                AnimationFamilies.load("/animation-families/cd.json");
+        private static final Map<CanonicalAnimation, CanonicalAnimation> COMPATIBILITY = buildCompatibility();
+        private static final Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS =
+                AnimationFamilies.fallbacks(FAMILIES, COMPATIBILITY);
 
-        private static Map<CanonicalAnimation, CanonicalAnimation> fallbacks() {
+        private static Map<CanonicalAnimation, CanonicalAnimation> buildCompatibility() {
             var map = new EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            for (var pose : CanonicalAnimation.values()) {
-                if (CdAnimationIds.resolve(pose) >= 0) map.put(pose, pose);
+            for (var binding : FAMILIES.values()) {
+                if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
+            map.putAll(Map.ofEntries(
+                    // Shared-family equivalents in Sonic CD
+                    Map.entry(CanonicalAnimation.SKID,           CanonicalAnimation.STOP),
+                    Map.entry(CanonicalAnimation.BUBBLE,         CanonicalAnimation.GET_AIR),
+                    Map.entry(CanonicalAnimation.SLIDE,          CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT_FALL,      CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT_INTRO,     CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT2,          CanonicalAnimation.HURT),
+                    Map.entry(CanonicalAnimation.BLANK,          CanonicalAnimation.NULL_ANIM),
+                    // Non-native poses -> nearest CD native script
+                    Map.entry(CanonicalAnimation.SPINDASH,       CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.BALANCE2,       CanonicalAnimation.BALANCE),
+                    Map.entry(CanonicalAnimation.BALANCE4,       CanonicalAnimation.BALANCE3),
+                    Map.entry(CanonicalAnimation.HANG2,          CanonicalAnimation.HANG),
+                    Map.entry(CanonicalAnimation.TAILS_CARRIED,  CanonicalAnimation.HANG),
+                    Map.entry(CanonicalAnimation.BLINK,          CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GET_UP,         CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.VICTORY,        CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GLIDE,          CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.GLIDE_DROP,     CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.GLIDE_LAND,     CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GLIDE_SLIDE,    CanonicalAnimation.PUSH),
+                    Map.entry(CanonicalAnimation.FLY,            CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY,      CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM,     CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE,    CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_UP, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_UP, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_DOWN, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_DOWN, CanonicalAnimation.ROLL)
+            ));
             return Map.copyOf(map);
         }
 
@@ -67,7 +109,10 @@ final class CdGameDonor implements HostedGameDonor.Source {
         @Override public boolean hasSidekick() { return false; }
         @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return FAMILIES; }
         @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return FALLBACKS; }
-        @Override public int resolveNativeId(CanonicalAnimation pose) { return CdAnimationIds.resolve(pose); }
+        @Override public int resolveNativeId(CanonicalAnimation pose) {
+            int familyId = AnimationFamilies.resolve(FAMILIES, pose);
+            return familyId >= 0 ? familyId : CdAnimationIds.resolveNative(pose);
+        }
         @Override public PlayerSpriteArtProvider getPlayerArtProvider(RomByteReader reader) { return null; }
     }
 }

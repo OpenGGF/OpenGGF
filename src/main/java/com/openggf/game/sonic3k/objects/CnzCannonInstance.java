@@ -193,7 +193,7 @@ public final class CnzCannonInstance extends AbstractObjectInstance
         activePlayer.setYSpeed((short) (activePlayer.getYSpeed() + CAPTURE_PULL_GRAVITY));
         if ((activePlayer.getCentreY() & 0xFFFF) > spawn.y()) {
             activePlayer.setCentreYPreserveSubpixel((short) spawn.y());
-            activePlayer.setAnimationId(0x1C);
+            activePlayer.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.BLANK);
             state = STATE_READY_TO_LAUNCH;
         }
         activePlayer.setOnObject(false);
@@ -461,7 +461,7 @@ public final class CnzCannonInstance extends AbstractObjectInstance
         if (frames <= 0 && state == STATE_PULLING_PLAYER && capturedPlayer != null) {
             // ROM loc_31A4C snaps player to cannon.y when pull-down ends.
             capturedPlayer.setCentreYPreserveSubpixel((short) spawn.y());
-            capturedPlayer.setAnimationId(0x1C);
+            capturedPlayer.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.BLANK);
             state = STATE_READY_TO_LAUNCH;
             stateTimer = 0;
             return;

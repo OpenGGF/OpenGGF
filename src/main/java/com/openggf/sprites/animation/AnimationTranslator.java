@@ -59,8 +59,18 @@ public final class AnimationTranslator {
         result.setRunSpeedThreshold(donorProfile.getRunSpeedThreshold());
         result.setRunFramesUseWalkAnimationId(donorProfile.isRunFramesUseWalkAnimationId());
         result.setFallbackFrame(donorProfile.getFallbackFrame());
-        // Tumble frames index the donor's own mappings, so the donor's base travels with them.
+        result.setPushDelayShift(donorProfile.getPushDelayShift());
+        result.setStaticFrameScriptFlags(donorProfile.isStaticFrameScriptFlags());
+        int rampRunAnimId = donorProfile.getPseudo3dRampRunAnimId();
+        result.setPseudo3dRampRunAnimId(rampRunAnimId >= 0
+                && donorAnimSet.getScript(rampRunAnimId) != null ? rampRunAnimId : -1);
+        int rampRollAnimId = donorProfile.getPseudo3dRampRollAnimId();
+        result.setPseudo3dRampRollAnimId(rampRollAnimId >= 0
+                && donorAnimSet.getScript(rampRollAnimId) != null ? rampRollAnimId : -1);
+        result.setMiniForm(donorProfile.getMiniForm());
+        // Tumble frames index the donor's own mappings, so the donor's bases travel with them.
         result.setTumbleFrameBase(donorProfile.getTumbleFrameBase());
+        result.setTumbleTypeFrameBases(donorProfile.copyTumbleTypeFrameBases());
 
         // Translate each animation field
         // walkId is kept as a variable because airAnimId reuses it

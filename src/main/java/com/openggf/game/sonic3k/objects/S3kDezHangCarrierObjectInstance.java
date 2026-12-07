@@ -124,7 +124,7 @@ public class S3kDezHangCarrierObjectInstance extends AbstractObjectInstance
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
         pin(player);
-        player.setAnimationId(0x14);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2);
         player.clearAirForNativeControlRestore(); // BCLR only; not a terrain landing
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         grabbed[slot] = true;

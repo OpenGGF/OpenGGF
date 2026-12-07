@@ -10098,6 +10098,76 @@
       "evidence": "src/test/java/com/openggf/game/soniccd/TestWwzBossHoldPictures.java:47",
       "allowed_when_absent": "soniccd_native",
       "note": "Sonic CD disc and native fade pictures"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cdAnimationFamilyProfileMatchesActualDiscAnimationTableExactly",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:59",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cdDonorWorksCleanlyInEveryCartridgeHost(GameId)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:92",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cdDonorWorksCleanlyInEveryCartridgeHost(GameId)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:92",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cdDonorWorksCleanlyInEveryCartridgeHost(GameId)[3]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:92",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cartridgeDonorsWorkCleanlyInSonicCdHost(GameId, String)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:143",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cartridgeDonorsWorkCleanlyInSonicCdHost(GameId, String)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:143",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cartridgeDonorsWorkCleanlyInSonicCdHost(GameId, String)[3]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:143",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cartridgeDonorsWorkCleanlyInSonicCdHost(GameId, String)[4]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:143",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cartridgeDonorsWorkCleanlyInSonicCdHost(GameId, String)[5]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:143",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdCrossGameAnimationMatrix#cartridgeDonorsWorkCleanlyInSonicCdHost(GameId, String)[6]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdCrossGameAnimationMatrix.java:143",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
     }
   ]
 }

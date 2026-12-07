@@ -89,7 +89,8 @@ public final class ObjSpinningDisc extends CdObject implements ReevaluatingSolid
             held = true;
             player.setObjectControlled(true);
             player.setObjectControlAllowsCpu(true);
-            player.setAnimationId(DISC_ANIMATION);
+            int discAnim = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.STAND_ROTATE);
+            player.setAnimationId(discAnim >= 0 ? discAnim : DISC_ANIMATION);
             rotAngle = 0;
             int d0 = (player.getCentreX() - x) & 0xFFFF;
             if (d0 > 0x7FFF) {                                   // sub.w oX(a0),d0; bcc.s .PlayerRight

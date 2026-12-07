@@ -299,7 +299,8 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
     /** {@code cmpi.b #$2C,oAnim / beq.s .CheckHangBar} (WW Main.asm:992-993). */
     @Override
     public boolean holdsFallingAirAnimation(AbstractPlayableSprite player) {
-        return player.getAnimationId() == ANIM_HANG;
+        int hangAnim = player.resolveAnimationId(CanonicalAnimation.HANG_POLE);
+        return player.getAnimationId() == (hangAnim >= 0 ? hangAnim : ANIM_HANG);
     }
 
     /** {@code ObjSonic_JumpHeight .NotJump: rts} (WW scddisasm/src/Level/Wacky Workbench/Objects/Sonic/Main.asm:2286-2287). */
@@ -472,7 +473,8 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
-        player.setAnimationId(ANIM_HANG);
+        int hangAnim = player.resolveAnimationId(CanonicalAnimation.HANG_POLE);
+        player.setAnimationId(hangAnim >= 0 ? hangAnim : ANIM_HANG);
         movement.setStageControlState(withHangTimer(control | CTRL_HANG, 7));
         int barY = ((player.getCentreY() - BAR_PROBE_RISE) & 0xFFF0) + BAR_PROBE_RISE;
         NativePositionOps.writeYPosPreserveSubpixel(player, barY);
