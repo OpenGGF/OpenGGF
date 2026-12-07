@@ -260,8 +260,11 @@ final class LiveFrameRuntime {
     }
 
     private PictureSelection pacingPicture(HostState host, double hostPhase) {
-        return host.interpolation() && host.focused() && !host.hostPaused() && !host.captureActive() && !host.forcedPicture()
-                ? owner.pacingPicture(hostPhase) : null;
+        if (!host.focused() || host.hostPaused() || host.captureActive() || host.forcedPicture()) return null;
+        // A non-zero host phase is above-rate smoothing and stays with the saved
+        // preference. A module remainder is drawn at the region rate either way.
+        if (!host.interpolation() && hostPhase != 0) return null;
+        return owner.pacingPicture(hostPhase);
     }
 
     private LivePictureRequest windowPicture(PictureSelection selection) {

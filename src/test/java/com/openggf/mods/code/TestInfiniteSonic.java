@@ -2529,6 +2529,8 @@ class TestInfiniteSonic {
         assertFractionalRemainder();
         setRewindPhase(1);
         assertFalse(requestsInterpolation(), "CONTINUE rewind stays on the exact tick");
+        setRewindPhase(2);
+        assertFalse(requestsInterpolation(), "the CONTINUE landing frame stays exact");
         setRewindPhase(0);
         assertTrue(requestsInterpolation(), "forward play asks again once the tape stops");
         clock().getClass().getMethod("end").invoke(clock());

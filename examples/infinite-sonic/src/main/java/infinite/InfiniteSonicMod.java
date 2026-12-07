@@ -255,7 +255,7 @@ public final class InfiniteSonicMod implements GgfMod {
          * either way and stops asking when the run no longer needs it.
          */
         @Override public boolean requestsPresentationInterpolation() {
-            if (!active || rewind.rewinding()) return false;
+            if (!active || rewind.rewinding() || rewind.landed()) return false;
             double rate = clock.multiplier();
             if (!Double.isFinite(rate)) return false;
             int percent = (int) Math.round(rate * 100.0);

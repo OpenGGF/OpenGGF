@@ -23,6 +23,8 @@ public final class LevelMotionAccess {
     public static final class Paced {
         private boolean requested;
         private boolean completed;
+        /** False during recordings and captures that will not draw a module blend. */
+        private boolean modulePhaseAllowed;
         /** True while the open pair belongs to a module remainder, not a Game Speed percent. */
         private boolean modulePhase;
         private LevelManager level;
@@ -31,7 +33,17 @@ public final class LevelMotionAccess {
         private int remainder;
 
         public void beginService(boolean enabled) {
-            requested = enabled;
+            beginService(enabled, enabled);
+        }
+
+        /**
+         * {@code savedInterpolation} admits fractional Game Speed.
+         * {@code modulePhaseAllowed} admits a module remainder. Recordings and
+         * captures that will draw the exact picture pass false for the second.
+         */
+        public void beginService(boolean savedInterpolation, boolean modulePhaseAllowed) {
+            requested = savedInterpolation;
+            this.modulePhaseAllowed = modulePhaseAllowed;
             completed = false;
         }
 
@@ -58,6 +70,7 @@ public final class LevelMotionAccess {
          * drop the pair and a bad rate cannot reach {@link #picture(double)}.
          */
         public boolean prepareModulePhase(LevelManager next, Object nextBoundary) {
+            if (!modulePhaseAllowed) return false;
             var renderer = next == null ? null : next.spritePresentationRenderer();
             if (renderer == null || !renderer.supportsMotion()) return false;
             if (level != next || !modulePhase || !nextBoundary.equals(boundary)) {

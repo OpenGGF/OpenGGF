@@ -635,6 +635,31 @@ class TestLiveFrameRuntime {
         assertEquals(PictureSelection.LATEST, host.requests.getLast().selection());
     }
 
+    @Test void moduleRemainderBlendsWhenSavedInterpolationIsOff() {
+        var host = new InterpolatedHost(60, 60);
+        host.enabled = false;
+        host.moduleRemainder = true;
+        var exact = new LiveFrameRuntime(host, () -> now);
+        exact.iterate();
+        iterate(exact, 16_666_667);
+        assertEquals(new PictureSelection.Between(0.55), host.requests.getLast().selection(),
+                "EXACT cadence draws the module remainder with interpolation off");
+        host.vsync = new FakeVsync(60);
+        host.requests.clear();
+        now = 0;
+        var locked = new LiveFrameRuntime(host, () -> now);
+        runUntilLocked(locked, locked.iterate());
+        assertEquals("LOCKED", locked.statistics().cadence());
+        assertEquals(new PictureSelection.Between(0.55), host.requests.getLast().selection(),
+                "LOCKED cadence draws the module remainder with interpolation off");
+        host.screenshot = true;
+        locked.iterate();
+        assertEquals(PictureSelection.LATEST, host.requests.getLast().selection());
+        host.capture = true;
+        iterate(locked, 16_666_667);
+        assertInstanceOf(LivePictureRequest.CaptureLatest.class, host.requests.getLast());
+    }
+
     @Test void lockedVsyncStillUsesPacingPhase() {
         var host = new InterpolatedHost(60, 60);
         host.quarterSpeed = true;
@@ -686,7 +711,7 @@ class TestLiveFrameRuntime {
 
     private final class InterpolatedHost implements LiveFrameRuntime.Owner {
         final int hz, cap;
-        boolean enabled = true, paused, capture, forced, screenshot, quarterSpeed;
+        boolean enabled = true, paused, capture, forced, screenshot, quarterSpeed, moduleRemainder;
         Object boundary = "visit";
         int ticks;
         long work;
@@ -701,8 +726,11 @@ class TestLiveFrameRuntime {
                     vsync != null, enabled, screenshot, false);
         }
         public boolean tick(boolean active) { ticks++; retained.add(active); now += work; return true; }
-        public PictureSelection.Between pacingPicture(double hostPhase) {
-            return quarterSpeed ? new PictureSelection.Between((ticks % 4 + hostPhase) / 4) : null;
+        public PictureSelection pacingPicture(double hostPhase) {
+            // Game Speed is offered only while the saved preference is on. A module
+            // remainder is its own picture and is offered with that preference off.
+            if (moduleRemainder) return new PictureSelection.Between(0.55);
+            return enabled && quarterSpeed ? new PictureSelection.Between((ticks % 4 + hostPhase) / 4) : null;
         }
         public boolean draw(LivePictureRequest picture) { requests.add(picture); screenshot = false; return true; }
         public void swap() { if (vsync != null) vsync.swap(); }

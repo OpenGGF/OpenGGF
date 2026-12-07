@@ -157,7 +157,9 @@ public interface GameModule {
      * steps {@link #gameplayStepsPerFrame()} just returned. This value is the
      * blend phase. The host reads it once, immediately afterwards, and only while
      * {@link #requestsPresentationInterpolation()} is true. Any other value
-     * presents the exact tick. Audio playback rate is not a phase.
+     * declines the module phase. The player's saved interpolation preference
+     * then decides the picture, including fractional Game Speed and above-rate
+     * smoothing. Audio playback rate is not a phase.
      */
     default int presentationRemainderHundredths() { return 0; }
 

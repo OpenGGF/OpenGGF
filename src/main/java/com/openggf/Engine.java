@@ -3273,8 +3273,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void prepareLiveMotion(boolean interpolationActive) {
 		// The saved preference only. A module remainder is a level picture inside the
 		// frame, not this flag: it must not turn on Game Speed or above-rate blending.
+		boolean recording = liveCaptureController.state() == LiveCaptureController.State.ACTIVE;
 		livePacedMotion.beginService(configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)
-				&& liveCaptureController.state() != LiveCaptureController.State.ACTIVE);
+				&& !recording, !recording);
 		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}
 

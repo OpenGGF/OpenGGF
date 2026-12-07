@@ -8,8 +8,9 @@ annotation marks its roots.
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend
-phase. Any other remainder, rewind, and a step budget Game Speed already owns
-present the exact tick. The request does not change the saved interpolation
+phase. An out-of-range remainder, rewind, and a step budget Game Speed
+already owns decline the module phase. The player's saved interpolation
+preference then decides the picture. The request does not change that saved
 preference and does not enable above-rate smoothing. The descriptor and
 `ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes
 the two methods.
