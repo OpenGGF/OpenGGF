@@ -4,6 +4,8 @@ import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
+import com.openggf.game.sonic1.Sonic1WaterDataProvider;
+import com.openggf.game.sonic1.scroll.Sonic1ScrollHandlerProvider;
 import com.openggf.level.Level;
 import com.openggf.mods.code.*;
 import java.io.IOException;
@@ -77,6 +79,9 @@ public final class InfiniteSonicMod implements GgfMod {
         private boolean active;
         private int activeIndex = -1;
         private CourseZones zones;
+        private CourseScroll scroll;
+        private CoursePhysics coursePhysics;
+        private DryWater dryWater;
         private final CourseFeatures dryFeatures = new CourseFeatures();
         private final ChallengeClock clock = new ChallengeClock();
         private final CourseSession session = new CourseSession();
@@ -143,11 +148,12 @@ public final class InfiniteSonicMod implements GgfMod {
             if (zones == null || zones.base() != stock) zones = new CourseZones(stock, COURSE_ZONES, this::courseStartY);
             return zones;
         }
-        private CourseScroll scroll;
         @Override public ScrollHandlerProvider getScrollHandlerProvider() {
             ScrollHandlerProvider stock = super.getScrollHandlerProvider();
             if (stock == null) return null;
-            if (scroll == null || scroll.base() != stock) scroll = new CourseScroll(stock, this::courseOrigin);
+            if (scroll == null || !sameStockProvider(scroll.base(), stock, Sonic1ScrollHandlerProvider.class)) {
+                scroll = new CourseScroll(stock, this::courseOrigin);
+            }
             return scroll;
         }
         /** The live course window's origin in pixels, which the background scrolls from; 0 off the course. */
@@ -171,11 +177,26 @@ public final class InfiniteSonicMod implements GgfMod {
         /** On the course Sonic's top running speed is {@link CourseController#COURSE_MAX_SPEED}. */
         @Override public PhysicsProvider getPhysicsProvider() {
             PhysicsProvider stock = super.getPhysicsProvider();
-            return active && stock != null ? new CoursePhysics(stock) : stock;
+            if (!active || stock == null) return stock;
+            if (coursePhysics == null || coursePhysics.stock() != stock) {
+                coursePhysics = new CoursePhysics(stock);
+            }
+            return coursePhysics;
         }
         @Override public WaterDataProvider getWaterDataProvider() {
             WaterDataProvider stock = super.getWaterDataProvider();
-            return active && stock != null ? new DryWater(stock) : stock;
+            if (stock == null) return null;
+            if (dryWater == null || !sameStockProvider(dryWater.stock(), stock, Sonic1WaterDataProvider.class)) {
+                dryWater = new DryWater(stock);
+            }
+            return active ? dryWater : dryWater.stock();
+        }
+
+        // The stock Sonic 1 getters create equivalent providers on every query.
+        // Keep one delegate for each factory so we retain scroll state and the runtime can reuse
+        // its callback proxies. Compare other providers by identity, including subclasses.
+        private static boolean sameStockProvider(Object current, Object stock, Class<?> factoryType) {
+            return current == stock || current.getClass() == factoryType && stock.getClass() == factoryType;
         }
         // The course draws its own GAME OVER and restart prompt, so replace the
         // stock card pair. Returning a provider (rather than null) still lets the
