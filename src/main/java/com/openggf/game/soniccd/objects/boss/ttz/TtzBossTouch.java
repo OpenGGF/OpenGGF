@@ -41,7 +41,7 @@ final class TtzBossTouch {
         if (!player.getRolling() && !player.getRollingJump()) return false;   // andi.b #$14,d0; beq.s
         player.setRollingFlagPreserveRadii(false);                      // bclr #2,obj.flags(a0)
         player.setRollingJump(false);                                   // bclr #4,obj.flags(a0)
-        player.setAnimationId(ANIM_BREATH);
+        player.setAnimationId(com.openggf.game.soniccd.player.CdSonicAnimation.BUBBLE);
         bubble.objectServices().playSfx(FM_BUBBLE);
         CdPlayerWater.resetDrownFor(player);                            // jsr PlayerResetDrown (:374)
         player.setYSpeed((short) 0x400);

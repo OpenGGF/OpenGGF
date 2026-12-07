@@ -32,6 +32,7 @@ public final class AnimationFamilies {
 
     /** A missing script can borrow an existing script of the same semantic family. */
     public static int resolve(Map<Integer, Binding> bindings, CanonicalAnimation animation) {
+        if (animation == null) return -1;
         for (var entry : new java.util.TreeMap<>(bindings).entrySet())
             if (entry.getValue().animation() == animation) return entry.getKey();
         CanonicalAnimation family = familyOf(animation);
@@ -56,7 +57,8 @@ public final class AnimationFamilies {
         var result = new java.util.EnumMap<CanonicalAnimation, com.openggf.sprites.animation.SpriteAnimationScript>(CanonicalAnimation.class);
         for (var entry : hostFamilies.entrySet()) {
             var requested = entry.getValue();
-            if (requested.animation() == null || java.util.Set.of(CanonicalAnimation.WALK, CanonicalAnimation.RUN,
+            if (requested.animation() == null || requested.family() == null
+                    || java.util.Set.of(CanonicalAnimation.WALK, CanonicalAnimation.RUN,
                     CanonicalAnimation.ROLL, CanonicalAnimation.PUSH,
                     CanonicalAnimation.SPINDASH, CanonicalAnimation.DUCK, CanonicalAnimation.LOOK_UP,
                     CanonicalAnimation.SPRING, CanonicalAnimation.DEATH,
@@ -66,13 +68,16 @@ public final class AnimationFamilies {
             var original = hostScripts.getScript(entry.getKey());
             var donorScript = donorScripts.getScript(donorId);
             if (supplied == null || donorScript == null || original == null) continue;
+            // Special velocity/static-frame scripts ($80-$FF) are driven by donor-owned
+            // handlers and must not be synthesized as plain timed frame sequences.
+            if ((original.delay() & 0xFF) >= 0x80 || (donorScript.delay() & 0xFF) >= 0x80) continue;
             var frames = new java.util.ArrayList<Integer>();
             for (int index = 0; index < original.frames().size(); index++) {
                 int phase = requested.phases().get(Math.min(index, requested.phases().size() - 1));
                 int step = supplied.phases().indexOf(phase);
                 // An unavailable drawing phase may reuse this family's first pose;
                 // it must not discard the host's clock or finite terminator.
-                if (step < 0) step = 0;
+                if (step < 0 || step >= donorScript.frames().size()) step = 0;
                 frames.add(donorScript.frames().get(step));
             }
             if (frames.isEmpty()) continue;
@@ -96,7 +101,7 @@ public final class AnimationFamilies {
             case FLOAT, FLOAT3, FLOAT4 -> CanonicalAnimation.FLOAT2;
             case LEAP2 -> CanonicalAnimation.LEAP1;
             case GET_AIR -> CanonicalAnimation.BUBBLE;
-            case WATER_SLIDE, SLIDE -> CanonicalAnimation.HURT_FALL;
+            case WATER_SLIDE, SLIDE, HURT_INTRO -> CanonicalAnimation.HURT_FALL;
             case HURT2 -> CanonicalAnimation.HURT;
             case NULL_ANIM -> CanonicalAnimation.BLANK;
             default -> animation;

@@ -352,7 +352,7 @@
     "offsetY": 0
   },
   "25": {
-    "animation": null,
+    "animation": "HURT_INTRO",
     "family": "HURT_FALL",
     "phases": [
       0,

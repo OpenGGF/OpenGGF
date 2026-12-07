@@ -34,8 +34,10 @@ public enum Sonic3kAnimationIds implements AnimationId {
     VICTORY(0x13),       // Victory/celebration pose (Set_PlayerEndingPose, sonic3k.asm:182070)
     HANG2(0x14),         // Hanging from object
     BUBBLE(0x15),        // Breathing air bubble underwater (sonic3k.asm:64747)
+    BURNT(0x16),         // Burnt death (AniSonic16, Anim - Sonic.asm:67)
     DROWN(0x17),         // Drowning death (s3.asm:27761, sonic3k.asm:33593)
     DEATH(0x18),         // Death (Kill_Character, sonic3k.asm:21188)
+    HURT_INTRO(0x19),    // Intro hurt/tumble (AniSonic19, Anim - Sonic.asm:70)
     HURT(0x1A),          // Hurt recoil (Player_Hurt, sonic3k.asm:21145)
     HURT_FALL(0x1B),     // Hurt/fall in intros (sonic3k.asm:8167, 9121)
     BLANK(0x1C),         // Blank/invisible animation (sonic3k.asm:67061)
@@ -52,6 +54,7 @@ public enum Sonic3kAnimationIds implements AnimationId {
     TAILS_SWIM_ASCEND(0x26),
     TAILS_SWIM_CARRY(0x27),
     TAILS_SWIM_TIRED(0x28),
+    GLIDE(0x20),         // Knuckles active horizontal glide (AniKnuckles20, Anim - Knuckles.asm:81)
     GLIDE_DROP(0x21),    // Knuckles falling after glide (sonic3k.asm:20966)
     TAILS_CARRIED(0x22), // Sonic carried by Tails during MGZ2 boss transition (sonic3k.asm:27427)
     GLIDE_LAND(0x22),    // Knuckles glide landing (sonic3k.asm:31027)
@@ -95,8 +98,10 @@ public enum Sonic3kAnimationIds implements AnimationId {
             case VICTORY         -> CanonicalAnimation.VICTORY;
             case HANG2           -> CanonicalAnimation.HANG2;
             case BUBBLE          -> CanonicalAnimation.BUBBLE;
+            case BURNT           -> CanonicalAnimation.BURNT;
             case DROWN           -> CanonicalAnimation.DROWN;
             case DEATH           -> CanonicalAnimation.DEATH;
+            case HURT_INTRO      -> CanonicalAnimation.HURT_INTRO;
             case HURT            -> CanonicalAnimation.HURT;
             case HURT_FALL       -> CanonicalAnimation.HURT_FALL;
             case BLANK           -> CanonicalAnimation.BLANK;
@@ -113,6 +118,7 @@ public enum Sonic3kAnimationIds implements AnimationId {
             case TAILS_SWIM_ASCEND -> CanonicalAnimation.TAILS_SWIM_ASCEND;
             case TAILS_SWIM_CARRY -> CanonicalAnimation.TAILS_SWIM_CARRY;
             case TAILS_SWIM_TIRED -> CanonicalAnimation.TAILS_SWIM_TIRED;
+            case GLIDE           -> CanonicalAnimation.GLIDE;
             case GLIDE_DROP      -> CanonicalAnimation.GLIDE_DROP;
             case TAILS_CARRIED   -> CanonicalAnimation.TAILS_CARRIED;
             case GLIDE_LAND      -> CanonicalAnimation.GLIDE_LAND;

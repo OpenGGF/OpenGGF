@@ -260,17 +260,21 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (donorArt.animationProfile() == null) {
             return donorArt;
         }
-        // Translate the animation profile for host compatibility
+        // Translate the animation profile for host compatibility using the character's own vocabulary
         if (donorArt.animationProfile() instanceof ScriptedVelocityAnimationProfile donorProfile) {
+            PlayerCharacter archetype = builtinArchetype(characterCode);
+            DonorCapabilities characterCaps = archetype != null
+                    ? donorCapabilities.forPlayableCharacter(archetype)
+                    : donorCapabilities;
             ScriptedVelocityAnimationProfile translated = AnimationTranslator.translate(
-                    donorCapabilities, donorProfile, donorArt.animationSet());
+                    characterCaps, donorProfile, donorArt.animationSet());
             if (hostedDonor != null) {
                 translated.setPushUsesWalkSpecialHandler(donorProfile.isPushUsesWalkSpecialHandler());
-                translated.setStaticFrameScriptFlags(donorProfile.isStaticFrameScriptFlags());
             }
             // Host-owned object scripts borrow phases from the same profile used by creator sheets.
             var scripts = donorArt.animationSet();
             if (active && "sonic".equalsIgnoreCase(characterCode)) {
+                familyAnimationIds.clear();
                 var host = GameServices.module().getDonorCapabilities();
                 var source = GameServices.module().getGameService(com.openggf.game.internal.HostAnimationSource.class);
                 if (host != null || source != null) {
@@ -281,7 +285,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         var donated = new com.openggf.sprites.animation.SpriteAnimationSet();
                         scripts.getAllScripts().forEach(donated::addScript);
                         AnimationFamilies.donate(source != null ? source.families() : host.getAnimationFamilies(),
-                                nativeHost.animationSet(), donorCapabilities, scripts)
+                                nativeHost.animationSet(), characterCaps, scripts)
                                 .forEach((animation, script) -> {
                                     int id = FAMILY_ANIMATION_BASE + animation.ordinal();
                                     familyAnimationIds.put(animation, id);
@@ -327,8 +331,9 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     }
 
     private void validateTailsFlightArtContract(String characterCode, SpriteArtSet donorArt) {
+        DonorCapabilities tailsCaps = donorCapabilities.forPlayableCharacter(PlayerCharacter.TAILS_ALONE);
         for (CanonicalAnimation required : REQUIRED_TAILS_FLIGHT_ANIMATIONS) {
-            int nativeId = donorCapabilities.resolveNativeId(required);
+            int nativeId = tailsCaps.resolveNativeId(required);
             if (nativeId < 0 || donorArt.animationSet() == null
                     || donorArt.animationSet().getScript(nativeId) == null) {
                 String source = donorGameId != null ? donorGameId.code() : "unknown";
@@ -341,6 +346,41 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         + " at native ID " + nativeIdText);
             }
         }
+    }
+
+    /**
+     * Merges donated Sonic's {@code 0x200+} synthetic family scripts into a donor Super Sonic
+     * animation set so the translated profile's family IDs remain valid while Super Sonic is active.
+     * Super Sonic's dedicated standing ({@code WAIT}) and balance ({@code BALANCE}) scripts replace
+     * normal Sonic's family scripts for those two poses.
+     */
+    com.openggf.sprites.animation.SpriteAnimationSet adaptSuperAnimationSet(
+            com.openggf.sprites.animation.SpriteAnimationSet superAnimSet,
+            com.openggf.sprites.animation.SpriteAnimationSet normalAnimSet) {
+        if (superAnimSet == null || !active || familyAnimationIds.isEmpty()) {
+            return superAnimSet;
+        }
+        var adapted = new com.openggf.sprites.animation.SpriteAnimationSet();
+        superAnimSet.getAllScripts().forEach(adapted::addScript);
+        int superWaitId = donorCapabilities != null ? donorCapabilities.resolveNativeId(CanonicalAnimation.WAIT) : -1;
+        int superBalanceId = donorCapabilities != null ? donorCapabilities.resolveNativeId(CanonicalAnimation.BALANCE) : -1;
+        for (var entry : familyAnimationIds.entrySet()) {
+            CanonicalAnimation anim = entry.getKey();
+            int familyId = entry.getValue();
+            if (anim == CanonicalAnimation.WAIT && superWaitId >= 0 && superAnimSet.getScript(superWaitId) != null) {
+                adapted.addScript(familyId, superAnimSet.getScript(superWaitId));
+            } else if (anim == CanonicalAnimation.BALANCE && superBalanceId >= 0 && superAnimSet.getScript(superBalanceId) != null) {
+                adapted.addScript(familyId, superAnimSet.getScript(superBalanceId));
+            } else if (normalAnimSet != null && normalAnimSet.getScript(familyId) != null) {
+                adapted.addScript(familyId, normalAnimSet.getScript(familyId));
+            } else {
+                int nativeFallback = resolveDonorNativeAnimation(anim);
+                if (nativeFallback >= 0 && superAnimSet.getScript(nativeFallback) != null) {
+                    adapted.addScript(familyId, superAnimSet.getScript(nativeFallback));
+                }
+            }
+        }
+        return adapted;
     }
 
     @Override

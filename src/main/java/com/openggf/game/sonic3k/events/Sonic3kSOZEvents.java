@@ -76,7 +76,7 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             player.setGSpeed((short) velocity);
         }
         if (oldHigh != 0) player.setDirection(oldHigh < 0 ? Direction.LEFT : Direction.RIGHT);
-        player.setAnimationId(0x19);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT_INTRO);
         NativePositionOps.addYPosPreserveSubpixel(player, (byte) (player.getYRadius() - 0xE));
         player.applyCustomRadii(7, 0xE);
         player.clearRollingFlagPreserveRadii();

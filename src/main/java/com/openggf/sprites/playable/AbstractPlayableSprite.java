@@ -2126,10 +2126,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setAnimationId(AnimationId animationId) {
-                var donation = currentCrossGameFeatures();
-                int resolved = donation != null && donation.isActive() && animationId.toCanonical() != null
-                        ? resolveAnimationId(animationId.toCanonical()) : -1;
-                setAnimationId(resolved >= 0 ? resolved : animationId.id());
+                setAnimationId(PlayableSpriteRuntimeServices.translateAnimationId(this, animationId));
         }
 
         public int getForcedAnimationId() {
@@ -2141,7 +2138,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setForcedAnimationId(AnimationId animationId) {
-                this.forcedAnimationId = animationId.id();
+                this.forcedAnimationId = PlayableSpriteRuntimeServices.translateAnimationId(this, animationId);
         }
 
         /** Legacy raw-frame query: either owner suppresses ordinary scripted mappings. */

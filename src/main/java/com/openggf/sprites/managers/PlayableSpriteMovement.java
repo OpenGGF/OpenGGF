@@ -709,7 +709,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				// old ability's raw frames; a pole/cage may now own the mapping.
 				sprite.setAbilityMappingFrameControl(false);
 				int forced = sprite.getForcedAnimationId();
-				if (forced == 0x20 || forced == 0x21) {
+				int glideId = resolveGlideAnimation(CanonicalAnimation.GLIDE, 0x20);
+				int dropId = resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21);
+				if (forced == glideId || forced == dropId) {
 					sprite.setForcedAnimationId(-1);
 				}
 			}
@@ -1277,7 +1279,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				if (adjusted == 0) {
 					sprite.setMoveLockTimer(0x0F);   // ROM: move.w #$F,move_lock(a0)
 					sprite.setForcedAnimationId(-1);
-					sprite.setAnimationId(0x23); // ROM: one-shot move.b #$23,anim(a0)
+					sprite.setAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_SLIDE, 0x23)); // ROM: one-shot move.b #$23,anim(a0)
 				}
 			}
 			return;
@@ -1450,7 +1452,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				// Flat surface: crouch with move_lock
 				sprite.setMoveLockTimer(0x0F);
 				sprite.setForcedAnimationId(-1);
-				sprite.setAnimationId(0x23); // one-shot fall-from-glide landing pose
+				sprite.setAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_SLIDE, 0x23)); // one-shot fall-from-glide landing pose
 			}
 		}
 	}
@@ -2349,7 +2351,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setAbilityMappingFrameControl(false);
 
 		// Set fall-from-glide animation (GLIDE_DROP = 0x21)
-		sprite.setForcedAnimationId(0x21);
+		sprite.setForcedAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21));
 	}
 
 	/**
@@ -2464,7 +2466,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					restoreTemporaryRadii = false;
 					sprite.restoreDefaultRadii();
 					sprite.setAbilityMappingFrameControl(false);
-					sprite.setForcedAnimationId(0x21);  // GLIDE_DROP
+					sprite.setForcedAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21));  // GLIDE_DROP
 					sprite.setAir(true);
 					return;
 				}
@@ -2541,7 +2543,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// those writes from loc_8FE50, preventing Toxomister spindash escape.
 		// Release the preceding glide override and publish the native byte.
 		sprite.setForcedAnimationId(-1);
-		sprite.setAnimationId(0x22);
+		sprite.setAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_LAND, 0x22));
 	}
 
 	/**
@@ -2821,11 +2823,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setDoubleJumpFlag(2);
 		sprite.restoreDefaultRadii();
 		sprite.setAbilityMappingFrameControl(false);
-		sprite.setForcedAnimationId(0x21);  // GLIDE_DROP
+		int dropAnim = resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21);
+		sprite.setForcedAnimationId(dropAnim);  // GLIDE_DROP
 		// KiS2/S3K Knuckles_LetGoOfWall writes anim and prev_anim together,
 		// then resumes at the second falling frame instead of restarting at CA.
-		sprite.setAnimationId(0x21);
-		sprite.getAnimationManager().publishPreviousAnimationId(0x21);
+		sprite.setAnimationId(dropAnim);
+		sprite.getAnimationManager().publishPreviousAnimationId(dropAnim);
 		sprite.setMappingFrame(0xCB);
 		sprite.setAnimationTick(7);
 		sprite.setAnimationFrameIndex(1);
@@ -3204,7 +3207,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.setDoubleJumpFlag(2);
 			sprite.restoreDefaultRadii();
 			sprite.setAbilityMappingFrameControl(false);
-			sprite.setForcedAnimationId(0x21);
+			sprite.setForcedAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21));
 			sprite.setAir(true);
 			return;
 		}
@@ -3269,9 +3272,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// Knuckles_DoGlidingAnimation / S3K's equivalent writes anim and prev_anim
 		// together, plus the script cursor, before publishing its direct mapping.
 		// Retain the forced ID so the velocity resolver preserves that native write.
-		sprite.setForcedAnimationId(0x20);
-		sprite.setAnimationId(0x20);
-		sprite.getAnimationManager().publishPreviousAnimationId(0x20);
+		int glideAnim = resolveGlideAnimation(sprite, CanonicalAnimation.GLIDE, 0x20);
+		sprite.setForcedAnimationId(glideAnim);
+		sprite.setAnimationId(glideAnim);
+		sprite.getAnimationManager().publishPreviousAnimationId(glideAnim);
 		sprite.setAnimationTick(0x20);
 		sprite.setAnimationFrameIndex(0);
 		// Enable direct mapping frame control (bypasses animation manager)
@@ -3293,6 +3297,16 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 
 		sprite.setMappingFrame(frame);
+	}
+
+	private int resolveGlideAnimation(CanonicalAnimation canonical, int fallbackId) {
+		return resolveGlideAnimation(sprite, canonical, fallbackId);
+	}
+
+	private static int resolveGlideAnimation(AbstractPlayableSprite target,
+											 CanonicalAnimation canonical, int fallbackId) {
+		int resolved = target.resolveAnimationId(canonical);
+		return resolved >= 0 ? resolved : fallbackId;
 	}
 
 	// ========================================

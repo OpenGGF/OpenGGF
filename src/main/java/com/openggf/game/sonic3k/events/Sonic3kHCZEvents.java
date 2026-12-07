@@ -546,7 +546,7 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         player.setSpindash(false);
         // loc_6A7C4 publishes anim=$0F after the player slot has already run.
         player.setAnimationId(Sonic3kAnimationIds.FLOAT2);
-        player.setForcedAnimationId(Sonic3kAnimationIds.FLOAT2.id());
+        player.setForcedAnimationId(Sonic3kAnimationIds.FLOAT2);
         // Engine sprites store top-left bounds while the ROM stores x_pos/y_pos.
         // FLOAT2 changes the rendered bounds immediately; preserve the native
         // centre words around that animation write just as move.b anim does.

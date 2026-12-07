@@ -882,7 +882,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
         // ROM: move.b #$18,anim(a2) — animation $18 = tumbling/death sprite pose.
         // In the vortex context this shows the player spinning in the water column.
         sprite.setAnimationId(Sonic3kAnimationIds.DEATH);
-        sprite.setForcedAnimationId(Sonic3kAnimationIds.DEATH.id());
+        sprite.setForcedAnimationId(Sonic3kAnimationIds.DEATH);
         sprite.setSpindashCounter((short) 0);
         sprite.setXSpeed((short) 0);
         sprite.setYSpeed((short) 0);

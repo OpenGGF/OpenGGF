@@ -75,7 +75,7 @@ public final class SozLightSwitchObjectInstance extends AbstractObjectInstance i
                 p.isObjectControlled()&&!p.isObjectControlAllowsCpu() ||p.getDead()||p.isHurt()||p.isDebugMode())return;
         p.setXSpeed((short)0);p.setYSpeed((short)0);p.setGSpeed((short)0);
         NativePositionOps.writeXPosPreserveSubpixel(p,getX());NativePositionOps.writeYPosPreserveSubpixel(p,getY()+extension+0x30);
-        p.setAnimationId(0x14);ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(p);
+        p.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2);ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(p);
         players.flag(slot,0,true);services().playSfx(Sonic3kSfx.SWITCH.id);
     }
     private void release(AbstractPlayableSprite p,int slot,int cooldown){ObjectControlState.none().applyTo(p);players.flag(slot,0,false);players.set(slot,1,cooldown);}

@@ -208,8 +208,10 @@ public final class BetaFlightRuntime implements RewindSnapshottable<BetaFlightRu
     }
 
     private static void applyAnimation(AbstractPlayableSprite sprite) {
-        sprite.setForcedAnimationId(FLIGHT_ANIMATION);
-        sprite.setAnimationId(FLIGHT_ANIMATION);
+        int resolved = sprite.resolveAnimationId(com.openggf.game.CanonicalAnimation.GLIDE);
+        int animId = resolved >= 0 ? resolved : FLIGHT_ANIMATION;
+        sprite.setForcedAnimationId(animId);
+        sprite.setAnimationId(animId);
     }
 
     /** {@code Flying_carrying_Sonic_flag}: set while any Tails is carrying the leader. */

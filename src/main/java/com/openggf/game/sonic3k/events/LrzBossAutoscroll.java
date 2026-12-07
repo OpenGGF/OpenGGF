@@ -63,7 +63,10 @@ final class LrzBossAutoscroll {
     }
 
     private static void constrain(AbstractPlayableSprite player, int cameraX, int velocity, int width) {
-        if (player.getAnimationId() == 5) player.setAnimationId(0);
+        int waitId = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.WAIT);
+        if (player.getAnimationId() == (waitId >= 0 ? waitId : 5)) {
+            player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.WALK);
+        }
         int x = player.getCentreX() & 0xFFFF;
         int left = cameraX + 0x10;
         if (x < left) {

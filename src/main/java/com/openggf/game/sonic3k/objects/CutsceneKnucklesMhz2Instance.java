@@ -70,9 +70,12 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private static final int PRESS_START_ACCEL = 0x10;
     private static final int PLAYER_LAUNCH_Y_VEL = -0x1000;
     private static final int LIGHT_GRAVITY = 0x20;
-    private static final int PRESS_START_ANIMATION = 0x05;
-    private static final int PRESSED_ANIMATION = 0x14;
-    private static final int LIFT_ANIMATION = 0x0F;
+    private static final com.openggf.game.sonic3k.constants.Sonic3kAnimationIds PRESS_START_ANIMATION =
+            com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.WAIT;
+    private static final com.openggf.game.sonic3k.constants.Sonic3kAnimationIds PRESSED_ANIMATION =
+            com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2;
+    private static final com.openggf.game.sonic3k.constants.Sonic3kAnimationIds LIFT_ANIMATION =
+            com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT2;
     private static final int POST_CUTSCENE_CHECKPOINT_INDEX = 7;
     private static final int POST_CUTSCENE_RESTART_X = 0x052A;
     private static final int POST_CUTSCENE_RESTART_Y = 0x05AC;
@@ -472,7 +475,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
         }
     }
 
-    private void setNativePlayerAnimation(int animationId) {
+    private void setNativePlayerAnimation(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds animationId) {
         for (AbstractPlayableSprite player : players()) {
             player.setAnimationId(animationId);
         }
