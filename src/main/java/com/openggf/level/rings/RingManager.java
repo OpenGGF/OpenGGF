@@ -2556,13 +2556,21 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                             ? objectManager.allocateSlotAfter(previousSlot)
                             : objectManager.allocateDynamicSlot();
                 }
-                // S3K's Obj37 chain uses AllocateObjectAfterCurrent. Preserve the
-                // remaining logical entries when the engine's consolidated object
-                // model exhausts its physical slot projection; S1/S2 retain native
-                // stop-on-allocation-failure behavior.
-                boolean logicalOverflow = slotIndex < 0 && (allocateRemainderAfterOwner || beyondNativeEntry);
+                // Spill truncation seam. Every native spill stops at its first failed
+                // allocation and the remainder is lost; only the allocator differs per
+                // game (ObjectSlotLayout):
+                //   S1 RLoss_Count: FindFreeObj; bne.w .resetcounter
+                //     (docs/s1disasm/_incObj/25, 37 Rings.asm:250-251,297)
+                //   S2 Obj37_Init (docs/s2disasm/s2.asm:25125,25143-25144): its allocate-object
+                //     call fails -> bne.w +++
+                //   S3K loc_1A6AE: AllocateObjectAfterCurrent; bne.w loc_1A738
+                //     (docs/skdisasm/sonic3k.asm:35614-35616,35655)
+                // The ROM never runs a ring without an SST, so stock entries never fall
+                // back to slotless execution. A future slot-capacity rule widens what the
+                // allocator above can return; it must not add a continuation here.
+                // Only Ringfall's full-inventory extras (beyondNativeEntry) are slotless.
+                boolean logicalOverflow = beyondNativeEntry;
                 if (slotIndex < 0 && !logicalOverflow) {
-                    // ROM: no free slot → stop spilling (truncate the remainder).
                     int truncated = toSpawn - spawned;
                     LOG.log(System.Logger.Level.DEBUG, () -> "spawnLostRings: dynamic slot pool "
                             + "exhausted; " + truncated + " of " + toSpawn + " rings truncated");
