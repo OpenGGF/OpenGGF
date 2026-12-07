@@ -200,6 +200,11 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final Sonic3kModZoneAdapter modZoneAdapter = new Sonic3kModZoneAdapter(this);
     private Sonic3kScrollHandlerProvider scrollHandlerProvider;
     private PhysicsProvider physicsProvider;
+    private final WaterDataProvider waterDataProvider = new Sonic3kWaterDataProvider();
+    private final Sonic3kModLevelSettingsProvider modLevelSettingsProvider = new Sonic3kModLevelSettingsProvider();
+    private final com.openggf.game.preview.TitlePreviewProvider titlePreviewProvider =
+            new com.openggf.game.sonic3k.titlescreen.Sonic3kTitlePreviewProvider();
+    private final S3kSaveSnapshotProvider saveSnapshotProvider = new S3kSaveSnapshotProvider();
     private Sonic3kObjectArtProvider objectArtProvider;
     private ObjectRegistry objectRegistry;
     private final Sonic3kBonusStageCoordinator bonusStageCoordinator = new Sonic3kBonusStageCoordinator();
@@ -258,7 +263,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new Sonic3kModLevelSettingsProvider();
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -488,7 +493,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
     @Override
     public com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
-        return new com.openggf.game.sonic3k.titlescreen.Sonic3kTitlePreviewProvider();
+        return titlePreviewProvider;
     }
 
     @Override
@@ -524,11 +529,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
     @Override
     public com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return new S3kSaveSnapshotProvider();
+        return saveSnapshotProvider;
     }
 
     @Override
     public ZoneFeatureProvider getZoneFeatureProvider() {
+        // Fresh native loads acquire separate feature state for the title prefix and gameplay.
         return new Sonic3kZoneFeatureProvider();
     }
 
@@ -564,7 +570,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
     @Override
     public WaterDataProvider getWaterDataProvider() {
-        return new Sonic3kWaterDataProvider();
+        return waterDataProvider;
     }
 
     @Override

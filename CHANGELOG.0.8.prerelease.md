@@ -2223,7 +2223,9 @@ under the matching area heading; see the
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
 - **Infinite Sonic** reuses its course providers so long runs can reach the speed
-  increases without exhausting the mod callback limit.
+  increases without exhausting the mod callback limit. Stock gameplay providers
+  keep the same identity within their runtime scope, so mods can recognise when
+  to reuse a wrapper.
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 

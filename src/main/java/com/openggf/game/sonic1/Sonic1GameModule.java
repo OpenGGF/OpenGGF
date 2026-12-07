@@ -133,7 +133,15 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager dataSelectImageCacheManager;
     private final LevelInitProfile levelInitProfile =
             new Sonic1LevelInitProfile(levelEventManager, switchManager, conveyorState);
-    private PhysicsProvider physicsProvider;
+    private final PhysicsProvider physicsProvider = new Sonic1PhysicsProvider();
+    private final WaterDataProvider waterDataProvider = new Sonic1WaterDataProvider();
+    private final Sonic1ModLevelSettingsProvider modLevelSettingsProvider = new Sonic1ModLevelSettingsProvider();
+    private final com.openggf.game.preview.TitlePreviewProvider titlePreviewProvider =
+            new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
+    private final S1SaveSnapshotProvider saveSnapshotProvider = new S1SaveSnapshotProvider();
+    private ScrollHandlerProvider scrollHandlerProvider;
+    private ZoneFeatureProvider zoneFeatureProvider;
+    private ObjectArtProvider objectArtProvider;
     private ObjectRegistry objectRegistry;
     private Sonic1PlcService plcService;
     private Rom additiveRom;
@@ -144,7 +152,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return modZoneAdapter; }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new Sonic1ModLevelSettingsProvider();
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -226,6 +234,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         additiveRom = java.util.Objects.requireNonNull(rom);
         additiveRingSheet = null;
         plcService = new Sonic1PlcService(rom);
+        // Fresh level assembly needs fresh feature and art state even on a same-zone reload.
+        // The ending also prepares art before the normal onLevelLoad callback.
+        zoneFeatureProvider = null;
+        objectArtProvider = null;
         return new Sonic1(rom);
     }
 
@@ -316,7 +328,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
-        return new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
+        return titlePreviewProvider;
     }
 
     @Override
@@ -353,17 +365,23 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public ScrollHandlerProvider getScrollHandlerProvider() {
-        return new Sonic1ScrollHandlerProvider();
+        if (scrollHandlerProvider == null) {
+            scrollHandlerProvider = new Sonic1ScrollHandlerProvider();
+        }
+        return scrollHandlerProvider;
     }
 
     @Override
     public ZoneFeatureProvider getZoneFeatureProvider() {
-        return new Sonic1ZoneFeatureProvider();
+        if (zoneFeatureProvider == null) {
+            zoneFeatureProvider = new Sonic1ZoneFeatureProvider();
+        }
+        return zoneFeatureProvider;
     }
 
     @Override
     public WaterDataProvider getWaterDataProvider() {
-        return new Sonic1WaterDataProvider();
+        return waterDataProvider;
     }
 
     @Override
@@ -397,8 +415,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public ObjectArtProvider getObjectArtProvider() {
-        // Keep provider per-load to avoid stale same-zone state carrying across restarts.
-        return new Sonic1ObjectArtProvider();
+        if (objectArtProvider == null) {
+            objectArtProvider = new Sonic1ObjectArtProvider();
+        }
+        return objectArtProvider;
     }
 
     @Override
@@ -542,6 +562,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @Override
     public void resetModuleScopedState() {
         plcService = null;
+        // The next ParallaxManager must start with fresh handlers and checkpoint scroll banks.
+        scrollHandlerProvider = null;
+        zoneFeatureProvider = null;
+        objectArtProvider = null;
     }
 
     @Override
@@ -553,9 +577,6 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public PhysicsProvider getPhysicsProvider() {
-        if (physicsProvider == null) {
-            physicsProvider = new Sonic1PhysicsProvider();
-        }
         return physicsProvider;
     }
 
@@ -615,7 +636,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return new S1SaveSnapshotProvider();
+        return saveSnapshotProvider;
     }
 
     @Override

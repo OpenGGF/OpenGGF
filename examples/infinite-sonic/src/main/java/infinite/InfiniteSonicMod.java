@@ -4,8 +4,6 @@ import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
-import com.openggf.game.sonic1.Sonic1WaterDataProvider;
-import com.openggf.game.sonic1.scroll.Sonic1ScrollHandlerProvider;
 import com.openggf.level.Level;
 import com.openggf.mods.code.*;
 import java.io.IOException;
@@ -151,7 +149,7 @@ public final class InfiniteSonicMod implements GgfMod {
         @Override public ScrollHandlerProvider getScrollHandlerProvider() {
             ScrollHandlerProvider stock = super.getScrollHandlerProvider();
             if (stock == null) return null;
-            if (scroll == null || !sameStockProvider(scroll.base(), stock, Sonic1ScrollHandlerProvider.class)) {
+            if (scroll == null || scroll.base() != stock) {
                 scroll = new CourseScroll(stock, this::courseOrigin);
             }
             return scroll;
@@ -186,17 +184,10 @@ public final class InfiniteSonicMod implements GgfMod {
         @Override public WaterDataProvider getWaterDataProvider() {
             WaterDataProvider stock = super.getWaterDataProvider();
             if (stock == null) return null;
-            if (dryWater == null || !sameStockProvider(dryWater.stock(), stock, Sonic1WaterDataProvider.class)) {
+            if (dryWater == null || dryWater.stock() != stock) {
                 dryWater = new DryWater(stock);
             }
             return active ? dryWater : dryWater.stock();
-        }
-
-        // The stock Sonic 1 getters create equivalent providers on every query.
-        // Keep one delegate for each factory so we retain scroll state and the runtime can reuse
-        // its callback proxies. Compare other providers by identity, including subclasses.
-        private static boolean sameStockProvider(Object current, Object stock, Class<?> factoryType) {
-            return current == stock || current.getClass() == factoryType && stock.getClass() == factoryType;
         }
         // The course draws its own GAME OVER and restart prompt, so replace the
         // stock card pair. Returning a provider (rather than null) still lets the

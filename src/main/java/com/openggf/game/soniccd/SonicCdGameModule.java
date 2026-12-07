@@ -123,6 +123,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     private final com.openggf.game.soniccd.audio.SonicCdAudioProfile audioProfile =
             new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> this.disc());
     private final ZoneFeatureProvider zoneFeatures = new com.openggf.game.soniccd.zones.CdZoneFeatures(playerStage);
+    private final CdModZoneAdapter modZoneAdapter = new CdModZoneAdapter(this::disc);
+    private final CdModLevelSettingsProvider modLevelSettingsProvider = new CdModLevelSettingsProvider(this::disc);
     private ObjectRegistry objectRegistry;
     private SonicCdGame game;
     private final com.openggf.game.soniccd.zones.CdZoneWater zoneWater =
@@ -196,10 +198,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         return world != null && world.getDataSource() instanceof CdDiscDataSource source ? source : null;
     }
 
-    @Override public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return new CdModZoneAdapter(this::disc); }
+    @Override public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return modZoneAdapter; }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new CdModLevelSettingsProvider(this::disc);
+        return modLevelSettingsProvider;
     }
 
     @Override

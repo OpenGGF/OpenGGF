@@ -97,6 +97,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     private boolean kis2ImageProbed;
     private RomByteReader kis2Image;
     private Kis2ChipArt chipArt;
+    private WaterDataProvider chipWaterDataProvider;
     private Kis2SpecialStageProvider specialStageProvider;
     private Kis2TitleScreen titleScreen;
     private com.openggf.game.sonic2.attract.Sonic2AttractProgram attractProgram;
@@ -362,12 +363,15 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
      */
     @Override
     public WaterDataProvider getWaterDataProvider() {
+        if (chipWaterDataProvider != null) {
+            return chipWaterDataProvider;
+        }
         Optional<Kis2ChipArt> chip = chipArt();
         if (chip.isEmpty()) {
             return base().getWaterDataProvider();
         }
         Kis2ChipArt art = chip.get();
-        return new Sonic2WaterDataProvider((zoneId, actId) -> {
+        chipWaterDataProvider = new Sonic2WaterDataProvider((zoneId, actId) -> {
             if (zoneId == Sonic2ZoneConstants.ROM_ZONE_CPZ) {
                 return art.chemicalPlantUnderwaterPalette();
             }
@@ -376,6 +380,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
             }
             return null;
         });
+        return chipWaterDataProvider;
     }
 
     /** {@code ArtNem_MiniSonic} is the chip's "Knuckles continue.nem" in KiS2. */

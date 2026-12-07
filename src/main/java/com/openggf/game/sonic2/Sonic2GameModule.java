@@ -135,6 +135,15 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private Sonic2ObjectArtProvider objectArtProvider;
     private Sonic2ZoneFeatureProvider zoneFeatureProvider;
     private PhysicsProvider physicsProvider;
+    private final WaterDataProvider waterDataProvider = new Sonic2WaterDataProvider();
+    private final ZoneArtProvider zoneArtProvider = new Sonic2ZoneArtProvider();
+    private final Sonic2ModLevelSettingsProvider modLevelSettingsProvider = new Sonic2ModLevelSettingsProvider();
+    private final com.openggf.game.preview.TitlePreviewProvider titlePreviewProvider =
+            new com.openggf.game.sonic2.titlescreen.Sonic2TitlePreviewProvider();
+    private final S2SaveSnapshotProvider saveSnapshotProvider = new S2SaveSnapshotProvider();
+    private ScrollHandlerProvider scrollHandlerProvider;
+    private Sonic2RomOffsetProvider romOffsetProvider;
+    private com.openggf.data.RetailRomRevision romOffsetRevision;
     private ObjectRegistry objectRegistry;
     private Rom activeRom;
     private com.openggf.game.sonic2.attract.Sonic2AttractProgram attractProgram;
@@ -225,7 +234,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new Sonic2ModLevelSettingsProvider();
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -326,10 +335,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return 7;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public ScrollHandlerProvider getScrollHandlerProvider() {
-        return new Sonic2ScrollHandlerProvider();
+        if (scrollHandlerProvider == null) {
+            scrollHandlerProvider = new Sonic2ScrollHandlerProvider();
+        }
+        return scrollHandlerProvider;
     }
 
     // Lazily cached — same instance across level loads. Reset via module replacement.
@@ -341,16 +352,19 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return zoneFeatureProvider;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public WaterDataProvider getWaterDataProvider() {
-        return new Sonic2WaterDataProvider();
+        return waterDataProvider;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public RomOffsetProvider getRomOffsetProvider() {
-        return new Sonic2RomOffsetProvider(retailRevision());
+        var revision = retailRevision();
+        if (romOffsetProvider == null || romOffsetRevision != revision) {
+            romOffsetProvider = new Sonic2RomOffsetProvider(revision);
+            romOffsetRevision = revision;
+        }
+        return romOffsetProvider;
     }
 
     // Module-owned instance so special-stage debug/controller state stays coherent.
@@ -366,10 +380,9 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return null;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public ZoneArtProvider getZoneArtProvider() {
-        return new Sonic2ZoneArtProvider();
+        return zoneArtProvider;
     }
 
     private static void resetFloorAnimation(AbstractPlayableSprite player) {
@@ -508,6 +521,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     public void resetModuleScopedState() {
         plcService = null;
         attractProgram = null;
+        // A new parallax owner needs fresh handlers, background camera and dynamic HTZ art.
+        scrollHandlerProvider = null;
     }
 
     @Override
@@ -517,7 +532,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
     @Override
     public com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
-        return new com.openggf.game.sonic2.titlescreen.Sonic2TitlePreviewProvider();
+        return titlePreviewProvider;
     }
 
     @Override
@@ -615,7 +630,6 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             || zoneId == Sonic2ZoneConstants.ZONE_DEZ;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public EndingProvider getEndingProvider() {
         return new Sonic2EndingProvider();
@@ -623,7 +637,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
     @Override
     public com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return new S2SaveSnapshotProvider();
+        return saveSnapshotProvider;
     }
 
     private S2DataSelectImageCacheManager getDataSelectImageCacheManager() {
