@@ -33,7 +33,7 @@ env:
 jobs:
   policy:
     if: github.event.deleted == false
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-linux' }}
     permissions:
       actions: read
       contents: read

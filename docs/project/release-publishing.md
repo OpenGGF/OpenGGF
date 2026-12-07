@@ -237,15 +237,20 @@ that deployment job.
 
 | Runner label | Used by |
 |---|---|
-| `ubuntu-latest` | CI, Linux builds, publishing and multiplayer |
+| `openggf-ci-linux` | Ordinary Linux CI, branch policy and candidate creator kits |
+| `ubuntu-latest` | Linux release builds and validation, publishing, multiplayer and older workflow revisions |
 | `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
 | `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
 
 Use dedicated x64 guests for the two runners. Budget 16 GiB RAM per guest for
 native-image and the OS. The Windows and Linux builds can run concurrently, and
-the Linux runner also handles the universal JAR and ordinary CI. Account for
+the Linux release runner also handles both universal JARs. Account for
 that overlap and reserve capacity for Forgejo if the guests share its host.
 Register the runners for this repository and give each a job capacity of one.
+The VPS advertises both Linux labels in one runner slot. BigDaddy advertises
+only `openggf-ci-linux` and reserves 10 GiB through `agent-run` before booting
+its 8 GiB guest. Keep `ubuntu-latest` off that guest so it cannot claim a
+release job, including a rerun defined by an older revision.
 
 The Ubuntu runner needs Git, Bash, Node.js, Maven, PowerShell, a C toolchain,
 and the permissions required for the workflow's apt steps. The Windows runner

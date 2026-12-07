@@ -1711,6 +1711,23 @@ class TestBuildToolingGuard {
     }
 
     @Test
+    void forgejoOverflowRunnerShouldOnlyReceiveOrdinaryCi() throws Exception {
+        Path workflows = Path.of(".github/workflows");
+        String ordinaryRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
+                + " && 'ubuntu-latest' || 'openggf-ci-linux' }}";
+        Map<String, String> ci = yamlJobBlocks(Files.readString(workflows.resolve("ci.yml")));
+
+        for (String job : List.of("policy", "smoke", "guards", "test")) {
+            assertTrue(ci.get(job).contains(ordinaryRunner), job);
+        }
+        for (String workflow : List.of("creator-kit.yml", "push-policy.yml")) {
+            assertTrue(Files.readString(workflows.resolve(workflow)).contains(ordinaryRunner), workflow);
+        }
+        assertTrue(ci.get("deploy-multiplayer").contains("runs-on: ubuntu-latest"));
+        assertFalse(Files.readString(workflows.resolve("release.yml")).contains("openggf-ci-linux"));
+    }
+
+    @Test
     void nativeReleaseBuildsShouldUseHostedValidationWithoutPrivateFixtures() throws Exception {
         String workflow = Files.readString(Path.of(".github/workflows/release.yml"));
         Map<String, String> jobs = yamlJobBlocks(workflow);
