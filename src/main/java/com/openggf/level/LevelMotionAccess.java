@@ -97,12 +97,14 @@ public final class LevelMotionAccess {
         /** Ends admission even if the host did not hand off to the gameplay pump. */
         public boolean endService() {
             requested = false;
+            modulePhaseAllowed = false;
             if (!completed) reset();
             return completed;
         }
 
         public void reset() {
             requested = false;
+            modulePhaseAllowed = false;
             modulePhase = false;
             observeService(level, null, false);
             level = null;
@@ -111,7 +113,20 @@ public final class LevelMotionAccess {
         }
 
         public PictureSelection picture(double hostPhase) {
-            if (!completed) return null;
+            return completed ? phase(hostPhase) : null;
+        }
+
+        /** Fractional Game Speed. Empty while the open pair is a module remainder. */
+        public PictureSelection gameSpeedPicture(double hostPhase) {
+            return completed && !modulePhase ? phase(hostPhase) : null;
+        }
+
+        /** A module remainder. Empty while the open pair is Game Speed. */
+        public PictureSelection modulePicture() {
+            return completed && modulePhase ? phase(0) : null;
+        }
+
+        private PictureSelection phase(double hostPhase) {
             // A display picture that reaches the endpoint waits there for the next native tick.
             // A non-finite slope is an exact tick: module phases keep a zero slope, and Game
             // Speed only reaches here with a percent the pump already accepted.

@@ -1,5 +1,11 @@
 package com.openggf;
 
+import com.openggf.game.GameModule;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.WorldSession;
+import com.openggf.level.LevelManager;
+import com.openggf.level.LevelMotionAccess;
+import com.openggf.level.MotionCapableLevels;
 import com.openggf.level.PictureSelection;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerTestDiagnostics;
@@ -635,6 +641,73 @@ class TestLiveFrameRuntime {
         assertEquals(PictureSelection.LATEST, host.requests.getLast().selection());
     }
 
+    @Test void pacedModuleRemainderBlendsAndGameSpeedStaysExactWhenInterpolationIsOff() throws Exception {
+        open(60, 144);
+        config.setConfigValue(SonicConfiguration.DISPLAY_INTERPOLATION, false);
+        GameLoop loop = spy(engine.getGameLoop());
+        doNothing().when(loop).step();
+        loop.setGameMode(GameMode.LEVEL);
+        LevelManager level = MotionCapableLevels.create();
+        var sprites = mock(com.openggf.sprites.managers.SpriteManager.class);
+        GameModule module = mock(GameModule.class);
+        when(module.requestsPresentationInterpolation()).thenReturn(true);
+        when(module.presentationRemainderHundredths()).thenReturn(55);
+        when(module.gameplayStepsPerFrame()).thenReturn(1);
+        when(module.gameplayAudioPlaybackRate()).thenReturn(1.0);
+        when(module.gameplayFrameController()).thenReturn(null);
+        WorldSession world = mock(WorldSession.class);
+        when(world.getGameModule()).thenReturn(module);
+        GameplayModeContext context = mock(GameplayModeContext.class);
+        when(context.isGameplayRuntimeReady()).thenReturn(true);
+        when(context.getWorldSession()).thenReturn(world);
+        when(context.getGameStateManager()).thenReturn(null);
+        when(context.getLevelManager()).thenReturn(level);
+        when(context.getSpriteManager()).thenReturn(sprites);
+        when(context.getCamera()).thenReturn(null);
+        when(context.getFadeManager()).thenReturn(fade);
+        loop.setGameplayMode(context);
+        var host = new PacedLevelHost(loop, level, module, audio, input);
+        var exact = new LiveFrameRuntime(host, () -> now);
+        exact.iterate();
+        iterate(exact, 16_666_667);
+        assertEquals(new PictureSelection.Between(0.55), host.requests.getLast().selection(),
+                "the real pacing pump's remainder is the drawn picture");
+        host.vsync = new FakeVsync(60);
+        host.requests.clear();
+        now = 0;
+        var locked = new LiveFrameRuntime(host, () -> now);
+        runUntilLocked(locked, locked.iterate());
+        assertEquals(new PictureSelection.Between(0.55), host.requests.getLast().selection());
+        now = 0;
+        host.vsync = null;
+        host.requests.clear();
+        var wide = new LiveFrameRuntime(host, () -> now);
+        runUntil(wide, wide.iterate(), SECOND);
+        assertTrue(wide.statistics().pictures() <= wide.statistics().services() + 1,
+                "interpolation off does not redraw between region services: " + wide.statistics());
+        assertEquals(new PictureSelection.Between(0.55), host.requests.getLast().selection());
+        when(module.requestsPresentationInterpolation()).thenReturn(false);
+        host.gameSpeed = true;
+        host.requests.clear();
+        now = 0;
+        var speed = new LiveFrameRuntime(host, () -> now);
+        speed.iterate();
+        iterate(speed, 16_666_667);
+        assertEquals(PictureSelection.LATEST, host.requests.getLast().selection(),
+                "Game Speed alone stays exact while interpolation is off");
+    }
+
+    @Test void turningInterpolationOffDuringTheFrameDropsTheGameSpeedBlend() {
+        var host = new InterpolatedHost(60, 60);
+        host.quarterSpeed = true;
+        host.dropInterpolationDuringTick = true;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        iterate(runtime, 16_666_667);
+        assertEquals(PictureSelection.LATEST, host.requests.getLast().selection(),
+                "a toggle off inside the service must not draw the Game Speed blend");
+    }
+
     @Test void moduleRemainderBlendsWhenSavedInterpolationIsOff() {
         var host = new InterpolatedHost(60, 60);
         host.enabled = false;
@@ -709,9 +782,55 @@ class TestLiveFrameRuntime {
         }
     }
 
+    /** Real pump, motion history and live runtime. The picture is not hard-coded. */
+    private final class PacedLevelHost implements LiveFrameRuntime.Owner {
+        final GameLoop loop;
+        final LevelManager level;
+        final GameModule module;
+        final AudioManager pacedAudio;
+        final InputHandler pacedInput;
+        final LevelMotionAccess.Paced paced = new LevelMotionAccess.Paced();
+        final Object boundary = new Object();
+        final List<LivePictureRequest> requests = new ArrayList<>();
+        boolean gameSpeed;
+        boolean capture;
+        FakeVsync vsync;
+        PacedLevelHost(GameLoop loop, LevelManager level, GameModule module, AudioManager pacedAudio, InputHandler pacedInput) {
+            this.loop = loop;
+            this.level = level;
+            this.module = module;
+            this.pacedAudio = pacedAudio;
+            this.pacedInput = pacedInput;
+        }
+        public LiveFrameRuntime.HostState hostState() {
+            return new LiveFrameRuntime.HostState(60, 144, true, false, boundary, capture, false,
+                    vsync == null ? DisplayPacing.EXACT : DisplayPacing.AUTO,
+                    vsync == null ? DisplayOutput.UNKNOWN : new DisplayOutput(1, 60),
+                    vsync != null, false, false, false);
+        }
+        public boolean tick(boolean active) {
+            if (gameSpeed) {
+                paced.beginService(true, false);
+                if (paced.prepare(level, boundary, 25)) paced.complete(25);
+                return true;
+            }
+            paced.beginService(false, true);
+            GameLoopGameplayPacing.step(loop, loop.resolveGameplayModeContext(), () -> null, pacedInput, pacedAudio,
+                    () -> true, () -> true, () -> false, ignored -> { }, new GameLoopSpecialStageInput(), false, paced);
+            return true;
+        }
+        public PictureSelection pacingPicture(double hostPhase) { return paced.gameSpeedPicture(hostPhase); }
+        public PictureSelection modulePicture() { return paced.modulePicture(); }
+        public boolean draw(LivePictureRequest picture) { requests.add(picture); return true; }
+        public void swap() { if (vsync != null) vsync.swap(); }
+        public void swapInterval(int interval) { }
+        public void serviceDevice() { }
+    }
+
     private final class InterpolatedHost implements LiveFrameRuntime.Owner {
         final int hz, cap;
-        boolean enabled = true, paused, capture, forced, screenshot, quarterSpeed, moduleRemainder;
+        boolean enabled = true, paused, capture, forced, screenshot, quarterSpeed, moduleRemainder,
+                dropInterpolationDuringTick;
         Object boundary = "visit";
         int ticks;
         long work;
@@ -725,12 +844,18 @@ class TestLiveFrameRuntime {
                     vsync == null ? DisplayOutput.UNKNOWN : new DisplayOutput(1, 60),
                     vsync != null, enabled, screenshot, false);
         }
-        public boolean tick(boolean active) { ticks++; retained.add(active); now += work; return true; }
+        public boolean tick(boolean active) {
+            ticks++;
+            retained.add(active);
+            if (dropInterpolationDuringTick) enabled = false;
+            now += work;
+            return true;
+        }
         public PictureSelection pacingPicture(double hostPhase) {
-            // Game Speed is offered only while the saved preference is on. A module
-            // remainder is its own picture and is offered with that preference off.
-            if (moduleRemainder) return new PictureSelection.Between(0.55);
-            return enabled && quarterSpeed ? new PictureSelection.Between((ticks % 4 + hostPhase) / 4) : null;
+            return quarterSpeed ? new PictureSelection.Between((ticks % 4 + hostPhase) / 4) : null;
+        }
+        public PictureSelection modulePicture() {
+            return moduleRemainder ? new PictureSelection.Between(0.55) : null;
         }
         public boolean draw(LivePictureRequest picture) { requests.add(picture); screenshot = false; return true; }
         public void swap() { if (vsync != null) vsync.swap(); }

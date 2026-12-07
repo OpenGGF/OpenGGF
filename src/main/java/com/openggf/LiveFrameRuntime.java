@@ -38,8 +38,10 @@ final class LiveFrameRuntime {
         /** Called once per admitted service. The iteration's decision tells the owner whether
          * to retain interpolation history after advancing; false drops old history. */
         boolean tick(boolean interpolationActive);
-        /** Fractional Game Speed can supply a native phase even at one picture per service. */
+        /** Fractional Game Speed. Drawn only while the saved interpolation preference is on. */
         default PictureSelection pacingPicture(double hostPhase) { return null; }
+        /** A module remainder. Drawn at the region rate even when that preference is off. */
+        default PictureSelection modulePicture() { return null; }
         boolean draw(LivePictureRequest picture);
         void swap();
         /** Sole live writer of the window swap interval. */
@@ -261,10 +263,13 @@ final class LiveFrameRuntime {
 
     private PictureSelection pacingPicture(HostState host, double hostPhase) {
         if (!host.focused() || host.hostPaused() || host.captureActive() || host.forcedPicture()) return null;
-        // A non-zero host phase is above-rate smoothing and stays with the saved
-        // preference. A module remainder is drawn at the region rate either way.
-        if (!host.interpolation() && hostPhase != 0) return null;
-        return owner.pacingPicture(hostPhase);
+        // Game Speed follows the saved preference, including a toggle that lands
+        // during the service. A module remainder is a separate picture.
+        if (host.interpolation()) {
+            PictureSelection paced = owner.pacingPicture(hostPhase);
+            if (paced != null) return paced;
+        }
+        return hostPhase == 0 ? owner.modulePicture() : null;
     }
 
     private LivePictureRequest windowPicture(PictureSelection selection) {

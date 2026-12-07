@@ -3112,7 +3112,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 			}
 			public PictureSelection pacingPicture(double hostPhase) {
-				return livePacedMotion.picture(hostPhase);
+				return livePacedMotion.gameSpeedPicture(hostPhase);
+			}
+			public PictureSelection modulePicture() {
+				return livePacedMotion.modulePicture();
 			}
 			public boolean draw(LivePictureRequest picture) {
 				liveSceneSubmissionsBefore = gameLoop.modSceneHost.renderedSubmissions();

@@ -26,6 +26,9 @@ class TestModulePhasePicture {
         verify(renderer, times(1)).observeMotionService(null, false);
         paced.complete(0);
         assertEquals(PictureSelection.between(0), paced.picture(0));
+        assertTrue(paced.endService());
+        assertEquals(PictureSelection.between(0), paced.picture(0), "the finished picture survives the bracket");
+        assertFalse(paced.prepareModulePhase(level, boundary), "ending the service closes module capture");
     }
 
     @Test void aMissingRendererDoesNotAdmitAPhase() {
