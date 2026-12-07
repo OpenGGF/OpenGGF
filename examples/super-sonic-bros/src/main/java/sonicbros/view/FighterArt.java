@@ -41,8 +41,38 @@ public final class FighterArt {
             case "mecha" -> art.costumed("mecha", 0, id, costume);
             case "eggrobo" -> art.costumed("eggrobo", 1, id, costume);
             case "rhinobot" -> art.costumed("rhinobot", 0, id, costume);
-            default -> art.costumed("ship", 0, id, costume);
+            default -> robotnikInMobile(art, costume);
         };
+    }
+
+    /**
+     * Robotnik as {@link #drawRobotnik} assembles him: his head (frame 0) $1C pixels above the
+     * Egg Mobile (frame 5), behind its dome. Frame 0 alone is the head without the ship.
+     */
+    static SceneSprite robotnikInMobile(Art art, int costume) {
+        SceneSprite head = art.costumed("ship", 0, "robotnik", costume);
+        SceneSprite mobile = art.costumed("ship", 5, "robotnik", costume);
+        int headDy = -0x1C;
+        int left = Math.min(-head.originX(), -mobile.originX());
+        int top = Math.min(headDy - head.originY(), -mobile.originY());
+        int right = Math.max(head.width() - head.originX(), mobile.width() - mobile.originX());
+        int bottom = Math.max(headDy + head.height() - head.originY(), mobile.height() - mobile.originY());
+        int w = right - left;
+        int h = bottom - top;
+        int[] px = new int[w * h];
+        stamp(px, w, head, -left - head.originX(), headDy - top - head.originY());
+        stamp(px, w, mobile, -left - mobile.originX(), -top - mobile.originY());
+        return new SceneSprite(new com.openggf.mods.scene.SceneImage(w, h, px), -left, -top);
+    }
+
+    private static void stamp(int[] px, int w, SceneSprite s, int dx, int dy) {
+        com.openggf.mods.scene.SceneImage img = s.image();
+        for (int y = 0; y < img.height(); y++) {
+            for (int x = 0; x < img.width(); x++) {
+                int p = img.pixel(x, y);
+                if ((p >>> 24) != 0) px[(y + dy) * w + x + dx] = p;
+            }
+        }
     }
 
     /** Horizontal nudge for the portrait crop so faces sit in the middle. */

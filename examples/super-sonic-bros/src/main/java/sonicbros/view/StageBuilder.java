@@ -15,8 +15,11 @@ import sonicbros.sim.Arena;
  * floor lines the pictures show.
  */
 public final class StageBuilder {
-    /** A drawable platform: the picture and where its top-left sits relative to the platform's left/top. */
-    public record PlatformArt(SceneImage image, double offsetX, double offsetY) { }
+    /**
+     * A drawable platform: the picture, where its top-left sits relative to the platform's
+     * left/top, and the act column its art was carved from.
+     */
+    public record PlatformArt(SceneImage image, double offsetX, double offsetY, int levelX) { }
 
     /** Everything a match on this stage needs. */
     public record Built(Stages.Stage stage, Arena arena, SceneImage island, double islandX, double islandY,
@@ -49,6 +52,14 @@ public final class StageBuilder {
                 platforms.add(new Arena.Platform(-98, -34, -62, 0, 0, 0, 0));
                 platforms.add(new Arena.Platform(34, 98, -62, 0, 0, 0, 0));
             }
+            case BOBBING -> {
+                // Outboard of IceCap's crystal pillar stacks (island x -95..-33 and 35..95), so
+                // neither ledge ever overlaps pillar art. Each bobs 8 px over four seconds, half
+                // a cycle apart, like a classic floating platform; at its highest (-60) it stays
+                // inside every fighter's single full jump from the island.
+                platforms.add(new Arena.Platform(-150, -100, -52, 0, 8, 240, 0));
+                platforms.add(new Arena.Platform(100, 150, -52, 0, 8, 240, Math.PI));
+            }
             case TRIPLE -> {
                 platforms.add(new Arena.Platform(-120, -70, -46, 0, 0, 0, 0));
                 platforms.add(new Arena.Platform(-26, 26, -78, 0, 0, 0, 0));
@@ -65,10 +76,10 @@ public final class StageBuilder {
         for (int i = 0; i < platforms.size(); i++) {
             Arena.Platform p = platforms.get(i);
             int w = (int) Math.round(p.x1() - p.x0());
-            int px = s.x() + 24 + (i * 97) % Math.max(1, s.width() - w - 48);
+            int px = carver.cropStart(s.x() + 24 + (i * 97) % Math.max(1, s.width() - w - 48), s.floorY(), w, 12, 24);
             StageCarver.Piece piece = carver.carve(px, s.floorY(), w, 12, 20, 9, s.zone() * 57L + i);
             int pm = median(piece.surface());
-            arts.add(new PlatformArt(piece.image(), 0, -pm));
+            arts.add(new PlatformArt(piece.image(), 0, -pm, px));
         }
         Arena arena = new Arena(left, surface, bottom, platforms, left - 190, -left + 190, -290, 210,
                 new double[] {left * 0.62, -left * 0.62, left * 0.22, -left * 0.22});
