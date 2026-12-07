@@ -8,6 +8,7 @@ import java.util.Objects;
 public final class ModApiVersion {
     // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
+    // Candidate 0.7 appends CharacterPresentation.Host.SCD and the optional CanonicalAnimation.PEELOUT sheet key.
     // Candidate 0.7 includes final-plane pilot banks with per-frame binary native clear masks.
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.

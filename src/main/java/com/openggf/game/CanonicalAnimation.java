@@ -247,5 +247,13 @@ public enum CanonicalAnimation {
     /** Optional forward/down strike pose. */
     HOMING_DIVE_FORWARD_DOWN,
     /** Optional vertical down strike pose. */
-    HOMING_DIVE_DOWN
+    HOMING_DIVE_DOWN,
+
+    /**
+     * Optional top-speed run, Sonic CD's {@code SonAni_Peelout}: a speed-driven four-slope cycle the
+     * host selects in place of RUN at its high-speed threshold (scddisasm
+     * src/Level/_Objects/Sonic/Main.asm:2772-2786). Hosts without that tier, and sheets without
+     * this key, keep RUN.
+     */
+    PEELOUT
 }

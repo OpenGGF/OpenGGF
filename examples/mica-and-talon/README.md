@@ -3,7 +3,8 @@
 MICA and TALON ships with OpenGGF as a bundled mod, turned off by default.
 Enable it in the mod manager to use the characters; your choice is saved.
 
-An official character-mod example for Sonic 1, Sonic 2 and Sonic 3 & Knuckles.
+An official character-mod example for Sonic 1, Sonic 2 and Sonic 3 & Knuckles,
+with an in-level Sonic CD MVP (see [Sonic CD](#sonic-cd)).
 MICA is an original jade pangolin with Sonic physics, spindash and a homing
 strike. TALON is an original falcon with Tails physics, flight and a targeted
 divebomb. MICA defaults to TALON as sidekick. Gilded and Solar provide powered
@@ -147,6 +148,29 @@ preserve upper-left lighting through native flips. Carry contacts use the native
 canonical parts with measured native body motion; curl sources stay independent.
 Respect the native per-frame colour budgets and distinguish positioned capture
 proof from full-route coverage. Do not rerun superseded recipes over approved art.
+
+## Sonic CD
+
+MICA and TALON play Sonic CD's stages on the disc host's own animation
+vocabulary. The Super Peel Out and the timed spin dash come from the shared
+movement code, so both characters have them with CD's 30- and 45-frame charges.
+The HUD life icon, the 1-up monitor face, the signpost and the results name show
+the leading character. Sonic CD reuses the Sonic 1 drawings for the icon, the
+1-up face and the sign poses, since the cells match; sign backings are matched
+to the CD palette when drawn. CD's results letters spell MICA; TALON's `L` is
+a supplementary glyph in that lettering (`art/talon/hud-and-screens/scd-results-L.png`).
+
+Known gaps, planned for 0.9:
+
+- No Peel Out drawings yet. At top speed the characters keep their RUN cycle;
+  a sheet that authors `PEELOUT` (four flat frames with four slope sets, like
+  RUN) gets CD's top-speed tier.
+- Gilded and Solar forms are not offered in Sonic CD.
+- The Time Warp cutscene, the CD title screen and the special stage still show
+  Sonic.
+- Metallic Madness shrink sections shrink the body but not the sprite.
+- Sonic CD has no sidekick: MICA plays without TALON.
+- The endings are full-motion video and stay as Sonic.
 
 ## History
 

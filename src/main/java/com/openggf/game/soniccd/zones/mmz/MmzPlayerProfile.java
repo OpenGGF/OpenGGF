@@ -80,6 +80,17 @@ public final class MmzPlayerProfile implements CdZonePlayerProfile {
 
     /** Standing $13/9, rolling $E/7 ({@code PlayerInit}, {@code PlayerStartRollSetNormal}). */
     private static final int[] NORMAL_RADII = {9, 0x13, 7, 0x0E};
+
+    /**
+     * The unshrunk body is the player's own: CD Sonic's profile carries the radii above, and a
+     * character with another body (a creator's shorter Tails-like actor) keeps it outside the
+     * shrink sections instead of taking Sonic's.
+     */
+    private static int[] normalRadii(AbstractPlayableSprite player) {
+        var profile = player.getPhysicsProfile();
+        return profile == null ? NORMAL_RADII : new int[] {profile.standXRadius(), profile.standYRadius(),
+                profile.rollXRadius(), profile.rollYRadius()};
+    }
     /**
      * Shrunk: standing $A/5 and rolling 8/5, so a roll moves the centre by 2, not 5
      * (src/objects/player.asm:143-147, 1409-1415, 1669-1675, 1756-1760, 2168-2174).
@@ -95,7 +106,7 @@ public final class MmzPlayerProfile implements CdZonePlayerProfile {
      */
     @Override
     public void beforePlayerRoutine(AbstractPlayableSprite player) {
-        int[] radii = signals.shrunk() ? MINI_RADII : NORMAL_RADII;
+        int[] radii = signals.shrunk() ? MINI_RADII : normalRadii(player);
         if (player.getStandYRadius() != radii[1]) {
             com.openggf.sprites.playable.PlayableSpriteInternalAccess.setBodyRadii(player,
                     radii[0], radii[1], radii[2], radii[3]);

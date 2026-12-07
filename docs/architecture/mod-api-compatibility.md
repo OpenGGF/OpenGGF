@@ -1335,6 +1335,18 @@ special-stage return route are engine internals outside the creator surface.
 The exact mutable `0.7` pin gains only that field; the candidate remains
 `0.7.0`, and descriptor topology/status and published baselines are unchanged.
 
+### Sonic CD creator presentation and Peel Out (2026-12-06)
+
+Two appended enum values extend the candidate. `CharacterPresentation.Host.SCD`
+lets a character supply Sonic CD's HUD life icon, 1-up face, signpost poses and
+results-name glyphs (`Font(SCD, RESULTS)`); CD's title, special stage, time warp
+and endings stay native. `CanonicalAnimation.PEELOUT` is an optional
+speed-driven sheet key with four slope sets, bound to Sonic CD's top-speed tier;
+other hosts and sheets without it keep `RUN`. Existing enum positions are
+unchanged. The mutable `0.7` pin gains only those two fields; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are
+unchanged.
+
 ### Stageplay unified worlds (2026-10-22)
 
 The unpublished engine-aligned 0.7.0 candidate has one `LIVE` world policy.

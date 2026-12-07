@@ -39,21 +39,41 @@ final class CdGameDonor implements HostedGameDonor.Source {
             var effects = new CdFmSmpsLoader(CdFmSoundAssets.fromPrograms(disc.assets()));
             PlayerSpriteArtProvider playerArt = character ->
                     character != null && "sonic".equalsIgnoreCase(character.trim()) ? art : null;
-            return new HostedGameDonor(new Capabilities(), playerArt, palette,
+            return new HostedGameDonor(CAPABILITIES, playerArt, palette,
                     SonicCdAudioProfile.forDonation(), effects);
         }
     }
 
+    /**
+     * CD Sonic's native vocabulary for cartridge donation: Ani_Sonic's first $1F entries keep
+     * Sonic 1's order (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:2-30), then CD's
+     * own entries.
+     */
+    static final DonorCapabilities CAPABILITIES = new Capabilities("/animation-families/s1.json");
+
+    /**
+     * The disc host's declaration for creator sheets. Binding installs each family on the host's
+     * exact script, so the profile matches Ani_Sonic's lengths where CD runs longer than Sonic 1:
+     * SonAni_Balance, SonAni_Skid and SonAni_Spring
+     * (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:69-87).
+     */
+    static final DonorCapabilities HOST_CAPABILITIES = new Capabilities("/animation-families/cd.json");
+
     private static final class Capabilities implements DonorCapabilities {
-        private static final Map<Integer, AnimationFamilies.Binding> FAMILIES =
-                AnimationFamilies.load("/animation-families/s1.json");
         private static final Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS = fallbacks();
+        private final Map<Integer, AnimationFamilies.Binding> families;
+
+        private Capabilities(String familyProfile) {
+            families = AnimationFamilies.load(familyProfile);
+        }
 
         private static Map<CanonicalAnimation, CanonicalAnimation> fallbacks() {
             var map = new EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
             for (var pose : CanonicalAnimation.values()) {
                 if (CdAnimationIds.resolve(pose) >= 0) map.put(pose, pose);
             }
+            // A sheet without a top-speed cycle keeps RUN in SonAni_Peelout's place.
+            map.put(CanonicalAnimation.PEELOUT, CanonicalAnimation.RUN);
             return Map.copyOf(map);
         }
 
@@ -65,7 +85,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
         @Override public boolean hasTailsFlight() { return false; }
         @Override public boolean hasElementalShields() { return false; }
         @Override public boolean hasSidekick() { return false; }
-        @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return FAMILIES; }
+        @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return families; }
         @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return FALLBACKS; }
         @Override public int resolveNativeId(CanonicalAnimation pose) { return CdAnimationIds.resolve(pose); }
         @Override public PlayerSpriteArtProvider getPlayerArtProvider(RomByteReader reader) { return null; }

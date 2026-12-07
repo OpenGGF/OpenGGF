@@ -41,6 +41,7 @@ public final class CdAnimationIds {
             case BUBBLE -> CdSonicAnimation.BUBBLE.id();
             case HURT2, HURT_FALL -> CdSonicAnimation.HURT.id();
             case SLIDE -> CdSonicAnimation.ROLL.id();
+            case PEELOUT -> PEELOUT;
             default -> -1;
         };
     }

@@ -37,7 +37,7 @@ public final class TitleCharacterPresentation {
         var definition = registry.find(key).orElse(null);
         if (definition == null || definition.presentationSupplier() == null) return null;
         var presentation = definition.presentationSupplier().load(code, switch(host) {
-            case S1 -> GameId.S1; case S2 -> GameId.S2; case S3K -> GameId.S3K;
+            case S1 -> GameId.S1; case S2 -> GameId.S2; case S3K -> GameId.S3K; case SCD -> GameId.SCD;
         });
         return presentation == null ? null : presentation.titleMascots().get(host);
     }
