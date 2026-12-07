@@ -23,6 +23,8 @@ public final class LevelMotionAccess {
     public static final class Paced {
         private boolean requested;
         private boolean completed;
+        /** True while the open pair belongs to a module remainder, not a Game Speed percent. */
+        private boolean modulePhase;
         private LevelManager level;
         private Object boundary;
         private int speed;
@@ -37,12 +39,33 @@ public final class LevelMotionAccess {
             if (!requested || percent % 100 == 0 || !next.spritePresentationRenderer().supportsMotion()) {
                 return false;
             }
-            if (level != next || speed != percent || !nextBoundary.equals(boundary)) {
+            if (level != next || modulePhase || speed != percent || !nextBoundary.equals(boundary)) {
                 if (level != next) observeService(level, null, false);
                 level = next;
                 boundary = nextBoundary;
                 speed = percent;
+                modulePhase = false;
                 // The first sample must not pair with history from ordinary display interpolation.
+                observeService(level, null, false);
+            }
+            prepareService(level, true);
+            return true;
+        }
+
+        /**
+         * A module's own fractional step budget. The phase is the remainder passed to
+         * {@link #complete(int)}, not a Game Speed percent, so a changing pace does not
+         * drop the pair and a bad rate cannot reach {@link #picture(double)}.
+         */
+        public boolean prepareModulePhase(LevelManager next, Object nextBoundary) {
+            var renderer = next == null ? null : next.spritePresentationRenderer();
+            if (renderer == null || !renderer.supportsMotion()) return false;
+            if (level != next || !modulePhase || !nextBoundary.equals(boundary)) {
+                if (level != next) observeService(level, null, false);
+                level = next;
+                boundary = nextBoundary;
+                speed = 0;
+                modulePhase = true;
                 observeService(level, null, false);
             }
             prepareService(level, true);
@@ -67,6 +90,7 @@ public final class LevelMotionAccess {
 
         public void reset() {
             requested = false;
+            modulePhase = false;
             observeService(level, null, false);
             level = null;
             boundary = null;
@@ -76,7 +100,13 @@ public final class LevelMotionAccess {
         public PictureSelection picture(double hostPhase) {
             if (!completed) return null;
             // A display picture that reaches the endpoint waits there for the next native tick.
-            return PictureSelection.between((remainder + speed * hostPhase) / 100.0);
+            // A non-finite slope is an exact tick: module phases keep a zero slope, and Game
+            // Speed only reaches here with a percent the pump already accepted.
+            double slope = speed * hostPhase;
+            if (!Double.isFinite(slope)) return PictureSelection.LATEST;
+            double alpha = (remainder + slope) / 100.0;
+            if (!Double.isFinite(alpha) || alpha < 0) return PictureSelection.LATEST;
+            return PictureSelection.between(alpha);
         }
     }
 

@@ -6,11 +6,13 @@ has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
 annotation marks its roots.
 
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
-`requestsPresentationInterpolation` admits that render-only picture, and
-`presentationRemainderHundredths` reports the leftover hundredths of a tick just
-budgeted. The saved interpolation preference is left untouched and applies again
-when the request stops. The descriptor and `ModApiVersion` remain unpublished
-candidate `0.7.0`; the signature pin is regenerated.
+`requestsPresentationInterpolation` admits that render-only picture for unpaused
+forward level play, and `presentationRemainderHundredths` (0..99) is the blend
+phase. Any other remainder, rewind, and a step budget Game Speed already owns
+present the exact tick. The request does not change the saved interpolation
+preference and does not enable above-rate smoothing. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes
+the two methods.
 
 Creator ergonomics adds `LevelPatch.addObject` for verified owned factory placements on
 native levels, `AuxiliaryObjectCollection` for derived non-rewindable visuals, and

@@ -2207,9 +2207,11 @@ under the matching area heading; see the
 
 - **Infinite Sonic** interpolates a course while its speed is fractional, so the
   picture no longer judders between short and long steps. The blend snaps to
-  whole pixels. A whole speed, and the end of a run, uses the player's
-  interpolation setting again. A module can ask for that blend with
-  `requestsPresentationInterpolation` and report the leftover hundredths of a
+  whole pixels and uses only the module's leftover tick, not the saved
+  interpolation switch, so Game Speed and above-rate smoothing stay as the
+  player set them. Rewind playback, a whole speed, and the end of a run use the
+  player's interpolation setting again. A module asks with
+  `requestsPresentationInterpolation` and reports the leftover hundredths of a
   tick.
 
 - Creator-authored zones spawn their objects in spatial order again. The

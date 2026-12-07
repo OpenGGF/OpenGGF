@@ -246,19 +246,20 @@ public final class InfiniteSonicMod implements GgfMod {
         }
         /**
          * A fractional pace alternates whole ticks, which judders on a 60 Hz picture.
-         * Ask for the engine's render-only blend while that pace is live. A whole
-         * speed, and {@link ChallengeClock#end()} on death, EXIT and Escape, present
-         * the exact tick again so the player's interpolation setting returns.
-         * RESTART reloads at 1×. The saved preference is a boolean that ships false,
-         * so an explicit off cannot be told from the default; the course therefore
-         * blends either way and stops asking when the run no longer needs it.
+         * Ask for the engine's render-only blend while that pace is live in forward
+         * play. Rewind playback, the 1× READY hold, a whole speed, and
+         * {@link ChallengeClock#end()} on death, EXIT and Escape present the exact
+         * tick, so the player's interpolation setting returns. RESTART reloads at 1×.
+         * The saved preference is a boolean that ships false, so an explicit off
+         * cannot be told from the default; a fractional course therefore blends
+         * either way and stops asking when the run no longer needs it.
          */
         @Override public boolean requestsPresentationInterpolation() {
-            if (!active) return false;
+            if (!active || rewind.rewinding()) return false;
             double rate = clock.multiplier();
             if (!Double.isFinite(rate)) return false;
             int percent = (int) Math.round(rate * 100.0);
-            return percent % 100 != 0;
+            return percent > 0 && percent % 100 != 0;
         }
         @Override public int presentationRemainderHundredths() {
             return requestsPresentationInterpolation() ? clock.presentationRemainderHundredths() : 0;

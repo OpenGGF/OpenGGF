@@ -58,17 +58,13 @@ final class GameLoopGameplayPacing {
                 && loop.levelManager != null;
         boolean observeMotion = levelPicture && modified
                 && motion.prepare(loop.levelManager, boundary, runtime.policy().gameplaySpeedPercent());
-        // A module that owns its own fractional step budget (rather than Game Speed)
-        // reports the leftover hundredths so the same render-only blend can run.
+        // A module's own remainder. Game Speed keeps the saved-interpolation path above.
+        // Rewind and anything outside a forward level present the exact tick.
         int moduleRemainder = -1;
-        if (!observeMotion && levelPicture && !modified && paced && module.requestsPresentationInterpolation()) {
-            int percent = (int) Math.round(module.gameplayAudioPlaybackRate() * 100.0);
-            int remainder = module.presentationRemainderHundredths();
-            if (percent % 100 != 0 && remainder >= 0 && remainder <= 99
-                    && motion.prepare(loop.levelManager, boundary, percent)) {
-                observeMotion = true;
-                moduleRemainder = remainder;
-            }
+        Integer admitted = admitModuleRemainder(levelPicture && !modified && paced, rewindOwner.getAsBoolean(), module);
+        if (!observeMotion && admitted != null && motion.prepareModulePhase(loop.levelManager, boundary)) {
+            observeMotion = true;
+            moduleRemainder = admitted;
         }
         if (steps == 0) {
             zeroStep.accept(runtime);
@@ -100,6 +96,17 @@ final class GameLoopGameplayPacing {
             motion.complete(moduleRemainder >= 0 ? moduleRemainder : runtime.remainder());
         }
         return audioOwned;
+    }
+
+    /**
+     * Hundredths already budgeted past this frame's whole steps, or null to present
+     * the exact tick. The remainder is the only phase; audio rate is not consulted.
+     * Out-of-range remainders, rewind, and a step budget Game Speed already owns are null.
+     */
+    static Integer admitModuleRemainder(boolean forwardLevelSteps, boolean rewinding, com.openggf.game.GameModule module) {
+        if (!forwardLevelSteps || rewinding || module == null || !module.requestsPresentationInterpolation()) return null;
+        int remainder = module.presentationRemainderHundredths();
+        return remainder >= 0 && remainder <= 99 ? remainder : null;
     }
 
 }
