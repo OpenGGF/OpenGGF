@@ -140,14 +140,17 @@ teams in `characters.dataSelectExtraCombos`, written as
 **Settings > Advanced > Extra character teams** edits them without typing: add a
 team, choose its player and sidekicks, and reorder or remove teams. Both team
 editors warn above 32 sidekicks. Launching a team requires enough space for its
-character art, which depends on the characters and the level. In Sonic 3 &
-Knuckles each follower that can use the insta-shield (a follower Sonic) also
-needs its own shield art, which allows at most 113 of them (112 when another
-game donates characters or Sonic 3 & Knuckles donates to another game). Tails
-and Knuckles followers never use shields and do not count. With
-[Heroes mode](controls.md#heroes-mode) on, any member can hold a shield and the
-gold team shield, so every member needs two banks: a Sonic 3 & Knuckles team
-fits at most 56 members. A team that does not fit is refused at launch; the
+character art, which depends on the characters and the level. The main
+character and the first sidekick use their own art space. Later followers share
+one copy of a character's art (its body, Tails' tails and, in Sonic 3 &
+Knuckles, the insta-shield and Super Sonic) when that takes less space than
+giving each of them their own; the games' spindash dust is never shared. So
+many followers of the same characters take little more space than one, while a
+team of many different characters still needs space for each. With
+[Heroes mode](controls.md#heroes-mode) on, any member can become the leader, so
+no follower shares art, and in Sonic 3 & Knuckles every member needs two shield
+banks: such a team fits at most 56 members. A team that does not fit is refused
+at launch; the
 error says how many of its first sidekicks fit and, for a team from Settings,
 Game Setup, a save slot or the extra teams, offers to reduce it to that many.
 

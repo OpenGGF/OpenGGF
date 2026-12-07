@@ -1938,12 +1938,20 @@ under the matching area heading; see the
 
 - **Larger CPU sidekick teams:** Settings and authored teams can use more than
   16 sidekicks. Both team editors warn above 32, and launch shows an error if
-  the selected team exceeds the available character art space. In Sonic 3 &
-  Knuckles, and with Sonic 3 & Knuckles donating, that check also counts the
-  shield art banks. Sidekicks never hold shields, but each follower with the
-  insta-shield (a follower Sonic) needs its own bank, so a team with more than
-  113 of them (112 with donation) is refused at launch instead of crashing
-  when one first uses it; Tails and Knuckles followers do not count. The error says how many of the team's first sidekicks fit
+  the selected team exceeds the available character art space. The main
+  character and the first sidekick keep their own art banks, exactly as the
+  original games load them. Later followers share one copy of a character's
+  body, Tails' tails and the insta-shield, and keep only which tiles their
+  frames would have loaded, but only where sharing takes less space than a
+  bank for each of them; otherwise they keep their own banks, so no team needs
+  more space than before. In Sonic 3 & Knuckles, Super Sonic shares Sonic's
+  copy; other powered forms and the games' spindash dust keep their own banks. Many followers of the same characters
+  now fit: a team of 400 follower Sonics launches in Sonic 3 & Knuckles, where
+  each follower Sonic used to need its own insta-shield bank and more than 113
+  were refused. A few followers, or many different characters, gain little and
+  can still be refused. The launch check still counts the shield art banks in
+  Sonic 3 & Knuckles, and with it donating, and still refuses a team that does
+  not fit. The error says how many of the team's first sidekicks fit
   and, when the team came from Settings, the game's launch setup, a save slot
   or a Data Select extra team, offers to reduce it to that many and save it.
   Teams set by a mod or a recording are not changed there.

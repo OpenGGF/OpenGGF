@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -161,6 +162,31 @@ class TestS3kHeroesShieldOwnerBankAdmissionRom {
         for (var member : team) {
             assertDoesNotThrow(() -> provider.getShieldDplcRenderer(
                     com.openggf.game.sonic3k.Sonic3kObjectArtKeys.FIRE_SHIELD, member), member.getCode());
+        }
+    }
+
+    @Test
+    void aFixedTeamSharesFollowerArtWhereAHeroesTeamKeepsPrivateBanks() {
+        // Negative control: without Heroes mode this many Tails make shared tail art cheaper
+        // (from 18 followers; the body needs far more).
+        launchWith(FITTING_MEMBERS - 1, "tails", false);
+        assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        var fixed = GameServices.sprites().getSidekicks();
+        assertTrue(com.openggf.sprites.render.SharedPlayableArt.isShared(
+                        fixed.get(1).getTailsTailsController().getRenderer()),
+                "a later follower of a fixed team draws shared tail art");
+    }
+
+    @Test
+    void aHeroesTeamSharesNoFollowerArt() {
+        // Any member can become the leader, so every member keeps its private banks.
+        launchWith(FITTING_MEMBERS - 1, "tails", true);
+        assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        for (var sidekick : GameServices.sprites().getSidekicks()) {
+            assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(sidekick.getSpriteRenderer()),
+                    sidekick.getCode() + " body");
+            assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(
+                    sidekick.getTailsTailsController().getRenderer()), sidekick.getCode() + " tail");
         }
     }
 
