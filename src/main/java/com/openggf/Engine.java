@@ -397,7 +397,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (graphicsManager.isGlInitialized() && levelEditorController.currentLevel() != null)
 				graphicsManager.cachePaletteTexture(levelEditorController.currentLevel().getPalette(line), line);
 		});
-		this.gameLoop = new GameLoop(engineServices);
+		this.gameLoop = new GameLoop(engineServices, true);
 		this.gameLoop.setCharacterAvailabilitySupplier(() -> modRuntime.characterAvailability());
 		this.gameLoop.setEditorStateSyncHandler(this::syncEditorState);
 		this.gameLoop.setMasterTitleScreenSupplier(() -> masterTitleScreen);
