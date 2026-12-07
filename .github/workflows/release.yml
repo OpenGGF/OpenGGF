@@ -15,8 +15,8 @@ on:
         type: boolean
         default: false
 
-# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
-# this file also runs on the project's Gitea Actions back end. This is the one host
+# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
+# this file also runs on the project's Forgejo Actions backend. This is the one host
 # test; steps that need GitHub-only services gate on env.ON_GITHUB.
 env:
   ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
@@ -792,42 +792,6 @@ jobs:
             exit 1
           fi
 
-      # Off GitHub, origin is the Gitea mirror; the public tags live on Codeberg
-      # (and GitHub), and the downloads in R2. A version is never reused on any.
-      - name: Check release version is unused on Codeberg, GitHub and R2 (Gitea)
-        if: env.ON_GITHUB != 'true'
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
-        run: |
-          set -euo pipefail
-          for remote in https://codeberg.org/OpenGGF/OpenGGF.git https://github.com/OpenGGF/OpenGGF.git; do
-            if git ls-remote --exit-code --tags "$remote" "refs/tags/v${VERSION}" >/dev/null 2>&1; then
-              echo "::error ::Release tag v${VERSION} already exists on $remote. Bump pom.xml; versions are never reused."
-              exit 1
-            fi
-          done
-          for name in R2_ENDPOINT R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
-            [[ -n "${!name}" ]] || { echo "::error ::$name is not configured (see release-publishing.md)."; exit 1; }
-          done
-          python3 -m venv "$RUNNER_TEMP/awscli"
-          "$RUNNER_TEMP/awscli/bin/pip" install --quiet awscli==1.42.0
-          echo "$RUNNER_TEMP/awscli/bin" >> "$GITHUB_PATH"
-          existing=$("$RUNNER_TEMP/awscli/bin/aws" s3api list-objects-v2 --endpoint-url "$R2_ENDPOINT" \
-            --bucket "$R2_BUCKET" --prefix "releases/${VERSION}/" --max-keys 1 --no-paginate \
-            --query 'KeyCount' --output text)
-          if [[ "$existing" != "0" ]]; then
-            echo "::error ::R2 already holds releases/${VERSION}/. Bump pom.xml; versions are never reused."
-            exit 1
-          fi
-
       - name: Download Windows distribution
         if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
@@ -969,99 +933,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # GitHub-outage path: binaries, the GPL-3 source tarball of the exact commit,
-      # SHA256SUMS and latest.json go to R2 (downloads.openggf.com); Codeberg gets the
-      # tag and a notes-only release linking them. latest.json is written last, so
-      # it never names a release whose files or notes are incomplete.
-      - name: Stage release files for R2 (Gitea)
+      - name: Stage Forgejo release assets
         if: env.ON_GITHUB != 'true'
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
           FILES: ${{ steps.files.outputs.list }}
-          DOWNLOADS_BASE_URL: ${{ vars.DOWNLOADS_BASE_URL || 'https://downloads.openggf.com' }}
         run: |
           set -euo pipefail
-          mapfile -t files < <(printf '%s\n' "$FILES" | sed '/^$/d')
-          python3 tools/release/contingency_release.py stage --version "$VERSION" \
-            --commit "$GITHUB_SHA" --out target/contingency-release \
-            --base-url "$DOWNLOADS_BASE_URL" "${files[@]}"
+          mkdir -p target/forgejo-release
+          while IFS= read -r file; do
+            cp -- "$file" target/forgejo-release/
+          done <<< "$FILES"
+          git archive --format=tar.gz --prefix="OpenGGF-${VERSION}/" \
+            -o "target/forgejo-release/OpenGGF-${VERSION}-source.tar.gz" "$GITHUB_SHA"
+          (cd target/forgejo-release && sha256sum -- * > ../SHA256SUMS)
+          mv target/SHA256SUMS target/forgejo-release/
 
-      - name: Upload release files to R2 (Gitea)
+      - name: Publish Forgejo release
         if: env.ON_GITHUB != 'true'
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
-        run: |
-          set -euo pipefail
-          aws s3 cp --recursive --only-show-errors --endpoint-url "$R2_ENDPOINT" \
-            target/contingency-release/files/ "s3://${R2_BUCKET}/releases/${VERSION}/"
-
-      - name: Tag and create the Codeberg release (Gitea)
-        if: env.ON_GITHUB != 'true'
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
-        run: |
-          set -euo pipefail
-          [[ -n "$CODEBERG_TOKEN" ]] || { echo "::error ::CODEBERG_TOKEN is not configured."; exit 1; }
-          auth=$(printf 'oauth2:%s' "$CODEBERG_TOKEN" | base64 | tr -d '\n')
-          echo "::add-mask::$auth"
-          # A plain push: an existing tag is rejected, never moved.
-          git -c http.https://codeberg.org/.extraheader="Authorization: Basic $auth" \
-            push https://codeberg.org/OpenGGF/OpenGGF.git "${GITHUB_SHA}:refs/tags/v${VERSION}"
-          python3 tools/release/contingency_release.py codeberg-release --tag "v${VERSION}" \
-            --commit "$GITHUB_SHA" --notes target/contingency-release/release-notes.md
-
-      - name: Publish latest.json to R2 (Gitea)
-        if: env.ON_GITHUB != 'true'
-        shell: bash
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          R2_ENDPOINT: ${{ vars.R2_ENDPOINT || secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
-        run: |
-          set -euo pipefail
-          aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" \
-            --content-type application/json --cache-control 'max-age=300' \
-            target/contingency-release/latest.json "s3://${R2_BUCKET}/releases/latest.json"
-
-  notify-website:
-    # A separate job can be retried without trying to publish the same tag again.
-    needs: release
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Notify website
-        if: env.ON_GITHUB == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.WEBZONE_DISPATCH_PAT }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error ::WEBZONE_DISPATCH_PAT is missing. The engine release is published; configure the secret and rerun this failed job, or refresh the website manually."
-            exit 1
-          fi
-          gh api --method POST repos/OpenGGF/OpenGGF-WebZone/dispatches \
-            -H 'Accept: application/vnd.github+json' \
-            -f event_type=engine-release
-
-      # Off GitHub the WebZone dispatch is unavailable; the site refresh is handled
-      # separately. The engine release is already published, so this never fails.
-      - name: Website refresh reminder (Gitea)
-        if: env.ON_GITHUB != 'true'
-        shell: bash
-        run: |
-          echo "::notice ::Release published to R2 and Codeberg. The website was not notified:"
-          echo "::notice ::refresh openggf.com by hand (see docs/project/release-publishing.md#github-outage-contingency)."
+        uses: https://code.forgejo.org/actions/forgejo-release@v2.7.3
+        with:
+          direction: upload
+          tag: v${{ steps.version.outputs.version }}
+          sha: ${{ github.sha }}
+          token: ${{ github.token }}
+          release-dir: target/forgejo-release
+          release-notes: See CHANGELOG.md in the release source for changes.
