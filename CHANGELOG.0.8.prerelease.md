@@ -58,9 +58,15 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- At ROM capacity, Sonic 3 & Knuckles drops the rest of a ring spill when the
+  object table fills, matching the original. This also prevents a crash when
+  the spiked platforms in Lava Reef hit a player carrying many rings.
+  Full-inventory Ringfall also uses object slots and drops any rings that do not fit.
+- Widescreen EDGE and full-inventory Ringfall can use extra object slots when the
+  native slots fill. Stock 4:3 and widescreen NATIVE use the ROM capacity by
+  default. Set `objects.slotCapacity` to choose the limit for ordinary play.
 - Discord Rich Presence is enabled by default. Tests, headless tools and linked
   Git worktrees automatically suppress presence, and saved opt-outs still apply.
-
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.

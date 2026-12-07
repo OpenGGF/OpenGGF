@@ -126,6 +126,10 @@ See the [audio system guide](contributing/audio-system.md).
   supports 352 and 400 pixel wide modes, and wider modes of 528 and 800 pixels are
   experimental. Our accuracy tests still use the original 320 pixel picture. See
   [wider display aspect](playing/configuration.md#how-do-i-use-a-wider-display-aspect).
+- **Object capacity.** Widescreen EDGE can keep more objects active when the
+  native slots fill. At 4:3 and in widescreen NATIVE the default is the ROM limit,
+  unless a mutator such as full-inventory Ringfall needs more slots. You can
+  choose the capacity for ordinary play in [object slot settings](../../CONFIGURATION.md#object-slots).
 - **Window modes.** Choose windowed, borderless or fullscreen, with whole-number or
   fit scaling.
 - **Colour profiles.** Choose raw RGB, a Mega Drive analog ramp or soft NTSC, plus a

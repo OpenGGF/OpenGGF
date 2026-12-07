@@ -753,6 +753,9 @@ public enum SonicConfiguration {
 
     SONIC_3_ROM,
     SONIC_KNUCKLES_ROM,
-    KNUCKLES_IN_SONIC_2_ROM;
+    KNUCKLES_IN_SONIC_2_ROM,
+
+    /** Level-load object capacity mode (YAML {@code objects.slotCapacity}). */
+    OBJECT_SLOT_CAPACITY;
 
 }

@@ -6,6 +6,10 @@ The [earlier S2 opening matrix](mutator-lab-s2-ehz1.md) retains the original
 Gravity/Stealth prototype and polish evidence. This matrix records affected
 local mechanics; it does not certify complete acts or every character route.
 
+The Ringfall row records the original slotless spill implementation. See
+[object slot settings](../../../../CONFIGURATION.md#object-slots) for current
+full-inventory spill capacity.
+
 ## Native receiving cells
 
 | Game / canonical opening | Qualified focused binding | Remaining composed evidence |

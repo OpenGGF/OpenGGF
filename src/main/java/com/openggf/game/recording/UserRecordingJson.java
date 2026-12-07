@@ -184,7 +184,8 @@ public final class UserRecordingJson {
             java.util.List<String> sidekickCharacters,
             Boolean debugToolsEnabled,
             String launchRoute,
-            @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode hostedMediaIdentity
+            @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode hostedMediaIdentity,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String objectSlotCapacity
     ) {
         static LaunchContextDto from(RecordingLaunchContext launchContext) {
             return new LaunchContextDto(
@@ -196,7 +197,8 @@ public final class UserRecordingJson {
                     launchContext.debugToolsEnabled(),
                     launchContext.launchRoute(),
                     launchContext.hostedMediaIdentity() == null ? null
-                            : MAPPER.valueToTree(launchContext.hostedMediaIdentity()));
+                            : MAPPER.valueToTree(launchContext.hostedMediaIdentity()),
+                    "EXTENDED".equals(launchContext.objectSlotCapacity()) ? "EXTENDED" : null);
         }
 
         RecordingLaunchContext toLaunchContext() throws IOException {
@@ -210,6 +212,10 @@ public final class UserRecordingJson {
                     throw new IOException("Recording media identity names a different game");
                 }
             }
+            if (objectSlotCapacity != null && !"ROM".equals(objectSlotCapacity)
+                    && !"EXTENDED".equals(objectSlotCapacity)) {
+                throw new IOException("Invalid manifest field: launchContext.objectSlotCapacity");
+            }
             return new RecordingLaunchContext(
                     gameId,
                     zone,
@@ -218,7 +224,8 @@ public final class UserRecordingJson {
                     sidekickCharacters,
                     debugToolsEnabled,
                     launchRoute,
-                    media);
+                    media,
+                    objectSlotCapacity);
         }
     }
 }

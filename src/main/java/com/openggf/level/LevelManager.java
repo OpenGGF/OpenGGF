@@ -4330,7 +4330,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 touchResponseTable,
                 graphicsManager,
                 camera,
-                buildObjectServices());
+                buildObjectServices(), previousObjectManager);
         objectManager.setRewindClassResolver(rewindClassResolver);
         com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
                 objectManager, gameModule, level, currentZone);

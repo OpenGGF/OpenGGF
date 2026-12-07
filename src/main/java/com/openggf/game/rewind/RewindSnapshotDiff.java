@@ -67,6 +67,10 @@ public final class RewindSnapshotDiff {
             collectDiffs(path, av, bv, diffs);
             return;
         }
+        if (!Arrays.equals(oa.overflowUsedSlotsBits(), ob.overflowUsedSlotsBits())) {
+            collectUsedSlotBitDiffs(path + ".overflowUsedSlotsBits",
+                    oa.overflowUsedSlotsBits(), ob.overflowUsedSlotsBits(), diffs);
+        }
         if (!Arrays.equals(oa.usedSlotsBits(), ob.usedSlotsBits())) {
             diffs.add(path + ".usedSlotsBits differs");
             collectUsedSlotBitDiffs(path + ".usedSlotsBits", oa.usedSlotsBits(), ob.usedSlotsBits(), diffs);
@@ -549,6 +553,7 @@ public final class RewindSnapshotDiff {
             return fieldContentEqual(a, b);
         }
         if (!Arrays.equals(oa.usedSlotsBits(), ob.usedSlotsBits())) return false;
+        if (!Arrays.equals(oa.overflowUsedSlotsBits(), ob.overflowUsedSlotsBits())) return false;
         if (oa.frameCounter() != ob.frameCounter()) return false;
         if (oa.vblaCounter() != ob.vblaCounter()) return false;
         // Restore invalidates render buckets intentionally; allocator peak is

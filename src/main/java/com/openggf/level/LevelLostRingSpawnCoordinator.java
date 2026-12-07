@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.rings.RingManagerInternalAccess;
 import com.openggf.game.mutators.GameplayMutatorPolicy;
 import com.openggf.game.mutators.GameplayMutatorPolicySource;
@@ -80,14 +81,15 @@ final class LevelLostRingSpawnCoordinator
         boolean slotsFullyReserved = false;
         if (preallocatedFirstSlot >= 0 && objectManager != null
                 && objectManager.lostRingRemainderAllocatesAfterOwnerSlot()) {
-            // Only the native Obj37 portion reserves SST slots; full-inventory extras are slotless.
-            int requested = Math.min(count, 32);
+            // Every spill entry, including Ringfall's full-inventory extras, needs an SST;
+            // the reservation stops at the shared truncation seam.
+            int requested = scatter.beyondNativeLimit() ? count : Math.min(count, 32);
             int[] reserved = new int[requested];
             reserved[0] = preallocatedFirstSlot;
             int reservedCount = 1;
             int previousSlot = preallocatedFirstSlot;
             while (reservedCount < requested) {
-                int slot = objectManager.allocateSlotAfter(previousSlot);
+                int slot = ObjectManagerInternalAccess.allocateLostRingSpillSlot(objectManager, previousSlot);
                 if (slot < 0) {
                     break;
                 }

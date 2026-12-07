@@ -455,6 +455,9 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         }
         // Title exits to programs other than stages run in the OPTIONS host (docs/architecture/plans/2026-11-12-sonic-cd-programs.md).
         if (type == com.openggf.game.nativemenu.NativeTitleModeProvider.class) return type.cast(programHost);
+        if (type == com.openggf.game.internal.NativeTimedRun.class) {
+            return type.cast((com.openggf.game.internal.NativeTimedRun) scenes::timeAttackMode);
+        }
         if (type == com.openggf.game.soniccd.program.CdSceneCoordinator.class) {
             getSpecialStageProvider(); // binds the flow's special-stage entry and exit
             return type.cast(scenes);
