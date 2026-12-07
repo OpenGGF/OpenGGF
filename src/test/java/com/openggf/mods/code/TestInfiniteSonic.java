@@ -353,6 +353,7 @@ class TestInfiniteSonic {
 
     @Test void freshReloadResetsTheCourseAndFinalZoneRemainsStock() throws Exception {
         var fixture = launch(WidescreenAspect.NATIVE_4_3);
+        var firstArt = GameServices.module().getObjectArtProvider();
         byte[] initial = GameServices.level().getCurrentLevel().getMap().getData().clone();
         fixture.stepIdleFrames(2);
         assertTrue(GameServices.level().getLevelGamestate().isTimerPaused());
@@ -361,6 +362,9 @@ class TestInfiniteSonic {
         GameServices.level().loadZoneAndAct(0, 0);
         assertArrayEquals(initial, GameServices.level().getCurrentLevel().getMap().getData());
         assertEquals(1, GameServices.level().getCurrentLevel().getObjects().size());
+        var reloadedArt = GameServices.module().getObjectArtProvider();
+        assertNotSame(firstArt, reloadedArt, "the mod facade follows the level's replacement art provider");
+        assertSame(reloadedArt, GameServices.module().getObjectArtProvider());
     }
 
     @Test void everyLoadLaysAFreshRandomCourseUnlessTheSeedIsPinned() throws Exception {

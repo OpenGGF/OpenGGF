@@ -237,6 +237,7 @@ public final class ModBackedGamePatch implements GamePatch {
         GameModule decorated = new DelegatingGameModule(base, id()) {
             private com.openggf.game.PlayableCharacterRegistry playableCharacters;
             private com.openggf.game.ObjectArtProvider objectArtProvider;
+            private com.openggf.game.ObjectArtProvider inheritedObjectArtProvider;
             private com.openggf.game.ZoneRegistry zoneRegistry;
             private com.openggf.game.LevelEventProvider levelEvents;
             private com.openggf.game.dataselect.DataSelectHostProfile dataSelectHost;
@@ -412,11 +413,13 @@ public final class ModBackedGamePatch implements GamePatch {
 
             @Override
             public synchronized com.openggf.game.ObjectArtProvider getObjectArtProvider() {
-                if (objectArtProvider == null) {
-                    com.openggf.game.ObjectArtProvider inherited = super.getObjectArtProvider();
-                    objectArtProvider = (plan.preparedObjectArt().isEmpty() && romSheets.isEmpty())
-                            ? inherited
-                            : ModArtOverlayProvider.decorate(inherited, plan.preparedObjectArt(), romSheets);
+                var inherited = super.getObjectArtProvider();
+                if (plan.preparedObjectArt().isEmpty() && romSheets.isEmpty()) {
+                    return inherited;
+                }
+                if (objectArtProvider == null || inheritedObjectArtProvider != inherited) {
+                    objectArtProvider = ModArtOverlayProvider.decorate(inherited, plan.preparedObjectArt(), romSheets);
+                    inheritedObjectArtProvider = inherited;
                 }
                 return objectArtProvider;
             }

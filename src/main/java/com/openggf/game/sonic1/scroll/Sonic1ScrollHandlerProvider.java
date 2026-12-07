@@ -45,10 +45,11 @@ public class Sonic1ScrollHandlerProvider implements ScrollHandlerProvider, com.o
 
     @Override
     public void load(Rom rom) throws IOException {
-        if (loaded) {
-            return;
-        }
-
+        // Each ParallaxManager loads once. A new owner can reuse the same module.
+        java.util.Arrays.fill(entryBackgrounds, null);
+        java.util.Arrays.fill(revision00Handlers, null);
+        activeZone = -1;
+        activeAct = 0;
         revision00 = com.openggf.game.sonic1.Sonic1RomProfile.isRev00(rom);
         if (revision00) {
             for (int zone = 0; zone < revision00Handlers.length; zone++) {

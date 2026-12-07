@@ -37,7 +37,10 @@ final class CourseScroll implements ScrollHandlerProvider {
 
     ScrollHandlerProvider base() { return base; }
 
-    @Override public void load(Rom rom) throws IOException { base.load(rom); }
+    @Override public void load(Rom rom) throws IOException {
+        base.load(rom);
+        handlers.clear();
+    }
     @Override public ZoneScrollHandler getHandler(int zoneIndex) {
         ZoneScrollHandler stock = base.getHandler(zoneIndex);
         return stock == null ? null : handlers.computeIfAbsent(stock, Logical::new);

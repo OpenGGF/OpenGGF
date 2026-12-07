@@ -36,6 +36,8 @@ class TestStockGameModuleProviderIdentity {
         var rom = TestEnvironment.currentRom();
         module.createGame(rom);
         var scroll = module.getScrollHandlerProvider();
+        scroll.load(rom);
+        var firstHandler = scroll.getHandler(0);
         var physics = module.getPhysicsProvider();
         var water = module.getWaterDataProvider();
         var features = module.getZoneFeatureProvider();
@@ -47,6 +49,11 @@ class TestStockGameModuleProviderIdentity {
         assertNotSame(features, module.getZoneFeatureProvider(), "the new level owns fresh zone features");
         assertNotSame(art, module.getObjectArtProvider(), "same-ROM reload must discard the level art cache");
         assertSame(scroll, module.getScrollHandlerProvider(), "one parallax owner across level loads");
+        assertSame(firstHandler, scroll.getHandler(0));
+
+        scroll.load(rom);
+        assertNotSame(firstHandler, scroll.getHandler(0), "a new parallax owner needs fresh handlers");
+        assertSame(scroll, module.getScrollHandlerProvider());
 
         module.resetModuleScopedState();
         var newScroll = module.getScrollHandlerProvider();
