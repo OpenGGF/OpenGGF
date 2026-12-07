@@ -2831,11 +2831,10 @@ public class ObjectManager {
     }
 
     /**
-     * Registers a lost ring that has no SST slot. Only Ringfall's full-inventory
-     * extras past the native 32-ring cap use this; stock spills truncate at the
-     * first failed allocation as the ROM does (RingManager's spill truncation
-     * seam). The ring executes in the slotless fallback and neither consumes nor
-     * releases a physical slot.
+     * Registers an object with no SST slot in the slotless execution fallback;
+     * it neither consumes nor releases a physical slot. Lost-ring spills no longer
+     * use it: every spill entry truncates at
+     * {@link ObjectManagerInternalAccess#allocateLostRingSpillSlot} instead.
      */
     @EngineOnly
     public void spawnLogicalLostRingOverflow(AbstractObjectInstance ring) {

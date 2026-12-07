@@ -2539,38 +2539,24 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                     }
                 }
 
-                // Rings past the native ceiling never claim an SST slot: the native table
-                // has no room for them, and taking one would starve ObjPosLoad.
+                // Rings past the native $20 ceiling (Ringfall's full-inventory choice)
+                // allocate like any other entry; the retired mirror covers only the native 32.
                 boolean beyondNativeEntry = i >= MAX_LOST_RINGS;
                 int slotIndex = -1;
-                if (beyondNativeEntry) {
-                    slotIndex = -1;
-                } else if (i < preallocatedSlots.length) {
+                if (i < preallocatedSlots.length) {
                     slotIndex = preallocatedSlots[i];
                 } else if (slotsFullyReserved) {
                     break;
                 } else if (i == 0 && (preallocateOwnerSlot || existingOwner != null)) {
                     slotIndex = firstReservedSlot;
                 } else if (objectManager != null) {
-                    slotIndex = allocateRemainderAfterOwner
-                            ? objectManager.allocateSlotAfter(previousSlot)
-                            : objectManager.allocateDynamicSlot();
+                    slotIndex = com.openggf.level.objects.ObjectManagerInternalAccess
+                            .allocateLostRingSpillSlot(objectManager, previousSlot);
                 }
-                // Spill truncation seam. Every native spill stops at its first failed
-                // allocation and the remainder is lost; only the allocator differs per
-                // game (ObjectSlotLayout):
-                //   S1 RLoss_Count: FindFreeObj; bne.w .resetcounter
-                //     (docs/s1disasm/_incObj/25, 37 Rings.asm:250-251,297)
-                //   S2 Obj37_Init (docs/s2disasm/s2.asm:25125,25143-25144): its allocate-object
-                //     call fails -> bne.w +++
-                //   S3K loc_1A6AE: AllocateObjectAfterCurrent; bne.w loc_1A738
-                //     (docs/skdisasm/sonic3k.asm:35614-35616,35655)
-                // The ROM never runs a ring without an SST, so stock entries never fall
-                // back to slotless execution. A future slot-capacity rule widens what the
-                // allocator above can return; it must not add a continuation here.
-                // Only Ringfall's full-inventory extras (beyondNativeEntry) are slotless.
-                boolean logicalOverflow = beyondNativeEntry;
-                if (slotIndex < 0 && !logicalOverflow) {
+                // Truncation: the first failed allocation ends the spill and the rest is
+                // lost (ObjectManagerInternalAccess.allocateLostRingSpillSlot cites each
+                // ROM). No spill entry ever runs without an SST slot.
+                if (slotIndex < 0) {
                     int truncated = toSpawn - spawned;
                     LOG.log(System.Logger.Level.DEBUG, () -> "spawnLostRings: dynamic slot pool "
                             + "exhausted; " + truncated + " of " + toSpawn + " rings truncated");
@@ -2585,10 +2571,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 }
 
                 // Process_Sprites' d7 countdown supplies both animation phase and
-                // floor-probe cadence. Continue that countdown across virtual entries;
-                // using -1 would collapse every overflow ring onto the same phase.
-                int phaseSlotIndex = logicalOverflow ? previousSlot + 1 : slotIndex;
-                int phase = phaseOffsetForSlot(objectManager, phaseSlotIndex);
+                // floor-probe cadence.
+                int phase = phaseOffsetForSlot(objectManager, slotIndex);
                 // The retired mirror covers only the native entries; extras are object-only.
                 if (!beyondNativeEntry) {
                     LostRing ring = ringPool[activeRingCount];
@@ -2625,14 +2609,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                         // receive an extra movement step in the allocation pass.
                         ringObject.deferFirstUpdateUntilOwnerPass();
                     }
-                    if (logicalOverflow) {
-                        objectManager.spawnLogicalLostRingOverflow(ringObject);
-                    } else {
-                        objectManager.spawnLostRingObjectAtSlot(ringObject, slotIndex);
-                    }
+                    objectManager.spawnLostRingObjectAtSlot(ringObject, slotIndex);
                     ringObject.initializeNativeDisplayState();
                     if (applyInitialObjectStep
-                            && (logicalOverflow || appliesInitialObj37Step(slotIndex, firstReservedSlot))) {
+                            && appliesInitialObj37Step(slotIndex, firstReservedSlot)) {
                         ringObject.updateMovement();
                         // This deferred materialization has already consumed the
                         // same-pass Obj37_Main movement represented by its live
@@ -2661,7 +2641,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 if (!beyondNativeEntry) {
                     activeRingCount++;
                 }
-                previousSlot = phaseSlotIndex;
+                previousSlot = slotIndex;
                 spawned++;
                 xVel = -xVel;
                 angle = -angle;

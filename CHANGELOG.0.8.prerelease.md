@@ -61,7 +61,9 @@ under the matching area heading; see the
 - When the object table fills during a Sonic 3 & Knuckles ring spill, the
   rest of the spill is lost, as in the original. Previously the extra rings
   ran without an object slot, and a wide window in Lava Reef could crash
-  when the spiked platforms hurt a player carrying many rings.
+  when the spiked platforms hurt a player carrying many rings. Ringfall's
+  full-inventory spill now takes object slots too, and loses the rings that
+  do not fit.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.

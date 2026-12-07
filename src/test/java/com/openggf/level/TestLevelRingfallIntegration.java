@@ -85,7 +85,7 @@ class TestLevelRingfallIntegration {
     @CsvSource({"SONIC_1,100,0,150,150", "SONIC_2,100,0,150,150", "SONIC_3K,100,0,150,150",
             "SONIC_2,50,0,150,75", "SONIC_2,100,20,150,20", "SONIC_3K,100,0,20,20",
             "SONIC_1,100,0,999,999", "SONIC_2,100,0,999,999", "SONIC_3K,100,0,999,999"})
-    void fullInventorySpillsRecoverableRingsBeyondTheNativeCeilingWithoutClaimingExtraSlots(
+    void fullInventorySpillsBeyondTheNativeCeilingUntilTheSlotTableIsFull(
             String game, int percent, int cap, int held, int expected) {
         ObjectSlotLayout layout = switch (game) {
             case "SONIC_1" -> ObjectSlotLayout.SONIC_1; case "SONIC_3K" -> ObjectSlotLayout.SONIC_3K; default -> ObjectSlotLayout.SONIC_2;
@@ -117,15 +117,18 @@ class TestLevelRingfallIntegration {
         new LevelLostRingSpawnCoordinator(levels).spawnImmediately(player, 50);
 
         var spill = objects.activeObjectsOfType(LostRingObjectInstance.class);
-        assertEquals(expected, spill.size());
-        int nativePortion = Math.min(expected, 32);
-        assertEquals(nativePortion, objects.getAllocatedSlotCount(), "extras never claim native SST slots");
-        assertEquals(expected - nativePortion, spill.stream().filter(ring -> ring.getSlotIndex() < 0).count());
+        // Extras allocate like any spill entry and are lost once the table is full,
+        // as the ROM loses the tail of an ordinary spill (allocateLostRingSpillSlot).
+        int spawned = Math.min(expected, layout.dynamicSlotCount());
+        assertEquals(spawned, spill.size());
+        assertEquals(spawned, objects.getAllocatedSlotCount(), "every spilled ring owns an SST slot");
+        assertTrue(spill.stream().allMatch(ring -> ring.getSlotIndex() >= 0), "no ring runs without a slot");
+        assertEquals(spawned, spill.stream().mapToInt(LostRingObjectInstance::getSlotIndex).distinct().count());
         assertTrue(spill.stream().allMatch(LostRingObjectInstance::isLostRingCollectible));
-        assertEquals(nativePortion, rings.getActiveLostRings().size(), "the retired mirror stays native-sized");
+        assertEquals(Math.min(spawned, 32), rings.getActiveLostRings().size(), "the retired mirror stays native-sized");
         assertEquals(0, player.getRingCount());
         verify(audio).playSfx(GameSound.RING_SPILL);
-        if (expected > 48) {
+        if (spawned > 48) {
             // Later fan cycles rotate between earlier directions instead of stacking on them.
             var velocities = spill.stream().map(ring -> List.of(ring.getXVelForTest(), ring.getYVelForTest())).toList();
             for (int i = 48; i < velocities.size(); i++) assertNotEquals(velocities.get(i - 48), velocities.get(i));

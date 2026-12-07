@@ -1186,6 +1186,29 @@ class TestLostRingObjectInstance {
     }
 
     @Test
+    void s3kFullInventoryExtrasTruncateAtTheSlotTableInsteadOfRunningSlotless() throws Exception {
+        LevelManager levelManager = GameServices.level();
+        ObjectManager objectManager = new ObjectManager(List.of(),
+                new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null);
+        setField(levelManager, "objectManager", objectManager);
+
+        RingManager ringManager = buildRingManagerWithLevelManager(levelManager);
+        setField(levelManager, "ringManager", ringManager);
+
+        // Room for the native 32 plus eight Ringfall extras; the other 60 are lost.
+        objectManager.reserveAllButNFreeSlots(40);
+        SpawnTestPlayableSprite player = new SpawnTestPlayableSprite((short) 0x100, (short) 0x100);
+        RingManagerInternalAccess.spawnLostRingsBeyondNativeLimit(ringManager, player, 100, 0);
+
+        List<LostRingObjectInstance> rings =
+                objectManager.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(40, rings.size(), "extras past $20 stop at the same truncation seam as stock rings");
+        assertTrue(rings.stream().allMatch(ring -> ring.getSlotIndex() >= 0),
+                "no full-inventory extra runs without an SST slot");
+        assertEquals(40, rings.stream().mapToInt(LostRingObjectInstance::getSlotIndex).distinct().count());
+    }
+
+    @Test
     void truncatedS3kSpillSurvivesRewindRestore() throws Exception {
         LevelManager levelManager = GameServices.level();
         ObjectManager objectManager = new ObjectManager(List.of(),

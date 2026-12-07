@@ -17,6 +17,28 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /**
+     * Lost-ring spill slot allocation, the single truncation seam for every spill
+     * entry: stock Obj37 rings and Ringfall's full-inventory extras alike. A
+     * return of {@code -1} ends the spill and the remaining rings are lost, as in
+     * every ROM:
+     * S1 RLoss_Count ({@code .resetcounter}, docs/s1disasm/_incObj/25, 37 Rings.asm:250-251,297),
+     * S2 Obj37_Init ({@code bne.w +++}, docs/s2disasm/s2.asm:25125,25143-25144),
+     * S3K loc_1A6AE (docs/skdisasm/sonic3k.asm:35614-35616), whose failed
+     * after-current allocation branches to loc_1A738 (docs/skdisasm/sonic3k.asm:35655).
+     * The game's {@link ObjectSlotLayout} picks after-current (S3K) or plain
+     * free-slot allocation (S1/S2). A future slot-capacity policy extends what
+     * this returns; callers must never continue a spill without a slot.
+     */
+    public static int allocateLostRingSpillSlot(ObjectManager manager, int previousSlot) {
+        if (manager == null) {
+            return -1;
+        }
+        return manager.lostRingRemainderAllocatesAfterOwnerSlot()
+                ? manager.allocateSlotAfter(previousSlot)
+                : manager.allocateDynamicSlot();
+    }
+
     public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
         if (manager != null) manager.publishAttractedRingTouchSlot(slot);
     }
