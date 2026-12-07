@@ -36,6 +36,10 @@ ui:
 gameplay:
   loadTimeSimulation: "FAST"   # FAST (hand-tuned copy of the measured profile), PROFILED, NONE, or REALISTIC (warns; uses PROFILED)
 
+# ── Objects ──
+objects:
+  slotCapacity: "AUTO"   # ROM, EXTENDED, or AUTO for widescreen EDGE and qualifying mutators
+
 # ── Configuration ──
 config:
   preserveExplicitDefaults: false   # Keep explicitly listed default-valued settings when converting an older full config

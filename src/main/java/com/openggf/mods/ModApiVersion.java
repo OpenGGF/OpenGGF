@@ -15,6 +15,7 @@ public final class ModApiVersion {
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
+     * The appended OBJECT_SLOT_CAPACITY preference extends the unpublished candidate.
      * Appended WIDESCREEN_DRAW_MODE and WIDESCREEN_DORMANT_STYLE preferences extend the unpublished candidate.
      * Sidekick-owned S2/S3K Tornado cockpit crops and explicit solo companion banks extend the unpublished candidate.
      * Solo companion search photos, both S3K cockpit seats, the mid-size S3K Tornado's rider and cockpit head, and

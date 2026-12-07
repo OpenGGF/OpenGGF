@@ -4,7 +4,7 @@ import java.util.BitSet;
 
 /**
  * The single authority for dynamic SST slot occupancy + allocation for one game's
- * {@link ObjectSlotLayout}. Mirrors ROM FindFreeObj / FindNextFreeObj (linear
+ * {@link ObjectSlotLayout} and its optional overflow range. Mirrors ROM FindFreeObj / FindNextFreeObj (linear
  * first-empty scan) and DeleteObject/Delete_Current_Sprite (identity cleared ⇒
  * slot recyclable). Every allocation path — windowing load, child spawn, dynamic
  * object, boss sub-part — MUST go through this; there is no second allocator.
@@ -13,12 +13,20 @@ public final class SlotAllocator {
     private final ObjectSlotLayout layout;
     private final SlotEmptyPredicate emptyPredicate;
     private final BitSet used;
+    private final BitSet overflowUsed;
+    private final int overflowCapacity;
     private int peak;
 
     public SlotAllocator(ObjectSlotLayout layout, SlotEmptyPredicate emptyPredicate) {
+        this(layout, emptyPredicate, 0);
+    }
+
+    SlotAllocator(ObjectSlotLayout layout, SlotEmptyPredicate emptyPredicate, int overflowCapacity) {
         this.layout = layout;
         this.emptyPredicate = emptyPredicate;
         this.used = new BitSet(layout.dynamicSlotCount());
+        this.overflowCapacity = overflowCapacity;
+        this.overflowUsed = new BitSet(overflowCapacity);
     }
 
     public SlotEmptyPredicate emptyPredicate() { return emptyPredicate; }
@@ -26,7 +34,7 @@ public final class SlotAllocator {
 
     /** ROM FindFreeObj: first empty slot from the start of the dynamic range. -1 if pool full. */
     public int allocate() {
-        return allocateFrom(0);
+        return allocateAfter(-1);
     }
 
     /**
@@ -35,69 +43,86 @@ public final class SlotAllocator {
      * {@code FindFreeObj ... bne} test without consuming a slot.
      */
     public boolean hasFreeSlot() {
-        return used.nextClearBit(0) < layout.dynamicSlotCount();
+        return firstFreeSlot() >= 0;
     }
 
     /** Number of dynamic slots currently free. */
     public int freeSlotCount() {
-        return layout.dynamicSlotCount() - used.cardinality();
+        return layout.dynamicSlotCount() + overflowCapacity - activeCount();
     }
 
     /** ROM FindFreeObj without consuming the slot. Returns -1 when the pool is full. */
     public int firstFreeSlot() {
-        int bit = used.nextClearBit(0);
-        return bit < layout.dynamicSlotCount() ? layout.toSlotIndex(bit) : -1;
+        return firstFreeAfter(-1);
     }
 
     /** ROM FindNextFreeObj: first empty slot strictly after {@code parentSlot}. -1 if none. */
     public int allocateAfter(int parentSlot) {
-        int startExec = Math.max(0, layout.toExecIndex(parentSlot) + 1);
-        return allocateFrom(startExec);
+        int slot = firstFreeAfter(parentSlot);
+        if (slot >= 0) reserveOrMarkUsed(slot);
+        return slot;
     }
 
-    private int allocateFrom(int startExec) {
-        int bit = used.nextClearBit(startExec);
-        if (bit >= layout.dynamicSlotCount()) {
-            return -1;
+    int firstFreeAfter(int parentSlot) {
+        // AllocateObjectAfterCurrent (sonic3k.asm:37957-37971) never wraps.
+        // Search the native range first, then continue past the end of Process_Sprites.
+        int nativeStart = Math.max(0, layout.toExecIndex(parentSlot) + 1);
+        if (nativeStart < layout.dynamicSlotCount()) {
+            int bit = used.nextClearBit(nativeStart);
+            if (bit < layout.dynamicSlotCount()) return layout.toSlotIndex(bit);
         }
-        used.set(bit);
-        peak = Math.max(peak, used.cardinality());
-        return layout.toSlotIndex(bit);
+        if (overflowCapacity == 0) return -1;
+        int start = Math.max(0, parentSlot - layout.processSlotCount() + 1);
+        int bit = overflowUsed.nextClearBit(start);
+        return bit < overflowCapacity ? layout.processSlotCount() + bit : -1;
+    }
+
+    boolean isOverflowSlot(int slot) {
+        return slot >= layout.processSlotCount() && slot < executionSlotCount();
+    }
+
+    boolean isAllocatableSlot(int slot) {
+        return layout.isDynamicSlot(slot) || isOverflowSlot(slot);
+    }
+
+    int executionSlotCount() {
+        return layout.processSlotCount() + overflowCapacity;
+    }
+
+    int occupiedProcessEnd() {
+        return layout.processSlotCount() + overflowUsed.length();
     }
 
     /** Re-reserve a specific dynamic slot (rewind restore of subsystem-owned occupants). */
     public boolean reserve(int slotIndex) {
-        if (!layout.isDynamicSlot(slotIndex)) {
-            return false;
-        }
-        int exec = layout.toExecIndex(slotIndex);
-        if (used.get(exec)) {
-            return false;
-        }
-        used.set(exec);
-        peak = Math.max(peak, used.cardinality());
+        if (!isAllocatableSlot(slotIndex) || !isEmpty(slotIndex)) return false;
+        reserveOrMarkUsed(slotIndex);
         return true;
     }
 
     public void release(int slotIndex) {
         if (layout.isDynamicSlot(slotIndex)) {
             used.clear(layout.toExecIndex(slotIndex));
+        } else if (isOverflowSlot(slotIndex)) {
+            overflowUsed.clear(slotIndex - layout.processSlotCount());
         }
     }
 
     public boolean isEmpty(int slotIndex) {
+        if (isOverflowSlot(slotIndex)) return !overflowUsed.get(slotIndex - layout.processSlotCount());
         return !layout.isDynamicSlot(slotIndex) || !used.get(layout.toExecIndex(slotIndex));
     }
 
     public void clear() {
         used.clear();
+        overflowUsed.clear();
         peak = 0;
     }
 
     // --- Occupancy introspection + rewind/restore (parity with the prior raw `usedSlots` usage) ---
 
     /** Number of occupied dynamic slots (was {@code usedSlots.cardinality()}). */
-    public int activeCount() { return used.cardinality(); }
+    public int activeCount() { return used.cardinality() + overflowUsed.cardinality(); }
 
     /** Snapshot occupancy for rewind (was {@code usedSlots.toLongArray()}). */
     public long[] toLongArray() { return used.toLongArray(); }
@@ -105,8 +130,19 @@ public final class SlotAllocator {
     /** Restore occupancy from a rewind snapshot (replaces the BitSet contents wholesale). */
     public void restoreFromLongArray(long[] bits) {
         used.clear();
-        used.or(java.util.BitSet.valueOf(bits));
-        peak = Math.max(peak, used.cardinality());
+        used.or(BitSet.valueOf(bits));
+        overflowUsed.clear();
+        peak = Math.max(peak, activeCount());
+    }
+
+    void restoreOverflow(long[] bits) {
+        BitSet restored = BitSet.valueOf(bits);
+        if (restored.length() > overflowCapacity) {
+            throw new IllegalArgumentException("Rewind overflow occupancy exceeds level capacity");
+        }
+        overflowUsed.clear();
+        overflowUsed.or(restored);
+        peak = Math.max(peak, activeCount());
     }
 
     /**
@@ -127,7 +163,9 @@ public final class SlotAllocator {
     public void reserveOrMarkUsed(int slotIndex) {
         if (layout.isDynamicSlot(slotIndex)) {
             used.set(layout.toExecIndex(slotIndex));
-            peak = Math.max(peak, used.cardinality());
+        } else if (isOverflowSlot(slotIndex)) {
+            overflowUsed.set(slotIndex - layout.processSlotCount());
         }
+        peak = Math.max(peak, activeCount());
     }
 }

@@ -55,6 +55,7 @@ class TraceReplaySessionBootstrapConfigTest {
     private Object savedCrossGame;
     private Object savedSkipIntros;
     private Object savedDisplayAspect;
+    private Object savedCapacityOverride;
 
     @BeforeEach
     void setUp() {
@@ -65,10 +66,17 @@ class TraceReplaySessionBootstrapConfigTest {
         savedCrossGame = config.getConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED);
         savedSkipIntros = config.getConfigValue(SonicConfiguration.S3K_SKIP_INTROS);
         savedDisplayAspect = config.getConfigValue(SonicConfiguration.DISPLAY_ASPECT);
+        savedCapacityOverride = config.hasSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY)
+                ? config.getConfigValue(SonicConfiguration.OBJECT_SLOT_CAPACITY) : null;
     }
 
     @AfterEach
     void tearDown() {
+        if (savedCapacityOverride == null) {
+            config.clearSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY);
+        } else {
+            config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, savedCapacityOverride);
+        }
         if (savedMain != null) {
             config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, savedMain);
         }
@@ -106,6 +114,23 @@ class TraceReplaySessionBootstrapConfigTest {
         // must match the base ROM.
         assertEquals(false,
                 config.getConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED));
+    }
+
+    @Test
+    void replayForcesRomCapacityAndRestoresThePreviousSessionOverride() {
+        config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, "EXTENDED");
+        var snapshot = TraceReplaySessionBootstrap.snapshotGameplayConfig();
+        TraceReplaySessionBootstrap.prepareConfiguration(null, TraceFixtures.metadata("s3k", 0, 0));
+        assertEquals("ROM", config.getString(SonicConfiguration.OBJECT_SLOT_CAPACITY));
+        TraceReplaySessionBootstrap.restoreGameplayConfig(snapshot);
+        assertEquals("EXTENDED", config.getString(SonicConfiguration.OBJECT_SLOT_CAPACITY));
+
+        config.clearSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY);
+        snapshot = TraceReplaySessionBootstrap.snapshotGameplayConfig();
+        TraceReplaySessionBootstrap.prepareConfiguration(null, TraceFixtures.metadata("s3k", 0, 0));
+        assertEquals("ROM", config.getString(SonicConfiguration.OBJECT_SLOT_CAPACITY));
+        TraceReplaySessionBootstrap.restoreGameplayConfig(snapshot);
+        assertFalse(config.hasSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY));
     }
 
     @Test

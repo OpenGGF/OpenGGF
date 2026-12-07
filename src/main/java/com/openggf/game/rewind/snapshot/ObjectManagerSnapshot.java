@@ -59,11 +59,13 @@ public record ObjectManagerSnapshot(
          */
         int dynamicObjectIdCounter,
         CollisionResponseState collisionResponseState,
-        int sineCosineInputFraction
+        int sineCosineInputFraction,
+        long[] overflowUsedSlotsBits
 ) {
     public ObjectManagerSnapshot {
         sineCosineInputFraction &= 0xFFFF;
         usedSlotsBits = usedSlotsBits == null ? new long[0] : Arrays.copyOf(usedSlotsBits, usedSlotsBits.length);
+        overflowUsedSlotsBits = overflowUsedSlotsBits == null ? new long[0] : overflowUsedSlotsBits.clone();
         slots = List.copyOf(slots);
         childSpawns = List.copyOf(childSpawns);
         dynamicObjects = List.copyOf(dynamicObjects);
@@ -76,6 +78,21 @@ public record ObjectManagerSnapshot(
                 ? TouchResponseOverlapState.empty() : touchResponseOverlap;
         collisionResponseState = collisionResponseState == null
                 ? CollisionResponseState.empty() : collisionResponseState;
+    }
+
+    /** Compatibility for snapshots predating overflow slot occupancy. */
+    public ObjectManagerSnapshot(long[] usedSlotsBits, List<PerSlotEntry> slots,
+            int frameCounter, int vblaCounter, int currentExecSlot, int peakSlotCount,
+            boolean bucketsDirty, List<ChildSpawnEntry> childSpawns,
+            List<DynamicObjectEntry> dynamicObjects, PlacementSnapshot placement,
+            List<SolidContactRidingEntry> solidContactRiding, SolidContactState solidContactState,
+            PlaneSwitcherSnapshot planeSwitchers, TouchResponseOverlapState touchResponseOverlap,
+            int dynamicObjectIdCounter, CollisionResponseState collisionResponseState,
+            int sineCosineInputFraction) {
+        this(usedSlotsBits, slots, frameCounter, vblaCounter, currentExecSlot, peakSlotCount,
+                bucketsDirty, childSpawns, dynamicObjects, placement, solidContactRiding,
+                solidContactState, planeSwitchers, touchResponseOverlap, dynamicObjectIdCounter,
+                collisionResponseState, sineCosineInputFraction, null);
     }
 
     /** Compatibility for snapshots predating the fractional arithmetic input. */

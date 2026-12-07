@@ -325,6 +325,7 @@ public final class UserRecordingSessionLauncher {
             String gameId = GameServices.module().getGameId().code();
             HostedMediaIdentity mediaIdentity = HostedGameMedia.of(root) == null ? null
                     : HostedMediaIdentity.ofContentIdentity(gameId, world.getDataSource().identity());
+            var objects = level.getObjectManager();
             return new RecordingLaunchContext(
                     gameId,
                     level.getCurrentZone(),
@@ -333,7 +334,8 @@ public final class UserRecordingSessionLauncher {
                     ActiveGameplayTeamResolver.resolveSidekicks(config),
                     config.getBoolean(com.openggf.configuration.SonicConfiguration.DEBUG_VIEW_ENABLED),
                     ROUTE_CURRENT_ACT_FRESH_START,
-                    mediaIdentity);
+                    mediaIdentity,
+                    objects != null && objects.hasExtendedSlotCapacity() ? "EXTENDED" : "ROM");
         }
     }
 

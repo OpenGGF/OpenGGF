@@ -58,12 +58,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- When the object table fills during a Sonic 3 & Knuckles ring spill, the
-  rest of the spill is lost, as in the original. Previously the extra rings
-  ran without an object slot, and a wide window in Lava Reef could crash
-  when the spiked platforms hurt a player carrying many rings. Ringfall's
-  full-inventory spill now takes object slots too, and loses the rings that
-  do not fit.
+- At ROM capacity, Sonic 3 & Knuckles drops the rest of a ring spill when the
+  object table fills, matching the original. This also prevents a crash when
+  the spiked platforms in Lava Reef hit a player carrying many rings.
+  Full-inventory Ringfall also uses object slots and drops any rings that do not fit.
+- Widescreen EDGE and full-inventory Ringfall can use extra object slots when the
+  native slots fill. Stock 4:3 and widescreen NATIVE use the ROM capacity by
+  default. Set `objects.slotCapacity` to choose the limit for ordinary play.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.

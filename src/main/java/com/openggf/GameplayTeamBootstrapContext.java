@@ -188,6 +188,7 @@ final class GameplayTeamBootstrapContext {
         configuration.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                 String.join(",", context.sidekickCharacters()));
         configuration.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        configuration.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, context.objectSlotCapacity());
         configuration.resolveDisplayAspect();
     }
 

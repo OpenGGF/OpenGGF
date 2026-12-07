@@ -13,7 +13,21 @@ import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 
 final class ObjectCollisionResponseList {
-    private static final int S3K_MAX_ENTRIES = 0x7E / 2;
+    private final int maxEntries;
+
+    ObjectCollisionResponseList() {
+        this(ObjectSlotCapacityPolicy.NATIVE_TOUCH_ENTRIES);
+    }
+
+    ObjectCollisionResponseList(int maxEntries) {
+        this.maxEntries = maxEntries;
+    }
+
+    private void checkCapacity(int objects, int rings) {
+        if (objects + rings > maxEntries) {
+            throw new IllegalArgumentException("Collision response pointer list exceeds level capacity");
+        }
+    }
 
     private final List<ObjectInstance> previousObjects = new ArrayList<>();
     private final List<ObjectInstance> currentObjects = new ArrayList<>();
@@ -81,7 +95,7 @@ final class ObjectCollisionResponseList {
     }
 
     void addToCurrentBuild(ObjectInstance instance, ObjectCallbackRouter callbacks) {
-        if (isEligible(instance, callbacks) && currentSlots.size() + currentRings.size() < S3K_MAX_ENTRIES) {
+        if (isEligible(instance, callbacks) && currentSlots.size() + currentRings.size() < maxEntries) {
             int slot = addressOf(instance, callbacks);
             currentObjects.add(instance);
             currentSlots.add(slot);
@@ -96,7 +110,7 @@ final class ObjectCollisionResponseList {
      */
     void addRetypedSstToCurrentBuild(ObjectInstance replacement, ObjectCallbackRouter callbacks) {
         if (replacement instanceof TouchResponseProvider
-                && currentSlots.size() + currentRings.size() < S3K_MAX_ENTRIES) {
+                && currentSlots.size() + currentRings.size() < maxEntries) {
             currentObjects.add(replacement);
             currentSlots.add(addressOf(replacement, callbacks));
             advanceBuildCursor();
@@ -106,7 +120,7 @@ final class ObjectCollisionResponseList {
     void addAttractedRingToCurrentBuild(int slot) {
         // Add_SpriteToCollisionResponseList (sonic3k.asm:21236-21246) gives
         // the ring pointer the same capacity and order as ordinary objects.
-        if (currentSlots.size() + currentRings.size() < S3K_MAX_ENTRIES) {
+        if (currentSlots.size() + currentRings.size() < maxEntries) {
             currentRings.add(new AttractedRingTouchEntry(slot, currentSlots.size()));
             advanceBuildCursor();
         }
@@ -143,14 +157,14 @@ final class ObjectCollisionResponseList {
         captureCompletedBuild();
     }
 
-    /** Explicit transient admission before the player slot, retaining native capacity and existing relative order. */
+    /** Explicit transient admission before the player slot, preserving the relative order of existing entries. */
     boolean admitBeforePlayer(ObjectInstance instance) {
         return admitBeforePlayer(instance, eligibilityCallbacks);
     }
 
     boolean admitBeforePlayer(ObjectInstance instance, ObjectCallbackRouter callbacks) {
         if (!isEligible(instance, callbacks)
-                || previousSlots.size() + previousRings.size() >= S3K_MAX_ENTRIES) return false;
+                || previousSlots.size() + previousRings.size() >= maxEntries) return false;
         if (!playerReadView().contains(instance)) {
             int slot = addressOf(instance, callbacks);
             previousObjects.addFirst(instance);
@@ -262,6 +276,8 @@ final class ObjectCollisionResponseList {
             if (!slotAddressedEntries) {
                 throw new IllegalStateException("slot-addressed collision list restored without slot resolution");
             }
+            checkCapacity(state.previousCollisionSlots().size(), state.previousAttractedRingEntries().size());
+            checkCapacity(state.currentCollisionSlots().size(), state.currentAttractedRingEntries().size());
             previousSlots.addAll(state.previousCollisionSlots());
             currentSlots.addAll(state.currentCollisionSlots());
             previousRings.addAll(state.previousAttractedRingEntries());
@@ -424,6 +440,8 @@ final class ObjectCollisionResponseList {
         if (nativePointerResolver == null) {
             throw new IllegalStateException("Native collision pointer projection is not configured");
         }
+        checkCapacity(state.previousSlots.length, state.previousRings.size());
+        checkCapacity(state.currentSlots.length, state.currentRings.size());
         previousSlots.clear();
         for (int slot : state.previousSlots) previousSlots.add(slot);
         currentSlots.clear();
@@ -457,9 +475,6 @@ final class ObjectCollisionResponseList {
         }
         private static int[] checkedCopy(int[] slots) {
             java.util.Objects.requireNonNull(slots, "native collision addresses");
-            if (slots.length > S3K_MAX_ENTRIES) {
-                throw new IllegalArgumentException("Native collision pointer list exceeds capacity");
-            }
             for (int slot : slots) {
                 if (slot < -1 || slot > 0xFFFF) {
                     throw new IllegalArgumentException("Invalid native collision SST address");
@@ -476,7 +491,7 @@ final class ObjectCollisionResponseList {
     private boolean isEligible(ObjectInstance instance, ObjectCallbackRouter callbacks) {
         // Add_SpriteToCollisionResponseList has no camera-range gate; the
         // object routine decides whether to publish, and this helper only
-        // enforces the native $7E-byte list capacity
+        // enforces the level's list capacity (native $7E bytes in ROM mode)
         // (docs/skdisasm/sonic3k.asm:21236-21246).
         if (!(instance instanceof TouchResponseProvider)) {
             return false;
