@@ -29,6 +29,18 @@ class TestSparseUserConfig {
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() { };
 
     @Test
+    void discordPresenceDefaultsOnAndKeepsAnExplicitOptOut(@TempDir Path dir) {
+        SonicConfigurationService config = SonicConfigurationService.createStandalone(dir);
+        SonicConfiguration enabled = SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED;
+        assertTrue(config.getBoolean(enabled));
+
+        config.setConfigValue(enabled, false);
+        config.saveConfig();
+
+        assertFalse(SonicConfigurationService.createStandalone(dir).getBoolean(enabled));
+    }
+
+    @Test
     void onlyChangedSettingsArePersisted(@TempDir Path dir) throws Exception {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(dir);
         config.setConfigValue(SonicConfiguration.FPS, 50);

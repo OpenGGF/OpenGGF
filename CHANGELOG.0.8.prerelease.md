@@ -65,6 +65,8 @@ under the matching area heading; see the
 - Widescreen EDGE and full-inventory Ringfall can use extra object slots when the
   native slots fill. Stock 4:3 and widescreen NATIVE use the ROM capacity by
   default. Set `objects.slotCapacity` to choose the limit for ordinary play.
+- Discord Rich Presence is enabled by default. Tests, headless tools and linked
+  Git worktrees automatically suppress presence, and saved opt-outs still apply.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.
