@@ -626,10 +626,19 @@ Allowed launch profile enums:
 
 The direct-launch and extra-team editors warn when a team has more than 32 CPU
 sidekicks. At launch, the selected team's sprite banks must fit the available
-character art space for that scene, and in Sonic 3 & Knuckles (or with it
-donating) every follower with the insta-shield (a follower Sonic) needs its own
-shield art bank: at most 113 of them, or 112 with donation. Sidekicks never
-hold other shields, so Tails and Knuckles followers do not count. A refused launch offers to keep
+character art space for that scene. The main character and the first sidekick
+keep private art banks. Later followers share one resident copy of each art set
+(body, Tails' tails and, in Sonic 3 & Knuckles or with it donating, the
+insta-shield) wherever that copy takes less space than a private bank for each
+follower using it; otherwise they keep private banks, so a team never needs
+more space than with private banks alone. In Sonic 3 & Knuckles, Super Sonic
+draws from Sonic's shared copy; other powered forms and the games' spindash dust
+keep private banks. Many followers of the same
+characters therefore fit, while a few followers or many different characters
+gain little. In Sonic 3 & Knuckles (or with it donating) the check also counts
+shield art banks: one for each insta-shield user that keeps a private bank
+(113 fit, 112 with donation), plus the followers' shared insta-shield.
+A refused launch offers to keep
 the team's first sidekicks that fit and saves that shorter team where it was
 chosen.
 
