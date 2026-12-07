@@ -263,9 +263,9 @@ The work was not one undifferentiated AI flood. The commit subjects show several
 frontiers: **823 documentation commits**, **561 general fixes**, **341 audio fixes**, **235 S3K
 fixes**, **157 test commits**, **135 trace fixes**, and **118 audio tests** in that same window.
 By September, the loop had grown beyond movement traces: native checkpoint pixel capture landed
-in [`fc29dcf37`](https://github.com/OpenGGF/OpenGGF/commit/fc29dcf37), physical FM chip-bus capture
-in [`aefd59738`](https://github.com/OpenGGF/OpenGGF/commit/aefd59738), and the clean-room
-`FastYm2612Dsp` behind `audio.fmCore=fast` in [`354104dc0`](https://github.com/OpenGGF/OpenGGF/commit/354104dc0).
+in [`fc29dcf37`](https://git.openggf.com/OpenGGF/OpenGGF/commit/fc29dcf37), physical FM chip-bus capture
+in [`aefd59738`](https://git.openggf.com/OpenGGF/OpenGGF/commit/aefd59738), and the clean-room
+`FastYm2612Dsp` behind `audio.fmCore=fast` in [`354104dc0`](https://git.openggf.com/OpenGGF/OpenGGF/commit/354104dc0).
 The oracle is becoming a family of oracles: ROM state, audio state, and rendered pixels.
 
 The model/tool sequence changed in the same period. The local account history first shows
@@ -366,14 +366,14 @@ badniks the monsters, the Egg Robo the merchant and Starposts the campfires.
 
 Claude Opus 5.5 took it from there, leading a few subagents in one Claude Code session:
 - the rules core was the first commit, at 18:25
-  ([`975cd17c5`](https://github.com/OpenGGF/OpenGGF/commit/975cd17c5));
+  ([`975cd17c5`](https://git.openggf.com/OpenGGF/OpenGGF/commit/975cd17c5));
 - full-screen mod scenes in the Mod API followed at 19:16
-  ([`8d668c7d8`](https://github.com/OpenGGF/OpenGGF/commit/8d668c7d8));
+  ([`8d668c7d8`](https://git.openggf.com/OpenGGF/OpenGGF/commit/8d668c7d8));
 - the last change to the mod's own code landed at **05:26 the next morning**
-  ([`8d9f021b8`](https://github.com/OpenGGF/OpenGGF/commit/8d9f021b8)), **11 hours 50 minutes**
+  ([`8d9f021b8`](https://git.openggf.com/OpenGGF/OpenGGF/commit/8d9f021b8)), **11 hours 50 minutes**
   after the brief;
 - by 07:35, an encapsulation audit of the new API, the docs and the guard fixes were done, and the
-  whole thing stood as [PR #211](https://github.com/OpenGGF/OpenGGF/pull/211) in 70 commits.
+  whole thing stood as [PR #211](https://git.openggf.com/OpenGGF/OpenGGF/pulls/211) in 70 commits.
 
 What came out is a complete game, not a demo:
 
@@ -401,7 +401,7 @@ Each round came back as commits within the session.
 The house rules still held away from the frontier. When the act title card had to move like
 Sonic 3's, its positions and speeds came from `ObjArray_TtlCard`. When review the next day caught
 Knuckles gliding backwards on the title screen, the fix
-([`ea03c8d87`](https://github.com/OpenGGF/OpenGGF/commit/ea03c8d87)) cited
+([`ea03c8d87`](https://git.openggf.com/OpenGGF/OpenGGF/commit/ea03c8d87)) cited
 `Knuckles_Set_Gliding_Animation` for the right mapping frame. What changed is the oracle. A game
 that never existed has no trace to replay, so the judges were a person playing it, the rules
 tests, and headless captures of every screen.
