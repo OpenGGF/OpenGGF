@@ -194,13 +194,16 @@ class TestIcz2ColdCubeBridgeRoute {
             assertEquals(SPOTS.keySet(), checked);
             assertEquals(9023, session.player().getCentreX()); assertEquals(2544, session.player().getCentreY());
             assertEquals(713, session.player().getXSpeed()); assertEquals(0, session.player().getYSpeed());
-            assertEquals(6, session.player().getRingCount());
+            // loc_1A75C (sonic3k.asm:35664-35683) gates floor probes on ((V_int_run_count+3) + d7) & 7.
+            // Without the retired +4 bias (e12070b6e5), cold row 1907 runs at V_int_run_count=1907 (mod 8 == 3),
+            // where slot 34 (d7=75) falls through and both OpenGGF and native BizHawk 2.11 collect 5 rings.
+            assertEquals(5, session.player().getRingCount());
             assertFalse(session.player().getAir() || session.player().isHurt() || session.player().isControlLocked()
                     || session.player().isObjectControlled());
             assertEquals(8863, GameServices.camera().getX()); assertEquals(2448, GameServices.camera().getY());
             assertEquals(ROWS + SPOTS.size() * WINDOW * 3L, drawing.drawnFrames()); assertEquals(0, drawing.skippedFrames());
             System.out.println("ICZ2 partial cold2292 events=" + events + " fullRegistryWindows=" + checked.size()
-                    + " cycles=2 window=45 allKeysCompared=true endpoint=9023,2544 rings6 lives3 drawn=" + drawing.drawnFrames());
+                    + " cycles=2 window=45 allKeysCompared=true endpoint=9023,2544 rings5 lives3 drawn=" + drawing.drawnFrames());
         }
     }
 
