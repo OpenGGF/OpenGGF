@@ -2205,6 +2205,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Stageplay previews and exports keep native-scale pans and following shots
+  sharp by drawing the directed camera on whole pixels at 1× zoom.
+
 - Creator-authored zones spawn their objects in spatial order again. The
   retail object cursor stops at the first stored record beyond the camera
   window, which only suits cartridge layouts; a creator layout listing a far

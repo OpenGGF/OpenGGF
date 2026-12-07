@@ -640,7 +640,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
         double panY = key.follow().actors().isEmpty() ? 0 : authored.baseCamera().y()
                 + document.height() / 2.0 / zoom - anchor.y() - document.height() / 2.0 / anchor.zoom();
         var base = boundedCamera(new CameraPose(director.x() + panX, director.y() + panY, zoom));
-        var camera = boundedCamera(new CameraPose(base.x() + shakeX, base.y() + shakeY, zoom));
+        var camera = presentedCamera(new CameraPose(base.x() + shakeX, base.y() + shakeY, zoom));
         return new Frame(cursor, poses, camera, authored.captions(), source, authored.transition(), base, authored.dialogue(), samples,
                 new WorldSample(owned.getLevelManager().getFrameCounter(), owned.getLevelManager().getObjectManager().getVblaCounter(), actors, objects, rings, events));
     }
@@ -657,6 +657,11 @@ public final class StageplayLiveWorld implements AutoCloseable {
     /** Clamp evaluated framing to loaded level bounds, independently of gameplay-owned arena locks. */
     public CameraPose boundedCamera(CameraPose view) {
         return boundedCamera(view, owned.getLevelManager().getCurrentLevel(), document.width(), document.height());
+    }
+
+    /** Resolve the displayed origin while retaining fractional follow and unshaken framing. */
+    public CameraPose presentedCamera(CameraPose view) {
+        return StageplayWorldPresentation.alignCamera(boundedCamera(view));
     }
 
     static CameraPose boundedCamera(CameraPose view, Level level, int width, int height) {
