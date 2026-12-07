@@ -70,11 +70,22 @@ class TestCdCrossGameAnimationMatrix {
             for (var scriptEntry : scripts.entrySet()) {
                 int id = scriptEntry.getKey();
                 var script = scriptEntry.getValue();
-                assertEquals(script.frames().size(), families.get(id).phases().size(),
-                        "CD script 0x" + Integer.toHexString(id) + " phase count mismatch");
+                var binding = families.get(id);
+                if (!binding.phases().isEmpty()) {
+                    assertEquals(script.frames().size(), binding.phases().size(),
+                            "CD script 0x" + Integer.toHexString(id) + " phase count mismatch");
+                }
                 assertScriptValid("CD native script 0x" + Integer.toHexString(id),
                         script, art.animationSet(), mappingCount);
             }
+            // Verify stage-varying slot $3A: duplicate Roll3D (6 frames) in R11A vs SonAni_Booster (2 frames) in WWZ
+            assertEquals(6, scripts.get(0x3A).frames().size(), "R11A slot $3A is 6-frame Roll3D duplicate");
+            var wwzImage = new CdStageLoader(disc).readStage(CdStagePayload.R61A);
+            var wwzArt = CdPlayerArt.load(wwzImage, CdStageCatalogue.entry(CdStagePayload.R61A));
+            assertEquals(2, wwzArt.animationSet().getScript(0x3A).frames().size(),
+                    "WWZ R61A slot $3A is 2-frame SonAni_Booster");
+            assertTrue(families.get(0x3A).phases().isEmpty(),
+                    "cd.json slot $3A must leave phases empty so stage-varying frame counts never collide");
         }
     }
 
@@ -304,5 +315,22 @@ class TestCdCrossGameAnimationMatrix {
             case S3K -> List.of(Sonic3kAnimationIds.values());
             default -> List.of();
         };
+    }
+
+    @Test
+    void cdDonorCapabilitiesCoverEveryCanonicalAnimation() {
+        var caps = CdGameDonor.capabilities();
+        var fallbacks = caps.getAnimationFallbacks();
+        var families = caps.getAnimationFamilies();
+        assertEquals(60, families.size());
+        for (CanonicalAnimation anim : CanonicalAnimation.values()) {
+            CanonicalAnimation fallback = fallbacks.get(anim);
+            assertNotNull(fallback, "CD DonorCapabilities missing fallback for " + anim);
+            int targetId = caps.resolveNativeId(fallback);
+            assertTrue(targetId >= 0 && targetId < 60,
+                    "CD DonorCapabilities fallback " + anim + " -> " + fallback + " invalid slot " + targetId);
+            assertNotNull(families.get(targetId),
+                    "CD DonorCapabilities slot " + targetId + " missing from cd.json for " + anim);
+        }
     }
 }

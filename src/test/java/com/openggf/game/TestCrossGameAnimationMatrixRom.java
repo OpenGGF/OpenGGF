@@ -53,6 +53,7 @@ class TestCrossGameAnimationMatrixRom {
 
     @Test
     void allSixCartridgeCharacterTablesMatchAnimationFamilyProfilesExactly() throws Exception {
+        configureAllCartridgeRoms();
         verifyRomFamilies(GameId.S1, new Sonic1GameModule(), PlayerCharacter.SONIC_ALONE, "sonic");
         verifyRomFamilies(GameId.S2, new Sonic2GameModule(), PlayerCharacter.SONIC_ALONE, "sonic");
         verifyRomFamilies(GameId.S2, new Sonic2GameModule(), PlayerCharacter.TAILS_ALONE, "tails");
@@ -109,7 +110,13 @@ class TestCrossGameAnimationMatrixRom {
 
         assertProfileScriptsValid(hostId + " <- " + donorId + " (" + character + ")", profile, animSet, mappingCount);
 
-        var sprite = new TestablePlayableSprite(character, (short) 0, (short) 0);
+        CharacterKey charKey = CharacterKey.parsePersisted(character);
+        var sprite = new TestablePlayableSprite(character, (short) 0, (short) 0) {
+            @Override
+            public CharacterKey characterKey() {
+                return charKey;
+            }
+        };
         sprite.setGameRulesForTest(provider.getHybridPolicies().rules());
         sprite.setAnimationProfile(profile);
         sprite.setAnimationSet(animSet);
@@ -151,6 +158,32 @@ class TestCrossGameAnimationMatrixRom {
                             + ") resolved to missing script " + sprite.getForcedAnimationId());
         }
         sprite.setForcedAnimationId(-1);
+
+        // 2b. Semantic pose checks (not just "any script exists")
+        if (donorId == GameId.S3K && "knuckles".equals(character)) {
+            int glideId = sprite.resolveAnimationId(CanonicalAnimation.GLIDE);
+            assertEquals(0x20, glideId, hostId + " <- S3K Knuckles GLIDE must resolve to 0x20");
+            assertEquals(0xC0, animSet.getScript(glideId).frames().get(0),
+                    hostId + " <- S3K Knuckles GLIDE must draw Knuckles glide frame 0xC0");
+            assertEquals(0x06, sprite.resolveAnimationId(CanonicalAnimation.BALANCE3),
+                    hostId + " <- S3K Knuckles BALANCE3 must fall back to BALANCE 0x06, not push frames 0x1D");
+            assertEquals(0x06, sprite.resolveAnimationId(CanonicalAnimation.BALANCE4),
+                    hostId + " <- S3K Knuckles BALANCE4 must fall back to BALANCE 0x06, not float frames 0x1E");
+        }
+        if (donorId == GameId.S2 && "tails".equals(character)) {
+            int blankId = sprite.resolveAnimationId(CanonicalAnimation.BLANK);
+            assertEquals(0x1C, blankId, hostId + " <- S2 Tails BLANK must resolve to 0x1C");
+            assertEquals(0, animSet.getScript(blankId).frames().get(0),
+                    hostId + " <- S2 Tails BLANK must draw empty frame 0, not Dummy1 0x82");
+        }
+        if (hostId == GameId.S3K && donorId == GameId.S1) {
+            sprite.setAnimationId(Sonic3kAnimationIds.HANG2);
+            assertEquals(Sonic1AnimationIds.HANG.id(), sprite.getAnimationId(),
+                    "S3K <- S1 HANG2 must translate to S1 HANG 0x11, not SURF 0x14");
+            sprite.setAnimationId(Sonic3kAnimationIds.HURT_INTRO);
+            assertNotEquals(0x19, sprite.getAnimationId(),
+                    "S3K <- S1 HURT_INTRO must not leak S1 SHRINK 0x19");
+        }
 
         // 3. Super Sonic adaptation for S2/S3K Sonic donors
         if ("sonic".equals(character) && (donorId == GameId.S2 || donorId == GameId.S3K)) {
@@ -217,10 +250,22 @@ class TestCrossGameAnimationMatrixRom {
                                 + " for " + canonical);
             }
 
-            // Revert restores normal animation set
+            // Rewind capture + restore while Super preserves adapted Super set AND normalAnimSet
+            var superSnapshot = controller.captureRewindState();
             controller.debugDeactivate();
             assertSame(normalSet, player.getAnimationSet(),
                     hostId + " <- " + donorId + " Super revert must restore normal donated animation set");
+            controller.restoreRewindState(superSnapshot);
+            assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState(),
+                    hostId + " <- " + donorId + " rewind restore must re-enter SUPER");
+            assertNotNull(player.getAnimationSet().getScript(superProfile.getIdleAnimId()),
+                    hostId + " <- " + donorId + " rewind-restored Super set missing idleAnimId");
+            assertSame(player.getAnimationSet().getScript(0x05),
+                    player.getAnimationSet().getScript(superProfile.getIdleAnimId()),
+                    hostId + " <- " + donorId + " rewind-restored Super WAIT must use Super standing script");
+            controller.debugDeactivate();
+            assertSame(normalSet, player.getAnimationSet(),
+                    hostId + " <- " + donorId + " revert after rewind restore must still restore normal set");
         }
     }
 

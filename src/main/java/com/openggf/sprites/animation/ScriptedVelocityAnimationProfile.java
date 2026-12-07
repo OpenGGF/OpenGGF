@@ -827,6 +827,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     public ScriptedVelocityAnimationProfile withRunSpeedThreshold(int newThreshold) {
         ScriptedVelocityAnimationProfile copy = new ScriptedVelocityAnimationProfile();
         copy.idleAnimId = this.idleAnimId;
+        copy.blinkAnimId = this.blinkAnimId;
+        copy.getUpAnimId = this.getUpAnimId;
         copy.walkAnimId = this.walkAnimId;
         copy.runAnimId = this.runAnimId;
         copy.rollAnimId = this.rollAnimId;

@@ -711,7 +711,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				int forced = sprite.getForcedAnimationId();
 				int glideId = resolveGlideAnimation(CanonicalAnimation.GLIDE, 0x20);
 				int dropId = resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21);
-				if (forced == glideId || forced == dropId || forced == 0x20 || forced == 0x21) {
+				if (forced == glideId || forced == dropId) {
 					sprite.setForcedAnimationId(-1);
 				}
 			}

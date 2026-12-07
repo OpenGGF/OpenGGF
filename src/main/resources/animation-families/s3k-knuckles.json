@@ -504,16 +504,16 @@
     ]
   },
   "29": {
-    "animation": "BALANCE3",
-    "family": "BALANCE3",
+    "animation": null,
+    "family": null,
     "phases": [
       0,
       1
     ]
   },
   "30": {
-    "animation": "BALANCE4",
-    "family": "BALANCE4",
+    "animation": null,
+    "family": null,
     "phases": [
       0,
       1,

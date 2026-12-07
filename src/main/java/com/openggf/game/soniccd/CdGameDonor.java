@@ -27,6 +27,12 @@ import java.util.Set;
 final class CdGameDonor implements HostedGameDonor.Source {
     private static final CdStagePayload ART_SOURCE = CdStagePayload.R11A;
 
+    private static final DonorCapabilities CAPABILITIES = new Capabilities();
+
+    static DonorCapabilities capabilities() {
+        return CAPABILITIES;
+    }
+
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
         try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
@@ -39,7 +45,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
             var effects = new CdFmSmpsLoader(CdFmSoundAssets.fromPrograms(disc.assets()));
             PlayerSpriteArtProvider playerArt = character ->
                     character != null && "sonic".equalsIgnoreCase(character.trim()) ? art : null;
-            return new HostedGameDonor(new Capabilities(), playerArt, palette,
+            return new HostedGameDonor(CAPABILITIES, playerArt, palette,
                     SonicCdAudioProfile.forDonation(), effects);
         }
     }

@@ -977,7 +977,9 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildKnucklesFallbacks() {
             // S3K Knuckles owns 0x20-0x23 (GLIDE / GLIDE_DROP / GLIDE_LAND / GLIDE_SLIDE)
             // and lacks Sonic's TAILS_CARRIED (0x22) and Tails' flight/swim scripts.
-            // AniKnuckles0A/0B retain copy-pasted Sonic frame IDs, so BLINK/GET_UP fall back to WAIT.
+            // AniKnuckles0A/0B and AniKnuckles1D/1E retain copy-pasted Sonic frame IDs
+            // (0x1D/0x1E index Knuckles' push/glide-drop frames), so BLINK/GET_UP fall
+            // back to WAIT and BALANCE3/BALANCE4 fall back to BALANCE.
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
             map.putAll(SONIC_FALLBACKS);
             for (var binding : KNUCKLES_FAMILIES.values()) {
@@ -985,6 +987,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             }
             map.put(CanonicalAnimation.BLINK,         CanonicalAnimation.WAIT);
             map.put(CanonicalAnimation.GET_UP,        CanonicalAnimation.WAIT);
+            map.put(CanonicalAnimation.BALANCE3,      CanonicalAnimation.BALANCE);
+            map.put(CanonicalAnimation.BALANCE4,      CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.TAILS_CARRIED, CanonicalAnimation.HANG2);
             map.put(CanonicalAnimation.FLY,           CanonicalAnimation.GLIDE);
             map.put(CanonicalAnimation.TAILS_FLY,     CanonicalAnimation.GLIDE);

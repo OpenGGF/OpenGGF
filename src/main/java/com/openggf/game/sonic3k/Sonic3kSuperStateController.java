@@ -402,7 +402,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         endingRescueRevertMappingsPending = true;
         player.setSuperSonic(false);
         player.setForcedAnimationId(-1);
-        player.setAnimationId(0xF);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT2);
         paletteState = 2;
         paletteFrame = 0x1E;
         activeFormTier = S3kFormTier.NORMAL;
@@ -1286,7 +1286,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!CrossGameFeatureProvider.isActive()) {
             return superAnimSet;
         }
-        if (normalAnimSet == null && player != null) {
+        if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
             normalAnimSet = player.getAnimationSet();
         }
         return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(

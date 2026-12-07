@@ -380,7 +380,7 @@ public class Sonic2SuperStateController extends SuperStateController
         if (!CrossGameFeatureProvider.isActive()) {
             return superAnimSet;
         }
-        if (normalAnimSet == null && player != null) {
+        if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
             normalAnimSet = player.getAnimationSet();
         }
         return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(

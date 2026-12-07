@@ -805,14 +805,14 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         }
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildTailsFallbacks() {
-            // S2 Tails lacks BALANCE2/3/4 (slots 0x0C/0x1D/0x1E are Dummy3/4/5),
-            // GET_UP (0x0B is Dummy2), and SUPER_TRANSFORM (0x1F is HaulAss).
+            // S2 Tails lacks BALANCE2/3/4 (slots 0x0C/0x1D/0x1E are Dummy3/4/5)
+            // and SUPER_TRANSFORM (0x1F is HaulAss). Slot 0x0B (Dummy2, frames 7,8,8,9 -> $FD,5)
+            // is bound to family GET_UP in s2-tails.json and resolves directly.
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
             map.putAll(SONIC_FALLBACKS);
             map.put(CanonicalAnimation.BALANCE2,        CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE3,        CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE4,        CanonicalAnimation.BALANCE);
-            map.put(CanonicalAnimation.GET_UP,          CanonicalAnimation.WAIT);
             map.put(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT);
             map.put(CanonicalAnimation.BLANK,           CanonicalAnimation.BLANK);
             map.put(CanonicalAnimation.NULL_ANIM,       CanonicalAnimation.BLANK);

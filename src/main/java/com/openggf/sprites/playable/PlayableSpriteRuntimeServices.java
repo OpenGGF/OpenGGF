@@ -75,39 +75,48 @@ final class PlayableSpriteRuntimeServices {
         }
         static int translateAnimationId(AbstractPlayableSprite sprite, com.openggf.game.AnimationId animationId) {
                 var donation = sprite.currentCrossGameFeatures();
-                int resolved = donation != null && donation.isActive() && animationId.toCanonical() != null
-                        ? resolveAnimationId(sprite, animationId.toCanonical()) : -1;
+                if (!wearsDonorArt(sprite, donation) || animationId.toCanonical() == null) {
+                        return animationId.id();
+                }
+                int resolved = resolveAnimationId(sprite, animationId.toCanonical());
                 return resolved >= 0 ? resolved : animationId.id();
+        }
+        /** Whether this player currently wears art supplied by the active cross-game donor. */
+        private static boolean wearsDonorArt(AbstractPlayableSprite sprite,
+                                             com.openggf.game.CrossGameFeatureProvider donation) {
+                if (donation == null || !donation.isActive() || hostScriptOwnsArt(sprite)) {
+                        return false;
+                }
+                var character = sprite.characterKey();
+                // Mod/custom character sheets are bound to the host's numbering, never the donor's.
+                return character != null && character.isBuiltin()
+                        && com.openggf.game.CrossGameFeatureInternalAccess.suppliesCharacter(donation, character);
         }
         /** A named pose in the numbering of the art this player wears: a donor's while one dresses him. */
         static int resolveAnimationId(AbstractPlayableSprite sprite, CanonicalAnimation animation) {
                 var donation = sprite.currentCrossGameFeatures();
-                if (donation != null && donation.isActive() && !hostScriptOwnsArt(sprite)) {
+                if (wearsDonorArt(sprite, donation)) {
                         var character = sprite.characterKey();
-                        boolean wearsDonorArt = !character.isBuiltin()
-                                || com.openggf.game.CrossGameFeatureInternalAccess.suppliesCharacter(donation, character);
-                        if (wearsDonorArt) {
-                                boolean sonic = com.openggf.game.CharacterKey.SONIC.equals(character);
-                                int donated = sonic ? donation.resolveDonatedAnimation(animation)
+                        boolean sonic = com.openggf.game.CharacterKey.SONIC.equals(character);
+                        int donated = sonic ? donation.resolveDonatedAnimation(animation)
+                                        : com.openggf.game.CrossGameFeatureInternalAccess
+                                                .resolveDonorAnimation(donation, character, animation);
+                        var scripts = sprite.getAnimationSet();
+                        // Sonic's rebuilt host scripts exist only once bound. The donor's own numbering for
+                        // Tails and Knuckles also holds before binding, when a CPU controller caches its poses.
+                        if (donated >= 0 && (scripts != null ? scripts.getScript(donated) != null : !sonic)) {
+                                return donated;
+                        }
+                        // Never leak a host slot ID into donor art: fall back to the donor's own WAIT
+                        // when the donor's bound animation set lacks the requested script.
+                        if (scripts != null) {
+                                int waitId = sonic ? donation.resolveDonatedAnimation(CanonicalAnimation.WAIT)
                                                 : com.openggf.game.CrossGameFeatureInternalAccess
-                                                        .resolveDonorAnimation(donation, character, animation);
-                                var scripts = sprite.getAnimationSet();
-                                // Sonic's rebuilt host scripts exist only once bound. The donor's own numbering for
-                                // Tails and Knuckles also holds before binding, when a CPU controller caches its poses.
-                                if (donated >= 0 && (scripts != null ? scripts.getScript(donated) != null : !sonic)) {
-                                        return donated;
+                                                        .resolveDonorAnimation(donation, character, CanonicalAnimation.WAIT);
+                                if (waitId >= 0 && scripts.getScript(waitId) != null) {
+                                        return waitId;
                                 }
-                                // Never leak a host slot ID into donor art: fall back to the donor's own WAIT
-                                // when the donor's bound animation set lacks the requested script.
-                                if (scripts != null) {
-                                        int waitId = sonic ? donation.resolveDonatedAnimation(CanonicalAnimation.WAIT)
-                                                        : com.openggf.game.CrossGameFeatureInternalAccess
-                                                                .resolveDonorAnimation(donation, character, CanonicalAnimation.WAIT);
-                                        if (waitId >= 0 && scripts.getScript(waitId) != null) {
-                                                return waitId;
-                                        }
-                                        return -1;
-                                }
+                                return -1;
                         }
                 }
                 return resolveCharacterAnimationId(sprite.currentGameModule(), sprite.characterKey(), animation);

@@ -61,6 +61,9 @@ public final class AnimationTranslator {
         result.setFallbackFrame(donorProfile.getFallbackFrame());
         result.setPushDelayShift(donorProfile.getPushDelayShift());
         result.setStaticFrameScriptFlags(donorProfile.isStaticFrameScriptFlags());
+        // Intentionally omit pushUsesWalkSpecialHandler (causes animation-change push clearing on
+        // donated sprites in SOZ connected mechanisms), duckReleasePublishesWalk, and
+        // airborneSlidePreservesPublishedAnimation (host movement semantics rather than donor art).
         int rampRunAnimId = donorProfile.getPseudo3dRampRunAnimId();
         result.setPseudo3dRampRunAnimId(rampRunAnimId >= 0
                 && donorAnimSet.getScript(rampRunAnimId) != null ? rampRunAnimId : -1);

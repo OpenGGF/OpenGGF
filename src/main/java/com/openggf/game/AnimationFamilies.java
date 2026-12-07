@@ -32,6 +32,7 @@ public final class AnimationFamilies {
 
     /** A missing script can borrow an existing script of the same semantic family. */
     public static int resolve(Map<Integer, Binding> bindings, CanonicalAnimation animation) {
+        if (animation == null) return -1;
         for (var entry : new java.util.TreeMap<>(bindings).entrySet())
             if (entry.getValue().animation() == animation) return entry.getKey();
         CanonicalAnimation family = familyOf(animation);
@@ -56,7 +57,8 @@ public final class AnimationFamilies {
         var result = new java.util.EnumMap<CanonicalAnimation, com.openggf.sprites.animation.SpriteAnimationScript>(CanonicalAnimation.class);
         for (var entry : hostFamilies.entrySet()) {
             var requested = entry.getValue();
-            if (requested.animation() == null || java.util.Set.of(CanonicalAnimation.WALK, CanonicalAnimation.RUN,
+            if (requested.animation() == null || requested.family() == null
+                    || java.util.Set.of(CanonicalAnimation.WALK, CanonicalAnimation.RUN,
                     CanonicalAnimation.ROLL, CanonicalAnimation.PUSH,
                     CanonicalAnimation.SPINDASH, CanonicalAnimation.DUCK, CanonicalAnimation.LOOK_UP,
                     CanonicalAnimation.SPRING, CanonicalAnimation.DEATH,

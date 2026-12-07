@@ -1,9 +1,11 @@
 package com.openggf.game;
 
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
+import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.soniccd.player.CdAnimationIds;
@@ -32,9 +34,17 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class TestCrossGameAnimationMatrix {
 
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        SessionManager.clear();
+        CrossGameFeatureProvider.getInstance().resetState();
+        GameModuleRegistry.reset();
+    }
+
     @AfterEach
     void tearDown() {
         CrossGameFeatureProvider.getInstance().resetState();
+        SessionManager.clear();
         GameModuleRegistry.reset();
     }
 
@@ -43,18 +53,19 @@ class TestCrossGameAnimationMatrix {
         var s2 = new Sonic2GameModule().getDonorCapabilities();
         var s3k = new Sonic3kGameModule().getDonorCapabilities();
         return Stream.of(
-                Arguments.of("S1 Sonic", s1.forPlayableCharacter(PlayerCharacter.SONIC_ALONE)),
-                Arguments.of("S2 Sonic", s2.forPlayableCharacter(PlayerCharacter.SONIC_ALONE)),
-                Arguments.of("S2 Tails", s2.forPlayableCharacter(PlayerCharacter.TAILS_ALONE)),
-                Arguments.of("S3K Sonic", s3k.forPlayableCharacter(PlayerCharacter.SONIC_ALONE)),
-                Arguments.of("S3K Tails", s3k.forPlayableCharacter(PlayerCharacter.TAILS_ALONE)),
-                Arguments.of("S3K Knuckles", s3k.forPlayableCharacter(PlayerCharacter.KNUCKLES))
+                Arguments.of("S1 Sonic", s1.forPlayableCharacter(PlayerCharacter.SONIC_ALONE), java.util.Set.<Integer>of()),
+                Arguments.of("S2 Sonic", s2.forPlayableCharacter(PlayerCharacter.SONIC_ALONE), java.util.Set.<Integer>of()),
+                Arguments.of("S2 Tails", s2.forPlayableCharacter(PlayerCharacter.TAILS_ALONE), java.util.Set.of(10, 12, 29, 30)),
+                Arguments.of("S3K Sonic", s3k.forPlayableCharacter(PlayerCharacter.SONIC_ALONE), java.util.Set.<Integer>of()),
+                Arguments.of("S3K Tails", s3k.forPlayableCharacter(PlayerCharacter.TAILS_ALONE), java.util.Set.<Integer>of()),
+                Arguments.of("S3K Knuckles", s3k.forPlayableCharacter(PlayerCharacter.KNUCKLES), java.util.Set.of(10, 11, 29, 30))
         );
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("allDonorCharacterProfiles")
-    void everyCanonicalAnimationHasValidNonDummyFallback(String label, DonorCapabilities caps) {
+    void everyCanonicalAnimationHasValidNonDummyFallback(String label, DonorCapabilities caps,
+                                                        java.util.Set<Integer> forbiddenDummySlots) {
         var fallbacks = caps.getAnimationFallbacks();
         var families = caps.getAnimationFamilies();
         assertFalse(families.isEmpty(), label + " must declare animation families");
@@ -65,10 +76,12 @@ class TestCrossGameAnimationMatrix {
             int targetId = caps.resolveNativeId(fallback);
             assertTrue(targetId >= 0,
                     label + " fallback " + anim + " -> " + fallback + " failed resolveNativeId");
+            assertFalse(forbiddenDummySlots.contains(targetId),
+                    label + " fallback " + anim + " -> " + fallback + " points to dummy/copy-pasted slot " + targetId);
             var binding = families.get(targetId);
             assertNotNull(binding,
                     label + " fallback " + anim + " -> " + fallback + " (slot " + targetId + ") missing from families");
-            assertNotNull(binding.family(),
+            assertTrue(binding.family() != null || binding.animation() == fallback,
                     label + " fallback " + anim + " -> " + fallback + " (slot " + targetId + ") points to N/A slot");
         }
     }
@@ -131,6 +144,8 @@ class TestCrossGameAnimationMatrix {
         assertEquals(0x14, resolveThroughFallback(s3kKnux, CanonicalAnimation.TAILS_CARRIED), "Knuckles must not map TAILS_CARRIED to GLIDE_LAND");
         assertEquals(0x05, resolveThroughFallback(s3kKnux, CanonicalAnimation.BLINK), "Knuckles must not use copy-pasted Sonic BLINK 0x0A");
         assertEquals(0x05, resolveThroughFallback(s3kKnux, CanonicalAnimation.GET_UP), "Knuckles must not use copy-pasted Sonic GET_UP 0x0B");
+        assertEquals(0x06, resolveThroughFallback(s3kKnux, CanonicalAnimation.BALANCE3), "Knuckles must not use copy-pasted Sonic BALANCE3 0x1D");
+        assertEquals(0x06, resolveThroughFallback(s3kKnux, CanonicalAnimation.BALANCE4), "Knuckles must not use copy-pasted Sonic BALANCE4 0x1E");
 
         var s3kSonic = new Sonic3kGameModule().getDonorCapabilities().forPlayableCharacter(PlayerCharacter.SONIC_ALONE);
         assertEquals(0x15, resolveThroughFallback(s3kSonic, CanonicalAnimation.GET_AIR), "S3K Sonic GET_AIR must map to BUBBLE, not BLANK");
@@ -219,6 +234,90 @@ class TestCrossGameAnimationMatrix {
         assertSame(superWait, adapted.getScript(waitFamilyId), "Super WAIT must replace normal WAIT family script");
         assertSame(superBalance, adapted.getScript(balanceFamilyId), "Super BALANCE must replace normal BALANCE family script");
         assertSame(familyHurt, adapted.getScript(hurtFamilyId), "Non-super family scripts must remain accessible while Super");
+    }
+
+    @Test
+    void nonDonatedKis2AndS3kCharactersResolveNativeSlotsWithoutFallingBackToSonic() {
+        // Regression test for C1: KiS2 Knuckles must resolve glide poses to 0x20..0x23,
+        // not S2 Sonic's FLOAT2/SPRING/WAIT/SLIDE fallbacks.
+        GameModule kis2 = new Kis2GamePatch().apply(new Sonic2GameModule(), null);
+        GameModuleRegistry.setCurrent(kis2);
+        var kis2Knux = spriteWithKey(CharacterKey.KNUCKLES);
+        assertEquals(0x20, kis2Knux.resolveAnimationId(CanonicalAnimation.GLIDE));
+        assertEquals(0x21, kis2Knux.resolveAnimationId(CanonicalAnimation.GLIDE_DROP));
+        assertEquals(0x22, kis2Knux.resolveAnimationId(CanonicalAnimation.GLIDE_LAND));
+        assertEquals(0x23, kis2Knux.resolveAnimationId(CanonicalAnimation.GLIDE_SLIDE));
+        assertEquals(0x06, kis2Knux.resolveAnimationId(CanonicalAnimation.BALANCE3));
+        assertEquals(0x06, kis2Knux.resolveAnimationId(CanonicalAnimation.BALANCE4));
+
+        // Non-donated S3K Knuckles & Tails
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var s3kKnux = spriteWithKey(CharacterKey.KNUCKLES);
+        assertEquals(0x20, s3kKnux.resolveAnimationId(CanonicalAnimation.GLIDE));
+        assertEquals(0x21, s3kKnux.resolveAnimationId(CanonicalAnimation.GLIDE_DROP));
+        assertEquals(0x22, s3kKnux.resolveAnimationId(CanonicalAnimation.GLIDE_LAND));
+        assertEquals(0x23, s3kKnux.resolveAnimationId(CanonicalAnimation.GLIDE_SLIDE));
+
+        var s3kTails = spriteWithKey(CharacterKey.TAILS);
+        assertEquals(0x20, s3kTails.resolveAnimationId(CanonicalAnimation.TAILS_FLY));
+        assertEquals(0x29, s3kTails.resolveAnimationId(CanonicalAnimation.SUPER_TRANSFORM));
+    }
+
+    @Test
+    void modCharacterUnderActiveDonationUsesHostVocabularyNeverMinusOne() throws Exception {
+        // Regression test for C2: mod characters bind to host numbering even when donation is active.
+        GameModule host = new Sonic3kGameModule();
+        GameModuleRegistry.setCurrent(host);
+        var provider = CrossGameFeatureProvider.getInstance();
+        setField(provider, "active", true);
+        setField(provider, "donorGameId", GameId.S1);
+        setField(provider, "donorCapabilities", new Sonic1GameModule().getDonorCapabilities());
+
+        var modSprite = spriteWithKey(CharacterKey.mod("testmod", "mica"));
+        assertFalse(modSprite.characterKey().isBuiltin());
+        var hostSet = new SpriteAnimationSet();
+        for (int i = 0; i <= 0x23; i++) {
+            hostSet.addScript(i, new SpriteAnimationScript(5, List.of(1), SpriteAnimationEndAction.LOOP, 0));
+        }
+        modSprite.setAnimationSet(hostSet);
+
+        assertEquals(Sonic3kAnimationIds.ROLL.id(), modSprite.resolveAnimationId(CanonicalAnimation.ROLL));
+        assertEquals(Sonic3kAnimationIds.WALK.id(), modSprite.resolveAnimationId(CanonicalAnimation.WALK));
+        assertEquals(Sonic3kAnimationIds.VICTORY.id(), modSprite.resolveAnimationId(CanonicalAnimation.VICTORY));
+        assertEquals(Sonic3kAnimationIds.HURT_INTRO.id(), modSprite.resolveAnimationId(CanonicalAnimation.HURT_INTRO));
+        assertEquals(Sonic3kAnimationIds.HANG2.id(), modSprite.resolveAnimationId(CanonicalAnimation.HANG2));
+
+        // Typed host IDs must remain in host numbering for mod characters
+        modSprite.setAnimationId(Sonic3kAnimationIds.VICTORY);
+        assertEquals(Sonic3kAnimationIds.VICTORY.id(), modSprite.getAnimationId());
+        modSprite.setForcedAnimationId(Sonic3kAnimationIds.HANG2);
+        assertEquals(Sonic3kAnimationIds.HANG2.id(), modSprite.getForcedAnimationId());
+    }
+
+    @Test
+    void nonDonatedBuiltinCharacterUnderActiveDonationPreservesNativeHostIds() throws Exception {
+        // Host = S3K, Donor = S1 (S1 only supplies Sonic, NOT Tails)
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var provider = CrossGameFeatureProvider.getInstance();
+        setField(provider, "active", true);
+        setField(provider, "donorGameId", GameId.S1);
+        setField(provider, "donorCapabilities", new Sonic1GameModule().getDonorCapabilities());
+
+        var s3kTails = spriteWithKey(CharacterKey.TAILS);
+        assertEquals(0x20, s3kTails.resolveAnimationId(CanonicalAnimation.TAILS_FLY));
+        s3kTails.setAnimationId(Sonic3kAnimationIds.VICTORY);
+        assertEquals(Sonic3kAnimationIds.VICTORY.id(), s3kTails.getAnimationId());
+        s3kTails.setForcedAnimationId(Sonic3kAnimationIds.HANG2);
+        assertEquals(Sonic3kAnimationIds.HANG2.id(), s3kTails.getForcedAnimationId());
+    }
+
+    private static TestablePlayableSprite spriteWithKey(CharacterKey key) {
+        return new TestablePlayableSprite(key.persisted(), (short) 0, (short) 0) {
+            @Override
+            public CharacterKey characterKey() {
+                return key;
+            }
+        };
     }
 
     private static int resolveThroughFallback(DonorCapabilities caps, CanonicalAnimation anim) {
