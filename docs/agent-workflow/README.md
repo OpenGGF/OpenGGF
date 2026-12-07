@@ -37,7 +37,7 @@ unrelated work.
   the unified source archive and curates a reproducible, act-ordered moving reel.
   It also replaces outdated excerpts after follow-up fixes. Every delivered reel,
   promo or showcase must publish its production sources and external asset catalog
-  to [OpenGGF-Media](https://github.com/OpenGGF/OpenGGF-Media), with the production
+  to [OpenGGF-Media](https://git.openggf.com/OpenGGF/OpenGGF-Media), with the production
   link and archive commit included in delivery; large media files remain external.
 
 These skills apply the methodology and current repository policy; plans retain
