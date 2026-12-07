@@ -42,6 +42,20 @@ flame, so any set authored for those selectors must be redrawn for the rider. Th
 signature pin and `ModApiVersion` description include the additions; the descriptor remains
 unpublished candidate `0.7.0` with no published baseline.
 
+Heroes mode appends three saved keys to `SonicConfiguration`: `HEROES_MODE`
+(`characters.heroesMode`, off by default), `HEROES_SWITCH_BACK_KEY` and
+`HEROES_SWITCH_FORWARD_KEY` (`characters.heroesSwitchBackKey` and
+`characters.heroesSwitchForwardKey`, A and S). `GameSound` appends `TEAM_SWITCH` and
+`TEAM_SWITCH_REFUSED`, which each game's audio profile maps to one of its own sound effects.
+`GameplayRunPolicy` appends a `teamSwitch` component: `stock()` sets it, `isolatedAct()`,
+`competition()` and every earlier constructor leave it off, and `RunSpec` carries it through.
+`SpriteManagerSnapshot` appends a nullable `teamRoles` component (the new nested `TeamRoles`
+record: the switched leader, follower order, controller owners and the buffered switch); its
+earlier constructors remain and supply `null`, which restores no roles. `InputHandler` adds
+`heroesSwitchPress(int, int)`, the edge-triggered switch press from keys or triggers. Existing ordinals are
+preserved; the mutable `0.7` signature pin and the `ModApiVersion` description include the
+additions, and the descriptor remains unpublished candidate `0.7.0`.
+
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,
 `REWIND_SPECIAL_STAGES`) are appended to `SonicConfiguration`, preserving existing

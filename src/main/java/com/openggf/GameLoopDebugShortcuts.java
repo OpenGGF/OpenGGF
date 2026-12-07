@@ -108,7 +108,7 @@ final class GameLoopDebugShortcuts {
             int checkpointX = lastCheckpoint.x();
             int checkpointY = lastCheckpoint.y();
 
-            var sprite = spriteManager.getSprite(mainCode);
+            var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
             if (sprite instanceof AbstractPlayableSprite) {
                 int screenWidth = configService.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
                 int screenHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);

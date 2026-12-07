@@ -106,6 +106,9 @@ public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMa
         map.put(GameSound.CNZ_ELEVATOR, Sonic2Sfx.CNZ_ELEVATOR.id);
         map.put(GameSound.ROLLING, Sonic2Sfx.ROLL.id);
         map.put(GameSound.ERROR, Sonic2Sfx.ERROR.id);
+        // Heroes mode (engine feature): the menu blip for a switch, SndID_Error for a dropped press.
+        map.put(GameSound.TEAM_SWITCH, Sonic2Sfx.BLIP.id);
+        map.put(GameSound.TEAM_SWITCH_REFUSED, Sonic2Sfx.ERROR.id);
         map.put(GameSound.SPLASH, Sonic2Sfx.SPLASH.id);
         map.put(GameSound.AIR_DING, Sonic2Sfx.WATER_WARNING.id);
         map.put(GameSound.SLOW_SMASH, Sonic2Sfx.SLOW_SMASH.id);

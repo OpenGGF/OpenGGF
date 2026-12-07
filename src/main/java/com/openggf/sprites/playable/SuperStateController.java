@@ -26,6 +26,12 @@ public abstract class SuperStateController {
     private int ringDrainCounter;
     private SpriteAnimationProfile normalAnimProfile;
     private boolean romDataPreLoaded;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team drain owner; re-derived at every level frame boundary from the team's forms")
+    private boolean teamDrainSuppressed;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team membership; re-derived at every level frame boundary before movement")
+    private boolean teamFormMember;
+    @com.openggf.game.rewind.RewindTransient(reason = "level-load art binding; the art initializer rebinds it at every level load and art refresh")
+    private RenderContext ownPaletteContext;
 
     protected SuperStateController(AbstractPlayableSprite player) {
         this.player = player;
@@ -139,7 +145,7 @@ public abstract class SuperStateController {
      */
     public boolean activateFromMonitor() {
         if (!transformationSupported() || state != SuperState.NORMAL || player.isSuperSonic()
-                || player.getDead() || player.isHurt() || player.isDebugMode()) {
+                || player.getDead() || player.isHurt() || player.isDebugMode() || cpuTeamFollower()) {
             return false;
         }
         startTransformation();
@@ -258,10 +264,21 @@ public abstract class SuperStateController {
      * affects the palette the sprite actually renders from (GPU line 4+).
      * In normal mode, uses the level's palette at the given logical line.
      *
+     * <p>A sidekick body that renders through its own palette context (the art initializer
+     * binds it) writes that context instead: line 0 belongs to the main character, as in the
+     * ROM, and a sidekick's form must recolour the sidekick. A sidekick that shares line 0
+     * (a duplicate of the main character) has no context of its own and shares the cycle.
+     *
      * @param logicalLine logical palette line (e.g., 0 for Sonic's palette)
      * @return the palette and GPU line to write to, or null if unavailable
      */
     protected PaletteTarget resolvePaletteTarget(int logicalLine) {
+        if (ownPaletteContext != null) {
+            Palette own = ownPaletteContext.getPalette(logicalLine);
+            if (own != null) {
+                return new PaletteTarget(own, ownPaletteContext.getEffectivePaletteLine(logicalLine));
+            }
+        }
         if (CrossGameFeatureProvider.isActive()) {
             CrossGameFeatureProvider crossGame = player.currentCrossGameFeatures();
             RenderContext donor = crossGame.getDonorRenderContext();
@@ -392,6 +409,7 @@ public abstract class SuperStateController {
 
     private boolean canTransform() {
         if (!transformationSupported()) return false;
+        if (cpuTeamFollower()) return false;
         if (player.isSuperSonic()) return false;
         if (!hasTransformationEmeralds()) return false;
         if (player.getRingCount() < getMinRingsToTransform()) return false;
@@ -516,6 +534,8 @@ public abstract class SuperStateController {
         // already zero -- a reload of 60 therefore yields 61 frames between
         // drains, which is the cadence the complete-emerald recording shows
         // (ARZ1 drains at rows 4019, 4080, 4141).
+        // Heroes mode: a Super team drains the shared rings once per frame, through one member.
+        if (teamDrainSuppressed) return;
         ringDrainCounter--;
         if (ringDrainCounter < 0) {
             ringDrainCounter = getRingDrainInterval();
@@ -525,6 +545,53 @@ public abstract class SuperStateController {
                 return;
             }
         }
+    }
+
+    /**
+     * Heroes mode: joins the team's Super form. The body's own emerald and form rules apply
+     * (a body the game would not let transform returns false); the jump/ring trigger does not.
+     */
+    boolean startTeamTransformation() {
+        if (state != SuperState.NORMAL || !transformationSupported() || !hasTransformationEmeralds()
+                || !passesGameSpecificTransformGates() || player.getDead() || player.isDebugMode()) {
+            return false;
+        }
+        startTransformation();
+        return true;
+    }
+
+    /** Heroes mode: the team leaves its Super form together. */
+    void revertWithTeam() {
+        if (state != SuperState.NORMAL) revertToNormal();
+    }
+
+    void setTeamDrainSuppressed(boolean suppressed) {
+        teamDrainSuppressed = suppressed;
+    }
+
+    void setTeamFormMember(boolean member) {
+        teamFormMember = member;
+    }
+
+    boolean isTeamFormMember() {
+        return teamFormMember;
+    }
+
+    /**
+     * Heroes mode: the team transforms when its controlled leader does, so a CPU-driven follower's
+     * own triggers (jump, air ability, Super monitor) do not start a form; it joins through
+     * {@link #startTeamTransformation}. Always false outside Heroes mode.
+     */
+    private boolean cpuTeamFollower() {
+        return teamFormMember && player.isCpuControlled();
+    }
+
+    void bindOwnPaletteContext(RenderContext context) {
+        ownPaletteContext = context;
+    }
+
+    boolean hasOwnPaletteContext() {
+        return ownPaletteContext != null;
     }
 
     private void revertToNormal() {

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -122,6 +123,9 @@ public final class GameplayCaptureTool {
             if (pictures != null) pictures.write("picture,frame,phase,alpha,outcome,file\n");
             if (arguments.mod() != null) session.applyMod(arguments.mod());
             if (!arguments.mutators().isEmpty()) session.requestMutators(arguments.mutators());
+            if (!arguments.teamSwitches().isEmpty())
+                GameServices.configuration().setSessionOverride(
+                        com.openggf.configuration.SonicConfiguration.HEROES_MODE, true);
             if (arguments.extraTeams() != null)
                 GameServices.configuration().setSessionOverride(
                         com.openggf.configuration.SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS, arguments.extraTeams());
@@ -168,6 +172,11 @@ public final class GameplayCaptureTool {
                     Bk2FrameInput input = movie != null && scriptIndex >= 0 && scriptIndex < scriptFrames
                             ? movie.getFrame(movieIndex) : null;
                     if (arguments.rewindPlan().active()) session.holdLiveRewind(arguments.rewindPlan().heldAt(frame));
+                    var heroes = arguments.teamSwitches().isEmpty() ? null
+                            : com.openggf.game.session.SessionManager.getCurrentGameplayMode().getHeroesMode();
+                    var outcomeBefore = heroes == null ? null : heroes.lastOutcome();
+                    Integer teamSwitch = arguments.teamSwitches().get(frame);
+                    if (teamSwitch != null) heroes.requestSwitch(teamSwitch);
                     if (presentationInput == null) session.step(input);
                     else session.stepPresentation(input, presentationInput);
                     if (verifyAfterTitleStart && session.loop().getCurrentGameMode() == GameMode.LEVEL) {
@@ -180,6 +189,14 @@ public final class GameplayCaptureTool {
                         int count=capture.drainPresentationFrame(samples)*2;
                         for(int i=0;i<count;i++) { pcm.write(samples[i]&255); pcm.write((samples[i]>>>8)&255); }
                         if (nativePcm != null) nativePcm.endFrame(frame);
+                    }
+                    if (heroes != null && heroes.lastOutcome() != outcomeBefore
+                            && heroes.lastOutcome().kind() != com.openggf.game.session.HeroesModeRuntime.OutcomeKind.WAITING) {
+                        var outcome = heroes.lastOutcome();
+                        System.out.println("Heroes switch at frame " + frame + ": " + outcome.kind() + " "
+                                + outcome.oldLeader().getCode() + " -> "
+                                + (outcome.newLeader() != null ? outcome.newLeader().getCode() : outcome.refusal())
+                                + (outcome.cameraCut() ? " (camera cut)" : ""));
                     }
                     lastFrame = frame;
                     state.write(arguments.titleScreen() ? session.stateLineWithHostState(frame, input) : session.stateLine(frame, input));
@@ -395,15 +412,38 @@ public final class GameplayCaptureTool {
                             boolean nativePcm, boolean endOfLevel, int rewindFrom, int rewindFrames,
                             Path saveSlots, String extraTeams, Integer timerFrames, boolean noMusic, boolean noHud,
                             String drawMode, String dormantStyle, int picturesPerFrame, boolean interpolation,
-                            GameplayCaptureRewindPlan rewindPlan, List<String> mutators) {
+                            GameplayCaptureRewindPlan rewindPlan, List<String> mutators,
+                            Map<Integer, Integer> teamSwitches) {
 
         /**
          * {@code rewindPlan} directs every live rewind hold; {@code rewindFrom}/{@code rewindFrames} name its first.
-         * {@code mutators} are the requested {@code --mutator} launch settings.
+         * {@code mutators} are the requested {@code --mutator} launch settings. {@code teamSwitches} maps a capture
+         * frame to a Heroes-mode switch press before it ({@code 1} forward, {@code -1} back).
          */
         public Arguments {
             if (rewindPlan == null) rewindPlan = GameplayCaptureRewindPlan.single(rewindFrom, rewindFrames);
             mutators = List.copyOf(mutators);
+            teamSwitches = teamSwitches == null ? Map.of() : Map.copyOf(teamSwitches);
+        }
+
+        /** No Heroes-mode switch presses. */
+        public Arguments(String game, Path rom, String zone, int act, Integer startX, Integer startY, int width,
+                         String mainCharacter, String sidekickCharacter, String donor, Path donorRom, Path input,
+                         int settle, int inputStart, Integer frames, int captureFrom, int every, Set<Integer> stills,
+                         boolean stopOnDeath, int deathGrace, boolean video, int scale, int fps,
+                         Path outDir, String emeralds, boolean titleCard, boolean completeSpecialStage,
+                         Integer vIntRunCount, Integer cameraXSub, boolean starPost, Integer rings, boolean reverseGravity,
+                         Path mod, boolean titleScreen, boolean audio, boolean interactivePacing,
+                         boolean nativePcm, boolean endOfLevel, int rewindFrom, int rewindFrames,
+                         Path saveSlots, String extraTeams, Integer timerFrames, boolean noMusic, boolean noHud,
+                         String drawMode, String dormantStyle, int picturesPerFrame, boolean interpolation,
+                         GameplayCaptureRewindPlan rewindPlan, List<String> mutators) {
+            this(game, rom, zone, act, startX, startY, width, mainCharacter, sidekickCharacter, donor, donorRom, input,
+                    settle, inputStart, frames, captureFrom, every, stills, stopOnDeath, deathGrace, video, scale, fps,
+                    outDir, emeralds, titleCard, completeSpecialStage, vIntRunCount, cameraXSub, starPost, rings,
+                    reverseGravity, mod, titleScreen, audio, interactivePacing, nativePcm, endOfLevel, rewindFrom,
+                    rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, noHud, drawMode, dormantStyle,
+                    picturesPerFrame, interpolation, rewindPlan, mutators, Map.of());
         }
 
         /** The single normal-speed {@code --rewind} window, the configured budget and no requested mutators. */
@@ -627,6 +667,7 @@ public final class GameplayCaptureTool {
             int picturesPerFrame = 1;
             boolean interpolation = false;
             List<String> mutators = new ArrayList<>();
+            Map<Integer, Integer> teamSwitches = new java.util.TreeMap<>();
             for (int i = 0; i < argv.length; i++) {
                 String flag = argv[i];
                 switch (flag) {
@@ -684,6 +725,7 @@ public final class GameplayCaptureTool {
                     case "--camera-x-sub" -> cameraXSub = number(value(argv, ++i, flag), flag);
                     case "--rings" -> rings = number(value(argv, ++i, flag), flag);
                     case "--mutator" -> mutators.add(value(argv, ++i, flag));
+                    case "--switch" -> parseTeamSwitch(value(argv, ++i, flag), teamSwitches);
                     case "--timer" -> {
                         timerFrames = number(value(argv, ++i, flag), flag);
                         if (timerFrames < 0) throw new IllegalArgumentException("--timer needs a frame count of 0 or more");
@@ -755,7 +797,22 @@ public final class GameplayCaptureTool {
                     video, scale, fps, outDir, emeralds, titleCard, completeSpecialStage,
                     vIntRunCount, cameraXSub, starPost, rings, reverseGravity, mod, titleScreen, audio, interactivePacing,
                     nativePcm, endOfLevel, rewindFrom, rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, noHud,
-                    drawMode, dormantStyle, picturesPerFrame, interpolation, rewindPlan, mutators);
+                    drawMode, dormantStyle, picturesPerFrame, interpolation, rewindPlan, mutators, teamSwitches);
+        }
+
+        /** {@code --switch FRAME:fwd|back}: a Heroes-mode switch press before capture frame {@code FRAME}. */
+        private static void parseTeamSwitch(String raw, Map<Integer, Integer> into) {
+            int colon = raw.indexOf(':');
+            if (colon < 0) throw new IllegalArgumentException("--switch takes FRAME:fwd or FRAME:back");
+            int frame = number(raw.substring(0, colon).trim(), "--switch");
+            String direction = raw.substring(colon + 1).trim().toLowerCase(Locale.ROOT);
+            int press = switch (direction) {
+                case "fwd", "forward" -> 1;
+                case "back", "backward" -> -1;
+                default -> throw new IllegalArgumentException("--switch direction must be fwd or back");
+            };
+            if (frame < 0 || into.putIfAbsent(frame, press) != null)
+                throw new IllegalArgumentException("--switch frames must be distinct and non-negative");
         }
 
         private static String choice(String raw, String flag, String... allowed) {

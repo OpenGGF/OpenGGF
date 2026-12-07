@@ -3954,6 +3954,35 @@ public class SidekickCpuController {
         clearInputs();
     }
 
+    /** The body this controller steers. */
+    AbstractPlayableSprite ownerBody() {
+        return sidekick;
+    }
+
+    /**
+     * Heroes mode: installs this controller on a body that just gave up the controlled-leader
+     * role. Engine feature, not ROM behaviour: no ROM routine hands Player 1 to the follower AI.
+     * Starts directly in NORMAL follow (Tails_CPU_routine 6 clean-start fields,
+     * s2.asm:39260-39271 / sonic3k.asm:26656-26666) so INIT never teleports or prefills history.
+     * Unlike {@link #reset()} it never releases the main player through the carry owner.
+     */
+    void adoptFollowerRole(AbstractPlayableSprite newLeader, int chainLength) {
+        this.leader = newLeader;
+        this.sidekickCount = Math.max(1, chainLength);
+        int forcedAnimation = sidekick.getForcedAnimationId();
+        boolean controlLocked = sidekick.isControlLocked();
+        boolean objectControlled = sidekick.isObjectControlled();
+        carryController().clearState();
+        resetCpuState();
+        // resetCpuState models Tails_Init; a live body keeps its own object/lock state.
+        sidekick.setForcedAnimationId(forcedAnimation);
+        if (controlLocked) sidekick.setControlLocked(true);
+        if (objectControlled) ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
+        levelStartLeaderHistoryPrefillPending = false;
+        state = State.NORMAL;
+        normalFrameCount = ROM_FOLLOW_DELAY_FRAMES;
+    }
+
     /**
      * Package-private test helper: sets both state and normalFrameCount directly.
      */

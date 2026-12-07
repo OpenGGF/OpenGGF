@@ -33,14 +33,30 @@ final class Sonic2FixedAirCountdownManager {
     private final FixedController p1 = new FixedController("Sonic_BreathingBubbles");
     private final FixedController p2 = new FixedController("Tails_BreathingBubbles");
 
+    private final com.openggf.game.rules.FixedSlotBodyStates bodies =
+            new com.openggf.game.rules.FixedSlotBodyStates(2);
+
     void reset() {
         p1.reset();
         p2.reset();
+        bodies.forget();
     }
 
     void update() {
-        p1.update(primaryPlayer());
-        p2.update(firstSidekick());
+        AbstractPlayableSprite player = primaryPlayer();
+        AbstractPlayableSprite sidekick = firstSidekick();
+        // Heroes mode: a switch moves bodies between the two fixed slots; states follow bodies.
+        bodies.follow(java.util.Arrays.asList(player, sidekick), followers(), p1, p2);
+        p1.update(player);
+        p2.update(sidekick);
+    }
+
+    private static List<AbstractPlayableSprite> followers() {
+        try {
+            return GameServices.sprites().getRegisteredSidekicks();
+        } catch (IllegalStateException ex) {
+            return List.of();
+        }
     }
 
     boolean ownsCadenceFor(AbstractPlayableSprite owner) {
@@ -58,6 +74,7 @@ final class Sonic2FixedAirCountdownManager {
     void readRewindState(ByteBuffer buf) {
         p1.readRewindState(buf);
         p2.readRewindState(buf);
+        bodies.forget();
     }
 
     private AbstractPlayableSprite primaryPlayer() {
@@ -77,7 +94,7 @@ final class Sonic2FixedAirCountdownManager {
         }
     }
 
-    private static final class FixedController {
+    private static final class FixedController implements com.openggf.game.rules.FixedSlotBodyStates.SlotState {
         private static final int REWIND_STATE_BYTES = 14;
 
         private final String label;
@@ -96,7 +113,7 @@ final class Sonic2FixedAirCountdownManager {
             this.label = label;
         }
 
-        void reset() {
+        public void reset() {
             installed = false;
             routine = 0;
             subtype = 0;
@@ -109,7 +126,7 @@ final class Sonic2FixedAirCountdownManager {
             obj2c = 0;
         }
 
-        void writeRewindState(ByteBuffer buf) {
+        public void writeRewindState(ByteBuffer buf) {
             buf.put((byte) (installed ? 1 : 0));
             buf.put((byte) routine);
             buf.put((byte) subtype);
@@ -122,7 +139,7 @@ final class Sonic2FixedAirCountdownManager {
             buf.putShort((short) obj2c);
         }
 
-        void readRewindState(ByteBuffer buf) {
+        public void readRewindState(ByteBuffer buf) {
             installed = buf.get() != 0;
             routine = buf.get() & 0xFF;
             subtype = buf.get() & 0xFF;

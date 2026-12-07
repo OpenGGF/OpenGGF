@@ -78,4 +78,25 @@ public final class S3kRuntimeStates {
 
         return ActiveGameplayTeamResolver.resolvePlayerCharacter(config);
     }
+
+    /**
+     * ROM {@code cmpi.b #2,character_id(a1)}: is the touching player Knuckles?
+     *
+     * <p>While the session's main leads, the engine answers from Player_mode as it always has
+     * (the session main is the session character, so the two agree and behaviour is
+     * unchanged). Once Heroes mode hands control to another body, the touching body's own
+     * character decides. {@code playerOneLegOnly} models routines whose Player_2 leg has no
+     * character test: only the controlled leader (Player_1) can then qualify.
+     */
+    public static boolean touchingKnuckles(com.openggf.level.objects.ObjectServices services,
+                                           com.openggf.game.PlayableEntity player, boolean playerOneLegOnly) {
+        var leader = com.openggf.sprites.managers.SpriteManagerInternalAccess
+                .controlledLeaderOverride(services.spriteManager());
+        if (leader == null) {
+            return resolvePlayerCharacter(services.zoneRuntimeRegistry(), services.configuration())
+                    == PlayerCharacter.KNUCKLES;
+        }
+        return (!playerOneLegOnly || player == leader)
+                && com.openggf.sprites.playable.PlayableArchetype.isKnuckles(player);
+    }
 }

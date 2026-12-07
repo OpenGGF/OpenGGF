@@ -2907,7 +2907,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private AbstractPlayableSprite resolveMainPlayableSprite() {
 		ensureRuntimeBound();
 		String mainCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
-		var sprite = spriteManager.getSprite(mainCode);
+		var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
 		if (sprite instanceof AbstractPlayableSprite playable) {
 			return playable;
 		}

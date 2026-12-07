@@ -58,6 +58,26 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
+  triggers) hand control to the previous or next team member mid-level; the
+  member you leave follows as a CPU sidekick. The new leader inherits the camera,
+  the elemental shield and Knuckles-only routes for its own body, and the HUD
+  life icon shows it where the game has that icon. Super becomes a team state:
+  each member takes its own Super or Hyper form and colours, and a member without
+  one shows a gold shield. A refused switch waits briefly, then plays the game's
+  error sound.
+  It is off by default and unavailable in trace replay and recording,
+  Competition, Time Attack, and special and bonus stages. Rewind restores the
+  controlled member. In Sonic 3 & Knuckles a Heroes team counts two shield art
+  banks per member at launch, so at most 56 members fit. See
+  [Heroes mode](docs/guide/playing/controls.md#heroes-mode) and
+  [known discrepancies](docs/status/known-discrepancies.md#heroes-mode-team-switching-2026-12-06).
+
+- A CPU sidekick that turns Super, such as Knuckles in a Sonic 3&K Sonic, Tails
+  and Knuckles team, now cycles its own palette instead of recolouring Player 1.
+  In Sonic 3&K, the MGZ miniboss treats a creator character that behaves like
+  Knuckles as Knuckles, as the ROM's character test does.
+
 - Discord Rich Presence is enabled by default. Tests, headless tools and linked
   Git worktrees automatically suppress presence, and saved opt-outs still apply.
 

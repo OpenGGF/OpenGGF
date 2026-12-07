@@ -31,12 +31,21 @@ final class Sonic1FixedAirCountdownManager {
         this.primaryPlayerSupplier = primaryPlayerSupplier;
     }
 
+    private final com.openggf.game.rules.FixedSlotBodyStates bodies =
+            new com.openggf.game.rules.FixedSlotBodyStates(1);
+
     void reset() {
         p1.reset();
+        bodies.forget();
     }
 
     void update() {
-        p1.update(primaryPlayer());
+        AbstractPlayableSprite player = primaryPlayer();
+        // Heroes mode: a switch moves the leader's slot to another body; its state stays with the
+        // body it counted for, and the new leader takes back its own.
+        bodies.follow(java.util.Collections.singletonList(player),
+                Sonic1ZoneEvents.participants(player), p1);
+        p1.update(player);
     }
 
     boolean ownsCadenceFor(AbstractPlayableSprite owner) {
@@ -49,13 +58,14 @@ final class Sonic1FixedAirCountdownManager {
 
     void readRewindState(java.nio.ByteBuffer buf) {
         p1.readRewindState(buf);
+        bodies.forget();
     }
 
     private AbstractPlayableSprite primaryPlayer() {
         return primaryPlayerSupplier.get();
     }
 
-    private static final class FixedController {
+    private static final class FixedController implements com.openggf.game.rules.FixedSlotBodyStates.SlotState {
         private static final int REWIND_STATE_BYTES = 14;
 
         private boolean installed;
@@ -69,7 +79,7 @@ final class Sonic1FixedAirCountdownManager {
         private int obj3a;
         private int obj2c;
 
-        void reset() {
+        public void reset() {
             installed = false;
             routine = 0;
             subtype = 0;
@@ -82,7 +92,7 @@ final class Sonic1FixedAirCountdownManager {
             obj2c = 0;
         }
 
-        void writeRewindState(java.nio.ByteBuffer buf) {
+        public void writeRewindState(java.nio.ByteBuffer buf) {
             buf.put((byte) (installed ? 1 : 0));
             buf.put((byte) routine);
             buf.put((byte) subtype);
@@ -95,7 +105,7 @@ final class Sonic1FixedAirCountdownManager {
             buf.putShort((short) obj2c);
         }
 
-        void readRewindState(java.nio.ByteBuffer buf) {
+        public void readRewindState(java.nio.ByteBuffer buf) {
             installed = buf.get() != 0;
             routine = buf.get() & 0xFF;
             subtype = buf.get() & 0xFF;

@@ -207,6 +207,13 @@ public final class ConfigCatalog {
         put(MAIN_CHARACTER_CODE, of("characters", "main", STRING, "Sprite code of the main playable character"));
         put(SIDEKICK_CHARACTER_CODE, of("characters", "sidekick", STRING,
                 "Sprite code of the CPU sidekick; empty string disables the sidekick"));
+        put(HEROES_MODE, of("characters", "heroesMode", BOOL,
+                "Heroes mode: with a sidekick team, the switch keys (gamepad LT/RT) hand control to "
+                + "another team member; needs sidekicks from the game, a donor game or a mod"));
+        put(HEROES_SWITCH_BACK_KEY, of("characters", "heroesSwitchBackKey", KEY,
+                "Heroes mode: hand control to the previous team member; the gamepad left trigger (LT/L2) also switches back"));
+        put(HEROES_SWITCH_FORWARD_KEY, of("characters", "heroesSwitchForwardKey", KEY,
+                "Heroes mode: hand control to the next team member; the gamepad right trigger (RT/R2) also switches forward"));
         put(DATA_SELECT_EXTRA_PLAYER_COMBOS, of("characters", "dataSelectExtraCombos", STRING,
                 "Semicolon-separated extra player combos for the data select screen"));
 

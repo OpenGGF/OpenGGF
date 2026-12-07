@@ -841,7 +841,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             if (!gameState.hasAllSuperEmeralds()) {
                 return S3kFormTier.NORMAL;
             }
-            return GameServices.sprites().getMainPlayable() == player
+            return isFormLeadTails()
                     ? S3kFormTier.SUPER_TAILS
                     : S3kFormTier.NORMAL;
         }
@@ -998,7 +998,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     @Override
     protected boolean passesGameSpecificTransformGates() {
         if (player instanceof Tails) {
-            return GameServices.sprites().getMainPlayable() == player;
+            return isFormLeadTails();
         }
         if (player instanceof Knuckles) {
             return true;
@@ -1159,8 +1159,18 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private boolean isMainPlayerTails() {
-        return player instanceof Tails
-                && GameServices.sprites().getMainPlayable() == player;
+        return player instanceof Tails && isFormLeadTails();
+    }
+
+    /**
+     * Tails_Test_For_Flight reaches Tails_Transform only with Player_mode 2, Tails alone
+     * (sonic3k.asm:28669-28678). Heroes mode is an engine feature divergence: a switchable team
+     * member keeps its own form rules wherever it stands, so Tails with the Super Emeralds becomes
+     * Super Tails whoever leads.
+     */
+    private boolean isFormLeadTails() {
+        return GameServices.sprites().getMainPlayable() == player
+                || SuperStateInternalAccess.isTeamFormMember(this);
     }
 
     /**
@@ -1399,7 +1409,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 superArtSet.dplcFrames(), superArtSet.paletteIndex(), base, superArtSet.frameDelay(),
                 superArtSet.bankSize(), superArtSet.animationProfile(), superArtSet.animationSet());
         superRenderer = new PlayerSpriteRenderer(privateArt);
-        if (CrossGameFeatureProvider.isActive()) {
+        if (SuperStateInternalAccess.hasOwnPaletteContext(this) && normal.getRenderContext() != null) {
+            // A sidekick Sonic with its own palette context draws its Super art through the
+            // context its Super palette cycle writes.
+            superRenderer.setRenderContext(normal.getRenderContext());
+        } else if (CrossGameFeatureProvider.isActive()) {
             superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
         }
     }
@@ -1775,6 +1789,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                     GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics(),
                     target.palette(), target.gpuLine(), S3kPaletteOwners.SUPER_PALETTE,
                     S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE, indices[i], word);
+        }
+        if (SuperStateInternalAccess.hasOwnPaletteContext(this)) {
+            // The underwater line the restores below write is the main character's line 0.
+            return;
         }
         if (usesSonicFormPresentation()) {
             restoreNormalUnderwaterSonicPalette(levelManager, level);

@@ -27,4 +27,45 @@ public final class SuperStateInternalAccess {
     public static void finishNativeTransformationAfterPalette(SuperStateController controller) {
         controller.finishNativeTransformationAfterPalette();
     }
+
+    /** Heroes mode: joins the team's Super form under the body's own form rules. */
+    public static boolean startTeamTransformation(SuperStateController controller) {
+        return controller != null && controller.startTeamTransformation();
+    }
+
+    /** Heroes mode: the team leaves its Super form together. */
+    public static void revertWithTeam(SuperStateController controller) {
+        if (controller != null) controller.revertWithTeam();
+    }
+
+    /**
+     * Heroes mode: marks a body as a member of a switchable team, whose form rules apply wherever
+     * it stands in the team (Tails's Super form does not require Player 1's slot).
+     */
+    public static void setTeamFormMember(SuperStateController controller, boolean member) {
+        if (controller != null) controller.setTeamFormMember(member);
+    }
+
+    /** Whether {@link #setTeamFormMember} marked this controller's body as a team member. */
+    public static boolean isTeamFormMember(SuperStateController controller) {
+        return controller != null && controller.isTeamFormMember();
+    }
+
+    /**
+     * Binds the palette context a sidekick body renders through, so its Super palette cycle
+     * writes that context rather than the main character's line 0. {@code null} shares line 0.
+     */
+    public static void bindOwnPaletteContext(SuperStateController controller, com.openggf.graphics.RenderContext context) {
+        if (controller != null) controller.bindOwnPaletteContext(context);
+    }
+
+    /** Whether the body writes its own palette context rather than the level's palette line. */
+    public static boolean hasOwnPaletteContext(SuperStateController controller) {
+        return controller != null && controller.hasOwnPaletteContext();
+    }
+
+    /** Heroes mode: only the team's drain owner drains the shared rings. */
+    public static void setTeamDrainSuppressed(SuperStateController controller, boolean suppressed) {
+        if (controller != null) controller.setTeamDrainSuppressed(suppressed);
+    }
 }

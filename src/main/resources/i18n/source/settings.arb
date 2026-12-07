@@ -576,6 +576,38 @@
   "@settings.key.sidekick_character_code.help": {
     "description": "Settings help for stable configuration key SIDEKICK_CHARACTER_CODE. Technical YAML documentation remains separate."
   },
+  "settings.key.heroes_mode.label": "Heroes mode",
+  "@settings.key.heroes_mode.label": {
+    "description": "Settings label for stable configuration key HEROES_MODE (characters.heroesMode). Heroes mode lets the player take control of another member of the character team."
+  },
+  "settings.key.heroes_mode.help": "With a sidekick team, the switch shortcuts or a pad's triggers hand control to another team member.",
+  "@settings.key.heroes_mode.help": {
+    "description": "Settings help for stable configuration key HEROES_MODE. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_switch_back_key.label": "Heroes: previous character",
+  "@settings.key.heroes_switch_back_key.label": {
+    "description": "Settings label for stable configuration key HEROES_SWITCH_BACK_KEY (characters.heroesSwitchBackKey)."
+  },
+  "settings.key.heroes_switch_back_key.help": "In Heroes mode, take control of the previous team member; a pad's left trigger also does.",
+  "@settings.key.heroes_switch_back_key.help": {
+    "description": "Settings help for stable configuration key HEROES_SWITCH_BACK_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_switch_forward_key.label": "Heroes: next character",
+  "@settings.key.heroes_switch_forward_key.label": {
+    "description": "Settings label for stable configuration key HEROES_SWITCH_FORWARD_KEY (characters.heroesSwitchForwardKey)."
+  },
+  "settings.key.heroes_switch_forward_key.help": "In Heroes mode, take control of the next team member; a pad's right trigger also does.",
+  "@settings.key.heroes_switch_forward_key.help": {
+    "description": "Settings help for stable configuration key HEROES_SWITCH_FORWARD_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.heroes.needs_a_sidekick": "Needs a sidekick: this game has none. Borrow from another game in Game Setup, or use a mod that adds characters.",
+  "@settings.heroes.needs_a_sidekick": {
+    "description": "Settings help in place of the Heroes mode description when the current game cannot field a sidekick team. Borrow from names the Game Setup row for cross-game donation."
+  },
+  "settings.heroes.unavailable_flash": "Needs a sidekick",
+  "@settings.heroes.unavailable_flash": {
+    "description": "Short footer status flashed when the player tries to change the greyed-out Heroes mode setting; keep it under about 16 characters."
+  },
   "settings.key.data_select_extra_player_combos.label": "Extra character teams",
   "@settings.key.data_select_extra_player_combos.label": {
     "description": "Settings label for stable configuration key DATA_SELECT_EXTRA_PLAYER_COMBOS (characters.dataSelectExtraCombos)."
@@ -1559,6 +1591,10 @@
   "settings.value.on": "On",
   "@settings.value.on": {
     "description": "OpenGGF host UI: settings.value.on. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.unavailable": "Unavailable",
+  "@settings.value.unavailable": {
+    "description": "Value shown on a settings row that cannot be used with the current game, such as Heroes mode without sidekicks."
   },
   "settings.value.FINAL": "FINAL",
   "@settings.value.FINAL": {

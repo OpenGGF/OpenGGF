@@ -753,6 +753,17 @@ public enum SonicConfiguration {
 
     SONIC_3_ROM,
     SONIC_KNUCKLES_ROM,
-    KNUCKLES_IN_SONIC_2_ROM;
+    KNUCKLES_IN_SONIC_2_ROM,
+
+	/**
+	 * Heroes mode (YAML {@code characters.heroesMode}): while a sidekick team is present the
+	 * player may hand control to another team member mid-level. Engine feature, off by default.
+	 * Appended to preserve existing enum ordinals.
+	 */
+	HEROES_MODE,
+	/** Heroes mode: key that hands control to the previous team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_BACK_KEY,
+	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_FORWARD_KEY;
 
 }

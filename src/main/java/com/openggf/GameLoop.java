@@ -2208,7 +2208,7 @@ public class GameLoop {
             return null;
         }
         String mainCode = resolveMainCharacterCode();
-        var sprite = spriteManager.getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         if (sprite instanceof AbstractPlayableSprite playable) {
             return playable;
         }
@@ -2422,7 +2422,7 @@ public class GameLoop {
 
     AbstractPlayableSprite resolveMainPlayableSprite() {
         String mainCode = resolveMainCharacterCode();
-        var sprite = spriteManager.getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         return sprite instanceof AbstractPlayableSprite playable ? playable : null;
     }
 
@@ -3176,7 +3176,7 @@ public class GameLoop {
         activateScheduledPlaybackForLoadedLevel();
         if (postLoadMusicId >= 0) audioManager.playMusic(postLoadMusicId);
         if (restoreSanctuaryOrigin) {
-            var sprite = spriteManager.getSprite(resolveMainCharacterCode());
+            var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             if (sprite instanceof AbstractPlayableSprite playable) restoreBigRingReturn(playable);
         }
         // An overlay already visible before spawn is as much an advantage as toggling

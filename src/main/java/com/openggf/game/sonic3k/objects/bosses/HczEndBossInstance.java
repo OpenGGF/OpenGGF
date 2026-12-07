@@ -760,7 +760,15 @@ public class HczEndBossInstance extends AbstractBossInstance
 
         // AllocateObject scans from the beginning, independently of the camera
         // helper's after-current allocation. Failure does not retry the capsule.
-        var main = services().playerQuery().mainPlayerOrNull();
+        // cmpi.b #2,(Player_1+character_id).w (sonic3k.asm:141033-141034) reads the body,
+        // not Player_mode. Heroes mode: the body the session made Player 1, not the switched
+        // leader. The capsule must land in the arena the camera locked for Player 1's
+        // character at fight start (KN_/ST_LOCK above), and a switch never moves that arena;
+        // with no switch this is the main playable, exactly as before.
+        var sprites = services().spriteManager();
+        var main = com.openggf.sprites.managers.SpriteManagerInternalAccess.controlledLeaderOverride(sprites) != null
+                ? com.openggf.sprites.managers.SpriteManagerInternalAccess.builtInMainBody(sprites)
+                : services().playerQuery().mainPlayerOrNull();
         boolean isKnuckles = main instanceof AbstractPlayableSprite sprite
                 && CharacterKey.KNUCKLES.equals(sprite.characterKey());
         int capsuleX = isKnuckles ? K_CAPSULE_X : ST_CAPSULE_X;

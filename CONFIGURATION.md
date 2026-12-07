@@ -53,7 +53,7 @@ The `config.yaml` is organized into the following top-level sections:
 | `input` | `player1` / `player2` key bindings, `pause` key and controller settings |
 | `audio` | Enabled flag, hub music, region, FM core, DAC and FM6 settings |
 | `multiplayer` | Personal profanity filter and player-chat visibility for every multiplayer scene |
-| `characters` | Main character, sidekick, data select combos |
+| `characters` | Main character, sidekick, data select combos, Heroes mode and its switch keys |
 | `roms` | ROM filenames for S1, S2, S3K; default game selection |
 | `capture` | Trace and live video output, codecs, encoder settings and recording shortcut |
 | `startup` | Title screen, master title, legal disclaimer flags |
@@ -622,6 +622,9 @@ Allowed launch profile enums:
 |-----|-----------|------|---------|-------------|
 | `MAIN_CHARACTER_CODE` | `characters.main` | string | `"sonic"` | Identity of the player-controlled character for direct launches. Native choices are Sonic in S1, Sonic/Tails in S2, and Sonic/Tails/Knuckles in S3K; donors and registered character patches can change availability. Hub launches use Game Setup or Data Select instead. |
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
+| `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs sidekicks from the game itself (Sonic 2, Sonic 3&K), a Borrow from donor or a mod; Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
+| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | key | `A` | Heroes mode: hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. Edited under Settings > Controls > Shortcuts. |
+| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | key | `S` | Heroes mode: hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. Edited under Settings > Controls > Shortcuts. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |
 
 The direct-launch and extra-team editors warn when a team has more than 32 CPU
@@ -638,6 +641,10 @@ characters therefore fit, while a few followers or many different characters
 gain little. In Sonic 3 & Knuckles (or with it donating) the check also counts
 shield art banks: one for each insta-shield user that keeps a private bank
 (113 fit, 112 with donation), plus the followers' shared insta-shield.
+With `HEROES_MODE` on, any member can become the leader, so no follower shares
+art, and every member of a Sonic 3 & Knuckles team counts for two shield banks
+(a shield that follows the leader and the gold team shield): at most 56 members
+fit.
 A refused launch offers to keep
 the team's first sidekicks that fit and saves that shorter team where it was
 chosen.
@@ -1364,6 +1371,8 @@ The gamepad Back/Select/View button on the primary connected pad is a hardcoded 
 | `LIVE_REWIND_KEY` | `rewind.liveKey` | `82` | R | Hold during live level play to rewind deterministic gameplay state when `LIVE_REWIND_ENABLED` is true, including reverse audio presentation and restored fade snapshots. The gamepad left bumper (L1/LB) on the primary connected pad also holds rewind, unconditionally (not remappable). |
 | `LIVE_REWIND_HALF_SPEED_KEY` | `rewind.liveHalfSpeedKey` | `341` | Left Ctrl | Modifier held together with the rewind key for half-speed rewind (one engine step every other frame; reverse audio plays slow-motion). The mirrored left/right variant of a modifier key also counts. Holding both speed modifiers cancels back to normal speed. |
 | `LIVE_REWIND_DOUBLE_SPEED_KEY` | `rewind.liveDoubleSpeedKey` | `340` | Left Shift | Modifier held together with the rewind key for double-speed rewind (two engine steps per frame; reverse audio pitches up, and the VHS effect shows a third tear band). The mirrored left/right variant of a modifier key also counts. |
+| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | `65` | A | With `HEROES_MODE` on and a sidekick team present, hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. |
+| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | `83` | S | With `HEROES_MODE` on and a sidekick team present, hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. |
 
 Controlled mods can consume the configured `LIVE_REWIND_KEY` shortcut and primary
 L1/LB bumper independently of `LIVE_REWIND_ENABLED`. Putt Putt Paradise uses them

@@ -21,6 +21,7 @@ import com.openggf.level.WaterSystem;
 import com.openggf.physics.CollisionSystem;
 import com.openggf.physics.TerrainCollisionManager;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.timer.TimerManager;
 import com.openggf.ModSubsystem;
 
@@ -122,6 +123,13 @@ public final class GameplaySessionFactory {
                 advancedRenderModeController, zoneLayoutMutationPipeline);
         gameplayMode.attachBackgroundPlaneCollisionProvider(
                 gameplayMode.createDefaultBackgroundPlaneCollisionProvider());
+        if (roster == null) {
+            HeroesModeRuntime heroes = new HeroesModeRuntime(gameplayMode, services.configuration(), services.audio());
+            gameplayMode.attachHeroesMode(heroes);
+            SpriteManagerInternalAccess.setFrameBoundaryHook(spriteManager, heroes::onFrameBoundary);
+            SpriteManagerInternalAccess.setPlayableDrawHook(spriteManager, heroes::drawMember);
+            SpriteManagerInternalAccess.setTeamSwitchSource(spriteManager, heroes::enabled);
+        }
         com.openggf.game.competition.NativeCompetitionCameras.register(gameplayMode);
         WorldSessionPolicyAccess.bindGameplay(gameplayMode);
     }

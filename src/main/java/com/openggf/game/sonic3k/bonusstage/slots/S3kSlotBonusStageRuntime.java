@@ -125,7 +125,7 @@ public final class S3kSlotBonusStageRuntime {
         suppressCpuSidekicks();
 
         String mainCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (bootstrapGameplayMode.getSpriteManager().getSprite(mainCode) instanceof AbstractPlayableSprite mainPlayer) {
+        if (com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(bootstrapGameplayMode.getSpriteManager(), mainCode) instanceof AbstractPlayableSprite mainPlayer) {
             originalPlayer = mainPlayer;
             short slotStartX = romData.playerStartX();
             short slotStartY = romData.playerStartY();

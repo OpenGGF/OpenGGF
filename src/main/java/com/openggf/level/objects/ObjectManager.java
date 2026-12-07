@@ -4659,4 +4659,8 @@ public class ObjectManager {
     }
 
 
+
+    void handOverTouchResponseMainRole(PlayableEntity oldLeader, PlayableEntity newLeader) {
+        if (touchResponses != null) touchResponses.handOverMainRole(oldLeader, newLeader);
+    }
 }

@@ -1911,7 +1911,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (mainCode == null || mainCode.isBlank()) {
 			mainCode = "sonic";
 		}
-		Sprite candidate = sm.getSprite(mainCode);
+		Sprite candidate = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(sm, mainCode);
 		if (candidate instanceof AbstractPlayableSprite aps) {
 			focusedSprite = aps;
 		}

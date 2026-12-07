@@ -169,6 +169,7 @@ public final class GameplayModeContext implements ModeContext {
     private final KosinskiModuleQueue kosinskiModuleQueue = new KosinskiModuleQueue();
 
     private BonusStageProvider activeBonusStageProvider = NoOpBonusStageProvider.INSTANCE;
+    private HeroesModeRuntime heroesMode;
     private GameplayInputFilter gameplayInputFilter = GameplayInputFilter.IDENTITY;
     private boolean managersTornDown;
     private boolean managersTearingDown;
@@ -1307,6 +1308,15 @@ public final class GameplayModeContext implements ModeContext {
 
     // ── Bonus stage provider ─────────────────────────────────────────────
 
+    /** Heroes mode's switch owner for this session, or {@code null} for a native competition roster. */
+    public HeroesModeRuntime getHeroesMode() {
+        return heroesMode;
+    }
+
+    void attachHeroesMode(HeroesModeRuntime runtime) {
+        this.heroesMode = runtime;
+    }
+
     /**
      * Returns the active bonus stage provider, or
      * {@link NoOpBonusStageProvider#INSTANCE} when no bonus stage is active.
@@ -1374,6 +1384,7 @@ public final class GameplayModeContext implements ModeContext {
             cleanup.run(plcFrameLifecycle::reset);
             cleanup.run(seamlessTransitionResourceHandoffs::resetForMissingSnapshot);
             hardwareTimingBoundaryObserver = HardwareTimingBoundaryObserver.NO_OP;
+            cleanup.whenPresent(heroesMode, HeroesModeRuntime::release);
             cleanup.whenPresent(zoneLayoutMutationPipeline, ZoneLayoutMutationPipeline::clear);
             cleanup.run(kosinskiModuleQueue::clear);
             cleanup.whenPresent(solidExecutionRegistry, SolidExecutionRegistry::clearTransientState);
