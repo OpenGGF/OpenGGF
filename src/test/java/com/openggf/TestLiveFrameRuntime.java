@@ -733,6 +733,25 @@ class TestLiveFrameRuntime {
         assertInstanceOf(LivePictureRequest.CaptureLatest.class, host.requests.getLast());
     }
 
+    @Test void moduleRemainderHoldsOnEveryPictureWhenInterpolationIsOnAboveRegionRate() {
+        var host = new InterpolatedHost(60, 144);
+        host.enabled = true;
+        host.moduleRemainder = true;
+        host.work = 1_000_000;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        host.requests.clear();
+        var service = iterate(runtime, 16_666_667);
+        assertEquals(1, service.services());
+        var redraw = iterate(runtime, 6_944_445);
+        assertEquals(0, redraw.services(), "the cap redraws inside the region frame");
+        assertTrue(host.requests.size() >= 2, "the service and its redraw both present");
+        for (var request : host.requests) {
+            assertEquals(new PictureSelection.Between(0.55), request.selection(),
+                    "every picture in the frame keeps the module remainder");
+        }
+    }
+
     @Test void lockedVsyncStillUsesPacingPhase() {
         var host = new InterpolatedHost(60, 60);
         host.quarterSpeed = true;

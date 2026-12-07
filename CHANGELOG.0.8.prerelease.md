@@ -2208,7 +2208,9 @@ under the matching area heading; see the
 - **Infinite Sonic** interpolates a course while its speed is fractional, so the
   picture no longer judders between short and long steps, including when the
   saved interpolation setting is off. Turning that setting off during a frame
-  does not leave one Game Speed blend behind. The blend snaps to
+  does not leave one Game Speed blend behind. With interpolation on, a
+  high-refresh redraw keeps that leftover tick instead of sliding back to the
+  display phase. The blend snaps to
   whole pixels and uses only the module's leftover tick, not the saved
   interpolation switch, so Game Speed and above-rate smoothing stay as the
   player set them. Rewind playback, a whole speed, and the end of a run use the

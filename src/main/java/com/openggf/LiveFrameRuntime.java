@@ -264,12 +264,13 @@ final class LiveFrameRuntime {
     private PictureSelection pacingPicture(HostState host, double hostPhase) {
         if (!host.focused() || host.hostPaused() || host.captureActive() || host.forcedPicture()) return null;
         // Game Speed follows the saved preference, including a toggle that lands
-        // during the service. A module remainder is a separate picture.
+        // during the service. A module remainder is a separate picture and stays
+        // on every sample of the frame, including an above-rate redraw.
         if (host.interpolation()) {
             PictureSelection paced = owner.pacingPicture(hostPhase);
             if (paced != null) return paced;
         }
-        return hostPhase == 0 ? owner.modulePicture() : null;
+        return owner.modulePicture();
     }
 
     private LivePictureRequest windowPicture(PictureSelection selection) {
