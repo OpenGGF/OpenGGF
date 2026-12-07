@@ -24,6 +24,95 @@ import static org.lwjgl.opengl.GL11.*;
 
 @Isolated @EnabledOnOs(OS.LINUX)
 class TestLevelMotionPixels {
+    /**
+     * The 1.55× phase is 55 hundredths of a tick. Every blended pixel must be a
+     * colour from the exact current picture or the exact previous tick. A filter
+     * along either axis invents a colour and must fail that check.
+     */
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void fractionalPhaseStaysAsSharpAsTheExactPicture() throws Exception {
+        var settings = settings();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            for (int frame = 0; frame < 3; frame++) session.step(null);
+            for (int frame = 0; frame < 240 && GameServices.fade().isActive(); frame++) session.step(null);
+            assertFalse(GameServices.fade().isActive());
+            var level = GameServices.level();
+            assertTrue(level.spritePresentationRenderer().supportsMotion());
+            var camera = GameServices.camera();
+            camera.setX((short) 0x300);
+            camera.setY((short) 0);
+            NativePositionOps.writeXPosPreserveSubpixel(session.player(), 0x300 + 0xA0);
+            NativePositionOps.writeYPosPreserveSubpixel(session.player(), 80);
+            GameServices.sprites().refreshPlayableRenderFlags(camera);
+            level.parallaxManager.update(level.currentZone, level.currentAct, camera, level.frameCounter);
+            prime(level);
+            move(level, session, 4);
+            publishObservation(level);
+            var previous = between(session, 0, true);
+            var exact = session.render();
+            nonblank(exact);
+            var blended = between(session, 0.55, true);
+            assertFalse(Arrays.equals(exact.pixels(), blended.pixels()),
+                    "the 0.55 phase must move the picture, or sharpness is not being measured");
+            var allowed = palette(previous);
+            allowed.addAll(palette(exact));
+            assertNull(offPalette(blended, allowed), "blended pixel outside the two exact pictures");
+            var exactOnly = palette(exact);
+            for (int colour : palette(blended)) {
+                if (!exactOnly.contains(colour)) {
+                    assertTrue(palette(previous).contains(colour),
+                            "a colour absent from the exact picture must be the previous tick's: "
+                                    + Integer.toHexString(colour));
+                }
+            }
+            assertNotNull(offPalette(axisFilter(exact, true), allowed),
+                    "a deliberate horizontal filter must invent a colour");
+            assertNotNull(offPalette(axisFilter(exact, false), allowed),
+                    "a deliberate vertical filter must invent a colour");
+        }
+    }
+
+    private static java.util.Set<Integer> palette(RgbaImage image) {
+        var seen = new java.util.HashSet<Integer>();
+        for (int pixel : image.pixels()) seen.add(pixel);
+        return seen;
+    }
+
+    /** The first blended pixel that is not in {@code allowed}, or null when every pixel is. */
+    private static String offPalette(RgbaImage image, java.util.Set<Integer> allowed) {
+        int[] pixels = image.pixels();
+        for (int i = 0; i < pixels.length; i++) {
+            if (!allowed.contains(pixels[i])) return "pixel " + i + " colour " + Integer.toHexString(pixels[i]);
+        }
+        return null;
+    }
+
+    /** Averages each pixel with its neighbour on one axis. That is a filter, not a pixel snap. */
+    private static RgbaImage axisFilter(RgbaImage image, boolean horizontal) {
+        int width = image.width();
+        int height = image.height();
+        int[] source = image.pixels();
+        int[] filtered = java.util.Arrays.copyOf(source, source.length);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int nextX = horizontal ? Math.min(width - 1, x + 1) : x;
+                int nextY = horizontal ? y : Math.min(height - 1, y + 1);
+                filtered[y * width + x] = mix(source[y * width + x], source[nextY * width + nextX]);
+            }
+        }
+        return new RgbaImage(width, height, filtered);
+    }
+
+    private static int mix(int a, int b) {
+        int mixed = 0;
+        for (int shift = 0; shift <= 24; shift += 8) {
+            int channel = (((a >> shift) & 0xff) + ((b >> shift) & 0xff)) / 2;
+            mixed |= channel << shift;
+        }
+        return mixed;
+    }
+
     @Test @RequiresRom(SonicGame.SONIC_1)
     void ghz1BlendsOnlyPresentationAndInvalidatesAtNativeBoundaries() throws Exception {
         check(RomTestUtils.ensureSonic1RomAvailable().toPath(), false);

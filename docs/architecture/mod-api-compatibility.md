@@ -5,6 +5,16 @@ carried by `develop` and `next` after the 0.6 release rollover. No Mod API basel
 has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
 annotation marks its roots.
 
+`GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
+`requestsPresentationInterpolation` admits that render-only picture for unpaused
+forward level play, and `presentationRemainderHundredths` (0..99) is the blend
+phase. An out-of-range remainder, rewind, and a step budget Game Speed
+already owns decline the module phase. The player's saved interpolation
+preference then decides the picture. The request does not change that saved
+preference and does not enable above-rate smoothing. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes
+the two methods.
+
 Creator ergonomics adds `LevelPatch.addObject` for verified owned factory placements on
 native levels, `AuxiliaryObjectCollection` for derived non-rewindable visuals, and
 `SceneMenuChrome`/`MenuTheme` for scene menu drawing. Ownership and placement identities

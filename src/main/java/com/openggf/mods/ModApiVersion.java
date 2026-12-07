@@ -50,6 +50,8 @@ public final class ModApiVersion {
      * Doomsday delayed tail missile are finite unactivated campaign ingredients.
      * The opt-in DISPLAY_INTERPOLATION preference and DISPLAY_INTERPOLATION_TOGGLE_KEY
      * shortcut extend this unpublished candidate.
+     * A module may request that same render-only blend for its own fractional
+     * gameplayStepsPerFrame budget and report the leftover hundredths of a tick.
      * EngineOnly members, initially ambient singleton accessors, are excluded from the
      * supported surface; attributed source and bytecode consumption use the same contract.
      * The 0.7 candidate also includes

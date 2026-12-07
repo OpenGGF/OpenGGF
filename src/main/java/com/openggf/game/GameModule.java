@@ -144,6 +144,29 @@ public interface GameModule {
     default double gameplayAudioPlaybackRate() { return 1.0; }
 
     /**
+     * Whether this presentation frame should blend the level picture across this
+     * module's fractional {@link #gameplayStepsPerFrame()} budget. The host reads
+     * it once, inside the frame, and only for unpaused forward level play that is
+     * not rewinding. True asks for that render-only blend even when the saved
+     * interpolation preference is off. It does not change the preference and does
+     * not turn on above-rate smoothing or fractional Game Speed blending. False
+     * leaves the preference in charge. Recordings and screenshots stay exact.
+     * Default false.
+     */
+    default boolean requestsPresentationInterpolation() { return false; }
+
+    /**
+     * Hundredths ({@code 0..99}) of a native tick already budgeted past the whole
+     * steps {@link #gameplayStepsPerFrame()} just returned. This value is the
+     * blend phase. The host reads it once, immediately afterwards, and only while
+     * {@link #requestsPresentationInterpolation()} is true. Any other value
+     * declines the module phase. The player's saved interpolation preference
+     * then decides the picture, including fractional Game Speed and above-rate
+     * smoothing. Audio playback rate is not a phase.
+     */
+    default int presentationRemainderHundredths() { return 0; }
+
+    /**
      * A rewind this game drives itself during live level play, or {@code null}. While
      * one is returned the host records rewind history even with live rewind switched
      * off, and runs the rewind whenever it asks. See
