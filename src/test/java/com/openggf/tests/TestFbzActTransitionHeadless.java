@@ -236,7 +236,7 @@ class TestFbzActTransitionHeadless {
 
         FbzOutdoorBgMotionObjectInstance fixedSlot3 = ObjectConstructionContext.construct(
                 TestEnvironment.objectServices(), FbzOutdoorBgMotionObjectInstance::new);
-        Sonic3kMonitorObjectInstance firstOffsetSlot4 = ObjectConstructionContext.construct(
+        Sonic3kMonitorObjectInstance allocatedOffsetMonitor = ObjectConstructionContext.construct(
                 TestEnvironment.objectServices(),
                 () -> new Sonic3kMonitorObjectInstance(
                         new ObjectSpawn(0x2F20, 0x0540, 1, 3, 0, false, 0)));
@@ -248,7 +248,20 @@ class TestFbzActTransitionHeadless {
                 TestEnvironment.objectServices(),
                 () -> new Sonic3kMonitorObjectInstance(
                         new ObjectSpawn(0x2F40, 0x0540, 1, 3, 0, false, 0)));
-        act1.addDynamicObjectAtSlot(firstOffsetSlot4, 4);
+        // AllocateObject (sonic3k.asm:37951-37954) begins at absolute slot 4,
+        // Dynamic_object_RAM+object_size. FBZ1_BackgroundInit
+        // (sonic3k.asm:108716-108719) has already put the outdoor BG motion
+        // controller there, so the monitor takes the next free SST.
+        FbzOutdoorBgMotionObjectInstance slot4Motion = act1.getActiveObjects().stream()
+                .filter(FbzOutdoorBgMotionObjectInstance.class::isInstance)
+                .map(FbzOutdoorBgMotionObjectInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(4, slot4Motion.getSlotIndex());
+        act1.addDynamicObject(allocatedOffsetMonitor);
+        int allocatedMonitorSlot = allocatedOffsetMonitor.getSlotIndex();
+        assertTrue(allocatedMonitorSlot > 4 && allocatedMonitorSlot < 93,
+                "the allocated monitor must land inside the native offset scan: "
+                        + allocatedMonitorSlot);
         act1.addDynamicObjectAtSlot(lastOffsetSlot93, 93);
         act1.addDynamicObjectAtSlot(firstExcludedSlot94, 94);
         List<AbstractObjectInstance> preexistingSlot3 = act1.getActiveObjects().stream()
@@ -262,9 +275,9 @@ class TestFbzActTransitionHeadless {
         act1.addDynamicObjectAtSlot(fixedSlot3, 3);
         assertExactIdentityAndSlot(act1, fixedSlot3, 3);
 
-        SubpixelMotion.State slot4Motion = privateField(firstOffsetSlot4, "motion");
-        slot4Motion.xSub = 0x5A;
-        slot4Motion.ySub = 0xC3;
+        SubpixelMotion.State allocatedMonitorMotion = privateField(allocatedOffsetMonitor, "motion");
+        allocatedMonitorMotion.xSub = 0x5A;
+        allocatedMonitorMotion.ySub = 0xC3;
         SubpixelMotion.State slot94Motion = privateField(firstExcludedSlot94, "motion");
         slot94Motion.xSub = 0x7B;
         slot94Motion.ySub = 0x2D;
@@ -362,7 +375,8 @@ class TestFbzActTransitionHeadless {
         ObjectManager act2 = GameServices.level().getObjectManager();
         assertNotSame(act1, act2);
         assertExactIdentityAndSlot(act2, fixedSlot3, 3);
-        assertExactIdentityAndSlot(act2, firstOffsetSlot4, 4);
+        assertExactIdentityAndSlot(act2, slot4Motion, 4);
+        assertExactIdentityAndSlot(act2, allocatedOffsetMonitor, allocatedMonitorSlot);
         assertExactIdentityAndSlot(act2, resultsOwner, 70);
         assertExactIdentityAndSlot(act2, lastOffsetSlot93, 93);
         assertExactIdentityAndSlot(act2, firstExcludedSlot94, 94);
@@ -411,14 +425,14 @@ class TestFbzActTransitionHeadless {
 
         assertEquals(0, fixedSlot3.getX() & 0xFFFF,
                 "reserved slot 3 survives but is outside the native offset scan");
-        assertEquals(0x0120, firstOffsetSlot4.getX() & 0xFFFF,
-                "slot 4 is the first included native SST address");
+        assertEquals(0x0120, allocatedOffsetMonitor.getX() & 0xFFFF,
+                "an allocated SST inside slots 4-93 receives the native offset");
         assertEquals(0x0130, lastOffsetSlot93.getX() & 0xFFFF,
                 "slot 93 is the last included native SST address");
         assertEquals(0x2F40, firstExcludedSlot94.getX() & 0xFFFF,
                 "slot 94 survives without coordinate mutation");
-        assertEquals(0x5A, slot4Motion.xSub);
-        assertEquals(0xC3, slot4Motion.ySub);
+        assertEquals(0x5A, allocatedMonitorMotion.xSub);
+        assertEquals(0xC3, allocatedMonitorMotion.ySub);
         assertEquals(0x7B, slot94Motion.xSub);
         assertEquals(0x2D, slot94Motion.ySub);
         assertEquals((rootX - 0x2E00) & 0xFFFF, root.getX() & 0xFFFF,
