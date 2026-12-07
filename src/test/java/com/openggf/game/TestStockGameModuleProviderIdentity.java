@@ -1,7 +1,9 @@
 package com.openggf.game;
 
+import com.openggf.data.Rom;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -9,8 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestStockGameModuleProviderIdentity {
     @ParameterizedTest
@@ -61,6 +66,28 @@ class TestStockGameModuleProviderIdentity {
         assertSame(newScroll, module.getScrollHandlerProvider());
         assertSame(physics, module.getPhysicsProvider());
         assertSame(water, module.getWaterDataProvider());
+    }
+
+    @Test
+    void sonic1DoesNotPublishHandlersAfterAFailedReload() throws Exception {
+        var scroll = new Sonic1GameModule().getScrollHandlerProvider();
+        scroll.load(null);
+        assertNotNull(scroll.getHandler(0));
+
+        try (var closedRom = new Rom()) {
+            assertThrows(IllegalStateException.class, () -> scroll.load(closedRom));
+        }
+        assertNull(scroll.getHandler(0));
+    }
+
+    @Test
+    void knucklesInSonic2ReplacesTheScrollProviderOnSessionReset() {
+        var module = new Kis2GamePatch().apply(new Sonic2GameModule(), null);
+        var scroll = module.getScrollHandlerProvider();
+
+        module.resetModuleScopedState();
+
+        assertNotSame(scroll, module.getScrollHandlerProvider());
     }
 
     @Test

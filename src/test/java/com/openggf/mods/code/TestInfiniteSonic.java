@@ -328,6 +328,7 @@ class TestInfiniteSonic {
         var physics = module.getPhysicsProvider();
         var water = module.getWaterDataProvider();
         var scroll = module.getScrollHandlerProvider();
+        assertNotSame(stockPhysics, physics, "the active course must wrap stock physics");
         var replacementPhysics = mock(PhysicsProvider.class);
         var replacementWater = mock(WaterDataProvider.class);
         var replacementScroll = mock(ScrollHandlerProvider.class);

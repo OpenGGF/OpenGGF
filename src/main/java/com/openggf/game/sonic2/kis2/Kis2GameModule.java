@@ -255,6 +255,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public void resetModuleScopedState() {
         super.resetModuleScopedState();
+        scrollHandlerProvider = null;
         chipPlcService = null;
         attractProgram = null;
     }
