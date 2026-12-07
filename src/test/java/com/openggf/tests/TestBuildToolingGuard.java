@@ -1729,7 +1729,7 @@ class TestBuildToolingGuard {
             assertFalse(build.contains("rom-validation"), name);
         }
         for (String os : List.of("windows-latest", "macos-15", "ubuntu-latest")) {
-            assertTrue(jobs.get("build").contains("os: " + os), os);
+            assertTrue(jobs.get("build").contains("\"os\":\"" + os + "\""), os);
         }
         assertFalse(jobs.get("build").contains("macos-15-intel"),
                 "GraalVM 25 native macOS builds require Apple Silicon");
@@ -2488,13 +2488,14 @@ class TestBuildToolingGuard {
         String macos = release.substring(release.indexOf("- name: Download macOS distribution"),
                 release.indexOf("- name: Download Linux distribution"));
         assertTrue(macos.contains("continue-on-error: true"), "a missing macOS package must not stop publication");
-        // Two: the GitHub (v4) and Gitea outage-contingency (v3) macOS downloads, both inside `macos`.
-        assertEquals(2, macos.split("continue-on-error", -1).length - 1,
-                "both hosts' macOS downloads must tolerate a missing package");
-        assertEquals(2, release.split("continue-on-error", -1).length - 1,
+        assertTrue(macos.contains("if: env.ON_GITHUB == 'true'"), "only GitHub downloads a macOS job artifact");
+        assertEquals(1, release.split("continue-on-error", -1).length - 1,
                 "Windows, Linux and universal-jar downloads must fail the release when missing");
-        assertTrue(release.contains("if [[ \"${{ steps.macos.outcome }}\" != \"success\" ]]; then"),
+        assertTrue(release.contains("\"${{ steps.macos.outcome }}\" == success"),
                 "attach the macOS package only when it was downloaded");
+        assertTrue(build.contains("|| '[{\"os\":\"windows-latest\",\"platform\":\"windows\"},"
+                        + "{\"os\":\"ubuntu-latest\",\"platform\":\"linux\"}]')"),
+                "Forgejo must queue only Windows and Linux while macOS is built manually");
     }
 
     @Test
@@ -2509,7 +2510,7 @@ class TestBuildToolingGuard {
                 "Maven preparation must end in a separate step before the image compiler starts");
         assertTrue(build.contains("python tools/native-image/toolchain.py --output"),
                 "all targets must use the shared checksum-pinned Community installer");
-        assertTrue(build.contains("os: macos-15\n"), "retain the standard Apple Silicon runner");
+        assertTrue(build.contains("\"os\":\"macos-15\""), "retain the standard Apple Silicon runner");
         assertFalse(build.contains("macos-15-xlarge"), "native builds must not silently select a paid runner");
     }
 
