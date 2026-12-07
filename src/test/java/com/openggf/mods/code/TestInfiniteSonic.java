@@ -2520,6 +2520,62 @@ class TestInfiniteSonic {
         }
     }
 
+    @Test void fractionalCourseRequestsInterpolationAndRestoresIt() throws Exception {
+        var fixture = launch(WidescreenAspect.NATIVE_4_3);
+        fixture.stepIdleFrames(2);
+        assertEquals(1, GameServices.module().gameplayStepsPerFrame());
+        assertFalse(requestsInterpolation(), "1× keeps the player's picture");
+        assertEquals(0, GameServices.module().presentationRemainderHundredths());
+        assertFractionalRemainder();
+
+        dieAndWaitForMenu(fixture, 0);
+        assertFalse(requestsInterpolation(), "death restores the player's picture");
+        fixture.stepFrame(false, false, false, false, true);
+        reloadAfterChoice(fixture);
+        assertEquals(1.0, speed(), 1e-9);
+        assertFalse(requestsInterpolation(), "RESTART reloads at 1×");
+        assertFractionalRemainder();
+        pressEscape(fixture);
+        assertTrue(controllerFlag("exitRequested"));
+        assertEquals(1.0, GameServices.module().gameplayAudioPlaybackRate(), 1e-9);
+        assertFalse(requestsInterpolation(), "Escape restores the player's picture");
+
+        var exit = launch(WidescreenAspect.NATIVE_4_3);
+        exit.stepIdleFrames(2);
+        assertFractionalRemainder();
+        dieAndWaitForMenu(exit, 0);
+        var menu = loader.loadClass("infinite.CourseHud").getMethod("menuLines", controller().getClass());
+        for (int i = 0; i < 10; i++) exit.stepFrame(false, true, false, false, false);
+        assertEquals(List.of("  RESTART", "> EXIT"), menu.invoke(null, controller()));
+        exit.stepFrame(false, false, false, false, true);
+        assertTrue(controllerFlag("exitRequested"));
+        assertEquals(1.0, GameServices.module().gameplayAudioPlaybackRate(), 1e-9);
+        assertFalse(requestsInterpolation(), "EXIT restores the player's picture");
+    }
+
+    /** Settles the course at 1.55× and spends one presentation frame, leaving a 0.55 tick. */
+    private void assertFractionalRemainder() throws Exception {
+        setTicks(3600);
+        assertEquals(1.55, speed(), 1e-9);
+        assertEquals(1, GameServices.module().gameplayStepsPerFrame(), "1.55× spends one tick and keeps 0.55");
+        assertTrue(requestsInterpolation(), "a fractional course asks for interpolation");
+        assertEquals(55, GameServices.module().presentationRemainderHundredths());
+    }
+
+    private boolean requestsInterpolation() {
+        return GameServices.module().requestsPresentationInterpolation();
+    }
+
+    private void pressEscape(HeadlessTestFixture fixture) throws Exception {
+        var title = GameServices.module().getTitleScreenProvider();
+        var input = new com.openggf.control.InputHandler();
+        var field = title.getClass().getDeclaredField("input");
+        field.setAccessible(true);
+        field.set(title, input);
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        fixture.stepIdleFrames(1);
+    }
+
     @Test void deathMenuExitLeavesForTheTitleScreen() throws Exception {
         var fixture = launch(WidescreenAspect.NATIVE_4_3);
         fixture.stepIdleFrames(2);

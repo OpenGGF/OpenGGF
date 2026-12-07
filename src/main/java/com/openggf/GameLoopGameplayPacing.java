@@ -53,9 +53,23 @@ final class GameLoopGameplayPacing {
                 && (module.gameplayFrameController() != null || loop.resolveFadeManager().isActive());
         if (interrupted && runtime != null && !restoredBefore) runtime.clearPendingInput();
         if (interrupted) InputHandlerInternalAccess.discardRetainedGameplayInput(input);
-        boolean observeMotion = motion != null && modified && !held && boundary.mode() == GameMode.LEVEL
+        boolean levelPicture = motion != null && !held && context != null && boundary.mode() == GameMode.LEVEL
                 && (context.getGameStateManager() == null || !context.getGameStateManager().isGamePaused())
-                && loop.levelManager != null && motion.prepare(loop.levelManager, boundary, runtime.policy().gameplaySpeedPercent());
+                && loop.levelManager != null;
+        boolean observeMotion = levelPicture && modified
+                && motion.prepare(loop.levelManager, boundary, runtime.policy().gameplaySpeedPercent());
+        // A module that owns its own fractional step budget (rather than Game Speed)
+        // reports the leftover hundredths so the same render-only blend can run.
+        int moduleRemainder = -1;
+        if (!observeMotion && levelPicture && !modified && paced && module.requestsPresentationInterpolation()) {
+            int percent = (int) Math.round(module.gameplayAudioPlaybackRate() * 100.0);
+            int remainder = module.presentationRemainderHundredths();
+            if (percent % 100 != 0 && remainder >= 0 && remainder <= 99
+                    && motion.prepare(loop.levelManager, boundary, percent)) {
+                observeMotion = true;
+                moduleRemainder = remainder;
+            }
+        }
         if (steps == 0) {
             zeroStep.accept(runtime);
             if(held && runtime!=null) runtime.clearPendingInput();
@@ -83,7 +97,7 @@ final class GameLoopGameplayPacing {
             if (audioOwned) audio.setForwardPlaybackRate(1.0);
             audioOwned = false;
         } else if (observeMotion) {
-            motion.complete(runtime.remainder());
+            motion.complete(moduleRemainder >= 0 ? moduleRemainder : runtime.remainder());
         }
         return audioOwned;
     }

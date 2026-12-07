@@ -244,6 +244,25 @@ public final class InfiniteSonicMod implements GgfMod {
         @Override public int gameplayStepsPerFrame() {
             return active ? clock.nextFrameSteps() : super.gameplayStepsPerFrame();
         }
+        /**
+         * A fractional pace alternates whole ticks, which judders on a 60 Hz picture.
+         * Ask for the engine's render-only blend while that pace is live. A whole
+         * speed, and {@link ChallengeClock#end()} on death, EXIT and Escape, present
+         * the exact tick again so the player's interpolation setting returns.
+         * RESTART reloads at 1×. The saved preference is a boolean that ships false,
+         * so an explicit off cannot be told from the default; the course therefore
+         * blends either way and stops asking when the run no longer needs it.
+         */
+        @Override public boolean requestsPresentationInterpolation() {
+            if (!active) return false;
+            double rate = clock.multiplier();
+            if (!Double.isFinite(rate)) return false;
+            int percent = (int) Math.round(rate * 100.0);
+            return percent % 100 != 0;
+        }
+        @Override public int presentationRemainderHundredths() {
+            return requestsPresentationInterpolation() ? clock.presentationRemainderHundredths() : 0;
+        }
         /** CONTINUE winds the run back with the engine's rewind; see {@link CourseRewind}. */
         @Override public com.openggf.game.rewind.ScriptedRewind scriptedRewind() {
             return active ? rewind : super.scriptedRewind();

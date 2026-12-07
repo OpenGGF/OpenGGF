@@ -26,6 +26,12 @@ public final class ChallengeClock implements RewindSnapshottable<ChallengeClock.
     private double step = RAMP_PER_FRAME;
     /** The live, ramped pace that steps the game and the audio; 1x once the run has ended. */
     public double multiplier() { return ended ? 1.0 : rate; }
+    /** Leftover budget toward the next tick after the last presentation step, in hundredths. */
+    public int presentationRemainderHundredths() {
+        int hundredths = (int) Math.round(fraction * 100.0);
+        if (hundredths <= 0) return 0;
+        return Math.min(99, hundredths);
+    }
     /**
      * Each 30-second stage adds a quarter of the current speed, rounded to 0.05x: 1x, 1.25x,
      * 1.55x, 1.95x, 2.45x, 3.05x, 3.8x ... up to the 32x host ceiling.

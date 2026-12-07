@@ -2205,6 +2205,13 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Infinite Sonic** interpolates a course while its speed is fractional, so the
+  picture no longer judders between short and long steps. The blend snaps to
+  whole pixels. A whole speed, and the end of a run, uses the player's
+  interpolation setting again. A module can ask for that blend with
+  `requestsPresentationInterpolation` and report the leftover hundredths of a
+  tick.
+
 - Creator-authored zones spawn their objects in spatial order again. The
   retail object cursor stops at the first stored record beyond the camera
   window, which only suits cartridge layouts; a creator layout listing a far

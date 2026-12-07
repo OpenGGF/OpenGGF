@@ -141,6 +141,25 @@ public interface GameModule {
     default double gameplayAudioPlaybackRate() { return 1.0; }
 
     /**
+     * Whether this presentation frame should blend the level picture across this
+     * module's fractional {@link #gameplayStepsPerFrame()} budget. The host asks
+     * before the frame and again when it draws. True admits that render-only
+     * blend even when the saved interpolation preference is off; false leaves
+     * the preference in charge. Recordings and screenshots stay exact. Default
+     * false.
+     */
+    default boolean requestsPresentationInterpolation() { return false; }
+
+    /**
+     * Hundredths ({@code 0..99}) of a native tick already budgeted past the whole
+     * steps {@link #gameplayStepsPerFrame()} just returned. The host reads this
+     * once, immediately afterwards, and only while
+     * {@link #requestsPresentationInterpolation()} is true. Any other value
+     * presents the exact tick.
+     */
+    default int presentationRemainderHundredths() { return 0; }
+
+    /**
      * A rewind this game drives itself during live level play, or {@code null}. While
      * one is returned the host records rewind history even with live rewind switched
      * off, and runs the rewind whenever it asks. See

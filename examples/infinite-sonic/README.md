@@ -14,7 +14,7 @@ forces native 4:3. On the course Sonic's top running speed is **7/8 of stock** (
 instead of 0x600; acceleration, jumps and rolling are unchanged), and he starts running at
 that speed. He still shows the stock full-speed running frames (and the faster rolling frames),
 from 0x500 instead of the stock 0x600 he can no longer reach. The whole game speeds up **every 30 seconds of active play**, each time by a quarter of its current speed (rounded to 0.05×), so every step feels about as big as the last: 1× → 1.25× → 1.55× → 1.95× → 2.45× → 3.05× and so on. Each step glides in over about a second
-(as the rewind tape coast ramps its speed) rather than snapping. Pausing stops the countdown.
+(as the rewind tape coast ramps its speed) rather than snapping. At a fractional speed the course asks the engine to interpolate the picture, snapped to whole pixels, so a 60 Hz display does not alternate a short step and a long one. A whole speed uses the player's own interpolation setting again, and so does the end of a run: death, EXIT, Escape and RESTART. That setting ships off, and an explicit off is stored as the same value, so a fractional course stays smooth either way. Pausing stops the countdown.
 The camera scrolls at a minimum of **two thirds of Sonic’s stock maximum run speed** (4 pixels per tick),
 letting Sonic gain ground until his centre reaches **45% of the screen width**, just left of centre, so
 more of the screen shows the course ahead than behind. There the camera follows his position, keeping him on screen

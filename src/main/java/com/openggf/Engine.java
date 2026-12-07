@@ -3091,7 +3091,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						suspension.requiresScenePicture() || liveStepPicturePending,
 						FrameRateResolver.pacing(configService), output,
 						endpoints.speakerRegulated().getAsBoolean(),
-						configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION), screenshotRequested,
+						livePresentationInterpolation(), screenshotRequested,
 						FrameRateResolver.automaticPresentation(configService));
 			}
 			public boolean tick(boolean interpolationActive) {
@@ -3269,9 +3269,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		renderScheduledFrame(new LivePictureRequest.CaptureLatest());
 	}
 
+	/**
+	 * The saved interpolation preference, or a module asking to blend its own
+	 * fractional step budget for this picture. Recordings stay exact.
+	 */
+	private boolean livePresentationInterpolation() {
+		if (configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)) return true;
+		var context = gameLoop == null ? null : gameLoop.resolveGameplayModeContext();
+		if (context == null || !context.isGameplayRuntimeReady()) return false;
+		var session = context.getWorldSession();
+		var module = session == null ? null : session.getGameModule();
+		return module != null && module.requestsPresentationInterpolation();
+	}
+
 	/** Install live capture intent before native service dispatch. */
 	private void prepareLiveMotion(boolean interpolationActive) {
-		livePacedMotion.beginService(configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)
+		livePacedMotion.beginService(livePresentationInterpolation()
 				&& liveCaptureController.state() != LiveCaptureController.State.ACTIVE);
 		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}

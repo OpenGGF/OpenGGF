@@ -24,6 +24,73 @@ import static org.lwjgl.opengl.GL11.*;
 
 @Isolated @EnabledOnOs(OS.LINUX)
 class TestLevelMotionPixels {
+    /**
+     * The 1.55× phase is 55 hundredths of a tick. A filtered framebuffer would
+     * invent colours and soften hard pixel edges; the level blend must not.
+     */
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void fractionalPhaseStaysAsSharpAsTheExactPicture() throws Exception {
+        var settings = settings();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            for (int frame = 0; frame < 3; frame++) session.step(null);
+            for (int frame = 0; frame < 240 && GameServices.fade().isActive(); frame++) session.step(null);
+            assertFalse(GameServices.fade().isActive());
+            var level = GameServices.level();
+            assertTrue(level.spritePresentationRenderer().supportsMotion());
+            var camera = GameServices.camera();
+            camera.setX((short) 0x300);
+            camera.setY((short) 0);
+            NativePositionOps.writeXPosPreserveSubpixel(session.player(), 0x300 + 0xA0);
+            NativePositionOps.writeYPosPreserveSubpixel(session.player(), 80);
+            GameServices.sprites().refreshPlayableRenderFlags(camera);
+            level.parallaxManager.update(level.currentZone, level.currentAct, camera, level.frameCounter);
+            prime(level);
+            move(level, session, 4);
+            publishObservation(level);
+            var exact = session.render();
+            nonblank(exact);
+            var blended = between(session, 0.55, true);
+            assertFalse(Arrays.equals(exact.pixels(), blended.pixels()),
+                    "the 0.55 phase must move the picture, or sharpness is not being measured");
+            int exactEdges = hardEdges(exact);
+            int blendedEdges = hardEdges(blended);
+            int exactColours = colours(exact);
+            int blendedColours = colours(blended);
+            assertTrue(blendedEdges >= exactEdges * 0.9,
+                    "blended hard edges " + blendedEdges + " vs exact " + exactEdges);
+            assertTrue(blendedColours <= exactColours + 16,
+                    "blended colours " + blendedColours + " vs exact " + exactColours);
+        }
+    }
+
+    private static int hardEdges(RgbaImage image) {
+        int[] pixels = image.pixels();
+        int width = image.width();
+        int count = 0;
+        for (int y = 0; y < image.height(); y++) {
+            int row = y * width;
+            for (int x = 1; x < width; x++) {
+                if (channelGap(pixels[row + x], pixels[row + x - 1]) >= 48) count++;
+            }
+        }
+        return count;
+    }
+
+    private static int channelGap(int a, int b) {
+        int gap = 0;
+        for (int shift = 0; shift <= 24; shift += 8) {
+            gap = Math.max(gap, Math.abs(((a >> shift) & 0xff) - ((b >> shift) & 0xff)));
+        }
+        return gap;
+    }
+
+    private static int colours(RgbaImage image) {
+        var seen = new java.util.HashSet<Integer>();
+        for (int pixel : image.pixels()) seen.add(pixel);
+        return seen.size();
+    }
+
     @Test @RequiresRom(SonicGame.SONIC_1)
     void ghz1BlendsOnlyPresentationAndInvalidatesAtNativeBoundaries() throws Exception {
         check(RomTestUtils.ensureSonic1RomAvailable().toPath(), false);
