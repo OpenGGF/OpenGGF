@@ -193,7 +193,7 @@ launch:
 
 # ── Discord Rich Presence ──
 discord:
-  enabled: false   # Enable Discord Rich Presence updates
+  enabled: true    # Enable Discord Rich Presence updates
   showTimer: true   # Show the level timer in Rich Presence
   showZone: true   # Show the zone and act in Rich Presence
 

@@ -59,6 +59,7 @@ import com.openggf.game.session.ScheduledPlaybackInputOps;
 import com.openggf.game.session.SessionManager;
 import com.openggf.integration.presence.PresenceFormatter;
 import com.openggf.integration.presence.PresenceManager;
+import com.openggf.integration.presence.PresenceRunPolicy;
 import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
 import com.openggf.integration.presence.discord.DiscordIpcPresenceClient;
 import com.openggf.integration.presence.discord.DiscordIpcTransports;
@@ -264,6 +265,10 @@ public class GameLoop {
     }
 
     public GameLoop(EngineContext engineServices) {
+        this(engineServices, false);
+    }
+
+    GameLoop(EngineContext engineServices, boolean desktopPresenceAllowed) {
         this.engineServices = Objects.requireNonNull(engineServices, "engineServices");
         EngineServices.configure(this.engineServices);
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
@@ -324,7 +329,10 @@ public class GameLoop {
         this.escapeToMasterTitleController = new EscapeToMasterTitleController(
                 () -> resolveFadeManager().isActive(), suspension::leave, suspension::modOwnsEscapeTap);
         this.presenceManager = new PresenceManager(
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED),
+                desktopPresenceAllowed
+                        && configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED)
+                        && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
+                        && PresenceRunPolicy.allowsPublishing(),
                 configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER),
                 configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE),
                 new RuntimePresenceSnapshotProvider(this, configService),

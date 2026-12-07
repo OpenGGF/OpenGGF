@@ -78,6 +78,9 @@ under the matching area heading; see the
   In Sonic 3&K, the MGZ miniboss treats a creator character that behaves like
   Knuckles as Knuckles, as the ROM's character test does.
 
+- Discord Rich Presence is enabled by default. Tests, headless tools and linked
+  Git worktrees automatically suppress presence, and saved opt-outs still apply.
+
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.

@@ -1,8 +1,11 @@
 package com.openggf.integration.presence;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.LongSupplier;
@@ -22,6 +25,24 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestPresenceManager {
+
+    @Test
+    void testProcessSuppressesDesktopPresence() {
+        assertFalse(PresenceRunPolicy.allowsPublishing());
+    }
+
+    @Test
+    void linkedCheckoutIsDetectedFromAnArtifactPath(@TempDir Path root) throws IOException {
+        Path primary = Files.createDirectories(root.resolve("primary"));
+        Path gitDir = Files.createDirectories(primary.resolve(".git/worktrees/feature"));
+        Files.writeString(gitDir.resolve("commondir"), "../..\n");
+        Path linked = Files.createDirectories(root.resolve("linked checkout"));
+        Files.writeString(linked.resolve(".git"), "gitdir: ../primary/.git/worktrees/feature\n");
+        Path artifact = Files.createDirectories(linked.resolve("target")).resolve("OpenGGF.jar");
+
+        assertTrue(PresenceRunPolicy.isLinkedWorktree(artifact));
+        assertFalse(PresenceRunPolicy.isLinkedWorktree(primary));
+    }
 
     @Test
     void tick_disabledConfigDoesNotConnectOrUpdate() {
