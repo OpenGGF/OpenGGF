@@ -4478,7 +4478,7 @@ class TestBuildToolingGuard {
         String developerSetup = Files.readString(Path.of("docs/guide/contributing/dev-setup.md"));
         assertFalse(developerSetup.contains("git clone --recurse-submodules"),
                 "the default developer clone must not initialize optional disassembly references");
-        assertTrue(Pattern.compile("(?m)^git clone(?: --branch develop)? https://github\\.com/OpenGGF/OpenGGF\\.git\\s*$")
+        assertTrue(Pattern.compile("(?m)^git clone(?: --branch develop)? https://git\\.openggf\\.com/OpenGGF/OpenGGF\\.git\\s*$")
                         .matcher(developerSetup).find(),
                 "the default developer setup must use an ordinary clone, optionally selecting develop");
         assertTrue(developerSetup.contains("git submodule update --init"),

@@ -1,6 +1,6 @@
 # Shared-checkout integration ownership
 
-Issue [#256](https://github.com/OpenGGF/OpenGGF/issues/256) follows concurrent
+Issue [#256](https://git.openggf.com/OpenGGF/OpenGGF/issues/256) follows concurrent
 main-checkout merges and a failed pull that fell through to merge/push.
 Base investigated was `92dd2135fb9ac376644e8001c268a21d1c6c2cea`.
 

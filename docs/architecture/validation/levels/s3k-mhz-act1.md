@@ -250,15 +250,15 @@ BizHawk 2.11 from the same Data Select inlet. The top-solid accuracy change
 `42821ffe33` binds new contacts to the 1–16 pixel window in `loc_1E45A`
 (sonic3k.asm:42044-42055). The subsequent MHZ parity work established the
 paired inlet and early route behavior
-([#603](https://github.com/OpenGGF/OpenGGF/pull/603),
-[#605](https://github.com/OpenGGF/OpenGGF/pull/605),
-[#606](https://github.com/OpenGGF/OpenGGF/pull/606),
-[#607](https://github.com/OpenGGF/OpenGGF/pull/607),
-[#608](https://github.com/OpenGGF/OpenGGF/pull/608),
-[#609](https://github.com/OpenGGF/OpenGGF/pull/609),
-[#610](https://github.com/OpenGGF/OpenGGF/pull/610),
-[#611](https://github.com/OpenGGF/OpenGGF/pull/611),
-[#613](https://github.com/OpenGGF/OpenGGF/pull/613)).
+([#603](https://git.openggf.com/OpenGGF/OpenGGF/pulls/603),
+[#605](https://git.openggf.com/OpenGGF/OpenGGF/pulls/605),
+[#606](https://git.openggf.com/OpenGGF/OpenGGF/pulls/606),
+[#607](https://git.openggf.com/OpenGGF/OpenGGF/pulls/607),
+[#608](https://git.openggf.com/OpenGGF/OpenGGF/pulls/608),
+[#609](https://git.openggf.com/OpenGGF/OpenGGF/pulls/609),
+[#610](https://git.openggf.com/OpenGGF/OpenGGF/pulls/610),
+[#611](https://git.openggf.com/OpenGGF/OpenGGF/pulls/611),
+[#613](https://git.openggf.com/OpenGGF/OpenGGF/pulls/613)).
 
 The replacement retains inputs 0–25,628, then freezes the shared
 `StageplayRoutePlanner` suffix into the script and BK2 for 31,375 rows.
@@ -280,7 +280,7 @@ The ring count remains an open parity item. At input 15,364 the engine
 has one ring and the ROM has zero while Sonic's position and velocity still
 match. At the miniboss defeat the engine has 20 rings and the ROM has 18.
 The paired route meets the same milestones in both replays.
-See the [paired route review](https://github.com/OpenGGF/OpenGGF/pull/637).
+See the [paired route review](https://git.openggf.com/OpenGGF/OpenGGF/pulls/637).
 
 In the paired Act 2 handoff, BizHawk 2.11 shows that Sonic regains
 player control after the results tally and before the title card finishes. Held Right at input 31,170

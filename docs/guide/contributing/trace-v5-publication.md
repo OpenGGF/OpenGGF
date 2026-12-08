@@ -47,7 +47,7 @@ verified user-supplied ROM and a destination that does not exist.
 | S3K complete/named run | BK2 + `--trace-profile complete_run` or `--run-id <id>` | level, bonus, and special-stage segments; optional manifest |
 
 Sonic CD (USA) uses the same native harness with `--scd-trace` and explicit
-CUE/BIN, BIOS and power-on BK2 inputs. See the [TraceChaser stage workflow](https://github.com/OpenGGF/TraceChaser/blob/main/bizhawk-headless/README.md#sonic-cd-stage-recorder)
+CUE/BIN, BIOS and power-on BK2 inputs. See the [TraceChaser stage workflow](https://git.openggf.com/OpenGGF/TraceChaser/src/branch/main/bizhawk-headless/README.md#sonic-cd-stage-recorder)
 for capture and repeatability commands. A CD stage candidate contains
 `metadata.json`, `physics.csv.gz`, `aux_state.jsonl.gz` and
 `vint_service_timing.jsonl.gz`, even when the last stream is logically empty.
