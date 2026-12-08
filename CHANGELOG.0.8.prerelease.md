@@ -126,7 +126,9 @@ under the matching area heading; see the
 
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
   original 512-pixel background strip, retains the streamed hills under the
-  water shear and matches the cartridge's fixed-point water perspective.
+  water shear at native 320-pixel width (using the layout-backed renderer in
+  widescreen and directed views so mountains and hills never clip past the
+  320-pixel stream), and matches the cartridge's fixed-point water perspective.
   Green Hill flowers follow the original tile update order. Sonic 1 also
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
