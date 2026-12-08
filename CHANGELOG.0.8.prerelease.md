@@ -58,8 +58,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- Sonic 2 boss defeat explosions draw in front of foreground terrain, including
-  the grass around Emerald Hill Act 2's drill car.
+- Sonic 2 boss defeat explosions draw over the foreground and appear after
+  their initialization tick. Offscreen objects no longer use sprite slots
+  that hide parts of the Emerald Hill Act 2 drill car during its defeat.
 
 - Discord Rich Presence is enabled by default. Tests, headless tools and linked
   Git worktrees automatically suppress presence, and saved opt-outs still apply.

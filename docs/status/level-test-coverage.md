@@ -140,8 +140,10 @@ records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
 S2 Emerald Hill Act 2 defeat rendering uses the stock Sonic and Tails
-complete-emeralds recording. The grass overlap at BK2 row 59,880 is compared
-against BizHawk 2.11 with the same camera and player position. The
+complete-emeralds recording. Trace row 2849 and the BizHawk 2.11 image at
+BK2 row 59,881 show the same sprite-table publication. The comparison covers
+the blast's grass overlap, the first-display delay and the chassis and far
+wheel at the native scanline limits. The
 [shared-art rendering regression](../../src/test/java/com/openggf/game/sonic2/TestSonic2PlcSharedArtRendering.java)
 also checks the VDP priority of all seven Obj58 frames after art publication.
 The shared-art check does not cover full defeat routes for other bosses,
