@@ -247,7 +247,7 @@ the isolated fixture's containers, volumes and generated data after inspection.
 The project's own testbed runs the master (no verifier) as
 [CubeCoders AMP](https://cubecoders.com/AMP) instances on a shared host, from the
 `openggf-multi` template in
-[OpenGGF/openggf-amp-templates](https://github.com/OpenGGF/openggf-amp-templates).
+[OpenGGF/openggf-amp-templates](https://git.openggf.com/OpenGGF/openggf-amp-templates).
 Routing is by port: the master terminates TLS itself and enforces per-IP limits, so
 an SNI or HTTP reverse proxy in front of it would hide client addresses.
 

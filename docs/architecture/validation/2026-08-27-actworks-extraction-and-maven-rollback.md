@@ -2,7 +2,7 @@
 
 ## Preservation gate
 
-- Public repository: <https://github.com/OpenGGF/Actworks>
+- Public repository: <https://git.openggf.com/OpenGGF/Actworks>
 - Public/default branch: `main`, public visibility verified with GitHub CLI.
 - Actworks remote commit: `a0b86640e7b9269141576b2cdffce35a98930a66`.
 - OpenGGF reviewed source branch commit:

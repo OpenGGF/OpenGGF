@@ -19,7 +19,7 @@ includes IntelliJ project files. Any IDE with Maven support will work.
 ## Clone and Build
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
