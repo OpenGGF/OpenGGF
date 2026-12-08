@@ -7,7 +7,7 @@ Date: 2026-10-15. Branch: `feature/ai-editor-window-chrome-seam` (base `7277cef4
 The Dear ImGui editor spike (`feature/ai-editor-imgui-spike`, `d2b331a4c`) produced a
 mouse-first desktop editor. Review kept the engine free of a UI-toolkit dependency, kept the
 in-engine editor as the controller-friendly one, and moved the ImGui editor to its own GPL-3.0
-repository, [OpenGGF-Editor](https://github.com/OpenGGF/OpenGGF-Editor), which depends on the
+repository, [OpenGGF-Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor), which depends on the
 engine. This branch adds only the seam that such an editor needs.
 
 ## Seam

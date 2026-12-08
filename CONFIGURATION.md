@@ -1159,7 +1159,7 @@ prompts for the pad family in use (Xbox, PlayStation or keyboard). While it is
 shown it owns the gamepad, so Genesis mappings, debug and rewind buttons do not
 fire in the editor. The HUD is the only built-in editor UI; initialisation
 failures propagate as engine errors.
-A separate desktop editor, [OpenGGF-Editor](https://github.com/OpenGGF/OpenGGF-Editor),
+A separate desktop editor, [OpenGGF-Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor),
 replaces the HUD when its jar is on the class path; the engine finds it through the
 `EditorWindowChrome` service.
 With the HUD, `Tab` opens the library sheet, `F1` the editor menu, `Q` the tools

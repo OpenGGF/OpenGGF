@@ -18,8 +18,8 @@ on:
 permissions:
   contents: read
 
-# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
-# the artifact upload uses v3 on the project's Gitea Actions back end.
+# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
+# the artifact upload uses v3 on the project's Forgejo Actions backend.
 env:
   ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
 

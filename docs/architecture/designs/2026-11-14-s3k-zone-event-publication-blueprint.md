@@ -2,7 +2,7 @@
 
 Research baseline: `develop` at `5796486345`, inspected read-only on 2026-11-14.
 The reference model is HCZ's completed publication in
-[PR #271](https://github.com/OpenGGF/OpenGGF/pull/271), which is not yet on
+[PR #271](https://git.openggf.com/OpenGGF/OpenGGF/pulls/271), which is not yet on
 `develop`. **Observed** means inspected source at the baseline, not a test run.
 Severity ratings are survey hypotheses: each zone wave re-reads its owners and
 the disassembly before changing anything.

@@ -1,4 +1,4 @@
-# Publishing a GitHub release
+# Publishing an OpenGGF release
 
 **Pushing `master` automatically publishes a release** after validation and
 all native and universal-JAR builds succeed. No manual dispatch is required.
@@ -70,14 +70,12 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    ```
 
    This is the publication trigger. It starts validation and builds, then
-   creates a public, non-draft GitHub release. The workflow tags the exact
+   creates a public, non-draft Forgejo release. The workflow tags the exact
    pushed `github.sha`, not whichever commit a branch points to later.
 4. Find the push run and verify its commit and job results:
 
-   ```bash
-   gh run list --workflow release.yml --branch master --event push --limit 5
-   gh run view <run-id> --json headSha,event,status,conclusion,jobs,url
-   ```
+   Open the [Forgejo Actions runs](https://git.openggf.com/OpenGGF/OpenGGF/actions)
+   and select the Release workflow for the pushed SHA.
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
    with Windows, Linux, and both universal-JAR downloads, plus macOS when its
@@ -85,10 +83,10 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
-   gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets
+   fj -H git.openggf.com release view v<version>
    ```
 
-   A push accepted by GitHub, a green build, and uploaded Actions artifacts
+   A push accepted by Forgejo, a green build, and uploaded Actions artifacts
    are intermediate results. Report publication after checking the release
    itself. For a failed or cancelled run, inspect its tag and any partial
    release before retrying.
@@ -221,122 +219,33 @@ for why only the pinned hash is trusted by default.
 
 ## Website refresh after publication
 
-After `release` succeeds, the separate `notify-website` job sends an
-`engine-release` repository dispatch to `OpenGGF/OpenGGF-WebZone`. That site's
-refresh workflow updates its release cache and pushes a commit when it changes;
-Cloudflare Pages then rebuilds the static site. The notification is part of the
-publishing workflow because a release created with `GITHUB_TOKEN` does not
-trigger another workflow listening for `release: published`.
+WebZone's deployment timer rebuilds Cloudflare Pages when the public Forgejo
+game releases change. After publication, check the displayed release and its
+download links at [openggf.com](https://openggf.com).
 
-Configure the **engine repository's** Actions secret `WEBZONE_DISPATCH_PAT`
-with a fine-grained token whose resource owner is `OpenGGF`, repository access
-is limited to `OpenGGF-WebZone`, and repository permission is **Contents: write**
-(Metadata: read is included). Complete any organization approval required for
-the token. The engine's ordinary `GITHUB_TOKEN` cannot write to the website repo.
-See GitHub's [repository dispatch permissions](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event).
+## Forgejo rollout
 
-A missing secret or rejected API request fails `notify-website`; the engine
-release has already been published. Fix the credential and rerun **only the
-failed job**, rather than all jobs, to avoid attempting to publish the same tag.
-For immediate recovery, run:
+The primary forge is [git.openggf.com](https://git.openggf.com/OpenGGF/OpenGGF).
+The Release workflow publishes the packages, corresponding source archive
+and checksums as Forgejo release assets.
 
-```bash
-gh workflow run refresh-on-release.yml --repo OpenGGF/OpenGGF-WebZone
-```
+The multiplayer deploy job publishes separate rolling prereleases. Configure
+`AMP_INSTANCE_ID_DEVELOP`, `AMP_INSTANCE_ID_NEXT`, `AMP_URL` and `AMP_USERNAME`
+as repository variables and `AMP_PASSWORD` as a repository secret. Set
+`RELEASE_TAG_DEVELOP` to `multi-dev-latest` and `RELEASE_TAG_NEXT` to
+`multi-next-latest`. Configure AMP to download from Forgejo before enabling
+that deployment job.
 
-The website also has a daily scheduled refresh as a backstop. Confirm the cache
-refresh run, its Cloudflare Pages check, and the version/download links served
-at [openggf.com](https://openggf.com) before reporting that the website updated.
-
-## GitHub outage contingency
-
-GitHub blocked the organization's Actions on 2026-12-04 while `git push` to
-github.com kept working. The workflows therefore also run unchanged on a
-self-hosted Gitea Actions back end, and publish without GitHub releases:
-
-| Role | Host |
+| Runner label | Used by |
 |---|---|
-| Public repository, tags and release notes | Codeberg, `codeberg.org/OpenGGF/OpenGGF` (Forgejo). We push to it; it cannot pull-mirror GitHub. |
-| Builds and deploys | Gitea at `home.jamesj999.co.uk:3000`, repository `OpenGGF/OpenGGF`, a pull mirror of Codeberg. |
-| Downloads | Cloudflare R2, served at `https://downloads.openggf.com`. Binaries never go on Codeberg. |
+| `ubuntu-latest` | CI, Linux builds, publishing and multiplayer |
+| `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
+| `macos-15` | Optional macOS package |
+| `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
 
-Each workflow sets `ON_GITHUB` once, from `github.server_url`, and gates the
-GitHub-only steps on it. On GitHub nothing changes. Elsewhere:
-
-- `release.yml` stages every release file plus `OpenGGF-<version>-source.tar.gz`
-  (a `git archive` of the released commit, for GPL-3 corresponding source) and
-  `SHA256SUMS` with [`tools/release/contingency_release.py`](../../tools/release/contingency_release.py),
-  uploads them to `releases/<version>/`, pushes tag `v<version>` to Codeberg,
-  creates a notes-only Codeberg release that links the R2 files and checksums,
-  and only then writes `releases/latest.json` (version, tag, commit, date, and
-  each file's name, size, SHA-256 and URL). Before building the release it
-  rejects a version whose tag exists on the Gitea mirror, Codeberg or GitHub, or
-  whose `releases/<version>/` prefix exists in R2. Versions are never reused.
-- `notify-website` prints a reminder instead of dispatching to OpenGGF-WebZone;
-  refresh the website by hand. It never fails the release.
-- `ci.yml`'s `deploy-multiplayer` uploads the rolling server to
-  `multiplayer/<RELEASE_TAG>/openggf-racing-server.zip` in R2, where the AMP
-  template downloads it from `https://downloads.openggf.com/multiplayer/{{ReleaseTag}}/`.
-  Gitea ignores `environment:`, so the branch values come from repository
-  variables, and `smoke` has no 30-minute quiet period.
-- Artifact steps use `actions/upload-artifact@v3`/`download-artifact@v3`:
-  the official v4 actions treat Gitea as GitHub Enterprise Server and stop.
-- The push-policy checks cannot query GitHub's run history, so they validate
-  the push's own range (a new branch: everything since `master`). A superseded
-  or failed run's commits are not re-checked there; re-run policy locally with
-  `bash .githooks/validate-policy.sh ci-push <base> <head> <branch>` when in doubt.
-
-### Gitea setup
-
-- Enable Actions on the mirror repository. Confirm that a mirror sync starts the
-  `push` workflows; trigger a sync after pushing to Codeberg with **Synchronize
-  now** or `POST /api/v1/repos/OpenGGF/OpenGGF/mirror-sync`.
-- Leave `[actions] DEFAULT_ACTIONS_URL = github` so `actions/*` resolve from github.com.
-- Runners only build pushes to our own branches. Do not add fork pull-request
-  workflows on them.
-
-| Runner label | Runs | Needs |
-|---|---|---|
-| `ubuntu-latest` | policy, tests, guards, Linux native, universal JARs, release, multiplayer deploy | Ubuntu image with `sudo`/apt, `git`, `curl`, `python3` and `python3-venv` |
-| `windows-latest` | Windows native package | MSVC Build Tools, Python 3.12, PowerShell 7 (`pwsh`) and Git Bash (`bash`) on `PATH` |
-| `macos-15` | macOS native package (optional; never blocks) | Apple Silicon Mac |
-| `self-hosted`, `release-fixtures` | manual ROM validation and trace replay | ROM paths as before |
-
-### Secrets and variables
-
-| Host | Name | Kind | Used by |
-|---|---|---|---|
-| Gitea | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | release, multiplayer deploy (R2 token with Object Read and Write on the bucket only) |
-| Gitea | `R2_ENDPOINT` | variable or secret | `https://<account-id>.r2.cloudflarestorage.com` |
-| Gitea | `R2_BUCKET` | variable or secret | the bucket behind `downloads.openggf.com` |
-| Gitea | `DOWNLOADS_BASE_URL` | variable, optional | public base URL; defaults to `https://downloads.openggf.com` |
-| Gitea | `CODEBERG_TOKEN` | secret | Codeberg tag push and release (`write:repository`, from an account with write access) |
-| Gitea | `AMP_URL`, `AMP_USERNAME` | variable | multiplayer deploy, as on GitHub |
-| Gitea | `AMP_PASSWORD` | secret | multiplayer deploy (repository-level; no environments) |
-| Gitea | `AMP_INSTANCE_ID_DEVELOP`, `AMP_INSTANCE_ID_NEXT` | variable | AMP instance per branch |
-| Gitea | `RELEASE_TAG_DEVELOP`, `RELEASE_TAG_NEXT` | variable | R2 folder per branch under `multiplayer/` |
-| Gitea | `SONIC1_ROM_PATH`, `SONIC2_ROM_PATH`, `S3K_ROM_PATH` | variable | `release-fixtures` jobs, as on GitHub |
-| GitHub | `WEBZONE_DISPATCH_PAT`, environment `AMP_INSTANCE_ID`/`RELEASE_TAG`/`AMP_PASSWORD`, repository `AMP_URL`/`AMP_USERNAME`, ROM paths | unchanged | unchanged |
-
-### Publishing during an outage
-
-1. Prepare the release exactly as above. Push `master` to Codeberg and to
-   GitHub, then synchronize the Gitea mirror.
-2. Watch the Release run on Gitea. Confirm the Codeberg release, the files under
-   `https://downloads.openggf.com/releases/<version>/`, and `releases/latest.json`.
-3. Push the same tag to GitHub (`git push origin v<version>` from a fetch of the
-   Codeberg tag), so a later GitHub run rejects the reused version.
-4. Refresh the website by hand.
-
-**Manual fallback** when the Gitea runners are unavailable too: build the
-packages locally from the release commit (or download a finished Gitea run's
-artifacts), then from a clean checkout of that commit run
-`python3 tools/release/contingency_release.py stage --version <version> --commit <sha> --out <dir> <files...>`.
-Upload `<dir>/files/` to `releases/<version>/` with `rclone copy` or
-`aws s3 cp --recursive --endpoint-url "$R2_ENDPOINT"`, push `<sha>` to Codeberg
-as `refs/tags/v<version>`, run `contingency_release.py codeberg-release --tag v<version> --commit <sha> --notes <dir>/release-notes.md`
-with `CODEBERG_TOKEN` exported (never on the command line), and upload
-`<dir>/latest.json` to `releases/latest.json` last.
+Check the exact build SHA, the release tag and each download on Forgejo after
+a master push. The [local PR gate](../../tools/testing/README.md#local-pr-gate-on-forgejo)
+can post bounded checks while Forgejo Actions runners are unavailable.
 
 ## When `release` is skipped
 
