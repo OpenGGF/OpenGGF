@@ -375,6 +375,8 @@ class TestSonic2PlcSharedArtRendering {
             // Immutable mapping: Map_obj58_000E (mappings/sprite/obj58.asm:10-12), followed by six 4x4 frames.
             int side = frame == 0 ? 2 : 4;
             int tile = frame == 0 ? 0 : 4 + (frame - 1) * 16;
+            assertTrue(sheet.getFrame(frame).pieces().getFirst().priority(),
+                    "Obj58's art word draws the explosion over high-priority terrain");
             assertPiece(ObjectArtKeys.BOSS_EXPLOSION, frame, expected,
                     side, side, -side * 4, -side * 4, tile);
         }
