@@ -156,7 +156,7 @@ with a controller or a keyboard.
 
 It does not paint pixel art or edit the games' scripted events and bosses. See the
 [level editor guide](creating/level-editor.md). When you install the optional
-desktop app [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor), it replaces
+desktop app [OpenGGF Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor), it replaces
 the built-in editor interface.
 
 ## Stageplay
@@ -270,7 +270,7 @@ Time Attack comes with every build, including the native packages. See
   [testing](contributing/testing.md) and [headless testing](contributing/headless-testing.md).
 - **Trace replay and visual trace test mode.** Compare the engine with BizHawk
   recordings in tests, or watch a replay in the engine. The recording tools live in
-  [TraceChaser](https://github.com/OpenGGF/TraceChaser), an optional submodule.
+  [TraceChaser](https://git.openggf.com/OpenGGF/TraceChaser), an optional submodule.
 - **ROM tools.** Find and verify ROM offsets, test decompression and inspect art load
   lists. See [tooling](cross-referencing/tooling.md).
 - **Cross-referencing guides.** These guides map the engine to the disassembly. Start

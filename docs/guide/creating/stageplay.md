@@ -25,7 +25,7 @@ desktop editor.
 - Your own ROMs for each game you use. OpenGGF reads all art, music and
   sounds from them; scene files contain none.
 - For films: FFmpeg on your `PATH`.
-- Optional: [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor), the
+- Optional: [OpenGGF Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor), the
   desktop app. It edits the same scene files as the editor built into the engine.
 
 ## Ways to work

@@ -8,7 +8,7 @@ Which parts of the OpenGGF repository have a strong enough ownership and depende
 boundary to become separately released OpenGGF-org projects?
 
 This began as a point-in-time boundary audit. Its first recommendation was implemented on
-2026-08-29 as [`OpenGGF/TraceChaser`](https://github.com/OpenGGF/TraceChaser) `v0.1.0`.
+2026-08-29 as [`OpenGGF/TraceChaser`](https://git.openggf.com/OpenGGF/TraceChaser) `v0.1.0`.
 OpenGGF pins exact commit `9e51ff79e7a542f3c50d96618a7e24e6fc72397e` at the optional
 `tools/tracechaser` gitlink. The remaining candidates are still recommendations.
 
