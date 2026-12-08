@@ -55,6 +55,17 @@ public class TestCanonicalAnimationMapping {
     }
 
     @Test
+    void cdAnimationsRoundTripThroughCanonical() {
+        for (var cdAnim : com.openggf.game.soniccd.player.CdSonicAnimation.values()) {
+            CanonicalAnimation canonical = cdAnim.toCanonical();
+            assertNotNull(canonical, "CD " + cdAnim + " should map to a canonical animation");
+            int resolved = com.openggf.game.soniccd.player.CdSonicAnimation.fromCanonical(canonical);
+            assertEquals(cdAnim.id(), resolved,
+                    "CD " + cdAnim + " -> " + canonical + " should round-trip back to " + cdAnim.id());
+        }
+    }
+
+    @Test
     void unsupportedAnimationsReturnMinusOne() {
         assertEquals(-1, Sonic1AnimationIds.fromCanonical(CanonicalAnimation.SPINDASH));
         assertEquals(-1, Sonic2AnimationIds.fromCanonical(CanonicalAnimation.WARP1));

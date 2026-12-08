@@ -1407,8 +1407,10 @@ final class ObjectTouchResponseController {
             // KiS2 gameRevision=3 Touch_Enemy_Part2 has the same ordinary-hit
             // tail; its multi-sprite boss_hitcount2 branch returns earlier.
             sprite.setDoubleJumpFlag(2);
-            sprite.setAnimationId(0x21);
-            sprite.setForcedAnimationId(0x21);
+            int dropAnim = sprite.resolveAnimationId(com.openggf.game.CanonicalAnimation.GLIDE_DROP);
+            int resolvedDrop = dropAnim >= 0 ? dropAnim : 0x21;
+            sprite.setAnimationId(resolvedDrop);
+            sprite.setForcedAnimationId(resolvedDrop);
             sprite.setObjectMappingFrameControl(false);
             // ROM clears x_flip, then sets it when the reflected x_vel is >= 0.
             sprite.setDirection((short) negX < 0

@@ -8,6 +8,7 @@ import java.util.Objects;
 public final class ModApiVersion {
     // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
+    // Candidate 0.7 appends 12 S3K/CD CanonicalAnimation entries (GLIDE through BOOSTER) after HOMING_DIVE_DOWN.
     // Candidate 0.7 includes final-plane pilot banks with per-frame binary native clear masks.
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.
