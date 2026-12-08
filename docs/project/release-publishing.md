@@ -237,8 +237,8 @@ that deployment job.
 
 | Runner label | Used by |
 |---|---|
-| `openggf-ci-linux` | Ordinary Linux CI, branch policy and candidate creator kits |
-| `ubuntu-latest` | Linux release builds and validation, publishing, multiplayer and older workflow revisions |
+| `openggf-ci-linux` | Lightweight pull-request and push policy checks |
+| `ubuntu-latest` | Maven CI, candidate creator kits, Linux releases, publishing, multiplayer and older workflow revisions |
 | `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
 | `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
 

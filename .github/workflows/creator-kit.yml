@@ -25,7 +25,7 @@ env:
 jobs:
   creator-kit:
     if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-linux' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

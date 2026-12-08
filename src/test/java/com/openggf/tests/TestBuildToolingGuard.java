@@ -1711,19 +1711,18 @@ class TestBuildToolingGuard {
     }
 
     @Test
-    void forgejoOverflowRunnerShouldOnlyReceiveOrdinaryCi() throws Exception {
+    void forgejoOverflowRunnerShouldOnlyReceiveLightweightPolicyChecks() throws Exception {
         Path workflows = Path.of(".github/workflows");
         String ordinaryRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
                 + " && 'ubuntu-latest' || 'openggf-ci-linux' }}";
         Map<String, String> ci = yamlJobBlocks(Files.readString(workflows.resolve("ci.yml")));
 
-        for (String job : List.of("policy", "smoke", "guards", "test")) {
-            assertTrue(ci.get(job).contains(ordinaryRunner), job);
+        assertTrue(ci.get("policy").contains(ordinaryRunner));
+        assertTrue(Files.readString(workflows.resolve("push-policy.yml")).contains(ordinaryRunner));
+        for (String job : List.of("smoke", "guards", "test", "deploy-multiplayer")) {
+            assertTrue(ci.get(job).contains("runs-on: ubuntu-latest"), job);
         }
-        for (String workflow : List.of("creator-kit.yml", "push-policy.yml")) {
-            assertTrue(Files.readString(workflows.resolve(workflow)).contains(ordinaryRunner), workflow);
-        }
-        assertTrue(ci.get("deploy-multiplayer").contains("runs-on: ubuntu-latest"));
+        assertTrue(Files.readString(workflows.resolve("creator-kit.yml")).contains("runs-on: ubuntu-latest"));
         assertFalse(Files.readString(workflows.resolve("release.yml")).contains("openggf-ci-linux"));
     }
 

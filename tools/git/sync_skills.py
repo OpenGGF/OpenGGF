@@ -18,7 +18,6 @@ Origin: feature/ai-agents-md-canonical (2026-11-03), replacing hand mirroring.
 from __future__ import annotations
 
 import argparse
-import filecmp
 import shutil
 import sys
 from pathlib import Path
@@ -41,8 +40,9 @@ def drift(root: Path) -> list[str]:
     wanted, present = _files(source), _files(mirror)
     problems = [f'missing {MIRROR / p}' for p in sorted(wanted - present)]
     problems += [f'extra {MIRROR / p}' for p in sorted(present - wanted)]
+    # A copied file can retain its predecessor's size and timestamp.
     problems += [f'differs {MIRROR / p}' for p in sorted(wanted & present)
-                 if not filecmp.cmp(source / p, mirror / p, shallow=False)]
+                 if (source / p).read_bytes() != (mirror / p).read_bytes()]
     return problems
 
 
