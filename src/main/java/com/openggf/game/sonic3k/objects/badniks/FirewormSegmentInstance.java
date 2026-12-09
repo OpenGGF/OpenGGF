@@ -316,6 +316,17 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
         return COLLISION_FLAGS;
     }
 
+    /**
+     * {@code Child_DrawTouch_Sprite_FlickerMove} (sonic3k.asm:178227-178232) branches to
+     * {@code loc_849D8} (:178212-178217) without {@code Add_SpriteToCollisionResponseList} once
+     * the parent's {@code status} bit 7 is set, and {@code Obj_FlickerMove} never adds the debris
+     * again, so a retired segment holds no list entry.
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !retired && (head == null || !head.isDestroyed());
+    }
+
     @Override
     public int getCollisionProperty() {
         return 0;

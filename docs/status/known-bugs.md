@@ -37,7 +37,7 @@ Entries should include:
   placement.
 - **Related slow-motion cheat** — `Tit_ActivateCheat` (sonic.asm:2112-2128)
   also sets `f_slomocheat` from the overseas title C count. Its title flag
-  write belongs to [PR #544](https://github.com/OpenGGF/OpenGGF/pull/544).
+  write belongs to [PR #544](https://git.openggf.com/OpenGGF/OpenGGF/pulls/544).
   The pause loop that consumes it, `PauseGame` (_inc/PauseGame.asm:21-40),
   belongs to the discrepancy audit's gap #8 (pause cheats).
 - **Removal condition** — Add the ball factory, use the corresponding

@@ -99,7 +99,7 @@ class TestSonicConfigurationFileBootstrap {
         assertTrue(service.getBoolean(SonicConfiguration.SKIP_MOD_ZONE_TITLE_CARDS));
         assertFalse(savedConfig.containsKey(SonicConfiguration.SCREEN_WIDTH_PIXELS.name()),
                 "derived width must not be persisted");
-        assertFalse(service.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED));
+        assertTrue(service.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED));
         assertTrue(service.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER));
         assertTrue(service.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE));
     }

@@ -343,7 +343,7 @@ and no generated cache/build output.
 ### Task 4: Create and verify public `OpenGGF/Actworks`
 
 **Files:**
-- External remote: `https://github.com/OpenGGF/Actworks`
+- External remote: `https://git.openggf.com/OpenGGF/Actworks`
 - Local durable clone: `$PROJECTS_ROOT/Actworks`
 
 **Interfaces:**
@@ -385,7 +385,7 @@ match.
 - [ ] **Step 4: Create the durable local clone**
 
 ```bash
-git clone https://github.com/OpenGGF/Actworks.git "$PROJECTS_ROOT/Actworks"
+git clone https://git.openggf.com/OpenGGF/Actworks.git "$PROJECTS_ROOT/Actworks"
 git -C "$PROJECTS_ROOT/Actworks" status --short --branch
 ```
 

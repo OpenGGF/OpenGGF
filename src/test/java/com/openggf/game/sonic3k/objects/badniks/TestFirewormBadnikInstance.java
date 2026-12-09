@@ -55,6 +55,19 @@ class TestFirewormBadnikInstance {
                 "collision_flags 0: Obj_Fireworm never publishes a touch region");
     }
 
+    /**
+     * {@code ObjSlot_Fireworm}: {@code dc.b $C,$C,0,$1A} (sonic3k.asm:196543-196549). Render_Sprites
+     * reads these extents for the head's render_flags bit 7, so a head 14px above the camera
+     * top is still off-screen.
+     */
+    @Test
+    void theHeadUsesItsSlotTableRenderExtents() {
+        FirewormHeadInstance head = new FirewormHeadInstance(
+                new ObjectSpawn(BASE_X, BASE_Y, OBJECT_ID, 0, 0, false, 0));
+        assertEquals(0x0C, head.getOnScreenHalfWidth(), "width_pixels");
+        assertEquals(0x0C, head.getOnScreenHalfHeight(), "height_pixels");
+    }
+
     /** {@code loc_8F77A}: {@code cmpi.w #$80,d2} on the nearer player's X distance. */
     @Test
     void theHeadIsNotCreatedUntilAPlayerIsWithin80Pixels() {
@@ -255,15 +268,19 @@ class TestFirewormBadnikInstance {
         }
         FirewormSegmentInstance segment = segments(services).get(0);
         assertEquals(0x98, segment.getCollisionFlags(), "while the head lives");
+        assertTrue(segment.publishesTouchResponseListEntryThisFrame(), "listed while the head lives");
         head.setDestroyed(true);
         assertEquals(0, segment.getCollisionFlags(), "once status bit 7 is set on the parent");
         segment.update(5, p1);
+        assertFalse(segment.publishesTouchResponseListEntryThisFrame(),
+                "loc_849D8 skips Add_SpriteToCollisionResponseList");
         // A deleted head is absent when the surviving retired segment is
         // recreated. Retirement belongs to the segment, not the old reference.
         segment.attachHead(null);
         assertEquals(0, segment.getCollisionFlags(), "loc_849D8 clears collision permanently");
         segment.update(6, p1);
         assertEquals(0, segment.getCollisionFlags());
+        assertFalse(segment.publishesTouchResponseListEntryThisFrame(), "Obj_FlickerMove never lists");
     }
 
     /**

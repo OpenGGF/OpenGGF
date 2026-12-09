@@ -156,7 +156,7 @@ had dozens of traces across Sonic 1, Sonic 2 and Sonic 3 & Knuckles.
 For 0.6 we moved capture into TraceChaser and used headless BizHawk to
 record more than movement. That gave us sidekick and object state,
 collision data and the time spent waiting for loads.
-[TraceChaser](https://github.com/OpenGGF/TraceChaser)
+[TraceChaser](https://git.openggf.com/OpenGGF/TraceChaser)
 
 [Trace frontier log](../status/trace-frontier-log.md)
 
@@ -172,9 +172,9 @@ We added ways to compare what was on screen and what was going to the
 sound chip. Native checkpoint pixel capture, physical FM chip-bus capture
 and the clean-room `FastYm2612Dsp` behind `audio.fmCore=fast` all landed
 in this period.
-[Checkpoint capture](https://github.com/OpenGGF/OpenGGF/commit/fc29dcf37) ·
-[FM bus capture](https://github.com/OpenGGF/OpenGGF/commit/aefd59738) ·
-[Fast FM core](https://github.com/OpenGGF/OpenGGF/commit/354104dc0)
+[Checkpoint capture](https://git.openggf.com/OpenGGF/OpenGGF/commit/fc29dcf37) ·
+[FM bus capture](https://git.openggf.com/OpenGGF/OpenGGF/commit/aefd59738) ·
+[Fast FM core](https://git.openggf.com/OpenGGF/OpenGGF/commit/354104dc0)
 
 ### Which models were doing what?
 
@@ -245,10 +245,10 @@ Opus 5.5 led a few agents in one Claude Code session. The rules went in at
 18:25 and full-screen mod scenes at 19:16. The last mod code change came in
 at **05:26 the next morning**, **11 hours 50 minutes** after the brief. The
 API audit, docs and guard fixes were done by 07:35. PR #211 had 70 commits.
-[Rules](https://github.com/OpenGGF/OpenGGF/commit/975cd17c5) ·
-[Scene API](https://github.com/OpenGGF/OpenGGF/commit/8d668c7d8) ·
-[Last mod change](https://github.com/OpenGGF/OpenGGF/commit/8d9f021b8) ·
-[PR #211](https://github.com/OpenGGF/OpenGGF/pull/211)
+[Rules](https://git.openggf.com/OpenGGF/OpenGGF/commit/975cd17c5) ·
+[Scene API](https://git.openggf.com/OpenGGF/OpenGGF/commit/8d668c7d8) ·
+[Last mod change](https://git.openggf.com/OpenGGF/OpenGGF/commit/8d9f021b8) ·
+[PR #211](https://git.openggf.com/OpenGGF/OpenGGF/pulls/211)
 
 I played the builds as they came back. The map scroll wheel was broken.
 We needed tips on the cards and top bar. I wanted the characters to stand
@@ -268,7 +268,7 @@ Review caught Knuckles gliding backwards and we fixed the mapping frame
 using `Knuckles_Set_Gliding_Animation`. Mecha Sonic returns as Super
 Mecha Sonic in the finale. For the new game rules, we had
 playtesting and tests. We also captured every screen headlessly.
-[Knuckles fix](https://github.com/OpenGGF/OpenGGF/commit/ea03c8d87)
+[Knuckles fix](https://git.openggf.com/OpenGGF/OpenGGF/commit/ea03c8d87)
 
 The time above is elapsed time from the brief. We didn't measure the
 session's effort or cost for this write-up. The Mod API was still an

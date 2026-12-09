@@ -63,6 +63,10 @@ public final class SparkleBadnikInstance extends AbstractS3kBadnikInstance imple
      */
     private boolean initPending = true;
 
+    /** ObjDat_Sparkle width_pixels and height_pixels (sonic3k.asm:186334-186338). */
+    private static final int RENDER_HALF_WIDTH = 0x0C;
+    private static final int RENDER_HALF_HEIGHT = 0x0C;
+
     public SparkleBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Sparkle", Sonic3kObjectArtKeys.CNZ_SPARKLE,
                 COLLISION_SIZE_INDEX, PRIORITY_BUCKET, true);
@@ -172,12 +176,21 @@ public final class SparkleBadnikInstance extends AbstractS3kBadnikInstance imple
             return;
         }
 
+        // loc_89212 tests render_flags bit 7 after the bchg/y_pos step, but that
+        // bit still holds the previous Render_Sprites pass at the old y_pos. It
+        // is set only when the $C-by-$C ObjDat_Sparkle box overlapped the screen;
+        // an off-screen Sparkle teleports and sounds without firing
+        // (sonic3k.asm:186206-186222,186334-186338).
+        boolean renderedOnScreen = isWithinRenderSpriteBounds(RENDER_HALF_WIDTH, RENDER_HALF_HEIGHT);
         boolean previousPhaseDown = verticalPhaseDown;
         verticalPhaseDown = !verticalPhaseDown;
         currentY += previousPhaseDown ? FIRE_Y_OFFSET : -FIRE_Y_OFFSET;
         state = State.FIRE_WAIT;
         timer = FIRE_WAIT;
         services().playSfx(Sonic3kSfx.LIGHTNING.id);
+        if (!renderedOnScreen) {
+            return;
+        }
         spawnChild(() -> new SparkleProjectileChild(spawn, this, false));
         spawnChild(() -> new SparkleProjectileChild(spawn, this, true));
     }

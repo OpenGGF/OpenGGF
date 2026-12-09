@@ -127,10 +127,11 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                                            int zone, int act, boolean checkpoint) {
         if (!checkpoint && zone == Sonic3kZoneIds.ZONE_ICZ && act == 0
                 && com.openggf.game.CharacterKey.TAILS.equals(player.characterKey())) {
-            // loc_1BEC6 (sonic3k.asm:38228-38251) writes the alternate start.
-            // loc_6B42 (sonic3k.asm:8415-8422) adds four before the first player slot.
+            // loc_1BEC6 (sonic3k.asm:38228-38251) writes the alternate start,
+            // y_pos=$1E0 (38243-38244). SpawnPlayers' loc_6B42 (8415-8422)
+            // adds Tails-alone's four later, in the ordinary init step.
             com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player, 0x3780);
-            com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(player, 0x1E4);
+            com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(player, 0x1E0);
             Sonic3kLevelStartCamera.initializeIcz1Tails(camera);
             return;
         }

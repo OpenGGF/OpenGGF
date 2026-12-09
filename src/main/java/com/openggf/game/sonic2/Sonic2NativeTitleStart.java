@@ -31,6 +31,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
     private final Sonic2InitialTitleObjects objects;
     private Sonic2Level prefix;
     private Runnable preparedArt;
+    private TitleCardManager.InitialTitleObjectPass titleObjects;
     private boolean titleObjectsDispatched;
     private boolean preTitleDisplayPending;
     private boolean underwaterPalettePublished;
@@ -196,15 +197,26 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                             "The player routine tail submits its DPLC (s2.asm:36261-36265)", art)));
         }
         if (!titleObjectsDispatched) {
+            if (titleObjects == null) {
+                return Section.steps(List.of(new InitStep("PrepareInitialTitleSlots",
+                        "RunObjects reaches the title slots after the players (s2.asm:29805-29819)",
+                        () -> titleObjects = title.prepareDeferredInitialTitleObjects())));
+            }
+            Runnable callback = titleObjects.prepareNextCallback();
+            if (callback != null) {
+                return phase(Phase.INITIAL_OBJECTS,
+                        program.callbacks().inputs(TITLE_OBJECT_ID, Sonic2InitialObjectInputs.Cut.DISPATCH),
+                        List.of(new InitStep("DispatchInitialTitleSlot",
+                                "RunObject dispatches the next live Obj34 slot (s2.asm:29833-29846)", callback)));
+            }
             titleObjectsDispatched = true;
-            return phase(Phase.INITIAL_OBJECTS, program.callbacks().inputs(TITLE_OBJECT_ID, Sonic2InitialObjectInputs.Cut.DISPATCH),
-                    List.of(new InitStep("DispatchInitialTitleSlots",
-                            "The active title slots precede the dynamic objects (s2.asm:29805-29819)", () -> {
-                                title.dispatchDeferredInitialTitleObjects();
-                                var sprites = GameServices.sprites();
-                                objects.prepare(level.getObjectManager(), GameServices.camera().getX(),
-                                        sprites.getMainPlayable(), sprites.getSidekicks());
-                            })));
+            titleObjects = null;
+            return Section.steps(List.of(new InitStep("PrepareInitialDynamicSlots",
+                    "RunObject proceeds past the title slots (s2.asm:29833-29846)", () -> {
+                        var sprites = GameServices.sprites();
+                        objects.prepare(level.getObjectManager(), GameServices.camera().getX(),
+                                sprites.getMainPlayable(), sprites.getSidekicks());
+                    })));
         }
         return objects.nextCallback();
     }
@@ -216,6 +228,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
     @Override
     public void close() {
         preparedArt = null;
+        titleObjects = null;
         try {
             if (underwaterPalettePublished && level.getCurrentLevel() == prefix) {
                 underwaterPalettePublished = false;

@@ -333,6 +333,18 @@ parent and rejects their underwater branches. Each later live callback
 must still pass the existing closure check. These are observation
 conditions for the same phase timing stream.
 
+A standalone leaf can end inside this titleless tail. The recording driver
+then continues the held `display_clear` on the row after the fade callback
+loads the destination, as the game loop does. It does not spend that row as
+the playerless boundary used by titled loads. A production zone/act request
+consumed by the source loop counts as the live handoff that
+`verifyStandaloneLeafComplete` requires, alongside a recorded bonus entry.
+When the leaf ends after the destination's initial object pass, the
+`Obj_HPZSSEntryControl` modules (sonic3k.asm:197849-197855) are still queued.
+The leaf declares that terminal handoff by kind, ordinal, ROM source and
+fingerprint, as the AIZ fixture does. The next segment's recorded
+completions confirm each declared handoff.
+
 ### 2026-12-03 approved extension: S3K SpecialStage startup
 
 This approval covers the ROM-backed startup work between the last entry

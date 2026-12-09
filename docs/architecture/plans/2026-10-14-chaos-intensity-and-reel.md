@@ -172,7 +172,7 @@ Thirty-six new lossless masters were compared against every captured RGB frame
 and native PCM sample before redundant raw outputs were removed. Authored input,
 state CSV, initial conditions, original masters and both reels remain in the
 external task archive. The public production sources and external asset catalogue
-are published in [OpenGGF-Media](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/sonic3k-chaos-mode)
+are published in [OpenGGF-Media](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/projects/sonic3k-chaos-mode)
 at `494a17f2a38aa775aef5fab1a5aedd4444bcc409`. That publication preserves 451
 Chaos sources, including the unchanged first reel and prior draft. Repository
 catalogue checks verified 6,515 source hashes/sizes and 14,118 external entries;

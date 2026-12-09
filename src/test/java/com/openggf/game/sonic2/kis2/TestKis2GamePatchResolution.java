@@ -85,6 +85,7 @@ class TestKis2GamePatchResolution {
         assertNotSame(base.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         assertSame(patched.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
         assertInstanceOf(Sonic2WaterDataProvider.class, patched.getWaterDataProvider());
+        assertSame(base.getWaterDataProvider(), patched.getWaterDataProvider());
         assertInstanceOf(Sonic2ContinueScreenProvider.class, patched.createContinueScreenProvider());
         assertInstanceOf(Sonic2ObjectArtProvider.class, patched.getObjectArtProvider());
     }
@@ -117,7 +118,9 @@ class TestKis2GamePatchResolution {
                 patched.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class).bank("knuckles"));
         assertEquals(0x250000, patched.getGameService(PlayerArtTransferPlan.class).bank("sonic").romArtBase());
         assertSame(patched.getZoneFeatureProvider(), patched.getZoneFeatureProvider());
-        Palette[] cpz = patched.getWaterDataProvider().getUnderwaterPalette(null,
+        var water = patched.getWaterDataProvider();
+        assertSame(water, patched.getWaterDataProvider());
+        Palette[] cpz = water.getUnderwaterPalette(null,
                 Sonic2ZoneConstants.ROM_ZONE_CPZ, 1, PlayerCharacter.SONIC_ALONE);
         assertEquals(4, cpz.length);
         Palette expectedLine0 = new Palette();

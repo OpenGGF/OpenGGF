@@ -19,6 +19,7 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.PoweredScreenAttackable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.TouchResponseAttackable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -49,7 +50,7 @@ import java.util.List;
  * the clock the ROM reads here, not the level counter.
  */
 public final class ToxomisterBadnikInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, PoweredScreenAttackable,
+        implements TouchResponseProvider, TouchResponseAttackable, PoweredScreenAttackable, SpritePassSubmission,
         RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.PlacementSource {
 
     @Override public ObjectVisualFacing.Basis nativeFacing() {
@@ -81,6 +82,8 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     private boolean waitOffscreenSubmitted;
     private boolean waitOffscreenReleased;
     private boolean placeholderRenderedOnscreen;
+    /** loc_85B02's pass: it restores the code pointer and returns without Draw_Sprite. */
+    private boolean releasePass;
     private boolean awake;
     private boolean pendingOffscreenDelete;
     /** ROM {@code render_flags(a0)} bit 0: {@code Change_FlipX} sets it toward the player. */
@@ -122,6 +125,7 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        releasePass = false;
         if (pendingOffscreenDelete) {
             ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
@@ -133,6 +137,7 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         if (!waitOffscreenReleased && !ObjectConstructionContext.isProbeConstruction()) {
             waitOffscreenSubmitted = true;
             waitOffscreenReleased = placeholderRenderedOnscreen;
+            releasePass = waitOffscreenReleased;
             return;
         }
         if (!awake) {
@@ -167,9 +172,24 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         return awake || waitOffscreenReleased;
     }
 
+    /**
+     * Only loc_8FD96 / loc_8FDA0 reach Sprite_CheckDeleteTouch. loc_85AD2 draws the
+     * placeholder without listing the SST, and loc_85B02 returns without either
+     * (sonic3k.asm:180370-180393).
+     */
     @Override
     public boolean publishesTouchResponseListEntryThisFrame() {
-        return !pendingOffscreenDelete;
+        return awake && !pendingOffscreenDelete;
+    }
+
+    /**
+     * loc_85B02 returns without Draw_Sprite, so Render_Sprites leaves the bit the
+     * placeholder pass set; the Flickies read it on the first awake pass
+     * (sonic3k.asm:35365-35367,180391-180393).
+     */
+    @Override
+    public boolean submitsToSpritePass() {
+        return !releasePass;
     }
 
     boolean retirementVisibleToCloud() {
@@ -332,14 +352,19 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         return true;
     }
 
+    /** Obj_WaitOffscreen (sonic3k.asm:180362-180366) sets $20 placeholder extents until the release pass. */
     @Override
     public int getOnScreenHalfWidth() {
-        return HALF_SIZE;
+        return waitingOnPlaceholder() ? WAIT_OFFSCREEN_HALF_SIZE : HALF_SIZE;
     }
 
     @Override
     public int getOnScreenHalfHeight() {
-        return HALF_SIZE;
+        return waitingOnPlaceholder() ? WAIT_OFFSCREEN_HALF_SIZE : HALF_SIZE;
+    }
+
+    private boolean waitingOnPlaceholder() {
+        return waitOffscreenSubmitted && !waitOffscreenReleased;
     }
 
     @Override

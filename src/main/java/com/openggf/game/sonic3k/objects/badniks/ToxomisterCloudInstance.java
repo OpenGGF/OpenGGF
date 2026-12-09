@@ -16,6 +16,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -67,7 +68,7 @@ import java.util.List;
  * </ul>
  */
 public final class ToxomisterCloudInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseListener, RewindRecreatable {
+        implements TouchResponseProvider, TouchResponseListener, RewindRecreatable, SpritePassSubmission {
 
     /** {@code word_9003A}: {@code dc.w 0} and {@code dc.b 8,8,2,0}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0000);
@@ -532,6 +533,17 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
 
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
+        return false;
+    }
+
+    /**
+     * The cloud never reaches Draw_Sprite: every loc_8FDBA routine returns
+     * through Child_AddToTouchList, as loc_8FE50 (sonic3k.asm:196880-196889)
+     * does, so Render_Sprites never sets render_flags bit 7. Obj_SuperTailsBirds_FindTarget's
+     * check_if_object_valid (sonic3k.asm:35365-35367) rejects it on that bit.
+     */
+    @Override
+    public boolean submitsToSpritePass() {
         return false;
     }
 

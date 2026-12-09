@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.events;
 
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
+import com.openggf.physics.Direction;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import java.nio.ByteBuffer;
 
@@ -51,6 +52,7 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.NativePlayableRoutine;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.playable.SidekickCarryTrigger;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Sonic;
@@ -228,6 +230,11 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private static final String BOSS_TRANSITION_TEMP_TAILS_CODE = "mgz2_boss_tails";
     private static final int BOSS_TRANSITION_TAILS_ALONE_HOLD_OFFSET_Y = 8;
     private static final int BOSS_TRANSITION_TAILS_INPUT_MASK = 0x07;
+    private static final int TAILS_CPU_ROUTINE_PRIME_FLIGHT = 0x1A;
+    private static final int TAILS_CPU_ROUTINE_FLY_UP = 0x1C;
+    private static final int TAILS_CPU_ROUTINE_HOVER = 0x1E;
+    /** double_jump_property (8*60)/2, written by loc_141F2/loc_1421C/loc_14254. */
+    private static final int TAILS_CPU_FLIGHT_TIMER = (8 * 60) / 2;
     private static final short PIT_DEATH_BOUNCE_Y_SPEED = (short) -0x0700;
 
     // ========================================================================
@@ -354,6 +361,14 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private int bossTransitionY;
     private int bossTransitionCameraX;
     private int bossTransitionCameraY;
+    /**
+     * Tails_CPU_routine for focused (Player_1) Tails after loc_1640A: 0 while
+     * unused, else $1A/$1C/$1E. Tails_Control runs Tails_CPU_Control for
+     * Player_1 once the routine is at least $1A (sonic3k.asm:26230-26248).
+     */
+    private int tailsAloneCpuRoutine;
+    /** loc_1421C replaced this pass's Ctrl_2_logical; release it once at $1E. */
+    private boolean tailsAloneCpuOwnsInput;
 
     @RewindTransient(reason = "composed MGZ payload captures the three ROM shake words")
     private final S3kScreenShake screenShake =
@@ -569,6 +584,8 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         bossTransitionY = 0;
         bossTransitionCameraX = 0;
         bossTransitionCameraY = 0;
+        tailsAloneCpuRoutine = 0;
+        tailsAloneCpuOwnsInput = false;
         screenShake.clear();
         appliedScreenShakeOffset = 0;
         cloudAccumulator = 0;
@@ -1293,8 +1310,55 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         return bgRiseOffset;
     }
 
-    /** Legacy zone-feature callback: readers retain the preceding ScreenEvents publication. */
-    public void updatePrePhysics(int act) { }
+    /**
+     * Zone-feature callback before player physics. ScreenEvents readers keep the
+     * preceding publication; the only work here is the Tails-alone transition's
+     * CPU routine $1A, which loc_163F4 writes after Player_1 has already run.
+     */
+    public void updatePrePhysics(int act) {
+        if (tailsAloneCpuRoutine == 0) {
+            return;
+        }
+        AbstractPlayableSprite player = camera().getFocusedSprite();
+        if (player == null || !isFocusedTailsPlayer(player)) {
+            return;
+        }
+        if (tailsAloneCpuRoutine == TAILS_CPU_ROUTINE_PRIME_FLIGHT) {
+            applyTailsAlonePostTransitionCpuRoutine(player);
+            tailsAloneCpuRoutine = TAILS_CPU_ROUTINE_FLY_UP;
+            // loc_141F2 has no rts: it falls through into loc_1421C.
+        }
+        if (tailsAloneCpuRoutine == TAILS_CPU_ROUTINE_FLY_UP) {
+            updateTailsAloneFlyUp(player);
+        } else if (tailsAloneCpuRoutine == TAILS_CPU_ROUTINE_HOVER) {
+            // loc_14254 (sonic3k.asm:27139-27141) only refreshes the flight
+            // timer; Ctrl_2_logical keeps the player's own Ctrl_1 copy.
+            if (tailsAloneCpuOwnsInput) {
+                tailsAloneCpuOwnsInput = false;
+                player.setControlLocked(false);
+                PlayableSpriteInternalAccess.setForcedInputMasks(player, 0, 0);
+            }
+            player.setDoubleJumpProperty((byte) TAILS_CPU_FLIGHT_TIMER);
+        }
+    }
+
+    /**
+     * ROM loc_1421C (sonic3k.asm:27119-27136): replace Ctrl_2_logical with
+     * nothing, plus A/B/C held and pressed on every eighth Level_frame_counter,
+     * until Camera_Y_pos+$90 is no longer above y_pos.
+     */
+    private void updateTailsAloneFlyUp(AbstractPlayableSprite player) {
+        player.setDoubleJumpProperty((byte) TAILS_CPU_FLIGHT_TIMER);
+        int buttons = (levelManager().getFrameCounter() & 7) == 0
+                ? AbstractPlayableSprite.INPUT_JUMP : 0;
+        player.setControlLocked(true);
+        PlayableSpriteInternalAccess.setForcedInputMasks(player, buttons, buttons);
+        tailsAloneCpuOwnsInput = true;
+        int releaseY = ((camera().getY() & 0xFFFF) + 0x90) & 0xFFFF;
+        if (releaseY >= (player.getCentreY() & 0xFFFF)) {
+            tailsAloneCpuRoutine = TAILS_CPU_ROUTINE_HOVER;
+        }
+    }
 
     /** MGZ2BGE_Normal (sonic3k.asm:107100-107122), after object and camera slots. */
     public void updateBackgroundEvents(int act) {
@@ -1701,14 +1765,16 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         if (!bossTransitionActive) {
             return;
         }
+        boolean timerExpiredThisPass = false;
         if (bossTransitionTimer > 0) {
             bossTransitionTimer--;
+            timerExpiredThisPass = bossTransitionTimer == 0;
         }
 
         AbstractPlayableSprite player = camera().getFocusedSprite();
         PlayerCharacter character = resolveBossTransitionPlayerCharacter();
         if (isFocusedTailsPlayer(player)) {
-            updateTailsAloneBossTransition(player);
+            updateTailsAloneBossTransition(player, timerExpiredThisPass);
             return;
         }
         if (!usesSonicBossTransitionPath(player, character)) {
@@ -1815,37 +1881,57 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
                 || player.getCode().toLowerCase(java.util.Locale.ROOT).startsWith("tails");
     }
 
-    private void updateTailsAloneBossTransition(AbstractPlayableSprite player) {
+    /**
+     * ROM loc_163F4 / loc_1640A (sonic3k.asm:30320-30340). The worker's own
+     * x/y stay where loc_163D0 put them. On the pass that empties $30 it
+     * copies its x_pos to Player_1 once; while Player_1 is below it, every
+     * pass writes the y_pos word (+8 while $30 runs). All of these are word
+     * writes, so x_sub/y_sub, velocities and the air bit are left alone.
+     */
+    private void updateTailsAloneBossTransition(AbstractPlayableSprite player, boolean timerExpiredThisPass) {
         if (player == null) {
             return;
         }
+        if (timerExpiredThisPass) {
+            NativePositionOps.writeXPosPreserveSubpixel(player, bossTransitionX);
+        }
         if (bossTransitionY < (player.getCentreY() & 0xFFFF)) {
             if (bossTransitionTimer > 0) {
-                player.setCentreY((short) (bossTransitionY + BOSS_TRANSITION_TAILS_ALONE_HOLD_OFFSET_Y));
-                bossTransitionX = player.getCentreX() & 0xFFFF;
+                NativePositionOps.writeYPosPreserveSubpixel(player,
+                        bossTransitionY + BOSS_TRANSITION_TAILS_ALONE_HOLD_OFFSET_Y);
                 return;
             }
-            player.setCentreY((short) bossTransitionY);
-            player.setXSpeed((short) 0);
-            player.setYSpeed((short) 0);
-            player.setGSpeed((short) 0);
+            NativePositionOps.writeYPosPreserveSubpixel(player, bossTransitionY);
             player.setSpindash(false);
-            player.setAir(true);
             ObjectControlState.none().applyTo(player);
             restoreBossTransitionPlayerRoutine(player);
-            applyTailsAlonePostTransitionCpuRoutine(player);
+            // move.w #$1A,(Tails_CPU_routine).w (sonic3k.asm:30340): Player_1
+            // already ran this frame, so loc_141F2 acts on its next dispatch.
+            tailsAloneCpuRoutine = TAILS_CPU_ROUTINE_PRIME_FLIGHT;
         }
-        bossTransitionX = player.getCentreX() & 0xFFFF;
     }
 
     private void applyTailsAlonePostTransitionCpuRoutine(AbstractPlayableSprite player) {
-        // ROM loc_163F4 writes Tails_CPU_routine=$1A. The following Tails CPU
-        // dispatch enters loc_141F2, primes flight, zeros velocity, then advances
-        // to routine $1C. Focused-player Tails does not use SidekickCpuController,
-        // so mirror the one-shot object fields the routine establishes here.
+        // ROM loc_141F2 (sonic3k.asm:27110-27117), the Tails CPU dispatch after
+        // loc_1640A writes routine $1A: prime flight, write status=$02 (in air,
+        // off any object, not pushing), zero x/y/ground velocity, then advance
+        // to routine $1C. Focused-player Tails does not use
+        // SidekickCpuController, so mirror those one-shot fields here.
         player.setDoubleJumpFlag(1);
-        player.setDoubleJumpProperty((byte) 0xF0);
+        player.setDoubleJumpProperty((byte) TAILS_CPU_FLIGHT_TIMER);
+        // move.b #1<<Status_InAir,status(a0) (sonic3k.asm:27113) is a
+        // whole-byte write: facing, roll, on-object, roll-jump, push and
+        // underwater bits all clear, without touching radii or water speeds.
+        player.clearRollingFlagPreserveRadii();
+        player.clearUnderwaterStatusPreserveWaterPhysics();
+        player.setRollingJump(false);
+        player.setDirection(Direction.RIGHT);
         player.setAir(true);
+        player.setOnObject(false);
+        player.setPushing(false);
+        player.setXSpeed((short) 0);
+        player.setYSpeed((short) 0);
+        player.setGSpeed((short) 0);
     }
 
     public boolean isBossTransitionDeathPlaneDisabled() {

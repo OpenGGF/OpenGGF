@@ -142,6 +142,24 @@ class TestMenuSetupGuide {
         assertTrue(file.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION), "Balanced keeps values it does not list");
     }
 
+    @Test void acceptingTheApplyPlayStylePromptPlaysTheConfirmCue() throws Exception {
+        available.put("s1", dir.resolve("s1.gen"));
+        var config = config();
+        ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_INTERPOLATION, true));
+        var guide = guide(config, new SetupGuideSession(true), false);
+        var input = keyboard(config);
+        key(guide, input, GLFW_KEY_ENTER);
+        key(guide, input, GLFW_KEY_DOWN);
+        key(guide, input, GLFW_KEY_DOWN);
+        key(guide, input, GLFW_KEY_ENTER);
+        assertTrue(guide.promptOpen(), "Balanced over an existing install asks APPLY PLAY STYLE? first");
+        key(guide, input, GLFW_KEY_RIGHT);
+        List<MenuFeedback.Cue> cues = new ArrayList<>();
+        MenuFeedback.withSink(cues::add, () -> key(guide, input, GLFW_KEY_ENTER));
+        assertEquals(MenuSetupGuide.Step.READY, guide.step());
+        assertEquals(List.of(MenuFeedback.Cue.CONFIRM), cues, "applying the style confirms like every other guide step");
+    }
+
     @Test void keepMySettingsFinishesWithoutWritingSettings() throws Exception {
         available.put("s3k", dir.resolve("s3k.gen"));
         var config = config();

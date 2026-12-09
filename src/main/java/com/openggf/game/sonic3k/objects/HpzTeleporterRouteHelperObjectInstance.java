@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -233,15 +234,15 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
                     return false;
                 }
                 sprite.setXSpeed((short) -0x100);
-                // move.w #$2424,(a2): left and C held and pressed.
-                sprite.setForcedInputMask(WALK_LEFT_JUMP);
+                // move.w #$2424,(a2) (sonic3k.asm:91715): left and C held and pressed.
+                PlayableSpriteInternalAccess.setForcedInputMasks(sprite, WALK_LEFT_JUMP, WALK_LEFT_JUMP);
                 sprite.setForcedJumpPress(true);
                 stage[index]++;
             }
             case 4 -> {
                 if (PAD_X < (sprite.getCentreX() & 0xFFFF)) {
-                    // move.w #$2404,(a2): left and C held, left pressed.
-                    sprite.setForcedInputMask(WALK_LEFT_JUMP);
+                    // move.w #$2404,(a2) (sonic3k.asm:91754): left and C held, left pressed.
+                    PlayableSpriteInternalAccess.setForcedInputMasks(sprite, WALK_LEFT_JUMP, AbstractPlayableSprite.INPUT_LEFT);
                     return false;
                 }
                 NativePositionOps.writeXPosPreserveSubpixel(sprite, PAD_X);

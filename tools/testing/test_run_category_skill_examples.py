@@ -1,6 +1,7 @@
 """Enforce queued Maven examples and the generated skill mirror through Python CI."""
 from pathlib import Path
 import importlib.util
+import os
 import shlex
 import tempfile
 import unittest
@@ -123,6 +124,25 @@ class SkillMirrorTest(unittest.TestCase):
             sync_skills.sync(root)
             self.assertFalse((root / '.claude/skills').is_symlink())
             self.assertEqual([], sync_skills.drift(root))
+
+    def test_sync_repairs_same_size_same_mtime_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / '.agents/skills/a/SKILL.md'
+            dst = root / '.claude/skills/a/SKILL.md'
+            src.parent.mkdir(parents=True)
+            dst.parent.mkdir(parents=True)
+            src.write_text('new')
+            dst.write_text('old')
+            # Coarse-mtime filesystems (e.g. Docker overlayfs) give both writes the
+            # same mtime, and copytree/copy2 preserves src's mtime on sync, which
+            # makes filecmp.cmp return its stale negative cache entry.
+            os.utime(src, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+            os.utime(dst, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+            self.assertEqual(['differs .claude/skills/a/SKILL.md'], sync_skills.drift(root))
+            sync_skills.sync(root)
+            self.assertEqual([], sync_skills.drift(root))
+            self.assertEqual('new', dst.read_text())
 
 
 if __name__ == '__main__':

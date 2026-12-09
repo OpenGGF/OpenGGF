@@ -402,7 +402,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         endingRescueRevertMappingsPending = true;
         player.setSuperSonic(false);
         player.setForcedAnimationId(-1);
-        player.setAnimationId(0xF);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT2);
         paletteState = 2;
         paletteFrame = 0x1E;
         activeFormTier = S3kFormTier.NORMAL;
@@ -621,7 +621,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!usesSonicFormPresentation()) return;
         if (superAnimSet != null) {
             if (normalAnimSet == null) normalAnimSet = player.getAnimationSet();
-            player.setAnimationSet(superAnimSet);
+            player.setAnimationSet(effectiveSuperAnimSet());
         }
         if (superRenderer != null) {
             if (normalRenderer == null) normalRenderer = player.getSpriteRenderer();
@@ -1062,6 +1062,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             player.setForcedAnimationId(-1);
             player.setAnimationId(getTransformationAnimationId());
             installPoweredMappingPresentation();
+        } else if (player instanceof Knuckles && !doomsdayForm) {
+            // Knux_Transform (sonic3k.asm:32631-32636) also writes only the
+            // plain anim byte. Knux_Stand_Freespace (sonic3k.asm:30698-30713)
+            // then reaches SonicKnux_DoLevelCollision, and a curled landing's
+            // Knux_TouchFloor (sonic3k.asm:32869-32879) stores anim 0 over $1F
+            // in the same pass; object_control $81 then keeps that Walk byte.
+            player.setForcedAnimationId(-1);
+            player.setAnimationId(getTransformationAnimationId());
         }
         if (activeFormTier == S3kFormTier.HYPER && !(player instanceof Knuckles)) {
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
@@ -1214,7 +1222,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             if (normalAnimSet == null) {
                 normalAnimSet = player.getAnimationSet();
             }
-            player.setAnimationSet(superAnimSet);
+            player.setAnimationSet(effectiveSuperAnimSet());
         }
         // Swap to Super Sonic sprite renderer (different mappings/DPLCs)
         if (usesSonicFormPresentation() && superRenderer != null) {
@@ -1269,6 +1277,21 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (superTailsCompanionPaletteFrame >= CYCLE_WRAP_OFFSET) {
             superTailsCompanionPaletteFrame = FADE_COMPLETE_OFFSET;
         }
+    }
+
+    private SpriteAnimationSet effectiveSuperAnimSet() {
+        if (superAnimSet == null) {
+            return null;
+        }
+        if (!CrossGameFeatureProvider.isActive()) {
+            return superAnimSet;
+        }
+        if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
+            normalAnimSet = player.getAnimationSet();
+        }
+        return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+                player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
+                superAnimSet, normalAnimSet);
     }
 
     @Override
@@ -1363,9 +1386,24 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     private void ensurePoweredPatternBank() {
         PlayerSpriteRenderer normal = normalRenderer != null ? normalRenderer : player.getSpriteRenderer();
         var privateBanks = com.openggf.graphics.PatternAtlasRange.SIDEKICK_BANKS;
+        if (superArtSet != null && com.openggf.sprites.render.SharedPlayableArt.isShared(normal)) {
+            // A follower drawing shared art draws the Super art from the same resident tiles
+            // when they are already there (Super Sonic's art is Sonic's); otherwise it takes
+            // a private bank below, as before followers shared art.
+            if (com.openggf.sprites.render.SharedPlayableArt.samePool(normal, superRenderer)) return;
+            PlayerSpriteRenderer derived = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
+            if (derived != null) {
+                superRenderer = derived;
+                if (CrossGameFeatureProvider.isActive()) {
+                    superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
+                }
+                return;
+            }
+        }
         if (superArtSet == null || normal == null
                 || !privateBanks.contains(normal.patternBankBase())
-                || privateBanks.contains(superRenderer.patternBankBase())) {
+                || privateBanks.contains(superRenderer.patternBankBase())
+                        && !com.openggf.sprites.render.SharedPlayableArt.isShared(superRenderer)) {
             return;
         }
         // Native Player_1 keeps ArtTile_Player_1 (0x680), including its Hyper trail.

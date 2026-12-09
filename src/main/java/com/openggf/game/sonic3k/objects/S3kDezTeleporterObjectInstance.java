@@ -329,9 +329,9 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
     /**
      * {@code loc_48D66} (:95069-95083). The pose phase is a word that advances by the spin
      * ramp and wraps at {@code $C00}; its <em>high</em> byte ({@code move.b 2(a4),d0} on a
-     * big-endian word) indexes the twelve-entry tables. The reverse-gravity row is
-     * {@code ori.b #2,d0} on the flip byte (:95064-95066), which the engine already composes
-     * at the draw from the same flag, so only the X flip is written here.
+     * big-endian word) indexes the twelve-entry tables. Both flip bits go to
+     * {@code render_flags}; object_control bit 7 skips the player's own animation and its
+     * reverse-gravity flip, so the teleporter's write is the drawn orientation.
      */
     private void updatePose(AbstractPlayableSprite player, RiderState state) {
         int phase = state.posePhase + state.spin;
@@ -341,7 +341,10 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
         state.posePhase = phase & 0xFFFF;
         int index = (state.posePhase >> 8) % POSE_FRAMES.length;
         player.setMappingFrame(POSE_FRAMES[index]);
-        player.setDirection(POSE_FLIP_BITS[index] != 0 ? Direction.LEFT : Direction.RIGHT);
+        // andi.b #$FC,render_flags(a1), then or.b the flip byte with bit 1 added
+        // under Reverse_gravity_flag (sonic3k.asm:95089-95096). Status_Facing is
+        // not written: the pose flip is render-only.
+        player.setRenderFlips(POSE_FLIP_BITS[index] != 0, reverseGravityActive());
     }
 
     /**

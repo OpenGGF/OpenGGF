@@ -542,3 +542,92 @@ position and that the stored event minimum retains its own value.
 The standalone Sonic and Tails replay passes all 36,495 comparisons.
 The [native comparison](../../../status/trace-frontier-log.md#2026-12-03--cnz2-retains-the-released-camera-minimum)
 records which routines own the bound and the next scroll.
+
+## Off-screen Sparkle projectiles — 2026-12-04
+
+`loc_89212` teleports the Sparkle and plays its lightning sound on every
+fire pass. It creates `ChildObjDat_SparkleProjectiles` only when
+`render_flags` bit 7 is set (sonic3k.asm:186206-186222). That bit still
+reflects the previous `Render_Sprites` pass at the pre-teleport `y_pos`,
+using the `$C`-by-`$C` `ObjDat_Sparkle` box (186334-186338). In the solo
+Tails full-chain movie the Sparkle's warning child is at X `$2370` while
+the camera's left edge is `$239E`, and no projectile appears natively.
+The engine used to fire anyway, and one projectile drifted into Tails at
+f26317.
+
+`TestSparkleBadnikInstance#offscreenSparkleTeleportsWithoutFiringProjectiles`
+pins the gate. The existing projectile-direction test now places its
+Sparkle inside an explicit camera window.
+
+## Hurt players ride cylinders — 2026-12-04
+
+`SolidObject_cont` rejects a player only at `routine >= 6`
+(sonic3k.asm:41483-41487), so a player in the hurt routine can still land
+on a CNZ cylinder. In `sub_324C0` only the active-rider branch at
+`loc_32538` releases a rider at `routine >= 4`. The capture path taken
+when the rider slot is clear checks only the cylinder standing bit
+(68030-68056, 68064-68068). In the solo Tails full-chain movie, cylinder
+slot 9 (subtype `$49`) lands hurt Tails at Y `$03EB` on f31765 and sets
+`object_control` to `$03` on f31766. The engine refused both the landing
+and the capture for any hurt player.
+
+The engine now applies the routine check only to an active rider. A rider
+released for an invalid state also skips new contact that pass, because
+the standing bit still sends `SolidObjectFull_1P` to `loc_1DC98`
+(41061-41079). `TestCnzCylinderInstance#hurtPlayerLandsOnAndIsCapturedByAnIdleCylinder`
+pins the landing and capture.
+
+## Overlapping jump-button presses — 2026-12-05
+
+`Sonic_ShieldMoves`, `Tails_Test_For_Flight` and `Knux_Test_For_Glide` read
+the per-button pressed word (sonic3k.asm:23432-23436, 28663-28668,
+32579-32584). A fresh A, B or C edge counts while another of those buttons
+is still held. Solo Tails copies the raw `Ctrl_1` word into
+`Ctrl_2_logical` (26225-26228). In the solo Tails full-chain movie, Tails
+jumps off a cylinder holding B, presses A on f31997 and presses C on
+f32005. Native aux records `ctrl2_pressed=$20`, and Tails starts flying at
+y_vel `-$300`. The engine demanded a full release before any air ability
+in S3K, so Tails kept rolling.
+
+S3K now sets `airAbilityAcceptsOverlappingJumpPress`, which KiS2 already
+used. The change exposed one scripted owner that forced a press every
+frame. In the MHZ2 ending, `loc_76404` (sonic3k.asm:157316-157317)
+writes `button_C_mask<<8`: C held with no press. Only `loc_763D8`'s
+launch word carries the press. `MhzEndBossInstance` now suppresses the
+repeated press, so Sonic rises to the grab as on the cartridge.
+
+`TestS3kOverlappingAirAbilityPress` and the extra assertions in
+`TestMhzBossObjects#mhzEndBossWalkoffLaunchGrabsPlayerWhenVerticalVelocityTurnsNonNegative`
+pin both behaviours. Both fail on the parent source.
+
+## Flying-Tails attack angle on the end boss — 2026-12-05
+
+`Touch_Enemy` lets flying Tails hurt an enemy only when `GetArcTan` from the
+touched object's `x_pos`/`y_pos` to Tails, minus `$20`, is below `$40`
+(sonic3k.asm:20929-20943). On a boss it then negates x_vel, y_vel and
+ground_vel (20947-20951). In the solo Tails full-chain movie, the end boss
+reaches X `$488B` on f36570 with Tails directly below it. Tails bounces
+(x_vel `$0024`, y_vel `$02A8`, ground_vel `-$0024`).
+
+`CnzEndBossInstance` touches through one region at its centre, but its
+`getX()`/`getY()` are its top-left (centre minus `$40`/`$14`). The engine
+measured the flight-attack angle from `getCollisionX()`/`getCollisionY()`,
+which default to those, so Tails read as off-angle and was hurt.
+`ObjectTouchResponseController` now uses the matched region's centre for
+multi-region touches. Single-region touches keep their collision position.
+`TestTouchResponseManager#flyingTailsMeasuresTheAttackAngleFromTheMatchedRegionCentre`
+pins the rule and fails on the parent source.
+
+## Ice Cap Act 1 solo Tails start height — 2026-12-05
+
+Solo Tails skips the ICZ1 snowboard: `loc_1BEC6` writes x_pos `$3780` and
+y_pos `$1E0` (sonic3k.asm:38228-38251, the Y at 38243-38244). SpawnPlayers'
+`loc_6B42` then adds Tails-alone's four (sonic3k.asm:8415-8422), as at every
+other fresh entry. In the solo Tails full-chain movie the CNZ segment's ICZ
+handoff tail shows y_pos `$1E0` from f40177 and `$1E4` only at f40222.
+
+The engine wrote `$1E4` in the start-location step and excluded ICZ1 from the
+SpawnPlayers +4, so the first tail row read four pixels low. The start step
+now writes `$1E0` and the ordinary +4 covers ICZ1.
+`TestSonic3kLevelStartCamera#freshIcz1TailsStartLeavesSpawnPlayersFourForLater`
+fails on the parent source.

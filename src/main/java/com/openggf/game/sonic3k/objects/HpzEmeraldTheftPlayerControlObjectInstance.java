@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -251,12 +252,12 @@ public final class HpzEmeraldTheftPlayerControlObjectInstance extends AbstractOb
     }
 
     private void holdLatchedInput(AbstractPlayableSprite p1) {
-        p1.setForcedInputMask(latchedHeld);
+        // The latched Ctrl_1_logical word keeps its held bits with a clear pressed byte;
+        // that word is also what Stat_table (and Tails' CPU replay) records.
+        PlayableSpriteInternalAccess.setForcedInputMasks(p1, latchedHeld, 0);
         if ((latchedHeld & AbstractPlayableSprite.INPUT_JUMP) != 0) {
             p1.suppressNextJumpPress();
         }
-        // The forced mask also publishes a press bit; the latched Ctrl_1_logical word the ROM
-        // records into Stat_table (and Tails' CPU replays) has the held bits only.
         p1.writeLogicalInputAndCurrentFollowerHistory(latchedHeld, false);
     }
 

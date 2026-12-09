@@ -2508,7 +2508,12 @@ public class SidekickCpuController {
         int catchUpYOffset = rules != null
                 ? rules.sidekickCatchUpYOffset()
                 : GameRules.SONIC_3K.sidekickCpu().sidekickCatchUpYOffset();
-        sidekick.setCentreYPreserveSubpixel((short) (targetY - catchUpYOffset));
+        // subi.w #$C0,d0, then addi.w #2*$C0,d0 under Reverse_gravity_flag
+        // (loc_13B50, sonic3k.asm:26534-26537): the flag mirrors the offset.
+        var gameState = sidekick.currentGameStateOrNull();
+        int yOffset = com.openggf.physics.ReverseGravity.mirrorYDelta(
+                gameState != null && gameState.isReverseGravityActive(), -catchUpYOffset);
+        sidekick.setCentreYPreserveSubpixel((short) (targetY + yOffset));
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);

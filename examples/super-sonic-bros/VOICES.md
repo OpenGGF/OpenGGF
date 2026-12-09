@@ -1,6 +1,6 @@
 # Super Sonic Bros. — voice brief
 
-The brief for recording or generating the game's voices: one announcer, plus three lines for
+The brief for recording or generating the game's voices: one announcer, plus a win line for
 each of the seven fighters. Every line has a fixed id; deliver each as
 `src/main/resources/audio/voice/<id>.ogg` and declare it in
 `src/main/resources/audio/audio-manifest.yaml` (see [Delivery](#delivery)). The game will play
@@ -8,6 +8,20 @@ them by id with `SceneAudio.playSfx("<id>")` at the moments listed.
 
 All performances must be original. Do not clone, imitate or reference any real voice actor,
 including anyone who has voiced these characters in games, cartoons or films.
+
+## Provenance and switches
+
+The shipped clips are AI-generated example voices, not recorded performances. Both sets, the
+announcer (`ann-*`) and the fighters (`voice-*`), were generated with Google's Gemini 3.8 Flash
+TTS through OpenRouter on 19 October 2026; the announcer uses the voice "Charon". The announcer's
+arena sound was added afterwards by `tools/bake_announcer.py` from those takes.
+
+Each set can be switched off on the Rules page (saved in `settings.txt`):
+
+| Setting | Default | Off means |
+| --- | --- | --- |
+| **Announcer voice** | On | No `ann-*` line plays. Screen text, the countdown and round flow keep their timing. |
+| **Fighter voices** | Off | No `voice-*` line plays. |
 
 ## Announcer
 
@@ -22,6 +36,9 @@ including anyone who has voiced these characters in games, cartoons or films.
 > big finish. Neutral, broadly international English accent. No laughter, no breaths, no
 > filler, no extra words beyond the script. Close-miked and dry with only a very short, tight
 > arena slap (no long reverb tail), so the line ends cleanly.
+
+Record the announcer dry, as above: the arena sound is added afterwards (see
+[Delivery](#delivery)).
 
 ### Lines
 
@@ -76,16 +93,17 @@ including anyone who has voiced these characters in games, cartoons or films.
 | `ann-game-over` | "Game over." | Classic: declined continue | 1.4 s | Low, final, no shout |
 | `ann-congratulations` | "Congratulations!" | Classic: ladder cleared | 1.8 s | Warm, triumphant |
 
+Max length is the dry line's. The bake adds a reverb tail, and the shipped clip with its tail must
+stay under 3 s.
+
 ## Fighters
 
-Each fighter has three lines:
+Each fighter has one line, **win**: on the results screen, after the announcer names them.
+Picking a fighter on the character select (or in Classic setup) plays only the announcer's
+name line. Fighter lines play only when **Fighter voices** is on (Rules page, off by default).
+Announcer lines play while **Announcer voice** is on (Rules page, on by default).
 
-- **select** — when a player picks them on the character select (also Classic setup);
-- **intro** — as the match countdown begins (all fighters' intros play one after another, so
-  keep them short);
-- **win** — on the results screen, after the announcer names them.
-
-Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
+Max length: 2.5 s.
 
 ### Sonic
 
@@ -95,8 +113,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-sonic-select` | "Fastest thing alive, ready to roll!" | Bursting with energy |
-| `voice-sonic-intro` | "Try to keep up!" | Taunting, relaxed |
 | `voice-sonic-win` | "Too easy! Catch you later!" | Laughing it off, already leaving |
 
 ### Tails
@@ -107,8 +123,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-tails-select` | "Okay! I'm ready to fly!" | Excited, a touch breathless |
-| `voice-tails-intro` | "Let's see what these tails can do!" | Determined, psyching himself up |
 | `voice-tails-win` | "I did it! Did you see that?!" | Overjoyed, surprised at himself |
 
 ### Knuckles
@@ -119,8 +133,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-knuckles-select` | "The guardian is here." | Firm, arms-crossed confidence |
-| `voice-knuckles-intro` | "You picked the wrong island to fight on!" | Challenging, cracking his knuckles |
 | `voice-knuckles-win` | "Hmph. Nobody gets past these fists." | Satisfied, gruff |
 
 ### Robotnik
@@ -132,8 +144,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-robotnik-select` | "Ahh, an excellent choice. The genius has arrived!" | Smug, then grand |
-| `voice-robotnik-intro` | "Prepare to be crushed by superior engineering!" | Booming proclamation |
 | `voice-robotnik-win` | "Ho ho ho! Another triumph for the Robotnik Empire!" | Gleeful villain laugh into the boast |
 
 ### Mecha Sonic
@@ -144,8 +154,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-mecha-select` | "Mecha Sonic. Online." | Systems booting up, slow and deliberate |
-| `voice-mecha-intro` | "Target acquired. Commencing elimination." | Cold, even |
 | `voice-mecha-win` | "Opponent neutralized. I am superior." | Detached certainty |
 
 ### Egg Robo
@@ -156,8 +164,6 @@ Max lengths: select 2.0 s, intro 2.0 s, win 2.5 s.
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-eggrobo-select` | "Egg Robo, reporting for duty! Glory to Doctor Robotnik!" | Saluting, overeager |
-| `voice-eggrobo-intro` | "Initiating combat protocol!" | Mechanical bark |
 | `voice-eggrobo-win` | "Mission complete! Awaiting further orders!" | Proud, beeping cadence |
 
 ### Rhinobot
@@ -171,8 +177,6 @@ Rhinobot is a robot rhinoceros and does not speak: its lines are non-verbal voca
 
 | Id | Line | Direction |
 | --- | --- | --- |
-| `voice-rhinobot-select` | *(an engine revving up into two quick snorts and a short metallic bellow)* | Eager to charge |
-| `voice-rhinobot-intro` | *(a low growling engine idle building into an angry snort and a hoof scrape)* | Squaring up |
 | `voice-rhinobot-win` | *(a triumphant mechanical trumpeting bellow ending in a satisfied puff of steam)* | Victorious |
 
 ## Delivery
@@ -184,8 +188,15 @@ Rhinobot is a robot rhinoceros and does not speak: its lines are non-verbal voca
 - **Edits:** trim silence to under 50 ms before the first word and under 150 ms after the
   tail; no music, no ambience, no long reverb. Each clip must stay under its max length (and
   well under the engine's 30-second limit for a single clip).
-- **Files:** `examples/super-sonic-bros/src/main/resources/audio/voice/<id>.ogg`, file name
-  exactly the id.
+- **Files:** fighters: `examples/super-sonic-bros/src/main/resources/audio/voice/<id>.ogg`,
+  file name exactly the id. Announcer: the dry take goes to
+  `examples/super-sonic-bros/voice-src/<id>.ogg` (kept out of the jar), then
+  `python3 examples/super-sonic-bros/tools/bake_announcer.py <id>` (FFmpeg with libvorbis and
+  NumPy) writes the shipped clip: a short hall (RT60 1.65 s, 50 ms pre-delay, 8-12 dB under the
+  speech), a 150 ms slapback, presence and light saturation, matched to the dry line's level. It
+  also writes the dry line's length into the clip as the Vorbis comment `SPEECH_SAMPLES`; the
+  voice queue starts the next line when the words end and lets the tail ring on under it. The
+  mod's tests fail if an announcer clip lacks the tag.
 - **Manifest:** `examples/super-sonic-bros/src/main/resources/audio/audio-manifest.yaml`, one
   `sfx` entry per clip (format: [audio manifest v1](../../docs/modding/formats/audio-manifest.md)):
 
@@ -195,12 +206,16 @@ tracks: []
 sfx:
   - id: ann-go
     assetPath: audio/voice/ann-go.ogg
-    gain: 1.0
-  - id: voice-sonic-select
-    assetPath: audio/voice/voice-sonic-select.ogg
-    gain: 1.0
+    gain: 0.631
+  - id: voice-sonic-win
+    assetPath: audio/voice/voice-sonic-win.ogg
+    gain: 0.668
   # ...one entry for every id above
 ```
+
+- **Mix:** the shipped manifest plays announcer lines (`ann-*`) at gain 0.631 (−4 dB) and
+  fighter lines (`voice-*`) at 0.668 (−3.5 dB), so the voices sit under the game's music and
+  effects. Keep new lines at their group's gain rather than re-encoding the clips quieter.
 
 - **Check:** `python3 examples/super-sonic-bros/build.py` must still report
   `Validation passed: 0 findings`.

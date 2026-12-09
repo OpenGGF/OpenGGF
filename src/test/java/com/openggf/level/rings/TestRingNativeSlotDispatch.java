@@ -409,6 +409,25 @@ class TestRingNativeSlotDispatch {
         assertEquals(List.of(), admissions(objects));
     }
 
+    /**
+     * loc_1A8C6 adds the attracted ring's word in slot order (sonic3k.asm:35780-35787), so
+     * Obj_SuperTailsBirds_FindTarget in a later slot counts it in the list's byte count
+     * (sonic3k.asm:35333-35360).
+     */
+    @Test void laterSlotsInTheSamePassSeeTheAttractedRingsListWord() {
+        restoreRings(attracted(0, 9, 144, false, 0, 0, 0));
+        List<List<Integer>> seen = new ArrayList<>();
+        add(10, () -> seen.add(List.copyOf(ObjectManagerInternalAccess.currentCollisionResponseEntrySlots(objects))));
+        // S3K's frame keeps the previous list for the player slots and rebuilds it in this pass.
+        objects.snapshotTouchResponseState(true);
+        step();
+        nextClock();
+        objects.snapshotTouchResponseState(true);
+        step();
+        assertTrue(seen.stream().anyMatch(entries -> entries.contains(-1)),
+                "slot 10 reads the list after slot 9's ring published itself: " + seen);
+    }
+
     @Test void sparkleFcStillDrawsAndItsSlotIsReusableOnlyAfterNextDeleteDispatch() {
         restoreRings(attracted(0, 5, 144, true, 6, 0, 3));
         for (int slot = 4; slot <= 92; slot++) if (slot != 5) add(slot, () -> { });

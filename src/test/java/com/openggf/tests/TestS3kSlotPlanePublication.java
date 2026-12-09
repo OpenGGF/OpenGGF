@@ -137,7 +137,9 @@ class TestS3kSlotPlanePublication {
         registry.restore(before);
 
         assertSame(level, manager.getCurrentLevel(), "this is a same-level metadata restore, not a scene load");
-        assertNotSame(mapBefore, level.getMap(), "actual encoded layout restore must install its new map owner");
+        // Nothing between capture and restore changed the encoded layout, so the restore
+        // reuses the unchanged S3kCollisionLayout map (c6e86f435f); its contents are pinned below.
+        assertSame(mapBefore, level.getMap(), "an unchanged encoded layout keeps its map owner");
         assertArrayEquals(collision.scene().mapData(), level.getMap().getData());
         assertEquals(collision.scene().width(), level.getMap().getWidth());
         assertEquals(collision.scene().height(), level.getMap().getHeight());

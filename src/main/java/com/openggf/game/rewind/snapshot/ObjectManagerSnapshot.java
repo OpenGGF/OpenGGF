@@ -335,9 +335,22 @@ public record ObjectManagerSnapshot(
             int currentCollisionBuildCursor,
             CollisionBuildStage collisionBuildStage,
             List<AttractedRingTouchEntry> previousAttractedRingEntries,
-            List<AttractedRingTouchEntry> currentAttractedRingEntries
+            List<AttractedRingTouchEntry> currentAttractedRingEntries,
+            List<Integer> previousCollisionSlots,
+            List<Integer> currentCollisionSlots,
+            boolean slotAddressed
     ) {
+        /**
+         * A slot-addressed list stores each entry as the SST slot its word names,
+         * in place of object ids: Touch_Loop dereferences the word, not an object
+         * (sonic3k.asm:20694-20699), so restore resolves each slot to whatever
+         * occupies it, and a slot freed after listing resolves to nothing.
+         */
         public CollisionResponseState {
+            previousCollisionSlots = previousCollisionSlots == null
+                    ? List.of() : List.copyOf(previousCollisionSlots);
+            currentCollisionSlots = currentCollisionSlots == null
+                    ? List.of() : List.copyOf(currentCollisionSlots);
             previousCollisionObjectIds = previousCollisionObjectIds == null
                     ? List.of() : List.copyOf(previousCollisionObjectIds);
             currentCollisionBuildObjectIds = currentCollisionBuildObjectIds == null
@@ -348,6 +361,20 @@ public record ObjectManagerSnapshot(
                     ? List.of() : List.copyOf(previousAttractedRingEntries);
             currentAttractedRingEntries = currentAttractedRingEntries == null
                     ? List.of() : List.copyOf(currentAttractedRingEntries);
+        }
+
+        public CollisionResponseState(
+                List<ObjectRefId> previousCollisionObjectIds,
+                List<ObjectRefId> currentCollisionBuildObjectIds,
+                boolean usePreviousCollisionList,
+                int currentCollisionBuildCursor,
+                CollisionBuildStage collisionBuildStage,
+                List<AttractedRingTouchEntry> previousAttractedRingEntries,
+                List<AttractedRingTouchEntry> currentAttractedRingEntries) {
+            this(previousCollisionObjectIds, currentCollisionBuildObjectIds,
+                    usePreviousCollisionList, currentCollisionBuildCursor, collisionBuildStage,
+                    previousAttractedRingEntries, currentAttractedRingEntries,
+                    List.of(), List.of(), false);
         }
 
         public CollisionResponseState(

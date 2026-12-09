@@ -158,10 +158,38 @@ class TestSonic2NativeTitleStart {
                         .fingerprint(Phase.INITIAL_OBJECTS.wireName());
                 String switcher = inputs.inputs(0x03, Sonic2InitialObjectInputs.Cut.DISPATCH)
                         .fingerprint(Phase.INITIAL_OBJECTS.wireName());
+                String titleObject = inputs.inputs(0x34, Sonic2InitialObjectInputs.Cut.DISPATCH)
+                        .fingerprint(Phase.INITIAL_OBJECTS.wireName());
+                var titlePhases = new ArrayList<Integer>();
                 var events = new ArrayList<String>();
+                int[] clockAtTitleCut = {-1};
+                boolean[] titleZeroServiced = {false};
+                TitleCardNativeDisplayAccess.Display[] titleBeforeZero = {null};
                 int[] clockAtCut = {-1};
                 boolean[] zeroServiced = {false};
                 NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> {
+                    if (phase.phase() == Phase.INITIAL_OBJECTS && titleObject.equals(phase.fingerprint())) {
+                        if (titlePhases.size() < 5) {
+                            titlePhases.add(phase.phaseOrdinal());
+                            if (titlePhases.size() == 5) {
+                                clockAtTitleCut[0] = level.getObjectManager().getVblaCounter();
+                                titleBeforeZero[0] = TitleCardNativeDisplayAccess.read(title);
+                                events.add("hold fifth title callback");
+                                return Decision.HOLD;
+                            }
+                        } else if (phase.phaseOrdinal() == titlePhases.getLast()) {
+                            assertEquals(titleBeforeZero[0], TitleCardNativeDisplayAccess.read(title));
+                            if (!titleZeroServiced[0]) {
+                                titleZeroServiced[0] = true;
+                                events.add("service zero before fifth title callback");
+                                return Decision.VINT_0;
+                            }
+                            assertEquals(clockAtTitleCut[0] + 1, level.getObjectManager().getVblaCounter());
+                        } else {
+                            titlePhases.add(phase.phaseOrdinal());
+                            assertTrue(titleZeroServiced[0]);
+                        }
+                    }
                     if (phase.phase() == Phase.INITIAL_OBJECTS && switcher.equals(phase.fingerprint())) {
                         if (clockAtCut[0] < 0) {
                             clockAtCut[0] = level.getObjectManager().getVblaCounter();
@@ -193,7 +221,10 @@ class TestSonic2NativeTitleStart {
                 }
 
                 assertFalse(NativeLevelLoadAccess.isPending(level));
+                assertEquals(6, titlePhases.size());
+                assertEquals(6, titlePhases.stream().distinct().count());
                 assertEquals(List.of("level_data_decode", "level_setup", "initial_placement", "submit playable art",
+                        "hold fifth title callback", "service zero before fifth title callback",
                         "hold switcher", "service zero", "initial_presentation"), events);
                 assertTrue(TitleCardNativeDisplayAccess.read(title).leaving());
                 assertNotNull(level.getCurrentLevel().getMap());

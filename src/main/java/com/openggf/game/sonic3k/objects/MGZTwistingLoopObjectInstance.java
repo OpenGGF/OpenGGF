@@ -38,9 +38,6 @@ public class MGZTwistingLoopObjectInstance extends AbstractObjectInstance implem
     private static final int JUMP_RELEASE_GRAVITY = 0x38;
     private static final int MIN_GROUND_SPEED = 0x400;
     private static final int MAX_GROUND_SPEED = 0x0C00;
-    // OpenGGF updates objects before player physics; keep one extra spiral pitch
-    // so the visible exit matches the ROM traversal window on live routes.
-    private static final int RELEASE_TURN_PITCH = 0x10;
     private static final int DESCENT_PROGRESS_SCALE = 0xC0;
     private static final int ANGLE_PROGRESS_SCALE = 0x155;
     private static final int CAPTURE_ANIMATION = 0;
@@ -379,13 +376,14 @@ public class MGZTwistingLoopObjectInstance extends AbstractObjectInstance implem
             return;
         }
 
-        int releaseThreshold = captureThreshold + (state.compensateReleaseHandoff ? RELEASE_TURN_PITCH : 0);
-        // ROM loc_33DFE compares the player's live y_pos word against the
-        // controller y_pos. Player physics has already advanced that word for
+        // ROM loc_33DFE (sonic3k.asm:70368-70372) compares the player's live
+        // y_pos word minus the controller y_pos against the subtype*$10
+        // threshold in $3C(a0), for every entry; a rolling entry gets no extra
+        // pitch. Player physics has already advanced that word for
         // this frame; the private fixed-point progress in (a2) is only used by
         // the later spiral-position calculation.
         int currentPlayerProgress = player.getCentreY() - centerY;
-        if (currentPlayerProgress >= releaseThreshold) {
+        if (currentPlayerProgress >= captureThreshold) {
             // The release branch still advances the private loop position and
             // derives one final x_pos from it before clearing object_control.
             // It deliberately leaves the live y_pos written by player physics.
@@ -479,7 +477,9 @@ public class MGZTwistingLoopObjectInstance extends AbstractObjectInstance implem
             player.setAngle((byte) (player.getAngle() + 0x80));
         }
         player.setRolling(false);
-        player.restoreDefaultRadii();
+        // loc_33E88 writes y_radius $13 / x_radius 9 for every character
+        // (sonic3k.asm:70419-70422), so Tails also leaves at $13, not $0F.
+        player.applyCustomRadii(9, 0x13);
         player.setX((short) (centreXBeforeRelease - (player.getWidth() / 2)));
         player.setY((short) (centreYBeforeRelease - (player.getHeight() / 2)));
         player.setAnimationId(RELEASE_ANIMATION);

@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "不做任何更改",
   "menu.setup.style.recommended_caps": "推荐",
   "menu.setup.style.sets_caps": "将设置",
-  "menu.setup.style.stock_caveat": "最接近原版游戏。OpenGGF 不是模拟器，部分硬件效果有所不同。",
+  "menu.setup.style.stock_caveat": "尽我们所能贴近原版游戏。",
   "menu.setup.style.smooth_caveat": "流畅动作需要高于60Hz的显示器。",
   "menu.setup.style.multiplayer_sets": "不更改任何设置；打开“一起玩”。",
   "menu.setup.style.keep_sets": "你当前的设置将保持不变。",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },

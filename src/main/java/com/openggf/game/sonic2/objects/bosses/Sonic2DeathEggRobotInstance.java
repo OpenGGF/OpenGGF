@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -1055,7 +1056,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             int latchedLogicalInput = player.getLogicalInputState();
             visualControlOwners.acquire(player).setControlLocked(true);
             if (defeatWalkFrameCounter == 0) {
-                visualControlOwners.acquire(player).setForcedInputMask(latchedLogicalInput);
+                // The latched word keeps its pressed byte as well as its held byte.
+                PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(player), latchedLogicalInput,
+                        player.isLogicalJumpPressActive() ? AbstractPlayableSprite.INPUT_JUMP : 0);
             } else {
                 visualControlOwners.acquire(player).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
             }

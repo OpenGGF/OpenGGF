@@ -42,6 +42,11 @@ public class SonicConfigurationService {
 	private final Path configDirectoryOverride;
 	private final ConfigFileReader yamlReader;
 	private final Map<String, Object> sessionOverrides = new HashMap<>();
+	/**
+	 * Engine-internal provenance of the session team overrides: the owner that last wrote them,
+	 * or null. Any other write or clear of those overrides voids it.
+	 */
+	private Object sessionTeamOwner;
 	private final DisplaySettingsTrial displaySettingsTrial = new DisplaySettingsTrial(this);
 
 	DisplaySettingsTrial displaySettingsTrial() { return displaySettingsTrial; }
@@ -532,12 +537,24 @@ public class SonicConfigurationService {
 
 	public void setSessionOverride(SonicConfiguration key, Object value) {
 		sessionOverrides.put(key.name(), value);
+		if (key == SonicConfiguration.MAIN_CHARACTER_CODE || key == SonicConfiguration.SIDEKICK_CHARACTER_CODE) {
+			sessionTeamOwner = null;
+		}
 		invalidateResolvedCaches();
 	}
 
 	public void clearSessionOverrides() {
 		sessionOverrides.clear();
+		sessionTeamOwner = null;
 		invalidateResolvedCaches();
+	}
+
+	void claimSessionTeam(Object owner) {
+		sessionTeamOwner = owner;
+	}
+
+	Object sessionTeamOwner() {
+		return sessionTeamOwner;
 	}
 
 	public boolean hasSessionOverride(SonicConfiguration key) {
@@ -940,7 +957,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
-		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
+		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE, true);
 		return defaultInsertedSinceLastApply;

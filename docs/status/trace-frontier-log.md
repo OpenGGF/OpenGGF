@@ -2397,3 +2397,1103 @@ Pinned ledger line 136023. After release, CNZ2 keeps the stored camera minimum i
 ### 2026-12-03 — Hidden Palace Master Emerald glow rewind
 
 Pinned ledger line 136572. The Master Emerald glow outlives its parent's deletion through rewind, keeping its slot and no longer drawing.
+
+### 2026-12-03 — Death Egg gravity hub launch animation
+
+L12's reverse-gravity landing correction `dee6f3a26c` seats solo Tails at
+$0380 on the energy bridge at f17056. `loc_1E4D6`
+(sonic3k.asm:42093-42114) cancels the two 4-pixel offsets on that landing.
+
+The next mismatch, f17479, was the first object pass outside the gravity
+hub after launch. `loc_49408` (sonic3k.asm:95710-95717) clears the control
+byte. `loc_138C8` (sonic3k.asm:26291-26300) therefore runs Animate_Tails in
+the next player slot. While the hub can still publish its own mapping
+through `loc_493C6` (sonic3k.asm:95689-95694), `loc_49430`
+(sonic3k.asm:95726-95740) skips that write outside the window. Tails now
+keeps the ordinary mapping $08 on f17479.
+
+`TestS3kTailsFullChainSszSegmentTraceReplay` advances to f17841 y 0x04D4/0x04D2.
+The matched replay uses the 23,249-row all-fields gate.
+
+### 2026-12-04 — Reverse-gravity unroll on object landings
+
+At f17841 solo Tails rolls into the inverted DEZ2 `Obj_Spring_Up` at
+($1130,$04C4). `RideObject_SetRide` (sonic3k.asm:42067-42090) calls
+`Tails_TouchFloor`, which negates the old-minus-standing `y_radius` word
+under `Reverse_gravity_flag` (sonic3k.asm:29181-29185). The object
+landing path now mirrors that delta, as `Player_TouchFloor` does
+(sonic3k.asm:24388-24392). The two-pixel Y error at f17841 is gone.
+
+On `53031ea581` with the measurement-only overlays L1 `68090462c9`,
+L7 `97172c7432` and the deferred L12 carrier change in both arms,
+`TestS3kTailsFullChainSszSegmentTraceReplay` advances to f19572 status
+$03/$02, 110 -> 100 groups, with 376 field-row pairs removed and none
+added. Both arms compare 23,110 of 23,249 rows. All 23 DEZ2 and DEZ
+complete replays, the SSZ complete run and solo Tails SSZ2 are
+byte-identical. `TestS3kSonicTailsSszSegmentTraceReplay` keeps its
+first mismatch at f21187. It removes 62,068 pairs and adds 99,835, all
+from f22032 on rows that were already divergent (18,805 in both arms),
+which the 2026-12-04 gate amendment allows.
+
+### 2026-12-04 — Reverse-gravity Tails catch-up teleport
+
+In the Sonic and Tails SSZ segment at f21187, the CPU Tails re-enters
+flight in DEZ2 under reverse gravity. `loc_13B50`
+(sonic3k.asm:26534-26537) subtracts $C0 from the player's Y and adds
+2*$C0 back under `Reverse_gravity_flag`, so Tails starts at $0491,
+$C0 below Sonic's $03D1. The catch-up teleport now mirrors the offset.
+
+On `5f176bef35` with the same measurement-only overlays in both arms,
+`TestS3kSonicTailsSszSegmentTraceReplay` advances from f21187 Tails Y
+$0491/$0311 to f21476 Tails X speed $0000/-$02DE. It goes from 2,192 to
+2,178 groups, removing 15,901 field-row pairs and adding 841 on rows
+that were already divergent, with no newly divergent rows. Both arms
+compare 40,049 planned rows. The 27 other DEZ and SSZ replays in the
+selection are byte-identical.
+
+### 2026-12-04 — Death Egg teleporter pose flip is render-only
+
+At f19572 solo Tails rides a DEZ2 teleporter facing left. `loc_48D78`
+(sonic3k.asm:95089-95096) writes the spin pose's flip byte to
+`render_flags` and never touches `Status_Facing`. The engine wrote the
+pose flip to the player's facing, so status bit 0 toggled during the
+spin. The teleporter now writes only the render flips, adding the
+vertical flip under `Reverse_gravity_flag` as the ROM does.
+
+On `20dc2b23dd` with the same measurement-only overlays in both arms,
+`TestS3kTailsFullChainSszSegmentTraceReplay` is green: 100 groups to
+none, 160 field-row pairs removed, and all 23,249 planned rows reached.
+`TestS3kSonicTailsSszSegmentTraceReplay` stays at f21476 and loses 114
+pairs with none added. The other 26 DEZ and SSZ replays in the
+selection are byte-identical.
+
+### 2026-12-04 — DEZ vertical gravity tube hands Player 2 dirty registers
+
+At f21476 Sonic mounts a DEZ2 vertical gravity tube (subtype $98) and
+Tails, $153 pixels above it, is caught on the same frame. Shipped
+`loc_4906A` (sonic3k.asm:95385-95404) builds Player 2's d6 with
+`addq.b #p2_standing_bit-p1_standing_bit,d6` because `FixBugs` is 0.
+Player 1's ride ends at `loc_491CE` (sonic3k.asm:95505-95508) in `jmp Perform_Player_DPLC`,
+and when the frame changes Sonic_Load_PLC2 (sonic3k.asm:25255-25296) leaves
+d6 = `ArtUnc_Sonic`, d5 = $FFFF from the spent `dbf` and d4 past the
+loaded tiles. Player 2's `sub_49090` then tests and sets `status(a0)`
+bit 1 against a window that admits almost any Y, and `sub_33C34`
+(sonic3k.asm:70207-70227) clears Tails's X speed. The tube now derives
+those registers from the loader and the ROM DPLC tables. Each player's
+standing bits are tracked separately, so a clean pass tests bit 4.
+
+On `b1539fdec6` with the same measurement-only overlays in both arms,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21476 Tails X speed
+$0000/-$02DE to f21477 Tails X $0C31/$7F00. The engine's CPU despawns
+Tails there. Groups go from 2,094 to 2,190, with 2,616 field-row pairs
+removed and 5,173 added. All added pairs are on rows that were already
+divergent, so there are no newly divergent rows. Both arms compare the
+same planned rows. The other 39 classes in the selection are unchanged.
+
+### 2026-12-04 — DEZ energy bridge publishes its code word to the Tails CPU
+
+At f20314 native Tails lands on a DEZ energy bridge (`loc_47E8C`), and the
+next visible CPU pass copies its code high word $0004 into
+`Tails_CPU_interact` (`sub_13EFC`, sonic3k.asm:26856-26883). The engine's
+bridge exposed no ROM code word, so the latch kept the $0003 it held from
+earlier. The comparison ignores that field while neither Tails is on an
+object, so the stale word stayed hidden until f21477. There a gravity tube
+(word 4) catches Tails off screen, and the engine compared 3 against 4 and
+despawned Tails. `Obj_DEZEnergyBridge` (sonic3k.asm:93955) installs only
+`$0004xxxx` routines, so the bridge now reports $0004.
+
+On `5b245e4c75` with the same measurement-only overlays in both arms,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21477 Tails X
+$0C31/$7F00 to f21529 Tails X $0C50/$0C4D, where Tails swings in the
+tube one pose step out of phase. Groups go from 2,190 to 3,960, with 107,117
+field-row pairs removed and 68,321 added. The group count rises because
+long despawn runs split into shorter ones. All added pairs are on rows
+that were already divergent, so there are no newly divergent rows. The
+other 39 classes in the selection are unchanged. About 19 other DEZ
+object classes still expose no ROM code word.
+
+### 2026-12-04 — Rideable DEZ objects publish their code words to the Tails CPU
+
+`sub_13EFC` (sonic3k.asm:26856-26883) latches the code high word of any
+object that a CPU Tails stands on with `Status_OnObj`. A census of the DEZ
+classes that exposed no word found five that riders stand on in the ROM:
+the staircase (`Obj_DEZStaircase`, :93368), the gravity switch
+(`Obj_DEZGravitySwitch`, :94846), the gravity puzzle
+(`Obj_DEZGravityPuzzle`, :96133) and the bumper wall
+(`Obj_DEZBumperWall`, :96004), all solid
+through `SolidObjectFull`/`SolidObjectFull2` with `$0004xxxx` routines,
+and the miniboss arm, which rides players through `SolidObjectTop` in
+`loc_7EC24` (:169156) with `$0007xxxx` routines until `loc_7EC3C` (:169164)
+turns it into `Obj_FlickerMove` debris (`$0008`). Those now report their
+words. The teleporter writes `interact` without setting `Status_OnObj`, so
+its word is never compared. The hang carrier, conveyor belt, curved energy
+bridge, hover machine and rotor, gravity hub, gravity room, gravity swap,
+lightning, torpedo and launcher, and tunnel launcher are not stood on.
+
+Against the energy-bridge parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` goes from 3,960 to 3,957 groups,
+with 77 field-row pairs removed, none added and no newly divergent rows.
+The first mismatch stays at f21529 Tails X $0C50/$0C4D. The other 39
+classes in the selection are unchanged.
+
+### 2026-12-04 — DEZ vertical tube re-catches a dirty-bit Tails in its band
+
+From f21476 native Tails rides the upper vertical tube on a dirty status
+bit. `loc_4906A` (sonic3k.asm:95385-95404) hands Player 2 the d6 that
+Sonic's DPLC load left dirty, and only passes where Sonic's frame changes
+reach that load, whose scratch d6 names bit 1. On clean passes Player 2 tests bit 4, which is clear,
+so `sub_49090` (:95409) falls through to the catch. Above the tube's $C0
+band the Y test rejects it. At f21529 Tails's Y reaches the band, and the
+ROM catches him again. `sub_33C34` sets bit 4 (tube status $1A), and
+`(a2)` restarts at 0 because Tails is right of the tube, which gives Tails
+X $0C50 and frame $6D. The catch rejects only `object_control` bit 7
+(`tst.b object_control(a1)` / `bmi`, :95426-95427), and the tube's own $42
+leaves that bit clear. The engine rejected any object-controlled player,
+so Tails kept swinging from angle $18 ($0C4D, frame $6E).
+
+Against the rideable-objects parent with the same measurement-only
+overlays, `TestS3kSonicTailsSszSegmentTraceReplay` moves from f21529
+Tails X $0C50/$0C4D to f21549 Tails frame $73/$72. Groups go from 3,957
+to 2,190, with 57,646 field-row pairs removed and 128,953 added. All
+added pairs are on rows that were already divergent, so there are no
+newly divergent rows. The other 39 classes in the selection are unchanged
+and fail the same 8 classes as the parent. At f21549 native Tails has
+passed to the lower tube in slot 11 (@$0C40,$0670, status $0A), while the
+engine still holds the upper tube in slot 6.
+
+### 2026-12-05 — Stacked DEZ vertical tubes share the rider angle
+
+At f21548 Sonic drops into the lower vertical tube (slot 11, $0C40,$0670).
+His first ride loads new art, so the lower tube's Player 2 pass inherits
+the dirty d6 and catches Tails far above its band on bit 1. `sub_33C34`
+clears only that bit on Tails's old interact (`bclr d6,status(a3)`,
+sonic3k.asm:70207-70211), so the upper tube keeps bit 4 from the f21529
+re-catch. Every `Obj_DEZGravityTube` points a2 at the absolute
+`_unkF7B0+0`/`+1` bytes (`loc_48EEC` :95239-95251, `loc_4906A`
+:95385-95404), so both tubes swing Tails from one shared angle. The upper
+tube passes him on every clean frame. On frames where Sonic's art
+changes, both tubes pass him and the angle advances by 16. Native Tails
+shows exactly that pattern from f21549. The engine kept one angle per
+tube and dropped every bit an old tube held once another object latched
+the rider. The upper tube therefore re-caught Tails at $80 instead of
+riding him at $88. The angle now lives in `S3kDezZoneRuntimeState` and
+is captured for rewind. A tube catch clears only its own d6 bit on a
+previous tube; other new owners still drop the latch as before.
+
+Against the f21529 parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21549 Tails frame
+$73/$72 to f21615 Tails X speed $0000/$0004. Groups go from 2,190 to
+3,937, with 132,739 field-row pairs removed and 47,238 added, and no
+newly divergent rows. The added pairs follow from the same Tails
+divergence: Tails pairs fall from 227,929 to 204,671 and Player 1 pairs
+from 252,474 to 190,231. Player 1's first non-ring divergence stays at
+f23566, and the shared ring counter's mismatch moves back to f23180,
+where Tails collects a ring. The other 39 classes in the selection are
+unchanged and fail the same 8 classes as the parent. At f21615 native
+Tails has X speed 0 while the engine's has $0004.
+
+### 2026-12-05 — The DEZ gravity hub holds a CPU Tails with bit 7
+
+From f21600 both players sit in the gravity hub at $0C40,$05C0. The
+capture writes `move.b #$83,object_control(a1)` (`sub_492D4`,
+sonic3k.asm:95631), and bit 7 makes `loc_13D78` skip the Tails CPU's
+input replay (`tst.b object_control(a0)` / `bmi`, :26712-26713). Native
+`Ctrl_2_logical` therefore stays 0, so the hub, which launches on the
+held player's direction, never launches Tails. The engine's hub applied
+the CPU-allowed bits 0-6 state, so its Tails CPU replayed Sonic's recorded Left,
+and at f21615 the hub launched Tails with X speed
+-$0C00. The hub now applies the bit 7 state.
+
+Against the shared-angle parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f21615 Tails X speed
+to f22813 Tails CPU respawn counter $27/$00. Groups go from 3,937 to
+3,268, with 51,462 field-row pairs removed, 44,211 added and no newly
+divergent rows. The added pairs follow from the remaining Tails
+divergence. Tails pairs fall from 204,671 to 195,431. Player 1 pairs rise
+from 190,231 to 192,220, but every Player 1 row still starts at or after
+f23566, where Player 1 already diverged in both arms; the shared ring
+counter's f23180 mismatch is gone. The other 39 classes in the selection
+are unchanged and fail the same 8 classes as the parent.
+
+### 2026-12-05 — A teleporter's timer write keeps the display tick's skip
+
+At f22813 native `Tails_CPU_flight_timer` (the respawn counter) is $27
+and the engine's is 0. `sub_13EFC` (sonic3k.asm:26856-26883) counts it up
+while `render_flags` bit 7 is clear and resets it once Tails is drawn.
+During the DEZ teleporter ride `loc_48DF6` (:95127-95135) rewrites
+Tails' `invulnerability_timer` to 0 or 1 every frame. `Tails_Display`
+(:26318-26324) decrements the timer first and skips `Draw_Sprite` when
+bit 2 of the pre-decrement value is clear, so a timer of 1 hides Tails
+for that frame even when the teleporter later writes 0. The engine's
+`setInvulnerableFrames(0)` cleared the flag recording that tick, so its
+draw test read timer 0 and drew Tails a frame early, which reset the
+counter. A zero write now keeps the tick's skip.
+
+Against the gravity-hub parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f22813 Tails CPU
+respawn counter $27/$00 to f23566 Player 1 X speed $0000/-$00AD, the
+first Player 1 divergence present in both arms. Groups go from 3,268 to
+3,267, with 1 field-row pair removed, none added and no newly divergent
+rows. Tails pairs fall from 195,431 to 195,430 and Player 1 pairs stay
+at 192,220. The other 39 classes in the selection are unchanged and fail
+the same 8 classes as the parent.
+
+### 2026-12-05 — The DEZ gravity switch presses inline and releases both players
+
+At f23566 Sonic lands on the gravity switch in slot 5 (`loc_48AD6`,
+$0E30,$08D8). `loc_48AD6` (sonic3k.asm:94855-94863) calls
+`SolidObjectFull` and tests `$14`, Player 1's landing and underside bits,
+in the same call. On a press it calls `sub_48B40` (:94892-94911) for
+Player_1 and then Player_2 (:94875-94882). Each call clears `anim`,
+`jumping` and the speeds and sets `Status_InAir` whenever
+`object_control` is clear, and adds the pad's 8 px only when that
+player's own bits (`$14`, `$28`) are set. Natively Sonic leaves the
+landing frame airborne at Y $08C4, 8 px below the landing height, and
+Tails, nowhere near the pad, loses his speed on the same frame. The
+engine latched the contact in a solid pass after the pad's update,
+pressed a frame late, released only the presser and never nudged it.
+The pad now resolves its solid inline (`loc_48B7E` makes no solid call)
+and releases both players.
+
+Against the display-tick parent with the same measurement-only overlays,
+`TestS3kSonicTailsSszSegmentTraceReplay` moves from f23566 Player 1 X
+speed $0000/-$00AD to f24241 Player 1 mapping frame $000F/$000A. Groups
+go from 3,267 to 13, with 387,516 field-row pairs removed, none added and
+no newly divergent rows. Tails pairs fall from 195,430 to 1 and Player 1
+pairs from 192,220 to 133. The other 39 classes in the selection are
+unchanged and fail the same 8 classes as the parent.
+
+### 2026-12-05 — DEZ tilting bridge sections keep and clear their own standing bits
+
+S+T SSZ first mismatch moves from f24241 (Player 1 mapping frame) to
+f40006 (routine). Each bridge section now keys its solid bits on its SST
+instance, so `loc_1E0A2` (sonic3k.asm:41557-41577) still finds the pushing
+bit of a falling section whose dynamic spawn moves every frame. A section
+also clears its standing bit in the same `SolidObjectFull_1P` call that
+unseats a walking-off rider (`loc_1DC98`, sonic3k.asm:41075-41080). Before,
+the engine cleared it a frame later, and `loc_46E4C` (sonic3k.asm:92823-92830)
+fed one extra frame of Player 1 weight into the tilt at f29992. The sections
+then stepped at f30036 instead of f30037 and both riders sat 1 px low.
+
+S+T SSZ groups fall from 13 to 10, with 123 pairs removed and none added.
+The SSZ complete run falls from 8,144 to 8,141 groups (10 pairs removed,
+none added); its first mismatch moves from f969 to f1774. No newly divergent
+rows. The other classes in the 40-class selection are unchanged and fail
+the same 8 classes as the parent.
+
+### 2026-12-04 — Standalone primary Bubble Shield through loc_6A4E
+
+`SpawnLevelMainSprites_SpawnPowerup` (sonic3k.asm:8299-8310) reaches
+`loc_69E0` (sonic3k.asm:8311-8322) on ordinary Hydrocity returns. The
+primary `Saved_status_secondary` byte wins, and `loc_6A4E`
+(sonic3k.asm:8348-8355) installs its Bubble Shield. The byte survives only
+when `Last_star_post_hit` is nonzero at `loc_63B4` (sonic3k.asm:7826-7835).
+Native BizHawk 2.11 callbacks on the original power-on movies show Knuckles
+HCZ4 (BK2 64461) and solo Tails HCZ3 (BK2 55301) entering with primary `$41`,
+Saved2 `$00`, and leaving loc_6A4E with `$41` and the Bubble callback.
+
+The standalone import now restores that Bubble arm once, at entry. Every
+other arm stays as on develop. The Bubble Shield stops the air countdown
+before it allocates, so Knuckles' results object takes the native slot.
+
+| Standalone replay | Compared | Before → after | Field/row pairs |
+| --- | --- | --- | --- |
+| Knuckles Super HCZ4 | 11,055 | f3505 X speed `$0000/−$0103` → green | −106,048 / +0 |
+| Solo Tails HCZ3 | 6,692 | f473 rings `149/0` → green | −3,230 / +0 |
+
+Nine controls keep byte-identical reports: Knuckles AIZ4, HCZ2 and FBZ2,
+Mega AIZ3, AIZ4 and HCZ2, Sonic and Tails ICZ2, and solo Tails LRZ2 and
+SSZ3. Across all 244 S3K fixtures, only four entries meet the new gate:
+the two replays above plus ICZ2 and LRZ2.
+
+The Lightning arm, `loc_6A28` (sonic3k.asm:8337-8345), also restores natively
+on Knuckles AIZ4 and HCZ2 (BK2 32698 and 50813). Restoring it from either bank
+gives seven replays newly divergent ring rows (L12 trial and the bundle-4
+verification). The shield attracts rings the earlier visit collected, and no
+standalone segment can import `Ring_status_table`. Each of those entries
+starts within a few pixels of predecessor ring pickups. For example, Mega
+AIZ4 enters at `($2060,$069A)` and its AIZ3 predecessor collected a ring at
+`($205F,$069A)`. `TestStandaloneSegmentCarries` keeps three of those Lightning
+entries shieldless and fails when the gate is widened.
+
+### 2026-12-04 — Standalone Fire, Bubble and bonus-stage Lightning shields
+
+The standalone import now follows loc_69E0's own bank selection
+(sonic3k.asm:8311-8322). A primary byte that survives loc_63B4 wins.
+Otherwise Saved2 is read unless loc_63FC clears it
+(sonic3k.asm:7826-7849). Fire and Bubble are carried wherever the load
+restores them. Lightning is carried only into Pachinko and Gumball.
+Pachinko keeps its rings in `Ring_status_table_2`, which loc_EB30 clears on
+every load (sonic3k.asm:18610-18623). Gumball's ring layout holds no rings.
+Act 3 entries keep their existing carry.
+
+A static census finds 47 changed S3K entries. The matched pair over their
+51 classes has zero newly divergent rows and 40 byte-identical reports.
+
+| Standalone replay | Before → after | Field/row pairs |
+| --- | --- | --- |
+| Sonic and Tails DEZ236 | f105 → green | −2,200 / +0 |
+| Sonic and Tails Pachinko | f122 → green | −439 / +0 |
+| Pachinko (third arm) | f151 → green | −2,439 / +0 |
+| Tails MGZ3 | f692 → f4559 | −48,518 / +19,714 |
+| MHZ | f3246 → f4730 | −61,660 / +44,619 |
+| Knuckles FBZ4 | f4348 unchanged | −10,891 / +8,259, all on already-red rows |
+| Knuckles LRZ3 | ring gap f49 on both arms; first gameplay f1028 → f3237 | −41,977 / +3,139, all on already-red rows |
+
+The FBZ4 and LRZ3 additions fall under the 2026-12-04 gate amendment.
+
+### 2026-12-04 — MGZ twisting loop release threshold and radius
+
+`MGZTwistingLoopObjectInstance` no longer adds a fitted $10 "turn pitch" to
+the release threshold for rolling entries. loc_33DFE compares the live
+`y_pos` minus the loop's `y_pos` with `$3C(a0)` (subtype × $10) for every
+entry (sonic3k.asm:70368-70372). The release also writes `y_radius` $13 and
+`x_radius` 9 for any character (loc_33E88, sonic3k.asm:70419-70422); Java had
+restored Tails' standing $0F, which put him 4 px off the wall in left-wall
+mode on the next frame.
+
+Matched pair on the nine MGZ trace classes, with the twisting-loop unit and
+route tests and the four S3K keep-green tests:
+
+| Replay | First mismatch | Pairs |
+| --- | --- | --- |
+| Tails full-chain MGZ3 | f4559 → f6469 | −8,780 / +55 |
+| Other eight MGZ replays | unchanged | byte-identical reports |
+
+Zero newly divergent rows. `TestS3kMgzTwistingLoopSpindashRouteRegression`
+had a 790 first-free-frame floor that encoded the retired pitch; it now uses
+the existing 775 release floor. The native MGZ3 trace on the same loop
+($0980,$0240, subtype $0C) is the frame-exact evidence.
+
+### 2026-12-04 — Forced input keeps separate held and pressed bytes
+
+`SpriteManager.publishInputState` treated a forced held jump as a fresh
+press on every frame. Scripts that write only the held byte therefore
+published a stale press. loc_76404 (sonic3k.asm:157316-157317), for example,
+writes `$2000` every frame. With the S3K air-ability overlap rule, that press
+reached Tails' flight check (sonic3k.asm:28663-28668).
+
+`AbstractPlayableSprite` now stores a forced pressed mask beside the held
+mask and captures it for rewind. `setForcedInputMask` keeps held = pressed for
+scripts that write `(mask<<8)|mask`. `setForcedInputMasks(held, pressed)`
+serves the callers whose routines write different bytes:
+
+| Caller | ROM write |
+| --- | --- |
+| MHZ end boss walk-off | loc_763D8 `$2020` once, loc_76404 `$2000` (157304-157317) |
+| SSZ launch controller | sub_58002 `$2020`, loc_58034/loc_58044 `$2800`/`$2400` (117154-117182) |
+| SOZ/FBZ end boss walk-off, MGZ Knuckles post-results | loc_86334 A held+pressed while pushing, held only on the $1F timer (181382-181396) |
+| HPZ teleporter helper | `$2424` (91715), `$2404` (91754) |
+| HPZ emerald theft | latched held word, empty pressed byte |
+| S2 WFZ lock, DEZ robot defeat | Control_Locked latches the whole logical word, pressed byte included |
+| Sonic CD stage/capsule/Amy | playerCtrlHold/playerCtrlTap; ROM writes `$0808` or 0 (Level End/Main.asm:501, 831-834) |
+
+The CNZ end boss (loc_6E7E4 `$7070`), SOZ miniboss, DEZ transport and S2
+Tornado (s2.asm:79163, 79178, 79235) write equal bytes, so they keep their
+existing behaviour.
+
+Matched pair against cc4df594b7: 0 newly divergent rows. The 85-class S3K
+selection had 67 byte-identical reports. The 36 extra S3K
+MGZ/FBZ/SOZ/SSZ/HPZ/MHZ segments, the 6 S2/KiS2 WFZ/DEZ classes and 11 Sonic CD
+boss/act-end classes (run locally with the disc and native root) matched too.
+
+### 2026-12-04 — S3K air abilities accept a fresh press over a held jump button
+
+`GameRules.SONIC_3K` now sets `airAbilityAcceptsOverlappingJumpPress`. Each
+air ability reads the pressed byte of the logical pad word:
+Sonic_ShieldMoves (sonic3k.asm:23435), Tails_Test_For_Flight (28663-28668)
+and Knux_Test_For_Glide (32582). A new A edge therefore starts flight while
+the B that began the jump is still held; Java had waited for every jump
+button to be released first. KiS2 already used this rule.
+
+The first attempt (r4) sent Sonic+Tails MHZ9 from green to f6915. The MHZ end
+boss's held-only C (loc_76404) had been published as a press every frame.
+The forced held/pressed split above removes that press, and MHZ9 stays green.
+
+Matched pair against 528202bfcf, over the 67-fixture overlap census (85
+classes) plus 36 MGZ/FBZ/SOZ/SSZ/HPZ/MHZ segments: 0 newly divergent rows.
+
+| Replay | Result | Pairs |
+| --- | --- | --- |
+| Tails full-chain FBZ3 | f4342 → green | −38,884 / +0 |
+| Tails full-chain MGZ3 | f6469 → f14353 | −171,258 / +1,326 |
+| Tails full-chain SSZ | first f7566 unchanged | −122,084 / +10 |
+| Tails full-chain LRZ2 | first f1004 unchanged | −10,266 / +6,004 |
+| Tails full-chain SOZ2 | first f976 unchanged | −449 / +1,526 |
+
+All additions are on rows that were already red (the 2026-12-04 gate
+amendment). Every other report is byte-identical.
+
+### 2026-12-05 — MGZ2 drilling Robotnik stays hittable while escaping
+
+`MgzDrillingRobotnikInstance.getCollisionFlags` no longer zeroes the body's
+collision through ceiling-escape routines $16 and $18. Obj_MGZ2DrillingRobotnikStart
+still calls MGZ2_SpecialCheckHit and Draw_And_Touch_Sprite after those routines
+(sonic3k.asm:142484-142490). The mini-event body keeps mapping_frame 0
+(ObjDat_MGZDrillBoss), so the expired $20 flash restores collision_flags
+from $25 (sonic3k.asm:144465-144470). Native Tails full-chain MGZ3 hits the
+escaping ship at f14321, the flash ends at f14352, and Tails bounces off it again at
+f14353 (Touch_Enemy, sonic3k.asm:20945-20958). Java had no second hit.
+
+Matched pair against 80b51e81da over 12 MGZ trace classes (11 reports):
+0 newly divergent rows. Tails full-chain MGZ3 moves f14353 -> f18023
+(-21564/+1378 pairs, the additions on already-red rows); the other 10 reports are identical,
+and the same 7 classes fail on both arms. The regression test
+`escapingShipBodyBecomesHittableAgainWhenTheHitFlashEnds` fails on the parent.
+
+### 2026-12-05 — MGZ2 Tails-alone boss transition and CPU routines $1A-$1E
+
+The Tails-alone worker loc_163F4 / loc_1640A (sonic3k.asm:30320-30340) writes
+Player_1 with word moves only. Java had used `setCentreY`, which clears y_sub.
+Native Tails full-chain MGZ3 keeps y_sub $6C00 at f18023. The worker's x
+stays at Camera_X_pos+$40. On the pass that empties $30 it copies that x to
+Player_1 once; native snaps to x $3CC0 at f18149. It neither touches velocity
+nor sets the air bit. Its `move.w #$1A,(Tails_CPU_routine).w` takes effect on
+Player_1's next dispatch, because Tails_Control runs Tails_CPU_Control for
+Player_1 at routine >= $1A (sonic3k.asm:26230-26248).
+`Sonic3kMGZEvents.updatePrePhysics` now models that dispatch:
+- loc_141F2 (27110-27117) primes flight and writes status $02 with zero speeds.
+- It falls into loc_1421C (27119-27136). That routine replaces Ctrl_2_logical
+  with A/B/C on every eighth Level_frame_counter, until Camera_Y_pos+$90
+  reaches y_pos.
+- loc_14254 (27139-27141) then only refreshes the flight timer.
+
+Native presses at f18153 ($46E8) and ignores the recorded Right at f18244.
+
+Matched pair against the 4b786d996b candidate reports over 12 MGZ trace
+classes: 0 newly divergent rows. Tails full-chain MGZ3 moves f18023 -> f18350
+(-7627/+2200 pairs, the additions on already-red rows). The other 10 reports
+are identical, and the same 7 classes fail on both arms.
+
+### 2026-12-05 — MGZ2 end boss air approach moves y in both MoveSprite2 calls
+
+loc_6C5C4 (sonic3k.asm:143004-143012) opens with MoveSprite2, which adds both
+x_vel and y_vel (36093-36102). While Player_1 is still left of the ship, it then
+calls Swing_UpAndDown and MoveSprite2 again. Java's first move applied x only, so
+the swing reached y_pos once per pass instead of twice. At native f18350 the ship
+was at y $0709; Java's was at $0704, 5px higher. Tails' flying Touch_Enemy bounce
+(sonic3k.asm:20929-20950) therefore landed five frames late.
+
+Matched pair against the 440dab8f76 candidate reports over 12 MGZ trace classes:
+0 newly divergent rows. Tails full-chain MGZ3 moves f18350 -> f18867
+(-19430/+483 pairs, the additions on already-red rows; 931 -> 306 error groups).
+The other 10 reports are identical, and the same 7 classes fail on both arms.
+
+### 2026-12-05 — Tails-alone MGZ2 transition: loc_141F2 writes the whole status byte
+
+After loc_1640A sets Tails_CPU_routine $1A, loc_141F2 runs on Player_1's next
+dispatch. Its `move.b #1<<Status_InAir,status(a0)` (sonic3k.asm:27113) writes
+the whole byte, not just the in-air bit, so facing-left, roll, on-object,
+roll-jump, push and underwater all clear. At native f18867 the status byte was $02;
+Java set in-air only, kept Status_Facing and read $03.
+
+Matched pair against the decabaa11f candidate reports over 12 MGZ trace classes:
+0 newly divergent rows. Tails full-chain MGZ3 moves f18867 -> f21057
+(-118/+0 pairs; 306 -> 293 error groups). The other 10 reports are identical,
+and the same 7 classes fail on both arms. The new first divergence is a sign
+flip on both x_speed and y_speed (native -$0069/-$0118, Java +$0069/+$0118).
+
+### 2026-12-05 — MGZ2 end boss: hit ordering, attack-cycle wait and live touch positions
+
+At f21057, Tails full-chain MGZ3 bounced off Robotnik's drill ship while the
+native player flew past it. Java's ship was four frames behind native (3D68,06A2
+vs 3D6A,069A). Native's attack cycle is exactly 448 game frames (its
+Level_frame_counter delta, with no lag); Java's object updates took 449.
+
+- loc_6C646 (sonic3k.asm:143040-143043) installs a $1F wait, and Obj_Wait
+  calls back on the 32nd pass (178040-178046). Java waited 0x20 (33 passes).
+- Touch_Enemy only clears collision_flags. Status bit 6 comes from
+  MGZ2_SpecialCheckHit (loc_6D5D6, 144456-144457), which Obj_MGZEndBoss runs after
+  its routine dispatch (142785-142791). loc_6C5C4's btst #6 therefore sees the hit
+  one pass later. The Sonic+Tails MGZ slice records this at native f36085/f36086.
+  Java's end-boss hit was visible to the routine on the touch pass, so the
+  first sweep started one frame early (Tails FC f18350/f18351).
+- Two body and drill-tip touch anchors projected the ship one or two MoveSprite2
+  steps ahead. They had been fitted while the ship ran off the native cycle.
+  Collision_response_list holds SST addresses, and Touch_Loop reads live
+  x_pos/y_pos (20696-20731). Players run before the boss, so every region now
+  sits at the previous-pass position. Applying only the first two fixes made the
+  Sonic+Tails MGZ slice regress at f37410 (drill tip one frame early). With the
+  projections removed, that slice matches its parent report.
+
+Matched pair against the 6d34d7821d reports over 12 MGZ trace classes: 0 newly
+divergent rows. Tails full-chain MGZ3 moves f21057 -> green (-11195/+0 pairs;
+the compared row count drops by 16, because the replay now reaches the CNZ load
+at f23011 and the segment's tail rows belong to that destination load). The other
+11 reports are identical, and 6 classes fail on both arms.
+
+### 2026-12-04 — Lava Reef drill position and hit flash
+
+The older LRZ reproduction omitted the powered-Sonic touch guard from
+`c2e342951f` (bundle 4's `795961029f`). Upward `Sonic_HyperDash`
+(sonic3k.asm:23553-23574) sets the secondary-ability flag. The
+regular touch scan still uses the body box because
+`TouchResponse` (sonic3k.asm:20650-20667) checks the invincibility
+status before that flag. Without this guard Java uses the $30-wide
+Insta-Shield box, hits the drill hand, and reverses Sonic's Y velocity
+two rows early. Restoring only that existing hunk moves the old
+reproduction from row 24183 to row 24580.
+
+The joint parent is `6a62188fd5` merged with develop `7e8a3a0337` (merge `4d7e2a9156`), with the released rock, spike, hand-shot,
+and completed cloud allocation changes through `74c4754971` and the
+`c69301ef24` Tails flight hunk. The candidate adds only the drill's
+Y-word stores and the native hit-flash push latch.
+
+- Complete LRZ advances from row 18819 (Tails animation) to row 19208
+  (rings, 1 expected and 0 actual). The matched 38,637-row gate clears
+  45 rows and removes 54 field pairs. Groups go from 2,731 to 2,729.
+- Sonic + Tails LRZ advances from row 24580 (Tails Y) to row 24581
+  (Tails animation, `$1A` expected and `$00` actual). The matched
+  38,813-row gate clears 71 rows and removes 154 field pairs. The two
+  added pairs are animation on row 24581 and mapping on row 24582.
+  Both rows already diverged. Groups go from 2,034 to 2,036.
+- Solo Tails LRZ2 remains at row 8404 with a byte-identical report at
+  the 9,405-row gate. No replay has a newly divergent row.
+
+Java 25 ordinary qualification uses
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments`
+with the three replays, focused Lava Reef and contact tests, and the
+S3K keep-green set. It passes 318 of 321 tests. The
+three strict replay assertions show the remaining frontiers above,
+with zero execution errors or skips.
+
+### 2026-12-04 — Rising top lift keeps the solid's push latch
+
+After the hit-flash latch landed, Sonic + Tails LRZ first differed at row
+24581: Tails's animation was Walk `$00` where the ROM kept Hurt `$1A`. A
+native BizHawk 2.11 probe on the original movie shows Player_2 entering
+`loc_1DF88` for the slam on rows 24580 and 24581 at Y `$07AA` and `$07A1`
+against the boss at `$2C8A,$07B8`. Neither pass reaches `loc_1E0A2` or
+`sub_1E0C2`. With `y_vel` negative, `loc_1E154` lifts him to `$07A4` and
+returns through `loc_1E198` (sonic3k.asm:41651-41681), leaving the
+slam's bit 6 set. The next pass at `$07A0` misses, reaches `loc_1E0A2`
+(41557-41577), and writes Walk on row 24582.
+
+The engine applied the same lift, but its `return null` did not mark the
+push latch as preserved. The caller treated the lift as an ordinary miss
+and released the latch one pass early. The lift now preserves the latch,
+as the narrow-width `loc_1E198` branch already did.
+
+- Sonic + Tails LRZ moves from row 24581 (Tails animation) to row 25454
+  (Sonic animation, `$13` expected and `$09` actual). Groups go from 2,036
+  to 2,031, with six newly matching rows and no added pairs.
+- Complete LRZ, solo Tails LRZ2 and solo Tails LBZ produce byte-identical
+  reports.
+- An observer sweep of all 289 S3K trace replay tests found this branch
+  with a live push latch only in the LRZ slam and once on a spike in solo
+  Tails LBZ. That LBZ report is the one confirmed byte-identical above.
+
+`TestSolidObjectManager` fails on the previous controller at the pushing-bit
+assertion and passes with the change.
+
+### 2026-12-04 — Lava Reef miniboss defeat reseeds its wait
+
+Sonic + Tails LRZ then first differed at row 25454. Sonic's animation was
+Run `$09` where the ROM shows Victory `$13`. A native BizHawk 2.11 probe
+of the original movie puts `Set_PlayerEndingPose` at V-int `$6502C`. The
+native signpost was created at `$64F92`, landed at `$64FEA` and started
+its results at `$6502B`. The engine reached each of those steps 32 or 33
+frames later.
+
+Both runs defeat the drill at `$64EDB` with `$5F` left in `$2E`.
+Natively, `BossDefeated` (PC `$85F90`) writes `$3F`
+(sonic3k.asm:180905-180914). `Obj_Wait` then writes `$3E` the same frame,
+`Wait_FadeToLevelMusic` counts down, and `loc_787E0` runs at `$64F1A`.
+The engine modelled `BossDefeated_StopTimer` without that fall-through
+write, so the fade spent the slam's `$5F` and reached `loc_787E0` at
+`$64F3A`. The other S3K bosses already apply the `$3F`.
+
+- Sonic + Tails LRZ moves from row 25454 (Sonic animation) to row 27912
+  (Tails status, `$00` expected and `$20` actual). 2,420 rows newly match
+  and none newly diverge. Groups go from 2,031 to 2,225, because the
+  replay now runs further: the added pairs fall only on rows that were
+  already divergent.
+- Complete LRZ and solo Tails LRZ2 produce byte-identical reports.
+
+Three `TestLrzMinibossInstance` cases fail on the previous boss, and all 34
+pass with the change.
+
+### 2026-12-04 — Lava Reef moving platform keeps its side push latch
+
+Sonic + Tails LRZ then first differed at row 27912 in act 2. Tails's status
+was `$20` (pushing) where the ROM shows `$00`. Tails touches the right edge
+of the subtype 5 `Obj_LRZSolidMovingPlatforms` on row 27911. `loc_1E06E`
+(sonic3k.asm:41533-41545) sets the slot's pushing bit and his
+`Status_Push`. On row 27912 he steps one pixel past the edge. The miss
+reaches `loc_1E0A2` / `sub_1E0C2` (41557-41577), finds the slot's bit and
+clears both.
+
+A Java observer showed the latch present after the row 27911 contact and
+gone at the next frame's solid entry, with no removal from the latch set.
+The engine keyed the latch by the platform's dynamic spawn, and
+`updateDynamicSpawn` rebuilds that spawn whenever `loc_2588C` moves the
+platform. The miss looked up the new key, found nothing, and left Tails
+pushing. The platform now opts into the live-instance latch key, as the
+other moving S3K solids do.
+
+- Sonic + Tails LRZ moves from row 27912 (Tails status) to row 30701
+  (Tails animation, `$06` expected and `$05` actual). Groups go from 2,225
+  to 1,331. 6,819 rows newly match and none newly diverge. The added pairs
+  fall only on rows that were already divergent.
+- Complete LRZ, solo Tails LRZ, LRZ2 and LRZ3, and Super Knuckles LRZ,
+  LRZ2 and LRZ3 produce byte-identical reports.
+
+The new `TestSolidObjectManager` case fails on the old key at the push-bit
+assertion and passes with the change.
+
+### 2026-12-05 — Tails balances toward the ROM's edge after a hurt landing
+
+Sonic + Tails LRZ then first differed at row 30701 in act 2: Tails's
+animation was `$05` where the ROM shows the balance animation `$06`. A native
+probe showed Tails's `next_tilt`/`tilt` stayed `$01`/`$03` through the hurt
+frames. The hurt routine `loc_1569C` (sonic3k.asm:29214-29226) lands through
+`Tails_DoLevelCollision` and never reaches the copy at `loc_138AA`
+(26283-26284). The engine refreshed the pair from the hurt landing (`$94`/`$01`).
+Skipping the copy on hurt dispatches made Tails balance, but facing right.
+
+A second probe of the frames before the hit showed the pre-hit `$01`/`$03`
+was Sonic's wall AnglePos output: Tails's own floor search found no tile and
+left the shared registers alone. Sonic was on a left wall, where
+`Player_WalkVertL` (19079-19109) and `Player_WalkVertR` (18920-18949) write
+the upper probe to `Primary_Angle`. The engine sent the second ground sensor
+to `Primary_Angle` in every mode, which on a wall is the lower edge, and
+published the pair reversed. Wall-mode AnglePos now publishes the upper
+sensor first. S1 and S2 probe in the same order.
+
+- Sonic + Tails LRZ moves from row 30701 (Tails animation) to row 32226
+  (Tails mapping frame, `$07` expected and `$02` actual). Groups go from
+  1,331 to 1,328. Row 30701 newly matches and no row newly diverges. No
+  mismatch pairs were added.
+- Complete LRZ and Tails LRZ2 produce byte-identical reports.
+
+Both new `TestPlayableSpriteMovement` cases fail without their change.
+
+### 2026-12-05 — Iwamodoki keeps an off-screen sidekick's push
+
+Sonic + Tails LRZ then first differed at row 32226 in act 2. Tails's walk
+mapping frame was `$02` where the ROM shows `$07`. Native probes showed that
+`loc_1E0A2` (sonic3k.asm:41557-41566) on the Iwamodoki at slot `$B3C2`
+wrote `$0001` to Tails's `anim`/`prev_anim` on row 32225, which restarts his
+walk script. The rock had kept his pushing bit since row 32205, when his idle
+branch (27830-27854) cleared only his own `Status_Push`. The Player_2 pass
+was skipped while he was off screen (41045-41054). An engine observer showed
+the latch surviving to row 32225 and then clearing through the engine's
+off-screen gate, whose ownership heuristic dropped the word. Iwamodoki now
+opts into the existing `preservesNativePushLatchAcrossSkippedSolidCheckpoints`
+hook.
+
+- Sonic + Tails LRZ moves from row 32226 (Tails mapping frame) to row 34801
+  (`x_speed`). Groups go from 1,328 to 1,327, rows 32226-32294 newly match,
+  and no row newly diverges.
+- Complete LRZ and Tails LRZ2 produce byte-identical reports.
+
+`loc_1DF88` (41435-41436) sends every off-screen S3K full solid to
+`loc_1E0A2`, so the same suppressed word can affect other S3K solids. This
+change does not alter the shared gate.
+
+### 2026-12-05 — LRZ swinging platforms are range-checked by their anchor
+
+Sonic + Tails LRZ then first differed at row 34801 (`x_speed`). In the ROM,
+Sonic pushes against a swinging platform anchored at `$2020` that the engine
+had deleted at row 34512. `loc_2588C` (sonic3k.asm:51075-51089) passes the
+anchor `$30(a0)` to `Sprite_OnScreen_Test2` (37321-37326). The engine had
+tested the swinging `x_pos`. `LrzSolidMovingPlatformObjectInstance` now
+reports its anchor as the out-of-range reference.
+
+- Sonic + Tails LRZ moves from row 34801 to row 38840 (`routine`, at the act's
+  handover to the next zone). Errors go from 1,327 to 12, rows 34801-38817 newly
+  match, and the one added pair (`air`) is on row 38840, which was already
+  divergent. No row newly diverges.
+- The other seven LRZ replays (Complete LRZ, Tails LRZ/LRZ2/LRZ3, Knuckles
+  LRZ/LRZ2/LRZ3) produce byte-identical reports.
+
+The off-screen push release noted in the previous entry does not cause this
+row: the platform was missing, not releasing a push.
+
+### 2026-12-04 — CNZ1 end sign allocated on the native frame
+
+The solo Tails full-chain CNZ segment first differed at f13088, where an
+underwater balloon missed Tails because its bob phase was one
+`Random_Number` draw ahead. The recorded frame-end `rng_seed` and a Java
+seed observer agree through f10526 and split at f10530. There, Java's end
+sign spawned one more sparkle. The native first balloon takes seed
+`$3E46E243` (angle `$15` plus one step, recorded as `$16`).
+
+Native slot 4 allocates `Obj_EndSign` at f10457 and lands it at f10528.
+The engine allocated it at f10458 and its whole fall ran one frame late.
+`loc_51DAE` falls through into `CNZ1BGE_FGRefresh2` and draws that pass's
+first row in the same frame (sonic3k.asm:107593-107651). The engine waited
+one more frame. Its landing-sparkle gate and one-entry post-land catch-up
+made up for that delay and are removed. `loc_838AA` arms the full `$40`
+countdown (sonic3k.asm:176282-176285).
+
+On develop `7e8a3a0337`, the solo Tails segment moves from f13088 (2199
+groups) to f26317 X speed (869 groups) with zero newly divergent rows,
+all 40,090 compared rows retained. With the fall-through alone, Tails'
+ending pose came one frame early at f10593. That is the removed catch-up.
+Knuckles Super CNZ and CNZ2 reports are byte-identical. The Sonic
+complete run (27 cases), the Sonic and Tails segment and the zone slice
+stay green with identical reports.
+
+### 2026-12-04 — Off-screen Sparkle fires no projectiles
+
+After the end-sign fix, the solo Tails CNZ segment first differed at
+f26317, where the engine hurt Tails while he hovered at X `$242A`. The
+engine had a Sparkle projectile drifting into him, but the native movie
+records no projectile object in that window. The Sparkle's warning child
+appears natively at f26183 at X `$2370` with the camera's left edge at
+`$239E`-`$23A1`. `loc_89212` fires only when `render_flags` bit 7 is set
+(sonic3k.asm:186206-186222), and the `$C`-wide box (186334-186338) was off
+screen. The engine now applies that gate using the pre-teleport position.
+
+The solo Tails segment moves from f26317 (869 groups) to f31765 `g_speed`
+(459 groups) with zero newly divergent rows. Knuckles Super CNZ and CNZ2
+reports are byte-identical. The Sonic complete run (27 cases), the Sonic
+and Tails segment and the zone slice stay green with identical reports.
+
+### 2026-12-04 — Hurt players ride CNZ cylinders
+
+After the Sparkle fix, the solo Tails CNZ segment first differed at
+f31765 `g_speed`. Natively, hurt Tails lands on cylinder slot 9
+(`loc_32188`, subtype `$49`) at Y `$03EB`, and `object_control` becomes
+`$03` on f31766. The engine treated every hurt player as an invalid
+rider, so Tails fell through. `SolidObject_cont` rejects only
+`routine >= 6` (sonic3k.asm:41483-41487). The `sub_324C0` capture path has
+no routine check (68030-68056); only `loc_32538` releases an active rider
+at `routine >= 4` (68064-68068).
+
+The solo Tails segment moves from f31765 (459 groups) to f32005
+`camera_y` (`$0321` against `$031E`) with zero newly divergent rows.
+Removed pairs total 41,545 and added pairs 1,839, all on rows that were
+already divergent; the group count rises to 811 because the old long runs
+split. Knuckles Super CNZ and CNZ2 reports are byte-identical. The Sonic
+complete run (27 cases), the Sonic
+and Tails segment and the zone slice stay green with identical reports.
+
+### 2026-12-05 — S3K air abilities accept overlapping jump presses
+
+After the cylinder fix, the solo Tails CNZ segment first differed at
+f32005. Natively, Tails holds B from a cylinder jump, presses A on f31997
+and presses C on f32005. Native aux records `ctrl2_pressed=$20`, and Tails
+starts flying (anim `$21`, rolling clear, y_vel `-$300` then `+8` per
+frame). `Tails_Test_For_Flight` reads only `Ctrl_2_pressed_logical`
+(sonic3k.asm:28663-28668). `Sonic_ShieldMoves` (23432-23436) and
+`Knux_Test_For_Glide` (32579-32584) read the same per-button edge. The
+engine required a full release in S3K. The physics input column folds
+A/B/C into `$10`, so the press appears only in the aux row.
+
+Turning the rule on exposed `MhzEndBossInstance`: forced `INPUT_JUMP`
+publishes a press every frame, but `loc_76404` writes C held only
+(157316-157317). The Sonic and Tails MHZ2 segment went red at f6915. An
+air ability fired on the repeated press and Sonic dropped into the grab
+early. The phase now
+suppresses the press, and that segment is green again.
+
+Every S3K trace class except the run chains ran on both arms. That was
+109 replay, 63 segment and 158 r7 tests, with no newly divergent rows. The
+replay and segment reports are identical. In r7:
+
+- The solo Tails CNZ segment moves from f32005 (811 groups) to f36570
+  `x_speed` (`$0024` against `-$0024`, 274 groups), with pairs -35,456/+3.
+- The solo Tails FBZ3 segment becomes green; it was first red at f4342.
+- LRZ2 (pairs -10,266/+6,004) and SOZ2 (-449/+1,526) add pairs only on
+  rows that were already divergent. Their first mismatches are unchanged.
+- The solo Tails SSZ segment keeps its f7566 first mismatch. Its divergent
+  rows before f15312 drop from 2,274 to 173, because the base arm diverged
+  at the f13087 overlapping press. The candidate now stays in sync until a
+  pre-existing KosM queue drift overflows the FIFO at f15312 and throws.
+  The drift is visible on both arms as a KOS completion mismatch at f13607.
+  The base arm reached f23127 only because it was already off course; its
+  rows after f15312 were 99.8% divergent.
+
+### 2026-12-05 — Flying Tails measures boss attacks from the touched centre
+
+After the overlapping-press fix, the solo Tails CNZ segment first differed
+at f36570. Natively, the end boss (slot 5, `$488B`,`$026E`) is directly
+above flying Tails, and `Touch_Enemy`'s flight branch bounces Tails off
+it (sonic3k.asm:20929-20951). The engine boss touches through one region
+at its centre, but the flight-attack angle used `getCollisionX()`/`Y()`.
+Those default to the boss's top-left, `$40` left and `$14` up. Tails read
+as off-angle, took damage and dropped a ring at f36577. An engine-side
+observer confirmed the boss's centre matched native; only the angle origin
+was wrong.
+
+The fix uses the matched region's centre for multi-region touches. The
+solo Tails CNZ segment moves from f36570 (274 groups) to f40177, a single
+`y` row in the ICZ handoff tail, with 36,380 pairs removed and none added.
+Every other S3K replay, segment and r7 report is identical, and the r7
+pass/fail set is unchanged.
+
+### 2026-12-05 — Solo Tails ICZ1 start waits for SpawnPlayers' +4
+
+The solo Tails CNZ segment's last mismatch was its first ICZ handoff tail
+row, f40177: native y_pos `$1E0`, engine `$1E4`. `loc_1BEC6` writes the
+ICZ1 alternate start at `$1E0` (sonic3k.asm:38243-38244), and SpawnPlayers'
+`loc_6B42` adds Tails-alone's four later (sonic3k.asm:8415-8422); the movie
+shows `$1E4` only at f40222. The engine had folded the +4 into the start
+step and excluded ICZ1 from the ordinary SpawnPlayers +4.
+
+The start step now writes `$1E0` and the ordinary +4 covers ICZ1. The solo
+Tails CNZ segment passes. The solo Tails ICZ segment, which enters ICZ1
+through the same load, is row-identical (1432 groups, first f3865, no pairs
+added or removed). No other committed S3K run enters ICZ1 as solo Tails.
+
+### 2026-12-05 — The DEZ end boss's rising path no longer holds the boss
+
+With L3's Death Egg changes (`1f602ec58a`), solo Tails reaches the end
+boss's `loc_7F2FE` exit test while path subtype 2 is still rising. The boss
+deletes itself at f3811 and the Tails SSZ3 segment threw "Invalid rewind
+reference closure" on `DezEndBossEscape#parent`. Develop `ff372c5201` never
+reached that order (441 errors, first f115).
+
+The ROM path never reads `parent3`. `loc_7F854` (sonic3k.asm:170383-170393)
+is its last boss interaction: subtype 0 sets bit 1 of `_unkFAB8`.
+`loc_7F872` (sonic3k.asm:170395-170408) rises and deletes itself below y
+$240 alone. The Java path now drops the reference at that transition, as
+the door and Robotnik children do. On the composition with L3's tip, the
+SSZ3 segment compares again: 21 groups against develop's 441, first f115
+both, 18,508 pairs removed, none added, no newly divergent rows. Every
+other SSZ/DEZ report is row-identical to the unfixed parent.
+
+### 2026-12-04 - Solo Tails flight skips the jump-height cap
+
+`Tails_Stand_Freespace` (sonic3k.asm:27593-27595) branches on
+`double_jump_flag` to `Tails_FlyingSwimming` before `Tails_JumpHeight`.
+The engine ran the jump-height check before its flight update, so the
+first frame after a fast flight start with the button released clamped
+y_vel to -$0400 before adding flight gravity (-$03F8 against native
+-$0628). The native GPGX probe of the original BK2 (BK2 282648, f1165)
+shows only the +$08 flight step, with double_jump_flag set and the
+player not rolling.
+
+- Solo Tails FBZ1 segment: f1165 y_sub $1A00/$4A00 -> f2417 y
+  $0A28/$0A29, 989 -> 616 errors, -17,059/+4,525 field/row pairs, zero
+  newly divergent rows, same 10,652-row gate.
+- The 20 other selected S3K Sonic+Tails and solo Tails reports are byte
+  identical, including the green FBZ, ICZ, LBZ and HCZ controls.
+
+### 2026-12-04 - FBZ platform blocks report their balance width
+
+Solo Tails FBZ1 lands on `Obj_FBZPlatformBlocks` slot 8 at X $0EE0
+with Tails at X $0EF0 (f2752). `loc_14A16` (sonic3k.asm:27847-27866)
+uses the block's `width_pixels` ($20 for this subtype, set at
+sonic3k.asm:80079-80085), so the cartridge keeps the Wait pose. The
+engine fell back to a 16-pixel width and chose Balance at f2753.
+
+- On the lane alone the replay still stops at f2417, where native Ctrl
+  logical $5810 starts flight from a fresh B press while C is held. L3's
+  published c69301ef24 owns that edge. With that hunk composed in
+  scratch, f2417 moves to f2753 (616 -> 373, zero newly divergent rows).
+- With both changes: f2753 anim $05/$06 -> f9235 y_speed -$0400/$0000,
+  373 -> 371 errors, -24/+0 field/row pairs, zero newly divergent rows.
+- Lane alone, all nine FBZ replays (solo Tails, Sonic+Tails, complete
+  run and Knuckles Super) are byte identical to the parent.
+
+### 2026-12-04 - FBZ magnet ceiling probes and spike ball waits
+
+With L3's c69301ef24 composed, solo Tails FBZ1 stopped at f9235, where
+native magnetic spike ball s33 falls onto Tails at Y $085F. The engine
+ball was 8 pixels higher ($0857) and the Blaster beside it showed the
+same offset. Both ROM rising routines (`loc_3B1C4`, `loc_895C6`) call
+`ObjCheckCeilingDist`, the upward `FindFloor` entry, while the engine
+used the generic ceiling probe. The ball also keeps moving after contact
+in the engine; the ROM wait pointers `loc_3B1EA`/`loc_3B1B2` hold it.
+
+- Rejected first: the Blaster probe alone aligns the engine Blaster
+  (Y $0843, speed $0140 at f9235) but leaves the f9235 hit unchanged.
+- Composed with L3: f9235 y_speed -$0400/$0000 -> f9367 rings 3/4,
+  371 -> 12 errors, -6,343/+1 field/row pairs, zero newly divergent rows.
+- Lane alone: Knuckles Super FBZ3 moves f6593 -> f6739, -46,444/+1,199
+  pairs, zero newly divergent rows. The other eight FBZ reports are byte
+  identical.
+
+### 2026-12-04 - Top-solid landings keep the live radius
+
+Knuckles Super FBZ3 stopped at f6739 (y $08E4/$08DB). Climbing Knuckles,
+still on the $A glide radius, lands on `Obj_FBZTrapSpring` through
+SolidObjectTop. `loc_1E45A` snaps with the live radius and
+`Knux_TouchFloor` moves y only when rolling; the engine's final top-solid
+override recomputed the snap after the radius restore, with $13.
+
+- Lane alone: f6739 -> f8891 y $01EC/$01EE, 1034 -> 908 errors,
+  -10,276/+1,382 field/row pairs, zero newly divergent rows, same
+  13,990-row gate.
+- The other 47 reports (every Knuckles Super segment, the Knuckles LBZ2
+  arm and the FBZ set) are byte identical.
+
+### 2026-12-04 - FBZ sliding platform blocks cull on their anchor
+
+Knuckles Super FBZ3 stopped at f8891 (y $01EC/$01EE): native lands Knuckles
+on Obj_FBZPlatformBlocks slot $0C, which the engine no longer had. The slot
+occupancy probe (`OGGF_SLOT_PROBE`) showed the engine spawning the block at
+f8444 and deleting it by f8451. The block's tail culls on its `$44` anchor;
+the engine's unload used the slid X, $1020, which is $300 past the camera's
+coarse back edge.
+
+- Lane alone: f8891 -> f14005 routine $00/$02, 908 -> 14 errors,
+  -47,362/+0 field/row pairs, zero newly divergent rows, same 13,990-row gate.
+- The other 47 reports are byte identical.
+
+### 2026-12-04 - FBZ bent pipes keep the X-only lifetime
+
+With L3's c69301ef24 composed, solo Tails FBZ1 stopped at f9367 (rings 3/4):
+one of the rings spilled at f9235 bounced at a different time and Tails caught
+it early. The slot occupancy probe showed every later allocation two slots
+lower than native, so lost rings landed in slots with different floor-check
+phases. Native keeps two Obj_FBZBentPipe objects whose layout Y word loads
+them at any height; the engine pipe deleted itself with a vertical on-screen
+test that `loc_3B718`'s `Sprite_OnScreen_Test` does not make.
+
+- Composed with L3: f9367 rings 3/4 -> f10669 y $03AC/$03B0 (segment-end
+  row), 12 -> 11 errors, -1,280/+0 field/row pairs, zero newly divergent rows,
+  same 10,652-row gate.
+- Lane alone: all 48 reports (every Knuckles Super segment, the Knuckles
+  LBZ2 arm and the FBZ set) are byte identical; solo Tails FBZ1 still waits
+  on L3 at f2417.
+
+### 2026-12-04 - Knuckles' curled landing replaces the transform pose
+
+Knuckles Super FBZ4 stopped at f4348 (player_animation_id $00/$1F). Knuckles
+pressed B on the frame he landed curled. `Knux_Transform` wrote anim $1F,
+then `Knux_TouchFloor`'s roll branch stored Walk in the same pass. Native
+keeps Walk through the $81 freeze, and its 60-frame ring clock starts there.
+The engine kept $1F in the forced-animation slot. Sonic's transform already
+uses the plain byte.
+
+- Lane alone: f4348 anim $00/$1F -> f5852 `queue.s3k_kos_direct.busy`,
+  137 -> 135 errors, -50/+0 field/row pairs, zero newly divergent rows, same
+  8,188-row gate.
+- The other 51 reports (every Knuckles Super segment and bonus stage) are
+  byte identical.
+- Composed with L3's c69301ef24, Tails full-chain FBZ3 is fully green. L6's
+  b37d134a38 does not move Knuckles Super FBZ1 f1610 or FBZ2 f152.
+
+### 2026-12-04 - The FBZ Knuckles pilot head queues its art
+
+Knuckles Super FBZ4 then stopped at f5852. Native Kos module and direct
+queues turned busy with `ArtKosM_EggRoboHead` ($15FDDC) bound for
+`ArtTile_RobotnikShip`. `Obj_FBZRobotnikHeadInit` reaches `sub_67B14`
+for Knuckles, but the engine's FBZ head had no init step.
+
+- Lane alone: f5852 `queue.s3k_kos_direct.busy` -> f6562 (Knuckles hurt
+  during the boss: native `x_speed` $0000, engine -$0200, routine $02/$04,
+  rings 155/0), 135 -> 128 errors, -10/+0 field/row pairs, zero newly
+  divergent rows, same 8,188-row gate.
+- The other eight FBZ reports (Knuckles Super FBZ1-FBZ3, S+T FBZ and the
+  Tails full-chain FBZ set) are byte identical.
+
+### 2026-12-05 - The FBZ capsule-wait left edge holds
+
+Knuckles Super FBZ4 f6562 is the boss's last flame column touching an
+unshielded Knuckles. Native Knuckles has the Fire Shield
+(`level_entry_ram.saved2_status_secondary` $11). The flame's shield_reaction
+$10 makes `Touch_ChkHurt` ignore it. L6's Saved2 restore (eeecf094a5) carries
+that shield. Composed with it, FBZ4 stopped only at f7796, camera_x $2FDC
+native against $2FDA. `loc_708AA` (sonic3k.asm:148990-148993) leaves
+`Camera_min_X_pos` at its last write. The engine's easing target was stale
+and pulled the boundary back.
+
+- Lane alone: all nine FBZ reports are byte identical. FBZ4 still stops at
+  f6562 without the Fire Shield carry.
+- Composed with eeecf094a5: Knuckles Super FBZ4 goes from 1 error to fully
+  green, -40/+0 field/row pairs, zero newly divergent rows, same 8,170-row
+  gate.
+
+### 2026-12-04 — S2 title-card slots dispatch one callback at a time
+
+The stock Sonic-and-Tails replay stopped at load 6, BK2 57004, initial-object
+phase 10. The engine ran all six Obj34 slots as one grouped step. The ROM's
+`RunObject` (s2.asm:29833-29846) dispatches each live title slot separately.
+On the original REV01 movie, a dry routine-zero interrupt lands on BK2 57005
+before the fifth slot (`$B180`). The first four callbacks and both player
+DPLC submissions have already run on 57004. `Obj34_Init`
+(s2.asm:27328-27353) fills the later slots, and the walk then continues to
+them. The prepared title pass now gives each live slot its own
+`initial_objects` phase under the existing callback fingerprint. No timing
+kind, recorder or fixture changed.
+
+BizHawk 2.11 recaptured KiS2 loads 1–9 with per-slot observations. Each
+load records six Obj34 callbacks. Collapsing them gives back all 1208 prior
+observations exactly. In matched Java 25 `-Ptrace-replay` arms, the
+`TestSonic2NativeTitleStart` witness fails with 6/1 on the parent and passes
+on the candidate. All 55 stock S2, KiS2 and S3K chain reports are
+byte-identical, and the three inherited chain assertions keep their
+identities. On the off-tree stock projection, load 6 now completes. All 12
+reached stock reports match canonical, and all 11 strict gaps are exact,
+including SS5 to EHZ2 (submitted 57004, drained 57006). The replay then
+fails closed at load 7, whose decode phases are not in the bounded packet.
+
+### 2026-12-04 — Solo Tails MHZ4 swing-vine return through rest
+
+`TestS3kTailsFullChainMhz4SegmentTraceReplay` first failed at f3731 with
+Tails X speed `$097B/$0000`: Java let Tails grab a released swing vine one
+handle position early. The original V5 row has the handle at `$23AB,$058B`
+with Tails at `$2393,$05B1`, so the grab range check in `loc_22B06`
+(sonic3k.asm:47496-47510) rejects. Java had the handle at `$23A3,$0590`.
+
+The vine's return oscillator compares the signed high byte of its `$42`
+accumulator. `loc_22748` (sonic3k.asm:47135-47157) crosses on a
+non-negative byte. `loc_227AC` (sonic3k.asm:47166-47177) branches with
+`ble` and crosses only on a negative byte. Java crossed the return stroke
+at zero. From the return entry (accumulator 0, velocity `-$300`, strength
+`$1000`) both rules reach exactly zero on return pass 188. The ROM keeps
+moving, and by pass 700 (f3731) it reaches angle `$E1A9`, which places the
+handle at the recorded X through `sub_22898` (sonic3k.asm:47250-47265).
+Java's early damping reached `$F929`.
+
+On the branch merged with develop `7e8a3a0337`, MHZ4 advances to f5946
+Y `$03AC/$03B0`, the same Hidden Palace load stop as Tails MHZ2 f4750 and
+MHZ3 f5170. The report falls from 287 to 11 error groups, removing 28,812
+field-row pairs with no additions and no newly divergent rows. Both arms
+retain 5,933 of 6,007 rows. The other six MHZ reports are byte-identical:
+Tails MHZ2 and MHZ3, Sonic and Tails MHZ3, MHZ5 and MHZ9, and ZoneSlice.
+The released-vine witness fails on the parent (handle X `$2603`, expected
+`$2606`). The same merged develop also moves Tails MHZ3 from f2667 to
+f5170, through the live-slot handoff in #697.
+
+### 2026-12-04 - Standalone Mushroom Hill leaves through the titleless Hidden Palace load
+
+Eleven standalone MHZ leaves end during the titleless zone $17 load. They are
+solo Tails MHZ1-4 (f1389, f4750, f5170, f5946), Knuckles MHZ (f544) and Sonic
+and Tails MHZ1, MHZ2, MHZ3, MHZ4, MHZ6, MHZ7 and MHZ8 (f1276, f3707, f1260,
+f1021, f4454, f2107, f1930). All eleven now reach their gates with no
+divergences. Previously each leaf had no initialization companion, so Java
+finished the load at once. Native was still in routine 0 with the old ring
+count, and eight Kosinski queue completions went unmatched.
+
+BizHawk 2.11 captured each leaf's companion from the original power-on
+recording. Each records `display_clear` HOLD on the first load row and the
+literal holds through the final row. The recording driver had spent the
+row after the fade-callback load as the titled playerless boundary, which
+left the held display clear unconsumed. `loc_62B6` branches to `loc_62FE`
+(sonic3k.asm:7762-7767), so the driver now continues a pending titleless
+load on that row, as GameLoop does. A consumed production zone/act request
+now certifies the held destination at leaf end, alongside a bonus entry.
+
+The six Sonic and Tails leaves that reach initial presentation declare
+the `Obj_HPZSSEntryControl` modules (sonic3k.asm:197849-197855) as their
+terminal handoff. Each next `dez23_*` segment completes both ordinals on
+rows 1 and 3-4. Knuckles MHZ2 f6356 and MHZ4 f2696 keep no companion. Native
+queues two more Kosinski modules (#457/#458 and #525/#526) before the
+Hidden Palace pair, and Java does not. That initial-object gap is the next
+frontier. The other ten MHZ replays are byte-identical to the parent.
+
+### 2026-12-05 — S3K: FBZ titleless Hidden Palace companions
+
+Two FBZ leaves end on the same load. The solo Tails `fbz` leaf (f10669)
+now has its companion: 33 events, from the `display_clear` HOLD on f10668
+to the `level_setup` HOLD on f10729, before any object pass, so it needs no
+terminal handoff. Composed with L3 `c69301ef24`, which the run needs to
+reach f10669, the leaf goes from 11 errors at f10669 `y` to none
+(13 mismatch pairs removed, none added). Without L3 the run diverges at
+f1165 and never begins the exit load, so the companion adds one
+`initialization_timing.unbegun_load` row at f10668. Merge it after L3.
+
+The Knuckles Super `fbz_3` leaf (f14005) keeps no companion. Its capture
+holds at `initial_presentation` on f14066 after the Hidden Palace entry
+art, so it would declare ordinals 649/650. The August `dez23_7` fixture,
+recorded before the corrected loc_64DC observer, numbers that pair
+651/652, the same +2 renumbering as Knuckles MHZ2-5. It waits on the
+run-wide Knuckles recapture, which in turn waits on the Gumball-cut
+timing kind.
+

@@ -4,10 +4,13 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
+import com.openggf.game.sonic3k.AizVineAngleProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
@@ -24,6 +27,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -86,6 +90,11 @@ public final class TraceSegmentCarriedStateImport {
      */
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
+        return importAtSegmentEntry(trace, player, false);
+    }
+
+    static TraceSegmentCarriedState importAtSegmentEntry(TraceData trace,
+            AbstractPlayableSprite player, boolean restoredPrimaryBubble) {
         Objects.requireNonNull(trace, "trace");
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
@@ -103,7 +112,7 @@ public final class TraceSegmentCarriedStateImport {
         }
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
-        applyRunState(carried, player);
+        applyRunState(carried, player, restoredPrimaryBubble);
         return carried;
     }
 
@@ -173,7 +182,7 @@ public final class TraceSegmentCarriedStateImport {
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
-                List.of(), null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+                List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
         if (derived) {
             applyEmeraldState(carried);
         } else if (count != null && GameServices.gameStateOrNull() != null) {
@@ -205,22 +214,126 @@ public final class TraceSegmentCarriedStateImport {
      * Saved2_status_secondary, and loc_69E0 (sonic3k.asm:8311-8355) gives the
      * elemental shield it holds. An unrecorded word gives none.
      */
-    static void importAct3BankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
+    static boolean importS3kBankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
         var ram = metadata.levelEntryRam();
-        if (!"s3k".equals(metadata.game()) || ram == null) {
-            return;
-        }
-        int flag = ram.getOrDefault("act3_flag", 0);
-        Integer rings = ram.get("act3_ring_count");
         var level = GameServices.levelOrNull();
-        if (flag <= 0 || flag > 0xFF || level == null) {
-            return;
+        if (!"s3k".equals(metadata.game()) || ram == null || level == null) {
+            return false;
         }
-        boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
-        ShieldType shield = savedShield(ram.getOrDefault("saved2_status_secondary", 0));
-        if (hasRings || shield != null) {
-            LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+        ShieldType primary = primaryShieldForLoad(level.getRomZoneId(), level.getRomActId(),
+                metadata.lastStarPostHit(), ram);
+        // Only loc_6A4E's Bubble arm is carried from the primary bank. A surviving
+        // Fire or Lightning primary still wins at loc_69E0, so Saved2 is not read.
+        boolean primaryBubble = primary == ShieldType.BUBBLE;
+        int flag = ram.getOrDefault("act3_flag", 0);
+        if (flag > 0 && flag <= 0xFF) {
+            Integer rings = ram.get("act3_ring_count");
+            boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
+            ShieldType shield = primary != null ? (primaryBubble ? ShieldType.BUBBLE : null)
+                    : savedShield(ram.getOrDefault("saved2_status_secondary", 0));
+            if (hasRings || shield != null) {
+                LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+            }
+            return primaryBubble && player != null;
         }
+        ShieldType shield = carriedShieldForLoad(level.getRomZoneId(), level.getRomActId(),
+                metadata.lastStarPostHit(), ram);
+        if (shield != null && player != null) {
+            player.giveShield(shield);
+        }
+        return shield != null && player != null;
+    }
+
+    /**
+     * The shield loc_69E0 restores, except Lightning on a load that keeps
+     * predecessor ring state. loc_6A28 (sonic3k.asm:8337-8345) restores
+     * Lightning, which attracts rings. No segment can import Ring_status_table,
+     * so Lightning is carried only where the destination starts with no
+     * predecessor ring state. Pachinko keeps its rings in Ring_status_table_2,
+     * which loc_EB30 clears on every load (sonic3k.asm:18610-18623).
+     * Gumball_Rings holds only the terminator (sonic3k.asm:203769-203770).
+     */
+    static ShieldType carriedShieldForLoad(int zone, int act, Integer lastStarPostHit,
+                                           Map<String, Integer> ram) {
+        ShieldType primary = primaryShieldForLoad(zone, act, lastStarPostHit, ram);
+        ShieldType shield = primary != null ? primary : saved2ShieldForLoad(zone, act, lastStarPostHit, ram);
+        boolean freshRingState =
+                zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE || zone == Sonic3kZoneIds.ZONE_GUMBALL;
+        return shield == ShieldType.LIGHTNING && !freshRingState ? null : shield;
+    }
+
+    /**
+     * loc_69E0 reads Saved2 only when the surviving primary byte has no
+     * elemental shield (sonic3k.asm:8311-8322). With Last_star_post_hit zero,
+     * loc_63B4 clears Saved2 at loc_63FC unless the load is $1600, $1700, $1701
+     * or a bonus stage below $16 (sonic3k.asm:7826-7849).
+     */
+    static ShieldType saved2ShieldForLoad(int zone, int act, Integer lastStarPostHit,
+                                          Map<String, Integer> ram) {
+        if (!reachesPowerupRestore(zone, act)) {
+            return null;
+        }
+        Integer saved2 = ram.get("saved2_status_secondary");
+        if (saved2 == null || saved2 < 0 || saved2 > 0xFF) {
+            return null;
+        }
+        int zoneAndAct = (zone << 8) | act;
+        boolean cleared = !primarySavedShieldSurvivesLevelLoad(lastStarPostHit, ram)
+                && zoneAndAct != 0x1600 && zoneAndAct != 0x1700 && zoneAndAct != 0x1701
+                && (zone >= Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ || zone < Sonic3kZoneIds.ZONE_GUMBALL);
+        return cleared ? null : savedShield(saved2);
+    }
+
+    /** The zone gate in SpawnLevelMainSprites_SpawnPowerup (sonic3k.asm:8299-8310). */
+    private static boolean reachesPowerupRestore(int zone, int act) {
+        boolean bonusPowerupLoad =
+                zone == Sonic3kZoneIds.ZONE_GUMBALL || zone == Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
+        return zone >= 0 && !(zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1)
+                && !(zone >= Sonic3kZoneIds.ZONE_ALZ && zone < Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
+                && !bonusPowerupLoad);
+    }
+
+    /**
+     * SpawnLevelMainSprites_SpawnPowerup (sonic3k.asm:8299-8310) skips the
+     * ending, competition and Slot Machine. At loc_69E0 (8311-8322) the
+     * primary bank takes priority. loc_6A4E (8348-8355) is the Bubble branch.
+     */
+    static boolean restoresPrimaryBubble(int zone, int act, Integer lastStarPostHit,
+                                         Map<String, Integer> ram) {
+        return primaryShieldForLoad(zone, act, lastStarPostHit, ram) == ShieldType.BUBBLE;
+    }
+
+    /** The elemental shield loc_69E0 reads from a primary bank that survives the load, or null. */
+    static ShieldType primaryShieldForLoad(int zone, int act, Integer lastStarPostHit,
+                                           Map<String, Integer> ram) {
+        if (!reachesPowerupRestore(zone, act)) {
+            return null;
+        }
+        Integer primary = ram.get("saved_status_secondary");
+        if (primary == null || primary < 0 || primary > 0xFF
+                || !primarySavedShieldSurvivesLevelLoad(lastStarPostHit, ram)) {
+            return null;
+        }
+        return savedShield(primary);
+    }
+
+    /**
+     * loc_63B4 clears the primary byte when Last_star_post_hit is zero
+     * (sonic3k.asm:7826-7835). Get_LevelSizeStart's loc_1BE46 checks the
+     * recorded byte before Load_Starpost_Settings. The primary restore
+     * replaces it with Saved_last_star_post_hit, and the Saved2 restore
+     * keeps the live byte (sonic3k.asm:38187-38193, 61800-61805, 61835-61845).
+     */
+    private static boolean primarySavedShieldSurvivesLevelLoad(
+            Integer lastStarPostHit, Map<String, Integer> ram) {
+        Integer bonusFlag = ram.get("special_bonus_entry_flag");
+        return isNonzeroByte(lastStarPostHit)
+                && bonusFlag != null && bonusFlag >= 0 && bonusFlag <= 0xFF
+                && (bonusFlag != 0 || isNonzeroByte(ram.get("saved_last_star_post_hit")));
+    }
+
+    private static boolean isNonzeroByte(Integer value) {
+        return value != null && value > 0 && value <= 0xFF;
     }
 
     /** loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning, then bubble. */
@@ -305,7 +418,7 @@ public final class TraceSegmentCarriedStateImport {
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(
-                    null, null, null, null, null, List.of(), null, null, null,
+                    null, null, null, null, null, List.of(), List.of(), null, null, null, null,
                     meta.lastStarPostHit(), null, null, null, null, null, List.of(),
                     List.of("no run manifest names this segment"));
         }
@@ -363,6 +476,15 @@ public final class TraceSegmentCarriedStateImport {
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? consumedGiantRingsThisZoneVisit(run, target, unresolved)
                         : List.of();
+        List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors =
+                "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
+                        ? brokenMonitorsInKeptRespawnTable(run, target, meta, unresolved)
+                        : List.of();
+        Integer aizVineAngle =
+                ("level".equals(segment.kind()) || "bonus_stage".equals(segment.kind()))
+                        && "s3k".equals(run.manifest().game())
+                        ? derivedAizVineAngleWord(run, target, unresolved)
+                        : null;
 
         // level_entry_ram: the recorder's PreLevel sample of the saved blocks and
         // carried counters. Recorded values replace the derived ones; any
@@ -430,6 +552,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 provenance, rings, chaos, emeraldStates, superCount,
                 ringArray != null ? List.of() : giantRings,
+                brokenMonitors, aizVineAngle,
                 null, cursor, superSet, meta.lastStarPostHit(), restore, lives,
                 ringArray, recordedCursor,
                 "s3k".equals(run.manifest().game()) && "level".equals(segment.kind())
@@ -663,6 +786,288 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
+     * Monitors broken earlier in the play whose {@code Object_respawn_table} this
+     * load keeps. The table is cleared by the object manager's first
+     * {@code Load_Sprites} pass (loc_1B6CA, sonic3k.asm:37469-37478) unless
+     * {@code Respawn_table_keep} survives the level init, which clears it
+     * before that pass (loc_63B4 to loc_6400, sonic3k.asm:7826-7851, run ahead
+     * of {@code Load_Sprites} at 7882). Walking back from the target, every
+     * earlier level segment of the same zone and act whose load kept the table
+     * contributes its breaks, and the first one whose load cleared it is the
+     * last contributor. Special and bonus stages in between leave the flag set
+     * on their way back (sonic3k.asm:61970, 128465, 128475). A level of
+     * another zone or act ends the walk.
+     */
+    private static List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitorsInKeptRespawnTable(
+            RunContext run, int target, TraceMetadata meta, List<String> unresolved) {
+        List<TraceRunManifest.Segment> segments = run.manifest().segments();
+        TraceRunManifest.Segment destination = segments.get(target);
+        Boolean kept = respawnTableKeptAtLoad(destination, meta);
+        if (kept == null) {
+            unresolved.add("Object_respawn_table: entry Respawn_table_keep not recorded");
+            return List.of();
+        }
+        if (!kept) {
+            return List.of();
+        }
+        List<TraceSegmentCarriedState.BrokenMonitor> broken = new ArrayList<>();
+        boolean reachedClearingLoad = false;
+        for (int i = target - 1; i >= 0; i--) {
+            TraceRunManifest.Segment s = segments.get(i);
+            if (!"level".equals(s.kind())) {
+                continue;
+            }
+            if (!Objects.equals(s.zoneId(), destination.zoneId())
+                    || !Objects.equals(s.act(), destination.act())) {
+                break;
+            }
+            Path dir = run.runDir().resolve(s.dir());
+            broken.addAll(recordedMonitorBreaks(dir, s.dir()));
+            Boolean predecessorKept = respawnTableKeptAtLoad(s, segmentMetadata(dir));
+            if (predecessorKept == null) {
+                unresolved.add("Object_respawn_table: Respawn_table_keep not recorded at "
+                        + s.dir() + "; breaks before it are unknown");
+                break;
+            }
+            if (!predecessorKept) {
+                reachedClearingLoad = true;
+                break;
+            }
+        }
+        if (!reachedClearingLoad && unresolved.stream()
+                .noneMatch(note -> note.startsWith("Object_respawn_table"))) {
+            unresolved.add("Object_respawn_table: no recorded load that cleared the table"
+                    + " precedes this one; earlier breaks are unknown");
+        }
+        unresolved.add("Object_respawn_table: bit 7 of objects deleted without bclr #7"
+                + " (destroyed badniks) has no recorded cause");
+        return List.copyOf(broken);
+    }
+
+    /** {@code ChangeRingFrame}: {@code addi.w #$180,(AIZ_vine_angle).w} (sonic3k.asm:9729). */
+    static final int AIZ_VINE_ANGLE_STEP = 0x180;
+    /** Title_Screen's demo wait, {@code 15*60} frames (sonic3k.asm:5552). */
+    private static final int TITLE_DEMO_WAIT_FRAMES = 15 * 60;
+
+    /**
+     * {@code AIZ_vine_angle} as the segment's first LevelLoop iteration reads it.
+     * Power-on clears all RAM (Init_ClearRAM, sonic3k.asm:161-163; the cold-boot
+     * CrossResetRAM clear, 405-410). Level and the special stage clear
+     * Oscillating_table only up to the word (sonic3k.asm:7654, 10642), so it
+     * free-runs for the session. Its only writer is ChangeRingFrame's +$180
+     * (9729), called once per LevelLoop iteration (7942). The same iteration
+     * increments {@code Level_frame_counter} (7921), which Level clears at every
+     * load (7570). The count is read from the predecessor segments' recorded
+     * counter, which skips lag frames as the loop does.
+     * <ul>
+     * <li>An in-loop reload (death, next zone, bonus stage) leaves through
+     * {@code Restart_level_flag} (7926), after the increment and before
+     * ChangeRingFrame, and fades before the clear (7556), so its rows show the
+     * epoch's maximum. The epoch contributes maximum - 1. This edge is taken from
+     * the listing only; no recorded vine witnesses it.</li>
+     * <li>A level that leaves for a special stage runs one more full iteration in
+     * the frame the recorder gives to neither segment: it starts the special-stage
+     * segment on the first {@code Game_mode} $34 sample. The epoch contributes
+     * maximum + 1.</li>
+     * </ul>
+     * The run must start at power-on, with its first level row before the title's
+     * demo wait could expire (5552, 5654-5660), because attract demos also run
+     * LevelLoop. {@code null} with an unresolved note otherwise.
+     */
+    private static Integer derivedAizVineAngleWord(
+            RunContext run, int target, List<String> unresolved) {
+        List<TraceRunManifest.Segment> segments = run.manifest().segments();
+        long iterations = 0;
+        boolean firstLevelRow = true;
+        for (int i = 0; i <= target; i++) {
+            TraceRunManifest.Segment s = segments.get(i);
+            if ("special_stage".equals(s.kind())) {
+                continue;
+            }
+            if (!"level".equals(s.kind()) && !"bonus_stage".equals(s.kind())) {
+                unresolved.add("AIZ_vine_angle: segment " + s.dir() + " kind " + s.kind()
+                        + " has no LevelLoop count");
+                return null;
+            }
+            LevelLoopCounter counter = recordedLevelLoopCounter(run.runDir().resolve(s.dir()));
+            if (counter == null) {
+                unresolved.add("AIZ_vine_angle: " + s.dir()
+                        + " records no gameplay_frame_counter");
+                return null;
+            }
+            if (firstLevelRow && counter.firstVblankCounter() >= TITLE_DEMO_WAIT_FRAMES) {
+                unresolved.add("AIZ_vine_angle: the run's first level row follows "
+                        + counter.firstVblankCounter() + " V-ints; an attract demo may have run");
+                return null;
+            }
+            firstLevelRow = false;
+            if (counter.first() != 1) {
+                unresolved.add("AIZ_vine_angle: " + s.dir() + " starts at Level_frame_counter "
+                        + counter.first() + ", not its load's first iteration");
+                return null;
+            }
+            if (i == target) {
+                return (int) ((iterations * AIZ_VINE_ANGLE_STEP) & 0xFFFF);
+            }
+            iterations += counter.closedEpochIterations();
+            int open = counter.openEpochMax();
+            String next = segments.get(i + 1).kind();
+            if ("special_stage".equals(next) && open > 0) {
+                iterations += open + 1L;
+            } else if (open != 0) {
+                unresolved.add("AIZ_vine_angle: " + s.dir() + " ends inside LevelLoop (counter "
+                        + open + ") before a " + next + " segment");
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * One segment's recorded {@code Level_frame_counter} column: the first value,
+     * ChangeRingFrame calls in the epochs that a reload closed inside the
+     * segment (maximum - 1 each), and the maximum of the epoch still open at its
+     * last row.
+     */
+    record LevelLoopCounter(int first, int firstVblankCounter, long closedEpochIterations,
+            int openEpochMax) { }
+
+    static LevelLoopCounter recordedLevelLoopCounter(Path segmentDir) {
+        Path physics = TraceFiles.resolve(segmentDir, "physics.csv");
+        if (physics == null) {
+            return null;
+        }
+        try (BufferedReader reader = TraceFiles.openReader(physics)) {
+            String header = reader.readLine();
+            if (header == null) {
+                return null;
+            }
+            List<String> columns = List.of(header.split(","));
+            int counterColumn = columns.indexOf("gameplay_frame_counter");
+            int vblankColumn = columns.indexOf("vblank_counter");
+            if (counterColumn < 0 || vblankColumn < 0) {
+                return null;
+            }
+            Integer first = null;
+            int firstVblank = 0;
+            int previous = 0;
+            int epochMax = 0;
+            long closed = 0;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] cells = line.split(",");
+                int value = Integer.parseInt(cells[counterColumn].trim(), 16);
+                if (first == null) {
+                    first = value;
+                    firstVblank = Integer.parseInt(cells[vblankColumn].trim(), 16);
+                } else if (value < previous) {
+                    closed += Math.max(0, epochMax - 1);
+                    epochMax = 0;
+                }
+                epochMax = Math.max(epochMax, value);
+                previous = value;
+            }
+            return first == null ? null
+                    : new LevelLoopCounter(first, firstVblank, closed, epochMax);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Whether a level load keeps {@code Object_respawn_table}: the recorded
+     * entry {@code Respawn_table_keep}, then the level init's own branch
+     * (loc_63B4, sonic3k.asm:7826-7851). A nonzero {@code Last_star_post_hit}
+     * skips the clear; with zero it is cleared except for $1701 and the bonus
+     * zones $13-$15. {@code null} when the flag was not recorded.
+     */
+    static Boolean respawnTableKeptAtLoad(TraceRunManifest.Segment segment, TraceMetadata meta) {
+        java.util.Map<String, Integer> ram = meta == null ? null : meta.levelEntryRam();
+        Integer keep = ram == null ? null : ram.get("respawn_table_keep");
+        if (keep == null || segment.zoneId() == null || segment.act() == null) {
+            return null;
+        }
+        if (keep == 0) {
+            return false;
+        }
+        Integer starPost = meta.lastStarPostHit();
+        if (starPost != null && starPost != 0) {
+            return true;
+        }
+        int zone = segment.zoneId();
+        int zoneAndAct = (zone << 8) | Math.max(0, segment.act() - 1);
+        if (zoneAndAct == 0x1600 || zoneAndAct == 0x1700) {
+            return false;
+        }
+        if (zoneAndAct == 0x1701) {
+            return true;
+        }
+        return zone < 0x16 && zone >= 0x13;
+    }
+
+    private static TraceMetadata segmentMetadata(Path segmentDir) {
+        Path file = segmentDir.resolve("metadata.json");
+        if (!Files.isRegularFile(file)) {
+            return null;
+        }
+        try {
+            return TraceMetadata.load(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Monitor breaks the recorder observed in a segment. {@code Obj_Monitor}
+     * dispatches on {@code routine}: Init $00, Main $02, Break $04
+     * ({@code Monitor_Index}, sonic3k.asm:40493-40498). A slot that held routine
+     * $02 and then holds $04 at the same position is a monitor that took the
+     * break, which sets its respawn bit 0 (sonic3k.asm:40710); a monitor that
+     * loads broken stays at routine $02 (sonic3k.asm:40510-40518). The
+     * recorder samples slots near the player, and a break needs player
+     * contact. At import each break is confirmed against the loaded level's
+     * monitor placements (same position).
+     */
+    static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
+            Path segmentDir, String dirName) {
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        if (aux == null) {
+            return List.of();
+        }
+        java.util.Map<String, TraceSegmentCarriedState.BrokenMonitor> breaks =
+                new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, String> mainAt = new java.util.HashMap<>();
+        try (BufferedReader reader = TraceFiles.openReader(aux)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.contains("\"object_state\"")) {
+                    continue;
+                }
+                int slot = parseHex(stringValue(line, "slot"));
+                int x = parseHex(stringValue(line, "x"));
+                int y = parseHex(stringValue(line, "y"));
+                int routine = parseHex(stringValue(line, "routine"));
+                if (slot < 0 || x < 0 || y < 0 || routine < 0) {
+                    continue;
+                }
+                String position = x + ":" + y;
+                if (routine == 0x04 && position.equals(mainAt.get(slot))) {
+                    breaks.putIfAbsent(position, new TraceSegmentCarriedState.BrokenMonitor(
+                            dirName, x, y, leadingFrame(line)));
+                }
+                if (routine == 0x02) {
+                    mainAt.put(slot, position);
+                } else {
+                    mainAt.remove(slot);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return List.copyOf(breaks.values());
+    }
+
+    /**
      * Giant-ring touches the recorder observed anywhere in a segment. A touch
      * leaves a signature nothing else at a giant-ring position has:
      * {@code SSEntryFlash_Init} copies the ring's position into
@@ -800,6 +1205,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 base.provenance(), base.ringCount(), base.chaosEmeraldCount(),
                 base.emeraldStates(), base.superEmeraldCount(), base.consumedGiantRings(),
+                base.brokenMonitors(), base.aizVineAngleWord(),
                 shield, base.specialStageCursor(), base.superEmeraldStageSet(),
                 base.lastStarPostHit(), base.entryRestore(), base.lifeCount(),
                 base.collectedSpecialRingArray(), base.recordedSpecialStageCursor(),
@@ -873,7 +1279,7 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     private static void applyRunState(TraceSegmentCarriedState carried,
-                                      AbstractPlayableSprite player) {
+                                      AbstractPlayableSprite player, boolean restoredPrimaryBubble) {
         var level = GameServices.levelOrNull();
         if (carried.ringCount() != null && level != null) {
             level.getLevelGamestate().setRings(carried.ringCount());
@@ -907,7 +1313,7 @@ public final class TraceSegmentCarriedStateImport {
             applyLastStarPostHit(carried);
         }
         Integer shield = carried.player1ShieldStatus();
-        if (player != null && shield != null && shield != 0) {
+        if (!restoredPrimaryBubble && player != null && shield != null && shield != 0) {
             player.giveShield(savedShield(shield));
         }
     }
@@ -970,7 +1376,14 @@ public final class TraceSegmentCarriedStateImport {
      * entry calls this once, after both and before the first row.
      */
     public static void importAfterLevelInit(TraceSegmentCarriedState carried) {
-        if (carried == null || carried.entryRestore() == null) {
+        if (carried == null) {
+            return;
+        }
+        // After the entry camera snap, which re-seats placement from the load's
+        // kept table, and before the first object pass builds any monitor.
+        applyBrokenMonitors(carried);
+        applyAizVineAngle(carried);
+        if (carried.entryRestore() == null) {
             return;
         }
         TraceSegmentCarriedState.LevelEntryRestore restore = carried.entryRestore();
@@ -1030,6 +1443,44 @@ public final class TraceSegmentCarriedStateImport {
         boolean placed = carried.emeraldStates().stream()
                 .anyMatch(s -> s >= S3kSpecialStageSelection.EMERALD_IN_SHRINE);
         gameState.restoreS3kEmeraldProgress(carried.emeraldStates(), placed);
+    }
+
+    /**
+     * Sets the kept respawn bit 0 of each derived broken monitor on its loaded
+     * placement, so {@code Obj_MonitorInit} builds it as a broken shell
+     * (sonic3k.asm:40510-40518). Breaks at a position that is not a monitor
+     * placement are ignored.
+     */
+    private static void applyBrokenMonitors(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        ObjectManager objectManager = level == null ? null : level.getObjectManager();
+        if (carried.brokenMonitors().isEmpty() || level == null
+                || level.getCurrentLevel() == null || objectManager == null) {
+            return;
+        }
+        for (TraceSegmentCarriedState.BrokenMonitor monitor : carried.brokenMonitors()) {
+            for (ObjectSpawn spawn : level.getCurrentLevel().getObjects()) {
+                if (spawn.objectId() == Sonic3kObjectIds.MONITOR
+                        && spawn.x() == monitor.x() && spawn.y() == monitor.y()) {
+                    objectManager.markRemembered(spawn);
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Seeds the session-lived {@code AIZ_vine_angle} word before the segment's
+     * first LevelLoop iteration. Its vine anchors read the word in
+     * AIZGiantRideVine_Anchor (sonic3k.asm:46888) before the same iteration's
+     * LevelLoop call to the step (sonic3k.asm:7942).
+     */
+    private static void applyAizVineAngle(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.aizVineAngleWord() != null && level != null
+                && level.getAnimatedPatternManager() instanceof AizVineAngleProvider vine) {
+            vine.restoreAizVineAngleWord(carried.aizVineAngleWord());
+        }
     }
 
     private static void applyConsumedGiantRings(TraceSegmentCarriedState carried) {

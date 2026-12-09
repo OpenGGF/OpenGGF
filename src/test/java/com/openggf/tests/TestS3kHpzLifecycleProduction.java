@@ -125,7 +125,8 @@ class TestS3kHpzLifecycleProduction {
                         var focused = GameServices.camera().getFocusedSprite();
                         assertSame(GameServices.sprites().getMainPlayable(), focused);
                         assertEquals(POST_X, focused.getCentreX() & 0xFFFF);
-                        assertEquals(POST_Y, focused.getCentreY() & 0xFFFF);
+                        // Saved_Y_pos, then loc_6B42 (sonic3k.asm:8415-8422) adds four for Tails as Player_1.
+                        assertEquals(POST_Y + (row.main().equals("tails") ? 4 : 0), focused.getCentreY() & 0xFFFF);
                         assertFalse(focused.getDead());
                         assertNotSame(oldRuntime, GameServices.zoneRuntimeRegistry().current());
                         assertEquals(POST_INDEX, GameServices.level().getCheckpointState().getLastCheckpointIndex());

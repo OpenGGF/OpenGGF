@@ -54,7 +54,7 @@ These are areas where we think help will make a meaningful difference:
 
 A useful first contribution can be a small bug reproduction, a test of an uncovered
 lifecycle boundary, or a report of a confusing reading path. Open an
-[issue](https://github.com/OpenGGF/OpenGGF/issues) describing what you tried, where
+[issue](https://git.openggf.com/OpenGGF/OpenGGF/issues) describing what you tried, where
 you got stuck and which files or instructions led you there. You do not need to
 solve the problem before reporting it.
 
@@ -155,8 +155,8 @@ When a trace frontier moves, regresses, or a trace sweep is used to choose the n
 
 ## Branches, Commits, And Documentation
 
-Release maintainers: pushing `master` automatically publishes a GitHub release
-after validation and builds succeed. Manual dispatch is validation-only; see [Publishing a GitHub release](docs/project/release-publishing.md)
+Release maintainers: pushing `master` automatically publishes an OpenGGF release
+after validation and builds succeed. Manual dispatch is validation-only; see [Publishing an OpenGGF release](docs/project/release-publishing.md)
 for the command, tag ownership, and final checks.
 
 Choose the PR destination from the targeted release. Use `develop` for

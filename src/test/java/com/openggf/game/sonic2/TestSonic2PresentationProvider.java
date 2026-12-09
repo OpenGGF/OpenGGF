@@ -61,10 +61,10 @@ class TestSonic2PresentationProvider {
                         ? com.openggf.game.sonic2.constants.Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR
                         : com.openggf.game.sonic2.constants.Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR;
                 var expected = com.openggf.util.PatternDecompressor.nemesis(rom, address);
-                // The provider's initial HUD view is the native loader's Sonic bank;
-                // character-specific ROM art remains with the existing native selection path.
-                var nativeHud = nativeArt.getHudLivesPatterns();
-                assertTiles(nativeHud, provider.getHudLivesPatterns(), 0, nativeHud.length);
+                // Level loads PlrList_TailsLife over the Std1 Sonic counter for Tails alone
+                // (s2.asm:4793-4803), so the HUD bank is the lead character's ROM art.
+                assertEquals(expected.length, provider.getHudLivesPatterns().length);
+                assertTiles(expected, provider.getHudLivesPatterns(), 0, expected.length);
                 assertTiles(expected, provider.getSheet(ObjectArtKeys.MONITOR).getPatterns(),
                         Sonic2ObjectArt.MONITOR_LIFE_ICON_TILE, 4);
                 var results = provider.getSheet(ObjectArtKeys.RESULTS);

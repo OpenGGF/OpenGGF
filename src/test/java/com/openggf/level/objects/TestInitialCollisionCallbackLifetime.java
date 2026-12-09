@@ -137,8 +137,12 @@ class TestInitialCollisionCallbackLifetime {
             }
             ObjectManagerSnapshot captured = objects.rewindSnapshottable().capture();
             assertEquals(1, captured.dynamicObjects().size());
-            assertEquals(1, captured.collisionResponseState().previousCollisionObjectIds().size());
-            assertEquals(1, captured.collisionResponseState().currentCollisionBuildObjectIds().size());
+            // S3K list entries are SST words, captured as slots (sonic3k.asm:20694-20699).
+            assertTrue(captured.collisionResponseState().slotAddressed());
+            assertEquals(List.of(probe.getSlotIndex()),
+                    captured.collisionResponseState().previousCollisionSlots());
+            assertEquals(List.of(probe.getSlotIndex()),
+                    captured.collisionResponseState().currentCollisionSlots());
             assertEquals(1, captured.collisionResponseState().currentCollisionBuildCursor());
             assertEquals(ObjectManagerSnapshot.CollisionBuildStage.COMPLETED,
                     captured.collisionResponseState().collisionBuildStage());

@@ -244,7 +244,7 @@ public final class SozRapelWireObjectInstance extends AbstractObjectInstance imp
             // mapping_frame. Only the next held pass (loc_4B04A) selects a frame/DPLC.
             NativePositionOps.writeXPosPreserveSubpixel(p,getX());
             NativePositionOps.writeYPosPreserveSubpixel(p,getY()+0x14);
-            p.setAnimationId(0x14);
+            p.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2);
             owner.sound(Sonic3kSfx.GRAB);
         }
         private void release(AbstractPlayableSprite p,int slot) {
@@ -254,7 +254,8 @@ public final class SozRapelWireObjectInstance extends AbstractObjectInstance imp
         private void positionPlayer(AbstractPlayableSprite p) {
             NativePositionOps.writeXPosPreserveSubpixel(p,getX());
             NativePositionOps.writeYPosPreserveSubpixel(p,getY()+0x14);
-            p.setAnimationId(owner.mode==3?0:0x14);
+            p.setAnimationId(owner.mode==3 ? com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.WALK
+                    : com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2);
             int f=switch(owner.mode) {
                 case 0 -> 0x92;
                 case 1 -> HANG[(((owner.angle*2)&255)+8)>>4 &15];

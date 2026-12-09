@@ -187,7 +187,8 @@ class TestLrzSszCheckpointRoutes {
                     if(GameServices.level().getObjectManager()!=objects) {
                         loaded=true;assertEquals(post.zone(),GameServices.level().getCurrentZone());assertEquals(post.act(),GameServices.level().getCurrentAct());
                         assertEquals(post.index(),GameServices.level().getCheckpointState().getLastCheckpointIndex());
-                        var player=GameServices.sprites().getMainPlayable();assertEquals(post.x(),player.getCentreX()&65535);assertEquals(post.y(),player.getCentreY()&65535);
+                        var player=GameServices.sprites().getMainPlayable();assertEquals(post.x(),player.getCentreX()&65535);// Saved_Y_pos, then loc_6B42 adds four for Tails as Player_1 (sonic3k.asm:8415-8422).
+                        assertEquals(post.y()+(team.main().equals("tails")?4:0),player.getCentreY()&65535);
                         assertFalse(player.getDead());assertEquals(lives-1,GameServices.gameState().getLives(),"one actual life per death");
                         assertEquals(followers,GameServices.sprites().getRegisteredSidekicks());
                         assertNotSame(runtime,GameServices.zoneRuntimeRegistry().current());
