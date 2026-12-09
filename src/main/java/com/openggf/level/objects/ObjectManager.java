@@ -2831,11 +2831,10 @@ public class ObjectManager {
     }
 
     /**
-     * Registers an Obj37 continuation that has no distinct Java allocator slot.
-     * S3K's after-current spill ordering can outlive the engine's managed-slot
-     * projection when other native SST occupants are represented by consolidated
-     * Java objects. The ring remains ordered logically by the caller, executes in
-     * the slotless fallback, and neither consumes nor releases a physical slot.
+     * Registers an object with no SST slot in the slotless execution fallback;
+     * it neither consumes nor releases a physical slot. Lost-ring spills no longer
+     * use it: every spill entry truncates at
+     * {@link ObjectManagerInternalAccess#allocateLostRingSpillSlot} instead.
      */
     @EngineOnly
     public void spawnLogicalLostRingOverflow(AbstractObjectInstance ring) {

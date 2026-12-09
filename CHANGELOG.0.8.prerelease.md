@@ -58,6 +58,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- When the object table fills during a Sonic 3 & Knuckles ring spill, the
+  rest of the spill is lost, as in the original. Previously the extra rings
+  ran without an object slot, and a wide window in Lava Reef could crash
+  when the spiked platforms hurt a player carrying many rings. Ringfall's
+  full-inventory spill now takes object slots too, and loses the rings that
+  do not fit.
+
 - Sonic 2 boss defeat explosions draw over the foreground and appear after
   their initialization tick. Offscreen objects no longer use sprite slots
   that hide parts of the Emerald Hill Act 2 drill car during its defeat.
