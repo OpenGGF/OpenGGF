@@ -32,6 +32,11 @@ class TestSidekickCpuControllerFlightAutoRecovery {
 
     static class TestableSprite extends AbstractPlayableSprite {
         TestableSprite(String code) { super(code, (short) 0, (short) 0); }
+        @Override public com.openggf.game.CharacterKey characterKey() {
+            return getCode() != null && getCode().startsWith("tails")
+                    ? com.openggf.game.CharacterKey.TAILS
+                    : com.openggf.game.CharacterKey.SONIC;
+        }
         @Override public void draw() {}
         @Override public void defineSpeeds() {}
         @Override protected void createSensorLines() {}
