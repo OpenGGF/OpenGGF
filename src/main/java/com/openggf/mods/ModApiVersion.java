@@ -8,6 +8,7 @@ import java.util.Objects;
 public final class ModApiVersion {
     // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
+    // Candidate 0.7 appends CharacterPresentation.Host.SCD and the optional CanonicalAnimation.PEELOUT sheet key.
     // Candidate 0.7 appends 12 S3K/CD CanonicalAnimation entries (GLIDE through BOOSTER) after HOMING_DIVE_DOWN.
     // Candidate 0.7 includes final-plane pilot banks with per-frame binary native clear masks.
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
@@ -16,6 +17,7 @@ public final class ModApiVersion {
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
+     * The appended OBJECT_SLOT_CAPACITY preference extends the unpublished candidate.
      * Appended WIDESCREEN_DRAW_MODE and WIDESCREEN_DORMANT_STYLE preferences extend the unpublished candidate.
      * Sidekick-owned S2/S3K Tornado cockpit crops and explicit solo companion banks extend the unpublished candidate.
      * Solo companion search photos, both S3K cockpit seats, the mid-size S3K Tornado's rider and cockpit head, and

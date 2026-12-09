@@ -78,9 +78,20 @@ under the matching area heading; see the
   In Sonic 3&K, the MGZ miniboss treats a creator character that behaves like
   Knuckles as Knuckles, as the ROM's character test does.
 
+- At ROM capacity, Sonic 3 & Knuckles drops the rest of a ring spill when the
+  object table fills, matching the original. This also prevents a crash when
+  the spiked platforms in Lava Reef hit a player carrying many rings.
+  Full-inventory Ringfall also uses object slots and drops any rings that do not fit.
+- Widescreen EDGE and full-inventory Ringfall can use extra object slots when the
+  native slots fill. Stock 4:3 and widescreen NATIVE use the ROM capacity by
+  default. Set `objects.slotCapacity` to choose the limit for ordinary play.
+
+- Sonic 2 boss defeat explosions draw over the foreground and appear after
+  their initialization tick. Offscreen objects no longer use sprite slots
+  that hide parts of the Emerald Hill Act 2 drill car during its defeat.
+
 - Discord Rich Presence is enabled by default. Tests, headless tools and linked
   Git worktrees automatically suppress presence, and saved opt-outs still apply.
-
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.
@@ -146,9 +157,7 @@ under the matching area heading; see the
 
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
   original 512-pixel background strip, retains the streamed hills under the
-  water shear at native 320-pixel width (using the layout-backed renderer in
-  widescreen and directed views so mountains and hills never clip past the
-  320-pixel stream), and matches the cartridge's fixed-point water perspective.
+  water shear and matches the cartridge's fixed-point water perspective.
   Green Hill flowers follow the original tile update order. Sonic 1 also
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
@@ -929,6 +938,15 @@ under the matching area heading; see the
   their respective sound-test codes finish. The Angel Island vine unlocks
   the locked-on Sonic 3 & Knuckles title's Sound Test choice, which opens
   Level Select. The vine unlock also admits the Mushroom Hill pulley debug code.
+  With the cartridge's slow-motion flag unlocked, pause during a campaign
+  level and press A for the title, hold B to play every other frame, or
+  press C to advance one frame. Start resumes normal play. These controls
+  work in Sonic 1, Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles.
+  The HUD timer stays frozen through slow motion and frame advance. Sound
+  follows each cartridge's driver pause and resume, including the skipped
+  track update on Sonic 1 and Sonic 2 resume frames.
+  Entering this pause closes an active user recording at its last complete
+  gameplay frame.
 
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
@@ -1940,20 +1958,12 @@ under the matching area heading; see the
 
 - **Larger CPU sidekick teams:** Settings and authored teams can use more than
   16 sidekicks. Both team editors warn above 32, and launch shows an error if
-  the selected team exceeds the available character art space. The main
-  character and the first sidekick keep their own art banks, exactly as the
-  original games load them. Later followers share one copy of a character's
-  body, Tails' tails and the insta-shield, and keep only which tiles their
-  frames would have loaded, but only where sharing takes less space than a
-  bank for each of them; otherwise they keep their own banks, so no team needs
-  more space than before. In Sonic 3 & Knuckles, Super Sonic shares Sonic's
-  copy; other powered forms and the games' spindash dust keep their own banks. Many followers of the same characters
-  now fit: a team of 400 follower Sonics launches in Sonic 3 & Knuckles, where
-  each follower Sonic used to need its own insta-shield bank and more than 113
-  were refused. A few followers, or many different characters, gain little and
-  can still be refused. The launch check still counts the shield art banks in
-  Sonic 3 & Knuckles, and with it donating, and still refuses a team that does
-  not fit. The error says how many of the team's first sidekicks fit
+  the selected team exceeds the available character art space. In Sonic 3 &
+  Knuckles, and with Sonic 3 & Knuckles donating, that check also counts the
+  shield art banks. Sidekicks never hold shields, but each follower with the
+  insta-shield (a follower Sonic) needs its own bank, so a team with more than
+  113 of them (112 with donation) is refused at launch instead of crashing
+  when one first uses it; Tails and Knuckles followers do not count. The error says how many of the team's first sidekicks fit
   and, when the team came from Settings, the game's launch setup, a save slot
   or a Data Select extra team, offers to reduce it to that many and save it.
   Teams set by a mod or a recording are not changed there.
@@ -1967,19 +1977,6 @@ under the matching area heading; see the
   headless gameplay and trace capture tools have `--no-music` for the same. The volumes
   only scale the output: the sound driver, gameplay, rewind and traces are
   unchanged, and at 100% the output is bit-identical to before.
-
-- **Cross-game animation donation across Sonic 1, Sonic 2, Sonic 3&K, and Sonic CD:**
-  all twelve ordered `(host, donor)` game pairs and every donor character (Sonic,
-  Super Sonic, Tails, and Knuckles) now resolve animations through ROM-exact family
-  profiles (`s3k-knuckles.json`, `cd.json`, and corrected `s2-tails.json` / `s3k*.json`
-  entries) with complete character-specific fallback tables. Donated sprites never
-  fall back into the host game's animation ID table, `setForcedAnimationId` translates
-  typed host IDs like `setAnimationId`, Super Sonic adapts donated `0x200+` family
-  scripts while preserving its dedicated standing and balance animations, `CanonicalAnimation`
-  adds S3K/CD poses (`GLIDE`, `HURT_INTRO`, `PEELOUT`, `GIVE_UP`, `HANG_POLE`,
-  `STAND_ROTATE`, `RUN_3D`, `ROLL_3D`, `FALL_AWAY`, `GROW`, `SHRINK_MINI`, `BOOSTER`),
-  and S1/S3K/CD objects and Knuckles glide poses route their animation writes through
-  typed or canonical IDs instead of raw host slots.
 
 - **Sonic 1's Sonic on Sonic 3&K tumble objects:** Sonic 1 has no tumble frames,
   so a donated Sonic 1 Sonic riding a Flying Battery wire cage or another tumble
@@ -2240,6 +2237,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Stageplay previews and exports keep native-scale pans and following shots
+  sharp by drawing the directed camera on whole pixels at 1× zoom.
+
 - **Infinite Sonic** interpolates a course while its speed is fractional, so the
   picture no longer judders between short and long steps, including when the
   saved interpolation setting is off. Turning that setting off during a frame
@@ -2270,11 +2270,6 @@ under the matching area heading; see the
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
-- **Infinite Sonic** reuses its course providers so long runs can reach the speed
-  increases without exhausting the mod callback limit. Stock gameplay providers
-  keep the same identity within their runtime scope, so mods can recognise when
-  to reuse a wrapper.
-
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
@@ -2304,6 +2299,20 @@ under the matching area heading; see the
 - **Flappy Tails** cuts its Angel Island pillars and ground from floor with open sky behind the grass. They no longer carry a block of dark hollow-tree wall above the surface. Super Tails and his Flickies now use the ROM's palette cycles and bird art instead of a yellow tint.
 
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
+
+- **Super Sonic Bros.** shows Robotnik in his Egg Mobile on the character select grid and
+  the battle HUD, where only his head appeared before. Stage islands and platforms draw
+  standing art whole or not at all. Props that end within the carver's prop heights are drawn
+  whole: Mushroom Hill's mushrooms, and IceCap's two crystal pillar stacks at their full
+  130 rows. Art that runs higher, such as Mushroom Hill's pulley ratchet, is left out. Its
+  foot is filled with nearby clear ground from the act. Platform crops move so their ends
+  do not cut through a prop. Before, the carver sliced this art at a fixed height or at a
+  platform's end, which left crystal fragments, half-drawn flowers and the ratchet's shaft
+  on the stages. Walls are still trimmed to their foot, and wide rails and tree lines keep
+  the plain band.
+  IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
+  and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
+  one rides it, and every fighter's full jump from the island reaches it at its highest.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.
@@ -2516,6 +2525,22 @@ under the matching area heading; see the
   names no art, and the whole team's art was then dropped without a word. It is
   asked for by character now, and a team whose art cannot be loaded says so in
   the log.
+
+- **MICA and TALON in Sonic CD:** both characters can now be played in Sonic
+  CD's stages. Before, they stood frozen on their first idle frame, because the
+  disc host gave creator sheets no animation vocabulary to bind to. They use the
+  shared timed Super Peel Out and spin dash. The HUD life icon, the 1-up monitor
+  face, the signpost and the results name show the leading character, and the
+  results name is spelled in CD's own lettering. Three CD player faults that
+  touched mod characters are also fixed: three minutes of idling no longer
+  plays Sonic's give-up jump and "I'm outta here" voice on another sheet;
+  Metallic Madness no longer gives TALON Sonic's standing height outside the
+  shrink sections; and a timed-charge host now reports the spin dash in a
+  character's move list. Sheets can author an optional `PEELOUT` top-speed
+  cycle. MICA and TALON have no Peel Out drawings yet, so they keep their run
+  cycle at top speed. Their powered forms, the Time Warp cutscene, the CD title
+  screen and the special stage are planned for 0.9, and the endings are video
+  and stay as Sonic.
 
 - **Dust of mod sidekicks:** a mod character in a sidekick slot drew its spin
   dash dust, skid dust and water splash near black, as MICA's and TALON's did,

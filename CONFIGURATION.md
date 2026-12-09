@@ -141,6 +141,12 @@ ui:
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
 
+### Object slots
+
+| Key | YAML | Type | Default | Notes |
+|---|---|---|---|---|
+| `OBJECT_SLOT_CAPACITY` | `objects.slotCapacity` | enum | `"AUTO"` | `ROM` uses the game's native limit. `EXTENDED` adds up to 128 overflow slots for standard play. `AUTO` uses extended capacity in widescreen EDGE and when a mutator needs it, such as full-inventory Ringfall. Takes effect at the next fresh level load. Traces, timed runs and Competition use ROM capacity. |
+
 ### Display shader library
 
 Display shaders are user-supplied post-processing shaders loaded from the root-level
@@ -1364,7 +1370,7 @@ Square/Cross/Circle respectively.
 
 The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
 
-| `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. See the special-stage actions under `START`. |
+| `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
 | `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+Record` starts/opens user recording flows; plain Record stops active recording. |
 | `TRACE_REWIND_KEY` | `debug.traceRewind.key` | `82` | R | Hold during visual Trace Test Mode replay to rewind deterministic engine state in real time, including reverse audio presentation and restored fade snapshots. |

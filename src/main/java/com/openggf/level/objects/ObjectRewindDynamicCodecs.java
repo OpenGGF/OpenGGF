@@ -60,7 +60,6 @@ public final class ObjectRewindDynamicCodecs {
      */
     public static final class ExactAdoptionSurface {
         private final ObjectServices services;
-        private final ObjectSlotLayout slots;
         private final SlotAllocator allocator;
         private final Map<ObjectInstance, ObjectRefId> identities;
         private final List<ObjectInstance> dynamicObjects;
@@ -70,12 +69,11 @@ public final class ObjectRewindDynamicCodecs {
         private final IntPredicate occupied;
         private final Runnable markDirty;
 
-        ExactAdoptionSurface(ObjectServices services, ObjectSlotLayout slots, SlotAllocator allocator,
+        ExactAdoptionSurface(ObjectServices services, SlotAllocator allocator,
                              Map<ObjectInstance, ObjectRefId> identities, List<ObjectInstance> dynamicObjects,
                              Set<ObjectInstance> auxiliaryObjects, ObjectInstance[] execOrder,
                              IntUnaryOperator execIndexForSlot, IntPredicate occupied, Runnable markDirty) {
             this.services = services;
-            this.slots = slots;
             this.allocator = allocator;
             this.identities = identities;
             this.dynamicObjects = dynamicObjects;
@@ -90,7 +88,7 @@ public final class ObjectRewindDynamicCodecs {
             Objects.requireNonNull(stableId, "stableId");
             Objects.requireNonNull(factory, "factory");
             int slot = stableId.slotIndex();
-            if (!slots.isDynamicSlot(slot) || occupied.test(slot)) return null;
+            if (!allocator.isAllocatableSlot(slot) || occupied.test(slot)) return null;
             T object = ObjectConstructionContext.construct(services, factory);
             if (object == null) return null;
             object.setServices(services);

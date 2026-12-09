@@ -13,6 +13,7 @@ import com.openggf.stageplay.runtime.StageplayRomTransport;
 import com.openggf.stageplay.runtime.StageplayPreviewAssets;
 import com.openggf.stageplay.runtime.StageplayResources;
 import com.openggf.stageplay.runtime.StageplayProcessInput;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -101,7 +102,7 @@ public final class StageplayPreviewTool {
                                         shakeY=authored.camera().y()-authored.baseCamera().y();
                                 base=world.boundedCamera(new StageplayTimeline.CameraPose(
                                         requested.x()-shakeX,requested.y()-shakeY,requested.zoom()));
-                                view=world.boundedCamera(new StageplayTimeline.CameraPose(
+                                view=world.presentedCamera(new StageplayTimeline.CameraPose(
                                         base.x()+shakeX,base.y()+shakeY,base.zoom()));
                             }
                             resources.drawLiveWorld(sample,view);
@@ -112,7 +113,7 @@ public final class StageplayPreviewTool {
                             output.println(json.writeValueAsString(Map.of("sample",sample,"rgba",Base64.getEncoder().encodeToString(pixels.grab()),"pcm",packet,"sampleRate",rate,
                                     "objectInspection",world.objectInspection())));
                             output.flush();
-                        } catch (Exception failure) {
+                        } catch (IOException | IllegalArgumentException failure) {
                             output.println(json.writeValueAsString(Map.of("error",Objects.toString(failure.getMessage(),failure.getClass().getName())))); output.flush();
                         }
                     }

@@ -97,6 +97,7 @@ public enum SonicConfiguration {
 	/**
 	 * Player 1 Start (Enter by default). During live gameplay it toggles the
 	 * same visible pause as {@link #PAUSE_KEY}; menus retain Start semantics.
+	 * With cartridge slow motion unlocked, live Start enters the campaign pause loop.
 	 * Recorded controller input retains the ROM-native pause behavior.
 	 */
 	START,
@@ -754,6 +755,9 @@ public enum SonicConfiguration {
     SONIC_3_ROM,
     SONIC_KNUCKLES_ROM,
     KNUCKLES_IN_SONIC_2_ROM,
+
+    /** Level-load object capacity mode (YAML {@code objects.slotCapacity}). */
+    OBJECT_SLOT_CAPACITY,
 
 	/**
 	 * Heroes mode (YAML {@code characters.heroesMode}): while a sidekick team is present the

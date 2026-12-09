@@ -54,7 +54,7 @@ final class ObjectRewindLifecycle {
         registry = manager.registry;
     }
 
-    record CapturedPopulation(long[] usedSlotsBits, List<PerSlotEntry> slots,
+    record CapturedPopulation(ObjectPopulation.OwnedSlots occupancy, List<PerSlotEntry> slots,
                               List<ObjectManagerSnapshot.ChildSpawnEntry> childSpawns,
                               List<DynamicObjectEntry> dynamicObjects) { }
 
@@ -65,7 +65,7 @@ final class ObjectRewindLifecycle {
         List<PerSlotEntry> slots = capturePlacedActors(rewindContext);
         List<ObjectManagerSnapshot.ChildSpawnEntry> childSpawns = captureChildReservations();
         List<DynamicObjectEntry> dynamic = captureDynamicActors(rewindContext);
-        return new CapturedPopulation(population.captureOwnedUsedSlotBits(), slots, childSpawns, dynamic);
+        return new CapturedPopulation(population.captureOwnedSlots(), slots, childSpawns, dynamic);
     }
 
     private List<PerSlotEntry> capturePlacedActors(RewindCaptureContext rewindContext) {
@@ -247,6 +247,7 @@ final class ObjectRewindLifecycle {
 
         // Restore scalar counters and slot occupancy
         population.allocator.restoreFromLongArray(s.usedSlotsBits());
+        population.allocator.restoreOverflow(s.overflowUsedSlotsBits());
         publishWorldCounters.run();
         // Restore the object-id counter so any new objects spawned after restore
         // (in replay or fresh gameplay) do not alias the restored objects' ids.

@@ -1161,7 +1161,55 @@ class TestLostRingObjectInstance {
     }
 
     @Test
-    void s3kAfterCurrentSpillContinuesLogicallyPastManagedSlotExhaustion() throws Exception {
+    void s3kAfterCurrentSpillTruncatesAtFirstFailedAllocation() throws Exception {
+        LevelManager levelManager = GameServices.level();
+        ObjectManager objectManager = new ObjectManager(List.of(),
+                new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null);
+        setField(levelManager, "objectManager", objectManager);
+
+        RingManager ringManager = buildRingManagerWithLevelManager(levelManager);
+        setField(levelManager, "ringManager", ringManager);
+
+        objectManager.reserveAllButNFreeSlots(3);
+        SpawnTestPlayableSprite player = new SpawnTestPlayableSprite((short) 0x100, (short) 0x100);
+        player.setRingCount(32);
+        ringManager.spawnLostRings(player, 32, 0);
+
+        List<LostRingObjectInstance> rings =
+                objectManager.activeObjectsOfType(LostRingObjectInstance.class);
+        // loc_1A6AE: AllocateObjectAfterCurrent fails -> bne.w loc_1A738
+        // (docs/skdisasm/sonic3k.asm:35614-35616,35655); the remainder is lost.
+        assertEquals(3, rings.size(), "S3K's after-current chain stops at the first failed allocation");
+        assertTrue(rings.stream().allMatch(ring -> ring.getSlotIndex() >= 0),
+                "no stock spill ring runs without an SST slot");
+        assertEquals(0, player.getRingCount(), "loc_1A738 still clears Ring_count after truncation");
+    }
+
+    @Test
+    void s3kFullInventoryExtrasTruncateAtTheSlotTableInsteadOfRunningSlotless() throws Exception {
+        LevelManager levelManager = GameServices.level();
+        ObjectManager objectManager = new ObjectManager(List.of(),
+                new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null);
+        setField(levelManager, "objectManager", objectManager);
+
+        RingManager ringManager = buildRingManagerWithLevelManager(levelManager);
+        setField(levelManager, "ringManager", ringManager);
+
+        // Room for the native 32 plus eight Ringfall extras; the other 60 are lost.
+        objectManager.reserveAllButNFreeSlots(40);
+        SpawnTestPlayableSprite player = new SpawnTestPlayableSprite((short) 0x100, (short) 0x100);
+        RingManagerInternalAccess.spawnLostRingsBeyondNativeLimit(ringManager, player, 100, 0);
+
+        List<LostRingObjectInstance> rings =
+                objectManager.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(40, rings.size(), "extras past $20 stop at the same truncation seam as stock rings");
+        assertTrue(rings.stream().allMatch(ring -> ring.getSlotIndex() >= 0),
+                "no full-inventory extra runs without an SST slot");
+        assertEquals(40, rings.stream().mapToInt(LostRingObjectInstance::getSlotIndex).distinct().count());
+    }
+
+    @Test
+    void truncatedS3kSpillSurvivesRewindRestore() throws Exception {
         LevelManager levelManager = GameServices.level();
         ObjectManager objectManager = new ObjectManager(List.of(),
                 new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null);
@@ -1174,18 +1222,30 @@ class TestLostRingObjectInstance {
         SpawnTestPlayableSprite player = new SpawnTestPlayableSprite((short) 0x100, (short) 0x100);
         ringManager.spawnLostRings(player, 32, 0);
 
-        List<LostRingObjectInstance> rings =
+        List<LostRingObjectInstance> spilled =
                 objectManager.activeObjectsOfType(LostRingObjectInstance.class);
-        assertEquals(32, rings.size(), "S3K's logical after-current chain keeps the full ROM spill cap");
-        assertEquals(3, rings.stream().filter(ring -> ring.getSlotIndex() >= 0).count());
-        List<LostRingObjectInstance> logical = rings.stream()
-                .filter(ring -> ring.getSlotIndex() < 0)
-                .toList();
-        assertEquals(29, logical.size());
-        assertEquals(15, logical.get(0).getPhaseOffset(),
-                "the first virtual entry continues after physical slot 93 in the 110-slot process loop");
-        assertEquals(14, logical.get(1).getPhaseOffset(),
-                "successive virtual entries retain distinct Process_Sprites countdown phases");
+        assertEquals(3, spilled.size());
+        List<Integer> slots = spilled.stream().map(LostRingObjectInstance::getSlotIndex).toList();
+        List<Integer> ySubpixels = spilled.stream().map(LostRingObjectInstance::getYSubpixelForTest).toList();
+
+        var objectRewind = objectManager.rewindSnapshottable();
+        var objectSnapshot = objectRewind.capture();
+        var ringSnapshot = ringManager.capture();
+
+        for (LostRingObjectInstance ring : spilled) {
+            ring.stepPhysicsForTest(0x18, false);
+        }
+        objectRewind.restore(objectSnapshot);
+        ringManager.restore(ringSnapshot);
+
+        List<LostRingObjectInstance> restored =
+                objectManager.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(slots, restored.stream().map(LostRingObjectInstance::getSlotIndex).toList(),
+                "restore recreates exactly the truncated spill in its SST slots");
+        assertEquals(ySubpixels, restored.stream().map(LostRingObjectInstance::getYSubpixelForTest).toList());
+        assertTrue(restored.stream().allMatch(ring -> ring.getSlotIndex() >= 0));
+        assertEquals(-1, objectManager.allocateSlotAfter(slots.get(slots.size() - 1)),
+                "the slot table is still exhausted after restore");
     }
 
     private void reserveS2Arz2LateFreedLostRingLayout(ObjectManager objectManager) {

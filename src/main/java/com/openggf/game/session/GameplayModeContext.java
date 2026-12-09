@@ -995,6 +995,7 @@ public final class GameplayModeContext implements ModeContext {
         }
         levelEventExtraRewindKeys.clear();
         rewindRegistry.register(levelManager.levelRewindSnapshottable());
+        com.openggf.level.LevelFrameRuntimeAccess.registerWaterSurfaceRewind(levelManager, rewindRegistry);
         com.openggf.level.LevelSpritePresentation.register(levelManager, rewindRegistry);
         LevelLostRingSpawnRewindAccess.register(levelManager, rewindRegistry);
         RewindSnapshottable<?> transitionAdapter =

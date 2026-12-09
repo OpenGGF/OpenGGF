@@ -62,7 +62,7 @@ public class EHZBossWheel extends AbstractBossChild implements RewindRecreatable
     }
 
     private EHZBossWheel(Sonic2EHZBossInstance parent) {
-        this(parent, 0, 0, 3);
+        this(parent, 0, 0, 2);
     }
 
     @Override

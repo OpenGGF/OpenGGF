@@ -52,7 +52,9 @@ public record CharacterPresentation(String displayName, String hudName,
             Map<Font, Map<Character, Image>> supplementaryGlyphs) {
         this(displayName, hudName, art, supplementaryGlyphs, Map.of());
     }
-    @ModApi public enum Host { S1, S2, S3K }
+    /** Native presentation hosts. SCD covers Sonic CD's in-level HUD, 1-up, signpost and results;
+     * its title, special stage, time warp and endings stay native. */
+    @ModApi public enum Host { S1, S2, S3K, SCD }
     @ModApi public enum Style { HUD, TITLE, RESULTS }
     @ModApi public record Font(Host host, Style style) {
         public Font { Objects.requireNonNull(host, "host"); Objects.requireNonNull(style, "style"); }

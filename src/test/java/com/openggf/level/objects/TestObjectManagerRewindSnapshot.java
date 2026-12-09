@@ -74,6 +74,64 @@ class TestObjectManagerRewindSnapshot {
         }
     }
 
+    @Test
+    void extendedSlotsExecuteAfterNativeSlotsAndRestoreTheirOccupancy() {
+        var configuration = mock(com.openggf.configuration.SonicConfigurationService.class);
+        when(configuration.getString(com.openggf.configuration.SonicConfiguration.OBJECT_SLOT_CAPACITY))
+                .thenReturn("EXTENDED");
+        var camera = mock(Camera.class);
+        when(camera.getWidth()).thenReturn((short) 320);
+        when(camera.getHeight()).thenReturn((short) 224);
+        ObjectManager manager = new ObjectManager(List.of(), new TrackingRegistry(), 0, null, null,
+                null, camera, new StubObjectServices() {
+                    @Override public com.openggf.configuration.SonicConfigurationService configuration() {
+                        return configuration;
+                    }
+                });
+
+        var layout = ObjectSlotLayout.SONIC_2;
+        var execution = new java.util.ArrayList<Integer>();
+        var first = executionProbe(execution);
+        manager.addDynamicObject(first);
+        assertEquals(layout.firstDynamicSlot(), first.getSlotIndex());
+        manager.reserveAllButNFreeSlots(0);
+        var overflow = executionProbe(execution);
+        manager.addDynamicObject(overflow);
+        assertEquals(layout.processSlotCount(), overflow.getSlotIndex());
+
+        manager.update(0, null, List.of(), 1, false);
+        assertEquals(List.of(first.getSlotIndex(), overflow.getSlotIndex()), execution);
+        first.setDestroyed(true);
+        overflow.setDestroyed(true);
+        manager.update(0, null, List.of(), 2, false);
+        // Fill the newly freed native slot before creating the rewindable overflow actor.
+        assertEquals(layout.firstDynamicSlot(), manager.allocateDynamicSlot());
+
+        var rewindable = new MovingDynamicSolid(spawn(120, 200));
+        manager.addDynamicObject(rewindable);
+        int slot = rewindable.getSlotIndex();
+        assertEquals(layout.processSlotCount(), slot);
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        assertArrayEquals(new long[]{1L}, snapshot.overflowUsedSlotsBits());
+
+        rewindable.setDestroyed(true);
+        manager.update(0, null, List.of(), 3, false);
+        rewind.restore(snapshot);
+        var restored = manager.activeObjectsOfType(MovingDynamicSolid.class).getFirst();
+        assertEquals(slot, restored.getSlotIndex());
+        assertEquals(restored, manager.currentNativeSstOwner(slot));
+        assertFalse(manager.reserveDynamicSlot(slot));
+        assertArrayEquals(snapshot.overflowUsedSlotsBits(), rewind.capture().overflowUsedSlotsBits());
+    }
+
+    private static AbstractObjectInstance executionProbe(List<Integer> execution) {
+        return new AbstractObjectInstance(spawn(100, 200), "Slot order probe") {
+            @Override public void update(int frame, PlayableEntity player) { execution.add(getSlotIndex()); }
+            @Override public void appendRenderCommands(List<GLCommand> commands) { }
+        };
+    }
+
     /** Moving dynamic solid recreates from spawn, whose value identity changes on motion. */
     private static final class MovingDynamicSolid extends AbstractObjectInstance
             implements SolidObjectProvider, SpawnRewindRecreatable {

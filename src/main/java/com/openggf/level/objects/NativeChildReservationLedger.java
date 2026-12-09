@@ -15,7 +15,7 @@ import java.util.function.Predicate;
  */
 final class NativeChildReservationLedger {
     private final ObjectCallbackRouter callbacks;
-    private final ObjectSlotLayout slotLayout;
+    private final SlotAllocator slotAllocator;
     private final Map<ObjectSpawn, int[]> reservedChildSlots;
     private final Map<ObjectInstance, ObjectSpawn> instanceToSpawn;
     private final Map<ObjectSpawn, ObjectInstance> activeObjects;
@@ -25,13 +25,13 @@ final class NativeChildReservationLedger {
     private final IntUnaryOperator allocateAfter;
     private final IntConsumer retireAtOwnPosition;
 
-    NativeChildReservationLedger(ObjectCallbackRouter callbacks, ObjectSlotLayout slotLayout,
+    NativeChildReservationLedger(ObjectCallbackRouter callbacks, SlotAllocator slotAllocator,
             Map<ObjectSpawn, int[]> reservedChildSlots, Map<ObjectInstance, ObjectSpawn> instanceToSpawn,
             Map<ObjectSpawn, ObjectInstance> activeObjects, List<ObjectInstance> dynamicObjects,
             Predicate<ObjectInstance> hasRewindIdentity, Function<ObjectInstance, ObjectSpawn> managedSpawn,
             IntUnaryOperator allocateAfter, IntConsumer retireAtOwnPosition) {
         this.callbacks = callbacks;
-        this.slotLayout = slotLayout;
+        this.slotAllocator = slotAllocator;
         this.reservedChildSlots = reservedChildSlots;
         this.instanceToSpawn = instanceToSpawn;
         this.activeObjects = activeObjects;
@@ -85,7 +85,7 @@ final class NativeChildReservationLedger {
         ObjectSpawn parentSpawn = placedReservationOwner(parent);
         int[] slots = parentSpawn == null ? null : reservedChildSlots.get(parentSpawn);
         if (protectedPrefix < 0 || slots == null || slots.length < protectedPrefix
-                || !slotLayout.isDynamicSlot(reservedSlot)) return false;
+                || !slotAllocator.isAllocatableSlot(reservedSlot)) return false;
         for (int index = protectedPrefix; index < slots.length; index++) {
             if (slots[index] == reservedSlot) {
                 slots[index] = -1;
@@ -103,7 +103,7 @@ final class NativeChildReservationLedger {
         if (parentSpawn == null || activeObjects.get(parentSpawn) != parent
                 || !hasRewindIdentity.test(parent)
                 || !(parent instanceof AbstractObjectInstance object)
-                || !slotLayout.isDynamicSlot(callbacks.call(parent, object::getSlotIndex))
+                || !slotAllocator.isAllocatableSlot(callbacks.call(parent, object::getSlotIndex))
                 || callbacks.call(parent, parent::isDestroyed)) return null;
         // Identity, not record equality: this is the exact registered native placement.
         // Reject aliases before allocation/release so a second live actor cannot share its ledger.

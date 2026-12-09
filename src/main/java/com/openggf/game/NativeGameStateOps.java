@@ -1,10 +1,23 @@
 package com.openggf.game;
 
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.rewind.RewindRegistry;
 
 /** Engine-internal native state writes; this bridge is outside the Mod API surface. */
 public final class NativeGameStateOps {
     private NativeGameStateOps() { }
+
+    public static boolean hasCampaignPauseContinuation(GameStateManager state) {
+        return state.hasCampaignPauseContinuation();
+    }
+
+    public static Continuation campaignPauseContinuation(GameStateManager state) {
+        return state.campaignPauseContinuation();
+    }
+
+    public static void setCampaignPauseContinuation(GameStateManager state, Continuation next) {
+        state.setCampaignPauseContinuation(next);
+    }
 
     /** Clear the existing captured collection word without changing other session state. */
     public static void clearSpecialRingCollection(GameStateManager state) {

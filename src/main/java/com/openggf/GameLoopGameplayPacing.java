@@ -31,11 +31,13 @@ final class GameLoopGameplayPacing {
         boolean restoredBefore = rewindWasActive && boundary.same(loop, level, outsideRewindAllowed);
         var runtime = context == null ? null : WorldSessionPolicyAccess.getService(
                 context.getWorldSession(), GameplayMutatorPacing.class);
-        boolean paced = module != null && eligible.getAsBoolean();
+        final var pumpContext = context;
+        BooleanSupplier pauseOwnsPacing = () -> loop.getCurrentGameMode() == com.openggf.game.GameMode.LEVEL
+                && GameLoopCampaignPause.blocksPacing(pumpContext, input);
+        boolean paced = module != null && eligible.getAsBoolean() && !pauseOwnsPacing.getAsBoolean();
         boolean modified = paced && runtime != null && runtime.policy().gameplaySpeedPercent() != 100
                 && module.gameplayFrameController() == null && !loop.resolveFadeManager().isActive();
-        final var pumpContext=context;
-        BooleanSupplier pumpAllowed = () -> eligible.getAsBoolean()
+        BooleanSupplier pumpAllowed = () -> eligible.getAsBoolean() && !pauseOwnsPacing.getAsBoolean()
                 && (!modified || !loop.resolveFadeManager().isActive())
                 && (pumpContext==null || !WorldSessionPolicyAccess.holdsGameplay(pumpContext.getWorldSession()));
         double rate = !paced ? 1.0 : modified

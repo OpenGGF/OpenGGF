@@ -54,6 +54,120 @@ class TestMicaCharacterIntegration {
     @Test @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_3K)
     void sonic3k() throws Exception { acceptance(new com.openggf.game.sonic3k.Sonic3kGameModule(), "s3k", 1, 0); }
 
+    @Test void sonicCdMicaAnimatesAndChargesTimedMoves() throws Exception { sonicCdTimedMoves(CODE); }
+    @Test void sonicCdTalonAnimatesAndChargesTimedMoves() throws Exception { sonicCdTimedMoves("mica-and-talon:talon"); }
+
+    /**
+     * Sonic CD hosts creator sheets through the same canonical binding as the cartridge games, and
+     * its timed Super Peel Out and Spin Dash come from shared movement
+     * ({@code ObjSonic_MoveGround .CheckCharge}, scddisasm Level/_Objects/Sonic/Main.asm).
+     */
+    private void sonicCdTimedMoves(String code) throws Exception {
+        Path output = Path.of(System.getProperty("mica.poses.captureRoot", "target/mica-poses"))
+                .resolve("scd-" + code.substring(code.indexOf(':') + 1));
+        Files.createDirectories(output);
+        var settings = new com.openggf.tools.GameplayCaptureSession.Settings(320, code, "", "off", null, null, null);
+        try (var disc = com.openggf.game.soniccd.CdDiscDataSource.open(com.openggf.game.soniccd.CdTestMedia.usaCue());
+             var session = new com.openggf.tools.GameplayCaptureSession(settings)) {
+            session.applyMod(buildSample());
+            session.boot(disc, new com.openggf.game.soniccd.SonicCdGameModule(), 0, 0, settings);
+            var player = session.player();
+            assertEquals(code, player.characterKey().persisted());
+            var host = GameServices.module().getDonorCapabilities();
+            assertNotNull(host, "Sonic CD binds canonical creator sheets to its native vocabulary");
+            int frame = 0;
+            // The stage's entry fade and title hold run before control, as in TestCdDonorHosting.
+            for (; frame < 240; frame++) session.step(new com.openggf.debug.playback.Bk2FrameInput(frame, 0, 0, false, "settle"));
+            var walking = new java.util.HashSet<Integer>();
+            var trace = new StringBuilder();
+            for (int i = 0; i < 40; i++, frame++) {
+                var walkInput = new com.openggf.debug.playback.Bk2FrameInput(frame,
+                        com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT, 0, false, "walk");
+                session.step(walkInput);
+                walking.add(player.getMappingFrame());
+                if (i % 8 == 0) trace.append('\n').append(session.stateLine(frame, walkInput));
+            }
+            com.openggf.graphics.ScreenshotCapture.savePNG(session.render(), output.resolve("walk.png"));
+            assertTrue(walking.size() > 2, "walking must advance the authored cycle, saw " + walking + "\n"
+                    + com.openggf.tools.GameplayCaptureSession.stateHeader() + trace);
+            for (int i = 0; i < 120; i++, frame++) session.step(new com.openggf.debug.playback.Bk2FrameInput(frame, 0, 0, false, "stop"));
+            assertEquals(0, player.getGSpeed(), "stopped before the charge");
+            // Hold Up, tap jump, keep Up held through the 30-frame charge, then release.
+            int up = com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
+            int jump = com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
+            for (int i = 0; i < 40; i++, frame++) {
+                boolean tap = i == 4;
+                session.step(new com.openggf.debug.playback.Bk2FrameInput(frame, up | (tap ? jump : 0), tap ? 1 : 0, false, "peel out"));
+                if (i == 36) com.openggf.graphics.ScreenshotCapture.savePNG(session.render(), output.resolve("peelout-charge.png"));
+            }
+            assertTrue(Math.abs(player.getGSpeed()) >= 0xA00, "charged peel out speed " + Integer.toHexString(player.getGSpeed()));
+            session.step(new com.openggf.debug.playback.Bk2FrameInput(frame++, 0, 0, false, "release"));
+            assertTrue(Math.abs(player.getXSpeed()) >= 0xA00, "peel out release launches the player");
+            com.openggf.graphics.ScreenshotCapture.savePNG(session.render(), output.resolve("peelout-release.png"));
+        }
+    }
+
+    /** Metallic Madness restores the leader's own body outside its shrink sections. */
+    @Test void sonicCdTalonKeepsHisBodyInMetallicMadness() throws Exception {
+        var settings = new com.openggf.tools.GameplayCaptureSession.Settings(320, "mica-and-talon:talon", "", "off", null, null, null);
+        try (var disc = com.openggf.game.soniccd.CdDiscDataSource.open(com.openggf.game.soniccd.CdTestMedia.usaCue());
+             var session = new com.openggf.tools.GameplayCaptureSession(settings)) {
+            session.applyMod(buildSample());
+            session.boot(disc, new com.openggf.game.soniccd.SonicCdGameModule(), 6, 0, settings);
+            for (int i = 0; i < 30; i++) session.step(null);
+            var player = session.player();
+            assertEquals(PhysicsProfile.SONIC_2_TAILS.standYRadius(), player.getStandYRadius(),
+                    "unshrunk TALON keeps his standing radius");
+            assertEquals(PhysicsProfile.SONIC_2_TAILS.rollYRadius(), player.getRollYRadius());
+        }
+    }
+
+    /** HUD life icon, 1-up face, signpost board and results name show the creator leader in Sonic CD. */
+    @Test void sonicCdPresentsTheCreatorLeader() throws Exception {
+        Path jar = buildSample();
+        for (String code : List.of(CODE, "mica-and-talon:talon")) {
+            var settings = new com.openggf.tools.GameplayCaptureSession.Settings(320, code, "", "off", null, null, null);
+            try (var disc = com.openggf.game.soniccd.CdDiscDataSource.open(com.openggf.game.soniccd.CdTestMedia.usaCue());
+                 var session = new com.openggf.tools.GameplayCaptureSession(settings)) {
+                session.applyMod(jar);
+                session.boot(disc, new com.openggf.game.soniccd.SonicCdGameModule(), 0, 0, settings);
+                session.step(null);
+                var provider = GameServices.module().getGameService(com.openggf.game.soniccd.objects.art.CdObjectArtProvider.class);
+                var presentation = com.openggf.game.presentation.StageCharacterPresentation.presentation(
+                        com.openggf.game.presentation.StageCharacterPresentation.activeDefinition(), GameId.SCD);
+                var art = presentation.art().get(CharacterPresentation.Host.SCD);
+                assertNotNull(art, code);
+                assertNotNull(provider.donorLifeRenderer(), "creator life icon " + code);
+                // .OneUp's 2x2 face at monitor tile $12, on the monitor and the rising item.
+                var face = com.openggf.game.presentation.CharacterNameComposer.tiles(art.oneUpFace());
+                for (String key : List.of(com.openggf.game.soniccd.objects.art.CdObjectArtProvider.MONITOR,
+                        com.openggf.game.soniccd.objects.art.CdObjectArtProvider.MONITOR_ITEM)) {
+                    var patterns = provider.getSheet(key).getPatterns();
+                    for (int t = 0; t < 4; t++) assertTrue(samePixels(face[t], patterns[0x12 + t]), key + " " + code);
+                }
+                // The results header spells the creator in CD's own letters (TALON's L is supplementary).
+                var results = provider.getSheet(com.openggf.game.soniccd.objects.common.CommonObjectArt.RESULTS_GOOD);
+                if (results != null) {
+                    var header = results.getFrame(0).pieces();
+                    assertTrue(header.stream().anyMatch(p -> p.tileIndex() >= results.getPatterns().length
+                            - (72 / 8) * 2), "results name replaced " + code);
+                }
+                // CD's board is 32 pixels at y=-44; the two pole pieces below stay native.
+                var sign = provider.getSheet(com.openggf.game.soniccd.objects.common.CommonObjectArt.SIGNPOST);
+                var composed = com.openggf.game.presentation.CharacterSignRenderer.compose(sign, 3, art.sign().face(), 0,
+                        GameServices.level().getCurrentLevel().getPalette(0), -44);
+                var pieces = composed.getFrame(0).pieces();
+                assertTrue(pieces.stream().filter(p -> p.yOffset() == -44).count() >= 2, "board " + code);
+                assertEquals(2, pieces.stream().filter(p -> p.yOffset() >= -12).count(), "native pole " + code);
+            }
+        }
+    }
+
+    private static boolean samePixels(com.openggf.level.Pattern a, com.openggf.level.Pattern b) {
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) if (a.getPixel(x, y) != b.getPixel(x, y)) return false;
+        return true;
+    }
+
     @Test @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_2)
     void spindashCaptureS2() throws Exception { captureSpindash("s2", "sonic2.rom.path"); }
     @Test @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_3K)
@@ -1635,6 +1749,7 @@ class TestMicaCharacterIntegration {
             case S1 -> new com.openggf.game.sonic1.continuescreen.Sonic1ContinueScreenProvider();
             case S2 -> new com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider();
             case S3K -> new com.openggf.game.sonic3k.continuescreen.Sonic3kContinueScreenProvider();
+            case SCD -> throw new AssertionError("Sonic CD has no continue screen");
         };
         screen.initialize(3);
         for(int i=0;i<100;i++) { screen.update(false,false); screen.draw(); }
@@ -1665,6 +1780,7 @@ class TestMicaCharacterIntegration {
             case S1 -> new int[]{4, -1, 1, 2, 3};
             case S2 -> new int[]{0, 1, 3, 4, 5};
             case S3K -> new int[]{0, -1, 4, 5, 6};
+            case SCD -> throw new AssertionError("Sonic CD signposts are covered by sonicCdPresentsTheCreatorLeader");
         };
         var original = nativeSheet.getFrame(frames[0]);
         for (int frame : new int[]{frames[0], frames[2], frames[4]}) {

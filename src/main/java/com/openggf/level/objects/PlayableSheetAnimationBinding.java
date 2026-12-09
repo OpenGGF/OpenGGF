@@ -141,7 +141,15 @@ public final class PlayableSheetAnimationBinding {
                 ? nativeProfile.getGetUpAnimId() : -1);
         profile.setTumbleFrameBase(ScriptedVelocityAnimationProfile.NO_TUMBLE_FRAMES);
         profile.setSuperAlternateFrameStep(0, 0, 0);
-        profile.setHighSpeedWalkRunAnimId(-1);
+        // A host's top-speed tier (CD's SonAni_Peelout) shows only an authored PEELOUT; otherwise RUN.
+        int highSpeedId = host.resolveNativeId(CanonicalAnimation.PEELOUT);
+        boolean authoredPeelout = art.animationSet().getScript(CanonicalAnimation.PEELOUT.ordinal()) != null
+                && highSpeedId >= 0 && nativeProfile.getHighSpeedWalkRunAnimId() == highSpeedId;
+        profile.setHighSpeedWalkRunAnimId(authoredPeelout ? highSpeedId : -1);
+        if (authoredPeelout) {
+            profile.setHighSpeedWalkRunThreshold(nativeProfile.getHighSpeedWalkRunThreshold());
+            profile.setHighSpeedSlopeFrameStride(canonicalProfile.strides.getOrDefault(CanonicalAnimation.PEELOUT, -1));
+        }
         if (art.animationSet().getScript(CanonicalAnimation.ROLL2.ordinal()) == null)
             profile.setRoll2AnimId(-1);
         profile.setWalkSlopeFrameStride(canonicalProfile.strides.getOrDefault(resolve(CanonicalAnimation.WALK, art.animationSet(), host), -1));

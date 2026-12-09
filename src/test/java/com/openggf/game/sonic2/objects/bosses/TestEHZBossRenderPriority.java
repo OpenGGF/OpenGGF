@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -25,10 +26,9 @@ import static org.mockito.Mockito.when;
  *
  * <p>The drillcone/spike on the front of the boss car must render in front of
  * the ground vehicle body. In the ROM the spike has {@code priority(a0) = 2}
- * while the ground vehicle has {@code priority(a0) = 3} (s2.asm:63194 Obj56_Init);
- * lower priority draws on top. Both pieces previously shared engine bucket 4,
- * so the spike (spawned last, higher slot) lost the within-bucket slot tiebreak
- * and was drawn behind the car.
+ * while the ground vehicle and far wheel have priority 3 and the flying body
+ * has priority 4. BuildSprites queues the parts in that order before scanline
+ * limits apply.
  */
 public class TestEHZBossRenderPriority {
 
@@ -72,7 +72,17 @@ public class TestEHZBossRenderPriority {
         assertNotNull(spike, "EHZ boss should spawn a spike child");
         assertNotNull(vehicle, "EHZ boss should spawn a ground vehicle child");
 
-        // Lower bucket draws later (on top). Spike must be in front of the car body.
+        // BuildSprites budgets the front-to-back sprite list before it draws.
+        // The chassis and far wheel must be admitted before the flying vehicle.
+        assertEquals(2, spike.getPriorityBucket());
+        assertEquals(3, vehicle.getPriorityBucket());
+        assertEquals(4, boss.getPriorityBucket());
+        assertEquals(List.of(2, 2, 3), boss.getChildComponents().stream()
+                .filter(EHZBossWheel.class::isInstance)
+                .map(EHZBossWheel.class::cast)
+                .map(EHZBossWheel::getPriorityBucket)
+                .toList());
+
         assertTrue(spike.getPriorityBucket() < vehicle.getPriorityBucket(),
                 "Drillcone/spike (bucket " + spike.getPriorityBucket()
                         + ") must render in front of the ground vehicle (bucket "

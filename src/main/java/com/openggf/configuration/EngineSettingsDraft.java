@@ -81,7 +81,7 @@ public final class EngineSettingsDraft {
         if (meta.type() == ConfigType.KEY && !section.startsWith("debug")) return Category.INPUT;
         if (switch (key) {
             case REWIND_BUDGET_SCOPE, REWIND_BUDGET_SECONDS, REWIND_REFILL_ON_LIFE_LOSS,
-                    REWIND_BONUS_STAGES, REWIND_SPECIAL_STAGES -> true;
+                    REWIND_BONUS_STAGES, REWIND_SPECIAL_STAGES, OBJECT_SLOT_CAPACITY -> true;
             default -> false;
         }) return Category.GAMEPLAY;
         if (key == SonicConfiguration.LOAD_TIME_SIMULATION

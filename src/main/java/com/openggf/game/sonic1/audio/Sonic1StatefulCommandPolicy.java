@@ -12,6 +12,11 @@ public final class Sonic1StatefulCommandPolicy implements SmpsStatefulCommandPol
     private Sonic1StatefulCommandPolicy() { }
 
     @Override
+    public com.openggf.audio.session.SmpsNativePausePolicy nativePausePolicy() {
+        return Sonic1NativePausePolicy.INSTANCE;
+    }
+
+    @Override
     public Identity identity() {
         return IDENTITY;
     }
