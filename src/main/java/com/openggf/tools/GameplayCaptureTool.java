@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
 import com.openggf.game.GameMode;
 
 import com.openggf.capture.FfmpegEncoder;
@@ -373,7 +374,7 @@ public final class GameplayCaptureTool {
         if (root == null || root.isBlank())
             throw new IllegalArgumentException("--save-slots needs -D" + SavePaths.ROOT_PROPERTY
                     + "=<private directory>; it never writes the default save root");
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var mapper = EngineMappers.json();
         java.util.Map<String, java.util.Map<String, Object>> slots = mapper.readValue(file.toFile(),
                 new com.fasterxml.jackson.core.type.TypeReference<>() { });
         SaveManager saves = new SaveManager(Path.of(root));

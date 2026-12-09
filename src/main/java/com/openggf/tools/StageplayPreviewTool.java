@@ -1,6 +1,7 @@
 package com.openggf.tools;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.capture.GlReadPixelsGrabber;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
@@ -23,7 +24,7 @@ public final class StageplayPreviewTool {
     private StageplayPreviewTool() { }
     public static void main(String[] args) throws Exception {
         var output = System.out; System.setOut(System.err);
-        var json = new ObjectMapper();
+        var json = EngineMappers.json();
         var paths = new LinkedHashMap<String, Path>();
         boolean descriptor = Arrays.equals(args, new String[]{"--rom-descriptor"});
         for (int i=0;!descriptor && i<args.length;i+=2) {

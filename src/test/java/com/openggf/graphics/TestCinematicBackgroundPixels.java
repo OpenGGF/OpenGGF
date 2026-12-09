@@ -1,6 +1,7 @@
 package com.openggf.graphics;
 
 import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.tools.RgbaTextureTestReadback;
 import com.openggf.util.FboHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -11,15 +12,70 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
+import static org.lwjgl.opengl.GL30.GL_RGBA32F;
 
 /** Real descriptor textures and both production shaders, without a display connection. */
 @EnabledOnOs(OS.LINUX)
 class TestCinematicBackgroundPixels {
+    @Test void normalizedDescriptorRoundsBeforeDecodingPriorityPaletteAndFlip() throws Exception {
+        try (var context = PresentationOffscreenTestContext.open(8, 8)) {
+            var shader = new TilemapShaderProgram("shaders/shader_tilemap.glsl");
+            var quad = new QuadRenderer();
+            int descriptor = glGenTextures();
+            int lookup = 0, atlas = 0;
+            try {
+                lookup = texture(new byte[]{0, 0, 0, -1}, 1, 1);
+                byte[] atlasBytes = new byte[8 * 8 * 4];
+                for (int y = 0; y < 8; y++) atlasBytes[(y * 8 + 7) * 4] = 1;
+                atlas = texture(atlasBytes, 8, 8);
+
+                glBindTexture(GL_TEXTURE_2D, descriptor);
+                // Preserve the small error seen when an ES sampler normalizes a byte.
+                // 0xA8 encodes high priority, palette 1 and horizontal flip.
+                FloatBuffer data = BufferUtils.createFloatBuffer(4);
+                data.put(new float[]{0, Math.nextDown(0xA8 / 255.0f), 0, 1}).flip();
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 1, 1, 0, GL_RGBA, GL_FLOAT, data);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glActiveTexture(GL_TEXTURE1);
+                glBindTexture(GL_TEXTURE_2D, lookup);
+                glActiveTexture(GL_TEXTURE2);
+                glBindTexture(GL_TEXTURE_2D, atlas);
+
+                shader.use();
+                shader.cacheUniformLocations();
+                shader.setTextureUnits(0, 1, 2, 1, 1);
+                shader.setTilemapDimensions(1, 1);
+                shader.setAtlasDimensions(8, 8);
+                shader.setLookupSize(1);
+                shader.setWindowDimensions(8, 8);
+                shader.setViewport(0, 0, 8, 8);
+                shader.setPriorityPass(1);
+                shader.setMaskOutput(true);
+                glViewport(0, 0, 8, 8);
+                glDisable(GL_DITHER);
+                glClearColor(0, 0, 0, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+                quad.draw(0, 0, 8, 8);
+
+                ByteBuffer row = BufferUtils.createByteBuffer(8 * 4);
+                glReadPixels(0, 0, 8, 1, GL_RGBA, GL_UNSIGNED_BYTE, row);
+                assertEquals(255, row.get(0) & 255, "flipped tile writes a high-priority pixel");
+                assertEquals(85, row.get(1) & 255, "priority mask retains palette line 1");
+                assertEquals(0, row.get(7 * 4) & 255, "original edge is now transparent");
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                shader.stop();
+                shader.cleanup();
+                quad.cleanup();
+                glDeleteTextures(descriptor);
+                glDeleteTextures(lookup);
+                glDeleteTextures(atlas);
+            }
+        }
+    }
+
     @Test void cinematicDescriptorTextureNeverOverwritesNativePhysicalImageEvenOnFailure() throws Exception {
         try (var context = PresentationOffscreenTestContext.open(20, 16);
              var privateResidency = new CinematicBackgroundResidency()) {
@@ -45,17 +101,17 @@ class TestCinematicBackgroundPixels {
                     privateResidency.foregroundTexture.upload(directed, 4, 4);
                     renderer.setTilemapData(TilemapGpuRenderer.Layer.FOREGROUND, directed, 4, 4);
                     assertNotEquals(nativeForeground.getTextureId(), privateResidency.foregroundTexture.getTextureId());
-                    assertArrayEquals(nativeBytes, texturePixels(nativeForeground.getTextureId(), nativeBytes.length));
+                    assertArrayEquals(nativeBytes, RgbaTextureTestReadback.read(nativeForeground.getTextureId(), 2, 2));
                     renderer.setTilemapData(TilemapGpuRenderer.Layer.BACKGROUND, directed, 4, 4);
                     assertNotEquals(nativeTexture.getTextureId(), privateResidency.texture.getTextureId());
-                    assertArrayEquals(nativeBytes, texturePixels(nativeTexture.getTextureId(), nativeBytes.length));
+                    assertArrayEquals(nativeBytes, RgbaTextureTestReadback.read(nativeTexture.getTextureId(), 2, 2));
                     throw new IllegalStateException("abort directed tile");
                 }));
                 assertSame(nativeTexture, textureField.get(renderer));
                 assertSame(nativeForeground, foregroundField.get(renderer));
-                assertArrayEquals(nativeBytes, texturePixels(nativeForeground.getTextureId(), nativeBytes.length));
+                assertArrayEquals(nativeBytes, RgbaTextureTestReadback.read(nativeForeground.getTextureId(), 2, 2));
                 assertEquals(nativeState, renderer.captureBackgroundRenderState());
-                assertArrayEquals(nativeBytes, texturePixels(nativeTexture.getTextureId(), nativeBytes.length));
+                assertArrayEquals(nativeBytes, RgbaTextureTestReadback.read(nativeTexture.getTextureId(), 2, 2));
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally { renderer.cleanup(); }
         }
@@ -104,12 +160,12 @@ class TestCinematicBackgroundPixels {
                 }
                 background = texture(backgroundBytes, 20, 256);
                 columns = glGenTextures();
-                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_1D, columns);
+                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, columns);
                 FloatBuffer values = BufferUtils.createFloatBuffer(3).put(new float[]{0, 8 / 32767f, 16 / 32767f});
                 values.flip();
-                glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, 3, 0, GL_RED, GL_FLOAT, values);
-                glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 3, 1, 0, GL_RED, GL_FLOAT, values);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 parallax = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_parallax_bg.glsl");
                 parallax.use();
                 int program = parallax.getProgramId();
@@ -122,7 +178,7 @@ class TestCinematicBackgroundPixels {
                 uniform(program, "ActiveDisplayWidth", 20); uniform(program, "ColumnPhaseX", 15);
                 uniform(program, "BGTextureWidth", 20); uniform(program, "BGTextureHeight", 256);
                 glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, background);
-                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_1D, columns);
+                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, columns);
                 quad = new QuadRenderer(); quad.draw(0, 0, 20, 224);
                 assertColumnPixels("background");
                 assertEquals(GL_NO_ERROR, glGetError());
@@ -144,12 +200,6 @@ class TestCinematicBackgroundPixels {
         }
     }
     private static void uniform(int program, String name, float value) { glUniform1f(glGetUniformLocation(program, name), value); }
-    private static byte[] texturePixels(int id, int count) {
-        var bytes = BufferUtils.createByteBuffer(count);
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, id);
-        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, bytes);
-        byte[] result = new byte[count]; bytes.get(result); return result;
-    }
     private static int texture(byte[] bytes, int width, int height) {
         int id = glGenTextures(); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, id);
         ByteBuffer data = BufferUtils.createByteBuffer(bytes.length).put(bytes); data.flip();

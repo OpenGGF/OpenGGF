@@ -46,7 +46,7 @@ public final class MenuSetupGuide {
         void libraryChanged();
     }
 
-    private enum Prompt { NONE, LEAVE, CONFLICT, APPLY }
+    private enum Prompt { NONE, LEAVE, CONFLICT, APPLY, FOLDER_LIMIT }
 
     private final SonicConfigurationService config;
     private final java.util.function.Function<SonicConfigurationService, SetupGuideLibrary.Current> libraryReader;
@@ -68,6 +68,7 @@ public final class MenuSetupGuide {
     private String notice;
 
     private MenuPathBrowser browser;
+    private boolean choosingHostFiles;
     private MenuLoadTask<SetupGuideLibrary.Findings> discovery;
     private boolean scanning;
     private Path reading;
@@ -118,8 +119,8 @@ public final class MenuSetupGuide {
     List<SetupGuidePreset> styles() {
         List<SetupGuidePreset> list = new ArrayList<>();
         if (offersKeep()) list.add(SetupGuidePreset.KEEP);
-        list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED,
-                SetupGuidePreset.MULTIPLAYER));
+        list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED));
+        if (com.openggf.platform.PlatformRuntime.capabilities().multiplayer()) list.add(SetupGuidePreset.MULTIPLAYER);
         return list;
     }
 
@@ -152,6 +153,14 @@ public final class MenuSetupGuide {
         return null;
     }
 
+    private boolean folderPickerRestricted() {
+        var host = com.openggf.platform.PlatformRuntime.host();
+        return host != null && host.gameFolderPickerRestricted();
+    }
+
+    private int locateIndex() { return folderPickerRestricted() ? 0 : 1; }
+    private int scanIndex() { return 1 - locateIndex(); }
+
     private int continueIndex() { return 2; }
 
     // ------------------------------------------------------------------ input
@@ -168,6 +177,7 @@ public final class MenuSetupGuide {
         menuInput = input;
         frame++;
         if (details != null) { if (details.update(input) || mouse != null && mouse.backClick()) details = null; return; }
+        if (choosingHostFiles) return;
         if (browser != null) { updateBrowser(); return; }
         if (discovery != null) {
             if (MenuInput.textBack(input)) { discovery.cancel(); discovery = null; MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
@@ -219,13 +229,17 @@ public final class MenuSetupGuide {
         if (back) { openLeave(); return; }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-        switch (focus) {
-            case 0 -> openBrowser(true);
-            case 1 -> openBrowser(false);
-            default -> {
-                if (anyAvailable() || hasUsableHosted()) go(Step.STYLE, styles().indexOf(style == null ? recommended() : style));
-                else openLeave();
-            }
+        if (focus == locateIndex()) {
+            openBrowser(false);
+        } else if (focus == scanIndex()) {
+            if (folderPickerRestricted()) {
+                prompt = Prompt.FOLDER_LIMIT;
+                promptChoice = 0;
+            } else openBrowser(true);
+        } else if (anyAvailable() || hasUsableHosted()) {
+            go(Step.STYLE, styles().indexOf(style == null ? recommended() : style));
+        } else {
+            openLeave();
         }
     }
 
@@ -297,6 +311,7 @@ public final class MenuSetupGuide {
 
     /** Leaves for the hub without settling (re-entry only); progress is kept for the next visit. */
     public void close() {
+        choosingHostFiles = false;
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         if (outcome == null) {
@@ -334,6 +349,7 @@ public final class MenuSetupGuide {
                 session.clearProgress();
                 outcome = new Outcome(Exit.SKIPPED, null);
             }
+            case FOLDER_LIMIT -> { if (consequential) openBrowser(true); }
             case CONFLICT -> {
                 var conflict = conflicts.poll();
                 if (conflict != null && consequential) {
@@ -359,12 +375,28 @@ public final class MenuSetupGuide {
         scanning = folder;
         message = null;
         notice = null;
+        var platform = com.openggf.platform.PlatformRuntime.host();
+        if (platform != null) {
+            choosingHostFiles = true;
+            if (platform.pickGameFiles(folder, this::acceptHostFiles)) return;
+            choosingHostFiles = false;
+        }
         String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
         browser = folder
                 ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"),
                         UiMessages.text("menu.onboarding.choose_a_folder_containing_your_games"))
                 : new MenuPathBrowser(initial, true, UiMessages.text("menu.onboarding.locate_game_caps"),
                         UiMessages.text("menu.setup.games.locate_note"));
+    }
+
+    private void acceptHostFiles(List<Path> files) {
+        if (!choosingHostFiles) return;
+        choosingHostFiles = false;
+        var copies = List.copyOf(files);
+        if (copies.isEmpty()) return;
+        reading = copies.getFirst();
+        boolean preferComposite = config.getBoolean(SonicConfiguration.ROMS_PREFER_COMPOSITE);
+        discovery = new MenuLoadTask<>(() -> SetupGuideLibrary.findCopies(copies, games, preferComposite));
     }
 
     private void updateBrowser() {
@@ -403,7 +435,7 @@ public final class MenuSetupGuide {
                 : UiMessages.text("menu.onboarding.not_a_supported_rom_image");
         else MenuFeedback.emit(plan.added().isEmpty() ? MenuFeedback.Cue.NAVIGATE : MenuFeedback.Cue.CONFIRM);
         if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
-        focus = anyAvailable() || hasUsableHosted() ? continueIndex() : (scanning ? 0 : 1);
+        focus = anyAvailable() || hasUsableHosted() ? continueIndex() : (scanning ? scanIndex() : locateIndex());
     }
 
     private void finishDiscovery() {
@@ -611,6 +643,9 @@ public final class MenuSetupGuide {
                     List.of(UiMessages.text("menu.setup.leave.detail")), null,
                     UiMessages.text("menu.setup.leave.stay"), UiMessages.text("menu.setup.leave.skip"));
             case CONFLICT -> renderConflict(font);
+            case FOLDER_LIMIT -> renderChoice(font, UiMessages.text("menu.setup.folder_limit.title"),
+                    List.of(UiMessages.text("menu.setup.folder_limit.detail")), null,
+                    UiMessages.text("hub.ui.back_caps"), UiMessages.text("menu.onboarding.scan_a_folder"));
             case APPLY -> renderApply(font);
             default -> { }
         }
@@ -814,17 +849,14 @@ public final class MenuSetupGuide {
         int bh = layout.buttonH(), by = layout.buttonsY();
         String scanLabel = UiMessages.text("menu.onboarding.scan_a_folder"), locateLabel = UiMessages.text("menu.onboarding.locate_a_game");
         int m = BUTTON_MARGIN;
-        if (layout.sideBySide()) {
-            int half = (width - 2 * m - BUTTON_GAP) / 2;
-            iconButton(font, m, by, half, bh, MenuChrome.Icon.FOLDER, scanLabel, focus == 0, false);
-            target(0, m, by, half, bh);
-            iconButton(font, m + half + BUTTON_GAP, by, half, bh, MenuChrome.Icon.FILE, locateLabel, focus == 1, false);
-            target(1, m + half + BUTTON_GAP, by, half, bh);
-        } else {
-            iconButton(font, m, by, width - 2 * m, bh, MenuChrome.Icon.FOLDER, scanLabel, focus == 0, false);
-            target(0, m, by, width - 2 * m, bh);
-            iconButton(font, m, by + bh + 5, width - 2 * m, bh, MenuChrome.Icon.FILE, locateLabel, focus == 1, false);
-            target(1, m, by + bh + 5, width - 2 * m, bh);
+        int buttonW = layout.sideBySide() ? (width - 2 * m - BUTTON_GAP) / 2 : width - 2 * m;
+        for (int i = 0; i < 2; i++) {
+            int x = m + (layout.sideBySide() ? i * (buttonW + BUTTON_GAP) : 0);
+            int buttonY = by + (layout.sideBySide() ? 0 : i * (bh + 5));
+            boolean locate = i == locateIndex();
+            iconButton(font, x, buttonY, buttonW, bh, locate ? MenuChrome.Icon.FILE : MenuChrome.Icon.FOLDER,
+                    locate ? locateLabel : scanLabel, focus == i, locate && folderPickerRestricted());
+            target(i, x, buttonY, buttonW, bh);
         }
         int cy = layout.continueY(), cw = Math.min(width - 120, 220);
         boolean proceed = anyAvailable() || hasUsableHosted();
@@ -878,14 +910,16 @@ public final class MenuSetupGuide {
         if (message != null) y = paragraph(font, message, x0, y + 2, w, MenuChrome.AMBER, true);
         int rw = Math.min(width - 64, 280), rx = (width - rw) / 2, rh = MenuChrome.actionRowHeight();
         y += 7;
-        actionRow(font, rx, y, rw, MenuChrome.Icon.FOLDER, UiMessages.text("menu.onboarding.scan_a_folder"),
-                UiMessages.text("menu.menugameonboarding.find_every_game_in_one_folder"), focus == 0);
-        target(0, rx, y, rw, rh);
-        y += rh + 4;
-        actionRow(font, rx, y, rw, MenuChrome.Icon.FILE, UiMessages.text("menu.onboarding.locate_a_game"),
-                UiMessages.text("menu.setup.games.locate_note"), focus == 1);
-        target(1, rx, y, rw, rh);
-        y += rh + 7;
+        for (int i = 0; i < 2; i++) {
+            boolean locate = i == locateIndex();
+            actionRow(font, rx, y, rw, locate ? MenuChrome.Icon.FILE : MenuChrome.Icon.FOLDER,
+                    UiMessages.text(locate ? "menu.onboarding.locate_a_game" : "menu.onboarding.scan_a_folder"),
+                    UiMessages.text(locate ? "menu.setup.games.locate_note"
+                            : folderPickerRestricted() ? "menu.setup.folder_limit.note"
+                            : "menu.menugameonboarding.find_every_game_in_one_folder"), focus == i);
+            target(i, rx, y, rw, rh);
+            y += rh + (i == 0 ? 4 : 7);
+        }
         String later = UiMessages.text("menu.setup.later");
         int bw = MenuChrome.compactWidth(later) + 28, bh = Math.max(16, line() + 8);
         MenuChrome.button(font, (width - bw) / 2, Math.min(y, BOTTOM - bh), bw, bh, later, focus == 2, false, frame);

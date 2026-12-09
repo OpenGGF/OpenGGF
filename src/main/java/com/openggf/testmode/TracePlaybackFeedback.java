@@ -57,7 +57,7 @@ public final class TracePlaybackFeedback {
             for (MenuChrome.FooterTarget target : footerTargets) {
                 if (!target.contains(pointer)) continue;
                 if (hasHeldFailure() && footerHasPages && target.index() == 0) {
-                    int direction = pointer.x() < target.x() + MenuChrome.keyCapWidth(target.hint().key()) / 2 ? -1 : 1;
+                    int direction = pointer.x() < target.directionSplit() ? -1 : 1;
                     page(direction);
                 } else acknowledge(!hasHeldFailure());
                 return;
@@ -99,6 +99,7 @@ public final class TracePlaybackFeedback {
     private void footer(List<MenuChrome.Hint> hints) {
         footerTargets = MenuChrome.footerLayout(W, null, hints, 0).targets();
         MenuChrome.footer(font, W, null, hints, controller());
+        com.openggf.game.TouchMenuFooter.pointerOwned();
     }
 
     public void render() {

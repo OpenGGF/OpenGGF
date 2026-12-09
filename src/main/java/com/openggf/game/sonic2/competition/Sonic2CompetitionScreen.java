@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.competition;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.NativeTouchMenu;
 import com.openggf.data.Rom;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
@@ -8,13 +9,26 @@ import com.openggf.game.nativemenu.NativeMenuScreen;
 
 import java.io.IOException;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** Connected native product controller. A provider must check supported() before exposing it. */
-public final class Sonic2CompetitionScreen implements NativeMenuScreen, com.openggf.game.rewind.RewindSnapshottable<Sonic2CompetitionScreen.State> {
+public final class Sonic2CompetitionScreen implements NativeMenuScreen, NativeTouchMenu, com.openggf.game.rewind.RewindSnapshottable<Sonic2CompetitionScreen.State> {
     private final Sonic2CompetitionSession session;
     private final Sonic2CompetitionHost host;
     private final Rom rom;
+    private final RowTap rowTap = new RowTap();
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (assets == null || fadeIn || session.phase() != Sonic2CompetitionSession.Phase.SELECT) return Tap.IGNORED;
+        int width = Math.max(320, GameServices.graphics().getProjectionWidth());
+        int card = assets.cardAt(x - (width - 320) / 2, y);
+        if (card < 0) return Tap.IGNORED;
+        if (rowTap.confirms(card, session.selection())) return Tap.CONFIRM_WITH_START;
+        session.selectCard(card);
+        return Tap.SELECTED;
+    }
+
     private final Sonic2CompetitiveSpecialStageAdapter special;
     private Sonic2CompetitionAssets assets;
     private Sonic2CompetitionPresentation presentation;
@@ -80,6 +94,7 @@ public final class Sonic2CompetitionScreen implements NativeMenuScreen, com.open
         };
     }
     @Override public void initialize() {
+        rowTap.clear();
         GameServices.graphics().getFadeManager().clearOverlayForImmediatePaletteLoad();
         session.initializeEntry(entryProgress, optionsEntry);
         session.playSelectMusic(GameServices.audio()); exit = Exit.NONE; pendingLoad = null;
@@ -128,6 +143,7 @@ public final class Sonic2CompetitionScreen implements NativeMenuScreen, com.open
             case SPECIAL_STAGE -> special.step(input);
             case SELECT -> {
                 int selected = nextSelection(input);
+                if (selected != session.selection()) rowTap.clear();
                 if (session.completed(selected) && (input.logical().player1().startPressed()
                         || input.logical().player2().startPressed()))
                     GameServices.audio().playSfx(com.openggf.audio.GameSound.ERROR);

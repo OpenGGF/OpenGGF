@@ -9,7 +9,7 @@ import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.sonic2.competition.view.Sonic2CompetitionViews;
 import com.openggf.game.sonic2.objects.Sonic2TeleportObjectFieldsAccess;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** Stock EHZ attract uses the native two-controller competition world without its menus. */
 public final class Sonic2CompetitionAttractVisit implements NativeMenuScreen {

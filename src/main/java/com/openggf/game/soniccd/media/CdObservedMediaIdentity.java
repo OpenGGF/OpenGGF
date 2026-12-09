@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.cd.DiscImage;
 import com.openggf.data.cd.DiscTrack;
 
@@ -13,7 +14,6 @@ import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -141,5 +141,5 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
         }
     }
 
-    private static String hex(byte[] bytes) { return HexFormat.of().formatHex(bytes); }
+    private static String hex(byte[] bytes) { return HexBytes.format(bytes); }
 }

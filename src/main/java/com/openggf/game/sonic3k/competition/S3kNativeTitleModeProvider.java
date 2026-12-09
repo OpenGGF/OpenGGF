@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.competition;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.nativemenu.NativeMenuHostContext;
@@ -11,7 +12,6 @@ import com.openggf.level.LevelArtInternalAccess;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -42,7 +42,7 @@ public final class S3kNativeTitleModeProvider implements NativeTitleModeProvider
             if (saved.isLoadable()) {
                 Object encoded = saved.payload().get("nativeRecords");
                 if (!(encoded instanceof String text)) throw new IOException("Invalid Competition records payload");
-                try { block = HexFormat.of().parseHex(text); }
+                try { block = HexBytes.parse(text); }
                 catch (IllegalArgumentException failure) { throw new IOException("Invalid Competition record bytes", failure); }
                 if (block.length != S3kCompetitionRecords.BYTE_COUNT)
                     throw new IOException("Competition records payload must contain 80 bytes");
@@ -51,7 +51,7 @@ public final class S3kNativeTitleModeProvider implements NativeTitleModeProvider
             try {
                 var host = new S3kCompetitionNativeHost(context.engine(), context.rootModule(), context.input(),
                         context.publishMode(), new S3kCompetitionRecords(block), updated -> {
-                            try { saves.writeSlotAsync(key, 0, Map.of("nativeRecords", HexFormat.of().formatHex(updated))); }
+                            try { saves.writeSlotAsync(key, 0, Map.of("nativeRecords", HexBytes.format(updated))); }
                             catch (IOException failure) { throw new UncheckedIOException("Cannot persist Competition records", failure); }
                         }, views, LevelArtInternalAccess::initializeObjectArt);
                 return new Visit(host, views);

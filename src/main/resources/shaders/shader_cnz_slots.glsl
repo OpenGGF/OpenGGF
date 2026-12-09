@@ -1,4 +1,3 @@
-#version 410 core
 
 // CNZ Slot Machine Display Shader
 // Renders 3 scrolling slot windows with face wrapping

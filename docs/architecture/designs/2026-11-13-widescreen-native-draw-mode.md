@@ -249,6 +249,13 @@ recorded here and then folded into the section text.
 | D20 | 2026-11-28 | **Amends D7.** Dormant objects and rings default to `NORMAL` in `NATIVE` draw mode. `GREYSCALE` and `HIDDEN` remain opt-ins. | Keep `GREYSCALE` as the default | User decision to show dormant objects and rings in their normal colours by default. |
 | D21 | 2026-11-28 | Layout objects with a known formation can supply detached sprite draws without an update. S1 Obj25 reuses its expanded positions and consults the current per-ring collection bits at emission. These draws use the live ring spin, priority bucket and tile-occlusion mask. Slotted children retain the root layout index and suppress the phantom while the group is live. | Capture every child created by a probe update | Obj25 uses the reserved-slot path, which bypasses the construction probe guard. The bake recorded only the root's buckets and discarded the children with the rewind restore. Capturing arbitrary children would require simulating their allocation and startup timing; some are effects or delayed gameplay objects. Obj25 already has the complete layout geometry, so only its poses take this opt-in path. Ring_Main (docs/s1disasm/_incObj/25, 37 Rings.asm:46-91) decodes the subtype and checks the anchor bit. Ring_MakeRings (docs/s1disasm/_incObj/25, 37 Rings.asm:94-101) skips collected children. Ring_NextRing (docs/s1disasm/_incObj/25, 37 Rings.asm:120-125) advances the position even for a skipped member. Ring_Animate (docs/s1disasm/_incObj/25, 37 Rings.asm:133-134) selects the shared spin frame. |
 
+On Android ART, generated record comparisons dominated dormant pose baking at
+stage entry. The prepared tiles and frames retain their value equality through
+direct field comparisons. The loop search uses matching prefixes and suffixes
+to find the same shortest period incrementally. A 128-update budget increased
+snapshot captures and restores during stage entry, so the 512-update budget
+stays in place.
+
 Matched 900-frame route probes held the same total and looping pose counts on GHZ1
 (214 and 10), EHZ1 (135 and 13), and AIZ1 (153 and 16). The number of frames
 that supplied a dormant object emission changed from 698 to 584 in GHZ1 and

@@ -107,7 +107,10 @@ public final class EngineSettingsScreen {
         this.draft = new EngineSettingsDraft(config);
         this.font = font;
         this.scope = java.util.Objects.requireNonNull(scope, "scope");
-        this.tabs = scope.tabs;
+        this.tabs = java.util.Arrays.stream(scope.tabs)
+                .filter(tab -> tab != EngineSettingsDraft.Category.RECORDING
+                        || com.openggf.platform.PlatformRuntime.capabilities().externalProcesses())
+                .toArray(EngineSettingsDraft.Category[]::new);
     }
 
     /** Set while a game is suspended behind the master title: says which saved changes reach it. */
@@ -121,6 +124,7 @@ public final class EngineSettingsScreen {
     private boolean displayPrompt;
     private boolean keepDisplay;
     private LanguagePickerScreen languagePicker;
+    private TouchSettingsPanel touchSettings;
     private SidekickTeamEditor sidekickEditor;
     private ExtraTeamsEditor teamsEditor;
 
@@ -138,6 +142,10 @@ public final class EngineSettingsScreen {
         lastInput = input;
         MenuInput.Pointer pointer = MenuInput.pointer(input, frame.surfaceWidth(), 224);
         MenuInput.Pointer localPointer = frame.local(pointer);
+        if (touchSettings != null) {
+            if (touchSettings.update(input, localPointer, frame.width())) touchSettings = null;
+            return;
+        }
         if (languagePicker != null) {
             if (languagePicker.update(input, localPointer)) languagePicker = null;
             return;
@@ -283,6 +291,12 @@ public final class EngineSettingsScreen {
                 focusRow(target);
                 MenuFeedback.emit(NAVIGATE);
             }
+            return true;
+        }
+        if (showTouchSettings() && pointer.leftPressed()
+                && pointer.over(frame.width() - touchButtonWidth() - 8, 6, touchButtonWidth(), 20)) {
+            touchSettings = new TouchSettingsPanel(com.openggf.platform.PlatformRuntime.host());
+            MenuFeedback.emit(CONFIRM);
             return true;
         }
         if (draft.dirty() && pointer.over(frame.width() - saveButtonWidth() - 8, 8, saveButtonWidth(), saveButtonHeight())) {
@@ -549,10 +563,25 @@ public final class EngineSettingsScreen {
     }
 
     private List<SonicConfiguration> keys() {
-        List<SonicConfiguration> keys = draft.keys(tabs[Math.min(category, tabs.length - 1)]);
+        List<SonicConfiguration> keys = draft.keys(tabs[Math.min(category, tabs.length - 1)])
+                .stream().filter(EngineSettingsScreen::hostSupports).toList();
         if (tabs[category] == EngineSettingsDraft.Category.INPUT)
             return keys.stream().filter(key -> controlGroup(key) == controlGroup).toList();
         return rowOrder(keys);
+    }
+
+    private static boolean hostSupports(SonicConfiguration key) {
+        var capabilities = com.openggf.platform.PlatformRuntime.capabilities();
+        if (key == SonicConfiguration.EDITOR_ENABLED) return capabilities.editors();
+        String section = ConfigCatalog.meta(key).section();
+        return switch (section) {
+            case "discord" -> capabilities.discord();
+            case "capture" -> capabilities.externalProcesses();
+            case "editor" -> capabilities.editors();
+            case "mods" -> capabilities.codeMods();
+            case "multiplayer" -> capabilities.multiplayer();
+            default -> true;
+        };
     }
 
     /** The rows of a captioned (non-Controls) tab in the order the page draws them. */
@@ -783,6 +812,7 @@ public final class EngineSettingsScreen {
         for (EngineSettingsDraft.Category group : tabs) {
             boolean any = false;
             for (SonicConfiguration key : draft.keys(group)) {
+                if (!hostSupports(key)) continue;
                 labels.computeIfAbsent(key, EngineSettingLabels::rowLabel);
                 valueLabels.put(key, MenuDetailsScreen.readable(EngineSettingLabels.value(key, draft.text(key))));
                 any |= draft.nonDefault(key);
@@ -915,8 +945,17 @@ public final class EngineSettingsScreen {
         else renderContent();
     }
 
+    private boolean showTouchSettings() {
+        return scope == Scope.MAIN && !draft.dirty() && com.openggf.platform.PlatformRuntime.capabilities().touch();
+    }
+
+    private int touchButtonWidth() {
+        return MenuChrome.compactWidth(UiMessages.text("settings.touch.title")) + 16;
+    }
+
     private void renderContent() {
         int width = frame.width();
+        if (touchSettings != null) { touchSettings.render(font, width); return; }
         if (languagePicker != null) { languagePicker.render(font, width); return; }
         if (sidekickEditor != null) { sidekickEditor.render(font, width); return; }
         if (teamsEditor != null) { teamsEditor.render(font, width); return; }
@@ -931,7 +970,11 @@ public final class EngineSettingsScreen {
             MenuChrome.background(font, width);
             String heading = scope == Scope.ADVANCED ? UiMessages.text("settings.screen.advanced_settings_caps") : UiMessages.text("settings.screen.settings_caps");
             MenuChrome.header(font, width, draft.dirty() ? pageLabel(heading, width - saveButtonWidth() - 26) : heading,
-                    draft.dirty() ? "" : UiMessages.text("settings.screen.all_games_caps"));
+                    draft.dirty() || showTouchSettings() ? "" : UiMessages.text("settings.screen.all_games_caps"));
+            if (showTouchSettings()) {
+                MenuChrome.button(font, width - touchButtonWidth() - 8, 6, touchButtonWidth(), 20,
+                        UiMessages.text("settings.touch.title"), false, false, ticks);
+            }
             if (draft.dirty()) {
                 int saveX = width - saveButtonWidth() - 8;
                 if (saveFocused && !prompt) MenuChrome.focus(font, saveX, 8, saveButtonWidth(), saveButtonHeight(), focusTicks);
@@ -960,8 +1003,11 @@ public final class EngineSettingsScreen {
             List<MenuChrome.Hint> hints = new ArrayList<>();
             if (saveFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.screen.save_caps")));
             else if (resetFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.screen.reset_caps")));
-            else hints.add(MenuChrome.leftRight(lastInput, tabsFocused ? UiMessages.text("settings.screen.tab_caps") : groupsFocused ? UiMessages.text("settings.screen.group_caps") : UiMessages.text("settings.screen.change_caps")));
-            if (tabsFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.screen.settings_caps")));
+            else if (!TouchMenuFooter.labelsOnly()) hints.add(MenuChrome.leftRight(lastInput, tabsFocused ? UiMessages.text("settings.screen.tab_caps") : groupsFocused ? UiMessages.text("settings.screen.group_caps") : UiMessages.text("settings.screen.change_caps")));
+            if (tabsFocused && !TouchMenuFooter.labelsOnly())
+                hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.screen.settings_caps")));
+            if (TouchMenuFooter.labelsOnly() && !tabsFocused && !saveFocused && !resetFocused && !groupsFocused)
+                hints.add(MenuChrome.hint(MenuChrome.detailsKey(lastInput), UiMessages.text("settings.screen.details_caps")));
             hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), draft.dirty() ? UiMessages.text("settings.screen.save_or_discard_caps") : UiMessages.text("settings.screen.back_caps")));
             MenuChrome.footer(font, width, status, hints, MenuChrome.controller(lastInput), ticks);
             if (prompt) renderPrompt(width);
@@ -1199,7 +1245,7 @@ public final class EngineSettingsScreen {
             }
         }
         MenuChrome.descriptionBox(font, 8, descriptionY(), width - 16, descriptionHeight(), lines, colors, focusTicks);
-        if (!tabsFocused && !saveFocused && !resetFocused && !groupsFocused) {
+        if (!tabsFocused && !saveFocused && !resetFocused && !groupsFocused && !TouchMenuFooter.labelsOnly()) {
             ConfigType type = ConfigCatalog.meta(selected()).type();
             String verb = type == ConfigType.KEY ? UiMessages.text("settings.screen.rebind_caps") : type == ConfigType.BOOL || type == ConfigType.ENUM ? UiMessages.text("settings.screen.choose_caps") : UiMessages.text("settings.screen.edit_caps");
             List<MenuChrome.Hint> hints = List.of(EngineSettingsDraft.isVolume(selected())

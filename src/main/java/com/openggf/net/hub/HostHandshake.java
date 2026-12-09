@@ -1,5 +1,6 @@
 package com.openggf.net.hub;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.Protocol;
@@ -9,7 +10,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HexFormat;
 
 /** Host-side version, determinism, and server-bound nonce challenge. */
 public final class HostHandshake {
@@ -116,7 +116,7 @@ public final class HostHandshake {
 
     private static String sha256Hex(byte[] data) {
         try {
-            return HexFormat.of().formatHex(
+            return HexBytes.format(
                     MessageDigest.getInstance("SHA-256").digest(data));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

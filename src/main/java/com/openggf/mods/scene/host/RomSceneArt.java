@@ -1,5 +1,6 @@
 package com.openggf.mods.scene.host;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -105,7 +106,7 @@ final class RomSceneArt implements SceneRomArt {
                     digest.update(chunk, 0, count);
                     offset += count;
                 }
-                romSha1 = java.util.HexFormat.of().formatHex(digest.digest());
+                romSha1 = HexBytes.format(digest.digest());
             } catch (java.security.NoSuchAlgorithmException impossible) {
                 throw new IllegalStateException("SHA-1 unavailable", impossible);
             }

@@ -58,6 +58,8 @@ class TestSetupGuideLibrary {
         Path three = writeCartridge("three", "SONIC THE HEDGEHOG 3");
         Path knuckles = writeCartridge("knuckles", "SONIC & KNUCKLES");
         var findings = SetupGuideLibrary.scan(dir, GAMES);
+        assertEquals(findings, SetupGuideLibrary.findCopies(List.of(three, knuckles), GAMES, false),
+                "a host's batched local copies resolve the same split ROM as a folder scan");
         var plan = SetupGuideLibrary.plan(findings, GAMES, library(Map.of()));
         assertEquals(List.of(knuckles, three), findings.best("s3k").orElseThrow().paths());
         assertEquals("", plan.writes().get(SonicConfiguration.SONIC_3K_ROM));

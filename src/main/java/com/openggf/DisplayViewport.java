@@ -4,6 +4,13 @@ package com.openggf;
 final class DisplayViewport {
     record Bounds(int x, int y, int width, int height) { }
 
+    static Bounds fitEdgeToEdge(int width, int height, int nativeWidth, int nativeHeight, boolean integer) {
+        if (integer) return fit(width, height, nativeWidth, nativeHeight, true);
+        int w = Math.min(width, (int) ((long) height * nativeWidth / nativeHeight));
+        int h = Math.min(height, (int) ((long) width * nativeHeight / nativeWidth));
+        return new Bounds((width - w) / 2, (height - h) / 2, w, h);
+    }
+
     static Bounds fit(int width, int height, int nativeWidth, int nativeHeight, boolean integer) {
         if (width <= 0 || height <= 0) return new Bounds(0, 0, 0, 0);
         double scale = Math.min((double) width / nativeWidth, (double) height / nativeHeight);

@@ -60,6 +60,7 @@ final class DormantPoseLoop {
         long origin = first.position();
         List<Object> outputs = new ArrayList<>();
         outputs.add(start);
+        int[] prefixLengths = new int[Math.max(0, maxUpdates)];
         int period = 1;
         boolean comparable = true;
         for (int tick = 1; tick < maxUpdates; tick++) {
@@ -70,9 +71,21 @@ final class DormantPoseLoop {
                 comparable = false;
                 break;
             }
+            // The shortest period is the window length minus its longest matching
+            // proper prefix and suffix. Reuse earlier prefix lengths on a mismatch.
+            int prefixLength = prefixLengths[tick - 1];
+            while (true) {
+                if (output.equals(outputs.get(prefixLength))) {
+                    prefixLength++;
+                    break;
+                }
+                if (prefixLength == 0) break;
+                prefixLength = prefixLengths[prefixLength - 1];
+            }
             outputs.add(output);
-            while (period <= tick && !periodic(outputs, period)) period++;
-            if (period > 1 && period <= tick && tick + 1 >= 2 * period) break;
+            prefixLengths[tick] = prefixLength;
+            period = outputs.size() - prefixLength;
+            if (period > 1 && outputs.size() >= 2 * period) break;
         }
         int observed = outputs.size();
         if (comparable && period == 1 && observed == maxUpdates) return frozen(first, updates);
@@ -103,13 +116,6 @@ final class DormantPoseLoop {
             frames.add(copy);
         }
         return new Plan<>(frames, segmentAt, updates);
-    }
-
-    private static boolean periodic(List<Object> outputs, int period) {
-        for (int tick = period; tick < outputs.size(); tick++) {
-            if (!outputs.get(tick).equals(outputs.get(tick - period))) return false;
-        }
-        return true;
     }
 
     private static <C extends Copy> Plan<C> frozenFresh(Supplier<C> factory, int updates) {

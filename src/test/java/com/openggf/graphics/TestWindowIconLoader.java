@@ -12,7 +12,7 @@ class TestWindowIconLoader {
     @Test
     void macosUsesCocoaInsteadOfUnsupportedGlfwWindowIcons() throws Exception {
         String source = Files.readString(Path.of(
-                "src/main/java/com/openggf/graphics/WindowIconLoader.java"));
+                "src/main/java/com/openggf/desktop/WindowIconLoader.java"));
 
         assertTrue(source.contains("applyCocoaApplicationIcon"),
                 "macOS must set its application icon through Cocoa");

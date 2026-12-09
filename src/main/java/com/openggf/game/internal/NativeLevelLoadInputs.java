@@ -1,5 +1,6 @@
 package com.openggf.game.internal;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.RomByteReader;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -7,7 +8,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -59,7 +59,7 @@ public final class NativeLevelLoadInputs {
             }
             output.writeInt(recipeChoices.size());
             for (int choice : recipeChoices) output.writeInt(choice);
-            return "sha256:" + HexFormat.of().formatHex(sha256(bytes.toByteArray()));
+            return "sha256:" + HexBytes.format(sha256(bytes.toByteArray()));
         } catch (IOException impossibleForMemoryOutput) {
             throw new IllegalStateException(impossibleForMemoryOutput);
         }

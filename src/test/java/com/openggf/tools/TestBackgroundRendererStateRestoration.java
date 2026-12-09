@@ -8,17 +8,12 @@ import com.openggf.util.FboHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.memory.BufferUtils;
 
 import java.nio.ByteBuffer;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL14.GL_BLEND_DST_RGB;
-import static org.lwjgl.opengl.GL14.GL_BLEND_SRC_RGB;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.mockito.Mockito.*;
 
 /** Native background work must return to the scene owner, including separate read/draw targets. */
@@ -38,8 +33,7 @@ class TestBackgroundRendererStateRestoration {
         var config = GameServices.configuration();
         Object oldWidth = config.getConfigValue(SonicConfiguration.SCREEN_WIDTH);
         config.setConfigValue(SonicConfiguration.SCREEN_WIDTH, 320);
-        try (var context = SurfacelessEglContext.create(64, 48, true)) {
-            GL.createCapabilities();
+        try (var context = PresentationOffscreenTestContext.open(64, 48)) {
             glDisable(GL_DITHER);
             GraphicsManager graphics = mock(GraphicsManager.class);
             when(graphics.getViewportWidth()).thenReturn(320);
@@ -93,7 +87,6 @@ class TestBackgroundRendererStateRestoration {
                 FboHelper.destroy(read);
             }
         } finally {
-            GL.setCapabilities(null);
             config.setConfigValue(SonicConfiguration.SCREEN_WIDTH, oldWidth);
         }
     }

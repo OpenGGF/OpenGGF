@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -22,7 +24,7 @@ public final class InitializationTimingStreamLoader {
     private static final String FILE_NAME = "initialization_timing.jsonl";
     private static final Set<String> FIELDS = Set.of("event", "raw_frame", "sequence", "load_ordinal",
             "phase_ordinal", "phase", "submission_fingerprint", "operation");
-    private static final ObjectMapper MAPPER = new ObjectMapper(new JsonFactory()
+    private static final ObjectMapper MAPPER = EngineMappers.json(new JsonFactory()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
 
     private InitializationTimingStreamLoader() { }

@@ -1,4 +1,3 @@
-#version 410 core
 
 // Instanced sprite priority shader - composites sprites with tile priority awareness
 //

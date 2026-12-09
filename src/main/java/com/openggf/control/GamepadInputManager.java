@@ -181,6 +181,7 @@ public class GamepadInputManager {
         Set<Integer> connectedIds = new HashSet<>();
         for (GamepadStateSource.DeviceState device : connected) {
             int id = device.joystickId();
+            if (id == TouchControls.DEVICE_ID) continue;
             connectedIds.add(id);
             Long previous = presentationHeld.get(id);
             long held = 0;
@@ -200,7 +201,8 @@ public class GamepadInputManager {
                     held |= bit;
                 }
             }
-            if (previous != null && (held & ~previous) != 0) {
+            if ((previous != null && (held & ~previous) != 0)
+                    || (stateSource instanceof TouchControls && previous == null && held != 0)) {
                 presentationPress = true;
                 if (!presentationName.equals(device.name())) {
                     presentationName = device.name();

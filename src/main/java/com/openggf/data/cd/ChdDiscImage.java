@@ -1,5 +1,6 @@
 package com.openggf.data.cd;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.cd.chd.ChdFormatException;
 import com.openggf.data.cd.chd.ChdHunkDecoder;
 
@@ -401,7 +402,7 @@ public final class ChdDiscImage implements DiscImage {
 
     /** Unverified raw-data SHA-1 declared by the CHD v5 header. */
     public String rawDataSha1Hex() {
-        return java.util.HexFormat.of().formatHex(rawSha1);
+        return HexBytes.format(rawSha1);
     }
 
     @Override

@@ -25,12 +25,7 @@ import com.openggf.util.FboHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL33;
-import org.lwjgl.opengl.GLCapabilities;
+import com.openggf.platform.gl.GL;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -246,11 +241,16 @@ class TestSonic2SpecialStageTerrainPass {
             glViewport(0, 0, 400, 224);
             fixture.pass.queueNativeBackdropFill(bank);
             var invalidRows = fixture.takeCommand();
-            try (MockedStatic<GL11> gl11 = mockStatic(GL11.class, CALLS_REAL_METHODS)) {
-                gl11.when(() -> GL11.glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT))
-                        .thenReturn(bank + 3);
+            Object paletteOwner = field(fixture.graphics, "paletteTextures");
+            var height = paletteOwner.getClass().getDeclaredField("currentPaletteTextureHeight");
+            height.setAccessible(true);
+            int publishedHeight = height.getInt(paletteOwner);
+            try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                height.setInt(paletteOwner, bank + 3);
                 assertThrows(IllegalStateException.class, () -> invalidRows.execute(0, 0, 400, 224));
-                gl11.verify(() -> GL11.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4), never());
+                gl.verify(() -> GL.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4), never());
+            } finally {
+                height.setInt(paletteOwner, publishedHeight);
             }
             fixture.pass.queueNativeBackdropFill(bank);
             var normal = fixture.takeCommand();
@@ -320,25 +320,24 @@ class TestSonic2SpecialStageTerrainPass {
             var before = rasterState();
             fixture.pass.queueBackdrop(fixture.mappings, fixture.palettes, 8, 8, 0, fixture.track, false, true);
             var command = fixture.takeCommand();
-            try (MockedStatic<GL30> gl30 = mockStatic(GL30.class, CALLS_REAL_METHODS);
-                 MockedStatic<GL33> gl33 = mockStatic(GL33.class, CALLS_REAL_METHODS)) {
-                gl30.when(() -> GL30.glBindFramebuffer(GL_READ_FRAMEBUFFER, fixture.read.fboId()))
+            try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                gl.when(() -> GL.glBindFramebuffer(GL_READ_FRAMEBUFFER, fixture.read.fboId()))
                         .thenThrow(new IllegalStateException("restore once"))
                         .thenCallRealMethod();
-                gl33.when(() -> GL33.glBindSampler(1, 0))
+                gl.when(() -> GL.glBindSampler(1, 0))
                         .thenThrow(new IllegalStateException("restore unit once"))
                         .thenCallRealMethod();
+                gl.clearInvocations();
                 var failure = assertThrows(IllegalArgumentException.class, () -> command.execute(0, 0, 400, 224));
                 assertEquals("track draw", failure.getMessage());
                 assertTrue(List.of(failure.getSuppressed()).stream()
                         .anyMatch(suppressed -> suppressed.getMessage().equals("restore once")));
                 assertTrue(List.of(failure.getSuppressed()).stream()
                         .anyMatch(suppressed -> suppressed.getMessage().equals("restore unit once")));
-                try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
-                    gl.when(GL::getCapabilities).thenReturn(mock(GLCapabilities.class));
-                    assertThrows(IllegalStateException.class, () -> command.unwindAfterFailure(0, 0, 400, 224));
-                    gl30.verify(() -> GL30.glBindFramebuffer(GL_READ_FRAMEBUFFER, fixture.read.fboId()), times(1));
-                }
+                gl.when(GL::getCapabilities).thenReturn(new Object());
+                assertThrows(IllegalStateException.class, () -> command.unwindAfterFailure(0, 0, 400, 224));
+                gl.verify(() -> GL.glBindFramebuffer(GL_READ_FRAMEBUFFER, fixture.read.fboId()), times(1));
+                gl.when(GL::getCapabilities).thenCallRealMethod();
                 fixture.pass.cleanup();
             }
             assertEquals(before, rasterState());
@@ -355,8 +354,8 @@ class TestSonic2SpecialStageTerrainPass {
             fixture.foreignState();
             var before = rasterState();
             SpecialStageOwnedFramebuffer partial;
-            try (MockedStatic<GL30> gl30 = mockStatic(GL30.class, CALLS_REAL_METHODS)) {
-                gl30.when(() -> GL30.glCheckFramebufferStatus(GL_FRAMEBUFFER))
+            try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                gl.when(() -> GL.glCheckFramebufferStatus(GL_FRAMEBUFFER))
                         .thenCallRealMethod() // Static background's 256x256 owner succeeds.
                         .thenReturn(GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT) // Projected owner fails.
                         .thenCallRealMethod();
@@ -386,7 +385,7 @@ class TestSonic2SpecialStageTerrainPass {
             fixture.graphics.discardQueuedCommands();
             var before = rasterState();
             try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
-                gl.when(GL::getCapabilities).thenReturn(mock(GLCapabilities.class));
+                gl.when(GL::getCapabilities).thenReturn(new Object());
                 assertThrows(IllegalStateException.class, fixture.pass::cleanup);
                 assertTrue(fixture.pass.hasCleanupPendingOwnership());
                 var background = (SpecialStageBackgroundRenderer) field(fixture.pass, "background");
@@ -419,8 +418,8 @@ class TestSonic2SpecialStageTerrainPass {
                     fixture.pass.queueBackdrop(fixture.mappings, fixture.palettes, 8, 8, 0,
                             fixture.track, false, false);
                     var command = fixture.takeCommand();
-                    try (MockedStatic<GL30> gl30 = mockStatic(GL30.class, CALLS_REAL_METHODS)) {
-                        gl30.when(() -> GL30.glBindFramebuffer(GL_READ_FRAMEBUFFER, fixture.read.fboId()))
+                    try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                        gl.when(() -> GL.glBindFramebuffer(GL_READ_FRAMEBUFFER, fixture.read.fboId()))
                                 .thenThrow(new IllegalStateException("retain restoration"));
                         var failure = assertThrows(IllegalStateException.class,
                                 () -> command.execute(0, 0, 400, 224));
@@ -430,18 +429,15 @@ class TestSonic2SpecialStageTerrainPass {
                 }
                 Object restoration = field(fixture.pass, "pendingRestoration");
                 fixture.graphics.setHeadlessMode(true);
-                try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS);
-                     MockedStatic<GL11> gl11 = mockStatic(GL11.class, CALLS_REAL_METHODS);
-                     MockedStatic<GL20> gl20 = mockStatic(GL20.class, CALLS_REAL_METHODS);
-                     MockedStatic<GL30> gl30 = mockStatic(GL30.class, CALLS_REAL_METHODS)) {
-                    gl.when(GL::getCapabilities).thenReturn(mock(GLCapabilities.class));
+                try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                    gl.when(GL::getCapabilities).thenReturn(new Object());
                     // Keep the negative control safe if the ownership guard regresses:
                     // observe attempted foreign deletion without invoking native pointers.
-                    gl11.when(() -> GL11.glDeleteTextures(anyInt())).thenAnswer(call -> null);
-                    gl20.when(() -> GL20.glDeleteProgram(anyInt())).thenAnswer(call -> null);
-                    gl30.when(() -> GL30.glDeleteFramebuffers(anyInt())).thenAnswer(call -> null);
-                    gl30.when(() -> GL30.glDeleteRenderbuffers(anyInt())).thenAnswer(call -> null);
-                    gl30.when(() -> GL30.glDeleteVertexArrays(anyInt())).thenAnswer(call -> null);
+                    gl.when(() -> GL.glDeleteTextures(anyInt())).thenAnswer(call -> null);
+                    gl.when(() -> GL.glDeleteProgram(anyInt())).thenAnswer(call -> null);
+                    gl.when(() -> GL.glDeleteFramebuffers(anyInt())).thenAnswer(call -> null);
+                    gl.when(() -> GL.glDeleteRenderbuffers(anyInt())).thenAnswer(call -> null);
+                    gl.when(() -> GL.glDeleteVertexArrays(anyInt())).thenAnswer(call -> null);
                     // Static CALLS_REAL_METHODS setup can itself observe the
                     // capabilities. The no-GL assertion starts at cleanup.
                     gl.clearInvocations();
@@ -453,11 +449,11 @@ class TestSonic2SpecialStageTerrainPass {
                     assertSame(restoration, field(fixture.pass, "pendingRestoration"));
                     assertEquals(texture, projected.textureId());
                     gl.verify(GL::getCapabilities, never());
-                    gl11.verify(() -> GL11.glDeleteTextures(anyInt()), never());
-                    gl20.verify(() -> GL20.glDeleteProgram(anyInt()), never());
-                    gl30.verify(() -> GL30.glDeleteFramebuffers(anyInt()), never());
-                    gl30.verify(() -> GL30.glDeleteRenderbuffers(anyInt()), never());
-                    gl30.verify(() -> GL30.glDeleteVertexArrays(anyInt()), never());
+                    gl.verify(() -> GL.glDeleteTextures(anyInt()), never());
+                    gl.verify(() -> GL.glDeleteProgram(anyInt()), never());
+                    gl.verify(() -> GL.glDeleteFramebuffers(anyInt()), never());
+                    gl.verify(() -> GL.glDeleteRenderbuffers(anyInt()), never());
+                    gl.verify(() -> GL.glDeleteVertexArrays(anyInt()), never());
                 } finally { fixture.graphics.setHeadlessMode(false); }
                 assertTrue(glIsTexture(texture), "headless attempt preserves the original context's image");
             }
@@ -508,8 +504,8 @@ class TestSonic2SpecialStageTerrainPass {
             var before = rasterState();
             var priorSource = fixture.graphics.getProjectionSource();
             var priorMatrix = field(fixture.graphics, "projectionMatrixBuffer");
-            try (MockedStatic<GL11> gl11 = mockStatic(GL11.class, CALLS_REAL_METHODS)) {
-                gl11.when(() -> GL11.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT))
+            try (MockedStatic<GL> gl = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                gl.when(() -> GL.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT))
                         .thenThrow(new IllegalStateException("begin clear"))
                         .thenCallRealMethod();
                 var failure = assertThrows(IllegalStateException.class, () -> background.beginTilePass(224));

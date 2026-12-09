@@ -1,5 +1,7 @@
 package com.openggf.mods;
 
+import com.openggf.platform.VorbisDecoder;
+
 import com.openggf.io.ModInputLimits;
 import com.openggf.audio.WavDecoder;
 import org.junit.jupiter.api.Test;
@@ -175,20 +177,20 @@ class TestBoundedAudioDecode {
 
     @Test
     void oggFacadeRejectsMetadataBeforePcmAllocationAndAlwaysReleasesOpenedResources() {
-        FakeVorbisApi badRate = new FakeVorbisApi(new OggPcmDecoder.Info(7_999, 1), 2);
+        FakeVorbisApi badRate = new FakeVorbisApi(new VorbisDecoder.Info(7_999, 1), 2);
         assertThrows(IOException.class, () -> decodeFake(badRate, ModInputLimits.production(), new RecordingProbe()));
         badRate.assertCleanup(1, 0, 1);
 
-        FakeVorbisApi badChannels = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 2), 2);
+        FakeVorbisApi badChannels = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 2), 2);
         ModInputLimits monoOnly = ModInputLimits.loweringBuilder().maxAudioChannels(1).build();
         assertThrows(IOException.class, () -> decodeFake(badChannels, monoOnly, new RecordingProbe()));
         badChannels.assertCleanup(1, 0, 1);
 
-        FakeVorbisApi empty = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 0);
+        FakeVorbisApi empty = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 0);
         assertThrows(IOException.class, () -> decodeFake(empty, ModInputLimits.production(), new RecordingProbe()));
         empty.assertCleanup(1, 0, 1);
 
-        FakeVorbisApi unopened = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi unopened = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         unopened.openHandle = 0;
         assertThrows(IOException.class, () -> decodeFake(unopened, ModInputLimits.production(), new RecordingProbe()));
         unopened.assertCleanup(0, 0, 1);
@@ -196,25 +198,25 @@ class TestBoundedAudioDecode {
 
     @Test
     void oggFacadeRepeatsDecodeAndCleansUpOnZeroThrowAndJavaAllocationFailure() throws Exception {
-        FakeVorbisApi repeated = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 3);
+        FakeVorbisApi repeated = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 3);
         repeated.maxFramesPerDecode = 1;
         PcmData pcm = decodeFake(repeated, ModInputLimits.production(), new RecordingProbe());
         assertEquals(3, pcm.frameCount());
         assertEquals(3, repeated.decodeCalls);
         repeated.assertCleanup(1, 1, 1);
 
-        FakeVorbisApi earlyZero = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi earlyZero = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         earlyZero.returnZero = true;
         assertThrows(IOException.class, () -> decodeFake(earlyZero, ModInputLimits.production(), new RecordingProbe()));
         earlyZero.assertCleanup(1, 1, 1);
 
-        FakeVorbisApi throwing = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi throwing = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         throwing.throwOnDecode = true;
         assertThrows(IllegalStateException.class,
                 () -> decodeFake(throwing, ModInputLimits.production(), new RecordingProbe()));
         throwing.assertCleanup(1, 1, 1);
 
-        FakeVorbisApi javaAllocationFailure = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi javaAllocationFailure = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         OggPcmDecoder.AllocationProbe rejectingProbe = new RecordingProbe() {
             @Override public void beforeJavaPcmAllocation(long bytes) {
                 throw new IllegalStateException("test allocation rejection");
@@ -227,7 +229,7 @@ class TestBoundedAudioDecode {
 
     @Test
     void oggFacadeCleansUpPreciselyWhenMetadataOrNativeAllocationStagesThrow() {
-        FakeVorbisApi infoFailure = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi infoFailure = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         infoFailure.throwOnInfo = true;
         RecordingProbe infoProbe = new RecordingProbe();
         assertThrows(IllegalStateException.class,
@@ -235,7 +237,7 @@ class TestBoundedAudioDecode {
         infoFailure.assertCleanup(1, 0, 1);
         infoProbe.assertAllocations(0, 0);
 
-        FakeVorbisApi lengthFailure = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi lengthFailure = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         lengthFailure.throwOnLength = true;
         RecordingProbe lengthProbe = new RecordingProbe();
         assertThrows(IllegalStateException.class,
@@ -243,7 +245,7 @@ class TestBoundedAudioDecode {
         lengthFailure.assertCleanup(1, 0, 1);
         lengthProbe.assertAllocations(0, 0);
 
-        FakeVorbisApi allocationFailure = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 2);
+        FakeVorbisApi allocationFailure = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 2);
         allocationFailure.throwOnAllocatePcm = true;
         RecordingProbe allocationProbe = new RecordingProbe();
         assertThrows(IllegalStateException.class,
@@ -251,7 +253,7 @@ class TestBoundedAudioDecode {
         allocationFailure.assertCleanup(1, 0, 1);
         allocationProbe.assertAllocations(1, 0);
 
-        FakeVorbisApi overDuration = new FakeVorbisApi(new OggPcmDecoder.Info(8_000, 1), 8_001);
+        FakeVorbisApi overDuration = new FakeVorbisApi(new VorbisDecoder.Info(8_000, 1), 8_001);
         RecordingProbe durationProbe = new RecordingProbe();
         ModInputLimits oneSecond = ModInputLimits.loweringBuilder().maxAudioTrackSeconds(1).build();
         assertThrows(IOException.class, () -> decodeFake(overDuration, oneSecond, durationProbe));
@@ -349,8 +351,8 @@ class TestBoundedAudioDecode {
         @Override public void beforeJavaPcmAllocation(long bytes) { allocations++; }
     }
 
-    private static final class FakeVorbisApi implements OggPcmDecoder.VorbisApi {
-        final OggPcmDecoder.Info info;
+    private static final class FakeVorbisApi implements VorbisDecoder {
+        final VorbisDecoder.Info info;
         final int frames;
         long openHandle = 17;
         int maxFramesPerDecode = Integer.MAX_VALUE;
@@ -364,17 +366,17 @@ class TestBoundedAudioDecode {
         int pcmFrees;
         int inputFrees;
 
-        FakeVorbisApi(OggPcmDecoder.Info info, int frames) {
+        FakeVorbisApi(VorbisDecoder.Info info, int frames) {
             this.info = info;
             this.frames = frames;
         }
 
         @Override public ByteBuffer allocateInput(int bytes) { return ByteBuffer.allocateDirect(bytes); }
         @Override public void freeInput(ByteBuffer input) { inputFrees++; }
-        @Override public OggPcmDecoder.OpenResult open(ByteBuffer input) {
-            return new OggPcmDecoder.OpenResult(openHandle, openHandle == 0 ? 1 : 0);
+        @Override public VorbisDecoder.OpenResult open(ByteBuffer input) {
+            return new VorbisDecoder.OpenResult(openHandle, openHandle == 0 ? 1 : 0);
         }
-        @Override public OggPcmDecoder.Info info(long handle) {
+        @Override public VorbisDecoder.Info info(long handle) {
             if (throwOnInfo) throw new IllegalStateException("test info failure");
             return info;
         }

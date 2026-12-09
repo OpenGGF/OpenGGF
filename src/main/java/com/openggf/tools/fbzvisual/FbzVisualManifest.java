@@ -1,5 +1,7 @@
 package com.openggf.tools.fbzvisual;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,7 +23,7 @@ import java.util.Set;
 /** Hash-bound view of the reviewed FBZ visual checkpoint manifest. */
 public final class FbzVisualManifest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
     private static final TypeReference<LinkedHashMap<String, Object>> STATE_TYPE =
             new TypeReference<>() { };
 

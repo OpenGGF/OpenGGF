@@ -8,6 +8,8 @@ import com.openggf.game.*;
 import com.openggf.game.mode.*;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.io.*;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.level.*;
 import com.openggf.mods.*;
 import com.openggf.stageplay.*;

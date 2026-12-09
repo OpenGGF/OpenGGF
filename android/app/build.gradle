@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
+
+android {
+    namespace 'com.openggf.android'
+    compileSdk 37
+    buildToolsVersion '37.0.0'
+
+    defaultConfig {
+        applicationId 'com.openggf.android.dev'
+        minSdk 29
+        targetSdk 37
+        versionCode 1
+        versionName '0.1.0-dev'
+    }
+
+    lint {
+        error "NewApi"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled true
+            proguardFiles 'engine-debug.pro'
+        }
+        localRelease {
+            initWith debug
+            debuggable false
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    doFirst {
+        if (!engineJar.isFile()) {
+            throw new GradleException('Build the engine and APK with python3 tools/android/build_apk.py.')
+        }
+    }
+}
+
+dependencies {
+    implementation files(engineJar)
+}

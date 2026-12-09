@@ -2,8 +2,8 @@ package com.openggf.stageplay.runtime;
 
 import com.openggf.stageplay.StageplayDocument.Facing;
 
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.mods.scene.*;
 import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.stageplay.StageplayDocument;

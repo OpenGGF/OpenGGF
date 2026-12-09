@@ -1,5 +1,6 @@
 package com.openggf.audio.presentation;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.audio.runtime.AudioFrameClock;
 
 import java.nio.ByteBuffer;
@@ -7,7 +8,6 @@ import java.nio.ByteOrder;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -73,7 +73,7 @@ public final class AudioPresentationParityProbe {
                 }
             }
             try {
-                String digest = HexFormat.of().formatHex(
+                String digest = HexBytes.format(
                         MessageDigest.getInstance("SHA-256").digest(bytes.array()));
                 return new Capture(samples, digest, frames, leftOnset,
                         rightOnset, leftTail, rightTail);

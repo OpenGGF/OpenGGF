@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.openggf.android.artprobe">
+    <uses-sdk android:targetSdkVersion="36" />
+    <application android:label="OpenGGF ART feasibility" android:debuggable="true"
+        android:allowBackup="false" />
+    <instrumentation android:name=".ProbeInstrumentation"
+        android:targetPackage="com.openggf.android.artprobe" />
+</manifest>

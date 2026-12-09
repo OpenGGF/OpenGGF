@@ -36,7 +36,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Handles all debug overlay rendering previously inlined in LevelManager.

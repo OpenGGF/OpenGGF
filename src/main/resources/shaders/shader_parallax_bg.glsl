@@ -1,4 +1,3 @@
-#version 410 core
 
 /*
  * Parallax Background Shader
@@ -14,18 +13,18 @@
 uniform sampler2D BackgroundTexture;
 
 // 1D texture containing per-scanline scroll values (224 entries)
-uniform sampler1D HScrollTexture;
-uniform sampler1D VScrollTexture;
+uniform sampler2D HScrollTexture;
+uniform sampler2D VScrollTexture;
 uniform float ColumnPhaseX; // Cinematic raster tile left edge modulo one VSRAM column
-uniform sampler1D VScrollColumnTexture;
-uniform sampler1D ColumnRemapX;
-uniform sampler1D ColumnRemapY;
+uniform sampler2D VScrollColumnTexture;
+uniform sampler2D ColumnRemapX;
+uniform sampler2D ColumnRemapY;
 uniform bool UseColumnRemap;
 uniform float ColumnRemapEndY;
 
 // Screen dimensions (actual viewport pixels)
 uniform float ScreenHeight;
-uniform float LogicalHeight = 224.0;
+uniform float LogicalHeight;
 uniform float ScreenWidth;
 uniform float ActiveDisplayWidth;
 
@@ -93,16 +92,16 @@ void main()
         // leave a tiny residue at an exact wrap. A 512px plane in an 800px FBO
         // then samples unrendered column 512 instead of column 0 (DDZ clouds).
         // The ROM has no fractional scroll here; wider allocation must not change it.
-        hScrollThis = round(texture(HScrollTexture, scanlineTexCoord).r * 32767.0);
+        hScrollThis = round(texture(HScrollTexture, vec2(scanlineTexCoord, 0.5)).r * 32767.0);
     }
     if (UsePerLineVScroll != 0) {
-        vScrollThis = texture(VScrollTexture, scanlineTexCoord).r * 32767.0;
+        vScrollThis = texture(VScrollTexture, vec2(scanlineTexCoord, 0.5)).r * 32767.0;
     }
     if (UsePerColumnVScroll != 0) {
         float vScrollColumnCount = max(1.0, ceil((activeDisplayWidth + ColumnPhaseX) / 16.0));
         float column = clamp(floor((gameX + ColumnPhaseX) / 16.0), 0.0, vScrollColumnCount - 1.0);
         float columnTexCoord = (column + 0.5) / vScrollColumnCount;
-        vScrollThis += texture(VScrollColumnTexture, columnTexCoord).r * 32767.0;
+        vScrollThis += texture(VScrollColumnTexture, vec2(columnTexCoord, 0.5)).r * 32767.0;
     }
 
     // hScroll contains signed scroll values from the zone handler.
@@ -137,11 +136,11 @@ void main()
     // Test the ordinary source row first: independent lower bands keep their
     // own horizontal scroll and retained pixels instead of following the curve.
     if (UseColumnRemap && fboY < ColumnRemapEndY) {
-        int column = clamp(int(floor(gameX)), 0, textureSize(ColumnRemapX, 0) - 1);
-        float mappedWorldX = round(texelFetch(ColumnRemapX, column, 0).r * 32767.0);
+        int column = clamp(int(floor(gameX)), 0, textureSize(ColumnRemapX, 0).x - 1);
+        float mappedWorldX = round(texelFetch(ColumnRemapX, ivec2(column, 0), 0).r * 32767.0);
         fboX = mod(mappedWorldX - fboWorldOffsetX, BGTextureWidth);
         if (fboX < 0.0) fboX += BGTextureWidth;
-        fboY -= round(texelFetch(ColumnRemapY, column, 0).r * 32767.0);
+        fboY -= round(texelFetch(ColumnRemapY, ivec2(column, 0), 0).r * 32767.0);
         if (fboY < 0.0 || fboY >= BGTextureHeight) {
             if (PriorityMaskOutput != 0) discard;
             FragColor = vec4(BackdropColor, 1.0);

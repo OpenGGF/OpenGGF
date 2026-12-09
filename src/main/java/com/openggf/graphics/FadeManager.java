@@ -2,9 +2,7 @@ package com.openggf.graphics;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Manages screen fade effects for transitions.

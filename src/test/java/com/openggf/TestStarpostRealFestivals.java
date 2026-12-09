@@ -83,7 +83,7 @@ class TestStarpostRealFestivals {
     void enter(String farmer,int width,String kind) throws Exception {
         var config=SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT,width==400?"WIDE_16_9":"NATIVE_4_3"); config.resolveDisplayAspect();
-        assertTrue(ModSceneLauncher.openStartupScene(loop,config,0,GraphicsManager.getInstance(),width,224)); drainFade();
+        assertTrue(ModSceneLauncher.openStartupScene(loop,config,null,GraphicsManager.getInstance(),width,224)); drainFade();
         assertTrue(loop.modSceneHost.debugJump("new "+farmer)); assertTrue(loop.modSceneHost.debugJump("close"));
         scene=SceneHostTestAccess.scene(loop.modSceneHost); shell=field(scene,"shell"); game=field(shell,"game"); play=call(shell,"screen");
         if(kind.equals("lake")) assertTrue(loop.modSceneHost.debugJump("fish lake"));

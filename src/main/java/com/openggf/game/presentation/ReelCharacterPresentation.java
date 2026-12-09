@@ -64,7 +64,7 @@ public final class ReelCharacterPresentation {
     /** RGBA atlas: alpha zero marks native palette indices in red; opaque pixels are authored RGB.
      * Transparent authored pixels retain the native flat backing index. */
     public static ByteBuffer atlas(ByteBuffer indices, int faces, Map<Integer, Portrait> portraits) {
-        var rgba = org.lwjgl.system.MemoryUtil.memAlloc(32 * 32 * faces * 4);
+        var rgba = com.openggf.platform.memory.MemoryUtil.memAlloc(32 * 32 * faces * 4);
         for (int f = 0; f < faces; f++) {
             var portrait = portraits.get(f);
             byte[] pixels = portrait == null ? null : portrait.image().pixels();

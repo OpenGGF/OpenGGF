@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.completerun.s3k;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -28,7 +30,7 @@ public final class S3kCompleteRunReferenceRawAdapter {
     private static final int MAX_LINE_CHARACTERS = 16 * 1024 * 1024;
     private static final int MAX_EVENTS = 65_536;
     private static final BigInteger MAX_U64 = BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE);
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json(JsonFactory.builder()
             .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(32)
                     .maxStringLength(MAX_LINE_CHARACTERS).maxNumberLength(64).build())
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build());

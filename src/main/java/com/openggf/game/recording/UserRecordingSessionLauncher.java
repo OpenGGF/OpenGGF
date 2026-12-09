@@ -1,5 +1,7 @@
 package com.openggf.game.recording;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.GameLoop;
 import com.openggf.ModSubsystem;
@@ -32,7 +34,7 @@ public final class UserRecordingSessionLauncher {
     private static final String ROUTE_CURRENT_ACT_FRESH_START = "current-act-fresh-start";
     private static final DateTimeFormatter FILE_TIMESTAMP =
             DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
-    private static final ObjectMapper SIDECAR_MAPPER = new ObjectMapper();
+    private static final ObjectMapper SIDECAR_MAPPER = EngineMappers.json();
 
     private final GameLoopAdapter gameLoop;
     private final LaunchContextSource launchContextSource;
@@ -55,7 +57,7 @@ public final class UserRecordingSessionLauncher {
                 new LiveTraceModeGuard(),
                 new LivePlaybackAdapter(GameServices.playbackDebug()),
                 new Bk2MovieLoader(),
-                Path.of(System.getProperty("user.dir", ".")),
+                com.openggf.platform.PlatformRuntime.storage().recordingWriteRoot(),
                 Instant::now,
                 ZoneId.systemDefault());
     }

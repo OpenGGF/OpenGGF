@@ -9,8 +9,7 @@ import com.openggf.util.IntIndexedView;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.memory.BufferUtils;
 
 import java.nio.ByteBuffer;
 import java.lang.reflect.Method;
@@ -18,11 +17,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Real tile/compositor/mask/sprite shader pixels in an owned display-free EGL context. */
 class TestBackgroundPlaneSpriteOcclusion {
@@ -32,8 +27,7 @@ class TestBackgroundPlaneSpriteOcclusion {
         var config = GameServices.configuration();
         Object oldWidth = config.getConfigValue(SonicConfiguration.SCREEN_WIDTH);
         config.setConfigValue(SonicConfiguration.SCREEN_WIDTH, 320);
-        try (var context = SurfacelessEglContext.create(320, 224, true)) {
-            GL.createCapabilities();
+        try (var context = PresentationOffscreenTestContext.open(320, 224)) {
             glDisable(GL_DITHER);
             glDisable(GL_BLEND);
             glViewport(0, 0, 320, 224);
@@ -68,8 +62,9 @@ class TestBackgroundPlaneSpriteOcclusion {
                 tiles.setPatternLookupData(new byte[]{0, 0, 0, -1, 1, 0, 0, -1, 2, 0, 0, -1}, 3);
                 vao = glGenVertexArrays(); vbo = glGenBuffers();
                 glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo);
-                glBufferData(GL_ARRAY_BUFFER, new float[]{-1,-1,0,0,0, 1,-1,0,0,0,
-                        -1,1,0,0,0, 1,1,0,0,0}, GL_STATIC_DRAW);
+                var vertices = BufferUtils.createFloatBuffer(20).put(new float[]{-1,-1,0,0,0, 1,-1,0,0,0,
+                        -1,1,0,0,0, 1,1,0,0,0}).flip();
+                glBufferData(GL_ARRAY_BUFFER, vertices, GL_STATIC_DRAW);
                 glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, false, 20, 0);
                 glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, false, 20, 8);
                 glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, false, 20, 16);
@@ -149,7 +144,6 @@ class TestBackgroundPlaneSpriteOcclusion {
                 if (vao != 0) glDeleteVertexArrays(vao);
             }
         } finally {
-            GL.setCapabilities(null);
             config.setConfigValue(SonicConfiguration.SCREEN_WIDTH, oldWidth);
         }
     }

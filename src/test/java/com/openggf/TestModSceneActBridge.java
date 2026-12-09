@@ -318,7 +318,7 @@ class TestModSceneActBridge {
             width==320 ? "NATIVE_4_3" : "WIDE_16_9");
         config.resolveDisplayAspect();
         GameServices.audio().setBackend(new com.openggf.audio.HeadlessSmpsAudioBackend(config,GameServices.profiler(), GameServices.audio()));
-        assertTrue(ModSceneLauncher.openStartupScene(loop, SonicConfigurationService.getInstance(), 0,
+        assertTrue(ModSceneLauncher.openStartupScene(loop, SonicConfigurationService.getInstance(), null,
                 GraphicsManager.getInstance(),width,224)); drainFade();
         assertTrue(loop.modSceneHost.debugJump("new "+farmer), "Sonic 1 must be supplied for this round trip");
         assertTrue(loop.modSceneHost.debugJump("close"));
@@ -429,7 +429,7 @@ class TestModSceneActBridge {
         drainFade();
     }
     @Test void realTownSchedulesWalkSlopesAndAllDoorsUseDecodedFloor() throws Exception {
-        assertTrue(ModSceneLauncher.openStartupScene(loop,SonicConfigurationService.getInstance(),0,
+        assertTrue(ModSceneLauncher.openStartupScene(loop,SonicConfigurationService.getInstance(),null,
             GraphicsManager.getInstance(),400,224)); drainFade();
         assertTrue(loop.modSceneHost.debugJump("new tails"));
         assertTrue(loop.modSceneHost.debugJump("close"));
@@ -468,7 +468,7 @@ class TestModSceneActBridge {
         assertTrue(harness.findings().isEmpty(),harness.findings().toString());
     }
     @Test void realValleySeasonClaimsFollowCalendarAndRewindWithoutRecolouringHud() throws Exception {
-        assertTrue(ModSceneLauncher.openStartupScene(loop,SonicConfigurationService.getInstance(),0,
+        assertTrue(ModSceneLauncher.openStartupScene(loop,SonicConfigurationService.getInstance(),null,
             GraphicsManager.getInstance(),400,224)); drainFade();
         assertTrue(loop.modSceneHost.debugJump("new sonic"));
         assertTrue(loop.modSceneHost.debugJump("close"));

@@ -2,7 +2,7 @@ package com.openggf.tools.modsdk;
 
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;

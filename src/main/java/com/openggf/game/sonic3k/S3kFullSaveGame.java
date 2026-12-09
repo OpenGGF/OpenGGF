@@ -12,7 +12,7 @@ public final class S3kFullSaveGame {
      * stores {@code SaveGame_NextLevel[Current_zone_and_act]} (sonic3k.asm:15896-15908);
      * the engine's persistence-only progression requests keep the current location.
      */
-    private static final ScopedValue<Boolean> SAVE_GAME = ScopedValue.newInstance();
+    private static final ThreadLocal<Boolean> SAVE_GAME = new ThreadLocal<>();
 
     private S3kFullSaveGame() { }
 
@@ -32,8 +32,13 @@ public final class S3kFullSaveGame {
             NativeGameStateOps.restoreLives(state, Math.min(state.getLives() & 0xFF, 99));
         }
         NativeGameStateOps.clearSpecialRingCollection(services.gameState());
-        ScopedValue.where(SAVE_GAME, Boolean.TRUE)
-                .run(() -> services.requestSessionSave(SaveReason.PROGRESSION_SAVE));
+        boolean alreadyCapturing = isCapturingSaveGame();
+        SAVE_GAME.set(Boolean.TRUE);
+        try {
+            services.requestSessionSave(SaveReason.PROGRESSION_SAVE);
+        } finally {
+            if (!alreadyCapturing) SAVE_GAME.remove();
+        }
     }
 
     /** SaveGame, SaveGame_SpecialStage and SaveGame_LivesContinues share these gates. */
@@ -46,6 +51,6 @@ public final class S3kFullSaveGame {
 
     /** True while the save provider captures the request made by {@link #complete}. */
     public static boolean isCapturingSaveGame() {
-        return SAVE_GAME.isBound();
+        return Boolean.TRUE.equals(SAVE_GAME.get());
     }
 }

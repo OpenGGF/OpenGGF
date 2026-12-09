@@ -18,6 +18,12 @@ class TestDisplayViewport {
         assertEquals(0, bounds.y());
         assertTrue(Math.abs(bounds.width() / 320.0 - bounds.height() / 224.0) < 1.0 / 224);
     }
+    @Test void phoneFitsTheFullFramebufferHeightWithBalancedPixels() {
+        assertEquals(new DisplayViewport.Bounds(236, 0, 1928, 1080),
+                DisplayViewport.fitEdgeToEdge(2400, 1080, 400, 224, false));
+        assertEquals(new DisplayViewport.Bounds(0, 2, 1920, 1075),
+                DisplayViewport.fitEdgeToEdge(1920, 1080, 400, 224, false));
+    }
     @Test void narrowAndSubNativeWindowsDoNotCrop() {
         assertEquals(new DisplayViewport.Bounds(0, 30, 200, 140),
                 DisplayViewport.fit(200, 200, 320, 224, true));

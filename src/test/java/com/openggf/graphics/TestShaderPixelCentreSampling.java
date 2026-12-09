@@ -71,8 +71,8 @@ class TestShaderPixelCentreSampling {
             int dummy = glGenTextures();
             textures.add(dummy);
             glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_1D, dummy);
-            glTexImage1D(GL_TEXTURE_1D, 0, GL_RGBA8, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            glBindTexture(GL_TEXTURE_2D, dummy);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
             for (boolean isBackground : new boolean[]{false, true}) {
                 for (int[] size : new int[][]{{320, 224}, {640, 448}, {960, 672}, {528, 370}}) {
                     int width = size[0], height = size[1], ox = 19, oy = 13;
@@ -87,7 +87,7 @@ class TestShaderPixelCentreSampling {
                     } else {
                         background.use();
                         int program = background.getProgramId();
-                        // Disabled remap samplers still need a valid 1D unit, distinct from the 2D background.
+                        // Disabled remap samplers still need a valid sampler unit, distinct from the 2D background.
                         for (String sampler : new String[]{"HScrollTexture", "VScrollTexture", "VScrollColumnTexture",
                                 "ColumnRemapX", "ColumnRemapY"})
                             glUniform1i(glGetUniformLocation(program, sampler), 1);
@@ -98,7 +98,7 @@ class TestShaderPixelCentreSampling {
                         uniform(program, "BGTextureWidth", 320); uniform(program, "BGTextureHeight", 224);
                         uniform(program, "ViewportOffsetX", ox); uniform(program, "ViewportOffsetY", oy);
                         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, backgroundTexture);
-                        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_1D, dummy);
+                        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, dummy);
                         quad.draw(0, 0, width, height);
                         background.stop();
                     }

@@ -713,7 +713,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
 
     private void drawNativeFrame() {
         owned.getLevelManager().setClearColor();
-        org.lwjgl.opengl.GL11.glClear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT | org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+        com.openggf.platform.gl.GL.glClear(com.openggf.platform.gl.GL.GL_COLOR_BUFFER_BIT | com.openggf.platform.gl.GL.GL_DEPTH_BUFFER_BIT);
         owned.getLevelManager().drawCinematicWorld(owned.getSpriteManager());
         var graphics = EngineServices.current().graphics();
         graphics.flush();

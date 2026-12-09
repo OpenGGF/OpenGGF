@@ -55,23 +55,23 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
-import static org.lwjgl.opengl.GL11.GL_BLEND;
-import static org.lwjgl.opengl.GL11.GL_ONE;
-import static org.lwjgl.opengl.GL11.GL_VIEWPORT;
-import static org.lwjgl.opengl.GL11.glBindTexture;
-import static org.lwjgl.opengl.GL11.glBlendFunc;
-import static org.lwjgl.opengl.GL11.glIsEnabled;
-import static org.lwjgl.opengl.GL11.glDisable;
-import static org.lwjgl.opengl.GL11.glEnable;
-import static org.lwjgl.opengl.GL11.glGetIntegerv;
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
-import static org.lwjgl.opengl.GL13.GL_TEXTURE2;
-import static org.lwjgl.opengl.GL13.glActiveTexture;
-import static org.lwjgl.opengl.GL14.GL_FUNC_ADD;
-import static org.lwjgl.opengl.GL14.GL_MAX;
-import static org.lwjgl.opengl.GL14.glBlendEquation;
-import static org.lwjgl.opengl.GL20.glUniform1i;
+import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.GL_ONE;
+import static com.openggf.platform.gl.GL.GL_VIEWPORT;
+import static com.openggf.platform.gl.GL.glBindTexture;
+import static com.openggf.platform.gl.GL.glBlendFunc;
+import static com.openggf.platform.gl.GL.glIsEnabled;
+import static com.openggf.platform.gl.GL.glDisable;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glGetIntegerv;
+import static com.openggf.platform.gl.GL.GL_TEXTURE_2D;
+import static com.openggf.platform.gl.GL.GL_TEXTURE0;
+import static com.openggf.platform.gl.GL.GL_TEXTURE2;
+import static com.openggf.platform.gl.GL.glActiveTexture;
+import static com.openggf.platform.gl.GL.GL_FUNC_ADD;
+import static com.openggf.platform.gl.GL.GL_MAX;
+import static com.openggf.platform.gl.GL.glBlendEquation;
+import static com.openggf.platform.gl.GL.glUniform1i;
 
 /**
  * Owns the per-frame rendering pipeline previously inlined in {@link LevelManager}.
@@ -391,8 +391,8 @@ public final class LevelRenderer {
             return;
         }
 
-        int drawFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int readFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int drawFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_DRAW_FRAMEBUFFER_BINDING);
+        int readFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_READ_FRAMEBUFFER_BINDING);
         int[] viewport = new int[4]; glGetIntegerv(GL_VIEWPORT, viewport);
         try {
             tileFbo.begin();
@@ -440,7 +440,7 @@ public final class LevelRenderer {
             try { tileFbo.end(); }
             finally {
                 restoreFramebufferBindings(drawFbo, readFbo);
-                org.lwjgl.opengl.GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+                com.openggf.platform.gl.GL.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
                 glBlendEquation(GL_FUNC_ADD); glDisable(GL_BLEND);
             }
         }
@@ -525,8 +525,8 @@ public final class LevelRenderer {
     });
 
     private static void restoreFramebufferBindings(int drawFbo, int readFbo) {
-        org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
-        org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, readFbo);
+        com.openggf.platform.gl.GL.glBindFramebuffer(com.openggf.platform.gl.GL.GL_DRAW_FRAMEBUFFER, drawFbo);
+        com.openggf.platform.gl.GL.glBindFramebuffer(com.openggf.platform.gl.GL.GL_READ_FRAMEBUFFER, readFbo);
     }
 
     static final class FrameCommandPool {
@@ -2557,8 +2557,8 @@ public final class LevelRenderer {
         pendingFboSuppressFrontScenery = suppressFrontScenery;
         TilePriorityFBO fbo;
         if (lm.graphicsManager.isGlInitialized()) {
-            int drawFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            int readFbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
+            int drawFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_DRAW_FRAMEBUFFER_BINDING);
+            int readFbo = com.openggf.platform.gl.GL.glGetInteger(com.openggf.platform.gl.GL.GL_READ_FRAMEBUFFER_BINDING);
             try { fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight); }
             finally { restoreFramebufferBindings(drawFbo, readFbo); }
         } else fbo = lm.graphicsManager.getTilePriorityFBO(lm.cachedScreenWidth, lm.cachedScreenHeight);

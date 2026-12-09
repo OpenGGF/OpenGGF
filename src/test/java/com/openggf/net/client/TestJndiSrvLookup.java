@@ -55,7 +55,7 @@ class TestJndiSrvLookup {
         assertEquals(List.of(URI.create("wss://multi-dev.openggf.com:27910/master"),
                         URI.create("wss://multi-dev.openggf.com:27911/master")),
                 MasterAddressResolver.candidates(new MasterAddressResolver.Named("multi-dev.openggf.com"),
-                        records, new SplittableRandom(1)));
+                        records, new SplittableRandom(1)::nextLong));
     }
 
     @Test
@@ -93,7 +93,7 @@ class TestJndiSrvLookup {
         List<Srv> records = lookup().query("_openggf._tcp.multi-dev.openggf.com", Duration.ofSeconds(5));
         assertEquals(MasterDiscoveryException.Reason.FOREIGN_TARGET, assertThrows(MasterDiscoveryException.class,
                 () -> MasterAddressResolver.candidates(new MasterAddressResolver.Named("multi-dev.openggf.com"),
-                        records, new SplittableRandom(1))).reason());
+                        records, new SplittableRandom(1)::nextLong)).reason());
     }
 
     @Test

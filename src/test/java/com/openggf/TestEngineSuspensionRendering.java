@@ -69,6 +69,8 @@ class TestEngineSuspensionRendering {
             var world = mock(WorldSession.class);
             when(gameplay.getWorldSession()).thenReturn(world);
             when(gameplay.getCamera()).thenReturn(camera);
+            // Resuming a ready runtime rebinds level-entry controls before drawing again.
+            when(gameplay.getSpriteManager()).thenReturn(mock(com.openggf.sprites.managers.SpriteManager.class));
             var module = mock(GameModule.class);
             var zones = mock(ZoneRegistry.class);
             when(world.getGameModule()).thenReturn(module);

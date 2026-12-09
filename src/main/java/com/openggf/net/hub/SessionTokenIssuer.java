@@ -1,7 +1,8 @@
 package com.openggf.net.hub;
 
+import com.openggf.platform.HexBytes;
+
 import java.security.SecureRandom;
-import java.util.HexFormat;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -15,7 +16,7 @@ public final class SessionTokenIssuer {
         do {
             byte[] bytes = new byte[16];
             random.nextBytes(bytes);
-            token = HexFormat.of().formatHex(bytes);
+            token = HexBytes.format(bytes);
         } while (!active.add(token));
         return token;
     }

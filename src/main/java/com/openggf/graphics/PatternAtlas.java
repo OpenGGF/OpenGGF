@@ -1,6 +1,6 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.debug.PerformanceProfiler;
 import com.openggf.level.Pattern;
 
@@ -13,9 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL30.GL_RED;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Texture atlas for 8x8 indexed patterns.
@@ -971,15 +969,22 @@ public class PatternAtlas {
             ByteBuffer staging = ensureFullPageUploadBuffer();
             staging.flip();
             try {
-                long bufferOffset = unpackStream.stage(staging);
+                boolean bufferOffsets = com.openggf.platform.gl.GL.driver().supportsPixelUnpackOffsets();
+                long bufferOffset = bufferOffsets ? unpackStream.stage(staging) : 0;
                 glBindTexture(GL_TEXTURE_2D, sessionTexture);
                 // Width is a whole number of 8-pixel tiles, so GL_UNPACK_ALIGNMENT
                 // (1 to 8) never pads the tightly packed GL_RED rows.
                 for (int i = 0; i < pendingCount; i++) {
                     int base = i * PENDING_FIELDS;
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
-                            pending[base + 2], pending[base + 3], GL_RED, GL_UNSIGNED_BYTE,
-                            bufferOffset + pending[base + 4]);
+                    int width = pending[base + 2], height = pending[base + 3];
+                    int offset = pending[base + 4];
+                    if (bufferOffsets) {
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
+                                width, height, GL_RED, GL_UNSIGNED_BYTE, bufferOffset + offset);
+                    } else {
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
+                                width, height, GL_RED, GL_UNSIGNED_BYTE, staging.slice(offset, width * height));
+                    }
                 }
             } finally {
                 // Every other upload in the engine reads client memory.
@@ -1031,7 +1036,7 @@ public class PatternAtlas {
         int textureId = glGenTextures();
 
         glBindTexture(GL_TEXTURE_2D, textureId);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, atlasWidth, atlasHeight, 0,
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, atlasWidth, atlasHeight, 0,
                 GL_RED, GL_UNSIGNED_BYTE, (ByteBuffer) null);
 
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);

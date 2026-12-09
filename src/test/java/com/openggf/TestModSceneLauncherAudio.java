@@ -31,7 +31,7 @@ class TestModSceneLauncherAudio {
             AudioManager audio=GameServices.audio();audio.resetState();assertNull(audio.getAudioProfile());
             config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED,false);
             GameLoop loop=new GameLoop(new InputHandler());
-            assertTrue(ModSceneLauncher.openStartupScene(loop,config,0,GraphicsManager.getInstance(),528,224));
+            assertTrue(ModSceneLauncher.openStartupScene(loop,config,null,GraphicsManager.getInstance(),528,224));
             assertEquals(GameMode.MOD_SCENE,loop.getCurrentGameMode());
             assertSame(effective.getAudioProfile().getClass(),audio.getAudioProfile().getClass());
             audio.beginCaptureMode(audio.outputSampleRate(),audio.presentationFrameRate());

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
-import java.util.random.RandomGenerator;
 
 /**
  * Qualification witness for master discovery in packaged builds (the native launcher's
@@ -57,6 +56,6 @@ public final class MasterDiscoveryCheck {
         } catch (IOException failed) {
             throw new MasterDiscoveryException(MasterDiscoveryException.Reason.LOOKUP_FAILED, named.asciiHost(), failed);
         }
-        return MasterAddressResolver.candidates(named, answer, RandomGenerator.getDefault());
+        return MasterAddressResolver.candidates(named, answer, java.util.concurrent.ThreadLocalRandom.current()::nextLong);
     }
 }

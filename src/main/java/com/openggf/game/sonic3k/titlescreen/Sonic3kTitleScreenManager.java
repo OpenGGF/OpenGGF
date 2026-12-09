@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
@@ -65,7 +65,9 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  *
  * <p>Singleton pattern, following the same approach as S2's {@code TitleScreenManager}.
  */
-public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock {
+public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu, TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return standaloneTitle == null ? phase == Phase.INTERACTIVE : standaloneTitle.menuReady(); }
+
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;
@@ -372,7 +374,29 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
     // -----------------------------------------------------------------------
 
     /** Menu item: 0 = "1 PLAYER", 1 = "COMPETITION". */
+    private static final int CHOICES_X = 112;
+    private static final int CHOICES_Y = 192;
+    private final RowTap rowTap = new RowTap();
+    private boolean touchSelectionChanged;
     private int menuSelection = 0;
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (!showsChoices() || standaloneTitle != null || selectionFrames == null) return Tap.IGNORED;
+        for (var piece : selectionFrames.get(selectionSprite.mappingFrame).pieces()) {
+            int left = xOffset() + CHOICES_X + piece.xOffset();
+            int top = CHOICES_Y + piece.yOffset();
+            if (x < left || x >= left + piece.widthTiles() * 8
+                    || y < top || y >= top + piece.heightTiles() * 8) continue;
+            int row = menuSelection == 2 ? 2 : piece.yOffset() / 16;
+            if (rowTap.confirms(row, menuSelection)) return Tap.CONFIRM_WITH_START;
+            touchSelectionChanged = row != menuSelection;
+            menuSelection = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
 
     // -----------------------------------------------------------------------
     // Sprite state (lightweight, same pattern as S2 AnimatedSprite)
@@ -471,6 +495,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
 
     @Override
     public void initializeDirectTitle() {
+        rowTap.clear();
+        touchSelectionChanged = false;
         // Sega_Screen merely dispatches Title_Screen (sonic3k.asm:5419-5425).
         // The logo and chant belong to Title_Screen in either case.
         initialize();
@@ -481,6 +507,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
 
     @Override
     public void initialize() {
+        rowTap.clear();
+        touchSelectionChanged = false;
         attractTitleTicks = 0;
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         if (com.openggf.game.sonic3k.Sonic3kCartridgePolicy.isStandaloneSk()) {
@@ -1107,8 +1135,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         if ((pressed & INPUT_DOWN) != 0) {
             menuSelection = (menuSelection + 1) % choices;
         }
-        if ((pressed & (INPUT_UP | INPUT_DOWN)) != 0) {
+        boolean movedWithPad = (pressed & (INPUT_UP | INPUT_DOWN)) != 0;
+        if (movedWithPad) rowTap.clear();
+        if (movedWithPad || touchSelectionChanged) {
             GameServices.audio().playSfx(Sonic3kSfx.SWITCH.id);
+            touchSelectionChanged = false;
         }
         selectionSprite.mappingFrame = menuSelection;
         nativeTitleState.setOption(menuSelection);
@@ -1688,8 +1719,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
 
         // Menu selection — VDP x=$F0, y=$140
         if (selectionSprite.active && selectionRenderer != null && selectionRenderer.isReady()) {
-            int selScreenX = ox + 0xF0 - 128; // native: 112
-            int selScreenY = 0x140 - 128; // 192
+            int selScreenX = ox + CHOICES_X;
+            int selScreenY = CHOICES_Y;
             selectionRenderer.drawFrameIndex(selectionSprite.mappingFrame,
                     selScreenX, selScreenY);
         }

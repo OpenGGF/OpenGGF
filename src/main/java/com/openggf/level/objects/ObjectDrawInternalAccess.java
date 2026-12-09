@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
-import static org.lwjgl.opengl.GL11.GL_LINES;
+import static com.openggf.platform.gl.GL.GL_LINES;
 
 /** Native render-slot composition kept outside the creator ObjectManager contract. */
 public final class ObjectDrawInternalAccess {

@@ -29,6 +29,7 @@ class TestHardwareTimingAuthorityGuard {
     private static final SourceCatalogueLoader SOURCE_CATALOGUES =
             new SourceCatalogueLoader(new FileSystemSourceTreeAccess());
     private static final String TIMING_PACKAGE_PREFIX = "com.openggf.trace.timing";
+    private static final String JACKSON_MAPPER_FACTORY = "com.openggf.serialization.EngineMappers";
     private static final String HARDWARE_TIMING_SERVICE = "com.openggf.game.timing.HardwareTimingService";
     private static final String HARDWARE_TIMING_FILE = "hardware_timing.jsonl";
     private static final Pattern PACKAGE_DECLARATION = Pattern.compile("(?m)^package\\s+([\\w.]+)\\s*;");
@@ -851,7 +852,8 @@ class TestHardwareTimingAuthorityGuard {
             }
         } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
                 imported -> imported.group(1).startsWith("com.openggf.")
-                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + ".")
+                        && !imported.group(1).equals(JACKSON_MAPPER_FACTORY))) {
             violations.add(relative + " reaches outside the timing package");
         }
         if (!Set.of(CD_RUN, CD_FADE_OWNER).contains(relative)) {
@@ -899,7 +901,8 @@ class TestHardwareTimingAuthorityGuard {
             }
         } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
                 imported -> imported.group(1).startsWith("com.openggf.")
-                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + ".")
+                        && !imported.group(1).equals(JACKSON_MAPPER_FACTORY))) {
             violations.add(relative + " reaches outside the timing package");
         }
         if (!Set.of(CD_RUN, TITLE_PROGRAM).contains(relative)) {
@@ -947,7 +950,8 @@ class TestHardwareTimingAuthorityGuard {
             }
         } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
                 imported -> imported.group(1).startsWith("com.openggf.")
-                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + ".")
+                        && !imported.group(1).equals(JACKSON_MAPPER_FACTORY))) {
             violations.add(relative + " reaches outside the timing package");
         }
         if (!Set.of(CD_RUN, RESULTS_SETUP_PROVIDER).contains(relative)) {

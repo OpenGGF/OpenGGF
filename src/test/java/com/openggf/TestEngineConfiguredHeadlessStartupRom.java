@@ -4,7 +4,7 @@ import com.openggf.audio.AudioBackend;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.HeadlessSmpsAudioBackend;
-import com.openggf.audio.LWJGLAudioBackend;
+import com.openggf.audio.HostAudioBackend;
 import com.openggf.audio.NullAudioBackend;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.InputHandler;
@@ -146,7 +146,7 @@ class TestEngineConfiguredHeadlessStartupRom {
         // A historical replacement fails at construction, before setBackendForLaunch
         // can initialize a physical device. This guard also makes a negative source
         // mutation safe to run in a reused Surefire JVM.
-        try (var physicalBackends = mockConstruction(LWJGLAudioBackend.class,
+        try (var physicalBackends = mockConstruction(HostAudioBackend.class,
                 (backend, construction) -> fail("configured headless startup constructed a device backend"))) {
             engine.initializeConfiguredHeadlessSession(input, supplied);
 

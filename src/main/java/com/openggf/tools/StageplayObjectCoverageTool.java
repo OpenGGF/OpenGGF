@@ -1,12 +1,13 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.catalog.StockGameCatalog;
@@ -35,8 +36,8 @@ import java.util.Map;
  * Origin: Stageplay complete-cast task, 2026-10-22.
  */
 public final class StageplayObjectCoverageTool {
-    private static final ObjectMapper JSON = new ObjectMapper().addMixIn(Entry.class, EntryJson.class);
-    private static final ObjectMapper OBSERVATIONS_JSON = JsonMapper.builder(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json().addMixIn(Entry.class, EntryJson.class);
+    private static final ObjectMapper OBSERVATIONS_JSON = EngineMappers.jsonBuilder(JsonFactory.builder()
                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)

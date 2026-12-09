@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.GL_LINES;
+import static com.openggf.platform.gl.GL.GL_LINES;
 
 public class EditorWorldOverlayRenderer {
     public record SpawnLabel(String text, int worldX, int worldY) {}

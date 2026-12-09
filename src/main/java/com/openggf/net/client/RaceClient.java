@@ -1,5 +1,6 @@
 package com.openggf.net.client;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.protocol.ControlJsonCodec;
 import com.openggf.net.protocol.ControlMessage;
@@ -25,7 +26,6 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
-import java.util.HexFormat;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.TrustManager;
@@ -351,7 +351,7 @@ public final class RaceClient implements RaceConnection {
             throws GeneralSecurityException {
         final byte[] expected;
         try {
-            expected = HexFormat.of().parseHex(certificateSha256);
+            expected = HexBytes.parse(certificateSha256);
         } catch (IllegalArgumentException e) {
             throw new GeneralSecurityException("invalid direct-room certificate pin", e);
         }
@@ -474,8 +474,8 @@ public final class RaceClient implements RaceConnection {
         writer.stop(Duration.ofSeconds(2));
     }
 
-    CompletionStage<Void> closing() {
-        return closing.minimalCompletionStage();
+    void whenClosing(Runnable callback) {
+        closing.thenRun(callback);
     }
 
     private void enqueueSendControl(String token, ControlMessage message) {

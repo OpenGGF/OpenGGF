@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -25,7 +27,7 @@ public final class StageplayScriptCompiler {
     public static final int DEFAULT_DIALOGUE_Y = 12;
     public static final int MAX_BYTES = 32 * 1024 * 1024;
     private static final ObjectMapper JSON =
-            new ObjectMapper(
+            EngineMappers.json(
                     JsonFactory.builder()
                             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                             .streamReadConstraints(

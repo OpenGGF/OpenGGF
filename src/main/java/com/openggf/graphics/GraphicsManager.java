@@ -18,9 +18,7 @@ import com.openggf.level.render.SpritePieceRenderer;
 import static com.openggf.level.LevelConstants.*;
 
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 import java.util.Queue;
 import java.util.ArrayList;

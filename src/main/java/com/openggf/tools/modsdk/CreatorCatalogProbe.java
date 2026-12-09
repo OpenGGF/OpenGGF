@@ -1,6 +1,7 @@
 package com.openggf.tools.modsdk;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.StockMusicDomains;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.*;
@@ -50,7 +51,7 @@ public final class CreatorCatalogProbe {
             report.put("cases", cases);
             report.put("rejections", rejectionCases(work.resolve("malicious")));
             report.put("acceptance", "All effective owners register once without rejection/fault; only the existing 128-window cap blocks excess enabled owners; diagnostics/order repeat identically; production repository/asset limits reject excess before activation. Timings/heap are observations for this JVM, not product guarantees.");
-            System.out.println(new ObjectMapper().writeValueAsString(report));
+            System.out.println(EngineMappers.json().writeValueAsString(report));
         } finally { deleteTree(work); }
     }
 

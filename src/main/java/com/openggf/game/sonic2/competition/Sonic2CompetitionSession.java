@@ -138,6 +138,7 @@ public final class Sonic2CompetitionSession implements NativeCompetitionRoster,
         return (sum >>> 16) == 0;
     }
     public int selection() { return selection; }
+    void selectCard(int card) { selection = card; }
     public int currentZone() { return zone; }
     public int act() { return act; }
     public int romZone() { return switch (zone) { case 0 -> 0; case 1 -> 11; case 2 -> 12; default -> -1; }; }

@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.platform.HexBytes;
+import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.audio.GameAudioProfile;
@@ -76,7 +78,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -639,10 +640,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager getDataSelectImageCacheManager() {
         if (dataSelectImageCacheManager == null) {
             dataSelectImageCacheManager = new WarmupAwareS1DataSelectImageCacheManager(
-                    Path.of("saves", "image-cache", "s1"),
+                    com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s1"),
                     GameServices.configuration(),
                     this::romSha256,
-                    new ObjectMapper());
+                    EngineMappers.json());
         }
         return dataSelectImageCacheManager;
     }
@@ -651,7 +652,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         try {
             Rom rom = GameServices.rom().getRom();
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(rom.readAllBytes()));
+            return HexBytes.format(digest.digest(rom.readAllBytes()));
         } catch (Exception e) {
             throw new IllegalStateException("Unable to hash Sonic 1 ROM for data select image generation", e);
         }

@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -37,7 +39,7 @@ public final class HardwareTimingStreamLoader {
     private static final Set<String> COUNT_FIELDS = Set.of(
             "event", "raw_frame", "ordinal", "load_fingerprint", "routine_zero_count");
     private static final Pattern FINGERPRINT = Pattern.compile("sha256:[0-9a-f]{64}");
-    private static final ObjectMapper MAPPER = new ObjectMapper(new JsonFactory()
+    private static final ObjectMapper MAPPER = EngineMappers.json(new JsonFactory()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
 
     private HardwareTimingStreamLoader() {

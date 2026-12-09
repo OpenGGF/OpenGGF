@@ -1,5 +1,7 @@
 package com.openggf.tools.fbzvisual;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayOutputStream;
@@ -22,7 +24,7 @@ public final class FbzVisualPrebootVerifier {
     public static final String LOCKED_ON_S3K_SHA1 =
             "CFBF98C36C776677290A872547AC47C53D2761D6";
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
 
     private FbzVisualPrebootVerifier() {
     }

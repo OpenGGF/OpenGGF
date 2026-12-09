@@ -97,6 +97,18 @@ final class LiveFrameRuntime {
         return new Iteration(step.services(), step.presented(), anchor + step.reanchorDelay());
     }
 
+    /** Retire pacing debt without using a window or audio device while its surface is absent. */
+    void suspendOutput() {
+        cadence = EXACT;
+        policy.release();
+        load.interrupt();
+        if (scheduler != null) scheduler.reset();
+        swapInterval = 0;
+        pendingTicks = 0;
+        unpresented = false;
+        suspended = true;
+    }
+
     private Step run() {
         long now = clock.getAsLong();
         HostState host = owner.hostState();

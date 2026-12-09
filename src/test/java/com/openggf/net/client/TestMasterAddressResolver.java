@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
-import java.util.random.RandomGenerator;
+import java.util.function.LongUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Pure master-address policy: grammar, RFC 2782 ordering and the same-host port-only profile. */
 class TestMasterAddressResolver {
     private static final Named DEV = new Named("multi-dev.openggf.com");
-    private static final RandomGenerator FIXED = new SplittableRandom(7);
+    private static final LongUnaryOperator FIXED = new SplittableRandom(7)::nextLong;
 
     @Test
     void bareNamesAreNormalizedAndQueryTheServiceLabel() {
@@ -121,7 +121,7 @@ class TestMasterAddressResolver {
         List<Srv> answer = List.of(new Srv(0, 1, 1001, "multi-dev.openggf.com"),
                 new Srv(0, 3, 1003, "multi-dev.openggf.com"), new Srv(0, 0, 1000, "multi-dev.openggf.com"));
         Map<Integer, Integer> first = new HashMap<>();
-        RandomGenerator random = new SplittableRandom(2026);
+        LongUnaryOperator random = new SplittableRandom(2026)::nextLong;
         int draws = 8000;
         for (int i = 0; i < draws; i++) {
             List<URI> order = MasterAddressResolver.candidates(DEV, answer, random);

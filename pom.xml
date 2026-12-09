@@ -1796,6 +1796,21 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
             <classifier>${lwjgl.natives}</classifier>
         </dependency>
 
+        <!-- ES binding for the Linux surfaceless component fixtures only. -->
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengles</artifactId>
+            <version>${lwjgl.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengles</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>${lwjgl.natives}</classifier>
+            <scope>test</scope>
+        </dependency>
+
         <!-- LWJGL GLFW (windowing) -->
         <dependency>
             <groupId>org.lwjgl</groupId>

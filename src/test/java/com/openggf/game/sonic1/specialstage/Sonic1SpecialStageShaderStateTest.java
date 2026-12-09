@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.specialstage;
 
+import com.openggf.platform.gl.GL;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
@@ -7,7 +8,6 @@ import com.openggf.graphics.QuadRenderer;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.mockito.MockedStatic;
@@ -40,45 +40,39 @@ class Sonic1SpecialStageShaderStateTest {
         setField(renderer, "quadRenderer", quad);
         setField(renderer, "fboTextureId", 71);
 
-        try (MockedStatic<GL11> gl11 = mockStatic(GL11.class);
-             MockedStatic<GL13> gl13 = mockStatic(GL13.class);
-             MockedStatic<GL14> gl14 = mockStatic(GL14.class);
-             MockedStatic<GL20> gl20 = mockStatic(GL20.class);
-             MockedStatic<GL30> gl30 = mockStatic(GL30.class)) {
-            stubGl(gl11, gl13, gl14, gl20, gl30);
+        try (MockedStatic<GL> gl = mockStatic(GL.class)) {
+            stubGl(gl);
             assertThrows(IllegalStateException.class, () -> renderer.renderWithShader(0));
-            gl20.verify(() -> GL20.glUseProgram(17));
-            gl30.verify(() -> GL30.glBindVertexArray(23));
+            gl.verify(() -> GL.glUseProgram(17));
+            gl.verify(() -> GL.glBindVertexArray(23));
         }
     }
 
-    private static void stubGl(MockedStatic<GL11> gl11, MockedStatic<GL13> gl13,
-                               MockedStatic<GL14> gl14, MockedStatic<GL20> gl20,
-                               MockedStatic<GL30> gl30) {
-        gl11.when(() -> GL11.glGetIntegerv(eq(GL11.GL_VIEWPORT), any(int[].class)))
+    private static void stubGl(MockedStatic<GL> gl) {
+        gl.when(() -> GL.glGetIntegerv(eq(GL11.GL_VIEWPORT), any(int[].class)))
                 .thenAnswer(invocation -> fill(invocation.getArgument(1), 0, 0, 320, 224));
-        gl11.when(() -> GL11.glGetIntegerv(eq(GL11.GL_SCISSOR_BOX), any(int[].class)))
+        gl.when(() -> GL.glGetIntegerv(eq(GL11.GL_SCISSOR_BOX), any(int[].class)))
                 .thenAnswer(invocation -> fill(invocation.getArgument(1), 1, 2, 3, 4));
-        gl11.when(() -> GL11.glGetFloatv(eq(GL11.GL_COLOR_CLEAR_VALUE), any(float[].class)))
+        gl.when(() -> GL.glGetFloatv(eq(GL11.GL_COLOR_CLEAR_VALUE), any(float[].class)))
                 .thenAnswer(invocation -> fill(invocation.getArgument(1), 0, 0, 0, 0));
-        gl11.when(() -> GL11.glIsEnabled(anyInt())).thenReturn(false);
-        gl11.when(() -> GL11.glGetInteger(anyInt())).thenReturn(1);
-        gl11.when(() -> GL11.glViewport(anyInt(), anyInt(), anyInt(), anyInt())).thenAnswer(i -> null);
-        gl11.when(() -> GL11.glScissor(anyInt(), anyInt(), anyInt(), anyInt())).thenAnswer(i -> null);
-        gl11.when(() -> GL11.glEnable(anyInt())).thenAnswer(i -> null);
-        gl11.when(() -> GL11.glDisable(anyInt())).thenAnswer(i -> null);
-        gl11.when(() -> GL11.glClearColor(anyFloat(), anyFloat(), anyFloat(), anyFloat()))
+        gl.when(() -> GL.glIsEnabled(anyInt())).thenReturn(false);
+        gl.when(() -> GL.glGetInteger(anyInt())).thenReturn(1);
+        gl.when(() -> GL.glViewport(anyInt(), anyInt(), anyInt(), anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glScissor(anyInt(), anyInt(), anyInt(), anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glEnable(anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glDisable(anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glClearColor(anyFloat(), anyFloat(), anyFloat(), anyFloat()))
                 .thenAnswer(i -> null);
-        gl11.when(() -> GL11.glBindTexture(anyInt(), anyInt())).thenAnswer(i -> null);
-        gl13.when(() -> GL13.glGetInteger(GL13.GL_ACTIVE_TEXTURE)).thenReturn(GL13.GL_TEXTURE0);
-        gl13.when(() -> GL13.glActiveTexture(anyInt())).thenAnswer(i -> null);
-        gl14.when(() -> GL14.glBlendFuncSeparate(anyInt(), anyInt(), anyInt(), anyInt()))
+        gl.when(() -> GL.glBindTexture(anyInt(), anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glGetInteger(GL13.GL_ACTIVE_TEXTURE)).thenReturn(GL13.GL_TEXTURE0);
+        gl.when(() -> GL.glActiveTexture(anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glBlendFuncSeparate(anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(i -> null);
-        gl20.when(() -> GL20.glGetInteger(GL20.GL_CURRENT_PROGRAM)).thenReturn(17);
-        gl20.when(() -> GL20.glUseProgram(anyInt())).thenAnswer(i -> null);
-        gl20.when(() -> GL20.glBlendEquationSeparate(anyInt(), anyInt())).thenAnswer(i -> null);
-        gl30.when(() -> GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING)).thenReturn(23);
-        gl30.when(() -> GL30.glBindVertexArray(anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glGetInteger(GL20.GL_CURRENT_PROGRAM)).thenReturn(17);
+        gl.when(() -> GL.glUseProgram(anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glBlendEquationSeparate(anyInt(), anyInt())).thenAnswer(i -> null);
+        gl.when(() -> GL.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING)).thenReturn(23);
+        gl.when(() -> GL.glBindVertexArray(anyInt())).thenAnswer(i -> null);
     }
 
     private static <T> T fill(T array, int a, int b, int c, int d) {

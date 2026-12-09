@@ -192,15 +192,15 @@ class TestOpenAlPcmSink {
     @Test
     void audibleClockSubtractsDeviceLatencyAndPreservesFractionalSampleOffset() {
         long tenAndAHalf = (10L << 32) + (1L << 31);
-        assertEquals(109, OpenAlPcmSink.audibleSampleFrame(100, tenAndAHalf, 1_500_000, 1_000, 1.0));
-        assertEquals(0, OpenAlPcmSink.audibleSampleFrame(0, tenAndAHalf, 20_000_000, 1_000, 1.0));
-        assertEquals(110, OpenAlPcmSink.audibleSampleFrame(100, tenAndAHalf, 0, 1_000, 1.0));
+        assertEquals(109, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(100, tenAndAHalf, 1_500_000, 1_000, 1.0));
+        assertEquals(0, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0, tenAndAHalf, 20_000_000, 1_000, 1.0));
+        assertEquals(110, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(100, tenAndAHalf, 0, 1_000, 1.0));
     }
     @Test
     void audibleLatencyUsesPitchAndTheSlewApproximationIsSubFrame() {
         long offset = 10_000L << 32;
-        assertEquals(5_176, OpenAlPcmSink.audibleSampleFrame(0, offset, 100_000_000, 48_000, 1.005));
-        assertEquals(5_224, OpenAlPcmSink.audibleSampleFrame(0, offset, 100_000_000, 48_000, 0.995));
+        assertEquals(5_176, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0, offset, 100_000_000, 48_000, 1.005));
+        assertEquals(5_224, com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0, offset, 100_000_000, 48_000, 0.995));
         double latencySeconds = 0.1;
         double sourceFrameError = 0.5 * 48_000 * 0.0005 * latencySeconds * latencySeconds;
         assertEquals(0.12, sourceFrameError, 1e-12,
@@ -208,7 +208,7 @@ class TestOpenAlPcmSink {
         long previous = 0;
         for (int observation = 0; observation < 1_000; observation++) {
             double ratio = 0.995 + Math.min(0.01, observation * 0.000001);
-            long cursor = OpenAlPcmSink.audibleSampleFrame(0,
+            long cursor = com.openggf.desktop.OpenAlDevice.audibleSampleFrame(0,
                     (10_000L + observation * 480L) << 32, 100_000_000, 48_000, ratio);
             assertTrue(cursor >= previous);
             previous = cursor;
@@ -541,6 +541,66 @@ class TestOpenAlPcmSink {
         control.close();
     }
 
+    @Test
+    void streamingWritesKeepUnacceptedPcmAndRecoverWithoutRepriming() {
+        StreamingDevice device = new StreamingDevice();
+        var sink = new QueuedPcmSink(device, failure -> { throw new AssertionError(failure); },
+                System::nanoTime, ignored -> { });
+        short[] source = stereoRamp(4_800);
+        RecordingSink reference = new RecordingSink(48_000);
+        var producer = producer(sink, 48_000, 60, sourceRegistry(48_000, source));
+        var control = producer(reference, 48_000, 60, sourceRegistry(48_000, source));
+        try {
+            List<Short> expected = new ArrayList<>();
+            for (int frame = 0; frame < 3; frame++) {
+                producer.present(frame, PresentationMode.FORWARD);
+                control.present(frame, PresentationMode.FORWARD);
+                for (short sample : reference.samples) expected.add(sample);
+            }
+            sink.updateDevice();
+            assertEquals(400, device.queued);
+            sink.updateDevice();
+            assertEquals(1_600, device.queued, "fill the frame target even with a partially consumed chunk");
+            assertEquals(expected.subList(0, 3_200), device.written);
+
+            device.queued = 0;
+            sink.updateDevice();
+            assertEquals(800, device.queued, "send the next packet immediately after starvation");
+            assertEquals(expected, device.written);
+
+            sink.onReverseBoundary();
+            producer.present(3, PresentationMode.FORWARD);
+            sink.updateDevice();
+            assertEquals(0, device.queued, "a rewind flush requires a new prime");
+        } finally {
+            producer.close();
+            control.close();
+        }
+    }
+
+    private static final class StreamingDevice implements OpenAlPcmSink.Device {
+        private static final StreamBuffering BUFFERING = new StreamBuffering(1_600, 2_400, 100);
+        private final List<Short> written = new ArrayList<>();
+        private int queued;
+        private boolean partial = true;
+
+        @Override public int initialize() { return 48_000; }
+        @Override public StreamBuffering streamBuffering() { return BUFFERING; }
+        @Override public QueueState update() { return new QueueState(0, queued, queued > 0); }
+        @Override public void enqueue(short[] pcm, int frames, int rate) { throw new AssertionError(); }
+        @Override public int writeAvailable(short[] pcm, int frames, int rate) {
+            int count = partial ? 400 : frames;
+            partial = false;
+            for (int sample = 0; sample < count * 2; sample++) written.add(pcm[sample]);
+            queued += count;
+            return count;
+        }
+        @Override public void flush() { queued = 0; }
+        @Override public void pause() { }
+        @Override public void resume() { }
+        @Override public void close() { }
+    }
+
     private static OpenAlPcmSink sink(FakeDevice device) {
         return new OpenAlPcmSink(device, ignored -> {
         }, System::nanoTime, ignored -> {
@@ -622,7 +682,7 @@ class TestOpenAlPcmSink {
         @Override public void setPlaybackRate(double ratio) { this.ratio = ratio; }
 
         @Override public long consumedStereoFrames() {
-            return latencyNanos == 0 ? consumed : OpenAlPcmSink.audibleSampleFrame(
+            return latencyNanos == 0 ? consumed : com.openggf.desktop.OpenAlDevice.audibleSampleFrame(
                     0, consumed << 32, latencyNanos, sampleRate, ratio);
         }
         @Override public long underrunCount() { return underruns; }

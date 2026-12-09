@@ -1,5 +1,7 @@
 package com.openggf.game.rewind.schema;
 
+import com.openggf.platform.Records;
+
 import com.openggf.game.rewind.FieldKey;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.AbstractLevelEventManager;
@@ -203,7 +205,7 @@ public final class RewindPolicyRegistry {
             return false;
         }
         return defaultDeclaredTypePolicy(elementType) != null
-                || (elementType.isRecord() && RewindCodecs.supports(elementType));
+                || (Records.isRecord(elementType) && RewindCodecs.supports(elementType));
     }
 
     public static synchronized Optional<RewindFieldPolicy> policyForAudit(Field field) {

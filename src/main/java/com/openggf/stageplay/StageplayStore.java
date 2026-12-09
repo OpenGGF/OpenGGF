@@ -1,5 +1,7 @@
 package com.openggf.stageplay;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -9,7 +11,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.cfg.CoercionAction;
 import com.fasterxml.jackson.databind.cfg.CoercionInputShape;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.type.LogicalType;
 
 import java.io.ByteArrayOutputStream;
@@ -122,7 +123,7 @@ public final class StageplayStore {
                         .maxNestingDepth(16).maxStringLength(4096).maxNameLength(64)
                         .maxNumberLength(32).maxDocumentLength(MAX_BYTES).maxTokenCount(3_000_000).build())
                 .build();
-        ObjectMapper mapper = JsonMapper.builder(factory)
+        ObjectMapper mapper = EngineMappers.jsonBuilder(factory)
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
                         DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
                         DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES,

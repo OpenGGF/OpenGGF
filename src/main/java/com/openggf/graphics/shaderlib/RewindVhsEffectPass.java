@@ -65,7 +65,7 @@ public final class RewindVhsEffectPass {
         }
         try {
             pipeline.resize(sourceW, sourceH, viewportW, viewportH);
-            if (!pipeline.activate(builtInPreset())) {
+            if (!pipeline.activateEngineEffect(builtInPreset())) {
                 markFailed("activation failed: " + pipeline.lastActivationFailure());
                 return;
             }

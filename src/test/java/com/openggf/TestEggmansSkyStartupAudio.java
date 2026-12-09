@@ -57,7 +57,7 @@ class TestEggmansSkyStartupAudio {
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
         loop = new GameLoop(new InputHandler());
 
-        assertTrue(ModSceneLauncher.openStartupScene(loop, config, 0,
+        assertTrue(ModSceneLauncher.openStartupScene(loop, config, null,
                 GameServices.graphics(), 400, 224));
         assertSame(module.getAudioProfile(), audio.getAudioProfile());
         try (LiveCaptureAudioHandle capture = audio.beginLiveCaptureAudio(audio.presentationFrameRate())) {

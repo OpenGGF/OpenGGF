@@ -40,7 +40,7 @@ import static org.lwjgl.glfw.GLFW.*;
 public final class StageplayWorkspace {
     public interface Host {
         StageplayDocument initialDocument();
-        default Path initialAssetRoot() { return Path.of("projects").toAbsolutePath().normalize(); }
+        default Path initialAssetRoot() { return com.openggf.platform.PlatformRuntime.storage().projects().toAbsolutePath().normalize(); }
         default void finishPendingEdits() { }
         default void refreshResources() { }
         default void validate(StageplayDocument document, Path assetRoot) throws IOException { }

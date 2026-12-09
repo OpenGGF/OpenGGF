@@ -9,9 +9,7 @@ import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.gl.GL;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -19,11 +17,7 @@ import java.util.Deque;
 import java.util.Objects;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * GPU-based background renderer for Special Stage.
@@ -372,15 +366,15 @@ public class SpecialStageBackgroundRenderer {
             glActiveTexture(GL_TEXTURE0);
             int texture0 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(GL_TEXTURE1);
-            int texture1 = glGetInteger(GL_TEXTURE_BINDING_1D);
+            int texture1 = glGetInteger(GL_TEXTURE_BINDING_2D);
             glActiveTexture(active);
             return new ShaderPassState(viewport, scissor, clearColor, glIsEnabled(GL_SCISSOR_TEST),
                     glIsEnabled(GL_BLEND), glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
                     glGetInteger(GL_BLEND_SRC_ALPHA), glGetInteger(GL_BLEND_DST_ALPHA),
                     glGetInteger(GL_BLEND_EQUATION_RGB), glGetInteger(GL_BLEND_EQUATION_ALPHA),
                     active, texture0, texture1,
-                    GL20.glGetInteger(GL20.GL_CURRENT_PROGRAM),
-                    GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING));
+                    GL.glGetInteger(GL.GL_CURRENT_PROGRAM),
+                    GL.glGetInteger(GL.GL_VERTEX_ARRAY_BINDING));
         }
 
         private Throwable restore(Throwable failure) {
@@ -399,11 +393,11 @@ public class SpecialStageBackgroundRenderer {
                     clearColor[2], clearColor[3]));
             failure = attempt(failure, () -> {
                 glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture0);
-                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_1D, texture1);
+                glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, texture1);
                 glActiveTexture(activeTexture);
             });
-            failure = attempt(failure, () -> GL20.glUseProgram(program));
-            failure = attempt(failure, () -> GL30.glBindVertexArray(vertexArray));
+            failure = attempt(failure, () -> GL.glUseProgram(program));
+            failure = attempt(failure, () -> GL.glBindVertexArray(vertexArray));
             return failure;
         }
     }

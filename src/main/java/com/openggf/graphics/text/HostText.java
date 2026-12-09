@@ -1,6 +1,6 @@
 package com.openggf.graphics.text;
 
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 
 import java.lang.Character.UnicodeScript;
 import java.text.Bidi;
@@ -379,7 +379,7 @@ public final class HostText {
     private static boolean covers(HostFace face, String text, int[] cluster) {
         if (!face.available()) return false;
         String value = text.substring(cluster[0], cluster[1]);
-        if (face instanceof OpenTypeFace openType) return openType.covers(value);
+        if (face instanceof ShapingFace openType) return openType.covers(value);
         for (int i = 0; i < value.length(); ) {
             int codePoint = value.codePointAt(i);
             i += Character.charCount(codePoint);
@@ -391,8 +391,8 @@ public final class HostText {
 
     private long emit(String text, Segment segment, boolean rtl, TextLanguage language, NativeFace nativeFace,
                       long pen, List<PlacedGlyph> glyphs, List<String> missing, VisualCarets.Builder carets) {
-        if (segment.face() instanceof OpenTypeFace openType) {
-            OpenTypeFace.Run run = openType.shape(text, segment.start(), segment.end(), rtl, segment.script(),
+        if (segment.face() instanceof ShapingFace openType) {
+            ShapingFace.Run run = openType.shape(text, segment.start(), segment.end(), rtl, segment.script(),
                     language.locale());
             if (run != null) {
                 long[] pens = new long[run.glyphs().length + 1];
@@ -459,8 +459,8 @@ public final class HostText {
      * advancing glyph that spans several characters is a ligature; its GDEF carets, when the
      * font has them, place the boundaries inside it.
      */
-    private static void addShapedClusters(String text, Segment segment, boolean rtl, OpenTypeFace face,
-                                          OpenTypeFace.Run run, long[] pens, VisualCarets.Builder carets) {
+    private static void addShapedClusters(String text, Segment segment, boolean rtl, ShapingFace face,
+                                          ShapingFace.Run run, long[] pens, VisualCarets.Builder carets) {
         int count = run.glyphs().length;
         int[] values = Arrays.stream(run.clusters()).distinct().sorted().toArray();
         for (int i = 0; i < count; ) {

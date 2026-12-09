@@ -64,7 +64,7 @@ final class HostedArenaLaunch implements NativeMenuScreen {
     /** Whether draw presents the native arena: only after its first executed step. */
     boolean presentsNativeFrame() { return presented; }
     @Override public void setClearColor() {
-        if (!presented) org.lwjgl.opengl.GL11.glClearColor(0, 0, 0, 1);
+        if (!presented) com.openggf.platform.gl.GL.glClearColor(0, 0, 0, 1);
     }
     @Override public Exit consumeExit() { return Exit.NONE; }
     @Override public void reset() { if (session!=null) { session.close(); session=null; } }

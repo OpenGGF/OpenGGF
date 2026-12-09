@@ -1,20 +1,16 @@
 package com.openggf.graphics;
 
 import com.openggf.util.ShortIndexedView;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.FloatBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
-import static org.lwjgl.opengl.GL13.glActiveTexture;
-import static org.lwjgl.opengl.GL30.GL_R32F;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * GPU-side per-scanline vertical scroll buffer.
  *
- * Stores signed pixel offsets as normalized float values in a 1D texture
+ * Stores signed pixel offsets as normalized float values in a one-row texture
  * sampled by the parallax background shader.
  */
 public final class VScrollBuffer {
@@ -45,20 +41,21 @@ public final class VScrollBuffer {
         }
 
         textureId = glGenTextures();
-        glBindTexture(GL_TEXTURE_1D, textureId);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexImage1D(
-                GL_TEXTURE_1D,
+        glBindTexture(GL_TEXTURE_2D, textureId);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexImage2D(
+                GL_TEXTURE_2D,
                 0,
                 GL_R32F,
                 entryCount,
+                1,
                 0,
                 GL_RED,
                 GL_FLOAT,
                 (FloatBuffer) null);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
         initialized = true;
     }
 
@@ -88,16 +85,18 @@ public final class VScrollBuffer {
         uploadBuffer.clear();
         uploadBuffer.put(scrollData);
         uploadBuffer.flip();
-        glBindTexture(GL_TEXTURE_1D, textureId);
-        glTexSubImage1D(
-                GL_TEXTURE_1D,
+        glBindTexture(GL_TEXTURE_2D, textureId);
+        glTexSubImage2D(
+                GL_TEXTURE_2D,
+                0,
                 0,
                 0,
                 entryCount,
+                1,
                 GL_RED,
                 GL_FLOAT,
                 uploadBuffer);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     /** Uploads a read-only frame view without requiring an intermediate array copy. */
@@ -125,12 +124,12 @@ public final class VScrollBuffer {
             return;
         }
         glActiveTexture(GL_TEXTURE0 + textureUnit);
-        glBindTexture(GL_TEXTURE_1D, textureId);
+        glBindTexture(GL_TEXTURE_2D, textureId);
     }
 
     public void unbind(int textureUnit) {
         glActiveTexture(GL_TEXTURE0 + textureUnit);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     public int getTextureId() {

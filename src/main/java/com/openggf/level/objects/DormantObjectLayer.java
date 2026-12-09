@@ -76,7 +76,13 @@ final class DormantObjectLayer {
     }
 
     /** Render output compared by the loop search: bucket/priority keys plus the prepared tiles. */
-    private record RenderSignature(List<Integer> entries, SpritePresentation.Frame frame) { }
+    private record RenderSignature(List<Integer> entries, SpritePresentation.Frame frame) {
+        @Override
+        public boolean equals(Object object) {
+            return this == object || object instanceof RenderSignature other
+                    && entries.equals(other.entries) && frame.equals(other.frame);
+        }
+    }
 
     private static final java.util.function.Function<Object, SpritePresentation.Attributes> DESCRIPTORS =
             descriptor -> {

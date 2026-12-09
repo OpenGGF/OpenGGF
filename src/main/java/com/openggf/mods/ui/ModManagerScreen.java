@@ -769,7 +769,7 @@ public final class ModManagerScreen {
             while (measuredWidth(remaining, SCALE) > maxWidth) {
                 int fit = fittingPrefix(remaining, maxWidth, SCALE);
                 int split = remaining.lastIndexOf(' ', fit);
-                if (split <= 0) split = Math.max(fit, com.openggf.util.Graphemes.next(remaining, 0));
+                if (split <= 0) split = Math.max(fit, com.openggf.platform.text.Graphemes.next(remaining, 0));
                 result.add(remaining.substring(0, split));
                 remaining = remaining.substring(split).stripLeading();
             }
@@ -1428,7 +1428,7 @@ public final class ModManagerScreen {
         List<String> pages = new ArrayList<>();
         while (!value.isEmpty()) {
             int end = fittingPrefix(value, Math.max(1, width - 18), scale);
-            if (end == 0) end = com.openggf.util.Graphemes.next(value, 0);
+            if (end == 0) end = com.openggf.platform.text.Graphemes.next(value, 0);
             pages.add(value.substring(0, end));
             value = value.substring(end);
         }
@@ -1448,7 +1448,7 @@ public final class ModManagerScreen {
     private int fittingPrefix(String value, int maxWidth, float scale) {
         int end = 0;
         while (end < value.length()) {
-            int next = com.openggf.util.Graphemes.next(value, end);
+            int next = com.openggf.platform.text.Graphemes.next(value, end);
             if (measuredWidth(value.substring(0, next), scale) > maxWidth) break;
             end = next;
         }

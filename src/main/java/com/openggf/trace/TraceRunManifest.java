@@ -1,5 +1,7 @@
 package com.openggf.trace;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -259,7 +261,7 @@ public record TraceRunManifest(
     public static TraceRunManifest load(Path manifestPath) throws IOException {
         JsonFactory factory = new JsonFactory()
                 .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
-        ObjectMapper mapper = new ObjectMapper(factory);
+        ObjectMapper mapper = EngineMappers.json(factory);
         try (InputStream input = Files.newInputStream(manifestPath);
              JsonParser parser = factory.createParser(input)) {
             JsonNode root = mapper.readTree(parser);

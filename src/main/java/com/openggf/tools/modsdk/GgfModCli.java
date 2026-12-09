@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.serialization.EngineMappers;
 import com.openggf.catalog.StockGameCatalog;
 import java.io.PrintStream;
 import java.nio.file.Path;
@@ -229,7 +230,7 @@ public final class GgfModCli {
                     fields.put("guidance", DiagnosticGuidance.forCode(finding.code()));
                     return fields;
                 }).toList());
-                output.println(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(envelope));
+                output.println(EngineMappers.json().writeValueAsString(envelope));
             } catch (IOException failure) { throw new IllegalStateException(failure); }
         } else {
             List<String> lines = report.numberedLines();

@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.dataselect.DataSelectPreviewCapture;
@@ -31,7 +33,7 @@ final class CdDataSelectImageCache implements DataSelectPreviewSource, DonatedDa
     private static final List<Integer> ZONES = IntStream.range(0, CdZone.values().length).boxed().toList();
     private static final Set<String> ZONE_KEYS = ZONES.stream().map(CdDataSelectImageCache::zoneKey)
             .collect(Collectors.toUnmodifiableSet());
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
 
     private final Path root;
     private final String discSha256;

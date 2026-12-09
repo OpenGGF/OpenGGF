@@ -25,7 +25,7 @@ import java.nio.channels.Channels;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** OpenGGF contact sheet of tiles supplied by the authenticated USA disc. */
 public final class CdCominSoonPreviewScreen implements NativeMenuScreen {

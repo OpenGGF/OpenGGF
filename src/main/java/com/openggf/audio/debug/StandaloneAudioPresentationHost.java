@@ -6,6 +6,7 @@ import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.output.AudioPresentationSink;
 import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.output.OpenAlPcmSink;
+import com.openggf.audio.output.QueuedPcmSink;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.DacData;
@@ -216,7 +217,7 @@ public final class StandaloneAudioPresentationHost
         managerRef.set(manager);
         // AudioManager recognises direct OpenAL sinks. A decorator hides that identity;
         // service its original device here, on the same owner, after PCM delivery.
-        Runnable devicePump = sink != originalSink && originalSink instanceof OpenAlPcmSink openAl
+        Runnable devicePump = sink != originalSink && originalSink instanceof QueuedPcmSink openAl
                 ? openAl::updateDevice : () -> { };
         return new StandaloneAudioPresentationHost(boundGameId, manager, ownerExecutor, devicePump);
     }

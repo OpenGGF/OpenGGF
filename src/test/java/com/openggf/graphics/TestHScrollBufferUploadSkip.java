@@ -54,10 +54,11 @@ class TestHScrollBufferUploadSkip {
 
     private static void assertTexture(HScrollBuffer buffer, int[] packed) {
         var texels = BufferUtils.createFloatBuffer(packed.length);
-        glBindTexture(GL_TEXTURE_1D, buffer.getTextureId());
-        assertEquals(packed.length, glGetTexLevelParameteri(GL_TEXTURE_1D, 0, GL_TEXTURE_WIDTH));
-        glGetTexImage(GL_TEXTURE_1D, 0, GL_RED, GL_FLOAT, texels);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, buffer.getTextureId());
+        assertEquals(packed.length, glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH));
+        assertEquals(1, glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT));
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, texels);
+        glBindTexture(GL_TEXTURE_2D, 0);
         for (int i = 0; i < packed.length; i++) {
             float expected = Math.max(-1f, Math.min(1f, (short) packed[i] / 32767f));
             assertEquals(expected, texels.get(i), "line " + i);

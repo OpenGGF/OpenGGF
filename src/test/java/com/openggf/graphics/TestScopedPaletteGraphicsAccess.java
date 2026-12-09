@@ -1,5 +1,6 @@
 package com.openggf.graphics;
 
+import com.openggf.platform.gl.GL;
 import com.openggf.game.GameId;
 import com.openggf.level.Palette;
 import org.junit.jupiter.api.Test;
@@ -159,12 +160,12 @@ class TestScopedPaletteGraphicsAccess {
         final java.util.List<Integer> attempted=new java.util.ArrayList<>();
         final java.util.List<PaletteView> attemptedPalettes=new java.util.ArrayList<>();
         final IllegalStateException failure=new IllegalStateException("injected second palette row failure");
-        private final MockedStatic<GL11> gl=mockStatic(GL11.class);
+        private final MockedStatic<GL> gl=mockStatic(GL.class);
         private int failLine=-1;
 
         FailingPaletteUploads() {
-            gl.when(GL11::glGenTextures).thenReturn(73);
-            gl.when(()->GL11.glTexSubImage2D(eq(GL11.GL_TEXTURE_2D),eq(0),eq(0),anyInt(),
+            gl.when(GL::glGenTextures).thenReturn(73);
+            gl.when(()->GL.glTexSubImage2D(eq(GL11.GL_TEXTURE_2D),eq(0),eq(0),anyInt(),
                     eq(16),eq(1),eq(GL11.GL_RGBA),eq(GL11.GL_UNSIGNED_BYTE),any(ByteBuffer.class)))
                     .thenAnswer(call->{
                         int line=call.getArgument(3);

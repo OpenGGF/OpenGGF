@@ -19,8 +19,10 @@ import com.openggf.level.render.SpriteMappingFrame;
 import java.util.List;
 
 /** Chip-backed KiS2 title. Retains the engine's S2 boot logo, then runs KiS2 Obj0E without the S2 credit prelude. */
-public final class Kis2TitleScreen implements TitleScreenProvider,
+public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
         com.openggf.game.internal.TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return state == State.ACTIVE; }
+
     private static final int BASE = PatternAtlasRange.RESULTS_SCREENS.base();
     private final LockOnAddressSpace rom;
     private final TitleScreenProvider boot;

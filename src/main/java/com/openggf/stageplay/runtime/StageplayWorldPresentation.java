@@ -1,5 +1,6 @@
 package com.openggf.stageplay.runtime;
 
+import com.openggf.platform.memory.MemoryStack;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsPresentationViewport;
 import com.openggf.graphics.PatternRenderCommand;
@@ -7,20 +8,11 @@ import com.openggf.graphics.ShaderProgram;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelSpritePresentation;
 import com.openggf.util.FboHelper;
-import org.lwjgl.BufferUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL21.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Native world composition for Stageplay and expanded editor views. Viewport tiles retain the renderer's
@@ -216,7 +208,7 @@ public final class StageplayWorldPresentation implements AutoCloseable {
         final int program = glGetInteger(GL_CURRENT_PROGRAM), vao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE), arrayBuffer = glGetInteger(GL_ARRAY_BUFFER_BINDING);
         final int renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING), unpackBuffer = glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING);
-        final int[] viewport = new int[4], scissorBox = new int[4], textures = new int[7], textures1d = new int[7];
+        final int[] viewport = new int[4], scissorBox = new int[4], textures = new int[8];
         final float[] clearColor = new float[4];
         final boolean[] colorMask = new boolean[4];
         final boolean blend = glIsEnabled(GL_BLEND), depth = glIsEnabled(GL_DEPTH_TEST), scissor = glIsEnabled(GL_SCISSOR_TEST),
@@ -232,11 +224,13 @@ public final class StageplayWorldPresentation implements AutoCloseable {
             spritePriority = graphics.isUseSpritePriorityShader();
             glGetIntegerv(GL_VIEWPORT, viewport); glGetIntegerv(GL_SCISSOR_BOX, scissorBox);
             glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
-            ByteBuffer mask = BufferUtils.createByteBuffer(4); glGetBooleanv(GL_COLOR_WRITEMASK, mask);
-            for (int i = 0; i < 4; i++) colorMask[i] = mask.get(i) != 0;
+            try (var stack = MemoryStack.stackPush()) {
+                var mask = stack.malloc(4);
+                glGetBooleanv(GL_COLOR_WRITEMASK, mask);
+                for (int i = 0; i < 4; i++) colorMask[i] = mask.get(i) != 0;
+            }
             for (int i = 0; i < textures.length; i++) {
                 glActiveTexture(GL_TEXTURE0 + i); textures[i] = glGetInteger(GL_TEXTURE_BINDING_2D);
-                textures1d[i] = glGetInteger(GL_TEXTURE_BINDING_1D);
             }
             glActiveTexture(activeTexture);
         }
@@ -252,7 +246,7 @@ public final class StageplayWorldPresentation implements AutoCloseable {
             graphics.setUseWaterShader(waterShader); graphics.setUseUnderwaterPaletteForBackground(underwaterBackground);
             graphics.setUseSpritePriorityShader(spritePriority);
             for (int i = 0; i < textures.length; i++) {
-                glActiveTexture(GL_TEXTURE0 + i); glBindTexture(GL_TEXTURE_2D, textures[i]); glBindTexture(GL_TEXTURE_1D, textures1d[i]);
+                glActiveTexture(GL_TEXTURE0 + i); glBindTexture(GL_TEXTURE_2D, textures[i]);
             }
             glActiveTexture(activeTexture); glBlendEquationSeparate(eqRgb, eqAlpha);
             glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);

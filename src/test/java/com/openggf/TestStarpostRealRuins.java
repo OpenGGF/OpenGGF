@@ -83,7 +83,7 @@ class TestStarpostRealRuins {
     void enter(String farmer,int number) throws Exception {
         var config=SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT,"WIDE_16_9"); config.resolveDisplayAspect();
-        assertTrue(ModSceneLauncher.openStartupScene(loop,config,0,GraphicsManager.getInstance(),400,224)); drainFade();
+        assertTrue(ModSceneLauncher.openStartupScene(loop,config,null,GraphicsManager.getInstance(),400,224)); drainFade();
         assertTrue(loop.modSceneHost.debugJump("new "+farmer));
         assertTrue(loop.modSceneHost.debugJump("close"));
         scene=SceneHostTestAccess.scene(loop.modSceneHost); shell=field(scene,"shell"); game=field(shell,"game"); play=call(shell,"screen");

@@ -1,5 +1,7 @@
 package com.openggf;
 
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.i18n.UiMessages;
 import com.openggf.ContentImportService.PreparedImport;
 import com.openggf.control.InputHandler;
@@ -73,7 +75,7 @@ public final class ContentImportScreen implements AutoCloseable {
 
     public ContentImportScreen(ContentImportService service, Host host) {
         this(Objects.requireNonNull(service, "service")::inspect, service::installMod, host,
-                command -> Thread.ofVirtual().name("content-import-worker").start(command));
+                command -> EngineThreads.start("content-import-worker", command));
     }
 
     ContentImportScreen(Inspection inspection, Installation installation, Host host, Executor worker) {

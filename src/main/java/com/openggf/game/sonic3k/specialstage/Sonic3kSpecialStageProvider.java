@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.control.TouchStageControls;
+
 import com.openggf.audio.GameMusic;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
@@ -29,8 +31,10 @@ import java.util.Optional;
  * S3K special stages are accessed via giant rings hidden in levels.
  * Each stage awards one of seven Chaos Emeralds upon successful completion.
  */
-public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
+public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchStageControls, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
         com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
+    @Override public Directions touchDirections() { return Directions.FORWARD_AND_HORIZONTAL; }
+
     private final Sonic3kSpecialStageManager manager;
 
     /** Receives a Blue Spheres stage's outcome: cleared, and {@code Special_stage_rings_left}. */

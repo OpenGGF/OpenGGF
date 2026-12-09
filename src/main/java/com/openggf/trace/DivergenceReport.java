@@ -1,5 +1,7 @@
 package com.openggf.trace;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -403,7 +405,7 @@ public class DivergenceReport {
         // The writer historically parsed the legacy error document before
         // attaching the gate. Preserve its malformed-document rejection,
         // while avoiding that JSON round trip for ordinary reports.
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = EngineMappers.json();
         ObjectNode error = (ObjectNode) mapper.readTree(result.json());
         replayGate.appendTo(error);
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(error);
@@ -417,7 +419,7 @@ public class DivergenceReport {
 
     private Serialization serialize(ReplayGate replayGate, CarriedEntryDiagnostics diagnostics) {
         try {
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = EngineMappers.json();
             mapper.enable(SerializationFeature.INDENT_OUTPUT);
             ObjectNode root = mapper.createObjectNode();
 

@@ -1,5 +1,7 @@
 package com.openggf.game.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -17,7 +19,7 @@ import java.util.function.Consumer;
 
 /** Session-owned exact profiled-load lookup with warn-once immediate fallback. */
 public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
-    private static final ObjectMapper MAPPER = new ObjectMapper(
+    private static final ObjectMapper MAPPER = EngineMappers.json(
             new JsonFactory().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
 
     private final String serviceModel;

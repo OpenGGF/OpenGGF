@@ -1,6 +1,7 @@
 package com.openggf.tools;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.Engine;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -362,7 +363,7 @@ public final class RuntimeEngineBenchmarkTool extends Engine {
             engine.report.put("frameIntervalMedianNs", (sorted[(sorted.length - 1) / 2] + sorted[sorted.length / 2]) / 2.0);
             engine.report.put("frameIntervalP95Ns", sorted[(int)Math.ceil(sorted.length * .95) - 1]);
             engine.report.put("frameIntervalP99Ns", sorted[(int)Math.ceil(sorted.length * .99) - 1]);
-            new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(Path.of(args[2]).toFile(), engine.report);
+            EngineMappers.json().writerWithDefaultPrettyPrinter().writeValue(Path.of(args[2]).toFile(), engine.report);
             System.out.println("RUNTIME_COMPLETE inputRows=" + engine.cursor + " requestedFullFrameRows=" + engine.fullFrames);
         } finally {
             if (engine.qualification != null) engine.qualification.close();
@@ -405,7 +406,7 @@ public final class RuntimeEngineBenchmarkTool extends Engine {
             engine.result.put("readinessPolicy", "LIVE");
             engine.result.put("routeCertification", false);
             engine.result.put("controllerInputs", "neutral P1/P2; no trace admission");
-            new ObjectMapper().writerWithDefaultPrettyPrinter()
+            EngineMappers.json().writerWithDefaultPrettyPrinter()
                     .writeValue(Path.of(args[5]).toFile(), engine.result);
             System.out.println("RUNTIME_LOAD_COMPLETE game=" + args[1]);
         } finally {

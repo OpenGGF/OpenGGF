@@ -372,7 +372,7 @@ final class GameLoopEndingSession {
     /**
      * Exits the ending sequence and returns to the title screen.
      */
-    private void exitEndingToTitleScreen() {
+    void exitEndingToTitleScreen() {
         LOGGER.info("Ending sequence complete, returning to title screen");
         startEndingReturn(host.sprites(), host.level(), host.mainCharacterCode(),
                 audioManager, host.fade(), host.resolvedGameplayContext(), this::doExitEndingToTitleScreen);

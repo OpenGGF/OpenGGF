@@ -33,7 +33,7 @@ final class ModSceneLauncher {
      * Opens the module's startup scene instead of the title screen. Returns false (doing
      * nothing) when there is none or in deterministic test mode.
      */
-    static boolean openStartupScene(GameLoop gameLoop, SonicConfigurationService config, long window,
+    static boolean openStartupScene(GameLoop gameLoop, SonicConfigurationService config, com.openggf.platform.HostWindow window,
             GraphicsManager graphics, int logicalWidth, int logicalHeight) {
         GameModule module = GameServices.module();
         // Only the engine-internal key opens a scene: ModBackedGamePatch serves it for the mod that
@@ -50,7 +50,7 @@ final class ModSceneLauncher {
                 GameServices.audio(),
                 romArt(module),
                 SavePaths.root(),
-                window == 0 ? null : mouseMapper(window, graphics, logicalWidth, logicalHeight),
+                window == null ? null : mouseMapper(window, graphics, logicalWidth, logicalHeight),
                 () -> exitToGameTitle(gameLoop),
                 () -> gameLoop.fadeOutTo(gameLoop::returnToMasterTitle),
                 library, launch -> {
@@ -78,7 +78,7 @@ final class ModSceneLauncher {
      * {@code gameplay} lets it launch stock runs, after which it is resumed. Both exits return
      * to the master title.
      */
-    static void openTitleEntryScene(GameLoop gameLoop, long window, GraphicsManager graphics,
+    static void openTitleEntryScene(GameLoop gameLoop, com.openggf.platform.HostWindow window, GraphicsManager graphics,
             int logicalWidth, int logicalHeight, com.openggf.mods.code.OwnedTitleEntry entry,
             com.openggf.mods.scene.SceneGameplay gameplay) {
         Runnable toMasterTitle = () -> gameLoop.fadeOutTo(gameLoop::returnToMasterTitle);
@@ -86,7 +86,7 @@ final class ModSceneLauncher {
                 GameServices.audio(),
                 null,
                 SavePaths.root(),
-                window == 0 ? null : mouseMapper(window, graphics, logicalWidth, logicalHeight),
+                window == null ? null : mouseMapper(window, graphics, logicalWidth, logicalHeight),
                 toMasterTitle,
                 toMasterTitle,
                 null,
@@ -125,7 +125,7 @@ final class ModSceneLauncher {
     }
 
     /** Window coordinates (GLFW screen units) to logical scene pixels, through the letterboxed viewport. */
-    private static SceneServices.MouseMapper mouseMapper(long window, GraphicsManager graphics, int logicalWidth,
+    private static SceneServices.MouseMapper mouseMapper(com.openggf.platform.HostWindow window, GraphicsManager graphics, int logicalWidth,
             int logicalHeight) {
         return (wx, wy) -> com.openggf.graphics.LogicalMouse.map(window, graphics, wx, wy, logicalWidth, logicalHeight);
     }

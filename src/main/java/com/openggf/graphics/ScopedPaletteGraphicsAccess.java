@@ -26,6 +26,9 @@ public final class ScopedPaletteGraphicsAccess {
         engineCaller();if(!valid(bank,graphics,owner))throw new IllegalArgumentException("Palette bank belongs to another owner, generation or render host");
         return bank.base;
     }
+    public static boolean rowsResident(Bank bank, GraphicsManager graphics, Object owner, int texture) {
+        return valid(bank, graphics, owner) && graphics.paletteTextures().scopedPaletteRowsResident(texture, bank.base);
+    }
     public static void release(Bank bank,Object owner) {
         engineCaller();if(bank==null)return;
         if(bank.owner!=owner)throw new IllegalArgumentException("Palette bank belongs to another owner");

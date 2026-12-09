@@ -1,5 +1,7 @@
 package com.openggf.net.identity;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
@@ -28,7 +30,6 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 
@@ -172,7 +173,7 @@ public final class PlayerIdentity {
 
     public static String fingerprintOf(byte[] publicKeyEncoded) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+            return HexBytes.format(MessageDigest.getInstance("SHA-256")
                     .digest(publicKeyEncoded));
         } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException("SHA-256 unavailable", impossible);

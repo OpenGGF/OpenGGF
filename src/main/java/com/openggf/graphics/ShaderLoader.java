@@ -5,14 +5,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 public class ShaderLoader {
     private static final Logger LOGGER = Logger.getLogger(ShaderLoader.class.getName());
 
     public static int loadShader(String filePath, int shaderType) throws IOException {
         // Load the shader source code from the classpath
-        String shaderSource = loadShaderSource(filePath);
+        String shaderSource = versionHeader() + loadShaderSource(filePath);
 
         // Create a new shader object
         int shaderId = glCreateShader(shaderType);
@@ -34,6 +34,12 @@ public class ShaderLoader {
         }
 
         return shaderId;
+    }
+
+    public static String versionHeader() {
+        return isEmbedded()
+                ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
+                : "#version 410 core\n";
     }
 
     static String loadShaderSource(String filePath) throws IOException {
