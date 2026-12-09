@@ -3112,7 +3112,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 			}
 			public PictureSelection pacingPicture(double hostPhase) {
-				return livePacedMotion.picture(hostPhase);
+				return livePacedMotion.gameSpeedPicture(hostPhase);
+			}
+			public PictureSelection modulePicture() {
+				return livePacedMotion.modulePicture();
 			}
 			public boolean draw(LivePictureRequest picture) {
 				liveSceneSubmissionsBefore = gameLoop.modSceneHost.renderedSubmissions();
@@ -3271,8 +3274,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Install live capture intent before native service dispatch. */
 	private void prepareLiveMotion(boolean interpolationActive) {
+		// The saved preference only. A module remainder is a level picture inside the
+		// frame, not this flag: it must not turn on Game Speed or above-rate blending.
+		boolean recording = liveCaptureController.state() == LiveCaptureController.State.ACTIVE;
 		livePacedMotion.beginService(configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)
-				&& liveCaptureController.state() != LiveCaptureController.State.ACTIVE);
+				&& !recording, !recording);
 		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}
 

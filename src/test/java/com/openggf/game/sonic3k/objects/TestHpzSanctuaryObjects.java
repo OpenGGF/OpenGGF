@@ -723,7 +723,7 @@ class TestHpzSanctuaryObjects {
                         .NATIVE_BIT_7_FULL_CONTROL);
         verify(player).setObjectMappingFrameControl(true);
         verify(player).setMappingFrame(0);
-        verify(player).setAnimationId(0x1C);
+        verify(player).setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.BLANK);
 
         controller.releaseFreshLockForTest(player);
         verify(player).applyObjectControlState(

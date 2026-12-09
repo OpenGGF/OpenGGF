@@ -144,7 +144,7 @@ https://github.com/sonicretro/skdisasm
 
 ### Sonic CD Disassembly (scddisasm)
 
-https://github.com/OpenGGF/scddisasm (pinned at `1ecc5f3af7ccfbe26c6c58c96e6e5bcfdd15d6ff`)
+https://git.openggf.com/OpenGGF/scddisasm (pinned at `1ecc5f3af7ccfbe26c6c58c96e6e5bcfdd15d6ff`)
 
 | Contributor        | Contribution                                                                        |
 |--------------------|-------------------------------------------------------------------------------------|

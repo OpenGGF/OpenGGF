@@ -133,7 +133,15 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager dataSelectImageCacheManager;
     private final LevelInitProfile levelInitProfile =
             new Sonic1LevelInitProfile(levelEventManager, switchManager, conveyorState);
-    private PhysicsProvider physicsProvider;
+    private final PhysicsProvider physicsProvider = new Sonic1PhysicsProvider();
+    private final WaterDataProvider waterDataProvider = new Sonic1WaterDataProvider();
+    private final Sonic1ModLevelSettingsProvider modLevelSettingsProvider = new Sonic1ModLevelSettingsProvider();
+    private final com.openggf.game.preview.TitlePreviewProvider titlePreviewProvider =
+            new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
+    private final S1SaveSnapshotProvider saveSnapshotProvider = new S1SaveSnapshotProvider();
+    private ScrollHandlerProvider scrollHandlerProvider;
+    private ZoneFeatureProvider zoneFeatureProvider;
+    private ObjectArtProvider objectArtProvider;
     private ObjectRegistry objectRegistry;
     private Sonic1PlcService plcService;
     private Rom additiveRom;
@@ -144,7 +152,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return modZoneAdapter; }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new Sonic1ModLevelSettingsProvider();
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -226,6 +234,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         additiveRom = java.util.Objects.requireNonNull(rom);
         additiveRingSheet = null;
         plcService = new Sonic1PlcService(rom);
+        // Fresh level assembly needs fresh feature and art state even on a same-zone reload.
+        // The ending also prepares art before the normal onLevelLoad callback.
+        zoneFeatureProvider = null;
+        objectArtProvider = null;
         return new Sonic1(rom);
     }
 
@@ -316,7 +328,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
-        return new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
+        return titlePreviewProvider;
     }
 
     @Override
@@ -353,17 +365,23 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public ScrollHandlerProvider getScrollHandlerProvider() {
-        return new Sonic1ScrollHandlerProvider();
+        if (scrollHandlerProvider == null) {
+            scrollHandlerProvider = new Sonic1ScrollHandlerProvider();
+        }
+        return scrollHandlerProvider;
     }
 
     @Override
     public ZoneFeatureProvider getZoneFeatureProvider() {
-        return new Sonic1ZoneFeatureProvider();
+        if (zoneFeatureProvider == null) {
+            zoneFeatureProvider = new Sonic1ZoneFeatureProvider();
+        }
+        return zoneFeatureProvider;
     }
 
     @Override
     public WaterDataProvider getWaterDataProvider() {
-        return new Sonic1WaterDataProvider();
+        return waterDataProvider;
     }
 
     @Override
@@ -397,8 +415,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public ObjectArtProvider getObjectArtProvider() {
-        // Keep provider per-load to avoid stale same-zone state carrying across restarts.
-        return new Sonic1ObjectArtProvider();
+        if (objectArtProvider == null) {
+            objectArtProvider = new Sonic1ObjectArtProvider();
+        }
+        return objectArtProvider;
     }
 
     @Override
@@ -542,6 +562,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @Override
     public void resetModuleScopedState() {
         plcService = null;
+        // The next ParallaxManager must start with fresh handlers and checkpoint scroll banks.
+        scrollHandlerProvider = null;
+        zoneFeatureProvider = null;
+        objectArtProvider = null;
     }
 
     @Override
@@ -553,9 +577,6 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public PhysicsProvider getPhysicsProvider() {
-        if (physicsProvider == null) {
-            physicsProvider = new Sonic1PhysicsProvider();
-        }
         return physicsProvider;
     }
 
@@ -615,7 +636,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return new S1SaveSnapshotProvider();
+        return saveSnapshotProvider;
     }
 
     @Override
@@ -723,26 +744,55 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             return DonorCapabilities.buildFallbackMap(
                     Sonic1AnimationIds.values(), Sonic1AnimationIds::toCanonical,
                     java.util.Map.ofEntries(
-                            // Non-native animations -> nearest native fallback
-                            java.util.Map.entry(CanonicalAnimation.SPINDASH,        CanonicalAnimation.DUCK),
+                            // Shared-family equivalents in S1
                             java.util.Map.entry(CanonicalAnimation.SKID,            CanonicalAnimation.STOP),
-                            java.util.Map.entry(CanonicalAnimation.SLIDE,           CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.BUBBLE,          CanonicalAnimation.GET_AIR),
+                            java.util.Map.entry(CanonicalAnimation.SLIDE,           CanonicalAnimation.WATER_SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT_FALL,       CanonicalAnimation.WATER_SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT_INTRO,      CanonicalAnimation.WATER_SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT2,           CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.BLANK,           CanonicalAnimation.NULL_ANIM),
+                            // Non-native animations -> nearest S1 native fallback
+                            java.util.Map.entry(CanonicalAnimation.SPINDASH,        CanonicalAnimation.DUCK),
                             java.util.Map.entry(CanonicalAnimation.BLINK,           CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.GET_UP,          CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.VICTORY,         CanonicalAnimation.WAIT),
-                            java.util.Map.entry(CanonicalAnimation.BLANK,           CanonicalAnimation.WAIT),
+                            java.util.Map.entry(CanonicalAnimation.GLIDE,           CanonicalAnimation.FLOAT2),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_DROP,      CanonicalAnimation.SPRING),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_LAND,      CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_SLIDE,     CanonicalAnimation.PUSH),
                             java.util.Map.entry(CanonicalAnimation.HANG2,           CanonicalAnimation.HANG),
+                            java.util.Map.entry(CanonicalAnimation.HANG_POLE,       CanonicalAnimation.HANG),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_CARRIED,   CanonicalAnimation.HANG),
                             java.util.Map.entry(CanonicalAnimation.BALANCE2,        CanonicalAnimation.BALANCE),
                             java.util.Map.entry(CanonicalAnimation.BALANCE3,        CanonicalAnimation.BALANCE),
                             java.util.Map.entry(CanonicalAnimation.BALANCE4,        CanonicalAnimation.BALANCE),
                             java.util.Map.entry(CanonicalAnimation.FLY,             CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY,       CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM,      CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.FLOAT2),
                             java.util.Map.entry(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT),
-                            java.util.Map.entry(CanonicalAnimation.BUBBLE,          CanonicalAnimation.GET_AIR),
-                            java.util.Map.entry(CanonicalAnimation.HURT2,           CanonicalAnimation.HURT),
-                            java.util.Map.entry(CanonicalAnimation.HURT_FALL,       CanonicalAnimation.HURT)
+                            java.util.Map.entry(CanonicalAnimation.PEELOUT,         CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.GIVE_UP,         CanonicalAnimation.WAIT),
+                            java.util.Map.entry(CanonicalAnimation.STAND_ROTATE,    CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.RUN_3D,          CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.ROLL_3D,         CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.FALL_AWAY,       CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.GROW,            CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.SHRINK_MINI,     CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.BOOSTER,         CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE,     CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_UP, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_UP,  CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_DOWN, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_DOWN, CanonicalAnimation.ROLL)
                     ));
         }
 

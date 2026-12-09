@@ -78,7 +78,7 @@ Choose one option. Native release packages need no Java install.
 
 ### Option A: Download a Release
 
-1. Download a package for your platform from [GitHub Releases](https://github.com/OpenGGF/OpenGGF/releases):
+1. Download a package for your platform from [OpenGGF Releases](https://git.openggf.com/OpenGGF/OpenGGF/releases):
 
    | Platform | Package | Start it with |
    |---|---|---|
@@ -107,7 +107,7 @@ Source builds also need Git, Python 3 and Maven; see
 terminal. On Windows, use `tools/testing/install-hooks.ps1` and your Python 3 launcher.
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package

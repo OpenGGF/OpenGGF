@@ -71,7 +71,7 @@ integration, history policy, BizHawk dependency boundary, and 0.6 cutover gates.
 
 ## Project identity
 
-- GitHub repository: `https://github.com/OpenGGF/TraceChaser`
+- Repository: `https://git.openggf.com/OpenGGF/TraceChaser`
 - Project name: **TraceChaser**
 - Git description: `Trace recording and analysis tools used by OpenGGF.`
 - Initial repository shape: history-preserving import with recognisable
@@ -344,7 +344,7 @@ OpenGGF adds:
 ```ini
 [submodule "tools/tracechaser"]
     path = tools/tracechaser
-    url = https://github.com/OpenGGF/TraceChaser.git
+    url = https://git.openggf.com/OpenGGF/TraceChaser.git
 ```
 
 The gitlink points at the commit tagged as the first OpenGGF-compatible

@@ -1,7 +1,7 @@
 # Lessons from the OpenGGF-Media archive
 
 Paths are relative to the
-[OpenGGF-Media](https://github.com/OpenGGF/OpenGGF-Media) `projects/`
+[OpenGGF-Media](https://git.openggf.com/OpenGGF/OpenGGF-Media) `projects/`
 directory. The finished videos are external; the edit code and READMEs are in
 the archive.
 
@@ -67,7 +67,7 @@ Revision three is a rendered 51-second short with fourteen named lines, held
 zoom one, active blocking and original panel skins. Its complete playback and
 transition sequences received bounded agent review; decoded exports contain
 3,060 frames with no reported browser drops. Production sources and review limits
-are preserved in [OpenGGF-Media](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/stageplay).
+are preserved in [OpenGGF-Media](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/projects/stageplay).
 The user subsequently rejected the implausible manually positioned jump and asked
 for default floor contact and native physical direction. Revision three is therefore
 a superseded take, despite its successful decoding and bounded agent review.
@@ -90,7 +90,7 @@ so a landing appeared in empty space. Codec checks, telemetry and the earlier
 bounded agent review all missed it. Revision six aligns foreground, priority
 masks and sprites in the directed view; all 4,860 native state records remain
 unchanged. The exact source and replacement captures are preserved in the
-[Stageplay archive](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/stageplay).
+[Stageplay archive](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/projects/stageplay).
 
 Review feet and supporting surfaces through vertical pans and follow handoffs,
 including the landing consequence. Keep native background behavior distinct from

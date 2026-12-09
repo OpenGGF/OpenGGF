@@ -66,7 +66,7 @@ repairing the retired `docs/guide/PLAN.md` path.
 
 - [x] **Step 1: Change the default clone command**
 
-Use `git clone https://github.com/OpenGGF/OpenGGF.git` in the default setup block.
+Use `git clone https://git.openggf.com/OpenGGF/OpenGGF.git` in the default setup block.
 
 - [x] **Step 2: Add the optional research step**
 

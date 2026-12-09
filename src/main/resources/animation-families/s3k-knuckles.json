@@ -1,0 +1,589 @@
+{
+  "0": {
+    "animation": "WALK",
+    "family": "WALK",
+    "phases": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "1": {
+    "animation": "RUN",
+    "family": "RUN",
+    "phases": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "2": {
+    "animation": "ROLL",
+    "family": "ROLL",
+    "phases": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      3,
+      0,
+      4
+    ]
+  },
+  "3": {
+    "animation": "ROLL2",
+    "family": "ROLL",
+    "phases": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      3,
+      0,
+      4
+    ]
+  },
+  "4": {
+    "animation": "PUSH",
+    "family": "PUSH",
+    "phases": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "5": {
+    "animation": "WAIT",
+    "family": "WAIT",
+    "phases": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      9,
+      10,
+      11,
+      11,
+      5,
+      4
+    ]
+  },
+  "6": {
+    "animation": "BALANCE",
+    "family": "BALANCE",
+    "phases": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      8,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      11,
+      11
+    ]
+  },
+  "7": {
+    "animation": "LOOK_UP",
+    "family": "LOOK_UP",
+    "phases": [
+      0,
+      1
+    ]
+  },
+  "8": {
+    "animation": "DUCK",
+    "family": "DUCK",
+    "phases": [
+      0,
+      1
+    ]
+  },
+  "9": {
+    "animation": "SPINDASH",
+    "family": "SPINDASH",
+    "phases": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      3,
+      0,
+      4,
+      0,
+      5
+    ]
+  },
+  "10": {
+    "animation": null,
+    "family": null,
+    "phases": [
+      0,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
+  },
+  "11": {
+    "animation": null,
+    "family": null,
+    "phases": [
+      0
+    ]
+  },
+  "12": {
+    "animation": "BALANCE2",
+    "family": "BALANCE2",
+    "phases": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      5,
+      5,
+      5,
+      6,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9
+    ]
+  },
+  "13": {
+    "animation": "SKID",
+    "family": "SKID",
+    "phases": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "14": {
+    "animation": "FLOAT",
+    "family": "FLOAT2",
+    "phases": [
+      0
+    ]
+  },
+  "15": {
+    "animation": "FLOAT2",
+    "family": "FLOAT2",
+    "phases": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "16": {
+    "animation": "SPRING",
+    "family": "SPRING",
+    "phases": [
+      0
+    ]
+  },
+  "17": {
+    "animation": "HANG",
+    "family": "HANG",
+    "phases": [
+      0,
+      1
+    ]
+  },
+  "18": {
+    "animation": null,
+    "family": "LEAP1",
+    "phases": [
+      0,
+      0,
+      0
+    ]
+  },
+  "19": {
+    "animation": "VICTORY",
+    "family": "VICTORY",
+    "phases": [
+      0,
+      1,
+      1,
+      1,
+      2,
+      3
+    ]
+  },
+  "20": {
+    "animation": "HANG2",
+    "family": "HANG2",
+    "phases": [
+      0
+    ]
+  },
+  "21": {
+    "animation": "BUBBLE",
+    "family": "BUBBLE",
+    "phases": [
+      0,
+      0,
+      1,
+      2
+    ]
+  },
+  "22": {
+    "animation": "BURNT",
+    "family": "BURNT",
+    "phases": [
+      0
+    ]
+  },
+  "23": {
+    "animation": "DROWN",
+    "family": "DROWN",
+    "phases": [
+      0
+    ]
+  },
+  "24": {
+    "animation": "DEATH",
+    "family": "DEATH",
+    "phases": [
+      0
+    ]
+  },
+  "25": {
+    "animation": "HURT_INTRO",
+    "family": "HURT_FALL",
+    "phases": [
+      0
+    ]
+  },
+  "26": {
+    "animation": "HURT",
+    "family": "HURT",
+    "phases": [
+      0
+    ]
+  },
+  "27": {
+    "animation": "HURT_FALL",
+    "family": "HURT_FALL",
+    "phases": [
+      0
+    ]
+  },
+  "28": {
+    "animation": "BLANK",
+    "family": "BLANK",
+    "phases": [
+      0
+    ]
+  },
+  "29": {
+    "animation": null,
+    "family": null,
+    "phases": [
+      0,
+      1
+    ]
+  },
+  "30": {
+    "animation": null,
+    "family": null,
+    "phases": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "31": {
+    "animation": "SUPER_TRANSFORM",
+    "family": "SUPER_TRANSFORM",
+    "phases": [
+      0,
+      0,
+      1,
+      2,
+      1,
+      2,
+      1,
+      2,
+      1,
+      2,
+      1,
+      2
+    ]
+  },
+  "32": {
+    "animation": "GLIDE",
+    "family": "GLIDE",
+    "phases": [
+      0
+    ]
+  },
+  "33": {
+    "animation": "GLIDE_DROP",
+    "family": "GLIDE_DROP",
+    "phases": [
+      0,
+      1
+    ]
+  },
+  "34": {
+    "animation": "GLIDE_LAND",
+    "family": "GLIDE_LAND",
+    "phases": [
+      0
+    ]
+  },
+  "35": {
+    "animation": "GLIDE_SLIDE",
+    "family": "GLIDE_SLIDE",
+    "phases": [
+      0
+    ]
+  },
+  "36": {
+    "animation": null,
+    "family": "VICTORY",
+    "phases": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      3,
+      1
+    ]
+  }
+}

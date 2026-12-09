@@ -6,7 +6,7 @@ The lead's independent review found no blockers and confirmed the level clock,
 seamless AIZ1→AIZ2 word preservation and atomic restore. This audit incorporates
 its four corrections and two record-only findings. Original attempt logs remain
 under `target/`; the original command/result catalogue is retained in
-[the reviewed audit](https://github.com/OpenGGF/OpenGGF/blob/d4c08045a44d9000861d5baf8b14e9f300a914c0/docs/architecture/audits/2026-11-16-s3k-aiz-event-publication.md).
+[the reviewed audit](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/d4c08045a44d9000861d5baf8b14e9f300a914c0/docs/architecture/audits/2026-11-16-s3k-aiz-event-publication.md).
 
 ## ROM owners, frame order and initial witness
 

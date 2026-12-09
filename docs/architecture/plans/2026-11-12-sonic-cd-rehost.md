@@ -3,7 +3,7 @@
 Date: 2026-11-12. Status: selected course correction. Supersedes the
 implementation plan and handovers on `feature/ai-nothing-to-see-here`
 (frozen at `8c84fb76a` as a reference; never continue its frame frontier).
-The [fourth-game design](https://github.com/OpenGGF/OpenGGF/blob/feature/ai-nothing-to-see-here/docs/architecture/designs/2026-10-23-sonic-cd-fourth-game.md)
+The [fourth-game design](https://git.openggf.com/OpenGGF/OpenGGF/src/branch/feature/ai-nothing-to-see-here/docs/architecture/designs/2026-10-23-sonic-cd-fourth-game.md)
 still holds; this plan returns to the shape it chose.
 
 This is the only planning document a lane needs. Lanes read this file, their
@@ -390,11 +390,11 @@ fixes noted below. The order is not a priority order.
   `TestCdUnhostedObjectCensus`; 54 before Robotnik's projector was hosted).
 - Robotnik's projector picture and destruction are compared with native in
   Palmtree Panic only. Wacky Workbench's hologram animals are hosted
-  ([PR #395](https://github.com/OpenGGF/OpenGGF/pull/395), merged).
-  [PR #408](https://github.com/OpenGGF/OpenGGF/pull/408) hosts Tidal Tempest's
+  ([PR #395](https://git.openggf.com/OpenGGF/OpenGGF/pulls/395), merged).
+  [PR #408](https://git.openggf.com/OpenGGF/OpenGGF/pulls/408) hosts Tidal Tempest's
   projector holograms. Collision Chaos's
   ground hologram animation remains unverified.
-- After [PR #397](https://github.com/OpenGGF/OpenGGF/pull/397) merged at
+- After [PR #397](https://git.openggf.com/OpenGGF/OpenGGF/pulls/397) merged at
   `a9547c71ac`, `TestCdRingNativeParity` matches the ring counter, placed-ring
   (`$10`) positions, lost-ring (`$11`) counts, and slot identity for both types
   on R81A, R81B and R81C. Hosting Metallic Madness's Poh-Bee (`$2E`)
