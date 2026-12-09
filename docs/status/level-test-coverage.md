@@ -139,6 +139,16 @@ capsule checker rewind, landing lift and hit-flash collision restore. The
 records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
+S2 Emerald Hill Act 2 defeat rendering uses the stock Sonic and Tails
+complete-emeralds recording. Trace row 2849 and the BizHawk 2.11 image at
+BK2 row 59,881 show the same sprite-table publication. The comparison covers
+the blast's grass overlap, the first-display delay and the chassis and far
+wheel at the native scanline limits. The
+[shared-art rendering regression](../../src/test/java/com/openggf/game/sonic2/TestSonic2PlcSharedArtRendering.java)
+also checks the VDP priority of all seven Obj58 frames after art publication.
+The shared-art check does not cover full defeat routes for other bosses,
+additional viewports and teams, or a rewind through the defeat sequence.
+
 Sky Chase ride transfers and Wing Fortress arena initialization add focused
 checks for the Tornado's post-jump vertical tick, the case trigger boundaries,
 and the platform and spike slot dispatches. Both stock level-select fixtures

@@ -704,7 +704,7 @@ public class TestDEZDeathEggRobot {
 
         verify(renderManager).getBossExplosionRenderer();
         verify(renderManager, never()).getRenderer(com.openggf.game.sonic2.Sonic2ObjectArtKeys.DEZ_BOSS);
-        verify(bossExplosionRenderer).drawFrameIndex(3, 0x700, 0x120, false, false);
+        verify(bossExplosionRenderer).drawFrameIndexForcedPriority(3, 0x700, 0x120, false, false, -1, false);
     }
 
     // ========================================================================

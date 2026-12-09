@@ -112,6 +112,14 @@
   "@settings.key.widescreen_draw_mode.help": {
     "description": "Settings help for stable configuration key WIDESCREEN_DRAW_MODE. Technical YAML documentation remains separate."
   },
+  "settings.key.object_slot_capacity.label": "Object slot limit",
+  "@settings.key.object_slot_capacity.label": {
+    "description": "Settings label for OBJECT_SLOT_CAPACITY (objects.slotCapacity)."
+  },
+  "settings.key.object_slot_capacity.help": "Auto adds room for objects in Edge widescreen or when a mutator needs it. Applies at the next fresh level load.",
+  "@settings.key.object_slot_capacity.help": {
+    "description": "Settings help for the object slot limit."
+  },
   "settings.key.widescreen_dormant_style.label": "Sleeping objects",
   "@settings.key.widescreen_dormant_style.label": {
     "description": "Settings label for stable configuration key WIDESCREEN_DORMANT_STYLE (display.widescreenDormantStyle)."
@@ -1611,6 +1619,14 @@
   "settings.value.NATIVE": "Native",
   "@settings.value.NATIVE": {
     "description": "OpenGGF host UI: settings.value.NATIVE. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.ROM": "ROM limit",
+  "@settings.value.ROM": {
+    "description": "Option that uses the original game's object slot limit."
+  },
+  "settings.value.EXTENDED": "Extended",
+  "@settings.value.EXTENDED": {
+    "description": "Option that allows extra object slots after the original table fills."
   },
   "settings.value.GREYSCALE": "Greyscale",
   "@settings.value.GREYSCALE": {

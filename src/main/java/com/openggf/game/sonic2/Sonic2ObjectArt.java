@@ -2670,15 +2670,23 @@ public class Sonic2ObjectArt {
     /**
      * Load Boss Explosion sprite sheet (Obj58).
      * Uses ArtNem_FieryExplosion with mappings from Obj58_MapUnc_2D50A.
-     * Palette line 0 (as per art tile).
+     * Obj58_Init (s2.asm:61314-61320) sets palette line 0 and VDP priority in the art word.
      */
     public ObjectSpriteSheet loadBossExplosionSheet() {
         Pattern[] patterns = safeLoadNemesisPatterns(Sonic2Constants.ART_NEM_FIERY_EXPLOSION_ADDR, "BossExplosion");
         if (patterns.length == 0) {
             return null;
         }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(address(reader, Sonic2Constants.MAP_UNC_BOSS_EXPLOSION_ADDR));
-        return new ObjectSpriteSheet(patterns, mappings, 0, 1);
+        List<SpriteMappingFrame> mappings = loadMappingFrames(
+                address(reader, Sonic2Constants.MAP_UNC_BOSS_EXPLOSION_ADDR));
+        List<SpriteMappingFrame> highPriorityMappings = mappings.stream()
+                .map(frame -> new SpriteMappingFrame(frame.pieces().stream()
+                        .map(piece -> new SpriteMappingPiece(
+                                piece.xOffset(), piece.yOffset(), piece.widthTiles(), piece.heightTiles(),
+                                piece.tileIndex(), piece.hFlip(), piece.vFlip(), piece.paletteIndex(), true))
+                        .toList()))
+                .toList();
+        return new ObjectSpriteSheet(patterns, highPriorityMappings, 0, 1);
     }
 
     /**

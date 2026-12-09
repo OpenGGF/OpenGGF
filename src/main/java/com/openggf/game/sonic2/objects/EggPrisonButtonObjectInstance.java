@@ -182,6 +182,10 @@ public class EggPrisonButtonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // Obj3E_ObjLoadData (s2.asm:84951-84955) gives the button a $10 sprite half-width.
+        if (!isWithinBuildSpritesBounds(spawn.x(), currentY, 0x10, 32)) {
+            return;
+        }
         ObjectRenderManager renderManager = services().renderManager();
         PatternSpriteRenderer renderer = renderManager != null
                 ? renderManager.getEggPrisonRenderer()

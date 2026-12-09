@@ -2,6 +2,8 @@ package com.openggf.stageplay.runtime;
 
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.TilePriorityFBO;
+import com.openggf.level.LevelManager;
+import com.openggf.level.LevelSpritePresentation;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.FboHelper;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
 import static org.lwjgl.opengl.GL13.*;
@@ -29,6 +33,41 @@ class TestStageplayWorldPresentation {
         assertThrows(IllegalArgumentException.class, () -> StageplayWorldPresentation.validate(1920, 1080, .05));
         assertThrows(IllegalArgumentException.class, () -> StageplayWorldPresentation.validate(320, 224, Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> StageplayWorldPresentation.validate(320, 224, 0));
+    }
+
+    @Test void nativeScaleMidPanDrawsOnlyNativePalettePixels() {
+        int width = 12, height = 6;
+        try (var context = PresentationOffscreenTestContext.openConfigured(
+                width, height, PresentationOffscreenTestContext.LegacyProfile.CORE_41);
+             var viewport = mockStatic(LevelSpritePresentation.class);
+             var presentation = new StageplayWorldPresentation()) {
+            var level = mock(LevelManager.class);
+            viewport.when(() -> LevelSpritePresentation.viewportWidth(level)).thenReturn(width);
+            viewport.when(() -> LevelSpritePresentation.viewportHeight(level)).thenReturn(height);
+            // The fixture supplies a deterministic striped world in the production camera scopes.
+            viewport.when(() -> LevelSpritePresentation.withCinematicView(
+                    eq(level), anyInt(), anyInt(), anyInt(), anyInt(), any(Runnable.class)))
+                    .thenAnswer(call -> { call.<Runnable>getArgument(5).run(); return null; });
+            viewport.when(() -> LevelSpritePresentation.withCinematicTile(
+                    eq(level), anyInt(), anyInt(), anyInt(), anyInt(), any(Runnable.class)))
+                    .thenAnswer(call -> { call.<Runnable>getArgument(5).run(); return null; });
+            glViewport(0, 0, width, height);
+            glClearColor(0, 1, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+
+            presentation.draw(new GraphicsManager(), level, .625, .625, 1, width, height,
+                    TestStageplayWorldPresentation::paintWorld);
+
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+                int[] rgba = pixel(x, height - 1 - y);
+                int red = x % 2 == 0 ? 0 : 255;
+                assertEquals(red, rgba[0], "red at " + x + "," + y);
+                assertEquals(32 * (y + 1), rgba[1], "green at " + x + "," + y);
+                assertEquals(255 - red, rgba[2], "blue at " + x + "," + y);
+            }
+            glDisable(GL_SCISSOR_TEST);
+            assertEquals(GL_NO_ERROR, glGetError());
+        }
     }
 
     @Test void fractionalZoomIntegratesOnlyCompletedOpaqueWorldPixelsAcrossTileEdges() {

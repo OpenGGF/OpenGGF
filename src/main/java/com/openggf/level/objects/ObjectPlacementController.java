@@ -471,19 +471,11 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         this.windowingStrategy = strategy != null ? strategy : ObjectWindowingStrategy.LEGACY;
     }
 
-    boolean reservedSlotWaitsForNextObjectPass(int slotIndex, boolean updating,
-            int currentGlobalExecSlot, ObjectSlotLayout slotLayout) {
-        if (!updating || currentGlobalExecSlot < 0 || !slotLayout.isDynamicSlot(slotIndex)) {
-            return false;
-        }
-        return slotIndex <= currentGlobalExecSlot;
-    }
-
     boolean reallocateToFirstFreeDynamicSlot(AbstractObjectInstance object,
             SlotAllocator slotAllocator, ObjectSlotLayout slotLayout,
             ObjectInstance[] execOrder, boolean updating,
             BitSet slotsFreedDuringObjectPass, java.util.function.IntSupplier plainAllocator) {
-        if (object == null || !slotLayout.isDynamicSlot(object.getSlotIndex())) {
+        if (object == null || !slotAllocator.isAllocatableSlot(object.getSlotIndex())) {
             return false;
         }
         int oldSlot = object.getSlotIndex();
@@ -497,7 +489,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             return false;
         }
         object.setSlotIndex(newSlot);
-        int oldExecIndex = slotLayout.toExecIndex(oldSlot);
+        // The native helper's historical offset is retained for native slots.
+        int oldExecIndex = slotAllocator.isOverflowSlot(oldSlot) ? oldSlot
+                : slotLayout.toExecIndex(oldSlot);
         if (oldExecIndex >= 0 && oldExecIndex < execOrder.length
                 && execOrder[oldExecIndex] == object) {
             execOrder[oldExecIndex] = null;
