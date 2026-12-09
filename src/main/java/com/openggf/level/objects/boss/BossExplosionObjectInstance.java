@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 
 import java.util.List;
 
@@ -77,6 +78,12 @@ public class BossExplosionObjectInstance extends AbstractObjectInstance
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed()) {
+            return;
+        }
+        // Obj58_Init (s2.asm:61314-61326) plays sound and returns. Obj58_Main
+        // first submits frame zero after decrementing its animation timer.
+        if (spawn.objectId() == Sonic2ObjectIds.BOSS_EXPLOSION
+                && mappingFrame == 0 && frameTimer == FRAME_DELAY) {
             return;
         }
         var renderManager = services().renderManager();

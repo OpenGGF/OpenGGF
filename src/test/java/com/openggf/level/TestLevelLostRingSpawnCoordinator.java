@@ -1,5 +1,7 @@
 package com.openggf.level;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSlotLayout;
@@ -34,8 +36,17 @@ class TestLevelLostRingSpawnCoordinator {
     private AbstractPlayableSprite player;
 
     private AtomicReference<GameplayMutatorPolicy> bindPolicy(int percent, int cap, ObjectSlotLayout layout) {
-        var policy = new AtomicReference<>(new GameplayMutatorPolicy(percent, cap, 100, 0xC00, 100, false));
+        return bindPolicy(new GameplayMutatorPolicy(percent, cap, 100, 0xC00, 100, false),
+                layout, "ROM");
+    }
+
+    private AtomicReference<GameplayMutatorPolicy> bindPolicy(GameplayMutatorPolicy initial,
+            ObjectSlotLayout layout, String capacity) {
+        var policy = new AtomicReference<>(initial);
         var services = mock(ObjectServices.class);
+        var config = mock(SonicConfigurationService.class);
+        when(config.getString(SonicConfiguration.OBJECT_SLOT_CAPACITY)).thenReturn(capacity);
+        when(services.configuration()).thenReturn(config);
         var world = MutatorPhysicsWorld.create(policy::get);
         when(services.worldSession()).thenReturn(world);
         var registry = mock(ObjectRegistry.class);
@@ -83,14 +94,17 @@ class TestLevelLostRingSpawnCoordinator {
                 .map(call -> List.<Object>of(call.getArguments())).findFirst().orElse(List.of());
     }
 
-    @Test
-    void deferredFullInventoryReservesOnlyTheNativePortionAndLatchesAcrossRewind() {
-        var policy = bindPolicy(100, 0, ObjectSlotLayout.SONIC_3K);
-        policy.set(new GameplayMutatorPolicy(100, 0, true, 100, 0xC00, 100, false));
+    @ParameterizedTest
+    @CsvSource({"ROM,90", "AUTO,150"})
+    void deferredFullInventoryReservesToCapacityAndLatchesAcrossRewind(String capacity, int expected) {
+        var policy = bindPolicy(new GameplayMutatorPolicy(100, 0, true, 100, 0xC00, 100, false),
+                ObjectSlotLayout.SONIC_3K, capacity);
         when(player.getRingCount()).thenReturn(150);
         coordinator.queue(player, 40, true);
-        assertEquals(32, objects.getAllocatedSlotCount());
+        assertEquals(expected, objects.getAllocatedSlotCount());
         var saved = coordinator.capture();
+        coordinator.reset();
+        assertEquals(0, objects.getAllocatedSlotCount());
         // A later LIVE edit back to the native ceiling cannot shrink an already latched spill.
         policy.set(GameplayMutatorPolicy.STOCK);
         var recreated = mock(AbstractPlayableSprite.class);
@@ -98,11 +112,13 @@ class TestLevelLostRingSpawnCoordinator {
         when(recreated.getRingCount()).thenReturn(150);
         manager.spriteManager.addSprite(recreated);
         coordinator.restore(saved);
+        coordinator.reconcileReservationsAfterRewindRestore();
+        assertEquals(expected, objects.getAllocatedSlotCount());
         manager.frameCounter = 41;
         coordinator.processPending();
         List<Object> call = invocation("spawnLostRingsBeyondNativeLimitWithInitialObjectStep");
         assertEquals(List.of(recreated, 150, 41, 0x120, 0x90), call.subList(0, 5));
-        assertEquals(32, ((int[]) call.get(5)).length);
+        assertEquals(expected, ((int[]) call.get(5)).length);
         assertEquals(List.of(true, true), call.subList(6, 8));
         verify(rings, never()).spawnLostRingsWithInitialObjectStep(
                 any(), anyInt(), anyInt(), anyInt(), anyInt(), any(), anyBoolean(), anyBoolean());

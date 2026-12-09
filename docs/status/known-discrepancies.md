@@ -189,6 +189,7 @@ no discrepancy entry was added or reclassified by the cutover.
 57. [Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window) — Hardware limit
 58. [Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera](#held-native-widescreen-picture-draws-the-background-from-its-centred-camera) — Engine feature
 59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
+60. [Extended Object Slot Capacity](#extended-object-slot-capacity) — Engine feature
 
 ---
 
@@ -3420,3 +3421,13 @@ and `WriteYM2Trk` (Sound Drivers/FM/_Driver.asm:703-707) select the part and
 add the channel offset. Key-offs write `0,1,2,4,5,6` to `$28`. OpenGGF has no boot-ROM
 stream and omits both BIOS-driven effects. The engine holds FM1 until
 another FM1 request replaces the track and leaves other FM effects playing.
+
+## Extended Object Slot Capacity
+
+Extended capacity admits objects to an overflow range after a native allocation
+fails. Overflow objects execute in address order after the native table. The
+collision response list admits entries beyond the ROM's 63-entry limit. Once
+either limit is exceeded, later object admission, contact and RNG draws can
+diverge from the ROM. The native slots
+keep their addresses and lost-ring probe phases. Trace replays and timed or
+Competition runs use ROM capacity. See [object slots](../../CONFIGURATION.md#object-slots).

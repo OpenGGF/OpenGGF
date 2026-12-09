@@ -171,4 +171,31 @@ class TestSuperSonicBrosScene {
         }
     }
 
+    /**
+     * The select screen's Robotnik portrait shows him in the Egg Mobile, island carving keeps
+     * narrow solid props' height while trimming walls to their foot, and IceCap's and Mushroom
+     * Hill's islands and platforms draw standing art whole or not at all: IceCap's crystal pillars
+     * whole, Mushroom Hill's pulley ratchet left out. IceCap's two ledges bob clear of the
+     * pillars at every frame, stay within every fighter's full jump and carry a fighter standing
+     * on them.
+     */
+    @Test
+    void robotnikPortraitAndIslandCarving() throws Exception {
+        try (ExampleModHarness harness = open()) {
+            Path checks = java.nio.file.Files.createDirectories(work.resolve("stage-art-checks"));
+            String cp = work.resolve("build/classes") + java.io.File.pathSeparator + System.getProperty("java.class.path");
+            assertEquals(0, javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                    "--release", "25", "-cp", cp, "-d", checks.toString(),
+                    PROJECT.resolve("src/test/java/sonicbros/view/StageArtChecks.java").toString()));
+            try (var loader = new java.net.URLClassLoader(new java.net.URL[] {checks.toUri().toURL(),
+                    work.resolve("build/classes").toUri().toURL()}, getClass().getClassLoader())) {
+                var rom = com.openggf.mods.scene.host.SceneRomArtFactory.forModule(
+                        GameServices.module(), GameServices.rom().getRom());
+                loader.loadClass("sonicbros.view.StageArtChecks")
+                        .getMethod("check", com.openggf.mods.scene.SceneRomArt.class).invoke(null, rom);
+            }
+            clean(harness);
+        }
+    }
+
 }

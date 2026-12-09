@@ -300,6 +300,11 @@ is repeated in all four orientations. Mapping and DPLC references are packed
 into strides at materialization; source tiles are shared. Mod sheets have no
 implicit native tumble or Super alternate frames.
 
+Optional `PEELOUT` is a speed-driven top-speed cycle with the same slope rules
+as WALK and RUN. Sonic CD selects it in place of RUN at its high-speed
+threshold (`SonAni_Peelout`, ground speed $A00 or more). Hosts without that tier,
+and sheets without `PEELOUT`, keep RUN.
+
 ROM-free standalone modules have no native ID vocabulary; their default presentation
 retains the authored `WAIT` cycle. Native profile binding applies to stock hosts.
 

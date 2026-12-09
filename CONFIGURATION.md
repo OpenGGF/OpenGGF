@@ -141,6 +141,12 @@ ui:
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
 
+### Object slots
+
+| Key | YAML | Type | Default | Notes |
+|---|---|---|---|---|
+| `OBJECT_SLOT_CAPACITY` | `objects.slotCapacity` | enum | `"AUTO"` | `ROM` uses the game's native limit. `EXTENDED` adds up to 128 overflow slots for standard play. `AUTO` uses extended capacity in widescreen EDGE and when a mutator needs it, such as full-inventory Ringfall. Takes effect at the next fresh level load. Traces, timed runs and Competition use ROM capacity. |
+
 ### Display shader library
 
 Display shaders are user-supplied post-processing shaders loaded from the root-level

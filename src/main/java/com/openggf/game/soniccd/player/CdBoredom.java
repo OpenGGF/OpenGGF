@@ -60,7 +60,16 @@ public final class CdBoredom {
 
     /** {@code cmpi.b #$2B,oAnim(a0)}: the player is giving up. */
     public static boolean givingUp(AbstractPlayableSprite player) {
-        return !com.openggf.game.CrossGameFeatureProvider.isActive() && player != null && (player.getAnimationId() & 0xFF) == CdAnimationIds.GIVE_UP;
+        return player != null && wearsNativeSheet(player) && (player.getAnimationId() & 0xFF) == CdAnimationIds.GIVE_UP;
+    }
+
+    /**
+     * The give-up script, its jump frame ($17) and the "I'm outta here" voice belong to CD Sonic's own
+     * sheet. A donated cartridge sheet or a creator character's sheet has no such sequence: its
+     * mapping indices are unrelated, so it keeps normal movement instead.
+     */
+    static boolean wearsNativeSheet(AbstractPlayableSprite player) {
+        return !com.openggf.game.CrossGameFeatureProvider.isActive() && player.characterKey().isBuiltin();
     }
 
     /**
@@ -68,9 +77,9 @@ public final class CdBoredom {
      * give-up test.
      */
     PlayerStageRoutines.GroundMode groundMode(AbstractPlayableSprite player, boolean mini) {
-        // Cartridge sheets have no CD give-up sequence or its frame-triggered jump.
-        // Keep normal movement rather than interpreting unrelated donor frames as that sequence.
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+        // Donor and creator sheets have no CD give-up sequence or its frame-triggered jump.
+        // Keep normal movement rather than interpreting unrelated frames as that sequence.
+        if (!wearsNativeSheet(player)) {
             timer = 0;
             return PlayerStageRoutines.GroundMode.NORMAL;
         }
