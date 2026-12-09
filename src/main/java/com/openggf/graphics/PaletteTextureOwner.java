@@ -409,7 +409,7 @@ final class PaletteTextureOwner {
 			java.util.Arrays.fill(paletteRowUploaded, false);
 			combinedPaletteTextureId = glGenTextures();
 			currentPaletteTextureHeight = requiredHeight;
-			ByteBuffer emptyBuffer = MemoryUtil.memAlloc(COLORS_PER_PALETTE * 4 * requiredHeight);
+			ByteBuffer emptyBuffer = MemoryUtil.memCalloc(COLORS_PER_PALETTE * 4 * requiredHeight, 1);
 			try {
 				glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
 				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, requiredHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, emptyBuffer);

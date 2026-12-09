@@ -32,6 +32,15 @@ def _files(base: Path) -> set[Path]:
     return {p.relative_to(base) for p in base.rglob('*') if p.is_file() or p.is_symlink()}
 
 
+def _same_file(source: Path, mirror: Path) -> bool:
+    # Compare raw bytes directly rather than filecmp.cmp: even with shallow=False,
+    # filecmp caches by (mode, size, mtime) and returns stale negatives after
+    # copytree/copy2 on coarse-mtime filesystems when file sizes match.
+    if mirror.is_symlink() or not source.is_file() or not mirror.is_file():
+        return False
+    return source.read_bytes() == mirror.read_bytes()
+
+
 def drift(root: Path) -> list[str]:
     """Return human-readable differences between the canonical tree and its mirror."""
     source, mirror = root / CANONICAL, root / MIRROR
@@ -40,9 +49,8 @@ def drift(root: Path) -> list[str]:
     wanted, present = _files(source), _files(mirror)
     problems = [f'missing {MIRROR / p}' for p in sorted(wanted - present)]
     problems += [f'extra {MIRROR / p}' for p in sorted(present - wanted)]
-    # A copied file can retain its predecessor's size and timestamp.
     problems += [f'differs {MIRROR / p}' for p in sorted(wanted & present)
-                 if (source / p).read_bytes() != (mirror / p).read_bytes()]
+                 if not _same_file(source / p, mirror / p)]
     return problems
 
 

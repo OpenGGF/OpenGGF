@@ -126,7 +126,9 @@ under the matching area heading; see the
 
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
   original 512-pixel background strip, retains the streamed hills under the
-  water shear and matches the cartridge's fixed-point water perspective.
+  water shear at native 320-pixel width (using the layout-backed renderer in
+  widescreen and directed views so mountains and hills never clip past the
+  320-pixel stream), and matches the cartridge's fixed-point water perspective.
   Green Hill flowers follow the original tile update order. Sonic 1 also
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
@@ -1945,6 +1947,19 @@ under the matching area heading; see the
   headless gameplay and trace capture tools have `--no-music` for the same. The volumes
   only scale the output: the sound driver, gameplay, rewind and traces are
   unchanged, and at 100% the output is bit-identical to before.
+
+- **Cross-game animation donation across Sonic 1, Sonic 2, Sonic 3&K, and Sonic CD:**
+  all twelve ordered `(host, donor)` game pairs and every donor character (Sonic,
+  Super Sonic, Tails, and Knuckles) now resolve animations through ROM-exact family
+  profiles (`s3k-knuckles.json`, `cd.json`, and corrected `s2-tails.json` / `s3k*.json`
+  entries) with complete character-specific fallback tables. Donated sprites never
+  fall back into the host game's animation ID table, `setForcedAnimationId` translates
+  typed host IDs like `setAnimationId`, Super Sonic adapts donated `0x200+` family
+  scripts while preserving its dedicated standing and balance animations, `CanonicalAnimation`
+  adds S3K/CD poses (`GLIDE`, `HURT_INTRO`, `PEELOUT`, `GIVE_UP`, `HANG_POLE`,
+  `STAND_ROTATE`, `RUN_3D`, `ROLL_3D`, `FALL_AWAY`, `GROW`, `SHRINK_MINI`, `BOOSTER`),
+  and S1/S3K/CD objects and Knuckles glide poses route their animation writes through
+  typed or canonical IDs instead of raw host slots.
 
 - **Sonic 1's Sonic on Sonic 3&K tumble objects:** Sonic 1 has no tumble frames,
   so a donated Sonic 1 Sonic riding a Flying Battery wire cage or another tumble
