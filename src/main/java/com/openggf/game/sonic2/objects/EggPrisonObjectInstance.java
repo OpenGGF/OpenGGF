@@ -698,6 +698,12 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // Obj3E_ObjLoadData (s2.asm:84951-84955) assigns separate sprite widths to the body and lock.
+        boolean drawBody = isWithinBuildSpritesBounds(spawn.x(), spawn.y(), BODY_RENDER_HALF_WIDTH, 32);
+        boolean drawLock = lockVisible && isWithinBuildSpritesBounds(lockX, lockY, 8, 32);
+        if (!drawBody && !drawLock) {
+            return;
+        }
         ObjectRenderManager renderManager = services().renderManager();
         PatternSpriteRenderer renderer = renderManager != null
                 ? renderManager.getEggPrisonRenderer()
@@ -712,12 +718,14 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
         int bodyY = spawn.y();
 
         // Draw main body (priority 4)
-        renderer.drawFrameIndex(bodyAnimFrame, bodyX, bodyY, false, false);
+        if (drawBody) {
+            renderer.drawFrameIndex(bodyAnimFrame, bodyX, bodyY, false, false);
+        }
 
         // Button now renders itself as a separate object
 
         // Draw lock (priority 3) if still visible
-        if (lockVisible) {
+        if (drawLock) {
             renderer.drawFrameIndex(FRAME_LOCK, lockX, lockY, false, false);
         }
     }
