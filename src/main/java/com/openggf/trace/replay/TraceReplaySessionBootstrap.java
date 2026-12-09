@@ -174,6 +174,7 @@ public final class TraceReplaySessionBootstrap {
         config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
 
         config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
+        config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, "ROM");
         config.resolveDisplayAspect();
 
         // Non-level sessions pass no TraceData and skip the level-only S3K rule.
@@ -195,7 +196,8 @@ public final class TraceReplaySessionBootstrap {
             Object sidekickCharacterCode,
             Object crossGameFeaturesEnabled,
             Object s3kSkipIntros,
-            Object displayAspect) {
+            Object displayAspect,
+            Object objectSlotCapacityOverride) {
     }
 
     public static ConfigSnapshot snapshotGameplayConfig() {
@@ -205,19 +207,26 @@ public final class TraceReplaySessionBootstrap {
                 config.getConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE),
                 config.getConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED),
                 config.getConfigValue(SonicConfiguration.S3K_SKIP_INTROS),
-                config.getConfigValue(SonicConfiguration.DISPLAY_ASPECT));
+                config.getConfigValue(SonicConfiguration.DISPLAY_ASPECT),
+                config.hasSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY)
+                        ? config.getConfigValue(SonicConfiguration.OBJECT_SLOT_CAPACITY) : null);
     }
 
-    public static void restoreGameplayConfig(ConfigSnapshot snapshot) {
-        if (snapshot == null) {
+    public static void restoreGameplayConfig(ConfigSnapshot callerConfig) {
+        if (callerConfig == null) {
             return;
         }
         SonicConfigurationService config = GameServices.configuration();
-        restore(config, SonicConfiguration.MAIN_CHARACTER_CODE, snapshot.mainCharacterCode());
-        restore(config, SonicConfiguration.SIDEKICK_CHARACTER_CODE, snapshot.sidekickCharacterCode());
-        restore(config, SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, snapshot.crossGameFeaturesEnabled());
-        restore(config, SonicConfiguration.S3K_SKIP_INTROS, snapshot.s3kSkipIntros());
-        restore(config, SonicConfiguration.DISPLAY_ASPECT, snapshot.displayAspect());
+        restore(config, SonicConfiguration.MAIN_CHARACTER_CODE, callerConfig.mainCharacterCode());
+        restore(config, SonicConfiguration.SIDEKICK_CHARACTER_CODE, callerConfig.sidekickCharacterCode());
+        restore(config, SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, callerConfig.crossGameFeaturesEnabled());
+        restore(config, SonicConfiguration.S3K_SKIP_INTROS, callerConfig.s3kSkipIntros());
+        restore(config, SonicConfiguration.DISPLAY_ASPECT, callerConfig.displayAspect());
+        if (callerConfig.objectSlotCapacityOverride() == null) {
+            config.clearSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY);
+        } else {
+            config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, callerConfig.objectSlotCapacityOverride());
+        }
         config.resolveDisplayAspect();
     }
 

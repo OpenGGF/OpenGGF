@@ -2684,7 +2684,9 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
 
         private static int phaseOffsetForSlot(ObjectManager objectManager, int slotIndex) {
-            // Obj37 adds Process_Sprites' live d7 countdown to V_int_run_count.
+            // loc_1A75C (sonic3k.asm:35664-35672) adds the live Process_Sprites d7 to
+            // V_int_run_count and masks the probe phase. An overflow address extends
+            // the countdown past zero without changing the phase of any native slot.
             // S3K walks all 110 Object_RAM slots, including the fixed tail after
             // Dynamic_object_RAM (sonic3k.asm:36005-36020).
             int lastSlotExclusive = objectManager != null

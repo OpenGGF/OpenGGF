@@ -27,16 +27,14 @@ public final class ObjectManagerInternalAccess {
      * S3K loc_1A6AE (docs/skdisasm/sonic3k.asm:35614-35616), whose failed
      * after-current allocation branches to loc_1A738 (docs/skdisasm/sonic3k.asm:35655).
      * The game's {@link ObjectSlotLayout} picks after-current (S3K) or plain
-     * free-slot allocation (S1/S2). A future slot-capacity policy extends what
-     * this returns; callers must never continue a spill without a slot.
+     * free-slot allocation (S1/S2). With extended capacity, the same allocator
+     * can supply an overflow address after the native search fails.
      */
     public static int allocateLostRingSpillSlot(ObjectManager manager, int previousSlot) {
         if (manager == null) {
             return -1;
         }
-        return manager.lostRingRemainderAllocatesAfterOwnerSlot()
-                ? manager.allocateSlotAfter(previousSlot)
-                : manager.allocateDynamicSlot();
+        return manager.allocateLostRingSpillSlot(previousSlot);
     }
 
     public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
