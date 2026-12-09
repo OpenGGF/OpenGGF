@@ -59,9 +59,10 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
 
     @Override
     public void load(Rom rom) throws IOException {
-        if (loaded) {
-            return;
-        }
+        // Each ParallaxManager loads once. A new owner can reuse the same module.
+        loaded = false;
+        currentZone = -1;
+        currentAct = -1;
         try {
             tables = new ParallaxTables(rom);
             bgCamera = new BackgroundCamera();

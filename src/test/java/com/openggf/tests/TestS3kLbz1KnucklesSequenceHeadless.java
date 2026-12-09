@@ -761,7 +761,7 @@ class TestS3kLbz1KnucklesSequenceHeadless {
         for (int frame = 1; frame <= 609; frame++) {
             manager.getLbzEvents().update(0, frame);
         }
-        robotnik.update(610, player);
+        updateRobotnikThenCameraWorker(robotnik, 610, player);
 
         assertEquals(0x0A, robotnik.getRoutineForTest(),
                 "loc_8CC8C advances Obj_LBZ1Robotnik to routine $0A after LBZ1_EventVScroll clears.");
@@ -770,23 +770,37 @@ class TestS3kLbz1KnucklesSequenceHeadless {
                         + "accumulator step has no integer carry.");
 
         GameServices.camera().setX((short) 0x3C00);
-        robotnik.update(611, player);
+        updateRobotnikThenCameraWorker(robotnik, 611, player);
         assertEquals(0x3C00, GameServices.camera().getMinX() & 0xFFFF,
                 "loc_8CCB4 keeps Camera_min_X_pos pinned to Camera_X_pos until the boss approach.");
         assertEquals(0x3B60, GameServices.camera().getMaxX() & 0xFFFF,
                 "Obj_IncLevEndXGradual's first two post-creation updates still have no integer carry.");
 
-        robotnik.update(612, player);
-        robotnik.update(613, player);
+        updateRobotnikThenCameraWorker(robotnik, 612, player);
+        updateRobotnikThenCameraWorker(robotnik, 613, player);
         assertEquals(0x3B61, GameServices.camera().getMaxX() & 0xFFFF,
                 "The creation-frame step plus three later $4000 updates increase Camera_max_X_pos.");
 
         for (int frame = 614; frame <= 618; frame++) {
-            robotnik.update(frame, player);
+            updateRobotnikThenCameraWorker(robotnik, frame, player);
         }
         assertEquals(0x3B68, GameServices.camera().getMaxX() & 0xFFFF,
                 "Obj_IncLevEndXGradual applies the swapped high word each frame, "
                         + "not a simple fractional carry.");
+    }
+
+    /**
+     * The camera extender is its own SST object allocated after
+     * Obj_LBZ1Robotnik's slot (Child6_IncLevX / Obj_IncLevEndXGradual,
+     * sonic3k.asm:178250-178267), so it dispatches after Robotnik in the same frame.
+     */
+    private static void updateRobotnikThenCameraWorker(Lbz1RobotnikEventController robotnik,
+            int frame, AbstractPlayableSprite player) {
+        robotnik.update(frame, player);
+        for (var worker : GameServices.level().getObjectManager().activeObjectsOfType(
+                com.openggf.game.sonic3k.objects.S3kIncLevelEndXGradualInstance.class)) {
+            worker.update(frame, player);
+        }
     }
 
     @Test

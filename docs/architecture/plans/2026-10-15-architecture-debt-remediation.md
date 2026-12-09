@@ -978,7 +978,7 @@ Astra's bounded source/API overlap review found the upstream reservation-ledger
 and 207 added API signatures compatible with this task's narrowing. No API
 version or published baseline changed.
 
-[PR 222](https://github.com/OpenGGF/OpenGGF/pull/222) targets `develop`, is linked
+[PR 222](https://git.openggf.com/OpenGGF/OpenGGF/pulls/222) targets `develop`, is linked
 to the parent thread and uses T3's app-owned watcher. Initial GitHub state was
 `MERGEABLE`, with no comments or reviews. No local broad suite was duplicated
 after rebase: fresh hosted CI covers the composed source. The feature branch

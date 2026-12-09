@@ -57,11 +57,9 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.session.ScheduledPlaybackInputOps;
 import com.openggf.game.session.SessionManager;
-import com.openggf.integration.presence.PresenceFormatter;
+import com.openggf.integration.presence.DesktopPresence;
 import com.openggf.integration.presence.PresenceManager;
 import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
-import com.openggf.integration.presence.discord.DiscordIpcPresenceClient;
-import com.openggf.integration.presence.discord.DiscordIpcTransports;
 import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.recording.UserRecordingHud;
@@ -264,6 +262,10 @@ public class GameLoop {
     }
 
     public GameLoop(EngineContext engineServices) {
+        this(engineServices, false);
+    }
+
+    GameLoop(EngineContext engineServices, boolean desktopPresenceAllowed) {
         this.engineServices = Objects.requireNonNull(engineServices, "engineServices");
         EngineServices.configure(this.engineServices);
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
@@ -323,14 +325,8 @@ public class GameLoop {
                 audioManager::fadeOutMusic, callback -> fadeManager.startFadeToBlack(callback));
         this.escapeToMasterTitleController = new EscapeToMasterTitleController(
                 () -> resolveFadeManager().isActive(), suspension::leave, suspension::modOwnsEscapeTap);
-        this.presenceManager = new PresenceManager(
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED),
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER),
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE),
-                new RuntimePresenceSnapshotProvider(this, configService),
-                new PresenceFormatter(),
-                new DiscordIpcPresenceClient(DiscordIpcTransports.defaultFactory()),
-                System::currentTimeMillis);
+        this.presenceManager = DesktopPresence.create(configService,
+                new RuntimePresenceSnapshotProvider(this, configService), desktopPresenceAllowed);
         refreshRuntimeBindings();
     }
 

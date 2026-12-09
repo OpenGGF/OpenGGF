@@ -123,6 +123,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     private final com.openggf.game.soniccd.audio.SonicCdAudioProfile audioProfile =
             new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> this.disc());
     private final ZoneFeatureProvider zoneFeatures = new com.openggf.game.soniccd.zones.CdZoneFeatures(playerStage);
+    private final CdModZoneAdapter modZoneAdapter = new CdModZoneAdapter(this::disc);
+    private final CdModLevelSettingsProvider modLevelSettingsProvider = new CdModLevelSettingsProvider(this::disc);
     private ObjectRegistry objectRegistry;
     private SonicCdGame game;
     private final com.openggf.game.soniccd.zones.CdZoneWater zoneWater =
@@ -196,10 +198,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         return world != null && world.getDataSource() instanceof CdDiscDataSource source ? source : null;
     }
 
-    @Override public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return new CdModZoneAdapter(this::disc); }
+    @Override public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return modZoneAdapter; }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new CdModLevelSettingsProvider(this::disc);
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -370,9 +372,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (type == com.openggf.game.internal.HostAnimationSource.class) return type.cast(
                 new com.openggf.game.internal.HostAnimationSource() {
                     public java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> families() {
-                        // Ani_Sonic's first $1F entries retain S1's semantic order. Extended
-                        // CD-only drawings have no cartridge counterpart and retain donor poses.
-                        return com.openggf.game.AnimationFamilies.load("/animation-families/s1.json");
+                        // Full Sonic CD Ani_Sonic family table ($00-$3B).
+                        return com.openggf.game.AnimationFamilies.load("/animation-families/cd.json");
                     }
                     public com.openggf.sprites.art.SpriteArtSet load(String character) throws java.io.IOException {
                         if (game == null) throw new java.io.IOException("Host stage media is not prepared");

@@ -613,7 +613,9 @@ class TestS3kCnz2KnucklesTeleporterCharge {
         var results = objects.activeObjectsOfType(S3kResultsScreenObjectInstance.class);
         assertEquals(1, results.size(), "prerequisite: actual button/delay/grounded checks must create results");
         assertTrue(player.isObjectControlled());
-        assertTrue(player.isControlLocked());
+        // Set_PlayerEndingPose (sonic3k.asm:182073-182083) writes object_control only;
+        // no capsule routine writes Ctrl_1_locked.
+        assertFalse(player.isControlLocked());
         var result = results.getFirst();
         for (int frame = 0; frame < 2000 && !result.isDestroyed(); frame++) {
             idle(fixture);

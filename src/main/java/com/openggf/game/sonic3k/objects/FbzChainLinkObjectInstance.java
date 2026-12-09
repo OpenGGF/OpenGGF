@@ -68,7 +68,7 @@ public final class FbzChainLinkObjectInstance extends AbstractObjectInstance imp
                 ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(p);
                 if(horizontalMode){participants.set(i,1,0);participants.set(i,2,0);participants.set(i,3,0);participants.set(i,4,0);int q=(dx+rangePixels)&~0x1F;NativePositionOps.writeXPosPreserveSubpixel(p,spawn.x()+q+0x10-rangePixels);NativePositionOps.writeYPosPreserveSubpixel(p,spawn.y()+0x12);p.setMappingFrame(0x91);p.setObjectMappingFrameControl(true);}
                 else{NativePositionOps.writeXPosPreserveSubpixel(p,spawn.x());NativePositionOps.writeYPosPreserveSubpixel(p,objectY+0x9C);}
-                p.setAnimationId(0x14);
+                p.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2);
                 services().playSfx(Sonic3kSfx.GRAB.id);
                 return;
             }
@@ -109,7 +109,8 @@ public final class FbzChainLinkObjectInstance extends AbstractObjectInstance imp
         // loc_3ABBE clears anim on every timed hand step; loc_3ABE4
         // selects hanging ($14) only for the last step. These are BYTE
         // writes and must leave prev_anim unchanged for the next animator.
-        p.setAnimationId(remaining == 1 ? 0x14 : 0);
+        p.setAnimationId(remaining == 1 ? com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2
+                : com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.WALK);
         int phase=(participants.get(i,5)&4)==0?0:1;int dx=HAND_DELTAS[phase][index];if(participants.get(i,4)!=0)dx=-dx;
         NativePositionOps.addXPosPreserveSubpixel(p,dx);p.setMappingFrame(HAND_FRAMES[phase][index]);if(remaining==2)services().playSfx(Sonic3kSfx.GRAB.id);
         participants.set(i,2,remaining-1);if(participants.get(i,2)==0){participants.set(i,3,0);participants.set(i,5,participants.get(i,5)^4);if((spawn.subtype()&0x40)!=0){int rel=p.getCentreX()-spawn.x(),endpoint=(spawn.renderFlags()&1)!=0?-rangePixels+0x10:rangePixels-0x10;if(rel==endpoint)releaseInvalid(p,i);}int logicalInput=p.getLogicalInputState();if((logicalInput&(AbstractPlayableSprite.INPUT_LEFT|AbstractPlayableSprite.INPUT_RIGHT))!=0)updateHorizontal(p,i);}

@@ -626,6 +626,7 @@ public class TestTouchResponseManager {
     void s3kAizEndBossReboundEndsActiveGlide(int hitCount) throws ReflectiveOperationException {
         var knuckles = spy(new Knuckles("knuckles", (short) 150, (short) 93));
         doReturn(GameRules.SONIC_3K).when(knuckles).getGameRules();
+        doReturn(new com.openggf.game.sonic3k.Sonic3kGameModule()).when(knuckles).currentGameModule();
         knuckles.setCentreX((short) 160);
         knuckles.setCentreY((short) 112);
         knuckles.setAir(true);
@@ -1728,6 +1729,7 @@ public class TestTouchResponseManager {
         when(knuckles.getAnimationId()).thenReturn(Sonic3kAnimationIds.WALK.id());
         when(knuckles.getRolling()).thenReturn(false);
         when(knuckles.getGameRules()).thenReturn(rules);
+        when(knuckles.resolveAnimationId(any())).thenReturn(-1);
         return knuckles;
     }
 

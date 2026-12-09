@@ -27,6 +27,12 @@ import java.util.Set;
 final class CdGameDonor implements HostedGameDonor.Source {
     private static final CdStagePayload ART_SOURCE = CdStagePayload.R11A;
 
+    private static final DonorCapabilities CAPABILITIES = new Capabilities();
+
+    static DonorCapabilities capabilities() {
+        return CAPABILITIES;
+    }
+
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
         try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
@@ -49,7 +55,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
      * Sonic 1's order (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:2-30), then CD's
      * own entries.
      */
-    static final DonorCapabilities CAPABILITIES = new Capabilities("/animation-families/s1.json");
+    static final DonorCapabilities CAPABILITIES = new Capabilities("/animation-families/cd.json");
 
     /**
      * The disc host's declaration for creator sheets. Binding installs each family on the host's
@@ -57,23 +63,63 @@ final class CdGameDonor implements HostedGameDonor.Source {
      * SonAni_Balance, SonAni_Skid and SonAni_Spring
      * (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:69-87).
      */
-    static final DonorCapabilities HOST_CAPABILITIES = new Capabilities("/animation-families/cd.json");
+    static final DonorCapabilities HOST_CAPABILITIES = CAPABILITIES;
 
     private static final class Capabilities implements DonorCapabilities {
-        private static final Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS = fallbacks();
         private final Map<Integer, AnimationFamilies.Binding> families;
+        private final Map<CanonicalAnimation, CanonicalAnimation> fallbacks;
 
         private Capabilities(String familyProfile) {
             families = AnimationFamilies.load(familyProfile);
+            fallbacks = AnimationFamilies.fallbacks(families, buildCompatibility(families));
         }
 
-        private static Map<CanonicalAnimation, CanonicalAnimation> fallbacks() {
+        private static Map<CanonicalAnimation, CanonicalAnimation> buildCompatibility(
+                Map<Integer, AnimationFamilies.Binding> families) {
             var map = new EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            for (var pose : CanonicalAnimation.values()) {
-                if (CdAnimationIds.resolve(pose) >= 0) map.put(pose, pose);
+            for (var binding : families.values()) {
+                if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
-            // A sheet without a top-speed cycle keeps RUN in SonAni_Peelout's place.
-            map.put(CanonicalAnimation.PEELOUT, CanonicalAnimation.RUN);
+            map.putAll(Map.ofEntries(
+                    // Shared-family equivalents in Sonic CD
+                    Map.entry(CanonicalAnimation.SKID,           CanonicalAnimation.STOP),
+                    Map.entry(CanonicalAnimation.BUBBLE,         CanonicalAnimation.GET_AIR),
+                    Map.entry(CanonicalAnimation.SLIDE,          CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT_FALL,      CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT_INTRO,     CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT2,          CanonicalAnimation.HURT),
+                    Map.entry(CanonicalAnimation.BLANK,          CanonicalAnimation.NULL_ANIM),
+                    // Non-native poses -> nearest CD native script
+                    Map.entry(CanonicalAnimation.SPINDASH,       CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.BALANCE2,       CanonicalAnimation.BALANCE),
+                    Map.entry(CanonicalAnimation.BALANCE4,       CanonicalAnimation.BALANCE3),
+                    Map.entry(CanonicalAnimation.HANG2,          CanonicalAnimation.HANG),
+                    Map.entry(CanonicalAnimation.TAILS_CARRIED,  CanonicalAnimation.HANG),
+                    Map.entry(CanonicalAnimation.BLINK,          CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GET_UP,         CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.VICTORY,        CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GLIDE,          CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.GLIDE_DROP,     CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.GLIDE_LAND,     CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GLIDE_SLIDE,    CanonicalAnimation.PUSH),
+                    Map.entry(CanonicalAnimation.FLY,            CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY,      CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM,     CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE,    CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_UP, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_UP, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_DOWN, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_DOWN, CanonicalAnimation.ROLL)
+            ));
             return Map.copyOf(map);
         }
 
@@ -86,8 +132,11 @@ final class CdGameDonor implements HostedGameDonor.Source {
         @Override public boolean hasElementalShields() { return false; }
         @Override public boolean hasSidekick() { return false; }
         @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return families; }
-        @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return FALLBACKS; }
-        @Override public int resolveNativeId(CanonicalAnimation pose) { return CdAnimationIds.resolve(pose); }
+        @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return fallbacks; }
+        @Override public int resolveNativeId(CanonicalAnimation pose) {
+            int familyId = AnimationFamilies.resolve(families, pose);
+            return familyId >= 0 ? familyId : CdAnimationIds.resolveNative(pose);
+        }
         @Override public PlayerSpriteArtProvider getPlayerArtProvider(RomByteReader reader) { return null; }
     }
 }

@@ -17,7 +17,7 @@ without ROMs. If you have a ROM, you can also verify that the tests find it.
 ## Clone and choose a branch
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 git fetch origin
 git switch --no-track -c docs/first-change origin/develop
@@ -191,21 +191,21 @@ against `next`, replace both occurrences of `develop` with `next`.
 bash .githooks/validate-policy.sh ci-push "$(git rev-parse origin/develop)" HEAD develop
 ```
 
-Fork [OpenGGF on GitHub](https://github.com/OpenGGF/OpenGGF) if you have no
-fork yet. When creating it, clear **Copy the master branch only** to include
-the development branches. Authenticate Git to GitHub for HTTPS pushes and
-replace `YOUR-LOGIN` with your GitHub username. Substitute your task branch
-if you used a different name.
+Fork [OpenGGF](https://git.openggf.com/OpenGGF/OpenGGF) if you have no
+fork yet, including the development branches. Authenticate Git to
+`git.openggf.com` for HTTPS pushes and replace `YOUR-LOGIN` with your
+`git.openggf.com` username. Substitute your task branch if you used a
+different name.
 
 ```bash
-git remote add fork https://github.com/YOUR-LOGIN/OpenGGF.git
+git remote add fork https://git.openggf.com/YOUR-LOGIN/OpenGGF.git
 git fetch fork
 git push -u fork docs/first-change
 ```
 
 If you already added the `fork` remote, start with the fetch. Fetching lets
-the pre-push hook see which commits your fork already has. On GitHub, start a
-pull request from the pushed branch or choose **compare across forks**. Set the
+the pre-push hook see which commits your fork already has. On `git.openggf.com`,
+start a pull request from the pushed branch. Set the
 base repository to `OpenGGF/OpenGGF`, the base to `develop` for this example, and
 the head to `YOUR-LOGIN:docs/first-change`. In the description, explain what
 changed and why, paste the focused test command and report its outcome and any
@@ -353,7 +353,7 @@ beside the app before launching it. Native image metadata is maintained in
 
 ## Next Steps
 
-- [Publishing a GitHub release](../../project/release-publishing.md) -- Pushes
+- [Publishing an OpenGGF release](../../project/release-publishing.md) -- Pushes
   to `master` automatically publish after validation and builds succeed.
 - [Architecture](architecture.md) -- Understand the codebase design
 - [Tutorial: Implement an Object](tutorial-implement-object.md) -- Learn by doing

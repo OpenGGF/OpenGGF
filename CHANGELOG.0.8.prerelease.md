@@ -25,7 +25,9 @@ under the matching area heading; see the
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
   object recreate plans and class lookups, memoized unchanged S3K title-card and collision-layout
-  snapshots, batched and deduplicated AniPLC tile and palette texture uploads, and cached
+  snapshots, batched and deduplicated AniPLC tile and palette texture uploads (a palette row
+  counts as uploaded only after the GPU write, and releasing a scoped palette bank always
+  clears its rows), and cached
   display shader uniform locations.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 - **GL uploads and state queries:** instanced pattern batches append to one
@@ -55,6 +57,9 @@ under the matching area heading; see the
   bit-identical output.
 
 ## Gameplay and presentation
+
+- Discord Rich Presence is enabled by default. Tests, headless tools and linked
+  Git worktrees automatically suppress presence, and saved opt-outs still apply.
 
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
@@ -121,7 +126,9 @@ under the matching area heading; see the
 
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
   original 512-pixel background strip, retains the streamed hills under the
-  water shear and matches the cartridge's fixed-point water perspective.
+  water shear at native 320-pixel width (using the layout-backed renderer in
+  widescreen and directed views so mountains and hills never clip past the
+  320-pixel stream), and matches the cartridge's fixed-point water perspective.
   Green Hill flowers follow the original tile update order. Sonic 1 also
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
@@ -1913,12 +1920,20 @@ under the matching area heading; see the
 
 - **Larger CPU sidekick teams:** Settings and authored teams can use more than
   16 sidekicks. Both team editors warn above 32, and launch shows an error if
-  the selected team exceeds the available character art space. In Sonic 3 &
-  Knuckles, and with Sonic 3 & Knuckles donating, that check also counts the
-  shield art banks. Sidekicks never hold shields, but each follower with the
-  insta-shield (a follower Sonic) needs its own bank, so a team with more than
-  113 of them (112 with donation) is refused at launch instead of crashing
-  when one first uses it; Tails and Knuckles followers do not count. The error says how many of the team's first sidekicks fit
+  the selected team exceeds the available character art space. The main
+  character and the first sidekick keep their own art banks, exactly as the
+  original games load them. Later followers share one copy of a character's
+  body, Tails' tails and the insta-shield, and keep only which tiles their
+  frames would have loaded, but only where sharing takes less space than a
+  bank for each of them; otherwise they keep their own banks, so no team needs
+  more space than before. In Sonic 3 & Knuckles, Super Sonic shares Sonic's
+  copy; other powered forms and the games' spindash dust keep their own banks. Many followers of the same characters
+  now fit: a team of 400 follower Sonics launches in Sonic 3 & Knuckles, where
+  each follower Sonic used to need its own insta-shield bank and more than 113
+  were refused. A few followers, or many different characters, gain little and
+  can still be refused. The launch check still counts the shield art banks in
+  Sonic 3 & Knuckles, and with it donating, and still refuses a team that does
+  not fit. The error says how many of the team's first sidekicks fit
   and, when the team came from Settings, the game's launch setup, a save slot
   or a Data Select extra team, offers to reduce it to that many and save it.
   Teams set by a mod or a recording are not changed there.
@@ -1932,6 +1947,19 @@ under the matching area heading; see the
   headless gameplay and trace capture tools have `--no-music` for the same. The volumes
   only scale the output: the sound driver, gameplay, rewind and traces are
   unchanged, and at 100% the output is bit-identical to before.
+
+- **Cross-game animation donation across Sonic 1, Sonic 2, Sonic 3&K, and Sonic CD:**
+  all twelve ordered `(host, donor)` game pairs and every donor character (Sonic,
+  Super Sonic, Tails, and Knuckles) now resolve animations through ROM-exact family
+  profiles (`s3k-knuckles.json`, `cd.json`, and corrected `s2-tails.json` / `s3k*.json`
+  entries) with complete character-specific fallback tables. Donated sprites never
+  fall back into the host game's animation ID table, `setForcedAnimationId` translates
+  typed host IDs like `setAnimationId`, Super Sonic adapts donated `0x200+` family
+  scripts while preserving its dedicated standing and balance animations, `CanonicalAnimation`
+  adds S3K/CD poses (`GLIDE`, `HURT_INTRO`, `PEELOUT`, `GIVE_UP`, `HANG_POLE`,
+  `STAND_ROTATE`, `RUN_3D`, `ROLL_3D`, `FALL_AWAY`, `GROW`, `SHRINK_MINI`, `BOOSTER`),
+  and S1/S3K/CD objects and Knuckles glide poses route their animation writes through
+  typed or canonical IDs instead of raw host slots.
 
 - **Sonic 1's Sonic on Sonic 3&K tumble objects:** Sonic 1 has no tumble frames,
   so a donated Sonic 1 Sonic riding a Flying Battery wire cage or another tumble
@@ -2192,6 +2220,19 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Infinite Sonic** interpolates a course while its speed is fractional, so the
+  picture no longer judders between short and long steps, including when the
+  saved interpolation setting is off. Turning that setting off during a frame
+  does not leave one Game Speed blend behind. With interpolation on, a
+  high-refresh redraw keeps that leftover tick instead of sliding back to the
+  display phase. The blend snaps to
+  whole pixels and uses only the module's leftover tick, not the saved
+  interpolation switch, so Game Speed and above-rate smoothing stay as the
+  player set them. Rewind playback, a whole speed, and the end of a run use the
+  player's interpolation setting again. A module asks with
+  `requestsPresentationInterpolation` and reports the leftover hundredths of a
+  tick.
+
 - Creator-authored zones spawn their objects in spatial order again. The
   retail object cursor stops at the first stored record beyond the camera
   window, which only suits cartridge layouts; a creator layout listing a far
@@ -2208,6 +2249,11 @@ under the matching area heading; see the
   [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+
+- **Infinite Sonic** reuses its course providers so long runs can reach the speed
+  increases without exhausting the mod callback limit. Stock gameplay providers
+  keep the same identity within their runtime scope, so mods can recognise when
+  to reuse a wrapper.
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 

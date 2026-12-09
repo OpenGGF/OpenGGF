@@ -23,8 +23,8 @@ concurrency:
   group: push-policy-${{ github.ref }}
   cancel-in-progress: false
 
-# GitHub-outage contingency (docs/project/release-publishing.md#github-outage-contingency):
-# this file also runs on the project's Gitea Actions back end, which has no GitHub
+# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
+# this file also runs on the project's Forgejo Actions backend, which has no GitHub
 # run-history API. There the check covers the push's own range (or, for a new
 # branch, everything since master).
 env:

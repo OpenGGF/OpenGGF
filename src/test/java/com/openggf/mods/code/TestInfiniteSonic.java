@@ -4,6 +4,7 @@ import com.openggf.configuration.*;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.level.Level;
@@ -23,6 +24,9 @@ import java.net.URLClassLoader;
 import java.nio.file.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 
 @RequiresRom(SonicGame.SONIC_1)
 class TestInfiniteSonic {
@@ -289,8 +293,68 @@ class TestInfiniteSonic {
         assertTrue(rebases >= 2, "must traverse several windows; got " + rebases + ", x=" + previous);
     }
 
+    @Test void courseProviderIdentitiesStayStableWithStockSonic1() throws Exception {
+        launch(WidescreenAspect.WIDE_16_9, 4, 0);
+        var module = GameServices.module();
+        var physics = module.getPhysicsProvider();
+        var water = module.getWaterDataProvider();
+        var scroll = module.getScrollHandlerProvider();
+        var features = module.getZoneFeatureProvider();
+        assertAll(
+                () -> assertSame(physics, module.getPhysicsProvider(), "course physics"),
+                () -> assertSame(water, module.getWaterDataProvider(), "dry course water"),
+                () -> assertSame(scroll, module.getScrollHandlerProvider(), "logical course scroll"),
+                () -> assertSame(features, module.getZoneFeatureProvider(), "dry course features"));
+    }
+
+    @Test void courseProvidersRefreshWhenDelegatesAreReplaced() throws Exception {
+        bootstrap = SharedLevel.load(SonicGame.SONIC_1, 0, 0);
+        var base = spy(new Sonic1GameModule());
+        var stockPhysics = mock(PhysicsProvider.class);
+        var stockWater = mock(WaterDataProvider.class);
+        var stockScroll = mock(ScrollHandlerProvider.class);
+        doReturn(stockPhysics).when(base).getPhysicsProvider();
+        doReturn(stockWater).when(base).getWaterDataProvider();
+        doReturn(stockScroll).when(base).getScrollHandlerProvider();
+        var storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(temp.resolve("saves"), "infinite-sonic");
+        var module = (GameModule) loader.loadClass("infinite.InfiniteSonicMod$Module")
+                .getConstructor(GameModule.class, com.openggf.mods.ModStorage.class)
+                .newInstance(base, storage);
+        module.createGame(GameServices.rom().getRom());
+        assertSame(stockPhysics, module.getPhysicsProvider());
+        assertSame(stockWater, module.getWaterDataProvider());
+        module.loadLevelOverride(levelIndex(0, 0));
+
+        var physics = module.getPhysicsProvider();
+        var water = module.getWaterDataProvider();
+        var scroll = module.getScrollHandlerProvider();
+        assertNotSame(stockPhysics, physics, "the active course must wrap stock physics");
+        var replacementPhysics = mock(PhysicsProvider.class);
+        var replacementWater = mock(WaterDataProvider.class);
+        var replacementScroll = mock(ScrollHandlerProvider.class);
+        doReturn(replacementPhysics).when(base).getPhysicsProvider();
+        doReturn(replacementWater).when(base).getWaterDataProvider();
+        doReturn(replacementScroll).when(base).getScrollHandlerProvider();
+
+        var newPhysics = module.getPhysicsProvider();
+        var newWater = module.getWaterDataProvider();
+        var newScroll = module.getScrollHandlerProvider();
+        assertAll(
+                () -> assertNotSame(physics, newPhysics, "changed physics delegate"),
+                () -> assertNotSame(water, newWater, "changed water delegate"),
+                () -> assertNotSame(scroll, newScroll, "changed scroll delegate"),
+                () -> assertSame(newPhysics, module.getPhysicsProvider(), "replacement physics"),
+                () -> assertSame(newWater, module.getWaterDataProvider(), "replacement water"),
+                () -> assertSame(newScroll, module.getScrollHandlerProvider(), "replacement scroll"));
+
+        module.loadLevelOverride(levelIndex(6, 0));
+        assertSame(replacementPhysics, module.getPhysicsProvider());
+        assertSame(replacementWater, module.getWaterDataProvider());
+    }
+
     @Test void freshReloadResetsTheCourseAndFinalZoneRemainsStock() throws Exception {
         var fixture = launch(WidescreenAspect.NATIVE_4_3);
+        var firstArt = GameServices.module().getObjectArtProvider();
         byte[] initial = GameServices.level().getCurrentLevel().getMap().getData().clone();
         fixture.stepIdleFrames(2);
         assertTrue(GameServices.level().getLevelGamestate().isTimerPaused());
@@ -299,6 +363,9 @@ class TestInfiniteSonic {
         GameServices.level().loadZoneAndAct(0, 0);
         assertArrayEquals(initial, GameServices.level().getCurrentLevel().getMap().getData());
         assertEquals(1, GameServices.level().getCurrentLevel().getObjects().size());
+        var reloadedArt = GameServices.module().getObjectArtProvider();
+        assertNotSame(firstArt, reloadedArt, "the mod facade follows the level's replacement art provider");
+        assertSame(reloadedArt, GameServices.module().getObjectArtProvider());
     }
 
     @Test void everyLoadLaysAFreshRandomCourseUnlessTheSeedIsPinned() throws Exception {
@@ -2518,6 +2585,95 @@ class TestInfiniteSonic {
                     && Math.abs(object.getX() + originPixels() - hazardX) < 700
                     && object instanceof com.openggf.level.objects.AbstractObjectInstance other) other.setDestroyed(true);
         }
+    }
+
+    @Test void fractionalCourseRequestsInterpolationAndRestoresIt() throws Exception {
+        var fixture = launch(WidescreenAspect.NATIVE_4_3);
+        fixture.stepIdleFrames(2);
+        assertEquals(1, GameServices.module().gameplayStepsPerFrame());
+        assertFalse(requestsInterpolation(), "1× keeps the player's picture");
+        assertEquals(0, GameServices.module().presentationRemainderHundredths());
+        assertFractionalRemainder();
+        setRewindPhase(1);
+        assertFalse(requestsInterpolation(), "CONTINUE rewind stays on the exact tick");
+        setRewindPhase(2);
+        assertFalse(requestsInterpolation(), "the CONTINUE landing frame stays exact");
+        setRewindPhase(0);
+        assertTrue(requestsInterpolation(), "forward play asks again once the tape stops");
+        clock().getClass().getMethod("end").invoke(clock());
+        assertFalse(requestsInterpolation(), "READY and a finished run present the exact tick");
+        setRate(32.0);
+        assertFalse(requestsInterpolation(), "32× is a whole tick budget");
+
+        assertFractionalRemainder();
+        dieAndWaitForMenu(fixture, 0);
+        assertFalse(requestsInterpolation(), "death restores the player's picture");
+        assertFractionalRemainder();
+        fixture.stepFrame(false, false, false, false, true);
+        reloadAfterChoice(fixture);
+        assertEquals(1.0, speed(), 1e-9);
+        assertFalse(requestsInterpolation(), "RESTART reloads at 1×");
+        assertFractionalRemainder();
+        pressEscape(fixture);
+        assertTrue(controllerFlag("exitRequested"));
+        assertEquals(1.0, GameServices.module().gameplayAudioPlaybackRate(), 1e-9);
+        assertFalse(requestsInterpolation(), "Escape restores the player's picture");
+
+        var exit = launch(WidescreenAspect.NATIVE_4_3);
+        exit.stepIdleFrames(2);
+        dieAndWaitForMenu(exit, 0);
+        assertFalse(requestsInterpolation());
+        assertFractionalRemainder();
+        var menu = loader.loadClass("infinite.CourseHud").getMethod("menuLines", controller().getClass());
+        for (int i = 0; i < 10; i++) exit.stepFrame(false, true, false, false, false);
+        assertEquals(List.of("  RESTART", "> EXIT"), menu.invoke(null, controller()));
+        exit.stepFrame(false, false, false, false, true);
+        assertTrue(controllerFlag("exitRequested"));
+        assertEquals(1.0, GameServices.module().gameplayAudioPlaybackRate(), 1e-9);
+        assertFalse(requestsInterpolation(), "EXIT clears a fractional pace that was still live");
+
+        var stock = launch(WidescreenAspect.NATIVE_4_3, 6, 0);
+        stock.stepIdleFrames(2);
+        setTicks(3600);
+        assertEquals(1.55, speed(), 1e-9);
+        assertFalse(requestsInterpolation(), "Final Zone is not a course");
+    }
+
+    private void setRate(double rate) throws Exception {
+        Class<?> snapshot = loader.loadClass("infinite.ChallengeClock$Snapshot");
+        Object state = snapshot.getConstructor(double.class, double.class, int.class, boolean.class,
+                double.class, double.class).newInstance(0.0, 0.0, 0, false, rate, 0.25 / 60);
+        clock().getClass().getMethod("restore", snapshot).invoke(clock(), state);
+    }
+
+    private void setRewindPhase(int phase) throws Exception {
+        Object rewind = GameServices.module().getGameService(loader.loadClass("infinite.CourseRewind"));
+        var field = rewind.getClass().getDeclaredField("phase");
+        field.setAccessible(true);
+        field.setInt(rewind, phase);
+    }
+
+    /** Settles the course at 1.55× and spends one presentation frame, leaving a 0.55 tick. */
+    private void assertFractionalRemainder() throws Exception {
+        setTicks(3600);
+        assertEquals(1.55, speed(), 1e-9);
+        assertEquals(1, GameServices.module().gameplayStepsPerFrame(), "1.55× spends one tick and keeps 0.55");
+        assertTrue(requestsInterpolation(), "a fractional course asks for interpolation");
+        assertEquals(55, GameServices.module().presentationRemainderHundredths());
+    }
+
+    private boolean requestsInterpolation() {
+        return GameServices.module().requestsPresentationInterpolation();
+    }
+
+    private void pressEscape(HeadlessTestFixture fixture) throws Exception {
+        var title = GameServices.module().getTitleScreenProvider();
+        var input = new com.openggf.control.InputHandler();
+        var field = title.getClass().getDeclaredField("input");
+        field.setAccessible(true);
+        field.set(title, input);
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        fixture.stepIdleFrames(1);
     }
 
     @Test void deathMenuExitLeavesForTheTitleScreen() throws Exception {

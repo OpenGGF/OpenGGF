@@ -2,7 +2,7 @@
 
 The flight candidate stays on the unmerged `bugfix/ai-lbz-laser-heads` branch
 at `38c01422e4c21e8ba290c81687847b9588a4fd61`. Its parent, `d3389e3f53`,
-records the original decision to park. [Held candidate commit](https://github.com/OpenGGF/OpenGGF/commit/38c01422e4c21e8ba290c81687847b9588a4fd61)
+records the original decision to park. [Held candidate commit](https://git.openggf.com/OpenGGF/OpenGGF/commit/38c01422e4c21e8ba290c81687847b9588a4fd61)
 
 ## Diagnostic run
 

@@ -117,7 +117,8 @@ public final class ObjLauncher extends WwzObject implements ReevaluatingSolidObj
         holdsPlayer = true;
         NativePositionOps.writeXPosPreserveSubpixel(player, x);   // move.w oX(a0),oX(a1)
         player.setDirection(Direction.RIGHT);                // bclr #0,oFlags(a1)
-        player.setAnimationId(LAUNCH_ANIMATION);             // move.b #$3A,oAnim(a1)
+        int launchAnim = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.BOOSTER);
+        player.setAnimationId(launchAnim >= 0 ? launchAnim : LAUNCH_ANIMATION);             // move.b #$3A,oAnim(a1)
         routine = LAUNCH;
         xVel = LAUNCH_SPEED;
     }

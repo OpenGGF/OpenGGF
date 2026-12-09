@@ -26,7 +26,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * (s2.asm:17847-17867) advances the camera by the Tornado velocity unless
  * placement is active, RunDynamicLevelEvents (s2.asm:20329-20350) eases the
  * live bottom, and native placement saves and restores the vertical bounds
- * around the ordinary bottom-boundary kill.
+ * around the ordinary bottom-boundary kill. Debug_ResetPlayerStats clears
+ * Sonic's on_object bit (s2.asm:88823-88846), so ObjB2_Move_with_player takes
+ * ObjB2_Move_below_player and writes the Tornado's x_pos under Sonic every
+ * frame (s2.asm:79459-79490): an exit level with the deck is caught, and only
+ * an exit below the deck falls to the bottom-boundary kill.
  */
 @RequiresRom(SonicGame.SONIC_2)
 class TestSonic2SkyChaseDebugPlacementGameplay {
@@ -34,6 +38,10 @@ class TestSonic2SkyChaseDebugPlacementGameplay {
     private static final int RIDE_FRAMES = 180;
     private static final int RIGHT_FRAMES = 100;
     private static final int DOWN_FRAMES = 150;
+    private static final int CATCH_FRAMES = 30;
+    // Debug_Control (s2.asm:88657-88716): one pixel on the press, a 12-frame
+    // hold delay, then accelerating steps carry the cursor clear of the deck.
+    private static final int BELOW_DECK_FRAMES = 54;
 
     @TempDir
     Path tempDir;
@@ -46,7 +54,11 @@ class TestSonic2SkyChaseDebugPlacementGameplay {
         pads.addAll(Collections.nCopies(DOWN_FRAMES, ".D......"));    // dive the cursor below the pit
         int downEnd = pads.size();
         pads.addAll(Collections.nCopies(RIGHT_FRAMES, "...R...."));   // (replayed after rewind)
-        pads.add("......B.");                                        // exit placement
+        pads.add("......B.");                                        // exit level with the deck
+        pads.addAll(Collections.nCopies(CATCH_FRAMES, "........"));  // the Tornado catches Sonic
+        pads.add("......B.");                                        // re-enter placement
+        pads.addAll(Collections.nCopies(BELOW_DECK_FRAMES, ".D......"));
+        pads.add("......B.");                                        // exit below the deck
         pads.addAll(Collections.nCopies(600, "........"));
         HeadlessTestFixture fixture = fixture(pads);
         AbstractPlayableSprite player = fixture.sprite();
@@ -104,6 +116,36 @@ class TestSonic2SkyChaseDebugPlacementGameplay {
         assertEquals(savedTop, camera.getMinY(), "exit restores the saved top bound");
         assertEquals(savedBottomTarget, camera.getMaxYTarget(), "exit restores the saved bottom target");
         assertEquals(0, player.getYSpeed());
+        assertTrue(player.getAir(), "SolidObject releases the stale ride bit (loc_1975A, s2.asm:35041-35046)");
+        assertTrue(Math.abs(tornadoX() - player.getCentreX()) <= 2,
+                "ObjB2_Move_below_player puts the Tornado under Sonic in the exit frame: "
+                        + tornadoX() + " vs " + player.getCentreX());
+
+        // --- Level with the deck, the Tornado below Sonic catches him on the next frame.
+        fixture.stepFrameFromRecording();
+        assertFalse(player.getDead());
+        assertFalse(player.getAir(), "Sonic lands on the Tornado that moved under him");
+        assertTrue(GameServices.level().getObjectManager().hasObjectStandingBit(player, tornado()),
+                "the landing sets ObjB2's p1_standing bit");
+        for (int i = 1; i < CATCH_FRAMES; i++) {
+            fixture.stepFrameFromRecording();
+            assertFalse(player.getAir(), "Sonic keeps riding the Tornado, frame " + i);
+            assertFalse(player.getDead());
+        }
+
+        // --- Re-enter placement on the deck, drive the cursor below it and exit there.
+        fixture.stepFrameFromRecording();
+        assertTrue(placement.isActive(), "B re-enters placement from the Tornado");
+        for (int i = 0; i < BELOW_DECK_FRAMES; i++) fixture.stepFrameFromRecording();
+        int deckBottom = tornadoY() + 9;   // ObjB2_Main_SCZ passes d2/d3 = 8/9 (s2.asm:78944-78946)
+        assertTrue(player.getCentreY() - player.getYRadius() > deckBottom,
+                "cursor clear below the deck: " + player.getCentreY() + " vs deck bottom " + deckBottom);
+        assertTrue(player.getCentreY() <= camera.getMaxY() + 0xE0, "cursor above the kill line");
+        fixture.stepFrameFromRecording();
+        assertFalse(placement.isActive(), "B exits placement below the deck");
+        assertEquals(savedTop, camera.getMinY(), "exit restores the saved top bound");
+        assertEquals(savedBottomTarget, camera.getMaxYTarget(), "exit restores the saved bottom target");
+        assertEquals(0, player.getYSpeed());
         assertTrue(player.getAir());
 
         // --- Normal movement and Tornado scroll resume; the player falls to the live-limit kill.
@@ -156,11 +198,19 @@ class TestSonic2SkyChaseDebugPlacementGameplay {
                 movingFrames, deathFrame, resumedMoves, replayMoves);
     }
 
-    private static int tornadoX() {
+    private static com.openggf.game.sonic2.objects.TornadoObjectInstance tornado() {
         return GameServices.level().getObjectManager().getActiveObjects().stream()
-                .filter(object -> object instanceof com.openggf.game.sonic2.objects.TornadoObjectInstance)
-                .mapToInt(object -> ((com.openggf.game.sonic2.objects.TornadoObjectInstance) object).getX())
+                .filter(com.openggf.game.sonic2.objects.TornadoObjectInstance.class::isInstance)
+                .map(com.openggf.game.sonic2.objects.TornadoObjectInstance.class::cast)
                 .findFirst().orElseThrow();
+    }
+
+    private static int tornadoX() {
+        return tornado().getX();
+    }
+
+    private static int tornadoY() {
+        return tornado().getY();
     }
 
     private HeadlessTestFixture fixture(List<String> pads) throws Exception {

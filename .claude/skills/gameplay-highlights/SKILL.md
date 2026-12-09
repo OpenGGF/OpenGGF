@@ -143,11 +143,11 @@ Keep the old deliverable if assembly or verification fails.
 
 Every delivered OpenGGF highlights reel, promo or showcase must publish its
 production sources and external asset catalog to the public
-[OpenGGF-Media repository](https://github.com/OpenGGF/OpenGGF-Media).
+[OpenGGF-Media repository](https://git.openggf.com/OpenGGF/OpenGGF-Media).
 This is part of reel delivery, including follow-up edits; a local task folder
 alone does not satisfy it. Use a separate media-repository checkout and follow
-its [archive policy](https://github.com/OpenGGF/OpenGGF-Media/blob/main/docs/archive-policy.md)
-and [rebuilding guidance](https://github.com/OpenGGF/OpenGGF-Media/blob/main/docs/rebuilding.md).
+its [archive policy](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/docs/archive-policy.md)
+and [rebuilding guidance](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/docs/rebuilding.md).
 
 - Reuse the production's stable `projects/<id>/` directory. Preserve earlier
   revisions and identify final, superseded, rejected and unfinished material.

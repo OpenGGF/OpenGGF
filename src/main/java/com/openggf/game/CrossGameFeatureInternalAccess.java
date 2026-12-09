@@ -40,4 +40,12 @@ public final class CrossGameFeatureInternalAccess {
                                             CanonicalAnimation animation) {
         return donation.resolveDonorAnimation(character, animation);
     }
+
+    /** Adapts a donor Super Sonic animation set so donated Sonic's 0x200+ family IDs resolve cleanly. */
+    public static com.openggf.sprites.animation.SpriteAnimationSet adaptSuperAnimationSet(
+            CrossGameFeatureProvider donation,
+            com.openggf.sprites.animation.SpriteAnimationSet superAnimSet,
+            com.openggf.sprites.animation.SpriteAnimationSet normalAnimSet) {
+        return donation == null ? superAnimSet : donation.adaptSuperAnimationSet(superAnimSet, normalAnimSet);
+    }
 }

@@ -53,9 +53,19 @@ final class GameLoopGameplayPacing {
                 && (module.gameplayFrameController() != null || loop.resolveFadeManager().isActive());
         if (interrupted && runtime != null && !restoredBefore) runtime.clearPendingInput();
         if (interrupted) InputHandlerInternalAccess.discardRetainedGameplayInput(input);
-        boolean observeMotion = motion != null && modified && !held && boundary.mode() == GameMode.LEVEL
+        boolean levelPicture = motion != null && !held && context != null && boundary.mode() == GameMode.LEVEL
                 && (context.getGameStateManager() == null || !context.getGameStateManager().isGamePaused())
-                && loop.levelManager != null && motion.prepare(loop.levelManager, boundary, runtime.policy().gameplaySpeedPercent());
+                && loop.levelManager != null;
+        boolean observeMotion = levelPicture && modified
+                && motion.prepare(loop.levelManager, boundary, runtime.policy().gameplaySpeedPercent());
+        // A module's own remainder. Game Speed keeps the saved-interpolation path above.
+        // Rewind and anything outside a forward level present the exact tick.
+        int moduleRemainder = -1;
+        Integer admitted = admitModuleRemainder(levelPicture && !modified && paced, rewindOwner.getAsBoolean(), module);
+        if (!observeMotion && admitted != null && motion.prepareModulePhase(loop.levelManager, boundary)) {
+            observeMotion = true;
+            moduleRemainder = admitted;
+        }
         if (steps == 0) {
             zeroStep.accept(runtime);
             if(held && runtime!=null) runtime.clearPendingInput();
@@ -83,9 +93,20 @@ final class GameLoopGameplayPacing {
             if (audioOwned) audio.setForwardPlaybackRate(1.0);
             audioOwned = false;
         } else if (observeMotion) {
-            motion.complete(runtime.remainder());
+            motion.complete(moduleRemainder >= 0 ? moduleRemainder : runtime.remainder());
         }
         return audioOwned;
+    }
+
+    /**
+     * Hundredths already budgeted past this frame's whole steps, or null to present
+     * the exact tick. The remainder is the only phase; audio rate is not consulted.
+     * Out-of-range remainders, rewind, and a step budget Game Speed already owns are null.
+     */
+    static Integer admitModuleRemainder(boolean forwardLevelSteps, boolean rewinding, com.openggf.game.GameModule module) {
+        if (!forwardLevelSteps || rewinding || module == null || !module.requestsPresentationInterpolation()) return null;
+        int remainder = module.presentationRemainderHundredths();
+        return remainder >= 0 && remainder <= 99 ? remainder : null;
     }
 
 }
