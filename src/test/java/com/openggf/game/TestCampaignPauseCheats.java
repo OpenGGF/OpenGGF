@@ -296,7 +296,8 @@ class TestCampaignPauseCheats {
         audio.setRom(null);
         AudioManagerInternalAccess.installMatchedSource(audio,
                 SessionManager.getCurrentWorldSession().getDataSource().rom().orElseThrow(),
-                GameServices.module().getAudioProfile());
+                GameServices.module().getAudioProfile(),
+                GameServices.module().getPolicies().audio());
         audio.playMusic(switch (game) {
             case SONIC_1 -> Sonic1Music.GHZ.id;
             case SONIC_2 -> Sonic2Music.EMERALD_HILL.id;
