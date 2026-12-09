@@ -65,6 +65,11 @@ under the matching area heading; see the
 - Widescreen EDGE and full-inventory Ringfall can use extra object slots when the
   native slots fill. Stock 4:3 and widescreen NATIVE use the ROM capacity by
   default. Set `objects.slotCapacity` to choose the limit for ordinary play.
+
+- Sonic 2 boss defeat explosions draw over the foreground and appear after
+  their initialization tick. Offscreen objects no longer use sprite slots
+  that hide parts of the Emerald Hill Act 2 drill car during its defeat.
+
 - Discord Rich Presence is enabled by default. Tests, headless tools and linked
   Git worktrees automatically suppress presence, and saved opt-outs still apply.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
@@ -2203,6 +2208,22 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Stageplay previews and exports keep native-scale pans and following shots
+  sharp by drawing the directed camera on whole pixels at 1× zoom.
+
+- **Infinite Sonic** interpolates a course while its speed is fractional, so the
+  picture no longer judders between short and long steps, including when the
+  saved interpolation setting is off. Turning that setting off during a frame
+  does not leave one Game Speed blend behind. With interpolation on, a
+  high-refresh redraw keeps that leftover tick instead of sliding back to the
+  display phase. The blend snaps to
+  whole pixels and uses only the module's leftover tick, not the saved
+  interpolation switch, so Game Speed and above-rate smoothing stay as the
+  player set them. Rewind playback, a whole speed, and the end of a run use the
+  player's interpolation setting again. A module asks with
+  `requestsPresentationInterpolation` and reports the leftover hundredths of a
+  tick.
+
 - Creator-authored zones spawn their objects in spatial order again. The
   retail object cursor stops at the first stored record beyond the camera
   window, which only suits cartridge layouts; a creator layout listing a far
@@ -2249,6 +2270,20 @@ under the matching area heading; see the
 - **Flappy Tails** cuts its Angel Island pillars and ground from floor with open sky behind the grass. They no longer carry a block of dark hollow-tree wall above the surface. Super Tails and his Flickies now use the ROM's palette cycles and bird art instead of a yellow tint.
 
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
+
+- **Super Sonic Bros.** shows Robotnik in his Egg Mobile on the character select grid and
+  the battle HUD, where only his head appeared before. Stage islands and platforms draw
+  standing art whole or not at all. Props that end within the carver's prop heights are drawn
+  whole: Mushroom Hill's mushrooms, and IceCap's two crystal pillar stacks at their full
+  130 rows. Art that runs higher, such as Mushroom Hill's pulley ratchet, is left out. Its
+  foot is filled with nearby clear ground from the act. Platform crops move so their ends
+  do not cut through a prop. Before, the carver sliced this art at a fixed height or at a
+  platform's end, which left crystal fragments, half-drawn flowers and the ratchet's shaft
+  on the stages. Walls are still trimmed to their foot, and wide rails and tree lines keep
+  the plain band.
+  IceCap's two floating ledges now sit outboard of the pillars, over the island's ends,
+  and bob 8 pixels up and down over four seconds, half a cycle apart. A fighter standing on
+  one rides it, and every fighter's full jump from the island reaches it at its highest.
 
 - Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
   before the opening terrain adjustment.

@@ -6,6 +6,7 @@ import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelSpritePresentation;
+import com.openggf.stageplay.StageplayTimeline.CameraPose;
 import com.openggf.util.FboHelper;
 import org.lwjgl.BufferUtils;
 
@@ -53,6 +54,12 @@ public final class StageplayWorldPresentation implements AutoCloseable {
                     + ", maximum source pixels " + MAX_SOURCE_PIXELS);
     }
 
+    /** Use the native pixel grid at 1×, after camera motion and shake have been evaluated. */
+    static CameraPose alignCamera(CameraPose view) {
+        if (view.zoom() != 1) return view;
+        return new CameraPose(Math.round(view.x()), Math.round(view.y()), view.zoom());
+    }
+
     public void draw(GraphicsManager graphics, LevelManager level, double cameraX, double cameraY, double zoom,
                      int width, int height, Runnable nativeDraw) {
         draw(graphics, level, cameraX, cameraY, zoom, width, height, (cx, cy, w, h) -> nativeDraw.run());
@@ -63,19 +70,20 @@ public final class StageplayWorldPresentation implements AutoCloseable {
         validate(width, height, zoom);
         if (!Double.isFinite(cameraX) || !Double.isFinite(cameraY))
             throw new IllegalArgumentException("Stageplay camera coordinates must be finite");
+        var view = alignCamera(new CameraPose(cameraX, cameraY, zoom));
         int nativeWidth = LevelSpritePresentation.viewportWidth(level);
         int nativeHeight = LevelSpritePresentation.viewportHeight(level);
-        int x = (int) Math.floor(cameraX), y = (int) Math.floor(cameraY);
-        int rasterWidth = (int) Math.ceil(width / zoom + cameraX - x);
-        int rasterHeight = (int) Math.ceil(height / zoom + cameraY - y);
+        int x = (int) Math.floor(view.x()), y = (int) Math.floor(view.y());
+        int rasterWidth = (int) Math.ceil(width / zoom + view.x() - x);
+        int rasterHeight = (int) Math.ceil(height / zoom + view.y() - y);
         LevelSpritePresentation.withCinematicView(level, x, y, rasterWidth, rasterHeight, () -> {
-            if (zoom == 1 && cameraX == x && cameraY == y && width == nativeWidth && height == nativeHeight) {
+            if (zoom == 1 && view.x() == x && view.y() == y && width == nativeWidth && height == nativeHeight) {
                 // Native-size output still uses the one full-view directed scroll sample.
                 LevelSpritePresentation.withCinematicTile(level, 0, 0, nativeWidth, nativeHeight,
                         () -> worldDraw.draw(x, y, nativeWidth, nativeHeight));
                 return;
             }
-            drawTiles(graphics, cameraX, cameraY, zoom, width, height, nativeWidth, nativeHeight,
+            drawTiles(graphics, view.x(), view.y(), zoom, width, height, nativeWidth, nativeHeight,
                     (cx, cy, w, h) -> LevelSpritePresentation.withCinematicTile(level, cx - x, cy - y, w, h,
                             () -> worldDraw.draw(cx, cy, w, h)));
         });

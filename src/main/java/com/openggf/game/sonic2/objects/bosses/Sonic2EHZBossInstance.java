@@ -152,9 +152,9 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         // and the spike before returning to allocate the propeller.
         spawnBossChild(() -> new EHZBossVehicleTop(this));
         spawnBossChild(() -> new EHZBossGroundVehicle(this));
-        spawnBossChild(() -> new EHZBossWheel(this, 0, 0x1C, 3));  // Front wheel: +28 (near side - in front of body)
-        spawnBossChild(() -> new EHZBossWheel(this, 1, -0x0C, 3)); // Front wheel: -12 (near side - in front of body)
-        spawnBossChild(() -> new EHZBossWheel(this, 2, -0x2C, 5)); // Rear wheel: -44 (far side - behind body)
+        spawnBossChild(() -> new EHZBossWheel(this, 0, 0x1C, 2));  // Front wheel: +28 (near side - in front of body)
+        spawnBossChild(() -> new EHZBossWheel(this, 1, -0x0C, 2)); // Front wheel: -12 (near side - in front of body)
+        spawnBossChild(() -> new EHZBossWheel(this, 2, -0x2C, 3)); // Rear wheel: -44 (far side - behind body)
         spawnBossChild(() -> new EHZBossSpike(this));
         spawnBossChild(() -> new EHZBossPropeller(this));
     }
@@ -539,7 +539,7 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     @Override
     public int getPriorityBucket() {
-        return 5;  // Behind ground vehicle (4) and Sonic (2)
+        return 4;  // Obj56_Init (s2.asm:63381): flying vehicle bottom
     }
 
     @Override
