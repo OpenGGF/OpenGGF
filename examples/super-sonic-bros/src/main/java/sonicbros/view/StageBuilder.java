@@ -76,7 +76,8 @@ public final class StageBuilder {
         for (int i = 0; i < platforms.size(); i++) {
             Arena.Platform p = platforms.get(i);
             int w = (int) Math.round(p.x1() - p.x0());
-            int px = carver.cropStart(s.x() + 24 + (i * 97) % Math.max(1, s.width() - w - 48), s.floorY(), w, 12, 24);
+            int px = carver.cropStart(s.x() + 24 + (i * 97) % Math.max(1, s.width() - w - 48), s.floorY(), w, 12,
+                    Math.max(24, s.width() - w));
             StageCarver.Piece piece = carver.carve(px, s.floorY(), w, 12, 20, 9, s.zone() * 57L + i);
             int pm = median(piece.surface());
             arts.add(new PlatformArt(piece.image(), 0, -pm, px));

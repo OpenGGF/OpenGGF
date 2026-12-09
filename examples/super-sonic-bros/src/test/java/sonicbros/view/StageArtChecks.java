@@ -206,6 +206,20 @@ public final class StageArtChecks {
             require(p.period() > 0 && p.ay() > 0 && p.ax() == 0, "IceCap ledge " + i + " bobs vertically");
             StageBuilder.PlatformArt pa = built.platforms().get(i);
             require(pa.image().width() == (int) Math.round(p.x1() - p.x0()), "ledge " + i + " art spans its collision");
+            // Neither IceCap ledge may carry stray cut crystal pixels above its snow fringe.
+            StageCarver carver = new StageCarver(rom.levelKit(stage.zone(), stage.act()));
+            StageCarver.Piece carved = carver.carve(pa.levelX(), stage.floorY(), pa.image().width(), 12, 20, 9,
+                    stage.zone() * 57L + i);
+            int[] pFloor = carver.floorLine(pa.levelX(), stage.floorY(), pa.image().width(), 12);
+            int pFringe = carver.fringe(pa.levelX(), pFloor);
+            int stray = 0;
+            for (int x = 0; x < pa.image().width(); x++) {
+                for (int d = pFringe; d < carved.surface()[x]; d++) {
+                    if (drawn(pa.image(), carved.surface(), x, d)) stray++;
+                }
+            }
+            require(stray == 0, "IceCap ledge " + i + " has stray cut pixels above its snow fringe (" + stray
+                    + " at levelX=" + pa.levelX() + ")");
             int touching = 0;
             for (long f = 0; f < p.period(); f++) {
                 highest = Math.min(highest, p.top(f));
