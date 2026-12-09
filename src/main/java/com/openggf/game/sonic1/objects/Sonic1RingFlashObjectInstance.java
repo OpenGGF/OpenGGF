@@ -123,7 +123,7 @@ public class Sonic1RingFlashObjectInstance extends AbstractObjectInstance implem
         // selection to rewrite it between flash ticks.
         if (triggerFired && player != null) {
             player.setAnimationId(Sonic1AnimationIds.NULL);
-            player.setForcedAnimationId(Sonic1AnimationIds.NULL.id());
+            player.setForcedAnimationId(Sonic1AnimationIds.NULL);
         }
 
         // Flash_Collect subroutine
@@ -165,7 +165,7 @@ public class Sonic1RingFlashObjectInstance extends AbstractObjectInstance implem
             if (player != null) {
                 player.setHidden(true);
                 player.setAnimationId(Sonic1AnimationIds.NULL);
-                player.setForcedAnimationId(Sonic1AnimationIds.NULL.id());
+                player.setForcedAnimationId(Sonic1AnimationIds.NULL);
                 player.clearPowerUps();
             }
 

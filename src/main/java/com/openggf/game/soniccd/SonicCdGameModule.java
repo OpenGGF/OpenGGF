@@ -372,9 +372,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (type == com.openggf.game.internal.HostAnimationSource.class) return type.cast(
                 new com.openggf.game.internal.HostAnimationSource() {
                     public java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> families() {
-                        // Ani_Sonic's first $1F entries retain S1's semantic order. Extended
-                        // CD-only drawings have no cartridge counterpart and retain donor poses.
-                        return com.openggf.game.AnimationFamilies.load("/animation-families/s1.json");
+                        // Full Sonic CD Ani_Sonic family table ($00-$3B).
+                        return com.openggf.game.AnimationFamilies.load("/animation-families/cd.json");
                     }
                     public com.openggf.sprites.art.SpriteArtSet load(String character) throws java.io.IOException {
                         if (game == null) throw new java.io.IOException("Host stage media is not prepared");

@@ -24,11 +24,13 @@ public enum Sonic2AnimationIds implements AnimationId {
     HANG(0x11),          // Hanging from horizontal bar
     HANG2(0x14),         // Alternate hang
     BUBBLE(0x15),        // Breathing air bubble underwater
+    BURNT(0x16),         // Burnt / black-and-white death (SonAni_DeathBW, s2.asm:38748)
     DROWN(0x17),         // Drowning animation (pre-death sink)
     DEATH(0x18),
     HURT(0x19),
     HURT2(0x1A),         // Tails: frame $5C (distinct from death frame $5D)
     SLIDE(0x1B),         // Oil slide in OOZ
+    BLANK(0x1C),         // Blank/invisible animation (SonAni_Blank, s2.asm:38758)
     BALANCE3(0x1D),      // Balancing on edge, facing away from edge
     BALANCE4(0x1E),      // Balancing on edge, facing away, more precarious
     FLY(0x20),           // Tails helicopter fly (Tails only)
@@ -89,6 +91,7 @@ public enum Sonic2AnimationIds implements AnimationId {
             case HANG           -> CanonicalAnimation.HANG;
             case HANG2          -> CanonicalAnimation.HANG2;
             case BUBBLE         -> CanonicalAnimation.BUBBLE;
+            case BURNT          -> CanonicalAnimation.BURNT;
             case DROWN          -> CanonicalAnimation.DROWN;
             case DEATH          -> CanonicalAnimation.DEATH;
             // Hurt_Sidekick writes $1A for both characters. Keep $19
@@ -97,6 +100,7 @@ public enum Sonic2AnimationIds implements AnimationId {
             case HURT           -> CanonicalAnimation.HURT2;
             case HURT2          -> CanonicalAnimation.HURT;
             case SLIDE          -> CanonicalAnimation.SLIDE;
+            case BLANK          -> CanonicalAnimation.BLANK;
             case BALANCE3       -> CanonicalAnimation.BALANCE3;
             case BALANCE4       -> CanonicalAnimation.BALANCE4;
             case FLY            -> CanonicalAnimation.FLY;
