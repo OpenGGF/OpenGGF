@@ -1,7 +1,6 @@
 name: Release
 
-# Full CI for master: every master push is validated, packaged on all three
-# platforms and published. Pull requests (including those into master) get bounded
+# Full CI for master: every master push is validated, packaged and published. Pull requests (including those into master) get bounded
 # smoke CI from ci.yml, without native packaging. A manual release-preparation
 # run validates and packages the chosen ref without publishing, and adds ROM-fixture validation only
 # when validate_roms is ticked. TestBuildToolingGuard pins these triggers.
@@ -309,16 +308,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-          # Standard Apple Silicon runner. The 0.7 code-mod image does not fit its 7 GiB:
-          # the builder pages and stalls (docs/project/release-publishing.md). The leg runs
-          # but cannot block publication; the release attaches its package only if it built.
-          - os: macos-15
-            platform: macos
-          - os: ubuntu-latest
-            platform: linux
+        # Forgejo has Linux and Windows runners. James builds macOS from the release tag.
+        include: >-
+          ${{ fromJSON(github.server_url == 'https://github.com'
+            && '[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"},{"os":"macos-15","platform":"macos"}]'
+            || '[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"}]') }}
 
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.platform == 'macos' }}
@@ -816,15 +810,6 @@ jobs:
           name: openggf-macos
           path: artifacts/openggf-macos
 
-      - name: Download macOS distribution (Gitea)
-        id: macos-gitea
-        if: env.ON_GITHUB != 'true'
-        continue-on-error: true
-        uses: actions/download-artifact@v3
-        with:
-          name: openggf-macos
-          path: artifacts/openggf-macos
-
       - name: Download Linux distribution
         if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
@@ -898,18 +883,12 @@ jobs:
         env:
           PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
         run: |
-          macos=artifacts/openggf-macos/OpenGGF-macos.zip
-          if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
-            # Off GitHub, the v3 download step (macos-gitea) stands in for the v4 one.
-            if [[ "${{ steps.macos-gitea.outcome }}" != "success" ]]; then
-              echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
-              macos=
-            fi
-          fi
           {
             echo 'list<<EOF'
             echo artifacts/openggf-windows/OpenGGF-windows.zip
-            [[ -n "$macos" ]] && echo "$macos"
+            if [[ "${{ env.ON_GITHUB }}" == true && "${{ steps.macos.outcome }}" == success ]]; then
+              echo artifacts/openggf-macos/OpenGGF-macos.zip
+            fi
             echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
             echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
             echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
