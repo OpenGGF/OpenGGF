@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local PR gate: post local-ci statuses on open PRs while hosted Actions is unavailable.
+"""Local PR gate: post bounded local-ci results to Forgejo pull requests.
 
 Each poll lists open, non-draft PRs into develop, next or master over the REST
 API, posts a cheap merge check for every one, then tests at most a bounded
@@ -22,10 +22,12 @@ import shutil
 import subprocess
 import sys
 import time
+from urllib.request import Request, urlopen
 
 from daily_smoke import ROOT, SHA, git, write_json
 
 REPO = 'OpenGGF/OpenGGF'
+FORGEJO_API = 'https://git.openggf.com/api/v1'
 BASES = ('develop', 'next', 'master')
 CONTEXT = 'local-ci/'
 DESCRIPTION_LIMIT = 140
@@ -214,27 +216,35 @@ def gate_lock(path):
         yield stream.fileno()
 
 
-class GitHub:
-    """REST-only access; GraphQL and search no longer see this organisation's PRs."""
+class Forgejo:
+    """Read pull requests and publish statuses through Forgejo's REST API."""
 
-    def __init__(self, repo, dry_run=False, run=subprocess.run):
+    def __init__(self, repo, dry_run=False, token=None, open_url=urlopen):
         self.repo = repo
         self.dry_run = dry_run
-        self.run = run
+        self.token = token
+        self.open_url = open_url
         self.posted = []
 
-    def api(self, *args, payload=None):
-        result = self.run(['gh', 'api', *args], capture_output=True, text=True, check=True,
-                          input=None if payload is None else json.dumps(payload))
-        return json.loads(result.stdout) if result.stdout.strip() else None
+    def api(self, path, payload=None):
+        headers = {'Accept': 'application/json', 'User-Agent': 'OpenGGF-PR-Gate/1.0'}
+        if self.token:
+            headers['Authorization'] = f'token {self.token}'
+        body = None
+        if payload is not None:
+            headers['Content-Type'] = 'application/json'
+            body = json.dumps(payload).encode()
+        request = Request(f'{FORGEJO_API}/repos/{self.repo}/{path}', body, headers)
+        with self.open_url(request, timeout=30) as response:
+            return json.load(response)
 
     def open_pulls(self):
         pulls, page = [], 1
         while True:
-            batch = self.api(f'repos/{self.repo}/pulls?state=open&per_page=100&page={page}')
-            pulls += batch
-            if len(batch) < 100:
+            batch = self.api(f'pulls?state=open&limit=50&page={page}')
+            if not batch:
                 return pulls
+            pulls.extend(batch)
             page += 1
 
     def post(self, sha, payload):
@@ -242,18 +252,17 @@ class GitHub:
         print(f"{'[dry-run] ' if self.dry_run else ''}{payload['context']} {payload['state']} "
               f"{sha[:12]}: {payload['description']}", flush=True)
         if not self.dry_run:
-            self.api('--method', 'POST', f'repos/{self.repo}/statuses/{sha}', '--input', '-',
-                     payload=payload)
+            self.api(f'statuses/{sha}', payload=payload)
 
 
-def post_once(github, result, sha, payload):
+def post_once(forgejo, result, sha, payload):
     """Post a status only when it differs from what this gate last posted for the SHA."""
     posted = result.setdefault('posted', {})
     record = [sha, payload['state'], payload['description']]
     if posted.get(payload['context']) == record:
         return False
-    github.post(sha, payload)
-    if not github.dry_run:
+    forgejo.post(sha, payload)
+    if not forgejo.dry_run:
         posted[payload['context']] = record
     return True
 
@@ -311,7 +320,7 @@ def last_line(text):
     return lines[-1] if lines else ''
 
 
-def run_pull(github, state, checkout, pull, base_tip, fds, headless_gl):
+def run_pull(forgejo, state, checkout, pull, base_tip, fds, headless_gl):
     """Throwaway merge, then branch policy and change-based smoke with guards."""
     number, head, base_ref = pull['number'], pull['head']['sha'], pull['base']['ref']
     result = state.result(number)
@@ -321,8 +330,8 @@ def run_pull(github, state, checkout, pull, base_tip, fds, headless_gl):
     tests = dict(state='running', head_sha=head, base_tip=base_tip, started=now(), log=str(log_path))
     result.update(tests=tests, policy=dict(state='running', head_sha=head, base_tip=base_tip))
     target = f'{base_ref}@{base_tip[:10]}'
-    post_once(github, result, head, status_payload('policy', 'pending', f'checking branch policy against {target}'))
-    post_once(github, result, head, status_payload('tests', 'pending',
+    post_once(forgejo, result, head, status_payload('policy', 'pending', f'checking branch policy against {target}'))
+    post_once(forgejo, result, head, status_payload('tests', 'pending',
                                                    f'running change-based smoke + guards on merge with {target}'))
     state.save(number, result)
     state.clear_rerun(number)
@@ -361,7 +370,7 @@ def run_pull(github, state, checkout, pull, base_tip, fds, headless_gl):
     seconds = round(time.monotonic() - started)
     result['tests'].update(finished=now(), seconds=seconds)
     for context in ('policy', 'tests'):
-        post_once(github, result, head, status_payload(context, result[context]['state'],
+        post_once(forgejo, result, head, status_payload(context, result[context]['state'],
                                                        result[context]['description']))
     state.save(number, result)
     # Retained runner diagnostics stay in target/ until the next run starts.
@@ -447,7 +456,7 @@ th, td {{ border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: le
     (directory / 'index.html').write_text(page, encoding='utf-8')
 
 
-def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfaceless-egl'):
+def poll(forgejo, state, checkout, *, max_runs=1, only=(), headless_gl='surfaceless-egl'):
     """One bounded pass: merge statuses for every PR, then at most max_runs test runs."""
     validate_checkout(checkout, state.directory)
     metadata = Path(git(checkout, 'rev-parse', '--absolute-git-dir'))
@@ -456,7 +465,7 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
         if state_fd is None or checkout_fd is None:
             print('Another PR gate poll holds the lock; exiting.', flush=True)
             return 0
-        listed = select_pulls(github.open_pulls())
+        listed = select_pulls(forgejo.open_pulls())
         pulls = [pull for pull in listed if not only or pull['number'] in only]
         if only and not pulls:
             raise ValueError(f'No open, non-draft PR into {"/".join(BASES)} matches {sorted(only)}')
@@ -468,7 +477,7 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
             number, head, base_ref = pull['number'], pull['head']['sha'], pull['base']['ref']
             result = state.result(number)
             result.update(number=number, title=pull['title'], branch=pull['head']['ref'], base=base_ref)
-            is_trusted = trusted(pull, github.repo)
+            is_trusted = trusted(pull, forgejo.repo)
             if not has_commit(checkout, head):
                 print(f'PR #{number}: head {head[:12]} not fetched yet; skipped this poll', flush=True)
                 continue
@@ -476,19 +485,19 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
             description = merge_description(clean, base_ref, tips[base_ref], conflicts)
             result['merge'] = dict(state='success' if clean else 'failure', description=description,
                                    head_sha=head, base_tip=tips[base_ref], checked=now())
-            post_once(github, result, head, status_payload('merge', result['merge']['state'], description))
+            post_once(forgejo, result, head, status_payload('merge', result['merge']['state'], description))
             reason = tests_reason(pull, result, tips[base_ref], state.approval(number),
                                   state.rerun_requested(number), is_trusted)
             tests = result.get('tests') or {}
             if not is_trusted and state.approval(number) != head:
                 if tests.get('head_sha') != head:
                     result['tests'] = dict(state='pending', head_sha=head, description=AWAITING_APPROVAL)
-                post_once(github, result, head, status_payload('tests', 'pending', AWAITING_APPROVAL))
+                post_once(forgejo, result, head, status_payload('tests', 'pending', AWAITING_APPROVAL))
             elif reason and not clean:
                 if tests.get('head_sha') != head or tests.get('state') == 'running':
                     result['tests'] = dict(state='queued', head_sha=head,
                                            description=f'not run: resolve conflicts with {base_ref}')
-                post_once(github, result, head, status_payload('tests', 'pending', result['tests']['description']))
+                post_once(forgejo, result, head, status_payload('tests', 'pending', result['tests']['description']))
             elif reason:
                 candidates.append((REASON_PRIORITY[reason], pull.get('updated_at', ''), number))
                 if tests.get('head_sha') != head:
@@ -496,7 +505,7 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
                 if reason == 'base moved':
                     # Old evidence stays on record for the dashboard, but no longer counts.
                     waiting[number] = stale_description(base_ref, tests)
-            if not github.dry_run:
+            if not forgejo.dry_run:
                 state.save(number, result)
         by_number = {pull['number']: pull for pull in pulls}
         selected = [number for _, _, number in sorted(candidates)[:max_runs]]
@@ -504,22 +513,22 @@ def poll(github, state, checkout, *, max_runs=1, only=(), headless_gl='surfacele
             # Waiting heads show a pending check until a later poll reaches them.
             result, head = state.result(number), by_number[number]['head']['sha']
             for context in ('policy', 'tests'):
-                post_once(github, result, head,
+                post_once(forgejo, result, head,
                           status_payload(context, 'pending', waiting.get(number, QUEUED)))
-            if not github.dry_run:
+            if not forgejo.dry_run:
                 state.save(number, result)
         for number in selected:
             pull = by_number[number]
-            if github.dry_run:
+            if forgejo.dry_run:
                 print(f"[dry-run] would test PR #{number} {pull['head']['sha'][:12]} against "
                       f"{pull['base']['ref']}@{tips[pull['base']['ref']][:10]}", flush=True)
                 continue
-            run_pull(github, state, checkout, pull, tips[pull['base']['ref']],
+            run_pull(forgejo, state, checkout, pull, tips[pull['base']['ref']],
                      (state_fd, checkout_fd), headless_gl)
-        if not github.dry_run:
+        if not forgejo.dry_run:
             write_reports(state.directory, [
                 report_row(pull, state.result(pull['number']), state.approval(pull['number']),
-                           trusted(pull, github.repo), tips.get(pull['base']['ref'])) for pull in listed])
+                           trusted(pull, forgejo.repo), tips.get(pull['base']['ref'])) for pull in listed])
         return 0
 
 
@@ -544,7 +553,8 @@ def print_status(directory):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--state-dir', type=Path, required=True, help='logs and results, outside the repository')
-    parser.add_argument('--repo', default=REPO, help='GitHub repository (default: %(default)s)')
+    parser.add_argument('--repo', default=REPO, help='Forgejo repository (default: %(default)s)')
+    parser.add_argument('--token-file', type=Path, help='Forgejo repository-write token file for poll')
     parser.add_argument('--dry-run', action='store_true', help='post nothing, run no tests, change no state')
     commands = parser.add_subparsers(dest='command', required=True)
     poll_parser = commands.add_parser('poll', help='one pass: merge statuses, then bounded test runs')
@@ -579,7 +589,10 @@ def main(argv=None):
             return 0
         if args.max_runs < 0:
             parser.error('--max-runs must not be negative')
-        return poll(GitHub(args.repo, args.dry_run), state, args.worktree.resolve(),
+        token = args.token_file.read_text().strip() if args.token_file else None
+        if not args.dry_run and not token:
+            parser.error('poll requires --token-file to post Forgejo statuses')
+        return poll(Forgejo(args.repo, args.dry_run, token), state, args.worktree.resolve(),
                     max_runs=args.max_runs, only=set(args.only),
                     headless_gl=None if args.headless_gl == 'none' else args.headless_gl)
     except KeyboardInterrupt:

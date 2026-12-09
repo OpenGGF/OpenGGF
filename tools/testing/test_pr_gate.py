@@ -1,4 +1,4 @@
-"""Trust, keying, payload and lock rules for the local PR gate, with GitHub mocked."""
+"""Trust, keying, payload and lock rules for the local PR gate, with Forgejo mocked."""
 from contextlib import redirect_stdout
 import io
 import json
@@ -24,14 +24,14 @@ def pull(number, head=HEAD_A, base='develop', repo='OpenGGF/OpenGGF', draft=Fals
             'base': {'ref': base, 'sha': BASE_1}}
 
 
-class FakeGitHub(gate.GitHub):
+class FakeForgejo(gate.Forgejo):
     def __init__(self, pulls, dry_run=False):
-        super().__init__('OpenGGF/OpenGGF', dry_run, run=self.fail)
+        super().__init__('OpenGGF/OpenGGF', dry_run, open_url=self.fail)
         self.pulls = pulls
 
     @staticmethod
     def fail(*args, **kwargs):
-        raise AssertionError('no gh subprocess in unit tests')
+        raise AssertionError('no HTTP request in unit tests')
 
     def open_pulls(self):
         return list(self.pulls)
@@ -126,23 +126,30 @@ class PayloadTests(unittest.TestCase):
     def test_post_sends_payload_through_rest_statuses(self):
         calls = []
 
-        def run(command, **kwargs):
-            calls.append((command, kwargs['input']))
-            return subprocess.CompletedProcess(command, 0, stdout='{}')
+        def open_url(request, timeout):
+            calls.append(request)
+            return io.BytesIO(b'{}')
 
-        github = gate.GitHub('OpenGGF/OpenGGF', run=run)
+        forgejo = gate.Forgejo(gate.REPO, token='test-token', open_url=open_url)
         with redirect_stdout(io.StringIO()):
-            github.post(HEAD_A, gate.status_payload('merge', 'success', 'ok'))
-        command, body = calls[0]
-        self.assertEqual(['gh', 'api', '--method', 'POST', f'repos/OpenGGF/OpenGGF/statuses/{HEAD_A}',
-                          '--input', '-'], command)
+            forgejo.post(HEAD_A, gate.status_payload('merge', 'success', 'ok'))
+        request, = calls
+        self.assertEqual('POST', request.get_method())
+        self.assertEqual(f'{gate.FORGEJO_API}/repos/{gate.REPO}/statuses/{HEAD_A}', request.full_url)
+        self.assertEqual('token test-token', request.get_header('Authorization'))
         self.assertEqual({'state': 'success', 'context': 'local-ci/merge', 'description': 'ok'},
-                         json.loads(body))
+                         json.loads(request.data))
+
+    def test_pull_listing_reads_past_a_server_capped_page(self):
+        forgejo = gate.Forgejo(gate.REPO)
+        with patch.object(forgejo, 'api', side_effect=[[pull(1)], [pull(2)], []]) as api:
+            self.assertEqual([1, 2], [p['number'] for p in forgejo.open_pulls()])
+        self.assertEqual('pulls?state=open&limit=50&page=3', api.call_args.args[0])
 
     def test_dry_run_posts_nothing(self):
-        github = gate.GitHub('OpenGGF/OpenGGF', dry_run=True, run=FakeGitHub.fail)
+        forgejo = gate.Forgejo('OpenGGF/OpenGGF', dry_run=True, open_url=FakeForgejo.fail)
         with redirect_stdout(io.StringIO()):
-            github.post(HEAD_A, gate.status_payload('merge', 'success', 'ok'))
+            forgejo.post(HEAD_A, gate.status_payload('merge', 'success', 'ok'))
 
 
 class MergeCheckTests(unittest.TestCase):
@@ -198,7 +205,7 @@ class PollTests(unittest.TestCase):
         self.conflicts = {}
         self.runs = []
 
-        def run_pull(github, state, checkout, pr, base_tip, fds, headless_gl):
+        def run_pull(forgejo, state, checkout, pr, base_tip, fds, headless_gl):
             self.runs.append((pr['number'], pr['head']['sha'], base_tip))
             state.clear_rerun(pr['number'])
             result = state.result(pr['number'])
@@ -208,7 +215,7 @@ class PollTests(unittest.TestCase):
             result['tests'] = dict(state='success', head_sha=pr['head']['sha'], base_tip=base_tip,
                                    description=f'{target}: passed', seconds=61, log='x.log')
             for context in ('policy', 'tests'):
-                gate.post_once(github, result, pr['head']['sha'],
+                gate.post_once(forgejo, result, pr['head']['sha'],
                                gate.status_payload(context, 'success', result[context]['description']))
             state.save(pr['number'], result)
 
@@ -231,10 +238,10 @@ class PollTests(unittest.TestCase):
         return [(sha, p['context'], p['state']) for sha, p in self.poll_payloads(pulls, **options)]
 
     def poll_payloads(self, pulls, **options):
-        github = FakeGitHub(pulls, options.pop('dry_run', False))
+        forgejo = FakeForgejo(pulls, options.pop('dry_run', False))
         with redirect_stdout(io.StringIO()):
-            gate.poll(github, self.state, self.root / 'checkout', **options)
-        return github.posted
+            gate.poll(forgejo, self.state, self.root / 'checkout', **options)
+        return forgejo.posted
 
     def report(self):
         rows = json.loads((self.state.directory / 'status.json').read_text())['prs']
@@ -323,9 +330,9 @@ class PollTests(unittest.TestCase):
         self.assertIn('#2', (self.state.directory / 'index.html').read_text())
 
     def test_dry_run_posts_runs_and_records_nothing(self):
-        github = FakeGitHub([pull(1)], dry_run=True)
+        forgejo = FakeForgejo([pull(1)], dry_run=True)
         with redirect_stdout(io.StringIO()):
-            gate.poll(github, self.state, self.root / 'checkout')
+            gate.poll(forgejo, self.state, self.root / 'checkout')
         self.assertEqual([], self.runs)
         self.assertEqual({}, self.state.result(1))
         self.assertFalse((self.state.directory / 'status.json').exists())

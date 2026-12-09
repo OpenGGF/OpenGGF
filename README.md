@@ -8,7 +8,7 @@ It is written in Java. You bring your own copies of the games, and OpenGGF does 
 
 > [!NOTE]
 > OpenGGF is still in development. This branch holds the next version, 0.8. The
-> latest release is [0.7.20261105](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105).
+> latest release is [0.7.20261105](https://git.openggf.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
 > [!IMPORTANT]
@@ -105,7 +105,7 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 ### Download a release
 
 1. Download the package for your computer from
-   [Releases](https://github.com/OpenGGF/OpenGGF/releases) and extract it.
+   [Releases](https://git.openggf.com/OpenGGF/OpenGGF/releases) and extract it.
 2. Put your ROMs next to `config.yaml`, or find them from OpenGGF's start screen.
 3. Run `OpenGGF.exe` on Windows, `OpenGGF.app` on macOS or `./OpenGGF` on Linux.
 
@@ -116,7 +116,7 @@ You don't need to install Java for these packages.
 You need JDK 25 and Maven.
 
 ```sh
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 mvn -Dmse=off -DskipTests package
 java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar

@@ -26,8 +26,9 @@ class TestTeamArtAdmission {
     void shieldOwnerBanksAdmitATeamExactlyAtCapacityAndRefuseOneMore() {
         int capacity = ShieldPatternBanks.OWNER_BANK_CAPACITY;
         assertEquals(113, capacity, "0x1000 reserved IDs hold 113 owner banks of 36 tiles");
-        // Every sidekick uses the insta-shield; the human main shares the native bank.
-        IntUnaryOperator nativeMain = leading -> ShieldPatternBanks.ownerBanksRequired(leading, false);
+        // A constructed demand where every sidekick's insta-shield needs a private bank (real
+        // teams give one only to the first sidekick); the human main shares the native bank.
+        IntUnaryOperator nativeMain = leading -> ShieldPatternBanks.ownerBanksRequired(leading, 0, false, null);
         assertDoesNotThrow(() -> new TeamArtBudget(null).admit(null, capacity, nativeMain));
         var rejected = assertThrows(TeamArtCapacityRejection.class,
                 () -> new TeamArtBudget(null).admit(null, capacity + 1, nativeMain));
@@ -36,7 +37,7 @@ class TestTeamArtAdmission {
         assertEquals(capacity, rejected.fittingSidekicks());
 
         // Donation keeps the native bank for donated body art, so the main needs a bank too.
-        IntUnaryOperator donated = leading -> ShieldPatternBanks.ownerBanksRequired(leading, true);
+        IntUnaryOperator donated = leading -> ShieldPatternBanks.ownerBanksRequired(leading, 0, true, null);
         assertDoesNotThrow(() -> new TeamArtBudget(null).admit(null, capacity - 1, donated));
         var donatedRejection = assertThrows(TeamArtCapacityRejection.class,
                 () -> new TeamArtBudget(null).admit(null, 383, donated));
@@ -45,10 +46,28 @@ class TestTeamArtAdmission {
 
     @Test
     void onlyInstaShieldSidekicksAndABanklessMainNeedOwnerBanks() {
-        assertEquals(4, ShieldPatternBanks.ownerBanksRequired(4, false));
-        assertEquals(5, ShieldPatternBanks.ownerBanksRequired(4, true));
-        assertEquals(0, ShieldPatternBanks.ownerBanksRequired(0, false));
-        assertEquals(1, ShieldPatternBanks.ownerBanksRequired(0, true));
+        assertEquals(4, ShieldPatternBanks.ownerBanksRequired(4, 0, false, null));
+        assertEquals(5, ShieldPatternBanks.ownerBanksRequired(4, 0, true, null));
+        assertEquals(0, ShieldPatternBanks.ownerBanksRequired(0, 0, false, null));
+        assertEquals(1, ShieldPatternBanks.ownerBanksRequired(0, 0, true, null));
+    }
+
+    @Test
+    void shareableFollowersShareTheInstaShieldOnlyWhenThatTakesFewerOwnerBanks() {
+        // One tile plus the pool's blank run fit one owner bank.
+        SpriteArtSet insta = art(1, 0);
+        assertEquals(4, ShieldPatternBanks.ownerBanksRequired(0, 4, false, null),
+                "without its art, every shareable follower keeps a bank");
+        assertEquals(3, ShieldPatternBanks.ownerBanksRequired(1, 1, true, insta),
+                "one follower: its own bank costs no more than shared tiles");
+        assertFalse(ShieldPatternBanks.sharesInstaShield(insta, 1));
+        assertTrue(ShieldPatternBanks.sharesInstaShield(insta, 2));
+        assertEquals(3, ShieldPatternBanks.ownerBanksRequired(1, 2, true, insta));
+        IntUnaryOperator followers = leading -> ShieldPatternBanks.ownerBanksRequired(
+                Math.min(leading, 1), Math.max(0, leading - 1), false, insta);
+        assertEquals(2, followers.applyAsInt(2));
+        assertEquals(2, followers.applyAsInt(400));
+        assertDoesNotThrow(() -> new TeamArtBudget(null).admit(null, 4000, followers));
     }
 
     @Test

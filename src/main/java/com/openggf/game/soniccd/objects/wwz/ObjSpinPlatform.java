@@ -74,7 +74,8 @@ public final class ObjSpinPlatform extends WwzObject implements ReevaluatingSoli
             player.setObjectControlled(true);
             player.setObjectControlAllowsCpu(true);                  // bit 0 only: oPlayerCtrl's sign stays clear
             holdsPlayer = true;
-            player.setAnimationId(SPIN_ANIMATION);                   // move.b #$2D,oAnim(a1)
+            int spinAnim = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.STAND_ROTATE);
+            player.setAnimationId(spinAnim >= 0 ? spinAnim : SPIN_ANIMATION);                   // move.b #$2D,oAnim(a1)
             rotAngle = 0;
             int playerX = player.getCentreX() & 0xFFFF;
             int distance = playerX - (x & 0xFFFF);                   // sub.w oX(a0),d0 / bcc.s .PlayerRight

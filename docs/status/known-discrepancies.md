@@ -3397,7 +3397,7 @@ without it. See D19 in the [NATIVE draw-mode design](../architecture/designs/202
 
 **Kind:** Hardware limit
 
-The disc-backed [dust fix](https://github.com/OpenGGF/OpenGGF/pull/448)
+The disc-backed [dust fix](https://git.openggf.com/OpenGGF/OpenGGF/pulls/448)
 models FM1's replacement and preserves its key state at admission. The
 shipped driver then reads the second track from the Z80 bank window at
 $80E0. See `ParseNextTrackCmd` (Sound Drivers/FM/_Driver.asm:267-278).
