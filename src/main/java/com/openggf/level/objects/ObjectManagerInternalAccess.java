@@ -17,6 +17,12 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** Heroes mode: moves the leader-role touch-response overlap buffer to the new leader. */
+    public static void handOverTouchResponseMainRole(ObjectManager manager, com.openggf.game.PlayableEntity oldLeader,
+                                                     com.openggf.game.PlayableEntity newLeader) {
+        if (manager != null) manager.handOverTouchResponseMainRole(oldLeader, newLeader);
+    }
+
     /**
      * Lost-ring spill slot allocation, the single truncation seam for every spill
      * entry: stock Obj37 rings and Ringfall's full-inventory extras alike. A

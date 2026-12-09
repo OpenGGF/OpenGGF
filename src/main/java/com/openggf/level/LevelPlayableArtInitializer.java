@@ -181,7 +181,7 @@ final class LevelPlayableArtInitializer {
                     playable.characterKey().persisted(), artProvider);
             Palette mainWaterPalette = loadNativeDonorWater(playable,
                     playable.characterKey().persisted());
-            List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
+            List<AbstractPlayableSprite> sidekicks = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
             List<SpriteArtSet> sidekickArts = new ArrayList<>(sidekicks.size());
             List<Palette> sidekickPalettes = new ArrayList<>(sidekicks.size());
             List<Palette> sidekickWaterPalettes = new ArrayList<>(sidekicks.size());
@@ -293,7 +293,7 @@ final class LevelPlayableArtInitializer {
                 && !playable.characterKey().isBuiltin()) {
             return false;
         }
-        return spriteManager.getSidekicks().stream()
+        return SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager).stream()
                 .allMatch(sidekick -> sidekick.characterKey().isBuiltin());
     }
 
@@ -329,7 +329,7 @@ final class LevelPlayableArtInitializer {
             mainAuxiliary = auxiliaryBanks.place(playable, mainLoaded, -1, -1);
         }
 
-        List<AbstractPlayableSprite> team = spriteManager.getSidekicks();
+        List<AbstractPlayableSprite> team = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
         boolean[] mayShare = new boolean[team.size()];
         List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, shared,
                 auxiliaryBanks, mainLoaded, mayShare);
@@ -459,7 +459,7 @@ final class LevelPlayableArtInitializer {
                                                                  com.openggf.sprites.render.SharedPlayableArt shared,
                                                                  AuxiliaryBanks auxiliaryBanks,
                                                                  LoadedAuxiliaryArt mainLoaded, boolean[] mayShare) {
-        List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
+        List<AbstractPlayableSprite> sidekicks = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
         List<String> sidekickCharNames = new ArrayList<>(sidekicks.size());
         for (AbstractPlayableSprite sidekick : sidekicks) {
             String name = spriteManager.getSidekickCharacterName(sidekick);
@@ -551,6 +551,7 @@ final class LevelPlayableArtInitializer {
             propagateSidekickPaletteContext(sidekick, sidekickPaletteCtx);
         }
         initSuperState(sidekick);
+        bindSuperPaletteContext(sidekick, sidekickPaletteCtx);
     }
 
     private RenderContext createSidekickPaletteContextLegacy(
@@ -628,6 +629,16 @@ final class LevelPlayableArtInitializer {
                 propagateSidekickPaletteContext(sidekick, sidekickPaletteCtx);
             }
             initSuperState(sidekick);
+            bindSuperPaletteContext(sidekick, sidekickPaletteCtx);
+    }
+
+    /**
+     * A sidekick's Super palette cycle writes the context its body renders through; line 0 stays
+     * the main character's (null shares line 0, as a duplicate of the main character does).
+     */
+    private static void bindSuperPaletteContext(AbstractPlayableSprite sidekick, RenderContext ctx) {
+        com.openggf.sprites.playable.SuperStateInternalAccess.bindOwnPaletteContext(
+                sidekick.getSuperStateController(), ctx);
     }
 
     static SpriteArtSet shiftToBank(SpriteArtSet sourceArt, int shiftedBase) {
@@ -1002,11 +1013,19 @@ final class LevelPlayableArtInitializer {
         }
         boolean humanMain = !main.isCpuControlled();
         boolean mainInsta = usesInstaShield(main);
+        // Heroes mode moves the shield and the human role between members, so a switchable team
+        // is counted by each source's worst case for that many members.
+        boolean switchable = com.openggf.sprites.managers.SpriteManagerInternalAccess.teamSwitchEnabled(spriteManager);
         budget.admit(levelManager.getCurrentLevel(), sidekicks.size(), leading -> {
             int banks = 0;
             for (var source : shieldSources) {
-                banks = Math.max(banks, source.shieldOwnerBanksRequired(privateInstaThrough[leading],
-                        shareableInstaThrough[leading], humanMain, mainInsta));
+                // A switchable team shares no follower art (followerMayShareArt), so every
+                // insta-shield sidekick is private and shareableInstaThrough stays zero.
+                banks = Math.max(banks, switchable
+                        ? source.switchableTeamOwnerBanksRequired(1 + leading, privateInstaThrough[leading],
+                                humanMain, mainInsta)
+                        : source.shieldOwnerBanksRequired(privateInstaThrough[leading],
+                                shareableInstaThrough[leading], humanMain, mainInsta));
             }
             return banks;
         });
@@ -1032,6 +1051,10 @@ final class LevelPlayableArtInitializer {
      */
     private boolean followerMayShareArt(int sidekickIndex, AbstractPlayableSprite sidekick) {
         if (sidekickIndex < 1) return false;
+        // Heroes mode hands the leader role to any member, so no member is a later follower for
+        // the whole level: every member keeps private banks (and its shield owner banks are
+        // counted by switchableTeamOwnerBanksRequired).
+        if (SpriteManagerInternalAccess.teamSwitchEnabled(spriteManager)) return false;
         for (var role : com.openggf.sprites.render.PlayerResidentBanks.Role.values()) {
             if (claimedBank(sidekick, role)) return false;
         }

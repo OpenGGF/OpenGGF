@@ -757,6 +757,17 @@ public enum SonicConfiguration {
     KNUCKLES_IN_SONIC_2_ROM,
 
     /** Level-load object capacity mode (YAML {@code objects.slotCapacity}). */
-    OBJECT_SLOT_CAPACITY;
+    OBJECT_SLOT_CAPACITY,
+
+	/**
+	 * Heroes mode (YAML {@code characters.heroesMode}): while a sidekick team is present the
+	 * player may hand control to another team member mid-level. Engine feature, off by default.
+	 * Appended to preserve existing enum ordinals.
+	 */
+	HEROES_MODE,
+	/** Heroes mode: key that hands control to the previous team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_BACK_KEY,
+	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_FORWARD_KEY;
 
 }

@@ -1203,6 +1203,18 @@ public class MasterTitleScreen {
                         ? new MasterTitleEntry.Stock(GameEntry.fromGameId(hosted.gameId())) : null;
     }
 
+    /**
+     * Whether the game Settings is about can field a sidekick team: the suspended game as it runs,
+     * otherwise the selected card's stock game with its saved Game Setup. Standalone content
+     * declares its own team, so its card leaves Heroes mode available.
+     */
+    private boolean heroesSidekicksAvailable() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        if (suspended != null && world != null) return HeroesModeAvailability.runningGame(world.getGameModule());
+        MasterTitleEntry.Stock stock = stockOf(selectedEntry());
+        return stock == null || HeroesModeAvailability.hubLaunch(stock.game(), launchProfileStore.load(stock.game()));
+    }
+
     /** Settings say which saved changes reach the paused game on resume. */
     private void markPausedGame(EngineSettingsScreen screen) {
         if (suspended != null) {
@@ -1214,6 +1226,7 @@ public class MasterTitleScreen {
     private void openSettings() {
         settingsScreen = new EngineSettingsScreen(configService, font);
         markPausedGame(settingsScreen);
+        settingsScreen.setHeroesAvailability(() -> HeroesModeAvailability.unavailableReason(heroesSidekicksAvailable()));
         playConfirmSound();
         childInputPending = true;
     }

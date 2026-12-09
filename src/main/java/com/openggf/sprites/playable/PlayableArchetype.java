@@ -21,6 +21,18 @@ public final class PlayableArchetype {
                 .map(definition -> definition.behavesLike() == PlayerCharacter.TAILS_ALONE).orElse(false);
     }
 
+    /** Knuckles by body: the native class, the built-in key, or a creator character declared to behave like him. */
+    public static boolean isKnuckles(PlayableEntity entity) {
+        if (!(entity instanceof AbstractPlayableSprite sprite)) return false;
+        if (sprite instanceof Knuckles) return true;
+        var key = sprite.characterKey();
+        if (key == null) return false;
+        if (CharacterKey.KNUCKLES.equals(key)) return true;
+        var module = sprite.currentGameModule();
+        return module != null && module.getPlayableCharacterRegistry().find(key)
+                .map(definition -> definition.behavesLike() == PlayerCharacter.KNUCKLES).orElse(false);
+    }
+
     public static boolean declares(AbstractPlayableSprite sprite, CharacterDefinition.MovementAbility ability) {
         var key = sprite.characterKey();
         if (key == null) return false;

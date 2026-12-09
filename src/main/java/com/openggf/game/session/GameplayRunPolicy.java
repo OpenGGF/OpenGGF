@@ -27,6 +27,10 @@ import java.util.Objects;
  * @param livesCounter      whether the HUD draws the lives counter
  * @param swapEnabled frozen round eligibility for server-mediated partner swaps; never inferred
  *                    from currently connected players
+ * @param teamSwitch        whether Heroes mode may hand the controlled-leader role to another
+ *                          team member during the run (the {@code characters.heroesMode} setting
+ *                          still decides whether it is on); timed, competitive and recorded
+ *                          runs leave it off so an attempt cannot depend on it
  * @param zoneIntros        whether an act opens with its shipped intro cutscene (S3K Angel
  *                          Island 1's plane intro); false starts where the intro would hand
  *                          the player control, as the engine's skip-intros start does
@@ -40,7 +44,12 @@ public record GameplayRunPolicy(boolean specialStageEntry,
                                 DeathRestart deathRestart,
                                 boolean livesCounter,
                                 boolean zoneIntros, com.openggf.game.arena.MonitorRule monitors,
-                                boolean swapEnabled) {
+                                boolean swapEnabled,
+                                boolean teamSwitch) {
+    /** Compatibility construction: a run built without the Heroes-mode flag never switches leader. */
+    public GameplayRunPolicy(boolean specialStageEntry, boolean bonusStageEntry, ActCompletion actCompletion, boolean liveRewind, boolean editorEntry, DeathRestart deathRestart, boolean livesCounter, boolean zoneIntros, com.openggf.game.arena.MonitorRule monitors, boolean swapEnabled) {
+        this(specialStageEntry, bonusStageEntry, actCompletion, liveRewind, editorEntry, deathRestart, livesCounter, zoneIntros, monitors, swapEnabled, false);
+    }
     /** Compatibility construction: a non-networked run never requests a partner swap. */
     public GameplayRunPolicy(boolean specialStageEntry, boolean bonusStageEntry, ActCompletion actCompletion, boolean liveRewind, boolean editorEntry, DeathRestart deathRestart, boolean livesCounter, boolean zoneIntros, com.openggf.game.arena.MonitorRule monitors) {
         this(specialStageEntry, bonusStageEntry, actCompletion, liveRewind, editorEntry, deathRestart, livesCounter, zoneIntros, monitors, false);
@@ -95,7 +104,7 @@ public record GameplayRunPolicy(boolean specialStageEntry,
     /** The campaign: everything the shipped game allows. */
     public static GameplayRunPolicy stock() {
         return new GameplayRunPolicy(true, true, ActCompletion.CONTINUE, true, true,
-                DeathRestart.STOCK, true, true);
+                DeathRestart.STOCK, true, true, com.openggf.game.arena.MonitorRule.NORMAL, false, true);
     }
 
     /**
@@ -113,7 +122,7 @@ public record GameplayRunPolicy(boolean specialStageEntry,
      */
     public GameplayRunPolicy withFastRestarts() {
         return new GameplayRunPolicy(specialStageEntry, bonusStageEntry, actCompletion, liveRewind,
-                editorEntry, DeathRestart.FAST_FROM_START, false, zoneIntros, monitors, swapEnabled);
+                editorEntry, DeathRestart.FAST_FROM_START, false, zoneIntros, monitors, swapEnabled, teamSwitch);
     }
 
     /**
@@ -122,7 +131,7 @@ public record GameplayRunPolicy(boolean specialStageEntry,
      */
     public GameplayRunPolicy withoutZoneIntros() {
         return new GameplayRunPolicy(specialStageEntry, bonusStageEntry, actCompletion, liveRewind,
-                editorEntry, deathRestart, livesCounter, false, monitors, swapEnabled);
+                editorEntry, deathRestart, livesCounter, false, monitors, swapEnabled, teamSwitch);
     }
 
     /** True when a death reloads the act at once instead of following the shipped game. */

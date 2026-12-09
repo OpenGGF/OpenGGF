@@ -91,7 +91,7 @@ final class GameLoopBonusStageSession {
             return;
         }
 
-        var sprite = host.sprites().getSprite(host.mainCharacterCode());
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), host.mainCharacterCode());
         AbstractPlayableSprite playable = sprite instanceof AbstractPlayableSprite candidate
                 ? candidate
                 : null;
@@ -375,7 +375,7 @@ final class GameLoopBonusStageSession {
         int returnStarPostMark = pendingBonusReturnStarPostMark;
         pendingBonusReturnStarPostMark = -1;
         com.openggf.level.NativeLevelLoadAccess.afterPlayerAssembly(host.level(), () -> {
-            var sprite = host.sprites().getSprite(host.mainCharacterCode());
+            var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), host.mainCharacterCode());
             AbstractPlayableSprite playable = sprite instanceof AbstractPlayableSprite candidate ? candidate : null;
             ShieldType shieldToRestore = playable != null
                     ? BonusStageShieldRestoration.resolveShieldToRestore(rewards, savedState.savedStatusSecondary()) : null;

@@ -341,7 +341,7 @@ final class GameLoopSpecialStageLifecycle {
 
         // Clear power-ups before entering special stage
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (sprite instanceof AbstractPlayableSprite playable) {
             playable.clearPowerUps();
         }

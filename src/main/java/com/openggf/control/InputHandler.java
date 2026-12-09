@@ -805,6 +805,30 @@ public class InputHandler {
 		return logicalOverride != null ? logicalOverride : menuGamepadSnapshot;
 	}
 
+	/**
+	 * Heroes-mode switch press this frame: -1 hands control to the previous team member, +1 to
+	 * the next, 0 neither (or both). The configured keys and the primary pad's triggers (LT back,
+	 * RT forward) are physical controls; replayed logical rows never carry them, so a logical
+	 * override reads 0 and the switch owner replays its own press log instead.
+	 */
+	public int heroesSwitchPress(int backKey, int forwardKey) {
+		if (logicalOverride != null) return 0;
+		boolean pads = gamepadEdgesVisible();
+		boolean back = isRawKeyPressed(backKey) || pads && mappedLeftTriggerPressed();
+		boolean forward = isRawKeyPressed(forwardKey) || pads && mappedRightTriggerPressed();
+		return back == forward ? 0 : back ? -1 : 1;
+	}
+
+	private boolean mappedLeftTriggerPressed() {
+		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.leftTriggerPressed()
+				: gamepadInputManager.isLeftTriggerPressed();
+	}
+
+	private boolean mappedRightTriggerPressed() {
+		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.rightTriggerPressed()
+				: gamepadInputManager.isRightTriggerPressed();
+	}
+
 	private boolean gamepadEdgesVisible() {
 		return !gamepadSuppressed && (inputPass == null || !inputPass.acknowledged);
 	}

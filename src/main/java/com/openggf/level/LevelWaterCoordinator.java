@@ -99,7 +99,7 @@ final class LevelWaterCoordinator {
             boolean advance = true;
             if (provider instanceof com.openggf.game.internal.DynamicWaterMotionPolicy motion) {
                 var sprites = levelManager.spriteManager;
-                var sprite = sprites == null ? null : sprites.getSprite(levelManager.resolveMainCharacterCode());
+                var sprite = sprites == null ? null : com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(sprites, levelManager.resolveMainCharacterCode());
                 advance = motion.shouldAdvanceDynamicWater(
                         sprite instanceof AbstractPlayableSprite playable ? playable : null);
             }
@@ -135,7 +135,7 @@ final class LevelWaterCoordinator {
                 || !levelManager.waterSystem.hasWater(featureZone, featureAct)) {
             return;
         }
-        Sprite player = levelManager.spriteManager.getSprite(levelManager.resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(levelManager.spriteManager, levelManager.resolveMainCharacterCode());
         AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
         if (playable == null) {
             return;

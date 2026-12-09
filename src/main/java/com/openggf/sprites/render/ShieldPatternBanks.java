@@ -28,6 +28,8 @@ public final class ShieldPatternBanks {
     /** Owner banks that fit the reserved range; team admission refuses teams that could need more. */
     public static final int OWNER_BANK_CAPACITY = (END - BASE) / OWNER_CAPACITY;
     private final Map<AbstractPlayableSprite, OwnerBank> owners = new IdentityHashMap<>();
+    /** Presentation-only copies (Heroes mode's team shield), each in a virtual bank of its own. */
+    private final Map<AbstractPlayableSprite, OwnerBank> presentationOwners = new IdentityHashMap<>();
     private final Map<AbstractPlayableSprite, Map<SpriteArtSet, PlayerSpriteRenderer>> followers =
             new IdentityHashMap<>();
     private int nextBase = BASE;
@@ -91,6 +93,30 @@ public final class ShieldPatternBanks {
     }
 
     /**
+     * A presentation-only copy of {@code art} for {@code owner}, in a virtual bank of its own so
+     * the owner's real shield keeps its bank and DPLC cursor.
+     */
+    public PlayerSpriteRenderer presentationRenderer(AbstractPlayableSprite owner, SpriteArtSet art) {
+        if (art == null || owner == null) return null;
+        if (art.bankSize() < 0 || art.bankSize() > OWNER_CAPACITY) {
+            throw new IllegalArgumentException("Shield art exceeds owner bank capacity: " + art.bankSize());
+        }
+        OwnerBank bank = presentationOwners.get(owner);
+        if (bank == null) {
+            if (nextBase > sharedFloor - OWNER_CAPACITY) {
+                throw new IllegalStateException("Shield owner banks exceed reserved effects range");
+            }
+            bank = new OwnerBank(nextBase);
+            nextBase += OWNER_CAPACITY;
+            presentationOwners.put(owner, bank);
+        }
+        int base = bank.base;
+        return bank.renderers.computeIfAbsent(art, source -> new PlayerSpriteRenderer(new SpriteArtSet(
+                source.artTiles(), source.mappingFrames(), source.dplcFrames(), source.paletteIndex(),
+                base, source.frameDelay(), source.bankSize(), source.animationProfile(), source.animationSet())));
+    }
+
+    /**
      * Owner banks a team could claim outside the native ArtTile_Shield bank. Sidekicks never
      * hold shields; a CPU sidekick only shows the insta-shield. Each sidekick with
      * {@code SecondaryAbility.INSTA_SHIELD} needs its own bank, except that the followers
@@ -110,6 +136,17 @@ public final class ShieldPatternBanks {
         int followers = Math.max(0, shareableInstaShieldFollowers);
         int followerBanks = sharesInstaShield(instaShield, followers) ? sharedBanks(instaShield) : followers;
         return Math.max(0, privateInstaShieldSidekicks) + (mainNeedsBank ? 1 : 0) + followerBanks;
+    }
+
+    /**
+     * Heroes mode's worst case for a team of {@code members} whose leader can switch. Banks are
+     * keyed by body and released only when team art is admitted again. A switch moves the
+     * elemental shield to the new leader, and the native bank stays with its first human owner,
+     * so every member may end up holding a virtual bank for a real shield. Each member may also
+     * hold one {@link #presentationRenderer presentation} bank for the team's gold shield.
+     */
+    public static int switchableTeamOwnerBanksRequired(int members) {
+        return 2 * Math.max(0, members);
     }
 
     /**
@@ -162,6 +199,7 @@ public final class ShieldPatternBanks {
     public void clear() {
         owners.clear();
         followers.clear();
+        presentationOwners.clear();
         nextBase = BASE;
         sharedFloor = END;
         shared = new SharedPlayableArt(this::reserveShared);

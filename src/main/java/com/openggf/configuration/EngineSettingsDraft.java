@@ -87,7 +87,9 @@ public final class EngineSettingsDraft {
         if (key == SonicConfiguration.LOAD_TIME_SIMULATION
                 || section.startsWith("rewind") && key != SonicConfiguration.LIVE_REWIND_ENABLED
                 || section.startsWith("hub")) return Category.ADVANCED;
-        if (key == SonicConfiguration.DEBUG_VIEW_ENABLED) return Category.GAMEPLAY;
+        // Heroes mode applies to hub and direct launches alike, so it is not a direct-launch
+        // character line: it sits with the other play options.
+        if (key == SonicConfiguration.DEBUG_VIEW_ENABLED || key == SonicConfiguration.HEROES_MODE) return Category.GAMEPLAY;
         if (key == SonicConfiguration.DISPLAY_SHADER_LIBRARY_ROOT
                 || key == SonicConfiguration.DISPLAY_SHADER_DEFAULT_PHASE
                 || key == SonicConfiguration.DISPLAY_PACING

@@ -652,8 +652,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private boolean isKnuckles(PlayableEntity playerEntity) {
-        return playerEntity instanceof AbstractPlayableSprite player
-                && "knuckles".equalsIgnoreCase(player.getCode());
+        return com.openggf.sprites.playable.PlayableArchetype.isKnuckles(playerEntity);
     }
 
     private void queuePostDefeatFlow() {

@@ -127,6 +127,9 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
         map.put(GameSound.TAILS_FLY_TIRED, Sonic3kSfx.FLY_TIRED.id);
         map.put(GameSound.GRAB, Sonic3kSfx.GRAB.id);
         map.put(GameSound.GLIDE_LAND, Sonic3kSfx.GLIDE_LAND.id);
+        // Heroes mode (engine feature): sfx_Switch for a switch, sfx_Error for a dropped press.
+        map.put(GameSound.TEAM_SWITCH, Sonic3kSfx.SWITCH.id);
+        map.put(GameSound.TEAM_SWITCH_REFUSED, Sonic3kSfx.ERROR.id);
         SOUND_MAP = Collections.unmodifiableMap(map);
 
         Map<GameMusic, Integer> music = new EnumMap<>(GameMusic.class);

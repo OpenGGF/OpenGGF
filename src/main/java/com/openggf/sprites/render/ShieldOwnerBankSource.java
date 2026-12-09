@@ -28,6 +28,19 @@ public interface ShieldOwnerBankSource {
                                  boolean humanMain, boolean mainInstaShield);
 
     /**
+     * Heroes mode: owner banks this source could need for a team of {@code members} whose leader
+     * can switch, so the shield and the human role move between members. Defaults to the
+     * fixed-team count, which is right for a source whose banks depend only on each member's own
+     * abilities; a source whose banks follow the shield holder overrides it. Must not decrease
+     * as {@code members} grows. A switchable team shares no follower art, so every insta-shield
+     * sidekick is private.
+     */
+    default int switchableTeamOwnerBanksRequired(int members, int instaShieldSidekicks, boolean humanMain,
+                                                 boolean mainInstaShield) {
+        return shieldOwnerBanksRequired(instaShieldSidekicks, 0, humanMain, mainInstaShield);
+    }
+
+    /**
      * Releases every owner bank and records the admitted team's shareable insta-shield
      * followers (the {@code shareableInstaShieldFollowers} admission counted). Banks are keyed
      * by sprite identity, and admission counts only the team being initialized, so each
