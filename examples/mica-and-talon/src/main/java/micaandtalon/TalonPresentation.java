@@ -29,14 +29,20 @@ final class TalonPresentation {
                         image(assets, "s1-name-A"),
                         'L',
                         image(assets, "s1-name-L"));
-        var glyphs = Map.of(new Font(Host.S1, Style.HUD), letters);
+        // Sonic CD's results font has no L; this one is drawn from the disc's E stem and bar.
+        var glyphs =
+                Map.of(
+                        new Font(Host.S1, Style.HUD),
+                        letters,
+                        new Font(Host.SCD, Style.RESULTS),
+                        Map.of('L', image(assets, "scd-results-L")));
         var stages = OrientedStageArt.load(assets, "talon", stages(assets));
         return new CharacterPresentation(
                 "TALON", "TALON", art, glyphs, stages, TalonEndings.load(assets));
     }
 
     private static Art art(ModAssetRoot assets, Host host) throws IOException {
-        String prefix = host.name().toLowerCase(Locale.ROOT);
+        String prefix = Hosts.art(host);
         var face = pose(assets, prefix + "-sign");
         var alternate = host == Host.S2 ? pose(assets, prefix + "-sign-alternate") : null;
         var sign =
@@ -46,7 +52,8 @@ final class TalonPresentation {
                         pose(assets, prefix + "-spin1"),
                         null,
                         pose(assets, prefix + "-spin3"));
-        var screens = TalonScreenFrames.load(assets, host);
+        // Sonic CD has no continue, data select or snowboard screen of its own.
+        var screens = host == Host.SCD ? null : TalonScreenFrames.load(assets, host);
         return new Art(
                 image(assets, prefix + "-hud"),
                 image(assets, prefix + "-monitor"),

@@ -12,9 +12,20 @@ import java.util.*;
 /** Character-owned sign pixels; native consumers own pose selection, motion and timing. */
 public final class CharacterSignRenderer {
 
+    /** Cartridge sign boards: 32 pixels tall at y=-16, with the pole below. */
+    public static final int CARTRIDGE_BOARD_Y = -16;
+
     public boolean draw(ObjectServices services, Host host, ObjectSpriteSheet nativeSheet,
             int frame, int faceFrame, int alternateFrame,
             int spin1Frame, int edgeFrame, int spin3Frame, int x, int y) {
+        return draw(services, host, nativeSheet, frame, faceFrame, alternateFrame, spin1Frame, edgeFrame, spin3Frame,
+                x, y, CARTRIDGE_BOARD_Y);
+    }
+
+    /** {@code boardY} is the native board's top edge; native pieces from 32 pixels below it are the pole. */
+    public boolean draw(ObjectServices services, Host host, ObjectSpriteSheet nativeSheet,
+            int frame, int faceFrame, int alternateFrame,
+            int spin1Frame, int edgeFrame, int spin3Frame, int x, int y, int boardY) {
         if (nativeSheet == null || services.spriteManager() == null || services.gameModule() == null) return false;
         var player = services.spriteManager().getMainPlayable();
         if (player == null) return false;
@@ -34,7 +45,8 @@ public final class CharacterSignRenderer {
         var context=player.getSpriteRenderer()==null ? null : player.getSpriteRenderer().getRenderContext();
         int palette=context==null ? 0 : context.getPaletteLineBase();
         var sheet=compose(nativeSheet,frame,pose,palette,
-                pose.backing()==null ? null : services.levelManager().getCurrentLevel().getPalette(pose.backing().paletteLine()));
+                pose.backing()==null ? null : services.levelManager().getCurrentLevel().getPalette(pose.backing().paletteLine()),
+                boardY);
         // Draw-occurrence residency lasts until the current queued sprite batch has completed.
         var renderer=new PatternSpriteRenderer(sheet,graphics);
         renderer.ensurePatternsCached(graphics,graphics.objectHeadFragmentBase());
@@ -57,10 +69,16 @@ public final class CharacterSignRenderer {
     /** Preserve native pole pieces and replace only the rectangular sign board at y=-16. */
     public static ObjectSpriteSheet compose(ObjectSpriteSheet nativeSheet,int frame,SignFrame pose,
             int characterPalette,Palette nativePalette) {
+        return compose(nativeSheet,frame,pose,characterPalette,nativePalette,CARTRIDGE_BOARD_Y);
+    }
+
+    /** Preserve native pole pieces and replace only the 32-pixel sign board at {@code boardY}. */
+    public static ObjectSpriteSheet compose(ObjectSpriteSheet nativeSheet,int frame,SignFrame pose,
+            int characterPalette,Palette nativePalette,int boardY) {
         var patterns=new ArrayList<Pattern>();
         Collections.addAll(patterns,nativeSheet.getPatterns());
         var pieces=new ArrayList<SpriteMappingPiece>();
-        addImage(patterns,pieces,pose.face(),characterPalette);
+        addImage(patterns,pieces,pose.face(),characterPalette,boardY);
         if(pose.backing()!=null) {
             var backing=pose.backing();
             byte[] pixels=backing.image().pixels();
@@ -77,21 +95,21 @@ public final class CharacterSignRenderer {
                 }
             }
             for(int i=0;i<pixels.length;i++) pixels[i]=(byte)remap[pixels[i]];
-            addImage(patterns,pieces,new Image(backing.image().width(),backing.image().height(),pixels),backing.paletteLine());
+            addImage(patterns,pieces,new Image(backing.image().width(),backing.image().height(),pixels),backing.paletteLine(),boardY);
         }
         // Native mappings put the pole below the board; S3K's pole is a separate child.
-        nativeSheet.getFrame(frame).pieces().stream().filter(piece->piece.yOffset()>=16).forEach(pieces::add);
+        nativeSheet.getFrame(frame).pieces().stream().filter(piece->piece.yOffset()>=boardY+32).forEach(pieces::add);
         if(patterns.size()>256) throw new IllegalArgumentException("Sign exceeds draw-occurrence tile budget");
         return new ObjectSpriteSheet(patterns.toArray(Pattern[]::new),List.of(new SpriteMappingFrame(List.copyOf(pieces))),-1,0);
     }
-    private static void addImage(List<Pattern> patterns,List<SpriteMappingPiece> pieces,Image image,int palette) {
+    private static void addImage(List<Pattern> patterns,List<SpriteMappingPiece> pieces,Image image,int palette,int boardY) {
         Pattern[] tiles=CharacterNameComposer.tiles(image);
         int base=patterns.size(); Collections.addAll(patterns,tiles);
         int rows=image.height()/8,columns=image.width()/8;
         // At most four tiles per native SAT piece; images are already projected/preflipped.
         for(int col=0;col<columns;col+=3) {
             int width=Math.min(3,columns-col);
-            pieces.add(new SpriteMappingPiece(-image.width()/2+col*8,-16,width,rows,
+            pieces.add(new SpriteMappingPiece(-image.width()/2+col*8,boardY,width,rows,
                     base+col*rows,false,false,palette));
         }
     }
