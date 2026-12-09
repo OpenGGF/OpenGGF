@@ -84,12 +84,12 @@ class TestLevelLostRingSpawnCoordinator {
     }
 
     @Test
-    void deferredFullInventoryReservesOnlyTheNativePortionAndLatchesAcrossRewind() {
+    void deferredFullInventoryReservesUntilSlotTableIsFullAndLatchesAcrossRewind() {
         var policy = bindPolicy(100, 0, ObjectSlotLayout.SONIC_3K);
         policy.set(new GameplayMutatorPolicy(100, 0, true, 100, 0xC00, 100, false));
         when(player.getRingCount()).thenReturn(150);
         coordinator.queue(player, 40, true);
-        assertEquals(32, objects.getAllocatedSlotCount());
+        assertEquals(90, objects.getAllocatedSlotCount());
         var saved = coordinator.capture();
         // A later LIVE edit back to the native ceiling cannot shrink an already latched spill.
         policy.set(GameplayMutatorPolicy.STOCK);
@@ -102,7 +102,7 @@ class TestLevelLostRingSpawnCoordinator {
         coordinator.processPending();
         List<Object> call = invocation("spawnLostRingsBeyondNativeLimitWithInitialObjectStep");
         assertEquals(List.of(recreated, 150, 41, 0x120, 0x90), call.subList(0, 5));
-        assertEquals(32, ((int[]) call.get(5)).length);
+        assertEquals(90, ((int[]) call.get(5)).length);
         assertEquals(List.of(true, true), call.subList(6, 8));
         verify(rings, never()).spawnLostRingsWithInitialObjectStep(
                 any(), anyInt(), anyInt(), anyInt(), anyInt(), any(), anyBoolean(), anyBoolean());
