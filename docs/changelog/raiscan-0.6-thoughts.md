@@ -243,4 +243,4 @@ transitions to agree about who owns state and when it changes.
 
 Maybe the next retrospective will start with “just a quick one this time”?
 
-[TraceChaser]: https://github.com/OpenGGF/TraceChaser
+[TraceChaser]: https://git.openggf.com/OpenGGF/TraceChaser

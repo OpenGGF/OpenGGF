@@ -101,7 +101,10 @@ public interface GameModule {
         return EMPTY_MOD_ZONE_ADAPTER;
     }
 
-    /** Host-owned stock deformation catalogue and authored water resources. */
+    /**
+     * Host-owned stock deformation catalogue and authored water resources.
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
+     */
     default com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
         return com.openggf.game.modzone.ModLevelSettingsProvider.UNSUPPORTED;
     }
@@ -139,6 +142,29 @@ public interface GameModule {
      * level play, and leaves external trace/movie audio ownership intact.
      */
     default double gameplayAudioPlaybackRate() { return 1.0; }
+
+    /**
+     * Whether this presentation frame should blend the level picture across this
+     * module's fractional {@link #gameplayStepsPerFrame()} budget. The host reads
+     * it once, inside the frame, and only for unpaused forward level play that is
+     * not rewinding. True asks for that render-only blend even when the saved
+     * interpolation preference is off. It does not change the preference and does
+     * not turn on above-rate smoothing or fractional Game Speed blending. False
+     * leaves the preference in charge. Recordings and screenshots stay exact.
+     * Default false.
+     */
+    default boolean requestsPresentationInterpolation() { return false; }
+
+    /**
+     * Hundredths ({@code 0..99}) of a native tick already budgeted past the whole
+     * steps {@link #gameplayStepsPerFrame()} just returned. This value is the
+     * blend phase. The host reads it once, immediately afterwards, and only while
+     * {@link #requestsPresentationInterpolation()} is true. Any other value
+     * declines the module phase. The player's saved interpolation preference
+     * then decides the picture, including fractional Game Speed and above-rate
+     * smoothing. Audio playback rate is not a phase.
+     */
+    default int presentationRemainderHundredths() { return 0; }
 
     /**
      * A rewind this game drives itself during live level play, or {@code null}. While
@@ -378,6 +404,8 @@ public interface GameModule {
     /**
      * Returns the scroll handler provider for this game.
      * Provides zone-specific parallax scroll handlers.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the scroll handler provider, or null if using default scrolling
      */
@@ -386,6 +414,10 @@ public interface GameModule {
     /**
      * Returns the zone feature provider for this game.
      * Provides zone-specific mechanics like bumpers, water, etc.
+     * <p>
+     * Returns a stable instance for the runtime scope for live feature providers. A different
+     * instance means the provider changed. A native loader may instead acquire new features
+     * for separate load phases, as Sonic 3 &amp; Knuckles does for its title prefix and gameplay.
      *
      * @return the zone feature provider, or null if no zone features
      */
@@ -394,6 +426,8 @@ public interface GameModule {
     /**
      * Returns the water data provider for this game.
      * Provides zone-specific water heights, palettes, and dynamic handlers.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the water data provider, or null if water not supported
      */
@@ -404,6 +438,8 @@ public interface GameModule {
     /**
      * Returns the ROM offset provider for this game.
      * Provides type-safe access to game-specific ROM addresses.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the ROM offset provider
      */
@@ -432,6 +468,8 @@ public interface GameModule {
     /**
      * Returns the zone art provider for this game.
      * Provides zone-specific art configurations for objects.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the zone art provider
      */
@@ -443,6 +481,8 @@ public interface GameModule {
      * Returns the object art provider for this game.
      * Provides key-based access to object sprites, animations, and related data.
      * This abstracts away game-specific art loading to support multiple games.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the object art provider, or null if this game has no object art
      */
@@ -464,7 +504,10 @@ public interface GameModule {
         return NoOpTitleScreenProvider.INSTANCE;
     }
 
-    /** Detached CPU-only preview art; does not initialize the live title screen. */
+    /**
+     * Detached CPU-only preview art, separate from the live title screen.
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
+     */
     default com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
         return com.openggf.game.preview.TitlePreviewProvider.NONE;
     }
@@ -479,7 +522,10 @@ public interface GameModule {
         return getDataSelectPresentationProvider();
     }
 
-    /** Returns the presentation provider used to render and update data select. */
+    /**
+     * Returns the presentation provider used to render and update data select.
+     * The default creates a fresh no-op presentation for callers to configure.
+     */
     default DataSelectPresentationProvider getDataSelectPresentationProvider() {
         return new DataSelectPresentationProvider(ignored -> NoOpDataSelectProvider.INSTANCE, null);
     }
@@ -492,6 +538,8 @@ public interface GameModule {
     /**
      * Returns the save snapshot provider for this game.
      * Captures game-specific state into a map for save file serialization.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the save snapshot provider
      */
@@ -513,6 +561,8 @@ public interface GameModule {
     /**
      * Returns the physics provider for this game.
      * Provides per-character physics profiles and modifier rules (water/speed shoes).
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the physics provider
      */
@@ -683,7 +733,7 @@ public interface GameModule {
     }
 
     /**
-     * Returns the ending/credits provider for this game.
+     * Creates the ending/credits provider for a new sequence. Each call may return fresh scene state.
      * Manages the full ending sequence: cutscene, credits text,
      * demo playback, and post-credits screens.
      *

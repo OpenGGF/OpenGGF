@@ -191,26 +191,20 @@ class TestCompleteRunAudioInputSnapshot {
     void cleanupFailureCannotPublishTheCompletedPrivateStore() throws Exception {
         Fixture source = fixture();
         Path output = temporary.resolve("cleanup-failed").toAbsolutePath();
-        AtomicReference<Path> privateRoot = new AtomicReference<>();
 
-        Exception failure = assertThrows(Exception.class, () -> CompleteRunAudioInputSnapshot.withBoundRequest(
+        Exception failure = assertThrows(java.io.IOException.class, () -> CompleteRunAudioInputSnapshot.withBoundRequest(
                 source.request(output), source.profile, bound -> {
-                    privateRoot.set(bound.rom().getParent());
                     new CompleteRunAudioCaptureStore().writeNew(bound.output(),
                             TestCompleteRunAudioCaptureStore.metadata(1),
                             TestCompleteRunAudioCaptureStore.records(1).iterator());
-                    Files.setPosixFilePermissions(bound.referenceHome(), Set.of());
+                }, snapshot -> {
+                    throw new java.io.IOException("simulated input snapshot cleanup failure");
                 }));
 
         assertFalse(Files.exists(output), "cleanup failure must precede durable publication");
         assertFalse(hasPublicationStaging(), () -> "publication staging survived: " + failure
                 + " suppressed=" + java.util.Arrays.toString(failure.getSuppressed()));
-        Path root = privateRoot.get();
-        Path privateHome = root.resolve("reference-home");
-        Files.setPosixFilePermissions(privateHome, PosixFilePermissions.fromString("rwx------"));
-        try (var paths = Files.walk(root)) {
-            for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
-        }
+        assertFalse(hasPrivateSnapshot(), "private snapshot must be cleaned up on failure");
     }
 
     @Test

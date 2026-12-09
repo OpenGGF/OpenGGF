@@ -145,7 +145,7 @@ on these runners, so ROM-dependent skips remain visible in the uploaded test
 evidence; a successful cloud build does not establish ROM replay parity.
 
 A push to `master` validates, builds and publishes a release with a new
-version tag; see [publishing a GitHub release](../../project/release-publishing.md).
+version tag; see [publishing an OpenGGF release](../../project/release-publishing.md).
 Manual Release dispatch is for release preparation; it runs full-suite and builds
 without publishing. Routine manual CI uses smoke.
 

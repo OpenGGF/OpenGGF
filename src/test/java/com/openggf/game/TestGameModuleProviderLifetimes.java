@@ -26,13 +26,13 @@ public class TestGameModuleProviderLifetimes {
     }
 
     @Test
-    public void sonic1ObjectArtProvider_NotCachedAcrossCalls() {
+    public void sonic1ObjectArtProvider_CachedAcrossCalls() {
         Sonic1GameModule module = new Sonic1GameModule();
 
         ObjectArtProvider first = module.getObjectArtProvider();
         ObjectArtProvider second = module.getObjectArtProvider();
 
-        assertNotSame(first, second, "Sonic 1 object art provider should be recreated per call");
+        assertSame(first, second, "Sonic 1 object art provider should be reused within a module instance");
     }
 
     @Test

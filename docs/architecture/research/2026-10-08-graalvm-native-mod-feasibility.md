@@ -178,15 +178,15 @@ still decides shipping independently of feature availability.
 
 **Existing 0.6 exposure is confirmed, with a version correction.** Both tagged
 workflows selected `distribution: 'graalvm'` and **`java-version: '21'`**, not 25:
-[`v0.6.20260911`](https://github.com/OpenGGF/OpenGGF/blob/37aeb6b84d6634457616c942187cdd40dd93c24f/.github/workflows/release.yml)
-and [`v0.6.20260917`](https://github.com/OpenGGF/OpenGGF/blob/498c51674ea8de3a84904b0eabe5afd218b9927d/.github/workflows/release.yml).
+[`v0.6.20260911`](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/37aeb6b84d6634457616c942187cdd40dd93c24f/.github/workflows/release.yml)
+and [`v0.6.20260917`](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/498c51674ea8de3a84904b0eabe5afd218b9927d/.github/workflows/release.yml).
 The action's [distribution table](https://github.com/graalvm/setup-graalvm#supported-distributions)
 identifies that value as Oracle GraalVM. More decisively, successful release
 [run 35281831291](https://github.com/OpenGGF/OpenGGF/actions/runs/35281831291), at
 `498c51674ea8de3a84904b0eabe5afd218b9927d`, records **Oracle GraalVM
 21.0.12+7.1** in the actual Windows/Linux/macOS build logs and native-image
 invocations of `com.openggf.Engine`. The
-[published release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.6.20260917)
+[published release](https://git.openggf.com/OpenGGF/OpenGGF/releases/tag/v0.6.20260917)
 has Linux/macOS/Windows native assets and a separate universal JAR, published
 2026-09-17T23:11:58Z. This is observed Oracle build provenance, beyond a likely
 workflow choice. It establishes a need to audit those native packages under the
@@ -1226,9 +1226,9 @@ after the Jackson failure changed build inputs: 2/85 batches completed, 134 repo
 985 tests, zero failures/errors/skips; incomplete, superseded by the final run.
 
 The production decision changed in
-[0bf1f2feed11f4139a81fbd15fbfb2c55d8b7db4](https://github.com/OpenGGF/OpenGGF/commit/0bf1f2feed11f4139a81fbd15fbfb2c55d8b7db4).
+[0bf1f2feed11f4139a81fbd15fbfb2c55d8b7db4](https://git.openggf.com/OpenGGF/OpenGGF/commit/0bf1f2feed11f4139a81fbd15fbfb2c55d8b7db4).
 The memory/staging and qualification follow-up is
-[67011cc9fe1886128b3f6be5d9abc903e53c062b](https://github.com/OpenGGF/OpenGGF/commit/67011cc9fe1886128b3f6be5d9abc903e53c062b).
+[67011cc9fe1886128b3f6be5d9abc903e53c062b](https://git.openggf.com/OpenGGF/OpenGGF/commit/67011cc9fe1886128b3f6be5d9abc903e53c062b).
 This promotion supersedes the production-rejection decision above; historical
 experiments and their limitations remain evidence, not current build policy.
 

@@ -1034,12 +1034,12 @@ daily SHA is outside the new develop history, the runner reports
 `--state-dir` to establish a baseline on the rewritten history and keep the old
 directory for its records.
 
-## Local PR gate (GitHub Actions outage)
+## Local PR gate on Forgejo
 
-While GitHub Actions is blocked for the OpenGGF organisation, `pr_gate.py`
-stands in for hosted PR CI. It posts `local-ci/*` commit statuses through
-the REST API. GraphQL and search no longer list the organisation's PRs, so
-the gate uses only `gh api`.
+`pr_gate.py` posts bounded `local-ci/*` checks to the OpenGGF Forgejo
+REST API. Use a repository-write token file readable only by the service
+account. Start with a new state directory so previous forge approval and
+status records cannot be reused by pull request number.
 
 Each `poll` lists open, non-draft PRs into `develop`, `next` or `master`
 and does the following:
@@ -1096,8 +1096,8 @@ directory.
 ```bash
 git fetch origin develop
 git cowtree add --detach .worktrees/pr-gate origin/develop
-STATE=/absolute/path/to/pr-gate-state
-env LUA_BIN=/usr/bin/lua5.4 python3 tools/testing/pr_gate.py --state-dir "$STATE" \
+STATE=/absolute/path/to/forgejo-pr-gate-state
+env LUA_BIN=/usr/bin/lua5.4 python3 tools/testing/pr_gate.py --state-dir "$STATE" --token-file "$HOME/.config/openggf/forgejo-pr-gate-token" \
   poll --worktree "$PWD/.worktrees/pr-gate"
 python3 tools/testing/pr_gate.py --state-dir "$STATE" status
 python3 tools/testing/pr_gate.py --state-dir "$STATE" rerun 123
@@ -1124,7 +1124,7 @@ Type=oneshot
 WorkingDirectory=/absolute/path/to/OpenGGF
 Environment=LUA_BIN=/usr/bin/lua5.4
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/python3 tools/testing/pr_gate.py --state-dir %h/.local/state/openggf-pr-gate poll --worktree /absolute/path/to/OpenGGF/.worktrees/pr-gate
+ExecStart=/usr/bin/python3 tools/testing/pr_gate.py --state-dir %h/.local/state/openggf-forgejo-pr-gate --token-file %h/.config/openggf/forgejo-pr-gate-token poll --worktree /absolute/path/to/OpenGGF/.worktrees/pr-gate
 ```
 
 ```ini
