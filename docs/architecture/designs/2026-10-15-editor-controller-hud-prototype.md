@@ -115,7 +115,7 @@ Left as is: the painter reads the editor camera through `SessionManager`, as
 
 - **Dear ImGui in the engine** (`d2b331a4c`): readable, but a mouse-first desktop editor and a
   new native dependency. It continues as the separate GPL-3.0 project
-  [OpenGGF-Editor](https://github.com/OpenGGF/OpenGGF-Editor) through `EditorWindowChrome`.
+  [OpenGGF-Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor) through `EditorWindowChrome`.
 
 ## Open before integration
 

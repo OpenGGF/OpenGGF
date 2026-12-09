@@ -97,6 +97,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     private boolean kis2ImageProbed;
     private RomByteReader kis2Image;
     private Kis2ChipArt chipArt;
+    private WaterDataProvider chipWaterDataProvider;
     private Kis2SpecialStageProvider specialStageProvider;
     private Kis2TitleScreen titleScreen;
     private com.openggf.game.sonic2.attract.Sonic2AttractProgram attractProgram;
@@ -105,10 +106,55 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     private com.openggf.game.ScrollHandlerProvider scrollHandlerProvider;
     private com.openggf.game.sonic2.Sonic2ZoneFeatureProvider zoneFeatureProvider;
     private com.openggf.game.DebugModeProvider debugModeProvider;
+    private com.openggf.game.DonorCapabilities donorCapabilities;
 
     Kis2GameModule(GameModule base, PatchContext context) {
         super(base, Kis2Constants.PATCH_ID);
         this.context = context;
+    }
+
+    @Override
+    public com.openggf.game.DonorCapabilities getDonorCapabilities() {
+        if (donorCapabilities == null) {
+            var s2Caps = base().getDonorCapabilities();
+            if (s2Caps == null) return null;
+            var s3kKnuckles = BuiltInRomDetectors.forGame(GameId.S3K)
+                    .createModule().getDonorCapabilities()
+                    .forPlayableCharacter(com.openggf.game.PlayerCharacter.KNUCKLES);
+            var characters = java.util.EnumSet.copyOf(s2Caps.getPlayableCharacters());
+            characters.add(com.openggf.game.PlayerCharacter.KNUCKLES);
+            var playableCharacters = java.util.Collections.unmodifiableSet(characters);
+            donorCapabilities = new com.openggf.game.DonorCapabilities() {
+                @Override public java.util.Set<com.openggf.game.PlayerCharacter> getPlayableCharacters() { return playableCharacters; }
+                @Override public com.openggf.game.DonorCapabilities forPlayableCharacter(com.openggf.game.PlayerCharacter archetype) {
+                    if (archetype == com.openggf.game.PlayerCharacter.KNUCKLES) return s3kKnuckles;
+                    return s2Caps.forPlayableCharacter(archetype);
+                }
+                @Override public boolean hasSpindash() { return s2Caps.hasSpindash(); }
+                @Override public boolean hasSuperTransform() { return s2Caps.hasSuperTransform(); }
+                @Override public boolean hasHyperTransform() { return s2Caps.hasHyperTransform(); }
+                @Override public boolean hasInstaShield() { return s2Caps.hasInstaShield(); }
+                @Override public boolean hasTailsFlight() { return s2Caps.hasTailsFlight(); }
+                @Override public boolean hasElementalShields() { return s2Caps.hasElementalShields(); }
+                @Override public boolean hasSidekick() { return s2Caps.hasSidekick(); }
+                @Override public java.util.Map<com.openggf.game.CanonicalAnimation, com.openggf.game.CanonicalAnimation> getAnimationFallbacks() {
+                    return s2Caps.getAnimationFallbacks();
+                }
+                @Override public int resolveNativeId(com.openggf.game.CanonicalAnimation canonical) {
+                    return s2Caps.resolveNativeId(canonical);
+                }
+                @Override public java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> getAnimationFamilies() {
+                    return s2Caps.getAnimationFamilies();
+                }
+                @Override public java.util.Map<Integer, NativeFramePose> getNativeFramePoses() {
+                    return s2Caps.getNativeFramePoses();
+                }
+                @Override public PlayerSpriteArtProvider getPlayerArtProvider(RomByteReader reader) {
+                    return s2Caps.getPlayerArtProvider(reader);
+                }
+            };
+        }
+        return donorCapabilities;
     }
 
     @Override
@@ -254,6 +300,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public void resetModuleScopedState() {
         super.resetModuleScopedState();
+        scrollHandlerProvider = null;
         chipPlcService = null;
         attractProgram = null;
     }
@@ -362,12 +409,15 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
      */
     @Override
     public WaterDataProvider getWaterDataProvider() {
+        if (chipWaterDataProvider != null) {
+            return chipWaterDataProvider;
+        }
         Optional<Kis2ChipArt> chip = chipArt();
         if (chip.isEmpty()) {
             return base().getWaterDataProvider();
         }
         Kis2ChipArt art = chip.get();
-        return new Sonic2WaterDataProvider((zoneId, actId) -> {
+        chipWaterDataProvider = new Sonic2WaterDataProvider((zoneId, actId) -> {
             if (zoneId == Sonic2ZoneConstants.ROM_ZONE_CPZ) {
                 return art.chemicalPlantUnderwaterPalette();
             }
@@ -376,6 +426,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
             }
             return null;
         });
+        return chipWaterDataProvider;
     }
 
     /** {@code ArtNem_MiniSonic} is the chip's "Knuckles continue.nem" in KiS2. */

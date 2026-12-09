@@ -40,11 +40,35 @@ final class TeamArtBudget {
      * refuses that team before any renderer can use the base.
      */
     int reserve(SpriteArtSet art) {
-        int base = (int) Math.min(Integer.MAX_VALUE, PatternAtlasRange.SIDEKICK_BANKS.base() + reserved);
-        reserved += art.bankSize();
-        while (memberReserved.size() <= member) memberReserved.add(0L);
-        memberReserved.set(member, memberReserved.get(member) + art.bankSize());
+        return reserve(art.bankSize());
+    }
+
+    /** Reserves {@code count} consecutive IDs for the current member. */
+    int reserve(int count) {
+        int base = reserveUncharged(count);
+        charge(member, count);
         return base;
+    }
+
+    /**
+     * Reserves {@code count} consecutive IDs that no member is charged for here: shared
+     * follower tiles, whose cost {@link #charge} spreads over the members sharing them.
+     */
+    int reserveUncharged(int count) {
+        int base = (int) Math.min(Integer.MAX_VALUE, PatternAtlasRange.SIDEKICK_BANKS.base() + reserved);
+        reserved += count;
+        return base;
+    }
+
+    /** Attributes {@code count} pattern IDs of demand to the current member. */
+    void charge(int count) {
+        charge(member, count);
+    }
+
+    /** Attributes {@code count} pattern IDs of demand to {@code index}. */
+    void charge(int index, int count) {
+        while (memberReserved.size() <= index) memberReserved.add(0L);
+        memberReserved.set(index, memberReserved.get(index) + count);
     }
 
     void includeFixed(SpriteArtSet art) {
@@ -119,7 +143,8 @@ final class TeamArtBudget {
         int required = 0;
         for (int owner : missingFixedPatterns.values()) if (owner <= sidekicks) required++;
         int base = PatternAtlasRange.SIDEKICK_BANKS.base();
-        for (int id = base; id < base + patterns; id++) {
+        // Shared tiles' charges are an upper bound on the IDs actually reserved.
+        for (int id = base; id < base + Math.min(patterns, reserved); id++) {
             Integer owner = missingFixedPatterns.get(id);
             if (atlas.getEntry(id) == null && (owner == null || owner > sidekicks)) required++;
         }

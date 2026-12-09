@@ -2,7 +2,7 @@
 
 Base: `e676eb5086b7069c5e8ffdd0dbd33990d5c2bf5f` (develop).
 Initial delivery/review head: `17d7ce1158d876ceb17ed0ec499398a611f12489`.
-The [initial audit at that head](https://github.com/OpenGGF/OpenGGF/blob/17d7ce1158d876ceb17ed0ec499398a611f12489/docs/architecture/audits/2026-11-16-s3k-lbz-event-publication.md)
+The [initial audit at that head](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/17d7ce1158d876ceb17ed0ec499398a611f12489/docs/architecture/audits/2026-11-16-s3k-lbz-event-publication.md)
 retains the original investigation and complete initial verification ledger.
 This revision records the lead's independent review and its correction witnesses.
 
@@ -85,7 +85,7 @@ All three new findings hold; none was rejected.
 
 ## Verification ledger and limits
 
-The [previous correction ledger](https://github.com/OpenGGF/OpenGGF/blob/a9202b53880f01b81b028876d29bdaae3111b176/docs/architecture/audits/2026-11-16-s3k-lbz-event-publication.md)
+The [previous correction ledger](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/a9202b53880f01b81b028876d29bdaae3111b176/docs/architecture/audits/2026-11-16-s3k-lbz-event-publication.md)
 records all earlier red runs and the 720-test/trace qualification at that head.
 Current commands use `python3 tools/testing/maven_queue.py -Dmse=off
 -Dopenggf.headless.gl=surfaceless-egl` (`Q`), never `-Pguards`.

@@ -117,7 +117,7 @@ ui:
 | `SCREEN_HEIGHT` | `display` / `debug.window.height` | int | `448` | Actual window height in OS pixels. |
 | `SCALE` | `debug.window.scale` | double | `1.0` | **DEPRECATED** additional rendering scale factor. |
 | `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. |
-| `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths motion above the region rate with the default Auto rendering limit. Also smooths level gameplay at fractional Game Speed settings, including at the region rate and under vsync. Adds up to one native tick of visual latency (about 67 ms at 25% in NTSC). Live recordings and screenshots stay exact. Applied immediately. |
+| `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths motion above the region rate with the default Auto rendering limit. Also smooths level gameplay at fractional Game Speed settings, including at the region rate and under vsync. Adds up to one native tick of visual latency (about 67 ms at 25% in NTSC). Live recordings and screenshots stay exact. Applied immediately. A module may ask for the same pixel-snapped blend for its own fractional step budget during forward level play; that request does not change this saved setting, and it does not turn on above-rate smoothing or fractional Game Speed blending. |
 | `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` locks region services to the display when its advertised refresh is within 1 Hz of a whole multiple of the region rate, `display.fps` is at least the region rate and the speaker is rate-regulated; a two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow) and falls back to `EXACT` on repeated missed vblanks, non-blocking swaps or an out-of-band rate. `EXACT` keeps services on host time at nominal speed on any display. Tick-indexed gameplay, recordings, captures and traces are identical in both modes. |
 | `LOAD_TIME_SIMULATION` | `gameplay.loadTimeSimulation` | enum | `FAST` | Normal-play ROM-load timing: `NONE` completes as soon as production preparation allows; `PROFILED` uses the generator-owned measured profile data; `FAST` (default) uses the hand-tuned copy of that data (`load-time-profiles/s3k-fast-v1.json`, which also carries the S3K title-screen Sonic frame decodes taken from the original hardware capture), and warns then behaves as `NONE` for a game without a FAST manifest; `REALISTIC` is a retained reserved alias that warns when the profile is resolved and returns `PROFILED`. Sonic CD has its own pair, `load-time-profiles/soniccd-v1.json` (generator-owned, `tools/soniccd/load_time_manifest.py`, measured on the emulator) and `soniccd-fast-v1.json` (the copy FAST reads): `FAST` and `PROFILED` start each stage's `levelVIntCounter` from the measured V-INTs of its load and delay the three video streams' first sector by the measured read (16 V-ints after the request); `NONE` keeps the counter at 0 and the video's fixed 20-V-int seek. These are estimates from emulator timing; a real disc varies read to read. S1/S2 resolve through their default module factory to the supplied immediate profile; their ROM-derived PLC and dynamic-art/DPLC lifecycles remain game-owned and are not retimed by this setting. Trace replay uses its recorded hardware-timing policy and does not consume this setting; queue-state trace diagnostics are comparison-only and never alter this configuration. |
 | `CONFIG_PRESERVE_EXPLICIT_DEFAULTS` | `config.preserveExplicitDefaults` | bool | `false` | Developer override: retain explicitly listed recognized settings, including values equal to defaults, when converting an older full configuration to sparse format. |
@@ -632,10 +632,19 @@ Allowed launch profile enums:
 
 The direct-launch and extra-team editors warn when a team has more than 32 CPU
 sidekicks. At launch, the selected team's sprite banks must fit the available
-character art space for that scene, and in Sonic 3 & Knuckles (or with it
-donating) every follower with the insta-shield (a follower Sonic) needs its own
-shield art bank: at most 113 of them, or 112 with donation. Sidekicks never
-hold other shields, so Tails and Knuckles followers do not count. A refused launch offers to keep
+character art space for that scene. The main character and the first sidekick
+keep private art banks. Later followers share one resident copy of each art set
+(body, Tails' tails and, in Sonic 3 & Knuckles or with it donating, the
+insta-shield) wherever that copy takes less space than a private bank for each
+follower using it; otherwise they keep private banks, so a team never needs
+more space than with private banks alone. In Sonic 3 & Knuckles, Super Sonic
+draws from Sonic's shared copy; other powered forms and the games' spindash dust
+keep private banks. Many followers of the same
+characters therefore fit, while a few followers or many different characters
+gain little. In Sonic 3 & Knuckles (or with it donating) the check also counts
+shield art banks: one for each insta-shield user that keeps a private bank
+(113 fit, 112 with donation), plus the followers' shared insta-shield.
+A refused launch offers to keep
 the team's first sidekicks that fit and saves that shorter team where it was
 chosen.
 
@@ -1156,7 +1165,7 @@ prompts for the pad family in use (Xbox, PlayStation or keyboard). While it is
 shown it owns the gamepad, so Genesis mappings, debug and rewind buttons do not
 fire in the editor. The HUD is the only built-in editor UI; initialisation
 failures propagate as engine errors.
-A separate desktop editor, [OpenGGF-Editor](https://github.com/OpenGGF/OpenGGF-Editor),
+A separate desktop editor, [OpenGGF-Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor),
 replaces the HUD when its jar is on the class path; the engine finds it through the
 `EditorWindowChrome` service.
 With the HUD, `Tab` opens the library sheet, `F1` the editor menu, `Q` the tools
