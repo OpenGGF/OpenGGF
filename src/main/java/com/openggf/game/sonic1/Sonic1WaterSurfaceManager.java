@@ -119,8 +119,20 @@ public class Sonic1WaterSurfaceManager {
         frames.add(createFrame(0, false));
         frames.add(createFrame(8, false));
         frames.add(createFrame(0, true));
+        // Map_Surf .paused1-.paused3 (_maps/Water Surface.asm:30-55).
+        frames.add(createPausedFrame(0, false));
+        frames.add(createPausedFrame(8, false));
+        frames.add(createPausedFrame(0, true));
 
         return frames;
+    }
+
+    private static SpriteMappingFrame createPausedFrame(int tileIndex, boolean hFlip) {
+        List<SpriteMappingPiece> pieces = new ArrayList<>(6);
+        for (int x = -0x60; x <= 0x40; x += 0x20) {
+            pieces.add(new SpriteMappingPiece(x, Y_OFFSET, 4, 2, tileIndex, hFlip, false, 0, true));
+        }
+        return new SpriteMappingFrame(pieces);
     }
 
     private static SpriteMappingFrame createFrame(int tileIndex, boolean hFlip) {
@@ -182,7 +194,10 @@ public class Sonic1WaterSurfaceManager {
         // Calculate animation frame: 3-frame cycle, changes every 8 frames.
         // From disassembly: obTimeFrame counts down from 7, increments frame at 0,
         // wraps at frame 3 back to 0.
-        int animFrame = (frameCounter / ANIM_FRAME_DELAY) % ANIM_FRAME_COUNT;
+        var level = GameServices.levelOrNull();
+        int animationFrame = com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceAnimationFrame(level, frameCounter);
+        int animFrame = (animationFrame / ANIM_FRAME_DELAY) % ANIM_FRAME_COUNT;
+        if (com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceFrozen(level)) animFrame += ANIM_FRAME_COUNT;
 
         int baseX = computeSurfaceBaseX(cameraX, frameCounter);
 

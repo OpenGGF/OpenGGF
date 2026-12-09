@@ -84,7 +84,7 @@ import static org.mockito.Mockito.when;
  * Unit tests for the {@link RewindRegistry} integration on
  * {@link GameplayModeContext}.
  *
- * <p>Tests verify that the twenty-one always-available atomic adapters are
+ * <p>Tests verify that the always-available atomic adapters are
  * registered automatically when {@link GameplayModeContext#attachGameplayManagers}
  * is called, without requiring a full level load or ROM access.
  */
@@ -187,6 +187,7 @@ class TestGameplayModeContextRewindRegistry {
                 "score-life-threshold",
                 "level-debug-placement",
                 com.openggf.game.internal.NativePauseRewindAccess.KEY,
+                "campaign-pause-continuation",
                 "gamerng",
                 com.openggf.game.timing.VIntRunCounter.REWIND_KEY,
                 "timermanager",
@@ -235,12 +236,12 @@ class TestGameplayModeContextRewindRegistry {
     }
 
     @Test
-    void exactlyTwentyFourAtomicKeysAfterAttach() {
+    void exactlyTwentyFiveAtomicKeysAfterAttach() {
         GameplayModeContext ctx = buildAttachedContext();
         RewindRegistry registry = ctx.getRewindRegistry();
         CompositeSnapshot snapshot = registry.capture();
-        assertEquals(24, snapshot.entries().keySet().size(),
-                "Expected exactly 24 atomic adapters, got: " + snapshot.entries().keySet());
+        assertEquals(25, snapshot.entries().keySet().size(),
+                "Expected exactly 25 atomic adapters, got: " + snapshot.entries().keySet());
     }
 
     @Test
@@ -493,7 +494,9 @@ class TestGameplayModeContextRewindRegistry {
         RewindRegistry second = ctx.getRewindRegistry();
         assertNotNull(second);
         assertNotSame(first, second, "Re-attach should produce a new RewindRegistry instance");
-        assertEquals(24, second.capture().entries().keySet().size());
+        assertEquals(25, second.capture().entries().keySet().size());
+        assertTrue(second.capture().containsKey("campaign-pause-continuation"),
+                "reattachment must retain the pending campaign pause continuation");
         assertTrue(second.capture().containsKey("sonic2.race-swap"),"reattachment must retain the timer/request adapter");
         var running = second.capture();
         previousState.setGamePaused(true);

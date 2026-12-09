@@ -502,6 +502,18 @@ public final class LiveRewindManager {
     public void recordExternalFrame(GameplayModeContext executedOwner, GameMode mode,
             SpecialStageProvider executedProvider, BonusStageProvider executedBonusProvider,
             boolean nonRewindableTransitionPending, InputHandler input, boolean seamlessTransitionCompleted) {
+        recordExternalFrame(executedOwner, mode, executedProvider, executedBonusProvider,
+                nonRewindableTransitionPending, input, seamlessTransitionCompleted, false);
+    }
+
+    public void recordExternalPauseWait(GameplayModeContext owner, InputHandler input) {
+        recordExternalFrame(owner, GameMode.LEVEL, null, null, false, input, false, true);
+    }
+
+    private void recordExternalFrame(GameplayModeContext executedOwner, GameMode mode,
+            SpecialStageProvider executedProvider, BonusStageProvider executedBonusProvider,
+            boolean nonRewindableTransitionPending, InputHandler input, boolean seamlessTransitionCompleted,
+            boolean campaignPauseWait) {
         reconcileBinding();
         drainBoundaries();
         if (releasePending || parked || executedOwner != boundOwner || !ready(executedOwner)
@@ -530,7 +542,7 @@ public final class LiveRewindManager {
         // completes later, after InputHandler.update() has consumed those edges.
         var capturedInput = LiveRewindInputSource.captureFrame(input, config);
         var pacing = LiveRewindPacingFrame.capture(mode, installedGameplayMode,
-                mode == GameMode.SPECIAL_STAGE ? installedSpecialProvider : null, input);
+                mode == GameMode.SPECIAL_STAGE ? installedSpecialProvider : null, input, campaignPauseWait);
         Object identity = installationIdentity;
         RewindController controller = rewindController;
         LiveRewindInputSource recordedInputs = inputSource;
