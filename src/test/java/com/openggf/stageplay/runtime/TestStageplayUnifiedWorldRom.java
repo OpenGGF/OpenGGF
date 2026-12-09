@@ -179,8 +179,10 @@ class TestStageplayUnifiedWorldRom {
                         var actual = world.resolve(zoomed, StageplayTimeline.sample(zoomed, frame));
                         var reference = fixed.get(frame);
                         assertEquals(reference.actors(), actual.actors(), "Camera direction cannot alter native movement");
-                        assertEquals(reference.camera().x() + 160, actual.camera().x() + 160 / actual.camera().zoom(), 1e-8);
-                        assertEquals(reference.camera().y() + 112, actual.camera().y() + 112 / actual.camera().zoom(), 1e-8);
+                        var fixedFraming = reference.baseCamera();
+                        var zoomedFraming = actual.baseCamera();
+                        assertEquals(fixedFraming.x() + 160, zoomedFraming.x() + 160 / zoomedFraming.zoom(), 1e-8);
+                        assertEquals(fixedFraming.y() + 112, zoomedFraming.y() + 112 / zoomedFraming.zoom(), 1e-8);
                     }
                     var ending = world.resolve(zoomed, StageplayTimeline.sample(zoomed, 39));
                     world.resolve(zoomed, StageplayTimeline.sample(zoomed, 0));
