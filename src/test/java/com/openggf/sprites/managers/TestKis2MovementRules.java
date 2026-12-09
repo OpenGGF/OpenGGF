@@ -61,7 +61,12 @@ class TestKis2MovementRules {
 
     @BeforeEach
     void setup() throws Exception {
-        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule());
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule() {
+            @Override
+            public com.openggf.game.DonorCapabilities getDonorCapabilities() {
+                return new com.openggf.game.sonic3k.Sonic3kGameModule().getDonorCapabilities();
+            }
+        });
         player = new Knuckles("knuckles", (short) 0, (short) 0);
         movement = new PlayableSpriteMovement(player);
         rules(Kis2Rules.RULES);
