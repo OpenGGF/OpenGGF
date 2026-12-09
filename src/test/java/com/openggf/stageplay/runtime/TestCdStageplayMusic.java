@@ -9,6 +9,7 @@ import com.openggf.stageplay.StageplayDocument;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static com.openggf.stageplay.StageplayDocument.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,7 +26,7 @@ class TestCdStageplayMusic {
             audio.resetState();
             audio.setBackend(new NullAudioBackend());
             var profile = new SonicCdAudioProfile(() -> (CdDiscDataSource)library.source("scd"));
-            AudioManagerInternalAccess.installMatchedSource(audio,null,profile);
+            AudioManagerInternalAccess.installMatchedSource(audio,null,profile, rulesFor(profile));
             audio.setSoundMap(profile.getSoundMap());
             try (var capture = audio.beginLiveCaptureAudio(60);
                  var sceneAudio = new StageplayAudio(audio,library,asset -> { throw new AssertionError("No assets"); })) {

@@ -232,7 +232,7 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
             // loc_8160A (sonic3k.asm:173393) writes the anim byte directly, after
             // Player_1's own pass; Animate_Sonic sees it change on the next pass.
             if (!(player.getSuperStateController() instanceof com.openggf.sprites.playable.ProfileSuperStateController))
-                player.setAnimationId(0x1F);
+                player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.SUPER_TRANSFORM);
         }
         player.setInvincibleFrames(0);
     }
@@ -330,7 +330,7 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         xVel = 0;
         yVel = 0;
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
-        player.setAnimationId(0x1A);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT);
     }
 
     /**

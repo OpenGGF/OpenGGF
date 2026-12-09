@@ -385,7 +385,7 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
             // ROM: move.w #1,ground_vel(a1)
             player.setGSpeed((short) 1);
             // ROM: move.b #$F,anim(a1) — special underwater animation
-            player.setAnimationId(0x0F);
+            player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT2);
             return;
         }
 

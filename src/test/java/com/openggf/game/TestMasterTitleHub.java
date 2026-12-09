@@ -227,6 +227,51 @@ class TestMasterTitleHub {
         }
     }
 
+    @Test void teamArtLimitOffersToReduceAnEditableTeamAndSavesItOnConfirm() {
+        var screen = screen();
+        var applied = new java.util.concurrent.atomic.AtomicInteger();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(5,
+                com.openggf.game.launch.TeamCapacityReduction.Source.CONFIGURED_TEAM, applied::incrementAndGet));
+        assertTrue(screen.errorPageOpenForTest());
+        assertNotNull(screen.errorPageLayout().locate(), "the reduce button takes the action slot");
+        assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("first 5 sidekicks"));
+        press(screen, GLFW_KEY_ENTER);
+        assertEquals(1, applied.get());
+        assertFalse(screen.errorPageOpenForTest(), "the card is ready to launch the smaller team");
+        assertEquals("s3k", screen.getSelectedGameId());
+    }
+
+    @Test void backingOutOfTheTeamArtLimitKeepsTheTeam() {
+        var screen = screen();
+        var applied = new java.util.concurrent.atomic.AtomicInteger();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(5,
+                com.openggf.game.launch.TeamCapacityReduction.Source.SAVE_SLOT, applied::incrementAndGet));
+        press(screen, GLFW_KEY_ESCAPE);
+        assertEquals(0, applied.get());
+        assertFalse(screen.errorPageOpenForTest());
+    }
+
+    @Test void aTeamThePlayerCannotEditGetsNoReduceButton() {
+        var screen = screen();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(5,
+                com.openggf.game.launch.TeamCapacityReduction.Source.FIXED, null));
+        assertNull(screen.errorPageLayout().locate());
+        assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("can't be reduced here"));
+        press(screen, GLFW_KEY_ENTER);
+        assertFalse(screen.errorPageOpenForTest());
+    }
+
+    @Test void aFailedReductionStaysOnThePageAndSaysSo() {
+        var screen = screen();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(2,
+                com.openggf.game.launch.TeamCapacityReduction.Source.CONFIGURED_TEAM,
+                () -> { throw new java.io.IOException("read-only"); }));
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(screen.errorPageOpenForTest());
+        assertNull(screen.errorPageLayout().locate(), "the failed offer is withdrawn");
+        assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("could not be saved"));
+    }
+
     static void press(MasterTitleScreen screen, int key) {
         var input = new InputHandler();
         input.handleKeyEvent(key, GLFW_PRESS);

@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "ไม่เปลี่ยนอะไร",
   "menu.setup.style.recommended_caps": "แนะนำ",
   "menu.setup.style.sets_caps": "สิ่งที่จะตั้งค่า",
-  "menu.setup.style.stock_caveat": "ใกล้เคียงเกมต้นฉบับที่สุด OpenGGF ไม่ใช่อีมูเลเตอร์ เอฟเฟกต์ฮาร์ดแวร์บางอย่างจึงต่างไป",
+  "menu.setup.style.stock_caveat": "ใกล้เคียงเกมต้นฉบับมากที่สุดเท่าที่เราทำได้",
   "menu.setup.style.smooth_caveat": "ภาพลื่นไหลต้องใช้จอที่เร็วกว่า 60 Hz",
   "menu.setup.style.multiplayer_sets": "ไม่เปลี่ยนการตั้งค่า เปิด \"เล่นด้วยกัน\"",
   "menu.setup.style.keep_sets": "การตั้งค่าปัจจุบันของคุณจะคงเดิมทุกอย่าง",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },

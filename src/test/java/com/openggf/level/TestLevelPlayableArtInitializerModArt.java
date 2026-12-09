@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.*;
@@ -79,6 +80,172 @@ class TestLevelPlayableArtInitializerModArt {
         verify(fixture.main(), never()).setSpriteRenderer(any());
         verify(follower, never()).setSpriteRenderer(any());
     }
+
+    @Test
+    void manyFollowersWithEqualArtShareItAfterTheFirstSidekicksPrivateBank() {
+        // 39 later followers' one-tile banks cost more than one resident tile and its blank run.
+        var team = equalArtTeam(40);
+        team.fixture().initializer().initialize();
+
+        var first = capturedRenderer(team.followers().getFirst());
+        org.junit.jupiter.api.Assertions.assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(first));
+        assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 1, first.patternBankBase(),
+                "the first sidekick's private bank follows the mod main's");
+        for (var follower : team.followers().subList(1, team.followers().size())) {
+            var renderer = capturedRenderer(follower);
+            org.junit.jupiter.api.Assertions.assertTrue(com.openggf.sprites.render.SharedPlayableArt.isShared(renderer));
+            assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 2, renderer.patternBankBase());
+        }
+    }
+
+    @Test
+    void followersKeepPrivateBanksWhereSharedArtWouldCostMore() {
+        // Nine later followers' one-tile banks cost less than a resident tile and blank run.
+        var few = equalArtTeam(10);
+        few.fixture().initializer().initialize();
+        for (int i = 0; i < few.followers().size(); i++) {
+            var renderer = capturedRenderer(few.followers().get(i));
+            org.junit.jupiter.api.Assertions.assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(renderer));
+            assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 1 + i, renderer.patternBankBase());
+        }
+
+        // Distinct 9,000-tile sheets with one-tile banks: shared, four of them would exceed the
+        // 32,768 IDs of the sidekick range; with private banks the team launches as before.
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        var registry = PlayableCharacterRegistry.empty().register(mainKey, definition(mainKey, code -> art(1)));
+        List<AbstractPlayableSprite> followers = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            CharacterKey key = CharacterKey.mod("owner", "side" + i);
+            int seed = i;
+            registry = registry.register(key, definition(key, code -> distinctArt(9000, seed)));
+            followers.add(sprite(key, key.persisted()));
+        }
+        var fixture = fixture(registry, mainKey, followers);
+        fixture.initializer().initialize();
+        for (int i = 0; i < followers.size(); i++) {
+            var renderer = capturedRenderer(followers.get(i));
+            org.junit.jupiter.api.Assertions.assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(renderer));
+            assertEquals(LevelManager.SIDEKICK_PATTERN_BASE + 1 + i, renderer.patternBankBase());
+        }
+    }
+
+    @Test
+    void theSidekicksARefusedTeamIsOfferedAreAdmittedWithTheirOwnSharing() {
+        // A 32,700-tile first sidekick, then twelve followers whose 100 shared tiles (+16 blank)
+        // beat their 10-tile banks only from twelve of them. The full team needs 32,817 IDs.
+        // Shorter teams keep private banks, so the offer must count those, not the shared tiles.
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        CharacterKey bigKey = CharacterKey.mod("owner", "big");
+        CharacterKey sideKey = CharacterKey.mod("owner", "side");
+        var registry = PlayableCharacterRegistry.empty()
+                .register(mainKey, definition(mainKey, code -> art(1)))
+                .register(bigKey, definition(bigKey, code -> art(32700)))
+                .register(sideKey, definition(sideKey, code -> distinctArt(100, 7, 10)));
+        List<AbstractPlayableSprite> team = new java.util.ArrayList<>();
+        team.add(sprite(bigKey, bigKey.persisted()));
+        for (int i = 0; i < 12; i++) team.add(sprite(sideKey, sideKey.persisted()));
+
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                fixture(registry, mainKey, team).initializer()::initialize);
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("virtual pattern IDs"),
+                rejected.getMessage());
+        // 1 + 32,700 + 10 per private follower fits 32,768: six followers.
+        assertEquals(7, rejected.fittingSidekicks());
+
+        List<AbstractPlayableSprite> reduced = new java.util.ArrayList<>();
+        reduced.add(sprite(bigKey, bigKey.persisted()));
+        for (int i = 1; i < rejected.fittingSidekicks(); i++) reduced.add(sprite(sideKey, sideKey.persisted()));
+        fixture(registry, mainKey, reduced).initializer().initialize();
+        verify(reduced.getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
+    }
+
+    private ShieldTeam equalArtTeam(int sidekicks) {
+        return shieldTeam(sidekicks, i -> SecondaryAbility.FLY);
+    }
+
+    /** {@code tiles} tiles distinct from each other and from every other seed's. */
+    private static SpriteArtSet distinctArt(int tiles, int seed) {
+        return distinctArt(tiles, seed, 1);
+    }
+
+    private static SpriteArtSet distinctArt(int tiles, int seed, int bankSize) {
+        Pattern[] patterns = new Pattern[tiles];
+        for (int i = 0; i < tiles; i++) {
+            patterns[i] = new Pattern();
+            int value = seed * tiles + i;
+            for (int bit = 0; bit < 32; bit++) patterns[i].setPixel(bit % 8, bit / 8, (byte) ((value >>> bit) & 1));
+            patterns[i].setPixel(0, 7, (byte) 1);
+        }
+        return new SpriteArtSet(patterns, List.of(new SpriteMappingFrame(List.of())),
+                List.of(new SpriteDplcFrame(List.of(new TileLoadRequest(0, 1, 0)))), 0, 0, 1, bankSize, null, null);
+    }
+
+    @Test
+    void instaShieldSidekicksPastTheOwnerBanksAreRefusedBeforePublishingAnyRenderer() {
+        int capacity = com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY;
+        var team = shieldTeam(capacity + 1, i -> SecondaryAbility.INSTA_SHIELD);
+
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                team.fixture().initializer()::initialize);
+
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains(
+                "requires 114 shield owner banks, with 113 available"), rejected.getMessage());
+        assertEquals(capacity, rejected.fittingSidekicks());
+        verify(team.fixture().main(), never()).setSpriteRenderer(any());
+        for (var follower : team.followers()) verify(follower, never()).setSpriteRenderer(any());
+    }
+
+    @Test
+    void instaShieldSidekicksExactlyAtTheOwnerBanksLaunch() {
+        var team = shieldTeam(com.openggf.sprites.render.ShieldPatternBanks.OWNER_BANK_CAPACITY,
+                i -> SecondaryAbility.INSTA_SHIELD);
+        team.fixture().initializer().initialize();
+        verify(team.followers().getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
+    }
+
+    @Test
+    void sidekicksWithoutTheInstaShieldNeedNoShieldOwnerBanks() {
+        // Flying and gliding followers never hold a shield, however many there are.
+        var team = shieldTeam(300, i -> i % 2 == 0 ? SecondaryAbility.FLY : SecondaryAbility.GLIDE);
+        team.fixture().initializer().initialize();
+        verify(team.followers().getLast()).setSpriteRenderer(any(com.openggf.sprites.render.PlayerSpriteRenderer.class));
+    }
+
+    @Test
+    void mixedTeamFitsUpToTheLastSidekickBeforeTheHundredAndFourteenthInstaShield() {
+        // tails, knuckles, sonic repeated: the 114th Sonic is sidekick 342, so the
+        // longest fitting prefix is 341 sidekicks (113 Sonics, then Tails and Knuckles).
+        SecondaryAbility[] cycle = {SecondaryAbility.FLY, SecondaryAbility.GLIDE, SecondaryAbility.INSTA_SHIELD};
+        var team = shieldTeam(360, i -> cycle[i % 3]);
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(TeamArtCapacityRejection.class,
+                team.fixture().initializer()::initialize);
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains("shield owner banks"));
+        assertEquals(341, rejected.fittingSidekicks());
+    }
+
+    /** A mod-art team whose game is S3K: its real object-art provider supplies the shield demand. */
+    private ShieldTeam shieldTeam(int sidekicks, java.util.function.IntFunction<SecondaryAbility> ability) {
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        CharacterKey sideKey = CharacterKey.mod("owner", "side");
+        var registry = PlayableCharacterRegistry.empty()
+                .register(mainKey, definition(mainKey, code -> art(1)))
+                .register(sideKey, definition(sideKey, code -> art(1)));
+        List<AbstractPlayableSprite> followers = new java.util.ArrayList<>();
+        for (int i = 0; i < sidekicks; i++) {
+            var follower = sprite(sideKey, sideKey.persisted());
+            when(follower.isCpuControlled()).thenReturn(true);
+            when(follower.getSecondaryAbility()).thenReturn(ability.apply(i));
+            followers.add(follower);
+        }
+        var fixture = fixture(registry, mainKey, followers);
+        when(fixture.main().getSecondaryAbility()).thenReturn(SecondaryAbility.INSTA_SHIELD);
+        GameModule module = mock(GameModule.class);
+        when(module.getObjectArtProvider()).thenReturn(new com.openggf.game.sonic3k.Sonic3kObjectArtProvider());
+        when(fixture.level().activeGameModule()).thenReturn(module);
+        return new ShieldTeam(fixture, followers);
+    }
+
+    private record ShieldTeam(Fixture fixture, List<AbstractPlayableSprite> followers) { }
 
     private static CharacterDefinition withWater(CharacterDefinition d, Palette water) {
         return new CharacterDefinition(d.key(), d.displayName(), d.spriteFactory(), d.respawnStrategyFactory(),
@@ -623,7 +790,7 @@ class TestLevelPlayableArtInitializerModArt {
         Fixture fixture = fixture(PlayableCharacterRegistry.empty(), CharacterKey.SONIC, List.of(tails));
         GameModule module = mock(GameModule.class);
         var rules = mock(com.openggf.game.rules.GameRules.class);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules, AudioRules.DEFAULT));
         when(module.getGameId()).thenReturn(GameId.S2);
         when(module.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class))
                 .thenReturn(new com.openggf.game.sonic2.Sonic2GameModule()

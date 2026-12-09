@@ -23,6 +23,7 @@ import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.rules.RequiresRom;
@@ -717,6 +718,38 @@ class TestFbzWireCages {
                 "the low byte writes prev_anim so the following animator restarts");
         assertEquals(cageMapping, player.getMappingFrame(),
                 "the cage release does not execute the following animation dispatch");
+    }
+
+    @Test
+    void stationaryCageReleasesJumpingTailsAtTheCurrentNativeCentre() {
+        TestEnvironment.configureGameModuleFixture(new Sonic3kGameModule());
+        Tails tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setCentreX((short) (0x1000 - 0xB8));
+        tails.setCentreY((short) 0x800);
+        tails.setXSpeed((short) 0x500);
+        tails.setGSpeed((short) 0x500);
+        var cage = new FbzWireCageStationaryObjectInstance(spawn(0x70, 1));
+        cage.setServices(new PlayersServices(tails, List.of()));
+        cage.update(0, null);
+        assertTrue(tails.isObjectControlled());
+
+        // The preceding player slot has already applied the Tails_Jump centre shift.
+        tails.setRolling(true);
+        tails.setAir(true);
+        tails.setXSpeed((short) -0x500);
+        tails.setYSpeed((short) -0x380);
+        tails.setCentreY((short) 0x819);
+        tails.setSubpixelRaw(0x2400, 0x0C00);
+
+        cage.update(1, null);
+
+        assertFalse(tails.isObjectControlled());
+        assertFalse(tails.getRolling());
+        assertEquals(0x0F, tails.getYRadius());
+        assertEquals(0x819, tails.getCentreY(), "loc_3A36E restores radii without moving y_pos");
+        assertEquals(0x0C00, tails.getYSubpixelRaw());
+        assertEquals(-0x280, tails.getXSpeed());
+        assertEquals(-0x380, tails.getYSpeed());
     }
 
     @Test void stationaryCageClearsRollingBeforeBothReleasePathsRestoreStandingRadii() {

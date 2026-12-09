@@ -109,4 +109,53 @@ class TestHostedCompetitionEndToEnd {
             runtime.deactivate();
         }
     }
+
+    /** Solo arena (Time Attack v2): three laps, items off, through the hosted launch to a saved best. */
+    @Test void soloThreeLapArenaWithoutItemsFinishesAndSavesItsBest() throws Exception {
+        var request = TimeAttackLaunchRequest.soloArena(1, "sonic", List.of(), 3, false);
+        try (var fixture = new HostedArenaFixture();
+             var arena = new S3kHostedArenaSession(fixture.host,
+                     new HostedArenaRequest(1, "sonic", false, request.arenaOptions()), () -> {})) {
+            var store = new GhostStore(root);
+            var runtime = new TimeAttackRuntime(store, root.resolve("identity"), () -> false);
+            runtime.armForLaunch(request);
+            assertEquals(new ArenaOptions(ArenaMode.TIME_ATTACK, 3), runtime.runSpec().arenaOptions());
+            assertEquals(MonitorRule.OFF, runtime.runSpec().policy().monitors());
+            fixture.host.world().context().beginGameplayRun(runtime.runSpec().policy(), 1, 0);
+            var level = fixture.host.world().context().getLevelManager().getCurrentLevel();
+            runtime.onLevelReady(new RunLevelStart(runtime.runSpec(), "fp", false,
+                    level.getLayerWidthBlocks(0) * level.getBlockPixelSize(), level.getLayerHeightBlocks(0) * level.getBlockPixelSize(),
+                    LevelStartCause.LAUNCH, arena.geometry()));
+            assertEquals(3, arena.geometry().lapCount());
+            var ordinal = new int[1];
+            Runnable step = () -> fixture.iteration(() -> {
+                var observation = arena.step(PlayerInputState.neutral());
+                runtime.afterStep(new RunStep(ordinal[0]++, 0, false, com.openggf.mods.run.NativePlayerPose.fromArena(observation.pose()),
+                        arena.trackFinished(), -1, false, observation.race(), RaceSignal.NONE, RaceEventResult.NONE));
+            });
+            while (!fixture.host.session().started()) { assertTrue(ordinal[0] < 400); step.run(); }
+            for (int i = 0; i < 5; i++) step.run();
+            assertTrue(runtime.isAttemptRunning(), "the clock runs from the native GO");
+            var player = fixture.host.session().player(0);
+            player.setObjectControl(1); player.setSolidBits(0xC, 0xD);
+            var goal = fixture.host.world().context().getObjectManager().getActiveObjects().stream()
+                    .filter(com.openggf.game.sonic3k.competition.objects.CompetitionGoalObjectInstance.class::isInstance)
+                    .findFirst().orElseThrow();
+            for (int crossing = 0; crossing < 4 && !runtime.isAttemptFinished(); crossing++) {
+                player.setCentre(goal.getX() - 64, goal.getY()); step.run();
+                for (int wait = 0; wait < 8; wait++) step.run();
+                player.setCentre(goal.getX() + 1, goal.getY()); step.run();
+                assertEquals(crossing, arena.observation().race().completedLaps());
+            }
+            assertTrue(runtime.isAttemptFinished(), "three laps finish the solo race");
+            assertTrue(arena.trackFinished());
+            assertEquals(3, runtime.lapFrames().length);
+            assertTrue(runtime.hudState().newBest());
+            var best = store.loadBest(GhostStore.RecordKey.arena("s3k", 1, "sonic", 3, MonitorRule.OFF)).orElseThrow();
+            assertEquals(TrackKind.ARENA, best.header().trackKind());
+            assertEquals(Arrays.stream(runtime.lapFrames()).sum(), best.header().finalTimeFrames());
+            assertTrue(store.loadBest(GhostStore.RecordKey.arena("s3k", 1, "sonic", 5, MonitorRule.OFF)).isEmpty());
+            runtime.deactivate();
+        }
+    }
 }

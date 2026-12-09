@@ -17,6 +17,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -167,6 +168,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
 
     /** {@code loc_85674}: {@code move.w #(2*60)-1,$2E(a0)} before {@code loc_787E0}. */
     private static final int SONG_FADE_FRAMES = (2 * 60) - 1;
+    private static final int BOSS_DEFEATED_WAIT = 0x3F;    // BossDefeated
 
     /** Not defeated: the routine table runs. */
     private static final int DEFEAT_NONE = 0;
@@ -247,6 +249,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     private int flags38;
     private int mappingFrame = INITIAL_MAPPING_FRAME;
     private int collisionFlagsByte;
+    private boolean touchPublished;
     /** {@code $25(a0)}: the {@code collision_flags} the touch code stowed when the hit landed. */
     private int savedCollisionFlags;
     /** {@code $1C(a0)}: the low byte of the attacking player's object address. */
@@ -340,6 +343,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
+        touchPublished = false;
         art.service(services());
         if (!arenaGateComplete && defeatPhase == DEFEAT_NONE) {
             updateArenaGate();
@@ -361,8 +365,20 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             case ROUTINE_HOVER_WAIT, ROUTINE_PRE_DESCENT_WAIT, ROUTINE_PRE_DROP_WAIT -> objWait();
             case ROUTINE_RISE_TO_TOP -> riseToTravelTop(vIntRunCount, player);
             case ROUTINE_SWING -> swing(vIntRunCount, player);
-            case ROUTINE_DROP -> drop();
-            case ROUTINE_SLAM -> slam();
+            // loc_786BC (sonic3k.asm:160232-160237) arms the drop.
+            // loc_786DA and loc_7871A publish the slot on their own dispatches
+            // (sonic3k.asm:160240-160243,160258-160266).
+            case ROUTINE_DROP -> {
+                drop();
+                touchPublished = true;
+            }
+            case ROUTINE_SLAM -> {
+                // loc_786EA (sonic3k.asm:160246-160255) installs this routine during the drop.
+                // loc_7871A (sonic3k.asm:160258-160266) calls SolidObjectFull on its own dispatch.
+                checkpointAll(getX());
+                slam();
+                touchPublished = true;
+            }
             case ROUTINE_RETURN_TO_BOTTOM -> returnToTravelBottom();
             default -> { }
         }
@@ -518,8 +534,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (Integer.compareUnsigned(TRAVEL_TOP_Y, state.y) < 0) {
             return;
         }
-        state.y = TRAVEL_TOP_Y;
-        state.yFixed = state.y << 16;
+        writeYWord(TRAVEL_TOP_Y); // loc_78628 (sonic3k.asm:160185-160189)
         state.routine = ROUTINE_SWING;
         state.yVel = 0;
         waitTimer = SWING_TIMER;
@@ -535,10 +550,9 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         objWait();
     }
 
-    /** {@code loc_786DA} (sonic3k.asm:160240-160244): the drop is a fixed 4px a frame. */
+    /** {@code loc_786DA} (sonic3k.asm:160240-160244) adds four to the position word. */
     private void drop() {
-        state.y = (state.y + DROP_Y_STEP) & 0xFFFF;
-        state.yFixed = state.y << 16;
+        writeYWord(state.y + DROP_Y_STEP);
         advanceRawAnimation();
     }
 
@@ -554,6 +568,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         // and collision_flags is cleared outright.
         if (getAnimFrame() < RECOVERY_INVULNERABLE_ANIM_FRAME) {
             sub78C14();
+            touchPublished = true;
         } else {
             sub78CCA();
             collisionFlagsByte = 0;
@@ -566,8 +581,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (Integer.compareUnsigned(travelBottomY, state.y) > 0) {
             return;
         }
-        state.y = travelBottomY;
-        state.yFixed = state.y << 16;
+        writeYWord(travelBottomY); // loc_7878C (sonic3k.asm:160296-160300)
         state.routine = ROUTINE_HOVER_WAIT;
     }
 
@@ -621,6 +635,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             velocity += -acceleration;
         }
         state.yVel = velocity;
+    }
+
+    private void writeYWord(int y) {
+        state.y = y & 0xFFFF;
+        state.yFixed = (state.y << 16) | (state.yFixed & 0xFFFF);
     }
 
     /** {@code MoveSprite2}: integrate velocity with no gravity. */
@@ -780,8 +799,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     /**
      * {@code loc_7871A} (sonic3k.asm:160258-160267): the slam frame is solid
      * ({@code SolidObjectFull d1=$33 d2=4 d3=0}), takes hits through {@code sub_78C14}, and only
-     * then runs {@code Obj_Wait}. The solid pass itself is the engine's, driven by
-     * {@link #getSolidParams()} and gated by {@link #isSolidFor}.
+     * then runs {@code Obj_Wait}. The dispatch resolves the solid pass before this hit and wait logic.
      */
     private void slam() {
         sub78C14();
@@ -807,14 +825,14 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (hitInvulnTimer == 0) {
             hitInvulnTimer = HIT_FLASH_FRAMES;
             playSfx(Sonic3kSfx.BOSS_HIT.id);
-            state.invulnerable = true;               // bset #6,status(a0)
+            setHitFlashStatus(true);
         }
         applyHitFlash();
         hitInvulnTimer = (hitInvulnTimer - 1) & 0xFF;
         if (hitInvulnTimer != 0) {
             return;
         }
-        state.invulnerable = false;                  // bclr #6,status(a0)
+        setHitFlashStatus(false);
         collisionFlagsByte = savedCollisionFlags;    // move.b $25(a0),collision_flags(a0)
     }
 
@@ -834,7 +852,24 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         applyHitFlash();
         hitInvulnTimer = (hitInvulnTimer - 1) & 0xFF;
         if (hitInvulnTimer == 0) {
-            state.invulnerable = false;
+            setHitFlashStatus(false);
+        }
+    }
+
+    private void setHitFlashStatus(boolean active) {
+        state.invulnerable = active;
+        // sub_78C14 (sonic3k.asm:160736-160764) and sub_78CCA (sonic3k.asm:160803-160824)
+        // write status bit 6, the same bit SolidObjectFull uses for Player 2's push latch.
+        var objectServices = tryServices();
+        var manager = objectServices == null ? null : objectServices.objectManager();
+        if (manager != null) {
+            var contacts = manager.solidContacts();
+            var sidekick = objectServices.playerQuery().nativeP2OrNull();
+            if (active) {
+                contacts.setPushLatch(sidekick, this);
+            } else {
+                contacts.releaseObjectPushLatch(sidekick, this);
+            }
         }
     }
 
@@ -863,8 +898,9 @@ public final class LrzMinibossInstance extends AbstractBossInstance
      * {@code loc_78C60} (sonic3k.asm:160770-160780). Entered from either flash routine the moment
      * {@code collision_property} reads zero. This starts the implemented fade, debris and
      * end-sign chain below. Both hands are flagged dead (so the arms retire through
-     * {@code sub_78B46}), the player is released, and the level timer stops before
-     * {@code Wait_FadeToLevelMusic} consumes the interrupted phase's remaining timer.
+     * {@code sub_78B46}), the player is released, and {@code BossDefeated_StopTimer} stops the
+     * level timer and falls through {@code BossDefeated}, which reseeds {@code $2E} for
+     * {@code Wait_FadeToLevelMusic}.
      */
     private void loc78C60() {
         if (state.defeated) {
@@ -874,9 +910,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         state.invulnerable = false;
         collisionFlagsByte = 0;
         flags38 |= BOTH_HANDS_DEAD;                  // bset #6 and #7 of $38(a0)
-        // move.l #Wait_FadeToLevelMusic,(a0) / move.l #loc_787E0,$34(a0). $2E is NOT reseeded:
-        // the fade wait consumes whatever the interrupted phase had left in it, which is why the
-        // pause before the drill breaks up is not a fixed length.
+        // move.l #Wait_FadeToLevelMusic,(a0) / move.l #loc_787E0,$34(a0).
         defeatPhase = DEFEAT_WAIT_FADE;
         continuation = CONTINUATION_787E0;
         // loc_78C60 creates Obj_CreateBossExplosion with cleared subtype 0.
@@ -888,6 +922,10 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                 new ObjectSpawn(explosionX, explosionY, 0, 0, 0, false, 0)));
         displacePlayerOffObject();
         stopLevelTimerOnBossDefeat();
+        // BossDefeated_StopTimer falls through BossDefeated: move.w #$3F,$2E(a0)
+        // (sonic3k.asm:180905-180915). The calling routine's Obj_Wait tail then spends one
+        // entry on this dispatch, before Wait_FadeToLevelMusic takes over.
+        waitTimer = BOSS_DEFEATED_WAIT;
         onDefeatStarted();
     }
 
@@ -981,6 +1019,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                 statusBit7 = true;
             }
         }
+    }
+
+    @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        return true;
     }
 
     /**
@@ -1156,6 +1199,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         return collisionFlagsByte;
     }
 
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
+    }
+
     /** {@code sub_78C14} owns the invulnerability window, not the shared S2-shaped handler. */
     @Override
     protected boolean usesBaseHitHandler() {
@@ -1177,6 +1225,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     @Override
     public SolidObjectParams getSolidParams() {
         return SolidObjectParams.of(SOLID_HALF_WIDTH, SOLID_AIR_HALF_HEIGHT, SOLID_GROUND_HALF_HEIGHT);
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     /** {@code SolidObjectFull} is called from {@code loc_7871A} only: the slam frame. */

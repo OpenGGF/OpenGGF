@@ -14,6 +14,7 @@ import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
 import java.io.IOException;
 import java.io.BufferedReader;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -349,29 +350,51 @@ public final class TraceCatalog {
      * parent traversal are rejected before either location is consulted.
      */
     public static Path resolveRunBk2(Path runDir, TraceRunManifest manifest) {
-        if (manifest.sourceBk2() == null || manifest.sourceBk2().isBlank()) {
+        Path runsDir = runDir.getParent();
+        Path gameDir = runsDir != null ? runsDir.getParent() : null;
+        return gameDir == null ? null
+                : resolveNamedBk2(manifest.sourceBk2(), gameDir.resolve("_movies"), runDir);
+    }
+
+    /**
+     * Finds the declared recording for standalone clock reconstruction. A containing
+     * manifest must validate. An independent slice identifies its movie by name and
+     * a matching cartridge checksum in its own metadata and the attached BK2 header.
+     */
+    public static Path resolveStandaloneClockBk2(Path dir, TraceMetadata meta, String movieRomChecksum) {
+        Path parent = dir.getParent();
+        if (parent == null) {
+            return null;
+        }
+        if (!Files.notExists(parent.resolve("run_manifest.json"))) {
+            return resolveRunSegmentBk2(dir, meta, parent);
+        }
+        if (meta.romChecksum() == null || meta.romChecksum().isBlank()
+                || !meta.romChecksum().equalsIgnoreCase(movieRomChecksum)) {
+            return null;
+        }
+        return resolveNamedBk2(meta.sourceBk2(), parent.resolve("_movies"), dir);
+    }
+
+    private static Path resolveNamedBk2(String sourceName, Path sharedDir, Path localDir) {
+        if (sourceName == null || sourceName.isBlank()) {
             return null;
         }
         Path source;
         try {
-            source = Path.of(manifest.sourceBk2());
-        } catch (RuntimeException e) {
+            source = Path.of(sourceName);
+        } catch (InvalidPathException e) {
             return null;
         }
         if (source.isAbsolute() || containsParentTraversal(source)) {
             return null;
         }
-        Path runsDir = runDir.getParent();
-        Path gameDir = runsDir != null ? runsDir.getParent() : null;
-        if (gameDir == null) {
-            return null;
-        }
-        Path sharedRoot = gameDir.resolve("_movies").normalize();
+        Path sharedRoot = sharedDir.normalize();
         Path shared = sharedRoot.resolve(source).normalize();
         if (shared.startsWith(sharedRoot) && Files.isRegularFile(shared)) {
             return shared;
         }
-        Path localRoot = runDir.normalize();
+        Path localRoot = localDir.normalize();
         Path local = localRoot.resolve(source).normalize();
         return local.startsWith(localRoot) && Files.isRegularFile(local)
                 ? local

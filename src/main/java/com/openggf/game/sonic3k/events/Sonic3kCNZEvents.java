@@ -665,6 +665,11 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * {@code Draw_delayed_rowcount} below zero. Until then it keeps the
      * background collision plane live (sonic3k.asm:103482-103498,
      * 107527-107539).
+     *
+     * <p>loc_51DAE (sonic3k.asm:107593-107625) rearms
+     * {@code Draw_delayed_rowcount} and falls straight through into
+     * {@code CNZ1BGE_FGRefresh2} (107627-107636) in the same frame, so the
+     * second pass draws its first row on the completion frame of the first.
      */
     private void advanceRefreshStageToSecondPass() {
         if (!consumePostBossRefreshRow(BG_FG_REFRESH)) {
@@ -675,6 +680,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         remapPostBossTunnelToForeground();
         postBossFgRefresh2RowsRemaining = POST_BOSS_REFRESH_FRAME_ENTRY_REMAINDER;
         bgRoutine = BG_FG_REFRESH_2;
+        advanceRefreshStageToTransitionGate();
     }
 
     /**

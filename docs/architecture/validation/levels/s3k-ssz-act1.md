@@ -4957,3 +4957,21 @@ at f410. Its next difference is the hurt velocity at f985. The first
 `hpz` visit still needs the full V-int timing base for the Death Egg's
 RNG seed and the later column contact.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).
+
+### Results release (2026-12-03)
+
+The Mecha handover checks the live results flag at `loc_7D078`
+(sonic3k.asm:166779-166788). Once results finish, it resets the players'
+Wait animation timers and retires. The native replay confirms the
+second consumption of Wait entry zero on HPZ3 f2215.
+`TestS3kSszMechaSpawnHeadless` checks the release with and without a
+results slot available.
+
+### Native logical pad during the launch (2026-12-03)
+
+The paired `TestS3kSszMechaSpawnHeadless` route checks the lock written
+by `loc_57308` (sonic3k.asm:115994-116006) and the C word written by
+`sub_58002` (sonic3k.asm:117154-117183). It still verifies real
+results, the rewindable launch graph, and the Death Egg handoff.
+The HPZ3 standalone replay completes 3,774 comparisons with zero
+mismatches. HPZ2 retains its predecessor ring-table gap at f119.

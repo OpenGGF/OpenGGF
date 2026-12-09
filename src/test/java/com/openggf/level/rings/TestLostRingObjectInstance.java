@@ -1,6 +1,8 @@
 package com.openggf.level.rings;
 
+import com.openggf.game.GameModule;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -208,11 +210,25 @@ class TestLostRingObjectInstance {
     }
 
     @Test
-    void s3kObj37CounterPhaseModelsNativeVIntVisibility() {
+    void s3kFloorProbeUsesLiveVIntAndProcessCountdown() {
         assertEquals(0, GameRules.SONIC_1.ring().ringFloorCheckCounterPhase());
         assertEquals(0, GameRules.SONIC_2.ring().ringFloorCheckCounterPhase());
-        assertEquals(4, GameRules.SONIC_3K.ring().ringFloorCheckCounterPhase(),
-                "live S3K Obj37 starts four V-int counts ahead of the gameplay-scoped object clock");
+        var module = new Sonic3kGameModule();
+        var ring = new ProbeRecordingRing(0x100, 0x100, 0, 0x0400,
+                module.getPolicies().rules().ring().ringFloorCheckMask(), false);
+        ring.setServices(new StubObjectServices() {
+            @Override public GameModule gameModule() { return module; }
+        });
+        int slot = 48;
+        int countdown = ObjectSlotLayout.SONIC_3K.lastProcessSlotExclusive() - 1 - slot;
+        ring.initFixedPointForTest(0x100, 0x100, 0, 0x0400, countdown, 0xFF);
+
+        ring.setVblaForTest(4223);
+        ring.stepPhysicsForTest(0x18, true);
+        assertEquals(0, ring.floorProbeCount, "the live counter plus d7 is off cadence");
+        ring.setVblaForTest(4227);
+        ring.stepPhysicsForTest(0x18, true);
+        assertEquals(1, ring.floorProbeCount, "the live counter plus d7 is a multiple of eight");
     }
 
     @Test

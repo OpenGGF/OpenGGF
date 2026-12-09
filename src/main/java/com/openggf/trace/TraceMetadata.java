@@ -327,6 +327,11 @@ public record TraceMetadata(
                 && auxSchemaExtras.contains("load_queue_state_per_frame");
     }
 
+    /** Whether the recorder observed any partial object passes in this level segment. */
+    public boolean hasPartialObjectPassObservations() {
+        return auxSchemaExtras != null && auxSchemaExtras.contains("partial_object_pass");
+    }
+
     /** Whether every stored row must carry a player-art transfer heartbeat. */
     public boolean hasPerFrameDynamicArtTransferState() {
         return auxSchemaExtras != null

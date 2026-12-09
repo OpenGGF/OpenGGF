@@ -4,6 +4,9 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.runtime.S3kDezZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
@@ -15,7 +18,12 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.Tails;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
 
 import java.util.List;
 
@@ -95,6 +103,18 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
     /** ROM {@code cmpi.b #6,routine(a1) / bhs} (:95276): dead or hurt players are ignored. */
     private static final int SFX_PERIOD_MASK = 0x0F;
 
+    /** {@code moveq #p1_standing_bit,d6} (:95391) and the clean {@code p2_standing_bit}. */
+    private static final int P1_STANDING_BIT = 3;
+    private static final int P2_STANDING_BIT = 4;
+    /** {@code tiles_to_bytes(ArtTile_Player_1)} / {@code (ArtTile_Player_2)}: $680/$6A0 tiles. */
+    private static final int ART_TILE_PLAYER_1_BYTES = 0x680 << 5;
+    private static final int ART_TILE_PLAYER_2_BYTES = 0x6A0 << 5;
+    /** {@code cmpi.w #2*$DA,d0} (Sonic_Load_PLC2) and {@code cmpi.w #2*$D1,d0} (Tails_Load_PLC2). */
+    private static final int SONIC_EXTRA_FIRST_FRAME = 0xDA;
+    private static final int TAILS_EXTRA_FIRST_FRAME = 0xD1;
+    /** {@code dbf d5} leaves the word at -1 whenever the DPLC loader reached its count. */
+    private static final int SPENT_DBF_COUNTER = 0xFFFF;
+
     private final RiderState playerOneState = new RiderState();
     private final RiderState playerTwoState = new RiderState();
 
@@ -149,43 +169,196 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         if (playerTwo == playerOne) {
             playerTwo = null;
         }
-        // loc_48EEC / loc_4906A (:95238-95250, :95415-95433): the same subroutine over
-        // Player_1 with p1_standing_bit and Player_2 with p2_standing_bit.
+        // loc_48EEC (:95239-95251) and loc_4906A (:95385-95404) run the same subroutine
+        // over Player_1 with p1_standing_bit and Player_2 with p2_standing_bit.
+        int halfSpan = halfSpan();
+        Registers clean = new Registers(P1_STANDING_BIT, halfSpan, halfSpan * 2);
+        Registers forPlayerTwo = clean.withStandingBit(P2_STANDING_BIT);
         if (playerOne != null) {
-            runFor(playerOne, playerOneState, vIntRunCount);
+            if (isVertical()) {
+                forPlayerTwo = runVertical(playerOne, playerOneState, vIntRunCount, clean,
+                        playerOne);
+            } else {
+                runFor(playerOne, playerOneState, vIntRunCount, P1_STANDING_BIT);
+            }
         }
         if (playerTwo != null) {
-            runFor(playerTwo, playerTwoState, vIntRunCount);
+            if (isVertical()) {
+                runVertical(playerTwo, playerTwoState, vIntRunCount, forPlayerTwo, null);
+            } else {
+                runFor(playerTwo, playerTwoState, vIntRunCount, P2_STANDING_BIT);
+            }
         }
     }
 
-    private void runFor(AbstractPlayableSprite player, RiderState state, int vIntRunCount) {
-        // RideObject_SetRide (sonic3k.asm:42067-42074) and sub_33C34 (:70207-70214)
-        // clear the previous interact owner's standing bit before assigning the new one.
-        // The live latch is the engine's equivalent: an old tube must not run its exit
-        // after an earlier slot has already taken this rider.
-        if (state.riding && player.getLatchedSolidObjectInstance() != this) {
-            state.riding = false;
+    /**
+     * {@code sub_49090} for one player. When {@code dplcOwner} is Player_1, returns the d4-d6
+     * the second call inherits: shipped {@code FixBugs = 0} builds only {@code addq.b
+     * #p2_standing_bit-p1_standing_bit,d6} (loc_4906A, :95395-95402), so a ride that ended in
+     * {@code jmp Perform_Player_DPLC} (loc_491CE, :95505-95508) hands Player_2 the loader's
+     * scratch words. FixBugs's {@code moveq #p2_standing_bit,d6} would reset only d6; d4 and
+     * d5 stay dirty in either build.
+     */
+    private Registers runVertical(AbstractPlayableSprite player, RiderState state, int vIntRunCount,
+                                  Registers regs, AbstractPlayableSprite dplcOwner) {
+        dropStaleRide(player, state);
+        int frameBefore = player.getMappingFrame();
+        boolean rode = (state.standingBits & (1 << regs.standingBit())) != 0
+                ? verticalRide(player, state, vIntRunCount, regs)
+                : verticalMount(player, state, vIntRunCount, regs);
+        Registers next = regs.withStandingBit(P2_STANDING_BIT);
+        if (dplcOwner == null || !rode) {
+            return next;
         }
-        if (isVertical()) {
-            if (state.riding) {
-                verticalRide(player, state, vIntRunCount);
-            } else {
-                verticalMount(player, state, vIntRunCount);
-            }
-            return;
+        return dplcRegisters(dplcOwner, player.getMappingFrame(), frameBefore, next);
+    }
+
+    /**
+     * The loaders behind {@code Perform_Player_DPLC}: Sonic_Load_PLC2
+     * (sonic3k.asm:25255-25296), Tails_Load_PLC2 (:29675-29711) and Knuckles_Load_PLC2
+     * (:33273-33300). Each returns at once
+     * when the frame equals its {@code Player_prev_frame}; the mapping frame the rider
+     * carried into the tube is the frame its own pass last loaded. Otherwise d5 becomes the
+     * spent {@code dbf} counter, and a non-empty list leaves d6 = the ArtUnc base and d4 =
+     * the VRAM base plus {@code 2*d3} per entry, where {@code d3} is the entry's byte size.
+     */
+    private Registers dplcRegisters(AbstractPlayableSprite owner, int frame, int frameBefore,
+                                    Registers clean) {
+        frame &= 0xFF;
+        if (frame == (frameBefore & 0xFF)) {
+            return clean;
         }
-        if (state.riding) {
+        boolean tails = owner instanceof Tails;
+        boolean knuckles = owner instanceof Knuckles;
+        int table = tails ? Sonic3kConstants.DPLC_TAILS_ADDR
+                : knuckles ? Sonic3kConstants.DPLC_KNUCKLES_ADDR
+                : owner.isSuperSonic() ? Sonic3kConstants.DPLC_SUPER_SONIC_ADDR
+                : Sonic3kConstants.DPLC_SONIC_ADDR;
+        int vramBase = tails ? ART_TILE_PLAYER_2_BYTES : ART_TILE_PLAYER_1_BYTES;
+        RomByteReaderView rom = romView();
+        int list = table + rom.u16(table + frame * 2);
+        int count = rom.u16(list);
+        // Knuckles_Load_PLC2 writes d4 before its count test; Sonic's and Tails's after it.
+        int d4 = knuckles ? vramBase : clean.d4();
+        if (count == 0) {
+            return new Registers(clean.standingBit(), d4, SPENT_DBF_COUNTER);
+        }
+        int artBase = tails
+                ? (frame < TAILS_EXTRA_FIRST_FRAME ? Sonic3kConstants.ART_UNC_TAILS_ADDR
+                        : Sonic3kConstants.ART_UNC_TAILS_EXTRA_ADDR)
+                : knuckles ? Sonic3kConstants.ART_UNC_KNUCKLES_ADDR
+                : frame < SONIC_EXTRA_FIRST_FRAME ? Sonic3kConstants.ART_UNC_SONIC_ADDR
+                : Sonic3kConstants.ART_UNC_SONIC_EXTRA_ADDR;
+        d4 = vramBase;
+        for (int entry = 0; entry < count; entry++) {
+            int word = rom.u16(list + 2 + entry * 2);
+            // lsr.w #8,d3 / andi.w #$F0,d3 / addi.w #$10,d3, then add.w d3,d4 twice.
+            int bytes = ((word >> 8) & 0xF0) + 0x10;
+            d4 = (d4 + bytes * 2) & 0xFFFF;
+        }
+        // addq.b #p2_standing_bit-p1_standing_bit,d6, and btst/bset Dn,<ea> use bits 0-2.
+        int standingBit = ((artBase & 0xFF) + (P2_STANDING_BIT - P1_STANDING_BIT)) & 7;
+        return new Registers(standingBit, d4, SPENT_DBF_COUNTER);
+    }
+
+    private RomByteReaderView romView() {
+        try {
+            var reader = services().romReader();
+            return reader::readU16BE;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Perform_Player_DPLC needs the player DPLC tables", e);
+        }
+    }
+
+    @FunctionalInterface
+    private interface RomByteReaderView {
+        int u16(int address);
+    }
+
+    /**
+     * {@code d4}/{@code d5} are {@code sub_49090}'s biased Y window and {@code d6} its
+     * {@code status(a0)} standing bit.
+     */
+    private record Registers(int standingBit, int d4, int d5) {
+        Registers withStandingBit(int bit) {
+            return new Registers(bit, d4, d5);
+        }
+    }
+
+    /**
+     * RideObject_SetRide (sonic3k.asm:42065-42069) and sub_33C34 (:70207-70211) clear the
+     * previous interact owner's standing bit before assigning the new one. When another
+     * gravity tube took the rider, its catch already cleared exactly the bit its d6 named
+     * ({@link #clearPreviousTubeBit}), so whatever bits remain here are still live in the ROM:
+     * this tube keeps passing the rider through {@code loc_4917A} while {@code Status_OnObj}
+     * is set. For any other new owner the live latch stays the engine's stand-in.
+     */
+    private void dropStaleRide(AbstractPlayableSprite player, RiderState state) {
+        Object latched = player.getLatchedSolidObjectInstance();
+        if (state.standingBits != 0 && latched != this
+                && !(latched instanceof S3kDezGravityTubeObjectInstance)) {
+            state.standingBits = 0;
+        }
+    }
+
+    /**
+     * The {@code bclr d6,status(a3)} that RideObject_SetRide (:42065-42069) and sub_33C34
+     * (:70207-70211) apply to the rider's current interact when {@code Status_OnObj} is set.
+     * Only the bit this catch's d6 names is cleared; a dirty Player_2 d6 can leave the old
+     * tube's clean bit set.
+     */
+    private void clearPreviousTubeBit(AbstractPlayableSprite player, RiderState state,
+                                      int standingBit) {
+        if (player.isOnObject()
+                && player.getLatchedSolidObjectInstance() instanceof S3kDezGravityTubeObjectInstance previous) {
+            RiderState previousState = state == playerOneState
+                    ? previous.playerOneState : previous.playerTwoState;
+            previousState.standingBits &= ~(1 << standingBit);
+        }
+    }
+
+    /** The rider's byte in {@code _unkF7B0}, shared by every gravity tube. */
+    private int angle(RiderState state) {
+        S3kDezZoneRuntimeState dez = dezState();
+        return dez != null ? dez.gravityTubeAngle(playerIndex(state)) : state.angle;
+    }
+
+    private void setAngle(RiderState state, int angle) {
+        S3kDezZoneRuntimeState dez = dezState();
+        if (dez != null) {
+            dez.setGravityTubeAngle(playerIndex(state), angle & 0xFF);
+        } else {
+            state.angle = angle & 0xFF;
+        }
+    }
+
+    private int playerIndex(RiderState state) {
+        return state == playerOneState ? 0 : 1;
+    }
+
+    /** Hosts without Death Egg runtime state (Stageplay, unit fixtures) keep a local byte. */
+    private S3kDezZoneRuntimeState dezState() {
+        ObjectServices objectServices = tryServices();
+        if (objectServices == null || objectServices.zoneRuntimeRegistry() == null) {
+            return null;
+        }
+        return S3kRuntimeStates.currentDez(objectServices.zoneRuntimeRegistry()).orElse(null);
+    }
+
+    private void runFor(AbstractPlayableSprite player, RiderState state, int vIntRunCount,
+                        int standingBit) {
+        dropStaleRide(player, state);
+        if (state.standingBits != 0) {
             horizontalRide(player, state, vIntRunCount);
         } else {
-            horizontalMount(player, state);
+            horizontalMount(player, state, standingBit);
         }
     }
 
     // ---- horizontal body: loc_48EEC / sub_48F12 ----
 
     /** {@code sub_48F12} :95262-95298. */
-    private void horizontalMount(AbstractPlayableSprite player, RiderState state) {
+    private void horizontalMount(AbstractPlayableSprite player, RiderState state, int standingBit) {
         int halfSpan = halfSpan();
         int dx = (player.getCentreX() - getX() + halfSpan) & 0xFFFF;
         if (dx >= halfSpan * 2) {
@@ -200,6 +373,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         if (isIgnorable(player)) {
             return;
         }
+        clearPreviousTubeBit(player, state, standingBit);
         setRide(player);
         // lsr.w #3,d1 then, for the bit 6 tube, lsr.w #1 again (:95284-95289). d1 is the
         // biased dy that the band test just accepted, so the index is always in range.
@@ -210,8 +384,8 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         } else {
             table = MOUNT_ANGLES;
         }
-        state.angle = table[Math.min(index, table.length - 1)];
-        state.riding = true;
+        setAngle(state, table[Math.min(index, table.length - 1)]);
+        state.standingBits = 1 << standingBit;
         player.setFlipType(RIDE_FLIP_TYPE);
         publishTubeAnimationWord(player);
         if (player.getGSpeed() == 0) {
@@ -241,10 +415,11 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         int step = isWide() ? ANGLE_STEP_WIDE : ANGLE_STEP;
         // GetSineCosine returns the cosine in d1 (:3057); muls.w d0,d1 / swap d1 keeps the
         // high word, which is the 8.8 cosine scaled by the amplitude (:95353-95358).
-        int lift = (TrigLookupTable.cosHex(state.angle) * amplitude) >> 16;
+        int angle = angle(state);
+        int lift = (TrigLookupTable.cosHex(angle) * amplitude) >> 16;
         NativePositionOps.writeYPosPreserveSubpixel(player, (getY() + lift) & 0xFFFF);
-        player.setFlipAngle(state.angle);
-        state.angle = (state.angle + step) & 0xFF;
+        player.setFlipAngle(angle);
+        setAngle(state, angle + step);
         if (player.getGSpeed() == 0) {
             player.setGSpeed((short) 1);
             publishTubeAnimationWord(player);
@@ -263,7 +438,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
     private void horizontalExit(AbstractPlayableSprite player, RiderState state) {
         player.setOnObject(false);
         releaseRide(player);
-        state.riding = false;
+        state.standingBits = 0;
         player.setFlipsRemaining(0);
         player.setFlipSpeed(EXIT_FLIP_SPEED);
         player.setAir(true);
@@ -277,27 +452,32 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
 
     // ---- vertical body: loc_4906A / sub_49090 ----
 
-    /** {@code sub_49090} :95398-95456. */
-    private void verticalMount(AbstractPlayableSprite player, RiderState state,
-                               int vIntRunCount) {
+    /** {@code sub_49090} :95409-95459. Returns whether the call reached loc_4917A's ride. */
+    private boolean verticalMount(AbstractPlayableSprite player, RiderState state,
+                                  int vIntRunCount, Registers regs) {
         int dx = (player.getCentreX() - getX() + VERTICAL_HALF_WIDTH) & 0xFFFF;
         if (dx >= VERTICAL_HALF_WIDTH * 2) {
-            return;
+            return false;
         }
-        int halfSpan = halfSpan();
-        int dy = (player.getCentreY() - getY() + halfSpan) & 0xFFFF;
-        if (dy >= halfSpan * 2) {
-            return;
+        int dy = (player.getCentreY() - getY() + regs.d4()) & 0xFFFF;
+        if (dy >= regs.d5()) {
+            return false;
         }
-        if (isIgnorable(player) || player.isObjectControlled()) {
-            return;
+        // tst.b object_control(a1) / bmi (:95426-95427) rejects only bit 7. A rider this tube
+        // already holds keeps loc_49120's bits 6 and 1, so a pass whose d6 names a clear bit
+        // catches it again and restarts the swing from (a2) = 0 or $80.
+        if (isIgnorable(player)
+                || (player.isObjectControlled() && !player.isObjectControlAllowsCpu())) {
+            return false;
         }
+        clearPreviousTubeBit(player, state, regs.standingBit());
         setRide(player);
-        state.riding = true;
+        // sub_33C34's bset d6,status(a0) (:70226): the bit this call's d6 names.
+        state.standingBits |= 1 << regs.standingBit();
         player.setAngle((byte) 0xC0);
         player.setDirection(com.openggf.physics.Direction.RIGHT);
         // move.b #0,(a2) then #$80 when the player is left of the tube (:95442-95446).
-        state.angle = (short) (player.getCentreX() - getX()) < 0 ? 0x80 : 0;
+        setAngle(state, (short) (player.getCentreX() - getX()) < 0 ? 0x80 : 0);
         // move.w y_vel(a1),ground_vel(a1) / neg.w (:95448-95449).
         int groundVel = -player.getYSpeed();
         if ((short) (player.getCentreY() - getY()) < 0) {
@@ -312,41 +492,47 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         player.setObjectMappingFrameControl(true);
         publishTubeAnimationWord(player);
         player.setFlipAngle(0);
-        verticalRide(player, state, vIntRunCount);
+        return verticalRide(player, state, vIntRunCount, regs);
     }
 
-    /** {@code loc_49142} :95461-95507. */
-    private void verticalRide(AbstractPlayableSprite player, RiderState state,
-                              int vIntRunCount) {
-        int halfSpan = halfSpan();
-        int dy = (player.getCentreY() - getY() + halfSpan) & 0xFFFF;
-        if (dy >= halfSpan * 2) {
-            // loc_49142's exit (:95466-95474). No reverse-gravity row here.
-            releaseControl(player, state);
+    /** {@code loc_49142} :95462-95508. Returns whether loc_4917A's ride body ran. */
+    private boolean verticalRide(AbstractPlayableSprite player, RiderState state,
+                                 int vIntRunCount, Registers regs) {
+        int dy = (player.getCentreY() - getY() + regs.d4()) & 0xFFFF;
+        if (dy >= regs.d5()) {
+            // loc_49142's exit (:95468-95475). No reverse-gravity row here, and
+            // bclr d6,status(a0) drops only the bit this call's d6 names.
+            ObjectControlState.none().applyTo(player);
+            player.setObjectMappingFrameControl(false);
+            player.setOnObject(false);
+            releaseRide(player);
+            state.standingBits &= ~(1 << regs.standingBit());
             player.setFlipAngle(1);
             player.setFlipsRemaining(0);
             player.setFlipSpeed(EXIT_FLIP_SPEED);
             player.setAir(true);
-            return;
+            return false;
         }
         if (!player.isOnObject()) {
-            return;
+            return false;
         }
-        int swing = (TrigLookupTable.cosHex(state.angle) * SWING_AMPLITUDE) >> 16;
+        int angle = angle(state);
+        int swing = (TrigLookupTable.cosHex(angle) * SWING_AMPLITUDE) >> 16;
         NativePositionOps.writeXPosPreserveSubpixel(player, (getX() + swing) & 0xFFFF);
-        int frameIndex = (state.angle & 0xFF) / SWING_FRAME_DIVISOR;
+        int frameIndex = angle / SWING_FRAME_DIVISOR;
         player.setMappingFrame(SWING_FRAMES[Math.min(frameIndex, SWING_FRAMES.length - 1)]);
-        state.angle = (state.angle + SWING_ANGLE_STEP) & 0xFF;
+        setAngle(state, angle + SWING_ANGLE_STEP);
         playTunnelSfx(vIntRunCount);
+        return true;
     }
 
     private void releaseControl(AbstractPlayableSprite player, RiderState state) {
-        if (!state.riding) return;
+        if (state.standingBits == 0) return;
         ObjectControlState.none().applyTo(player);
         player.setObjectMappingFrameControl(false);
         player.setOnObject(false);
         releaseRide(player);
-        state.riding = false;
+        state.standingBits = 0;
     }
 
     // ---- shared ----
@@ -463,11 +649,16 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
 
     /** Test accessors. */
     public boolean isRidingForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).riding;
+        return (playerOne ? playerOneState : playerTwoState).standingBits != 0;
+    }
+
+    /** The {@code status(a0)} standing bits this player currently holds. */
+    public int standingBitsForTest(boolean playerOne) {
+        return (playerOne ? playerOneState : playerTwoState).standingBits;
     }
 
     public int angleForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).angle;
+        return angle(playerOne ? playerOneState : playerTwoState);
     }
 
     public boolean isVerticalForTest() {
@@ -487,8 +678,8 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
         return super.captureRewindState(context)
                 .withObjectSubclassExtra(new RewindExtra(
-                        playerOneState.riding, playerOneState.angle,
-                        playerTwoState.riding, playerTwoState.angle));
+                        playerOneState.standingBits, playerOneState.angle,
+                        playerTwoState.standingBits, playerTwoState.angle));
     }
 
     @Override
@@ -496,25 +687,30 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
                                    RewindCaptureContext context) {
         super.restoreRewindState(snapshot, context);
         if (snapshot.objectSubclassExtra() instanceof RewindExtra extra) {
-            playerOneState.riding = extra.playerOneRiding();
+            playerOneState.standingBits = extra.playerOneStandingBits();
             playerOneState.angle = extra.playerOneAngle();
-            playerTwoState.riding = extra.playerTwoRiding();
+            playerTwoState.standingBits = extra.playerTwoStandingBits();
             playerTwoState.angle = extra.playerTwoAngle();
         }
     }
 
-    private record RewindExtra(boolean playerOneRiding, int playerOneAngle,
-                               boolean playerTwoRiding, int playerTwoAngle)
+    private record RewindExtra(int playerOneStandingBits, int playerOneAngle,
+                               int playerTwoStandingBits, int playerTwoAngle)
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
 
     /**
-     * The ROM keeps the standing bit in the object's own {@code status} and the angle byte in
-     * the per-player global {@code _unkF7B0}. Only one tube can hold a given player at a time
-     * — the standing bit is what gates the mount — so holding the angle beside the bit in the
-     * object is the same state with the same lifetime, and it rewinds with the object.
+     * The ROM keeps the standing bits in the object's own {@code status} and the angle byte
+     * in the per-player global {@code _unkF7B0}. A dirty Player_2 d6 can leave two tubes
+     * holding one rider, so the angle lives in {@link S3kDezZoneRuntimeState}; the local
+     * {@link #angle} serves only hosts without that state.
      */
     private static final class RiderState {
-        private boolean riding;
+        /**
+         * The {@code status(a0)} bits this player set. Player_1 always uses bit 3. Player_2
+         * uses bit 4 on a clean pass, or the {@code FixBugs = 0} bit its inherited d6 names
+         * after Player_1's DPLC load (loc_4906A :95395-95402); the two are independent bits.
+         */
+        private int standingBits;
         private int angle;
     }
 }

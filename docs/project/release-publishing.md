@@ -1,4 +1,4 @@
-# Publishing a GitHub release
+# Publishing an OpenGGF release
 
 **Pushing `master` automatically publishes a release** after validation and
 all native and universal-JAR builds succeed. No manual dispatch is required.
@@ -31,10 +31,10 @@ tuning. A manual dispatch on a candidate branch with `validate_roms=false`
 checks hosted-platform packaging without publishing; it does not replace required
 ROM/trace validation.
 
-`develop` and `next` currently share the 0.7 development line through an explicit
-candidate alias in the release-policy descriptor. That alias is not a publication
-permission: clear `candidateBranchAliases` and select `targetBranch=master` when
-preparing the release. See [release rollover](release-rollover.md).
+The release-policy descriptor selects the destination independently of the
+engine version. Clear any `candidateBranchAliases` and set
+`targetBranch=master` in the promotion. For the first immutable Mod API
+release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md).
 
 ## Prepare and publish
 
@@ -70,23 +70,23 @@ preparing the release. See [release rollover](release-rollover.md).
    ```
 
    This is the publication trigger. It starts validation and builds, then
-   creates a public, non-draft GitHub release. The workflow tags the exact
+   creates a public, non-draft Forgejo release. The workflow tags the exact
    pushed `github.sha`, not whichever commit a branch points to later.
 4. Find the push run and verify its commit and job results:
 
-   ```bash
-   gh run list --workflow release.yml --branch master --event push --limit 5
-   gh run view <run-id> --json headSha,event,status,conclusion,jobs,url
-   ```
+   Open the [Forgejo Actions runs](https://git.openggf.com/OpenGGF/OpenGGF/actions)
+   and select the Release workflow for the pushed SHA.
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and universal-JAR downloads, plus macOS when its tolerated leg built:
+   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
+   tolerated leg built. A release carrying a published Mod API also attaches
+   `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
-   gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets
+   fj -H git.openggf.com release view v<version>
    ```
 
-   A push accepted by GitHub, a green build, and uploaded Actions artifacts
+   A push accepted by Forgejo, a green build, and uploaded Actions artifacts
    are intermediate results. Report publication after checking the release
    itself. For a failed or cancelled run, inspect its tag and any partial
    release before retrying.
@@ -188,9 +188,9 @@ remain procedural: this local tool is not a GitHub status or publication gate.
 
 JVM and native distributions carry the first-party mods listed in the `openggf.bundled.mods`
 property of `pom.xml` (comma-separated project directories in the `examples/` layout;
-currently `racing/time-attack`). During `package`, `BundledModPackager` compiles each project against
-the engine build, packages it with `ggfmod package` treating validator warnings as
-errors, writes the jars to `target/bundled/`, and pins their id, version, file, size and
+currently `racing/time-attack` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
+the engine build, packages it with the `ggfmod` validator, and rejects warnings except internal API
+references in examples on the supported-consumption migration list. It writes the jars to `target/bundled/`, and pins their id, version, file, size and
 SHA-256 in `META-INF/openggf/bundled-mods.json` inside the engine classes. The
 `universal-jar` profile embeds the jars as `openggf-bundled/<file>`. The `native`
 profile embeds the manifest and packages the same jars in `bundled/` beside the
@@ -198,8 +198,13 @@ executable (inside `Contents/MacOS` on macOS). The
 [shared native recipe](../../tools/native-image/README.md) owns API/service retention,
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
+The release workflow also builds `OpenGGF-universal-all-mods.jar` with
+`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack and the top-level
+projects under `examples/`. Add new top-level mods to its project list. Time Attack
+starts enabled, and the other mods are available to enable in the Mod Manager.
+
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash, and nothing unlisted. The native packaging smoke check
+with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
 macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
@@ -214,32 +219,33 @@ for why only the pinned hash is trusted by default.
 
 ## Website refresh after publication
 
-After `release` succeeds, the separate `notify-website` job sends an
-`engine-release` repository dispatch to `OpenGGF/OpenGGF-WebZone`. That site's
-refresh workflow updates its release cache and pushes a commit when it changes;
-Cloudflare Pages then rebuilds the static site. The notification is part of the
-publishing workflow because a release created with `GITHUB_TOKEN` does not
-trigger another workflow listening for `release: published`.
+WebZone's deployment timer rebuilds Cloudflare Pages when the public Forgejo
+game releases change. After publication, check the displayed release and its
+download links at [openggf.com](https://openggf.com).
 
-Configure the **engine repository's** Actions secret `WEBZONE_DISPATCH_PAT`
-with a fine-grained token whose resource owner is `OpenGGF`, repository access
-is limited to `OpenGGF-WebZone`, and repository permission is **Contents: write**
-(Metadata: read is included). Complete any organization approval required for
-the token. The engine's ordinary `GITHUB_TOKEN` cannot write to the website repo.
-See GitHub's [repository dispatch permissions](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event).
+## Forgejo rollout
 
-A missing secret or rejected API request fails `notify-website`; the engine
-release has already been published. Fix the credential and rerun **only the
-failed job**, rather than all jobs, to avoid attempting to publish the same tag.
-For immediate recovery, run:
+The primary forge is [git.openggf.com](https://git.openggf.com/OpenGGF/OpenGGF).
+The Release workflow publishes the packages, corresponding source archive
+and checksums as Forgejo release assets.
 
-```bash
-gh workflow run refresh-on-release.yml --repo OpenGGF/OpenGGF-WebZone
-```
+The multiplayer deploy job publishes separate rolling prereleases. Configure
+`AMP_INSTANCE_ID_DEVELOP`, `AMP_INSTANCE_ID_NEXT`, `AMP_URL` and `AMP_USERNAME`
+as repository variables and `AMP_PASSWORD` as a repository secret. Set
+`RELEASE_TAG_DEVELOP` to `multi-dev-latest` and `RELEASE_TAG_NEXT` to
+`multi-next-latest`. Configure AMP to download from Forgejo before enabling
+that deployment job.
 
-The website also has a daily scheduled refresh as a backstop. Confirm the cache
-refresh run, its Cloudflare Pages check, and the version/download links served
-at [openggf.com](https://openggf.com) before reporting that the website updated.
+| Runner label | Used by |
+|---|---|
+| `ubuntu-latest` | CI, Linux builds, publishing and multiplayer |
+| `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
+| `macos-15` | Optional macOS package |
+| `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
+
+Check the exact build SHA, the release tag and each download on Forgejo after
+a master push. The [local PR gate](../../tools/testing/README.md#local-pr-gate-on-forgejo)
+can post bounded checks while Forgejo Actions runners are unavailable.
 
 ## When `release` is skipped
 

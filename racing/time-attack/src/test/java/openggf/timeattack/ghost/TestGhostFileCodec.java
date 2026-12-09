@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -90,6 +91,39 @@ class TestGhostFileCodec {
         assertEquals(h, GhostFileCodec.read(path).header());
         byte[] bytes = Files.readAllBytes(path); bytes[9] = 1; Files.write(path, bytes);
         assertThrows(IOException.class, () -> GhostFileCodec.read(path));
+    }
+
+    private static GhostHeader arenaHeader(int laps, com.openggf.game.arena.MonitorRule monitors) {
+        int[] lapFrames = new int[laps];
+        java.util.Arrays.fill(lapFrames, 600);
+        return new GhostHeader(GhostFileCodec.FORMAT_VERSION, "s3k", 3, 0, "knuckles", "Racer",
+                100, 100 + laps * 600, new int[0], new byte[32], com.openggf.mods.run.TrackKind.ARENA,
+                openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK, monitors, lapFrames);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 3, 5, 9})
+    void soloArenaGhostsRoundTripAnyLapTotalWithItemsOnOrOff(int laps, @TempDir Path dir) throws IOException {
+        for (var monitors : List.of(com.openggf.game.arena.MonitorRule.OFF,
+                com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS)) {
+            Path path = dir.resolve(laps + "-" + monitors + ".ggfghost");
+            var header = arenaHeader(laps, monitors);
+            GhostFileCodec.write(new GhostRecording(header, new byte[7]), path);
+            var back = GhostFileCodec.read(path).header();
+            assertEquals(header, back);
+            assertEquals(laps, back.lapFrames().length);
+            assertEquals(monitors, back.monitors());
+        }
+    }
+
+    @Test
+    void arenaGhostsRejectTenLapsNoLapsAndActMonitorRules(@TempDir Path dir) {
+        assertThrows(IOException.class, () -> GhostFileCodec.write(new GhostRecording(
+                arenaHeader(10, com.openggf.game.arena.MonitorRule.OFF), new byte[7]), dir.resolve("ten.ggfghost")));
+        assertThrows(IOException.class, () -> GhostFileCodec.write(new GhostRecording(
+                arenaHeader(0, com.openggf.game.arena.MonitorRule.OFF), new byte[7]), dir.resolve("none.ggfghost")));
+        assertThrows(IOException.class, () -> GhostFileCodec.write(new GhostRecording(
+                arenaHeader(3, com.openggf.game.arena.MonitorRule.NORMAL), new byte[7]), dir.resolve("normal.ggfghost")));
     }
 
     @Test

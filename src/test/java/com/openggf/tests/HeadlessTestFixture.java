@@ -96,6 +96,14 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
         runner.suppressFirstSidekickAnimationOnce();
     }
 
+    public boolean drivesRecordedBonusEntry() {
+        return runner.drivesRecordedBonusEntry();
+    }
+
+    public boolean drivesProductionDestination() {
+        return runner.drivesProductionDestination();
+    }
+
     /** Consume one BK2 input frame without stepping gameplay or timing counters. */
     public int consumeRecordingFrameInputOnly() {
         return runner.consumeRecordingFrameInputOnly();

@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
@@ -194,12 +195,14 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
      * Compatibility overload for callers that supplied the obsolete game-level
      * background-Y hint. The active zone handler is authoritative.
      */
+    @EngineOnly
     @Deprecated
     public void update(int zoneId, int actId, Camera camera, int frameCounter, int ignoredBackgroundY) {
         update(zoneId, actId, camera, frameCounter);
     }
 
     /** Compatibility overload retaining the obsolete background-Y hint. */
+    @EngineOnly
     @Deprecated
     public void update(int zoneId, int actId, Camera camera, int frameCounter,
             int ignoredBackgroundY, Level level) {
@@ -362,6 +365,7 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
      * @deprecated Use GameServices.gameState().setScreenShakeActive() directly.
      *             Screen shake is now a global state that all zones check.
      */
+    @EngineOnly
     @Deprecated
     public void setScreenShakeFlag(boolean screenShakeFlag) {
         GameServices.gameState().setScreenShakeActive(screenShakeFlag);

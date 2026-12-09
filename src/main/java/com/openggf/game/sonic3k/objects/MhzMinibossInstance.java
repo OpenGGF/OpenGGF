@@ -18,6 +18,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.level.objects.boss.AbstractBossInstance;
@@ -36,7 +37,7 @@ import java.util.List;
  * routine table, hit handling, defeat explosion controller, and act-end
  * signpost handoff while reusing the engine's shared boss touch-response path.
  */
-public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its tree/axe attack geometry have no native horizontal-facing state.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -205,7 +206,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
             updateDefeatHandoff();
             return;
         }
-        boolean appliedCameraInit = applyPendingCameraInit();
+        boolean appliedCameraInit = applyPendingCameraInit(vIntRunCount);
         if (!appliedCameraInit) {
             updateEncounterRoutine();
         }
@@ -358,6 +359,11 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     public void applyLevelRepeatOffset(int offsetX, int offsetY) {
+        offsetNativePositionWordsPreserveSubpixel(offsetX, offsetY);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
         state.x = (state.x + offsetX) & 0xFFFF;
         state.y = (state.y + offsetY) & 0xFFFF;
         state.xFixed += offsetX << 16;
@@ -397,7 +403,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         return mappingFrame;
     }
 
-    private boolean applyPendingCameraInit() {
+    private boolean applyPendingCameraInit(int vIntRunCount) {
         if (!cameraInitPending) {
             return false;
         }
@@ -416,6 +422,9 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         state.yVel = INIT_Y_VELOCITY;
         setCustomFlag(SCRATCH_2E, INIT_TIMER);
         setCustomFlag(SCRATCH_42, 5);
+        // loc_75220 copies the full V_int_run_count long before creating its flames
+        // (sonic3k.asm:155713-155725).
+        svc.rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
         if (svc.levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
             manager.setBossFlag(true);
         }
@@ -1028,9 +1037,13 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // Allocate the sign relative to that slot and install $77 now
         // (sonic3k.asm:156156-156157, 179747-179765, 180464-180497).
         int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        // loc_838AA starts the full $40 landing countdown (sonic3k.asm:176282-176285).
+        // Obj_EndSignResults applies the grounded pose on the allocation pass
+        // (sonic3k.asm:176326-176334). Process_Sprites dispatches the results
+        // child according to its allocated slot (sonic3k.asm:36005-36034).
         var flow = ObjectConstructionContext.construct(svc, () -> new S3kBossDefeatSignpostFlow(
                 state.x, svc.currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
-                0, 1, 0, 0, false, true, true));
+                0, 0, 0, 0, true, true, true));
         ObjectLifetimeOps.addReplacementAtTransferredSlot(svc.objectManager(), flow, slot);
         flow.beginNativeReplacement(slot);
         defeatHandoffQueued = true;

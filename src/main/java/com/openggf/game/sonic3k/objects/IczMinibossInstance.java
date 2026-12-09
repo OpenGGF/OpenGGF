@@ -397,9 +397,9 @@ public final class IczMinibossInstance extends AbstractBossInstance
                 new S3kSharedBossCameraGate.LockBounds(
                         arenaAnchorY, arenaAnchorY, arenaAnchorX, arenaAnchorX),
                 BOSS_GATE_FADE_TIME);
-        if (services.camera() != null) {
-            services.camera().setMaxYTarget((short) arenaAnchorY);
-        }
+        // sub_85D6A (sonic3k.asm:180647-180664) stores the desired bounds.
+        // loc_85CF2 (sonic3k.asm:180603-180607) first publishes the live
+        // camera target when the shared gate admits the approach.
     }
 
     private boolean isCameraInRouteRange(ObjectServices services) {

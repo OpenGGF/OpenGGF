@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
@@ -186,7 +187,7 @@ class TestSitarHeroS3kSongCatalogue {
     void realProductionPreparationHasTheSelectedMelodicNoiseAndSampleOwners() throws Exception {
         var config = SonicConfigurationService.createStandalone();
         config.setConfigValue(SonicConfiguration.FPS, 60); config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-        var audio = AudioManager.createStandalonePresentation("s3k", new Sonic3kAudioProfile(), config,
+        var audio = AudioManager.createStandalonePresentation("s3k", new Sonic3kAudioProfile(), Sonic3kAudioRules.RULES, config,
                 PerformanceProfiler.getInstance(), new NoDeviceAudioSink(48_000),
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         Rom rom = GameServices.rom().getRom();

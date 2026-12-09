@@ -160,6 +160,15 @@ public final class MhzEndBossArenaHelperInstance extends AbstractObjectInstance
         }
     }
 
+    /** loc_555D2 publishes helper x_pos in the screen-event tail. */
+    public void publishArenaX(int supportX, int[] spikeX) {
+        switch (role) {
+            case TALL_SUPPORT -> updateDynamicSpawn(supportX, getY());
+            case SPIKE -> updateDynamicSpawn(spikeX[spikeIndex], getY());
+            case PILLAR -> { }
+        }
+    }
+
     public Role getRole() {
         return role;
     }

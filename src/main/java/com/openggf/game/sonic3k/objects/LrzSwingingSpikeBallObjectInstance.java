@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -78,6 +79,9 @@ public final class LrzSwingingSpikeBallObjectInstance extends AbstractObjectInst
     private int ballX;
     private int ballY;
 
+    private boolean initializedDisplayGroup;
+    private ChainDisplayGroup displayGroup;
+
     private final String artKey;
     private final String chainArtKey;
 
@@ -130,11 +134,105 @@ public final class LrzSwingingSpikeBallObjectInstance extends AbstractObjectInst
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        initializeDisplayGroup();
         // loc_435E0 (sonic3k.asm:88752-88757): place the chain and the ball from the CURRENT
         // angle, and only then advance it.
         applyGeometry();
         angle = (byte) (angle + angleStep);
         updateDynamicSpawn(ballX, ballY);
+    }
+
+    private void initializeDisplayGroup() {
+        if (initializedDisplayGroup || getSlotIndex() < 0 || services().objectManager() == null) {
+            return;
+        }
+        initializedDisplayGroup = true;
+        // loc_4354E (sonic3k.asm:88712-88741) installs a separate main sprite
+        // at the fixed anchor in a slot after the ball.
+        ObjectSpawn chainSpawn = new ObjectSpawn(baseX, baseY, spawn.objectId(),
+                0, 0, false, 0);
+        ChainDisplayGroup child = spawnChild(() -> new ChainDisplayGroup(chainSpawn, this));
+        if (child.getSlotIndex() >= 0 && !child.isDestroyed()) {
+            displayGroup = child;
+        }
+    }
+
+    @Override
+    protected void onRemovedFromObjectManager() {
+        if (displayGroup != null) {
+            ObjectLifetimeOps.expireDynamic(displayGroup);
+            displayGroup = null;
+        }
+    }
+
+    private void detachDisplayGroup(ChainDisplayGroup child) {
+        if (displayGroup == child) {
+            displayGroup = null;
+        }
+    }
+
+    private static final class ChainDisplayGroup extends AbstractObjectInstance
+            implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private static final int HALF_SIZE = 0x50;
+
+        private final LrzSwingingSpikeBallObjectInstance owner;
+
+        private ChainDisplayGroup(ObjectSpawn spawn, LrzSwingingSpikeBallObjectInstance owner) {
+            super(spawn, "LRZSwingingSpikeBallChain");
+            this.owner = owner;
+        }
+
+        @Override
+        public ChainDisplayGroup recreateForRewind(RewindRecreateContext ctx) {
+            var owner = ctx.capturedParent(LrzSwingingSpikeBallObjectInstance.class);
+            return owner == null ? null : new ChainDisplayGroup(ctx.spawn(), owner);
+        }
+
+        @Override
+        protected void onRemovedFromObjectManager() {
+            owner.detachDisplayGroup(this);
+        }
+
+        @Override
+        protected void onDroppedAsUnmatchedRewindReconstructionChild() {
+            owner.detachDisplayGroup(this);
+            ObjectLifetimeOps.expireDynamic(this);
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            // loc_435FE (sonic3k.asm:88759-88760) uses the routine-tail
+            // Sprite_OnScreen_Test at this stationary object's own X.
+        }
+
+        @Override
+        public int getPriorityBucket() {
+            return PRIORITY_BUCKET;
+        }
+
+        @Override
+        public boolean isHighPriority() {
+            return true;
+        }
+
+        @Override
+        public int getOnScreenHalfWidth() {
+            return HALF_SIZE;
+        }
+
+        @Override
+        public int getOnScreenHalfHeight() {
+            return HALF_SIZE;
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            PatternSpriteRenderer chain = getRenderer(owner.chainArtKey);
+            if (chain == null) return;
+            for (int i = 0; i < owner.linkCount; i++) {
+                chain.drawFrameIndex(1, owner.linkX[i], owner.linkY[i], false, false);
+            }
+        }
     }
 
     /** {@code sub_43604} (sonic3k.asm:88765-88803). */
@@ -162,6 +260,11 @@ public final class LrzSwingingSpikeBallObjectInstance extends AbstractObjectInst
 
     /** ROM {@code $44(a0)}. */
     public int baseX() {
+        return baseX;
+    }
+
+    @Override
+    public int getOutOfRangeReferenceX() {
         return baseX;
     }
 
@@ -235,17 +338,6 @@ public final class LrzSwingingSpikeBallObjectInstance extends AbstractObjectInst
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        // The ROM draws the chain from a separate main-sprite object whose art_tile is the
-        // parent's with andi.w #$9FFF applied (:88715), i.e. the same tiles on palette line 0, and
-        // whose mapping_frame is 1 (:88739). The engine draws both from here: the child carries no
-        // behaviour of its own beyond Sprite_OnScreen_Test (:88760).
-        PatternSpriteRenderer chain = getRenderer(chainArtKey);
-        if (chain != null) {
-            for (int i = 0; i < linkCount; i++) {
-                // sub_43604 supplies centres; mapping frame 1 already offsets by (-8,-8).
-                chain.drawFrameIndex(1, linkX[i], linkY[i], false, false);
-            }
-        }
         PatternSpriteRenderer ball = getRenderer(artKey);
         if (ball == null) {
             return;

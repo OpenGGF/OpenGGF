@@ -16,7 +16,6 @@ import java.util.OptionalInt;
  * This is a pure state holder — it never calls back into LevelManager or
  * any other singleton.
  */
-@com.openggf.game.ModApi
 public class LevelTransitionCoordinator {
     // Recorded entry kind for a standalone positioned boot (trace replay/capture).
     // Pending until the next load is admitted; that load then owns it. Production

@@ -73,6 +73,16 @@ class TestRingNativeSlotDispatch {
 
     @AfterEach void cleanup() { TestEnvironment.resetAll(); }
 
+    @Test void lightningPlacementScanTreatsThePlayerEdgeAsAnUnsignedWord() {
+        NativePositionOps.writeYPosResetSubpixel(player, 0x3F);
+        rings.attractStageRings(player);
+        assertEquals(0, rings.capture().attractedRings().length, "the wrapped lower edge misses Y=64");
+
+        NativePositionOps.writeYPosResetSubpixel(player, 0x40);
+        rings.attractStageRings(player);
+        assertEquals(1, rings.capture().attractedRings().length, "the unwrapped scan finds the same ring");
+    }
+
     @Test void retainedAttractedRingMissClearsFractionOnlyDuringAnAdmittedTouchPass() {
         GameServices.sprites().addSprite(player);
         restoreRings(attracted(0, 9, 300, false, 0, 0, 0));
@@ -397,6 +407,25 @@ class TestRingNativeSlotDispatch {
         assertEquals(0, rings.capture().attractedRings().length);
         assertTrue(objects.activeObjectsOfType(LostRingObjectInstance.class).isEmpty());
         assertEquals(List.of(), admissions(objects));
+    }
+
+    /**
+     * loc_1A8C6 adds the attracted ring's word in slot order (sonic3k.asm:35780-35787), so
+     * Obj_SuperTailsBirds_FindTarget in a later slot counts it in the list's byte count
+     * (sonic3k.asm:35333-35360).
+     */
+    @Test void laterSlotsInTheSamePassSeeTheAttractedRingsListWord() {
+        restoreRings(attracted(0, 9, 144, false, 0, 0, 0));
+        List<List<Integer>> seen = new ArrayList<>();
+        add(10, () -> seen.add(List.copyOf(ObjectManagerInternalAccess.currentCollisionResponseEntrySlots(objects))));
+        // S3K's frame keeps the previous list for the player slots and rebuilds it in this pass.
+        objects.snapshotTouchResponseState(true);
+        step();
+        nextClock();
+        objects.snapshotTouchResponseState(true);
+        step();
+        assertTrue(seen.stream().anyMatch(entries -> entries.contains(-1)),
+                "slot 10 reads the list after slot 9's ring published itself: " + seen);
     }
 
     @Test void sparkleFcStillDrawsAndItsSlotIsReusableOnlyAfterNextDeleteDispatch() {

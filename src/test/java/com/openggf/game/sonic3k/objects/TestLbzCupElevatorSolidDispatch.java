@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
@@ -13,6 +14,7 @@ import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -80,5 +82,60 @@ class TestLbzCupElevatorSolidDispatch {
             assertTrue(player.getAir());
             assertFalse(player.isObjectControlled());
         }
+    }
+
+    @Test
+    void jumpReleaseClearsOwnStandingBitBeforeTheCooldownExpires() {
+        TestEnvironment.resetAll();
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setGameRulesForTest(GameRules.SONIC_3K);
+        var camera = GameServices.camera();
+        int cameraX = 0x1000;
+        camera.setX((short) cameraX);
+        camera.setY((short) 0x0740);
+        var solids = new DefaultSolidExecutionRegistry();
+        var services = new TestObjectServices().withCamera(camera).withSolidExecutionRegistry(solids);
+        var manager = new ObjectManager(List.of(), null, 0, null, null,
+                GraphicsManager.getInstance(), camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(cameraX);
+        var cup = new LbzCupElevatorInstance(new ObjectSpawn(
+                0x1100, 0x0800, Sonic3kObjectIds.LBZ_CUP_ELEVATOR, 0, 0, false, 0));
+        manager.addDynamicObject(cup);
+
+        player.setCentreX((short) cup.getX());
+        player.setCentreY((short) (cup.getY() - player.getYRadius() - cup.getSolidParams().airHalfHeight()));
+        player.setAir(true);
+        player.setYSpeed((short) 0x0100);
+        manager.update(cameraX, player, List.of(), 0, false, true, false);
+        assertTrue(player.isObjectControlled(), "the cup captures a rider on its center");
+        assertTrue(manager.hasObjectStandingBit(player, cup));
+
+        player.setJumpInputPressed(true, true);
+        manager.update(cameraX, player, List.of(), 1, false, true, false);
+        assertFalse(player.isOnObject());
+        assertTrue(player.getAir());
+        assertEquals(-0x480, player.getYSpeed());
+        assertFalse(cup.isSolidFor(player));
+        assertFalse(manager.hasObjectStandingBit(player, cup),
+                "the jump dispatch clears the same standing bit its solid helper reads");
+
+        player.setJumpInputPressed(false, false);
+        for (int frame = 2; frame <= 19; frame++) {
+            manager.update(cameraX, player, List.of(), frame, false, true, false);
+        }
+        int preContactY = cup.getY() - player.getYRadius() - cup.getSolidParams().airHalfHeight() - 2;
+        player.setCentreX((short) (cup.getX() - 0x1f));
+        player.setCentreY((short) preContactY);
+        player.setSubpixelRaw(0, 0x9d00);
+        player.setYSpeed((short) -0x58);
+
+        manager.update(cameraX, player, List.of(), 20, false, true, false);
+        assertEquals(preContactY + 1, player.getCentreY() & 0xffff);
+        assertEquals(0x9d00, player.getYSubpixelRaw() & 0xffff);
+        assertEquals(-0x58, player.getYSpeed());
+        assertTrue(player.getAir());
+        assertFalse(player.isOnObject());
     }
 }

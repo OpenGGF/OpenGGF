@@ -267,6 +267,37 @@ class CheckAndRemapTest(unittest.TestCase):
         self.assertIn('renamed to obj/01 Thing Renamed.asm', out.getvalue())
 
 
+class ArchiveExclusionTest(unittest.TestCase):
+    """docs/archive/ keeps the citations it was written with; live docs are still checked and remapped."""
+
+    def setUp(self):
+        self.fx = Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_check_skips_archive_but_not_live_docs(self):
+        self.fx.write('docs/archive/2026-old-plan.md', '- Obj_A (game.asm:59-70)\n')
+        self.fx.write('docs/live.md', '- Obj_A (game.asm:59-70)\n')
+        code, report = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertEqual([f['file'] for f in report['findings']], ['docs/live.md'])
+        # an explicit path inside the archive is excluded too
+        code, report = self.fx.check('docs/archive')
+        self.assertEqual(code, 0)
+        self.assertEqual(report['findings'], [])
+
+    def test_remap_rewrites_live_docs_and_leaves_archive_as_written(self):
+        archived = self.fx.write('docs/archive/2026-old-plan.md', '- Obj_A (game.asm:10-12)\n')
+        live = self.fx.write('docs/live.md', '- Obj_A (game.asm:10-12)\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            dc.main(['--repo', str(self.fx.sup), 'remap', 'fakedisasm', self.fx.A, self.fx.B, '--write'])
+        self.assertEqual(live.read_text(), '- Obj_A (game.asm:13-15)\n')
+        self.assertEqual(archived.read_text(), '- Obj_A (game.asm:10-12)\n')
+        self.assertIn('moved=1', out.getvalue())
+
+
 class RepairTest(unittest.TestCase):
     def setUp(self):
         self.fx = Fixture()

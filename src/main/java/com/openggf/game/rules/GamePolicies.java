@@ -1,5 +1,7 @@
 package com.openggf.game.rules;
 
+import com.openggf.audio.AudioRules;
+
 import java.util.Objects;
 
 /**
@@ -17,11 +19,13 @@ import java.util.Objects;
  *
  * @param rules shared-runtime rule groups (movement, collision, camera, rings,
  *              objects, sidekick CPU, power-ups, drowning, presentation models)
+ * @param audio playback rules installed alongside the source profile
  */
 @com.openggf.game.ModApi
-public record GamePolicies(GameRules rules) {
+public record GamePolicies(GameRules rules, AudioRules audio) {
 
     public GamePolicies {
         Objects.requireNonNull(rules, "rules");
+        Objects.requireNonNull(audio, "audio");
     }
 }

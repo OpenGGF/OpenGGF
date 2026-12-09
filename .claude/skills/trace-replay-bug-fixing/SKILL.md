@@ -80,7 +80,8 @@ order/native/config contamination in isolation and report it until resolved.
    Follow root integration/test policy. Append command, commit/worktree context,
    error count, and before/after frame/field to
    [trace-frontier-log.md](../../../docs/status/trace-frontier-log.md) when required.
-   Preserve its historic prefix and use repository-relative paths in added entries.
+   Add entries under its recent entries, update the active-frontier row, and
+   use repository-relative paths.
 
 A fix must hold for another BK2: no fixture-fitted constants, tolerances,
 zone/route/frame exceptions, or trace-to-engine state hydration. Bootstrap

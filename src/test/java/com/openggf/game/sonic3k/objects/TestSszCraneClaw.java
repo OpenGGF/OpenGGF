@@ -7,6 +7,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.physics.Direction;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -51,6 +52,8 @@ class TestSszCraneClaw {
         var claw = create();
         assertEquals(2, GameServices.level().getObjectManager().activeObjectsOfType(SszCraneClawPart.class).size());
         assertEquals(0, claw.getPriorityBucket());
+        fixture.sprite().setDirection(Direction.RIGHT);
+        fixture.sprite().setRenderFlips(false, true);
         for (int update = 1; update <= 45; update++) {
             claw.update(update, null);
             assertEquals(0x423 + update, claw.getY());
@@ -60,6 +63,10 @@ class TestSszCraneClaw {
         assertTrue(state().cutsceneFlag(1));
         assertTrue(state().cutsceneFlag(2));
         assertEquals(0x460, fixture.sprite().getCentreY(), "grab does not yet write carried position");
+        assertEquals(Direction.RIGHT, fixture.sprite().getDirection(),
+                "loc_7CDD2 changes the render flip while leaving Status_Facing clear");
+        assertTrue(fixture.sprite().getRenderHFlip());
+        assertTrue(fixture.sprite().getRenderVFlip());
         var registry = TestEnvironment.activeGameplayMode().getRewindRegistry();
         var saved = registry.capture();
         for (int update = 0; update < 45; update++) claw.update(update, null);

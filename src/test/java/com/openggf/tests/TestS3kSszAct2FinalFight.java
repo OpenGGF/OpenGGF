@@ -23,11 +23,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestS3kSszAct2FinalFight {
     private static final Path INPUT = Path.of("src/test/resources/routes/s3k/ssz2-final-defeat.bk2");
     // Authored input milestones, not native timings or runtime behavior gates.
-    private static final int FIRST_DEFEAT = 3294;
-    private static final int SUPER_ENTRY = 4016;
-    private static final int LOW_HEALTH = 7023;
-    private static final int FINAL_DEFEAT = 8156;
-    private static final int COLD_STOP = 8703;
+    private static final int FIRST_DEFEAT = 3096;
+    private static final int SUPER_ENTRY = 3899;
+    private static final int LOW_HEALTH = 5696;
+    private static final int FINAL_DEFEAT = 5769;
+    private static final int COLD_STOP = 6325;
 
     @org.junit.jupiter.api.io.TempDir Path saveRoot;
     private final String previousSaveRoot = System.getProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY);

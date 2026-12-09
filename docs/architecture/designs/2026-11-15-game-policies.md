@@ -1,7 +1,7 @@
 # Game policies: one typed policy subtree under `GameModule`
 
-**Status:** slice 1 implemented on `feature/ai-game-policies` (base `11250be8e`);
-slice 2 (audio rules) designed below and not yet implemented.
+**Status:** slice 1 merged in PR #330. Slice 2 implements audio rules and source
+publication on `feature/ai-audio-rules-policy`.
 **Roadmap:** [0.8 Milestone 1](../../project/v0.8-roadmap.md#milestone-1--lock-the-game-policy-architecture-before-mod-api-publication).
 **Rule placement:** [per-game rule placement](../per-game-rule-placement.md) keeps its decision
 tree and admission checklist; this record only changes who owns the aggregate.
@@ -29,7 +29,7 @@ flag handlers, physical/stateful driver policies).
 
 ```java
 @ModApi
-public record GamePolicies(GameRules rules) { /* non-null, no withers */ }
+public record GamePolicies(GameRules rules, AudioRules audio) { /* non-null, no withers */ }
 ```
 
 | Component | Type | Owner of values | Slice |
@@ -57,13 +57,13 @@ Rules for the aggregate:
 
 | Module | `getPolicies()` |
 | --- | --- |
-| `Sonic1GameModule` | `new GamePolicies(GameRules.SONIC_1)` (static) |
-| `Sonic2GameModule` | `GameRules.SONIC_2` |
-| `Kis2GameModule` (extends S2) | `Kis2Rules.RULES` |
-| `Sonic3kGameModule` | `GameRules.SONIC_3K` |
-| `SonicCdGameModule` | `SonicCdRules.RULES` |
+| `Sonic1GameModule` | `GameRules.SONIC_1` and `Sonic1AudioRules.RULES` (static) |
+| `Sonic2GameModule` | `GameRules.SONIC_2` and `Sonic2AudioRules.RULES` |
+| `Kis2GameModule` (extends S2) | `Kis2Rules.RULES` and `Sonic2AudioRules.RULES` |
+| `Sonic3kGameModule` | `GameRules.SONIC_3K` and `Sonic3kAudioRules.RULES` |
+| `SonicCdGameModule` | `SonicCdRules.RULES` and `SonicCdAudioRules.RULES` |
 | `DelegatingGameModule` and every patch/runtime decorator (competition, editor, Stageplay, mod patches) | forwards `base.getPolicies()`; a patch that ships a different rule overrides `getPolicies()` and builds a new record from the base value |
-| `AbstractStandaloneGameModule` | `StandaloneGameSpec.policies()`; the builder default is `new GamePolicies(GameRules.SONIC_2)`, matching the previous `PhysicsProvider.fixed(..., GameRules.SONIC_2)` default |
+| `AbstractStandaloneGameModule` | `StandaloneGameSpec.policies()`; the builder default is `new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT)`, matching the previous `PhysicsProvider.fixed(..., GameRules.SONIC_2)` default |
 
 Mod-supplied standalone modules use `StandaloneGameSpec.Builder.policies(...)`;
 `physics(PhysicsProvider.fixed(profile, modifiers))` no longer carries rules.
@@ -126,7 +126,7 @@ field is not part of this milestone.
 
 1. `GamePolicies` record components are pinned (names and types).
 2. No `PhysicsProvider` or `GameAudioProfile` method returns `GameRules`/`GamePolicies`;
-   `GameModule` declares `getPolicies()` and no `getRules()`.
+   `GameAudioProfile` cannot return `AudioRules`. `GameModule` declares `getPolicies()` and no `getRules()`.
 3. The `GamePolicies` type is named only by the composition allow-list.
 4. No production type is declared as a broad feature bag
    (`*FeatureSet`, `*FeatureFlags`, `*FeatureBag`, `*Features`, `*Toggles`).
@@ -138,10 +138,10 @@ field is not part of this milestone.
 
 The existing positional-`new GameRules(` guard and component-count ceilings stay.
 
-## Slice 2 — audio rules (designed, not implemented)
+## Slice 2 — audio rules
 
-`AudioRules` (in `com.openggf.audio`, so the audio layer gains no `game` edge) holds the
-immutable behavioural modes now spread over `GameAudioProfile` defaults:
+`AudioRules` lives in `com.openggf.audio`. It holds the immutable behavioural modes
+formerly declared as `GameAudioProfile` defaults:
 
 | Component | Current member |
 | --- | --- |
@@ -161,16 +161,17 @@ construction members (`createSmpsLoader`, `loadSegaPcm`, `getSegaPcmSpec`,
 `smpsPhysicalPolicy`, `smpsStatefulCommandPolicy`, `getSequencerConfig`,
 `handleSystemCommand`).
 
-Wiring: the audio manager's base and donor sources currently carry only a profile, and
-every behavioural read goes through `source.profile()`. Slice 2 changes installation to
-`setAudio(GameAudioProfile, AudioRules)` (module call sites pass
-`module.getPolicies().audio()`), stores the rules in `BaseAudioSource` and
-`DonorAudioSource`, and registers donor sources with the donor module's rules.
-`AbstractSmpsAudioBackend` receives the same pair. This touches about 250 test
-installations and the audio presentation parity/zero-allocation contracts, so it is a
-separate reviewable PR rather than part of the rule-ownership move. Donated audio
-keeps today's per-source ownership: the donor source's modes come from the donor
-module's `AudioRules`, exactly as they come from the donor profile now.
+Base, donor and standalone audio installations store the profile and rules
+together. Module callers pass `module.getPolicies().audio()`, and
+`AbstractSmpsAudioBackend` receives the base pair. Base reinstall compares the
+profile and ROM by identity and the rules by value. A backend configuration
+failure before publication restores the previous profile and rules.
+
+The base source owns the override decision for a donor music timeline request.
+Donor music uses its own source's ordinary-music SFX policy. SEGA PCM keeps the
+resolver's existing mix-with-active default. The optional external music driver
+still handles Sonic CD's CDDA fade command. SMPS fades read the installed step
+count and delay.
 
 ## Mod API
 

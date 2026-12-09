@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.Objects;
 
 public class AnimalObjectInstance extends AbstractObjectInstance
-        implements ObjectVisualAnimationSource, SpawnServicesDefaultArgsRewindRecreatable, ObjectVisualFacing.Source {
+        implements ObjectVisualAnimationSource, SpawnServicesDefaultArgsRewindRecreatable,
+        RomWorldPositionedObject, ObjectVisualFacing.Source {
     private static final int GRAVITY = 0x38;
     private static final int FLY_GRAVITY = 0x18;
     private static final int INITIAL_POP_VEL = -0x400;
@@ -460,6 +461,20 @@ public class AnimalObjectInstance extends AbstractObjectInstance
                 && currentY >= cameraY - APPROX_RENDER_HALF_HEIGHT
                 && currentY < cameraY + viewportHeight() + APPROX_RENDER_HALF_HEIGHT
                 || stageplayVisible(currentX, currentY, getOnScreenHalfWidth(), APPROX_RENDER_HALF_HEIGHT);
+    }
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // loc_1E5F6 (sonic3k.asm:42215-42222) leaves render_flags clear until
+        // loc_2C940 (sonic3k.asm:61097-61113) or loc_917C0 (sonic3k.asm:198779-198814) sets bit 2.
+        return !deferArtVariantRng;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        currentX = (currentX + offsetX) & 0xFFFF;
+        currentY = (currentY + offsetY) & 0xFFFF;
+        updateDynamicSpawn(currentX, currentY);
     }
 
     public int getX() {

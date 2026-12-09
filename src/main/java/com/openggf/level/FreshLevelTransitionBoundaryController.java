@@ -77,6 +77,14 @@ final class FreshLevelTransitionBoundaryController {
             }
         }
         AbstractPlayableSprite destinationPlayer = mainPlayable(level);
+        var playerAssemblyY = level.nativeLoads.takePrimaryPlayerAssemblyY();
+        Short initialPlayerY = null;
+        // The caller can place its own destination player after loading. The
+        // earlier profile publication applies only to the placement it assembled.
+        if (destinationPlayer != null && playerAssemblyY != null
+                && destinationPlayer.getCentreY() == playerAssemblyY.assembledPosition()) {
+            initialPlayerY = playerAssemblyY.startPosition();
+        }
         if (focusDestinationCamera && destinationPlayer != null
                 && !(level.getZoneFeatureProvider() instanceof LevelStartCameraPosition)) {
             level.camera.setFocusedSprite(destinationPlayer);
@@ -94,7 +102,7 @@ final class FreshLevelTransitionBoundaryController {
         var initialPass = level.capturePendingInitialProcessSpritesLifecycleForRewind();
         level.discardPendingInitialProcessSpritesForStateRestoration();
         pending = new Boundary(destinationCameraX, destinationCameraY, destinationRings,
-                playableStates, initialPass);
+                playableStates, initialPass, initialPlayerY);
         initialPublished = false;
     }
 
@@ -165,7 +173,9 @@ final class FreshLevelTransitionBoundaryController {
         AbstractPlayableSprite player = mainPlayable(level);
         if (player != null) {
             player.clearAirForNativeControlRestore();
-            short centreY = player.getCentreY();
+            // loc_1BE7A (sonic3k.asm:38205-38212) publishes the start position.
+            // loc_6468 (sonic3k.asm:7880-7885) assembles the player afterwards.
+            short centreY = pending.initialPlayerY() == null ? player.getCentreY() : pending.initialPlayerY();
             player.setRolling(false);
             player.setCentreYPreserveSubpixel(centreY);
             player.setXSpeed((short) 0);
@@ -261,7 +271,8 @@ final class FreshLevelTransitionBoundaryController {
             short destinationCameraY,
             int destinationRings,
             List<PlayableState> playableStates,
-            com.openggf.game.InitialProcessSpritesLifecycle initialPass) {
+            com.openggf.game.InitialProcessSpritesLifecycle initialPass,
+            Short initialPlayerY) {
         private Boundary {
             playableStates = List.copyOf(playableStates);
         }

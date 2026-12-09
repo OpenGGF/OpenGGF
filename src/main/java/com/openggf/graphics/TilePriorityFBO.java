@@ -29,7 +29,10 @@ public class TilePriorityFBO {
     private int width;
     private int height;
     private boolean initialized = false;
-    private int[] savedViewport;
+    private final int[] savedViewport = new int[4];
+    private boolean passOpen;
+    private boolean ownedDefaultTarget;
+    private static final float[] EMPTY_MASK = new float[4];
     private int savedDrawFramebuffer, savedReadFramebuffer;
     private final float[] savedClearColor = new float[4];
 
@@ -79,19 +82,36 @@ public class TilePriorityFBO {
             return;
         }
 
-        if (savedViewport != null) throw new IllegalStateException("Tile priority pass already open");
+        requireClosedPass();
         savedDrawFramebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         savedReadFramebuffer = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
         glGetFloatv(GL_COLOR_CLEAR_VALUE, savedClearColor);
-        savedViewport = FboHelper.saveViewport();
-
-        // Bind FBO and set viewport
-        glBindFramebuffer(GL_FRAMEBUFFER, fboId);
-        glViewport(0, 0, width, height);
+        glGetIntegerv(GL_VIEWPORT, savedViewport);
+        bindTarget();
 
         // Clear to 0 (no high-priority tiles)
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT);
+    }
+
+    /** The scene owns the default target. Clear the mask without changing the GL clear color. */
+    void beginOnDefaultTarget(int[] viewport) {
+        if (!initialized) return;
+        requireClosedPass();
+        System.arraycopy(viewport, 0, savedViewport, 0, 4);
+        ownedDefaultTarget = true;
+        bindTarget();
+        glClearBufferfv(GL_COLOR, 0, EMPTY_MASK);
+    }
+
+    private void requireClosedPass() {
+        if (passOpen) throw new IllegalStateException("Tile priority pass already open");
+    }
+
+    private void bindTarget() {
+        passOpen = true;
+        glBindFramebuffer(GL_FRAMEBUFFER, fboId);
+        glViewport(0, 0, width, height);
     }
 
     /**
@@ -99,12 +119,17 @@ public class TilePriorityFBO {
      * Call this after rendering high-priority foreground tiles.
      */
     public void end() {
-        if (savedViewport == null) return;
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, savedDrawFramebuffer);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, savedReadFramebuffer);
+        if (!passOpen) return;
+        if (ownedDefaultTarget) {
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        } else {
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, savedDrawFramebuffer);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, savedReadFramebuffer);
+            glClearColor(savedClearColor[0], savedClearColor[1], savedClearColor[2], savedClearColor[3]);
+        }
         FboHelper.restoreViewport(savedViewport);
-        glClearColor(savedClearColor[0], savedClearColor[1], savedClearColor[2], savedClearColor[3]);
-        savedViewport = null;
+        passOpen = false;
+        ownedDefaultTarget = false;
     }
 
     /**

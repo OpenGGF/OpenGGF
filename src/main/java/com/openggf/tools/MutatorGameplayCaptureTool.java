@@ -58,7 +58,7 @@ public final class MutatorGameplayCaptureTool {
         private static final Set<String> VALUE_FLAGS = Set.of("--game", "--rom", "--mod", "--zone", "--act",
                 "--x", "--y", "--width", "--main", "--sidekick", "--donor", "--input", "--settle",
                 "--input-start", "--frames", "--capture-from", "--every", "--stop-on-death", "--death-grace",
-                "--fps", "--out-dir", "--emeralds", "--vint-run-count", "--camera-x-sub", "--rings", "--timer", "--mutator");
+                "--fps", "--draw-mode", "--dormant-style", "--out-dir", "--emeralds", "--vint-run-count", "--camera-x-sub", "--rings", "--timer", "--mutator");
 
         static Options parse(String[] argv) {
             boolean showcase = false, interactive = false;
@@ -121,7 +121,8 @@ public final class MutatorGameplayCaptureTool {
         Files.createDirectories(frames);
         var settings = new GameplayCaptureSession.Settings(a.width(), a.mainCharacter(), a.sidekickCharacter(),
                 a.donor(), null, a.startX(), a.startY(), a.emeralds(), a.titleCard(), a.completeSpecialStage(),
-                a.vIntRunCount(), a.cameraXSub(), a.starPost(), a.rings(), a.reverseGravity(), a.endOfLevel());
+                a.vIntRunCount(), a.cameraXSub(), a.starPost(), a.rings(), a.reverseGravity(), a.endOfLevel(),
+                a.drawMode(), a.dormantStyle());
         int zone = GameplayCaptureTool.ZoneIds.resolve(a.game(), a.zone());
         int dead = -1, stepped = 0;
         try (var session = new GameplayCaptureSession(settings);

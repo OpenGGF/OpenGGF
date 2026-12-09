@@ -41,7 +41,7 @@ public final class AudioPresentationMixer {
     }
 
     public short[] mix(PresentationVoiceSource voices, int stereoFrames) {
-        return mixInternal(voices, stereoFrames, null, 0, false);
+        return mixInternal(voices, stereoFrames, null, 0, false, false);
     }
 
     /**
@@ -56,7 +56,12 @@ public final class AudioPresentationMixer {
             int initialOffsetSamples) {
         return mixInternal(voices, stereoFrames,
                 Objects.requireNonNull(initialPcm, "initialPcm"),
-                initialOffsetSamples, true);
+                initialOffsetSamples, true, false);
+    }
+
+    /** Mixes PCM voices directly into an already rendered session chunk. */
+    void mixPcmVoicesInPlace(PresentationVoiceSource voices, int stereoFrames, short[] pcm, int offsetSamples) {
+        mixInternal(voices, stereoFrames, Objects.requireNonNull(pcm, "pcm"), offsetSamples, true, true);
     }
 
     private short[] mixInternal(
@@ -64,20 +69,29 @@ public final class AudioPresentationMixer {
             int stereoFrames,
             short[] initialPcm,
             int initialOffsetSamples,
-            boolean pcmOnly) {
+            boolean pcmOnly,
+            boolean inPlace) {
         if (stereoFrames < 0 || stereoFrames > maxStereoFrames) {
             throw new IllegalArgumentException("stereoFrames outside declared capacity");
         }
         Objects.requireNonNull(voices, "voices");
         int samples = stereoFrames * 2;
+        if (initialPcm != null && (initialOffsetSamples < 0
+                || initialOffsetSamples + (long) samples > initialPcm.length)) {
+            throw new IllegalArgumentException("initial PCM does not contain the requested range");
+        }
+        int voiceCount = voices.orderedVoiceCount();
+        int firstVoice = 0;
         if (initialPcm == null) {
             Arrays.fill(accumulation, 0, samples, 0L);
         } else {
-            if (initialOffsetSamples < 0
-                    || initialOffsetSamples + (long) samples
-                            > initialPcm.length) {
-                throw new IllegalArgumentException(
-                        "initial PCM does not contain the requested range");
+            if (inPlace) {
+                while (firstVoice < voiceCount && !(voices.orderedVoiceAt(firstVoice) instanceof PcmPresentationVoice)) {
+                    firstVoice++;
+                }
+                if (firstVoice == voiceCount) {
+                    return initialPcm;
+                }
             }
             for (int sample = 0; sample < samples; sample++) {
                 accumulation[sample] =
@@ -85,8 +99,7 @@ public final class AudioPresentationMixer {
             }
         }
 
-        int voiceCount = voices.orderedVoiceCount();
-        for (int voiceIndex = 0; voiceIndex < voiceCount; voiceIndex++) {
+        for (int voiceIndex = firstVoice; voiceIndex < voiceCount; voiceIndex++) {
             PresentationVoice voice = voices.orderedVoiceAt(voiceIndex);
             if (pcmOnly && !(voice instanceof PcmPresentationVoice)) {
                 continue;
@@ -111,10 +124,12 @@ public final class AudioPresentationMixer {
             }
         }
 
+        short[] destination = inPlace ? initialPcm : output;
+        int destinationOffset = inPlace ? initialOffsetSamples : 0;
         for (int sample = 0; sample < samples; sample++) {
-            output[sample] = saturate(accumulation[sample]);
+            destination[destinationOffset + sample] = saturate(accumulation[sample]);
         }
-        return output;
+        return destination;
     }
 
     public int maxStereoFrames() {

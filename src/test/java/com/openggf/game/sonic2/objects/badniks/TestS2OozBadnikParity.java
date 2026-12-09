@@ -77,6 +77,21 @@ class TestS2OozBadnikParity {
     }
 
     @Test
+    void aquisFiresWhenThePlayersYWordWrapsThroughZero() throws Exception {
+        ObjectManager objectManager = mock(ObjectManager.class);
+        AquisBadnikInstance aquis = new AquisBadnikInstance(spawn(Sonic2ObjectIds.AQUIS, 0x300, 0x80));
+        aquis.setServices(servicesWithObjectManager(objectManager));
+        setField(aquis, "timer", 0x20);
+
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreY()).thenReturn((short) 0xFFE3);
+
+        invoke(aquis, "updateShooting", new Class<?>[] { AbstractPlayableSprite.class }, player);
+
+        verify(objectManager).addDynamicObject(any(BadnikProjectileInstance.class));
+    }
+
+    @Test
     void aquisTimerExpiryClearsFlagAndShootsBeforeNextChase() throws Exception {
         ObjectManager objectManager = mock(ObjectManager.class);
         List<ObjectInstance> spawned = new ArrayList<>();

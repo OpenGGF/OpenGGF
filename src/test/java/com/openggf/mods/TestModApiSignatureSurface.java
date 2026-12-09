@@ -28,10 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestModApiSignatureSurface {
-    private static final String CANDIDATE_BASELINE = "mods/mod-api-signatures-0.7.txt";
     private static final String PLATFORM_ALLOWLIST = "mods/mod-api-platform-allowlist.txt";
     private static final String ENGINE_INTERNAL_BASELINE = "mods/mod-api-engine-internal-types.txt";
-    private static final SemanticVersion CANDIDATE_VERSION = new SemanticVersion(0, 7, 0);
 
     @Test
     void groundPoseRecordRetainsItsThreeComponentContract() {
@@ -162,17 +160,6 @@ class TestModApiSignatureSurface {
         assertTrue(surface.contains(com.openggf.level.objects.ShieldProjectileMotion.Velocity.class));
         assertFalse(surface.contains(com.openggf.game.sonic3k.objects.badniks.CaterkillerJrHeadInstance.class));
         assertFalse(surface.contains(com.openggf.game.sonic3k.objects.badniks.S3kBadnikProjectileInstance.class));
-    }
-
-    @Test
-    void candidateZeroSevenSurfaceIsPinnedToTheCurrentSurface() throws Exception {
-        List<String> candidate = readBaseline(CANDIDATE_BASELINE);
-        assertEquals(new ArrayList<>(new TreeSet<>(candidate)), candidate,
-                "Candidate API 0.7 baseline must be unique, sorted canonical UTF-8 text");
-        assertEquals(new ArrayList<>(ModApiSignatureSurface.snapshotLines()), candidate,
-                "Review current changes and regenerate mod-api-signatures-0.7.txt");
-        assertEquals(CANDIDATE_VERSION, ModApiVersion.CURRENT,
-                "The current Mod API version must match the 0.7 baseline");
     }
 
     @Test

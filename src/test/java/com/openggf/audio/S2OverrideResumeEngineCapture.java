@@ -13,6 +13,8 @@ import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig;
 import com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,7 +90,7 @@ public final class S2OverrideResumeEngineCapture {
             HeadlessSmpsAudioBackend backend = new HeadlessSmpsAudioBackend(
                     SonicConfigurationService.getInstance(), null, com.openggf.game.GameServices.audio());
             try {
-                backend.setAudioProfile(new Sonic2AudioProfile());
+                installAudio(backend, new Sonic2AudioProfile());
                 backend.playSmps(base, dacData,
                         Sonic2SmpsSequencerConfig.CONFIG, false);
 

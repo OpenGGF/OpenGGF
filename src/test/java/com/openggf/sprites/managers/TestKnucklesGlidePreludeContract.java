@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioRequestObserver;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -311,7 +313,7 @@ class TestKnucklesGlidePreludeContract {
         when(level.getObjectManager()).thenReturn(objects);
         TestEnvironment.activeGameplayMode().getSpriteManager().setFrameCounter(otherClock);
         GameServices.audio().setRom(null);
-        GameServices.audio().setAudioProfile((kis2 ? new Sonic2GameModule() : new Sonic3kGameModule())
+        installAudio(GameServices.audio(), (kis2 ? new Sonic2GameModule() : new Sonic3kGameModule())
                 .getAudioProfile());
         List<Cue> cues = new ArrayList<>();
         GameServices.audio().setRequestObserver((kind, id) -> cues.add(new Cue(
@@ -385,6 +387,6 @@ class TestKnucklesGlidePreludeContract {
     private static final class Kis2PreludeModule extends DelegatingGameModule {
         Kis2PreludeModule() { super(new Sonic2GameModule(), "test:kis2-glide-prelude-contract"); }
         @Override public PhysicsProvider getPhysicsProvider() { return new Kis2PhysicsProvider(); }
-        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES); }
+        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES, AudioRules.DEFAULT); }
     }
 }

@@ -413,7 +413,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         try { renderer.init(); font.init("pixel-font.png",renderer); }
         catch(java.io.IOException failure) { close(); throw new IllegalStateException(UiMessages.text("mutator.mutator_configuration_screen.menu_font_unavailable_h1q2yo"),failure); }
     }
-    private int width() { return Math.max(320,GameServices.graphics().getProjectionWidth()); }
+    private int width() { return GameServices.graphics().getProjectionWidth(); }
     private int panelWidth() { return Math.min(376,width()-24); }
     private int left() { return (width()-panelWidth())/2; }
     private boolean homeCard() { return page==Page.HOME && !open; }

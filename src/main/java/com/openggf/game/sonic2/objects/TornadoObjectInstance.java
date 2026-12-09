@@ -126,8 +126,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private static final int WFZ_WAIT_PLAYER_Y = 0x5EC;
     private static final int WFZ_WAIT_FRAMES = 0x40;
     private static final int WFZ_LEADER_EDGE_X = 0x2E30;
-    private static final int STOCK_WFZ_PLANE_WAIT_BG_X = 0x37E;
-    private static final int KNUCKLES_WFZ_PLANE_WAIT_BG_X = 0x380;
+    private static final int WFZ_PLANE_WAIT_BG_X = 0x380;
     private static final int WFZ_PREPARE_TO_JUMP_FRAMES = 0x30;
     private static final int KNUCKLES_WFZ_PREPARE_TO_JUMP_FRAMES = 0x20;
     private static final int WFZ_JUMP_TIMER_NORMAL = 0x38;
@@ -686,10 +685,13 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (cameraX >= SCZ_CAMERA_FINISH_X) {
             if (playerX >= SCZ_PLAYER_FINISH_X) {
                 if (!sczTransitionRequested) {
-                    services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ.
-                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
-                            services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
+                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ;
+                    // an isolated act completes here instead.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                        com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                                services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
+                    });
                     sczTransitionRequested = true;
                 }
             } else {
@@ -875,11 +877,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void wfzWaitForPlane(AbstractPlayableSprite player) {
-        int bgX = getWfzBgXOffset();
-        // ObjB2_Wait_for_plane (docs/kis2disasm/s2.asm:82367-82380) tests
-        // $380. Preserve stock's existing background phase adjustment.
-        int waitBgX = wfzTornadoUsesKnucklesExit ? KNUCKLES_WFZ_PLANE_WAIT_BG_X : STOCK_WFZ_PLANE_WAIT_BG_X;
-        if (bgX < waitBgX) {
+        // ObjB2_Wait_for_plane uses an unsigned word comparison (s2.asm:79143-79154).
+        int bgX = getWfzBgXOffset() & 0xFFFF;
+        if (bgX < WFZ_PLANE_WAIT_BG_X) {
             applyTeamWaitingAnimation(player);
             return;
         }
@@ -901,7 +901,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (scriptTimer == prepareFrames) {
             routineSecondary = 8;
             jumpTimer = player.isSuperSonic() ? WFZ_JUMP_TIMER_SUPER : WFZ_JUMP_TIMER_NORMAL;
-            applyTeamScriptInput(player, wfzTornadoUsesKnucklesExit ? INPUT_JUMP : 0, true);
+            // ObjB2_Prepare_to_jump (s2.asm:79167-79175) publishes A for the next player step.
+            applyTeamScriptInput(player, INPUT_JUMP, true);
         }
 
         alignPlaneAndSolid();
@@ -911,8 +912,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
     private void wfzJumpToPlane(AbstractPlayableSprite player) {
         scriptTimer++;
-        int previousJumpTimer = jumpTimer--;
-        if ((wfzTornadoUsesKnucklesExit ? jumpTimer : previousJumpTimer) >= 0) {
+        if (--jumpTimer >= 0) {
             applyTeamScriptInput(player, INPUT_RIGHT | INPUT_JUMP, true);
             if (wfzTornadoUsesKnucklesExit) {
                 // ObjB2_Jump_to_plane writes the held byte only (docs/kis2disasm/s2.asm:82404-82417).
@@ -921,21 +921,14 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         } else {
             applyTeamScriptInput(player, 0, true);
         }
-
-        if (wfzTornadoUsesKnucklesExit) {
-            // ObjB2_Align_plane moves and resolves SolidObject before the
-            // new standing bit is read (docs/kis2disasm/s2.asm:82417-82426,82714-82722).
-            alignPlaneAndSolid();
-        }
-        solidActive = true;
+        // ObjB2_Jump_to_plane (s2.asm:79178-79190) tests standing after Align_plane.
+        alignPlaneAndSolid();
         if (checkpoint(player).standingNow()) {
             routineSecondary = 0x0A;
             jumpTimer = 0x20;
             applyJumpToPlaneLayoutPatch();
         }
-        if (!wfzTornadoUsesKnucklesExit) {
-            alignPlaneAndSolid();
-        }
+
         renderThisFrame = true;
     }
 
@@ -953,9 +946,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         // (docs/s2disasm/s2.asm:79047-79071).
         forEachTeamPlayer(player, this::placePlayerOnWfzPlane);
         alignPlaneAndSolid();
-        if (wfzTornadoUsesKnucklesExit) {
-            checkpoint(player);
-        }
+        checkpoint(player);
         renderThisFrame = true;
     }
 
@@ -986,8 +977,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 player.suppressNextJumpPress();
             }
         } else {
-            // Preserve the stock transition from waiting animation to scripted jump.
-            boolean jumpingToShip = scriptTimer > WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
+            // ObjB2_Approaching_ship branches into ObjB2_Jump_to_ship at $437
+            // (s2.asm:79219-79237), publishing A after the player's pass.
+            boolean jumpingToShip = scriptTimer >= WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
             applyTeamScriptInput(player, jumpingToShip ? INPUT_JUMP : 0, true);
         }
 
@@ -1000,20 +992,19 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             spawnTornadoChild(SUBTYPE_BLINKER, 0x3090, 0x0410);
         }
 
-        boolean keepPlayerOnPlane = scriptTimer <= WFZ_JUMP_TO_SHIP_START + 1;
-        if (!wfzTornadoUsesKnucklesExit && keepPlayerOnPlane) {
-            forEachTeamPlayer(player, this::placePlayerOnWfzPlane);
-        }
         wfzDockOnDez(player);
     }
 
     private void wfzDockOnDez(AbstractPlayableSprite player) {
         if (scriptTimer >= WFZ_START_DEZ_AT) {
             if (!dezTransitionRequested) {
-                services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act.
-                com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
-                        services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
+                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act;
+                // an isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                    services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
+                });
                 dezTransitionRequested = true;
             }
             return;
@@ -1033,9 +1024,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
 
         alignPlaneAndSolid();
-        if (wfzTornadoUsesKnucklesExit) {
-            checkpoint(player);
-        }
+        checkpoint(player);
         renderThisFrame = true;
     }
 
@@ -1579,6 +1568,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (forcedMask == 0) {
             player.clearForcedInputMask();
         } else {
+            // ObjB2 writes the same buttons to the held and pressed bytes of Ctrl_1_Logical
+            // every frame (s2.asm:79163, 79178, 79235), so held and pressed masks match.
             player.setForcedInputMask(forcedMask & (INPUT_UP | INPUT_DOWN | INPUT_RIGHT | INPUT_JUMP));
         }
         if (lock || forcedMask != 0) {

@@ -1,6 +1,7 @@
 package com.openggf.mods.run;
 
 import com.openggf.game.ModApi;
+import com.openggf.game.arena.ArenaOptions;
 import com.openggf.game.session.GameplayRunPolicy;
 
 import java.util.Objects;
@@ -17,10 +18,18 @@ import java.util.Objects;
  * @param policy    what the run permits beyond its starting act
  * @param area      a fenced part of the act the run is held in, or null for the whole act from
  *                  its usual start
+ * @param kind      an act, or a game's competition arena ({@code zone} is then its native menu index)
+ * @param swapEnabled whether the run admits race swaps
+ * @param arenaOptions native arena mode and lap total; {@link ArenaOptions#DEFAULT} for every act
+ *                  run, which the shorter constructors supply
  */
 @ModApi
 public record RunSpec(String gameId, int zone, int act, String character, GameplayRunPolicy policy,
-                      RunArea area, TrackKind kind, boolean swapEnabled) {
+                      RunArea area, TrackKind kind, boolean swapEnabled, ArenaOptions arenaOptions) {
+    public RunSpec(String gameId, int zone, int act, String character, GameplayRunPolicy policy, RunArea area,
+                   TrackKind kind, boolean swapEnabled) {
+        this(gameId, zone, act, character, policy, area, kind, swapEnabled, ArenaOptions.DEFAULT);
+    }
     public RunSpec(String gameId, int zone, int act, String character, GameplayRunPolicy policy, RunArea area, TrackKind kind) {
         this(gameId, zone, act, character, policy, area, kind, policy.swapEnabled());
     }
@@ -37,6 +46,9 @@ public record RunSpec(String gameId, int zone, int act, String character, Gamepl
         Objects.requireNonNull(gameId, "gameId");
         Objects.requireNonNull(character, "character");
         Objects.requireNonNull(policy, "policy");
+        Objects.requireNonNull(arenaOptions, "arenaOptions");
+        if (kind != TrackKind.ARENA && !arenaOptions.equals(ArenaOptions.DEFAULT))
+            throw new IllegalArgumentException("Arena options apply only to arena runs");
         // The launch descriptor owns frozen round eligibility; native services read the policy.
         policy = new GameplayRunPolicy(policy.specialStageEntry(), policy.bonusStageEntry(),
                 policy.actCompletion(), policy.liveRewind(), policy.editorEntry(), policy.deathRestart(),

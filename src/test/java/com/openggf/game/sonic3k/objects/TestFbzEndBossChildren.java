@@ -99,6 +99,41 @@ class TestFbzEndBossChildren {
         assertEquals(-0x1C, FbzRobotnikHeadChild.NATIVE_Y_OFFSET);
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void knucklesHeadInitQueuesTheEggRoboHeadOverTheShipTilesOnce() {
+        // Obj_FBZRobotnikHeadInit (sonic3k.asm:136192-136201) -> sub_67B14
+        // (136123-136132): Queue_Kos_Module(ArtKosM_EggRoboHead, ArtTile_RobotnikShip).
+        for (PlayerCharacter character : List.of(PlayerCharacter.KNUCKLES, PlayerCharacter.SONIC_ALONE)) {
+            var queue = org.mockito.Mockito.mock(com.openggf.level.resources.KosinskiModuleQueue.class);
+            try {
+                org.mockito.Mockito.when(queue.enqueue(org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                        .thenReturn(true);
+            } catch (java.io.IOException impossible) {
+                throw new AssertionError(impossible);
+            }
+            FbzEndBossInstance boss = new FbzEndBossInstance(
+                    new ObjectSpawn(0x31C0, 0x690, FbzEndBossInstance.OBJECT_ID, 0, 0, false, 0));
+            FbzEndBossShipChild ship = new FbzEndBossShipChild(boss);
+            FbzRobotnikHeadChild head = new FbzRobotnikHeadChild(boss, ship, character);
+            head.setServices(new TestObjectServices().withKosinskiModuleQueue(queue));
+            head.update(0, null);
+            head.update(1, null);
+            try {
+                org.mockito.Mockito.verify(queue, org.mockito.Mockito.times(
+                        character == PlayerCharacter.KNUCKLES ? 1 : 0)).enqueue(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.eq(
+                                com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR),
+                        org.mockito.ArgumentMatchers.eq(
+                                com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32));
+            } catch (java.io.IOException impossible) {
+                throw new AssertionError(impossible);
+            }
+        }
+    }
+
     private static void assertFlameTimeline(int subtype, int expectedDeletionUpdate,
                                             List<Integer> expectedDrawnFrames) {
         FbzEndBossInstance boss = new FbzEndBossInstance(

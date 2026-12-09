@@ -104,6 +104,27 @@ class TestSidekickCpuControllerCatchUpFlight {
     }
 
     @Test
+    void reverseGravityCatchUpTeleportsTailsBelowSonic() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.setGameRulesForTest(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        sonic.setCentreX((short) 0x09E5);
+        sonic.setCentreY((short) 0x03D1);
+        GameServices.gameState().setReverseGravityActive(true);
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
+        controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);
+
+        controller.update(0);
+
+        // loc_13B50 (sonic3k.asm:26534-26537) adds 2*$C0 back under Reverse_gravity_flag.
+        assertEquals(0x0491, tails.getCentreY() & 0xFFFF,
+                "Reverse-gravity catch-up writes Sonic.y + 0xC0 to Tails");
+        assertSame(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, controller.getState());
+    }
+
+    @Test
     void nativeCatchUpClearsHurtBlinkBeforeNextRenderFlagRefresh() {
         TestableSprite sonic = new TestableSprite("sonic");
         TestableSprite tails = new TestableSprite("tails_p2");

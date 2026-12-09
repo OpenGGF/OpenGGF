@@ -13,12 +13,15 @@ import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.LevelEventProvider;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.mutation.DirectLevelMutationSurface;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.mutation.ZoneLayoutMutationPipeline;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.Sonic2LevelEventInternalAccess;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -208,7 +211,7 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void wfzPrepareToJumpDefersScriptedJumpInputUntilJumpRoutine() throws Exception {
+    public void wfzPreparationPublishesJumpOnTheStateTransition() throws Exception {
         TornadoObjectInstance tornado = createTornado(0x2E58, 0x066C, 0x54);
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2E31, (short) 0x05EC);
 
@@ -221,7 +224,8 @@ public class TestTornadoObjectInstance {
         assertEquals(0x38, getField(tornado, "jumpTimer"));
         assertEquals(0x0038, snapshotObjoff2EWord(tornado),
                 "ObjB2_Prepare_to_jump installs the normal $38 word at objoff_2E");
-        assertEquals(0, main.getForcedInputMask());
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP, main.getForcedInputMask(),
+                "ObjB2_Prepare_to_jump publishes A for the first player pass in the jump state");
         assertTrue(main.isControlLocked());
     }
 
@@ -278,6 +282,37 @@ public class TestTornadoObjectInstance {
         assertEquals(AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP,
                 main.getForcedInputMask());
         assertTrue(main.consumeSuppressNextJumpPress());
+    }
+
+    @Test
+    public void wfzPlaneWaitReadsThePublishedBackgroundWord() throws Exception {
+        Sonic2LevelEventManager events = new Sonic2LevelEventManager();
+        events.initLevel(Sonic2LevelEventManager.ZONE_WFZ, 0);
+        var wfzEvents = Sonic2LevelEventInternalAccess.wfzEvents(events);
+        TornadoObjectInstance tornado = createTornado(0x2E58, 0x066C, 0x54, new TestObjectServices() {
+            @Override
+            public LevelEventProvider levelEventProvider() {
+                return events;
+            }
+        });
+        TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2E31, (short) 0x05EC);
+        setField(tornado, "routineSecondary", 4);
+
+        wfzEvents.setBgXOffsetForTest(0x37E);
+        tornado.update(0, main);
+        assertEquals(4, tornado.snapshot().routineSecondary());
+
+        wfzEvents.setBgXOffsetForTest(0x380);
+        tornado.update(1, main);
+        assertEquals(6, tornado.snapshot().routineSecondary());
+        assertEquals(0, getField(tornado, "scriptTimer"));
+        assertEquals(0x100, getField(tornado, "xVel"));
+        assertEquals(-0x100, getField(tornado, "yVel"));
+
+        setField(tornado, "routineSecondary", 4);
+        wfzEvents.setBgXOffsetForTest(-0x2C0);
+        tornado.update(2, main);
+        assertEquals(6, tornado.snapshot().routineSecondary(), "the ROM compares the unsigned word $FD40");
     }
 
     @Test
@@ -431,7 +466,7 @@ public class TestTornadoObjectInstance {
         TestPlayableSprite extra = new TestPlayableSprite("knuckles", (short) 0x2E80, (short) 0x05D0);
         tornado.setServices(new QueryOnlyPlayerServices(main, List.of(nativeP2, extra)));
         setField(tornado, "routineSecondary", 8);
-        setField(tornado, "jumpTimer", 0);
+        setField(tornado, "jumpTimer", 1);
 
         tornado.update(0, main);
 
@@ -478,31 +513,36 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void wfzJumpToPlaneKeepsScriptedInputOnFinalTimerFrame() throws Exception {
+    public void wfzJumpToPlaneClearsScriptedInputWhenTheDecrementGoesNegative() throws Exception {
         TornadoObjectInstance tornado = createTornado(0x2EC1, 0x0603, 0x54);
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2EA4, (short) 0x05D0);
 
         setField(tornado, "routineSecondary", 8);
-        setField(tornado, "jumpTimer", 0);
+        setField(tornado, "jumpTimer", 1);
 
         tornado.update(0, main);
 
         assertEquals(AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP,
                 main.getForcedInputMask());
+        assertEquals(0, getField(tornado, "jumpTimer"));
+
+        tornado.update(1, main);
+
+        assertEquals(0, main.getForcedInputMask());
         assertEquals(-1, getField(tornado, "jumpTimer"));
         assertEquals(0xFFFF, snapshotObjoff2EWord(tornado),
                 "subq.w wraps ObjB2's zero countdown to $FFFF");
 
-        tornado.update(1, main);
+        tornado.update(2, main);
 
+        assertEquals(0, main.getForcedInputMask());
         assertEquals(-2, getField(tornado, "jumpTimer"));
-        assertEquals(0xFFFE, snapshotObjoff2EWord(tornado),
-                "the Java int remains published with ROM word-width decrement semantics");
+        assertEquals(0xFFFE, snapshotObjoff2EWord(tornado));
         assertTrue(main.isControlLocked());
     }
 
     @Test
-    public void wfzJumpToPlaneChecksLandingBeforeAdvancingPlane() throws Exception {
+    public void wfzJumpToPlaneChecksLandingAfterAdvancingPlane() throws Exception {
         TornadoObjectInstance tornado = createTornado(0x2EC4, 0x0600, 0x54);
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2EB5, (short) 0x05E4);
         main.setAir(true);
@@ -516,10 +556,10 @@ public class TestTornadoObjectInstance {
         DefaultSolidExecutionRegistry registry = new DefaultSolidExecutionRegistry();
         registry.beginFrame(1, List.of(main));
         registry.beginObject(tornado, call -> {
-            assertEquals(0x2EC4, tornado.getX(),
-                    "ObjB2 Jump_to_plane should test the landing contact before advancing x_pos for the next frame");
-            assertEquals(0x0600, tornado.getY(),
-                    "ObjB2 Jump_to_plane should test the landing contact before advancing y_pos for the next frame");
+            assertEquals(0x2EC5, tornado.getX(),
+                    "ObjB2_Align_plane moves horizontally before calling SolidObject");
+            assertEquals(0x05FF, tornado.getY(),
+                    "ObjB2_Align_plane moves vertically before calling SolidObject");
             return new SolidCheckpointBatch(tornado, Map.of(
                     main, new PlayerSolidContactResult(
                             ContactKind.TOP,
@@ -540,10 +580,8 @@ public class TestTornadoObjectInstance {
         assertEquals(0x20, getField(tornado, "jumpTimer"));
         assertEquals(0x0020, snapshotObjoff2EWord(tornado),
                 "ObjB2_Jump_to_plane resets objoff_2E to $20 on landing");
-        assertEquals(0x2EC5, tornado.getX(),
-                "ObjB2_Align_plane still advances the plane after the landing check");
-        assertEquals(0x05FF, tornado.getY(),
-                "ObjB2_Align_plane still applies y_vel after the landing check");
+        assertEquals(0x2EC5, tornado.getX());
+        assertEquals(0x05FF, tornado.getY());
     }
 
     @Test
@@ -643,7 +681,7 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void wfzJumpToShipDefersScriptedJumpInputOnFirstCounterFrame() throws Exception {
+    public void wfzShipApproachWaitsUntilTheJumpThreshold() throws Exception {
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x311F, (short) 0x0439);
         TornadoObjectInstance tornado = createTornado(
                 0x311F,
@@ -652,20 +690,21 @@ public class TestTornadoObjectInstance {
                 new QueryOnlyPlayerServices(main, List.of()));
         GameServices.camera().setFocusedSprite(main);
 
-        setField(tornado, "routineSecondary", 0x0E);
-        setField(tornado, "scriptTimer", 0x437);
+        setField(tornado, "routineSecondary", 0x0C);
+        setField(tornado, "scriptTimer", 0x436);
         setField(tornado, "xVel", -0x100);
         setField(tornado, "yVel", -0x100);
         setField(tornado, "dockVelocityIndex", 12);
 
-        invokePrivate(tornado, "wfzJumpToShip",
+        invokePrivate(tornado, "wfzApproachingShip",
                 new Class<?>[]{AbstractPlayableSprite.class}, main);
 
+        assertEquals(0x0C, tornado.snapshot().routineSecondary());
         assertEquals(0, main.getForcedInputMask(),
-                "ObjB2_Jump_to_ship writes Ctrl_1_Logical after Sonic's player step, so the engine must not latch jump on the first counter frame");
+                "ObjB2_Approaching_ship clears Ctrl_1_Logical below $437");
         assertEquals(0x311F, main.getCentreX());
         assertEquals(0x0439, main.getCentreY());
-        assertEquals(0x438, getField(tornado, "scriptTimer"));
+        assertEquals(0x437, getField(tornado, "scriptTimer"));
     }
 
     @Test
@@ -789,35 +828,39 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void wfzJumpToShipKeepsPlayerOnPlaneWhileLatchingNextFrameJump() throws Exception {
+    public void wfzShipApproachPublishesJumpAndUsesTheMovedPlaneForContact() throws Exception {
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x311F, (short) 0x0439);
-        TornadoObjectInstance tornado = createTornado(
-                0x311E,
-                0x0454,
-                0x54,
-                new QueryOnlyPlayerServices(main, List.of()));
+        TornadoObjectInstance tornado = createTornado(0x311E, 0x0454, 0x54);
         GameServices.camera().setFocusedSprite(main);
 
-        setField(tornado, "routineSecondary", 0x0E);
-        setField(tornado, "scriptTimer", 0x438);
+        var registry = new DefaultSolidExecutionRegistry();
+        registry.beginFrame(1, List.of(main));
+        registry.beginObject(tornado, call -> {
+            assertEquals(0x311D, tornado.getX());
+            assertEquals(0x0453, tornado.getY());
+            assertEquals(0x311F, main.getCentreX());
+            assertEquals(0x0439, main.getCentreY());
+            return new SolidCheckpointBatch(tornado, Map.of(
+                    main, new PlayerSolidContactResult(
+                            ContactKind.TOP, true, false, false, false,
+                            PreContactState.ZERO, PostContactState.ZERO, 0)));
+        });
+        tornado.setServices(new CheckpointServices(registry.currentObject()));
+        setField(tornado, "routineSecondary", 0x0C);
+        setField(tornado, "scriptTimer", 0x437);
         setField(tornado, "xVel", -0x100);
         setField(tornado, "yVel", -0x100);
         setField(tornado, "dockVelocityIndex", 12);
 
-        invokePrivate(tornado, "wfzJumpToShip",
+        invokePrivate(tornado, "wfzApproachingShip",
                 new Class<?>[]{AbstractPlayableSprite.class}, main);
 
+        assertEquals(0x0E, tornado.snapshot().routineSecondary());
         assertEquals(AbstractPlayableSprite.INPUT_JUMP, main.getForcedInputMask(),
-                "The delayed ObjB2_Jump_to_ship latch should feed the following player step");
-        assertEquals(0x311E, main.getCentreX(),
-                "Sonic remains seated on the pre-dock plane position for the latch frame");
-        assertEquals(0x0438, main.getCentreY(),
-                "Sonic y_pos is still ObjB2 y_pos-$1C before the delayed jump is consumed");
-        assertEquals(0x311D, tornado.getX(),
-                "ObjB2_Dock_on_DEZ still advances the plane after seating Sonic");
-        assertEquals(0x0453, tornado.getY(),
-                "ObjB2_Dock_on_DEZ still applies y_vel after seating Sonic");
-        assertEquals(0x439, getField(tornado, "scriptTimer"));
+                "ObjB2_Approaching_ship dispatches the jump latch on the $437 pass");
+        assertEquals(0x438, getField(tornado, "scriptTimer"));
+        assertEquals(0x08, tornado.snapshot().statusByte(),
+                "ObjB2_Dock_on_DEZ publishes the moved plane's standing contact");
     }
 
     @Test
@@ -1186,10 +1229,12 @@ public class TestTornadoObjectInstance {
     @Test
     public void wfzToDezTransitionRequestsProgressionSave() throws Exception {
         TrackingServices services = new TrackingServices();
-        TornadoObjectInstance tornado = createTornado(100, 0x100, 0x52, services);
+        TornadoObjectInstance tornado = createTornado(100, 0x100, 0x54, services);
+        setField(tornado, "routineSecondary", 0x10);
         setField(tornado, "scriptTimer", 0x9C0);
 
-        invokePrivate(tornado, "wfzDockOnDez", new Class<?>[]{AbstractPlayableSprite.class}, (Object) null);
+        TestPlayableSprite main = new TestPlayableSprite("main", (short) 100, (short) 0x100);
+        tornado.update(0, main);
 
         assertEquals(Sonic2ZoneConstants.ZONE_DEZ, services.requestedZone);
         assertEquals(0, services.requestedAct);

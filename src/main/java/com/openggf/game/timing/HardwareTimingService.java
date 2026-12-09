@@ -720,6 +720,22 @@ public final class HardwareTimingService
 
     private final class RecordedAuthority implements RecordedCompletionAuthority {
         @Override
+        public void retainPendingExports(List<PendingRecordedSubmission> exports) {
+            requireRecordedAdmission();
+            for (PendingRecordedSubmission export : exports) {
+                var job = requireKnown(export.handle());
+                if (job.isClaimed() || !job.submission().exportableAcrossSegment()) {
+                    throw new IllegalStateException("Hardware handoff requires a pending production export: "
+                            + HardwareTimingJob.describe(export.handle()));
+                }
+            }
+            for (PendingRecordedSubmission export : exports) {
+                unrepresentedSubmissions.remove(export.handle());
+                wasSubmittedUnrepresented.remove(export.handle());
+            }
+        }
+
+        @Override
         public void setRecordedRowRepresentation(boolean representingRecordedRow) {
             recordedRowRepresented = representingRecordedRow;
         }

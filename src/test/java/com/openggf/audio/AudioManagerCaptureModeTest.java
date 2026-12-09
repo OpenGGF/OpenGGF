@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -394,7 +395,7 @@ class AudioManagerCaptureModeTest {
         Rom rom = mock(Rom.class);
         byte[] segaPcm = rampPcm(2_000);
         when(rom.readBytes(0x10, segaPcm.length)).thenReturn(segaPcm);
-        audio.setAudioProfile(new CaptureModeProfile(
+        installAudio(audio, new CaptureModeProfile(
                 loader, new SegaPcmSpec(0x10, segaPcm.length, 8_000),
                 new SmpsSequencerConfig.Builder().build()));
         audio.setRom(rom);

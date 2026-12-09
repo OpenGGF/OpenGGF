@@ -53,6 +53,28 @@ class TestInitializationTimingReplayPort {
     }
 
     @Test
+    void initialObjectServiceCannotMovePastAnotherPreparedOperationOfTheSameKind() {
+        var afterPlayable = phase(1, Phase.INITIAL_OBJECTS);
+        var afterObjects = phase(2, Phase.INITIAL_OBJECTS);
+        var port = new InitializationTimingReplayPort(new InitializationTimingSchedule(List.of(
+                event(0, 0, afterPlayable, HOLD),
+                event(1, 0, afterPlayable, VINT_0),
+                event(1, 1, afterPlayable, RESUME),
+                event(1, 2, afterObjects, RESUME))));
+        port.beginRawFrame(0);
+        assertEquals(Decision.HOLD, port.next(afterPlayable));
+        port.beginRawFrame(1);
+        // In the KiS2 ARZ2 restart the zero service precedes ten
+        // RandomNumber reads. The phase name alone cannot move the service
+        // to the boundary after those callbacks.
+        assertThrows(IllegalStateException.class, () -> port.next(afterObjects));
+        assertEquals(Decision.VINT_0, port.next(afterPlayable));
+        assertEquals(Decision.RESUME, port.next(afterPlayable));
+        assertEquals(Decision.RESUME, port.next(afterObjects));
+        port.verifyRunComplete();
+    }
+
+    @Test
     void wrongPhaseOrdinalFingerprintOrLoadCannotSpendTheObservation() {
         var actual = phase(1, Phase.LEVEL_DATA_DECODE);
         var port = new InitializationTimingReplayPort(new InitializationTimingSchedule(List.of(

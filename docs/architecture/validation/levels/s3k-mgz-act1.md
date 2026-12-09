@@ -771,3 +771,79 @@ first Act 2 camera movement at frame 13848 and first differs at frame
 Garden comparison and Carnival Night admission failure. Wider route,
 roster and presentation obligations remain open.
 [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).
+
+## Lightning Shield attraction across coordinate boundaries
+
+`Test_Ring_Collisions` (sonic3k.asm:18488-18498) builds a 128-pixel
+attraction box using word coordinates.
+`Test_Ring_Collisions_NextRing` (sonic3k.asm:18514-18542) tests the
+unsigned borrow before it checks overlap. At the top of the Marble
+Garden wrap, the resulting edge initially excludes rings at low
+positive Y coordinates.
+
+`TestRingNativeSlotDispatch#lightningPlacementScanTreatsThePlayerEdgeAsAnUnsignedWord`
+checks admission on both sides of that edge. The original Knuckles
+Marble Garden replay covers the order of allocation and pickup with an
+earned Lightning Shield. The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-lightning-ring-admission)
+records the remaining divergence. Other rosters, viewports and donor
+configurations retain their existing coverage obligations.
+
+## Standard breakable-wall contact
+
+The underside return in `SolidObjectFull` clears airborne ground speed and
+resolves Y in `loc_1E0F6` through `loc_1E11A` (sonic3k.asm:41605-41627).
+The standard wall consumes Player 1's side bit in `loc_215B2`
+(sonic3k.asm:45724-45737) before applying the Knuckles or Super exception to
+the pushing requirement.
+
+`TestS3kBreakableWallPlayerParticipation#standardWallRequiresSideContactBeforeKnucklesCanBypassThePushGate`
+holds the wall and the resolved velocity after underside contact, then permits
+an airborne side break without a push latch. The
+[paired replays](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-standard-wall-contact)
+measure the ordinary Knuckles and Mega sequences. Broader roster, viewport and
+rewind obligations remain open.
+
+## Tunnelbot trigger and platform contact
+
+`Tunnelbot_SetTriggerAndDelete` (sonic3k.asm:184903-184906) sets all bits
+of the switch byte. The two later trigger-platform slots read that
+live byte in `loc_3466E` (sonic3k.asm:71034-71071) and move before
+resolving their solid contact.
+
+`TestS3kMgzTriggerPlatformObject#verticalPlatformsConsumeTunnelbotReleaseDuringTheCurrentPass`
+checks the first one- and two-pixel steps after the full-byte store.
+The distinct dash-trigger checks retain their slot-order coverage.
+The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-tunnelbot-trigger-before-platform-contact)
+covers the earlier activation and the later grounded side contact.
+Broader route, viewport, roster and rewind-configuration obligations
+remain open.
+
+## Trigger-platform Push release
+
+The moving platform calls `SolidObjectFull` from `loc_346BE`
+(sonic3k.asm:71061-71071). When the player moves outside its padded
+width, `loc_1E0A2` and `sub_1E0C2` (sonic3k.asm:41557-41577)
+read and clear the same slot's Push bit. The engine keeps that latch
+as the platform's current coordinates change.
+
+`TestS3kMgzTriggerPlatformObject#movingVerticalPlatformClearsPushWhenPlayerLeavesItsSide`
+checks a side contact and a bounds miss on successive updates of a
+moving platform. The
+[paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-trigger-platform-push-release)
+covers the resulting Push clear and following animation. Other
+rosters and the broader rewind and configuration obligations remain
+open.
+
+## Dash trigger and slow platform contact
+
+`Obj_MGZDashTrigger` publishes the byte in `loc_25E4A`
+(sonic3k.asm:51571-51589). Each vertical speed reads it in
+`loc_3466E`, moves in `loc_346A2`, and resolves solid contact
+at the updated height through `loc_346BE` (sonic3k.asm:71034-71071).
+
+`TestS3kMgzTriggerPlatformObject#slowVerticalSubtypeConsumesEarlierDashTriggerWriteImmediately`
+checks the first one-pixel step after an earlier dash slot's write.
+The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-dash-trigger-before-the-slow-platform)
+checks the subsequent airborne side contact in the Mega movie.
+Both maintained MGZ replays stay green. Wider route, donor, viewport,
+roster and rewind-configuration obligations remain open.

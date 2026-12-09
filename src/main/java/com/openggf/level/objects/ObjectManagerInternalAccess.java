@@ -2,6 +2,7 @@ package com.openggf.level.objects;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.competition.NativeCompetitionRoster;
+import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,6 +24,63 @@ public final class ObjectManagerInternalAccess {
     public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
         return manager != null && manager.touchUsesPreviousCollisionResponseList();
     }
+    /**
+     * Rewrites a live SST's code owner in place: the replacement takes the
+     * predecessor's slot and its retained {@code render_flags}, as a ROM
+     * {@code move.l #Obj_X,(a0)} does. The caller then retires the predecessor.
+     */
+    public static void retypeSstInPlace(ObjectManager manager, AbstractObjectInstance predecessor,
+            AbstractObjectInstance replacement) {
+        java.util.Objects.requireNonNull(replacement, "replacement")
+                .inheritRetainedRenderFlag(java.util.Objects.requireNonNull(predecessor, "predecessor"));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(manager, replacement,
+                ObjectLifetimeOps.detachSlotForTransfer(predecessor));
+        // Not a fresh child in a passed slot: the SST already carries its render bit.
+        replacement.clearAwaitingFirstTouchExecution();
+    }
+
+    /**
+     * The retyping routine's own tail adds the SST it just retyped, as
+     * {@code loc_42EBA}'s {@code Sprite_CheckDeleteTouch3} does after
+     * {@code sub_42EC0} (sonic3k.asm:88388-88405).
+     */
+    public static void publishRetypedSstTail(ObjectManager manager, ObjectInstance replacement) {
+        if (manager != null && replacement != null) manager.publishRetypedSstTail(replacement);
+    }
+
+    /**
+     * The current pass's list entries as SST slots in native order, keeping
+     * entries whose SST has since been cleared; attracted rings are {@code -1}.
+     */
+    public static List<Integer> currentCollisionResponseEntrySlots(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildEntrySlots();
+    }
+
+    /** Responses already published by earlier slots in the current object pass. */
+    public static List<ObjectInstance> currentCollisionResponses(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildView();
+    }
+
+    /**
+     * HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) and Touch_EnemyNormal
+     * (sonic3k.asm:20981-21006) install Obj_Explosion over the enemy's SST without
+     * touching collision_flags or render_flags. The explosion keeps
+     * both, and every collision-list entry for that SST now dereferences it, until
+     * loc_1E626 initializes it on its own dispatch.
+     */
+    public static void retainPoweredDestroyedEnemySst(ObjectManager manager, ObjectInstance enemy,
+            int slot, int collisionFlags) {
+        if (slot < 0 || !(enemy instanceof AbstractObjectInstance destroyed) || !destroyed.isDestroyed()
+                || !(manager.currentNativeSstOwner(slot) instanceof ExplosionObjectInstance explosion)
+                || explosion == enemy) {
+            return;
+        }
+        explosion.retainPendingEnemyContact(collisionFlags);
+        explosion.inheritRetainedRenderFlag(destroyed);
+        explosion.clearAwaitingFirstTouchExecution();
+        manager.initialCollisionResponseList().rebindRetainedAddress(slot, explosion);
+    }
+
     /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
     public static boolean isDispatchingObjectSlots(ObjectManager manager) {
         return manager.isDispatchingObjectSlots();
@@ -149,6 +207,11 @@ public final class ObjectManagerInternalAccess {
     private ObjectManagerInternalAccess() { }
 
 
+    public static void resetPositionedEntry(ObjectManager manager, int cameraX,
+            PersistentRespawnState respawnState, boolean deferPlacement) {
+        manager.resetPositionedEntry(cameraX, respawnState, deferPlacement);
+    }
+
     /** Rebuilds the object window and collision responses after the host repositions a loaded viewport. */
     public static void refreshPlacementAfterRelocation(ObjectManager manager) {
         manager.refreshPlacementAfterRelocation();
@@ -169,9 +232,17 @@ public final class ObjectManagerInternalAccess {
         manager.placement.enableSpawnerBeforeObjectPass();
     }
 
-    /** Selects the cursor input order before an initial load or a layout replacement. */
+    /**
+     * Selects the cursor input order before an initial load or a layout replacement. Only a retail
+     * cartridge inventory carries the ROM's stored order. An edited inventory ({@link com.openggf.level.MutableLevel})
+     * or a creator-authored zone ({@link com.openggf.game.ZoneKey.Mod}) has no ROM order to keep.
+     */
     public static void configureStoredLayoutOrder(ObjectManager manager, com.openggf.game.GameModule module,
-            boolean editedLayout) {
+            com.openggf.level.Level level, int zone) {
+        var zones = module.getZoneRegistry();
+        boolean editedLayout = level instanceof com.openggf.level.MutableLevel
+                || zones != null && zone >= 0 && zone < zones.getZoneCount()
+                        && zones.zoneKey(zone) instanceof com.openggf.game.ZoneKey.Mod;
         var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
         manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
     }
@@ -219,6 +290,17 @@ public final class ObjectManagerInternalAccess {
 
     public static void installDeferredFixedLevelObjects(ObjectManager manager) {
         manager.installDeferredFixedLevelObjects();
+    }
+
+    /** Whether the native load continuation still owns fixed slot publication. */
+    public static boolean defersFixedLevelObjects(ObjectManager manager) {
+        return manager.registry instanceof DeferredLevelFixedObjectInstallation deferred
+                && deferred.defersFixedLevelObjects();
+    }
+
+    /** The real pre-LevelLoop Process_Sprites pass owns the current object dispatch. */
+    public static boolean isInitialObjectDispatchActive(ObjectManager manager) {
+        return manager != null && manager.initialDispatch().isActive();
     }
 
     /** Native chain arithmetic input; internal gameplay state, outside the creator API. */
@@ -271,6 +353,21 @@ public final class ObjectManagerInternalAccess {
 
     public static boolean isInitialDispatchCancellation(Throwable failure) {
         return failure instanceof SupersededInitialDispatch;
+    }
+
+    public interface NativeTitleObjectPass extends AutoCloseable {
+        NativeTitleCallback prepareNextCallback();
+        void complete();
+        @Override void close();
+    }
+
+    /** Only the selected live object's callback ID and execution lease leave its slot owner. */
+    public record NativeTitleCallback(int objectId, Runnable execute) { }
+
+    public static NativeTitleObjectPass prepareNativeTitleObjectPass(ObjectManager manager,
+            int cameraX, com.openggf.game.PlayableEntity player,
+            java.util.List<? extends com.openggf.game.PlayableEntity> sidekicks) {
+        return manager.initialDispatch().prepareNativeTitleObjectPass(cameraX, player, sidekicks);
     }
 
     /** S2's locked title leave runs RunObjects without another placement pass. */

@@ -41,6 +41,13 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
+# this file also runs on the project's Forgejo Actions backend, which ignores
+# `environment:` (so smoke has no quiet period there and deploy-multiplayer reads
+# per-branch repository variables). This is the one host test; steps gate on it.
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
+
 jobs:
   # Branch/trailer/changelog policy for the proposed range. The .githooks enforce
   # the same policy at commit time; push-policy.yml covers develop/next pushes and
@@ -152,6 +159,9 @@ jobs:
   # only that branch and holds AMP_INSTANCE_ID and RELEASE_TAG variables plus the
   # AMP_PASSWORD secret; AMP_URL and AMP_USERNAME are repository variables. The instances use the openggf-multi template from
   # github.com/OpenGGF/openggf-amp-templates. See racing/deploy/README.md.
+  # On Gitea (no environments) the per-branch values are the repository variables
+  # AMP_INSTANCE_ID_DEVELOP/_NEXT and RELEASE_TAG_DEVELOP/_NEXT, AMP_PASSWORD is a
+  # repository secret, and the rolling zip goes to a Forgejo prerelease.
   deploy-multiplayer:
     if: github.event_name == 'push'
     needs: smoke
@@ -181,14 +191,18 @@ jobs:
       - name: Build multiplayer server distribution
         run: python3 racing/server/build.py --distribution
 
+      - name: Package rolling server build
+        shell: bash
+        run: (cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json)
+
       - name: Publish rolling prerelease
+        if: env.ON_GITHUB == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ vars.RELEASE_TAG }}
         shell: bash
         run: |
           set -euo pipefail
-          (cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json)
           git push --force origin "${GITHUB_SHA}:refs/tags/${RELEASE_TAG}"
           notes="Rolling build of the multiplayer master server from \`${GITHUB_REF_NAME}\` at ${GITHUB_SHA:0:12}, deployed to the multiplayer testbed by CI. Replaced on each deploy; not a player release."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
@@ -199,14 +213,24 @@ jobs:
               --latest=false --title "Multiplayer master (${GITHUB_REF_NAME}, rolling)" --notes "$notes"
           fi
 
+      - name: Publish rolling server build to Forgejo
+        if: env.ON_GITHUB != 'true'
+        env:
+          FORGEJO_API: ${{ github.api_url }}
+          FORGEJO_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name == 'next' && vars.RELEASE_TAG_NEXT || vars.RELEASE_TAG_DEVELOP }}
+        shell: bash
+        run: bash tools/release/publish-forgejo-rolling.sh
+
       - name: Deploy to AMP
         env:
           AMP_URL: ${{ vars.AMP_URL }}
           AMP_USERNAME: ${{ vars.AMP_USERNAME }}
           AMP_PASSWORD: ${{ secrets.AMP_PASSWORD }}
+          AMP_INSTANCE_ID: ${{ env.ON_GITHUB == 'true' && vars.AMP_INSTANCE_ID || (github.ref_name == 'next' && vars.AMP_INSTANCE_ID_NEXT || vars.AMP_INSTANCE_ID_DEVELOP) }}
         run: |
           endpoint="$(python3 racing/deploy/master_channels.py endpoint "$GITHUB_REF_NAME")"
-          python3 racing/deploy/amp_deploy.py --instance-id "${{ vars.AMP_INSTANCE_ID }}" --endpoint "$endpoint"
+          python3 racing/deploy/amp_deploy.py --instance-id "$AMP_INSTANCE_ID" --endpoint "$endpoint"
 
   # Structural guards: the invariants no trace fixture can prove. PR/manual CI only
   # (non-draft pull requests and manual dispatch); release.yml runs them again

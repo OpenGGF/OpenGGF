@@ -78,7 +78,10 @@ public final class TrackProfileExportTool {
             var context = new com.openggf.game.nativemenu.NativeMenuHostContext(engine,module,
                     new com.openggf.control.InputHandler(),ignored -> {});
             for (int arena=0;arena<5;arena++) {
-                try (var session = provider.open(new com.openggf.game.arena.HostedArenaRequest(arena,"sonic",true),context)) {
+                // Profiles describe the native five-lap race; a room's own total rescales the lap
+                // count and the swap cap at validation (TrackValidationProfile.maxSwapSourcesFor).
+                try (var session = provider.open(new com.openggf.game.arena.HostedArenaRequest(arena,"sonic",true,
+                        com.openggf.game.arena.ArenaOptions.DEFAULT),context)) {
                     var geometry = session.geometry();
                     var level = GameServices.level().getCurrentLevel();
                     var entry = entries.addObject();

@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.stageplay.StageplayDocument.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -303,7 +304,7 @@ class TestStageplayDonorEffectsRom {
         audio.resetState();
         audio.setRom(library.sourceRom(game));
         var module=com.openggf.game.GameModuleRegistry.createStockModule(com.openggf.game.GameId.fromCode(game));
-        audio.setAudioProfile(module.getAudioProfile());
+        installAudio(audio, module.getAudioProfile());
         audio.setSoundMap(module.getAudioProfile().getSoundMap());
     }
 

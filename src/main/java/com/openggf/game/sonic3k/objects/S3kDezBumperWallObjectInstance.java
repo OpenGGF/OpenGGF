@@ -15,6 +15,7 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
@@ -59,7 +60,18 @@ import java.util.List;
  * off-screen handling.
  */
 public final class S3kDezBumperWallObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        RomObjectCodePointerProvider {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_DEZBumperWall (sonic3k.asm:96004) installs
+        // loc_497B4 (:96028), loc_497C2 (:96033) and loc_49804 (:96060).
+        // Every routine is $0004xxxx. Its SolidObjectFull2 rides publish Status_OnObj with this
+        // interact, so sub_13EFC (sonic3k.asm:26856-26883) reads the word for the Tails CPU.
+        return 0x0004;
+    }
+
 
     // Obj_DEZBumperWall mounting/contact faces describe collision geometry, not a logical facing body.
 

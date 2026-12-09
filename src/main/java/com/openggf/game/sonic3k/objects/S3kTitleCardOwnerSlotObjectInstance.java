@@ -23,7 +23,11 @@ public final class S3kTitleCardOwnerSlotObjectInstance extends AbstractObjectIns
         owner.requestsInLevelCard=true; owner.cardZone=zone; owner.cardAct=act;
         return owner;
     }
-    public S3kTitleCardOwnerSlotObjectInstance(ObjectSpawn spawn) { super(spawn, "TitleCardOwnerSlot"); }
+    public S3kTitleCardOwnerSlotObjectInstance(ObjectSpawn spawn) {
+        super(spawn, "TitleCardOwnerSlot");
+        // Obj_TitleCard (sonic3k.asm:62135-62158) owner never sets render_flags bit 2.
+        setRomWorldPositioned(false);
+    }
     @Override public void update(int vIntRunCount, PlayableEntity leader) {
         if(requestsInLevelCard) {
             requestsInLevelCard=false;

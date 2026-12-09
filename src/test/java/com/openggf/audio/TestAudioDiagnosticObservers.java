@@ -1,5 +1,6 @@
 package com.openggf.audio;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -154,7 +155,7 @@ class TestAudioDiagnosticObservers {
                 lifecycle.add(event);
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
 
         audio.playMusic(0x81);
@@ -221,7 +222,7 @@ class TestAudioDiagnosticObservers {
                 contentionAdmissions.add(admission.source().descriptor().id());
             }
         });
-        audio.setAudioProfile(profile(rejecting));
+        installAudio(audio, profile(rejecting));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -249,7 +250,7 @@ class TestAudioDiagnosticObservers {
         AtomicInteger policyEvaluations = new AtomicInteger();
         List<AdmissionResult> decisions = new ArrayList<>();
         audio.setAdmissionObserver(decision -> decisions.add(decision.result()));
-        audio.setAudioProfile(profile(context -> {
+        installAudio(audio, profile(context -> {
             policyEvaluations.incrementAndGet();
             return new AdmissionResult(true, RejectionReason.NONE,
                     0x33, 0x72, 0xE2);
@@ -346,7 +347,7 @@ class TestAudioDiagnosticObservers {
                         + " as the unchanged original priority");
         AtomicInteger unresolvedEvaluations = new AtomicInteger();
         loader.sfxResults.put(0xA1, null);
-        audio.setAudioProfile(profile(context -> {
+        installAudio(audio, profile(context -> {
             unresolvedEvaluations.incrementAndGet();
             return SmpsRequestAdmissionPolicy.PERMISSIVE.evaluate(context);
         }));
@@ -421,7 +422,7 @@ class TestAudioDiagnosticObservers {
 
     @Test
     void defaultManagerLeavesDriverDiagnosticsActuallyDisabled() {
-        audio.setAudioProfile(profile(null));
+        installAudio(audio, profile(null));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -454,7 +455,7 @@ class TestAudioDiagnosticObservers {
                     context.resolvedSoundId() == 0xA0 ? 0xE0 : 0xE1);
         };
         GameAudioProfile backendProfile = profile(policy);
-        audio.setAudioProfile(backendProfile);
+        installAudio(audio, backendProfile);
         audio.setRom(mock(Rom.class));
         HeadlessSmpsAudioBackend backend = new HeadlessSmpsAudioBackend(
                 SonicConfigurationService.getInstance(), null, audio);
@@ -483,7 +484,7 @@ class TestAudioDiagnosticObservers {
                 lifecycle.add(event);
             }
         });
-        backend.setAudioProfile(backendProfile);
+        installAudio(backend, backendProfile);
 
         backend.playSmps(new LongRunningMusicData(0x81),
                 AudioTestFixtures.EMPTY_DAC,
@@ -548,7 +549,7 @@ class TestAudioDiagnosticObservers {
                 lifecycle.add(event);
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playSfx(0xA0);
         audio.presentFrame(PresentationMode.SILENT);
@@ -600,7 +601,7 @@ class TestAudioDiagnosticObservers {
 
     @Test
     void preparedRestoreDefersCrossObserverEventsUntilCommitAndDiscardsThem() {
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -625,7 +626,7 @@ class TestAudioDiagnosticObservers {
 
     @Test
     void failedPreparedRestoreDiscardsEventsFromAlreadyRecreatedDrivers() {
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -991,7 +992,7 @@ class TestAudioDiagnosticObservers {
                 throw new IllegalStateException("admission capture failed");
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1018,7 +1019,7 @@ class TestAudioDiagnosticObservers {
             }
         });
         loader.musicResults.put(0x81, new LongRunningMusicData());
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1036,7 +1037,7 @@ class TestAudioDiagnosticObservers {
                 throw new IllegalStateException("standalone failed");
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
 
         audio.playSfx(0xA0);
@@ -1133,7 +1134,7 @@ class TestAudioDiagnosticObservers {
             @Override
             public void onPsgWrite(int value) { }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1169,7 +1170,7 @@ class TestAudioDiagnosticObservers {
                 }
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1201,7 +1202,7 @@ class TestAudioDiagnosticObservers {
                 }
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1231,7 +1232,7 @@ class TestAudioDiagnosticObservers {
                 }
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
 
         audio.playSfx(0xA0);
@@ -1257,7 +1258,7 @@ class TestAudioDiagnosticObservers {
             public void onPsgWrite(int value) {
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
 
         audio.playMusic(0x81);
@@ -1292,7 +1293,7 @@ class TestAudioDiagnosticObservers {
                 }
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1330,7 +1331,7 @@ class TestAudioDiagnosticObservers {
                 lifecycle.add(event);
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1372,7 +1373,7 @@ class TestAudioDiagnosticObservers {
             public void onPsgWrite(int value) {
             }
         });
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playSfx(0xA0);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1381,7 +1382,7 @@ class TestAudioDiagnosticObservers {
         audio.destroy();
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1396,7 +1397,7 @@ class TestAudioDiagnosticObservers {
         audio.destroy();
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1410,7 +1411,7 @@ class TestAudioDiagnosticObservers {
 
     @Test
     void legacyStandalonePcmObserverFailureStillEscapesUntilTask6() {
-        audio.setAudioProfile(profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
+        installAudio(audio, profile(SmpsRequestAdmissionPolicy.PERMISSIVE));
         audio.setRom(mock(Rom.class));
         audio.captureLogicalSnapshot();
         AudioPresentationSourceFactory factory = presentationFactory();
@@ -1521,7 +1522,7 @@ class TestAudioDiagnosticObservers {
                     }
                 });
         try (var lease = audio.acquireDiagnosticObservers(set)) {
-            audio.setAudioProfile(profile(null));
+            installAudio(audio, profile(null));
             audio.setRom(mock(Rom.class));
             assertEquals(60, audio.presentationFrameRate());
             assertEquals(expectedConstructorSilenceWrites(), writes,
@@ -1540,7 +1541,7 @@ class TestAudioDiagnosticObservers {
             assertTrue(lifecycle.stream().anyMatch(event -> event.kind() == LifecycleKind.DRIVER_CREATED));
 
             writes.clear();
-            audio.setAudioProfile(profile(null));
+            installAudio(audio, profile(null));
             assertNotSame(firstFactory, presentationFactory());
             assertEquals(expectedConstructorSilenceWrites(), writes,
                     "base-profile replacement constructs another observed physical session");
@@ -1556,7 +1557,7 @@ class TestAudioDiagnosticObservers {
             assertTrue(lease.active());
             assertNull(presentationFactory());
             assertSame(set.chipWrite(), backend.chip);
-            audio.setAudioProfile(profile(null));
+            installAudio(audio, profile(null));
             audio.setRom(mock(Rom.class));
             audio.presentationFrameRate();
             assertEquals(expectedConstructorSilenceWrites(), writes,
@@ -1610,7 +1611,7 @@ class TestAudioDiagnosticObservers {
             }
             @Override public void onPsgWrite(int value) { recorder.onPsgWrite(value); }
         });
-        audio.setAudioProfile(profile(null));
+        installAudio(audio, profile(null));
         audio.setRom(mock(Rom.class));
         audio.setScenePcmSource(null);
         List<String> expected = expectedConstructorSilenceWrites();
@@ -1778,7 +1779,7 @@ class TestAudioDiagnosticObservers {
         audio.setDriverServiceObserver(set.driverService());
         audio.setChipWriteObserver(set.chipWrite());
         audio.setSfxContentionObserver(set.sfxContention());
-        audio.setAudioProfile(profile(null));
+        installAudio(audio, profile(null));
         audio.setRom(mock(Rom.class));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.SILENT);
@@ -1812,7 +1813,7 @@ class TestAudioDiagnosticObservers {
         audio.setBackend(backend);
         var set = diagnosticSet(recordingChipObserver(new ArrayList<>()));
         try (var lease = audio.acquireDiagnosticObservers(set)) {
-            audio.setAudioProfile(profile(null));
+            installAudio(audio, profile(null));
             audio.setRom(mock(Rom.class));
             audio.presentationFrameRate();
             AudioPresentationProducer previous = AudioManagerTestDiagnostics.presentationField(
@@ -1857,7 +1858,7 @@ class TestAudioDiagnosticObservers {
             @Override public void onPsgWrite(int value) { }
         });
         try (var lease = audio.acquireDiagnosticObservers(set)) {
-            audio.setAudioProfile(profile(null));
+            installAudio(audio, profile(null));
             audio.setRom(mock(Rom.class));
             audio.playMusic(0x81);
             audio.presentFrame(PresentationMode.SILENT);

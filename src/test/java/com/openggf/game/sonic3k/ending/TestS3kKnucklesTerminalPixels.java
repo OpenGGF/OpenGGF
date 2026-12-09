@@ -28,7 +28,7 @@ class TestS3kKnucklesTerminalPixels {
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(),10,1,settings);
             for(int input=0;input<30_000;input++) {
                 session.step(input<movie.getFrameCount()?movie.getFrame(input):null);
-                if(input>=8700||input%32==0)session.renderFrame();
+                if(input >= movie.getFrameCount() - 4 || input % 32 == 0)session.renderFrame();
                 assertEquals(GameMode.LEVEL,session.loop().getCurrentGameMode());
                 assertFalse(session.player().getDead(),"actual final route at input "+input);
                 var level=GameServices.level();
@@ -37,8 +37,9 @@ class TestS3kKnucklesTerminalPixels {
                         .stream().filter(p->p.phase()==7&&p.terminalInputReady()).findFirst().orElse(null);
                 if(post==null)continue;
                 assertEquals(0,GameServices.camera().getX(),"loc_58B7C resets the native camera");
-                assertEquals(0x1CB,GameServices.camera().getMinX(),"native arena words survive the reset");
-                assertEquals(0x1CB,GameServices.camera().getMaxX());
+                // loc_7D39E latches the native camera X at this tape's second defeat.
+                assertEquals(0x240,GameServices.camera().getMinX(),"native arena words survive the reset");
+                assertEquals(0x240,GameServices.camera().getMaxX());
                 var framing=(NativeArenaCameraFraming)level.getZoneFeatureProvider();
                 assertEquals(240,framing.presentationNativeHorizontalOrigin().orElseThrow());
                 assertEquals(0,state.ending().clouds().mask(),"loc_5B2CE disables new clouds");

@@ -9,9 +9,12 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.level.objects.*;
 import com.openggf.level.render.PatternSpriteRenderer;
 import java.util.ArrayList;
+import java.util.List;
 import static org.mockito.Mockito.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code Obj_LRZSwingingSpikeBall} (sonic3k.asm:88698-88805, ROM {@code $43500}).
@@ -23,6 +26,43 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * step past the last link.
  */
 class TestLrzSwingingSpikeBall {
+
+    @Test
+    void chainRestoresWithItsAnchorAndDetachesWhenRetired() {
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        ObjectManager manager = services.objectManager();
+        var ball = manager.createDynamicObject(() -> new LrzSwingingSpikeBallObjectInstance(
+                new ObjectSpawn(BASE_X, BASE_Y, OBJECT_ID, 3, 0, false, 0)));
+        ball.update(0, null);
+        var chain = manager.getActiveObjects().stream().filter(actor -> actor != ball).findFirst().orElseThrow();
+        var ballId = manager.objectQuery().identityOf(ball).orElseThrow();
+        var chainId = manager.objectQuery().identityOf(chain).orElseThrow();
+
+        var rewind = manager.rewindSnapshottable();
+        var captured = rewind.capture();
+        ball.update(1, null);
+        int nextX = ball.getX();
+        int nextY = ball.getY();
+        manager.removeDynamicObject(chain);
+        manager.removeDynamicObject(ball);
+        assertTrue(manager.getActiveObjects().isEmpty());
+
+        rewind.restore(captured);
+        var restored = (LrzSwingingSpikeBallObjectInstance) manager.objectQuery().resolve(ballId).orElseThrow();
+        var restoredChain = (AbstractObjectInstance) manager.objectQuery().resolve(chainId).orElseThrow();
+        assertNotSame(ball, restored);
+        assertNotSame(chain, restoredChain);
+        assertEquals(restored.getSlotIndex() + 1, restoredChain.getSlotIndex());
+        assertEquals(BASE_X, restored.baseX());
+        assertEquals(BASE_Y, restored.baseY());
+        restored.update(1, null);
+        assertEquals(nextX, restored.getX());
+        assertEquals(nextY, restored.getY());
+
+        manager.removeDynamicObject(restoredChain);
+        assertEquals(List.of(ballId), rewind.capture().dynamicObjects().stream()
+                .map(entry -> entry.objectId()).toList());
+    }
 
     @ParameterizedTest
     @CsvSource({"0,0", "0,1", "1,0", "1,1"})
@@ -36,22 +76,30 @@ class TestLrzSwingingSpikeBall {
                 : Sonic3kObjectArtKeys.LRZ2_SWINGING_SPIKE_BALL_CHAIN)).thenReturn(chain);
         when(manager.getRenderer(act == 0 ? Sonic3kObjectArtKeys.LRZ_SWINGING_SPIKE_BALL
                 : Sonic3kObjectArtKeys.LRZ2_SWINGING_SPIKE_BALL)).thenReturn(ballRenderer);
+        ObjectManager[] objects = new ObjectManager[1];
         var services = new StubObjectServices() {
             @Override public int currentAct() { return act; }
             @Override public ObjectRenderManager renderManager() { return manager; }
+            @Override public ObjectManager objectManager() { return objects[0]; }
         };
-        var object = ObjectConstructionContext.construct(services,
-                () -> new LrzSwingingSpikeBallObjectInstance(
-                        new ObjectSpawn(BASE_X, BASE_Y, OBJECT_ID, 3, flags, false, 0)));
-        object.setServices(services);
+        objects[0] = new ObjectManager(List.of(), null, 0, null, null,
+                services.graphicsManager(), services.camera(), services);
+        var object = objects[0].createDynamicObject(() -> new LrzSwingingSpikeBallObjectInstance(
+                new ObjectSpawn(BASE_X, BASE_Y, OBJECT_ID, 3, flags, false, 0)));
+        object.update(0, null);
+        var display = objects[0].getActiveObjects().stream().filter(actor -> actor != object)
+                .map(AbstractObjectInstance.class::cast).findFirst().orElseThrow();
+        assertEquals(object.getSlotIndex() + 1, display.getSlotIndex(),
+                "loc_4354E allocates the chain after the ball");
         // Cardinal positions from sub_43604: 16px per link, ball one step beyond.
         int[][] directions = {{1,0}, {0,1}, {-1,0}, {0,-1}};
         for (int frame = 0; frame < 128; frame++) {
-            object.update(frame, null);
+            if (frame > 0) object.update(frame, null);
             if (frame % 32 != 0) continue;
             int dx = directions[frame / 32][0];
             int dy = directions[frame / 32][1] * (flags == 0 ? 1 : -1);
             object.appendRenderCommands(new ArrayList<>());
+            display.appendRenderCommands(new ArrayList<>());
             for (int link = 1; link <= 3; link++) {
                 verify(chain).drawFrameIndex(1, BASE_X + dx * link * 16,
                         BASE_Y + dy * link * 16, false, false);

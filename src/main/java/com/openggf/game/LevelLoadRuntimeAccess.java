@@ -40,6 +40,18 @@ public final class LevelLoadRuntimeAccess {
         return Objects.requireNonNull(context.runtimeWorld, "Load attempt requires an explicit world");
     }
 
+    /** The player's two native Y publications within one fresh load. */
+    public record PlayerAssemblyY(short startPosition, short assembledPosition) {}
+
+    public static void recordPrimaryPlayerAssemblyY(LevelLoadContext context, short startPosition,
+                                                     short assembledPosition) {
+        context.primaryPlayerAssemblyY = new PlayerAssemblyY(startPosition, assembledPosition);
+    }
+
+    public static PlayerAssemblyY primaryPlayerAssemblyY(LevelLoadContext context) {
+        return context.primaryPlayerAssemblyY;
+    }
+
     public static void snapshotAuthoredCheckpoint(LevelLoadContext context, int x, int y, int post) {
         context.snapshotAuthoredCheckpoint(x, y, post);
     }

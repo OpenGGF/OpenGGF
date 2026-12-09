@@ -37,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.audio.TestSmpsConfigAuthorityContract.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,7 +90,7 @@ class TestSmpsConfigAuthorityRomContract {
             if (explicit) {
                 backend = new HeadlessSmpsAudioBackend(configuration(), null, () -> {}, authority);
                 scope.backends.add(backend);
-                backend.setAudioProfile(new Sonic3kAudioProfile());
+                installAudio(backend, new Sonic3kAudioProfile());
             } else backend = scope.backend(() -> {});
             backend.setChipWriteObserver(observer);
             backend.setDriverServiceObserver(observer);

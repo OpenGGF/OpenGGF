@@ -67,7 +67,6 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     private static final int TRIGGER_PLAYER_Y = 0x01C0;
     private static final int POST_COLLAPSE_CAMERA_MAX_X = 0x3EA0;
     private static final int POST_COLLAPSE_MIN_FOLLOW_LIMIT_X = 0x3E50;
-    private static final int INC_LEVEL_END_X_STEP = 0x4000;
     private static final int APPROACH_NEAR_X = 0x70;
     private static final int APPROACH_NEAR_Y = 0x60;
     private static final int POST_COLLAPSE_NEAR_X = 0x60;
@@ -109,8 +108,6 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     private boolean flameVisible;
     private int headAnimationTimer;
     private int headFrame = HEAD_FRAME_NORMAL_A;
-    private int postCollapseMaxXAccumulator;
-    private boolean postCollapseMaxXActive;
     private boolean minibossSpawned;
     private boolean droppedBoxArmed;
     private int droppedBoxTimer;
@@ -192,14 +189,16 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
             case ROUTINE_WAIT_FOR_COLLAPSE_TRIGGER -> updateWaitForCollapseTrigger(player);
             case ROUTINE_WAIT_FOR_COLLAPSE_CLEAR -> {
                 if (collapseEventFinished()) {
-                    unlockPostCollapseCamera();
-                    // CreateChild6_Simple allocates Obj_IncLevEndXGradual after
-                    // Robotnik's slot, so Process_Sprites executes the new
-                    // child once on this same frame. Seed its first $4000
-                    // accumulator step here even though it has no integer
-                    // carry yet.
-                    updatePostCollapseCameraMax();
                     queueCollapseMinibossBoxArt();
+                    // loc_8CC8C (sonic3k.asm:192362-192369) creates the
+                    // after-current Child6_IncLevX worker. Its callback keeps
+                    // running after Robotnik advances to the second rise.
+                    var extender = spawnAfterCurrentSibling(
+                            () -> new S3kIncLevelEndXGradualInstance(motion.x, motion.y));
+                    if (extender.getSlotIndex() >= 0) {
+                        // Only the admitted worker may ease the live limit.
+                        services().camera().setMaxXTarget((short) POST_COLLAPSE_CAMERA_MAX_X);
+                    }
                     routine = ROUTINE_AFTER_COLLAPSE;
                 }
             }
@@ -508,7 +507,6 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
 
     private void updateAfterCollapse(AbstractPlayableSprite player) {
         updatePostCollapseCameraMin();
-        updatePostCollapseCameraMax();
         // ROM loc_8CCB4 calls Find_SonicTails, which selects the nearer native
         // P1/P2 by horizontal distance before testing d2 against $60. The
         // update argument is only a fallback for isolated object fixtures that
@@ -580,37 +578,10 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
                 && manager.getLbzEvents().isEndingCollapseFinished();
     }
 
-    private void unlockPostCollapseCamera() {
-        postCollapseMaxXAccumulator = 0;
-        postCollapseMaxXActive = true;
-    }
-
     private void updatePostCollapseCameraMin() {
         int cameraX = services().camera().getX() & 0xFFFF;
         if (cameraX < POST_COLLAPSE_MIN_FOLLOW_LIMIT_X) {
             services().camera().setMinX((short) cameraX);
-        }
-    }
-
-    private void updatePostCollapseCameraMax() {
-        if (!postCollapseMaxXActive) {
-            return;
-        }
-        int currentMax = services().camera().getMaxX() & 0xFFFF;
-        if (currentMax >= POST_COLLAPSE_CAMERA_MAX_X) {
-            services().camera().setMaxX((short) POST_COLLAPSE_CAMERA_MAX_X);
-            postCollapseMaxXActive = false;
-            return;
-        }
-
-        postCollapseMaxXAccumulator += INC_LEVEL_END_X_STEP;
-        int delta = postCollapseMaxXAccumulator >>> 16;
-        int nextMax = currentMax + delta;
-        if (nextMax >= POST_COLLAPSE_CAMERA_MAX_X) {
-            services().camera().setMaxX((short) POST_COLLAPSE_CAMERA_MAX_X);
-            postCollapseMaxXActive = false;
-        } else {
-            services().camera().setMaxX((short) nextMax);
         }
     }
 

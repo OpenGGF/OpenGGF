@@ -98,7 +98,7 @@ class TestS3kEndingS3EyecatchTail {
                 assertEquals(GameMode.LEVEL,session.loop().getCurrentGameMode());
                 assertFalse(session.player().getDead(),"accepted SSZ2 inlet at input "+input);
                 // Render before and throughout the whole terminal, preserving publication state.
-                if(input>=8700||input%32==0)session.renderFrame();
+                if(input >= movie.getFrameCount() - 4 || input % 32 == 0)session.renderFrame();
                 var post=GameServices.level().getObjectManager().activeObjectsOfType(S3kPostCreditsObjectInstance.class)
                         .stream().findFirst().orElse(null);
                 if(post==null||post.phase()!=6)continue;

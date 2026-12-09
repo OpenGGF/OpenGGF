@@ -13,9 +13,14 @@ public final class VerificationJobQueue {
     private static final long TERMINAL_CACHE_MILLIS = 60_000;
     public enum State { AWAITING_UPLOAD, QUEUED, LEASED, DONE, VOID }
 
-    public record LaunchPolicy(String mode,String monitors,boolean swapEnabled) {
+    /** The frozen launch rules a recording must match; {@code laps} is the room's arena lap total. */
+    public record LaunchPolicy(String mode,String monitors,boolean swapEnabled,int laps) {
+        public LaunchPolicy(String mode,String monitors,boolean swapEnabled) {
+            this(mode,monitors,swapEnabled,com.openggf.net.protocol.ControlMessage.RoundConfig.DEFAULT_ARENA_LAPS);
+        }
         public static LaunchPolicy from(com.openggf.net.protocol.ControlMessage.RaceLaunch launch) {
-            return launch == null ? null : new LaunchPolicy(launch.config().mode(),launch.config().monitors(),launch.swapEnabled());
+            return launch == null ? null : new LaunchPolicy(launch.config().mode(),launch.config().monitors(),
+                    launch.swapEnabled(),launch.config().laps());
         }
         static LaunchPolicy legacyTimeAttack() { return new LaunchPolicy("TIME_ATTACK","NORMAL",false); }
     }

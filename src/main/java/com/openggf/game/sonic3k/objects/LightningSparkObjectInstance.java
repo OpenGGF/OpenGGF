@@ -21,6 +21,7 @@ import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.sprites.art.SpriteArtSet;
 
 import java.util.List;
@@ -36,7 +37,8 @@ import java.util.Arrays;
  * than through PlayerSpriteRenderer/DPLC, matching the ROM where spark art is
  * DMA-loaded once at init (not managed by PLCLoad_Shields).
  */
-public class LightningSparkObjectInstance extends AbstractObjectInstance implements RewindRecreatable {
+public class LightningSparkObjectInstance extends AbstractObjectInstance
+        implements RewindRecreatable, RomWorldPositionedObject {
 
     /** Gravity per frame in subpixels (sonic3k.asm:34889: addi.w #$18,y_vel(a0)) */
     private static final int GRAVITY = 0x18;
@@ -258,6 +260,16 @@ public class LightningSparkObjectInstance extends AbstractObjectInstance impleme
     @Override
     public int getY() {
         return currentY;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_LightningShield_CreateSpark (sonic3k.asm:34851-34877) sets render_flags bit 2.
+        currentX = (currentX + offsetX) & 0xFFFF;
+        currentY = (currentY + offsetY) & 0xFFFF;
+        motionState.x = currentX;
+        motionState.y = currentY;
+        updateDynamicSpawn(currentX, currentY);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.data.Rom;
 import com.openggf.game.DynamicWaterHandler;
 import com.openggf.game.GameServices;
@@ -203,6 +204,7 @@ public class WaterSystem implements RewindSnapshottable<WaterSystemSnapshot> {
      * @deprecated Use {@link #loadForLevelFromProvider(WaterDataProvider, Rom, int, int, PlayerCharacter)} instead.
      *             Retained for backward compatibility with tests.
      */
+    @EngineOnly
     @Deprecated
     public void loadForLevel(Rom rom, int zoneId, int actId, List<ObjectSpawn> objects) {
         String key = makeKey(zoneId, actId);

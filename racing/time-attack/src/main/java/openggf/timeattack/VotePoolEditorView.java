@@ -154,7 +154,12 @@ public final class VotePoolEditorView {
         editingNew = false;
         draftName = name;
         draftActs.clear();
-        draftActs.addAll(pool.acts());
+        // An older pool may hold a solo-only exit act; drop it, since the editor lists no row to clear it.
+        // Arenas a Time Attack page does not list are kept, as save() keeps them.
+        Set<String> soloOnly = new java.util.HashSet<>();
+        TimeAttackTrackCatalog.eligibleFor(gameId).stream().filter(track -> track.modes().isEmpty())
+                .forEach(track -> soloOnly.add(poolText(track)));
+        pool.acts().stream().filter(act -> !soloOnly.contains(act)).forEach(draftActs::add);
         enterEditPage();
     }
 
@@ -509,7 +514,8 @@ public final class VotePoolEditorView {
         for (TimeAttackTrackCatalog.Track track : eligible) detailsRow(text, track);
         if (!arenas.isEmpty()) {
             text.section("Arenas");
-            text.line("Arenas race in Competition rooms only: " + arenas.getFirst().lapCount() + " laps each.");
+            text.line("In rooms, arenas race in Competition mode only, over the room's lap total (1 to 9, "
+                    + arenas.getFirst().lapCount() + " unless the host changes it).");
             for (TimeAttackTrackCatalog.Track track : arenas) detailsRow(text, track);
         }
         return text;

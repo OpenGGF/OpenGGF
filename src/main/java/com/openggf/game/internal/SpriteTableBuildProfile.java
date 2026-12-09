@@ -21,5 +21,8 @@ public interface SpriteTableBuildProfile {
     enum PlacedRingY { OBJECT_MAPPING, MASK_11_BEFORE_BIAS, BIAS_BEFORE_SCREEN_WRAP }
     PlacedRings placedRingEmission();
     default PlacedRingY placedRingY() { return PlacedRingY.OBJECT_MAPPING; }
+    /** Direct presentation also shows the timer update that publishes the prepared sprites. */
+    default boolean projectsHudTimerAtPublication() { return false; }
+
     default boolean lostRingHighPriority() { return true; }
 }

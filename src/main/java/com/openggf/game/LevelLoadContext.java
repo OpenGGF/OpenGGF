@@ -56,6 +56,7 @@ public class LevelLoadContext {
     private boolean queueFreshLevelRuntimeArt;
     private LevelDescriptor levelData;
     private int spawnY = -1;
+    LevelLoadRuntimeAccess.PlayerAssemblyY primaryPlayerAssemblyY;
     boolean sceneSpawnYOverride;
     private LevelAssemblyKind assemblyKind = LevelAssemblyKind.DECODE_ONLY;
     private InitialProcessSpritesLifecycle requestedInitialProcessSpritesLifecycle =
@@ -170,6 +171,7 @@ public class LevelLoadContext {
      */
     public void resetInitialProcessSpritesRequestForLoadAttempt() {
         requestedInitialProcessSpritesLifecycle = InitialProcessSpritesLifecycle.NONE;
+        primaryPlayerAssemblyY = null;
     }
 
     /**

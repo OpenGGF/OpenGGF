@@ -19,13 +19,16 @@ Level implementation and validation: [zone and act test standard](guide/contribu
 [standardisation plan](architecture/plans/2026-09-13-level-test-standardisation.md).
 
 Maintainers publishing a release should start with
-[Publishing a GitHub release](project/release-publishing.md): a push to
+[Publishing an OpenGGF release](project/release-publishing.md): a push to
 `master` automatically publishes after validation and builds succeed.
 
 - [Agent workflow](agent-workflow/) contains agent procedures, runbooks, and
   reusable prompts.
 - [Architecture](architecture/) contains current architecture references and
-  dated engineering artifacts.
+  dated engineering artifacts that are still cited.
+- [Archive](archive/) contains frozen historical plans, audits, research and
+  validation records moved out of the active architecture tree. Disassembly
+  citation checks and the live documentation link check leave them alone.
 - [Assets](assets/) contains presentation and documentation assets.
 - [Changelog](changelog/) contains detailed release history.
 - [Guide](guide/) contains player, level-author, contributor, and ROM cross-referencing
@@ -63,7 +66,7 @@ Architecture artifacts are classified by the question they answer:
   link published author notes to executed support and limitation checks.
 
 External trace producers and analysis utilities are documented in the pinned
-[`OpenGGF/TraceChaser`](https://github.com/OpenGGF/TraceChaser) submodule under
+[`OpenGGF/TraceChaser`](https://git.openggf.com/OpenGGF/TraceChaser) submodule under
 `tools/tracechaser/docs/`. OpenGGF's dated extraction design, plan, inventory,
 and validation records remain here as historical engineering evidence.
 

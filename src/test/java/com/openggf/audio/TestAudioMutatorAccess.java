@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
@@ -19,7 +20,7 @@ class TestAudioMutatorAccess {
     private AudioManager audio;
     @BeforeEach void setup() {
         audio = AudioManager.getInstance();
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         audio.setRom(TestEnvironment.currentRom());
     }
     @AfterEach void cleanup() { audio.resetState(); }

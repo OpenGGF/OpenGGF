@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.when;
 class TestTraceReplaySessionBootstrapClockParity {
     private static final Path RUN = Path.of(
             "src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds");
+    private static final Path SLICES = Path.of("src/test/resources/traces/s3k");
     private static Bk2Movie movie;
 
     @BeforeAll
@@ -54,6 +56,55 @@ class TestTraceReplaySessionBootstrapClockParity {
     void completedInputRowCanWrapTheLowWord() {
         assertEquals(0x10000, TraceReplaySessionBootstrap.reconstructRowZeroVblankCounter(0, 0xFFFF));
         assertEquals(0xFFFF, TraceReplaySessionBootstrap.reconstructRowZeroVblankCounter(0xFFFF, 0x10000));
+    }
+
+    @Test
+    void standaloneSliceUsesItsDeclaredPowerOnMovie() throws Exception {
+        var trace = TraceData.load(SLICES.resolve("mhz_completerun"));
+        var sliceMovie = new Bk2MovieLoader().load(
+                SLICES.resolve("_movies").resolve("s3k-complete-sonic-tails.bk2"));
+
+        assertEquals(209756, trace.metadata().bk2FrameOffset());
+        assertEquals(0x3329, trace.initialVblankCounter());
+        int beforeRowZero = TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace, sliceMovie);
+        assertEquals(0x00033328, beforeRowZero);
+        assertEquals(0x00035CAF, beforeRowZero + 1 + 10630);
+        assertEquals(0x3328, TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace));
+        assertEquals(0x3328, TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace, movie));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "original.bk2, wrong, false",
+            "original.bk2, '', false",
+            "missing.bk2, cartridge, false",
+            "'', cartridge, false",
+            "original.bk2, cartridge, true"
+    })
+    void sliceMustCorroborateItsDeclaredRecording(
+            String source, String checksum, boolean invalidManifest, @TempDir Path dir) throws Exception {
+        Path slice = Files.createDirectory(dir.resolve("slice"));
+        if (invalidManifest) {
+            Files.writeString(dir.resolve("run_manifest.json"), "{}");
+        }
+        Path original = Files.createFile(slice.resolve("original.bk2"));
+        Path metadata = slice.resolve("metadata.json");
+        Files.writeString(metadata, """
+                {"trace_schema":5,"game":"s3k","zone":"mhz","zone_id":7,"act":1,
+                 "bk2_frame_offset":209756,"source_bk2":"%s","rom_checksum":"%s"}
+                """.formatted(source, checksum));
+        var trace = mock(TraceData.class);
+        when(trace.metadata()).thenReturn(TraceMetadata.load(metadata));
+        when(trace.sourceDirectory()).thenReturn(Optional.of(slice));
+        when(trace.frameCount()).thenReturn(1);
+        when(trace.getFrame(0)).thenReturn(TraceFixtures.frameWithCounters(0, 0x3329));
+        when(trace.initialVblankCounter()).thenReturn(0x3329);
+        var attached = mock(Bk2Movie.class);
+        when(attached.getSourcePath()).thenReturn(original);
+        when(attached.getFrameCount()).thenReturn(209757);
+        when(attached.getHeaderMetadata()).thenReturn(Map.of("Platform", "GEN", "SHA1", "cartridge"));
+
+        assertEquals(0x3328, TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace, attached));
     }
 
     @Test

@@ -103,4 +103,87 @@ class TestLevelBoundsMaskTransition {
         transition.restore(fresh);
         assertNull(transition.sample());
     }
+
+    @Test void exactRowsSurviveSettledFramesCameraMotionInterruptionAndRewind() {
+        var transition = new LevelBoundsMaskTransition();
+        for (int tick = 0; tick < 4; tick++) {
+            assertRow(advance(transition, -2, 805, tick, 1000 - tick, 800),
+                    tick, 800, x -> 0f);
+        }
+
+        for (int tick = 4; tick <= 12; tick++) {
+            int shift = tick - 4;
+            float progress = (tick - 3) / 23f;
+            assertRow(advance(transition, 240 + shift, 560 + shift, tick, 997 - shift, 800),
+                    tick, 800, x -> x < 240 + shift || x >= 560 + shift ? progress : 0f);
+        }
+
+        var saved = transition.capture();
+        runInterruptedLockAndRelease(transition);
+        var released = transition.capture();
+        transition.restore(saved);
+        runInterruptedLockAndRelease(transition);
+        assertEquals(released, transition.capture());
+
+        assertRow(advance(transition, 10, 100, 70, 10000, 320), 70, 320, x -> 0f);
+        assertRow(advance(transition, 20, 150, 71, 10001, 320), 71, 320, x -> 0f);
+    }
+
+    @Test void aSettledMaskWithUnchangedScreenBoundsStillReprojectsOnCameraMotion() {
+        var transition = new LevelBoundsMaskTransition();
+        assertRow(advance(transition, 240, 560, 0, 1000, 800), 0, 800,
+                x -> x < 240 || x >= 560 ? 1f : 0f);
+        var settled = transition.capture();
+
+        assertRow(advance(transition, 240, 560, 1, 1010, 800), 1, 800, x -> {
+            if (x < 230 || x >= 560) return 1f;
+            if (x < 240) return 1f / 23;
+            return x >= 550 ? 1f - 1f / 23 : 0f;
+        });
+        var moved = transition.capture();
+
+        transition.restore(settled);
+        advance(transition, 240, 560, 1, 1010, 800);
+        assertEquals(moved, transition.capture());
+    }
+
+    private static void runInterruptedLockAndRelease(LevelBoundsMaskTransition transition) {
+        float oldOpacity = 9 / 23f;
+        for (int tick = 13; tick <= 38; tick++) {
+            float leftProgress = Math.min(23, tick - 12) / 23f;
+            float rightProgress = Math.min(23, tick - 3) / 23f;
+            assertRow(advance(transition, 100, 568, tick, 989, 800), tick, 800, x -> {
+                if (x < 100) return oldOpacity + (1 - oldOpacity) * leftProgress;
+                if (x < 248) return oldOpacity + (0 - oldOpacity) * leftProgress;
+                return x >= 568 ? rightProgress : 0f;
+            });
+        }
+        for (int tick = 39; tick <= 61; tick++) {
+            float progress = (tick - 38) / 23f;
+            assertRow(advance(transition, 0, 800, tick, 989, 800), tick, 800,
+                    x -> x < 100 || x >= 568 ? 1 - progress : 0f);
+        }
+        assertRow(advance(transition, 0, 800, 62, 1003, 800), 62, 800, x -> 0f);
+        assertRow(advance(transition, -1, 802, 63, 1010, 800), 63, 800, x -> 0f);
+    }
+
+    private static ArenaMaskState advance(LevelBoundsMaskTransition transition,
+            int left, int right, int tick, int camera, int width) {
+        transition.advance(new ArenaMaskState(left, right, tick), camera, width);
+        var snapshot = transition.capture();
+        assertEquals(camera, snapshot.cameraX());
+        assertEquals(width, snapshot.width());
+        assertEquals(tick, snapshot.tick());
+        assertEquals(left, snapshot.sample().left());
+        assertEquals(right, snapshot.sample().right());
+        return transition.sample();
+    }
+
+    private static void assertRow(ArenaMaskState sample, int tick, int width,
+            java.util.function.IntFunction<Float> expected) {
+        assertEquals(tick, sample.noiseFrame());
+        for (int x = 0; x < width; x++) {
+            assertEquals(expected.apply(x).floatValue(), sample.opacityAt(x), "tick " + tick + ", column " + x);
+        }
+    }
 }

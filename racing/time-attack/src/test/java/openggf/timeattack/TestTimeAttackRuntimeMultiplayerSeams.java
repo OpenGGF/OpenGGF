@@ -1,6 +1,9 @@
 package openggf.timeattack;
 
+import com.openggf.mods.run.GhostPose;
+import com.openggf.mods.run.RunHandle;
 import com.openggf.net.ghost.GhostFrame;
+import com.openggf.net.identity.PlayerAppearance;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -136,6 +139,35 @@ class TestTimeAttackRuntimeMultiplayerSeams {
         runtime.beginAttemptForTest("0.6:cafe");
         runtime.tickForTest(0, false, false, -1, frame(1));
         assertEquals(8, runtime.activeGhostsForTest().size());
+    }
+
+    @Test
+    void visiblePeerGetsALiveSlotWhileAnOldPoseFadesInASeparateSlot(@TempDir Path root) {
+        TimeAttackRuntime runtime = armedRuntime(root);
+        runtime.attachHandle(new RunHandle() {
+            @Override public void retry() { }
+            @Override public void leave() { }
+            @Override public void spectate(boolean active, int dx, int dy) { }
+            @Override public boolean isActive() { return true; }
+            @Override public Viewport viewport() { return new Viewport(1000, 0, 800, 224); }
+        });
+        List<GhostPose> extras = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            extras.add(new GhostPose("net:" + i, "sonic",
+                    TimeAttackRuntime.poseOf(frame(i)), null, 1f));
+        }
+        GhostPose visible = new GhostPose("net:8", "sonic", TimeAttackRuntime.poseOf(frame(1799)), null, 1f);
+        GhostPose tail = new GhostPose("net:9", "sonic", TimeAttackRuntime.poseOf(frame(1700)),
+                null, 0.5f, PlayerAppearance.STOCK, true);
+        extras.add(visible);
+        extras.add(tail);
+        runtime.setExtraGhostSupplier(() -> extras);
+
+        List<GhostPose> active = runtime.activeGhostsForTest();
+        assertEquals(9, active.size());
+        assertTrue(active.contains(visible));
+        assertTrue(active.contains(tail));
+        assertFalse(active.contains(extras.get(7)));
     }
 
     @Test

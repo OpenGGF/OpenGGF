@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
@@ -278,7 +279,7 @@ class TestSitarHeroS2SongCatalogue {
             var config = SonicConfigurationService.createStandalone();
             config.setConfigValue(SonicConfiguration.FPS, 60);
             config.setConfigValue(SonicConfiguration.REGION, "NTSC");
-            var audio = AudioManager.createStandalonePresentation("s2", new Sonic2AudioProfile(), config,
+            var audio = AudioManager.createStandalonePresentation("s2", new Sonic2AudioProfile(), AudioRules.DEFAULT, config,
                     PerformanceProfiler.getInstance(), new NoDeviceAudioSink(sampleRate),
                     new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
             try (var music = SceneMusicFactory.create(audio, ignored -> rom)) {

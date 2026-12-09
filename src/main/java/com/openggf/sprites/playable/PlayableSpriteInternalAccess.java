@@ -252,10 +252,61 @@ public final class PlayableSpriteInternalAccess {
      * a logical word can retain both horizontal buttons (Sonic_ChgJumpDir,
      * sonic3k.asm:23129-23158).
      */
+    /**
+     * Forces the held and pressed bytes of the logical pad word separately
+     * (Ctrl_*_held_logical / Ctrl_*_pressed_logical). Only the pressed jump bit
+     * is consumed; it supplies the frame's logical jump press.
+     */
+    public static void setForcedInputMasks(AbstractPlayableSprite sprite, int heldMask, int pressedMask) {
+        // The held word goes through the public setter (as restoreForcedInput);
+        // the write that follows replaces only the pressed byte.
+        sprite.setForcedInputMask(heldMask);
+        PlayableForcedInput.write(sprite, heldMask, pressedMask);
+    }
+
+    public static int forcedPressedMask(AbstractPlayableSprite sprite) {
+        return sprite.forcedPressedMask;
+    }
+
+    /**
+     * Saves the forced held/pressed bytes, then clears the forced word and its
+     * one-shot latches (as {@link AbstractPlayableSprite#clearForcedInputMask}).
+     */
+    public static int takeForcedInput(AbstractPlayableSprite sprite) {
+        int packed = sprite.getForcedInputMask() | (sprite.forcedPressedMask << 8);
+        sprite.clearForcedInputMask();
+        return packed;
+    }
+
+    /** Restores the held word through the public setter, then its separate pressed byte. */
+    public static void restoreForcedInput(AbstractPlayableSprite sprite, int packed) {
+        int held = packed & 0xFF;
+        sprite.setForcedInputMask(held);
+        PlayableForcedInput.write(sprite, held, (packed >>> 8) & 0xFF);
+    }
+
     public static void writeScriptedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
         sprite.setForcedInputMask(heldMask);
+        PlayableForcedInput.write(sprite, heldMask, jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
         sprite.forceInputRight = false;
         sprite.logicalInputStateForScript(heldMask, jumpPress);
+    }
+
+    /** Publishes a logical word that the next ordinary player pass reads under the copy lock. */
+    public static void writeRetainedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
+        lockControllerCopy(sprite);
+        sprite.setForcedInputMask(0);
+        sprite.logicalInputStateForScript(heldMask, jumpPress);
+    }
+
+    /** Writes a level object's signed P2 lock and its separate logical held and press bytes. */
+    public static void lockController2WithScriptedLogicalInput(
+            AbstractPlayableSprite sidekick, int heldMask, int pressedMask) {
+        writeScriptedLogicalInput(sidekick, heldMask, (pressedMask & AbstractPlayableSprite.INPUT_JUMP) != 0);
+        SidekickCpuController cpu = sidekick.getCpuController();
+        if (cpu != null) {
+            cpu.lockController2WithScriptedLogicalInput(heldMask, pressedMask);
+        }
     }
 
     /**

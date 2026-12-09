@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import com.openggf.audio.presentation.PresentationMode;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -101,7 +102,7 @@ class TestSegaPcmCommandRouting {
         RecordingBackend backend = new RecordingBackend();
         AudioManager audio = AudioManager.getInstance();
         audio.setBackend(backend);
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         audio.setRom(rom);
 
         java.util.List<String> writes = new java.util.ArrayList<>();
@@ -168,7 +169,7 @@ class TestSegaPcmCommandRouting {
         Rom rom = GameServices.rom().getRom();
         AudioManager audio = AudioManager.getInstance();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         audio.setRom(rom);
         java.util.List<String> writes = new java.util.ArrayList<>();
         audio.setChipWriteObserver(

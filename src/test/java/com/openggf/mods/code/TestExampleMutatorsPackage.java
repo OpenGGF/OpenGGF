@@ -110,6 +110,7 @@ class TestExampleMutatorsPackage {
                 var contextForPatch = new PatchContext(rom -> { throw new java.io.IOException("No ROM fixture needed"); }, injectedConfig);
                 var decorated=game.explicitPatches().getFirst().apply(nativeModule,contextForPatch);
                 assertEquals(nativeModule.getGameId(),decorated.getGameId());
+                assertEquals(nativeModule.requiredDisplayAspect(), decorated.requiredDisplayAspect());
                 assertNull(decorated.getDataSelectProvider(),"Lab Start cannot route into a stock save-slot selection");
                 assertEquals(nativeModule.supportsSidekick(),decorated.supportsSidekick(),"Native team support stays with the base module");
                 var support=decorated.getGameService(MutatorSupportProfile.class);

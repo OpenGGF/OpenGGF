@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -100,7 +101,7 @@ class TestMusicAndSfxVolumeRom {
         audio.setBackend(new SinkBackend(sink));
         audio.setRom(rom);
         Sonic2AudioProfile profile = new Sonic2AudioProfile(event -> { });
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setSoundMap(profile.getSoundMap());
         return sink;
     }

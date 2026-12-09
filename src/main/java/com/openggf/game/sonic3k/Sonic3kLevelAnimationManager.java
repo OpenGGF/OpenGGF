@@ -320,6 +320,11 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     }
 
     @Override
+    public void restoreAizVineAngleWord(int word) {
+        globalAnimationState.restoreAizVineAngleWord(word);
+    }
+
+    @Override
     public void advanceForSeamlessTransition() {
         globalAnimationState.advanceChangeRingFrame();
     }

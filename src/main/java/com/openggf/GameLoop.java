@@ -57,11 +57,9 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.session.ScheduledPlaybackInputOps;
 import com.openggf.game.session.SessionManager;
-import com.openggf.integration.presence.PresenceFormatter;
+import com.openggf.integration.presence.DesktopPresence;
 import com.openggf.integration.presence.PresenceManager;
 import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
-import com.openggf.integration.presence.discord.DiscordIpcPresenceClient;
-import com.openggf.integration.presence.discord.DiscordIpcTransports;
 import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.recording.UserRecordingHud;
@@ -264,6 +262,10 @@ public class GameLoop {
     }
 
     public GameLoop(EngineContext engineServices) {
+        this(engineServices, false);
+    }
+
+    GameLoop(EngineContext engineServices, boolean desktopPresenceAllowed) {
         this.engineServices = Objects.requireNonNull(engineServices, "engineServices");
         EngineServices.configure(this.engineServices);
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
@@ -324,14 +326,8 @@ public class GameLoop {
                 audioManager::fadeOutMusic, callback -> fadeManager.startFadeToBlack(callback));
         this.escapeToMasterTitleController = new EscapeToMasterTitleController(
                 () -> resolveFadeManager().isActive(), suspension::leave, suspension::modOwnsEscapeTap);
-        this.presenceManager = new PresenceManager(
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED),
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER),
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE),
-                new RuntimePresenceSnapshotProvider(this, configService),
-                new PresenceFormatter(),
-                new DiscordIpcPresenceClient(DiscordIpcTransports.defaultFactory()),
-                System::currentTimeMillis);
+        this.presenceManager = DesktopPresence.create(configService,
+                new RuntimePresenceSnapshotProvider(this, configService), desktopPresenceAllowed);
         refreshRuntimeBindings();
     }
 
@@ -479,19 +475,20 @@ public class GameLoop {
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */
     public void renderHostedRunOverlay() {
         var context = resolveGameplayModeContext();
-        var world=context==null?SessionManager.getCurrentWorldSession():context.getWorldSession();
-        if (!WorldSessionPolicyAccess.hasPolicies(world) && !hostedRuns.isActive()) return;
-        engineServices.graphics().resetForFixedFunction();
-        if(world!=null)WorldSessionPolicyAccess.drawOverlay(world,new com.openggf.mods.ui.LevelOverlayCanvas(engineServices.graphics(),
-                camera==null?engineServices.graphics().getProjectionWidth():camera.getWidth(),
-                camera==null?Math.max(1,(int)engineServices.graphics().getScreenHeight()):camera.getHeight()));
-        if (hostedRuns.isActive() && camera != null) {
-            hostedRuns.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(
-                    GameServices.graphics(), camera.getWidth(), camera.getHeight()));
-        }
+        var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
+        boolean drawPolicies = WorldSessionPolicyAccess.hasPolicies(world);
+        boolean drawHostedRun = hostedRuns.isActive() && camera != null;
+        if (!drawPolicies && !drawHostedRun) return;
+        var graphics = engineServices.graphics();
+        graphics.resetForFixedFunction();
+        // Native widescreen can draw a wider picture around the 320-pixel simulation camera.
+        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
+                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
+        if (drawPolicies) WorldSessionPolicyAccess.drawOverlay(world, canvas);
+        if (drawHostedRun) hostedRuns.drawOverlay(canvas);
         // PixelCanvas queues rectangles. Complete them in this post-fade pass,
         // rather than letting the following frame draw them beneath its fade.
-        engineServices.graphics().flushScreenSpace();
+        graphics.flushScreenSpace();
     }
 
     public boolean shouldSuppressUserRecordingSceneRendering() {
@@ -909,6 +906,13 @@ public class GameLoop {
     /** Dispatches a recorded checkpoint invitation on this loop's bonus session. */
     public boolean dispatchPendingRecordedBonusEntry() {
         return bonusFrames.dispatchPendingEntry(true);
+    }
+
+    /** The source fade and the destination title are the pre-gameplay bonus entry. */
+    public boolean isEnteringRecordedBonusStage() {
+        return currentGameMode == GameMode.LEVEL && bonusSession.isTransitionPending()
+                || currentGameMode == GameMode.TITLE_CARD
+                        && titleCardLifecycle.destination() == PostTitleCardDestination.BONUS_STAGE;
     }
 
     /** Drives a recorded bonus row, or returns null when the recorder owns the row. */
@@ -1378,13 +1382,8 @@ public class GameLoop {
             updateNonGameplayAudio(doFrameStep);
         }
 
-        // Master-title Extras can open a MOD_SCENE before the first gameplay
-        // session. Its menu has no world timers until a run actually loads.
-        if (timerManager != null && !playbackDebugManager.isCurrentGameplayTickSuppressed()) {
-            profiler.beginSection("timers");
-            LevelFrameStep.updateTimers(timerManager, levelManager);
-            profiler.endSection("timers");
-        }
+        GameLoopPlcLifecycle.updateLevelTimers(timerManager, levelManager, currentGameMode,
+                playbackDebugManager, specialStageLifecycle, profiler);
 
         profiler.beginSection("input");
         boolean debugShortcutsEnabled = debugShortcutsEnabled();
@@ -1515,8 +1514,14 @@ public class GameLoop {
     }
 
     private boolean prepareAdmittedIteration(boolean doFrameStep, boolean overlayOwnsPause) {
-        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager,
+        boolean displayPending = GameLoopPlcLifecycle.isPreTitleDisplayPending(levelManager);
+        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager, currentGameMode == GameMode.LEVEL,
                 this::resolveGameplayModeContext, activePlcLifecycleFrame)) {
+            if (GameLoopPlcLifecycle.releasedPreTitleDisplay(levelManager, displayPending, currentGameMode)) {
+                // Level installs Obj34 before entering Level_TtlCard (s2.asm:4913-4915).
+                // Bind the production title now; its first V-int belongs to the next row.
+                enterTitleCard(levelManager.getTitleCardZone(), levelManager.getTitleCardAct());
+            }
             inputHandler.update();
             updateNonGameplayAudio(doFrameStep);
             return false;
@@ -2914,7 +2919,7 @@ public class GameLoop {
             var gameModule = GameServices.module();
 
             // Initialize audio system with game module's audio profile
-            audioManager.setAudioProfile(gameModule.getAudioProfile());
+            audioManager.setAudio(gameModule.getAudioProfile(), gameModule.getPolicies().audio());
             audioManager.setRom(gameModule.getAudioProfile() instanceof com.openggf.audio.RomlessSmpsSource ? null : rom);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load ROM for level select", e);

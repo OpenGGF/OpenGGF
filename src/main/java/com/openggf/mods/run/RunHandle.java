@@ -73,6 +73,13 @@ public interface RunHandle {
      */
     default void setHudProfile(com.openggf.level.objects.HudProfile profile) { }
 
+    /** The current camera's drawn world rectangle in logical pixels. */
+    @ModApi
+    record Viewport(int left, int top, int width, int height) { }
+
+    /** Returns the drawn rectangle when a level camera is available. */
+    default Viewport viewport() { return null; }
+
     /** True until the run has ended. */
     boolean isActive();
 

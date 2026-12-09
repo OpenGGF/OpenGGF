@@ -339,8 +339,11 @@ class TestHomingAttackMutator {
                 .filter(object -> Math.abs(object.getCollisionX() - 8704) < 24).findFirst().orElseThrow();
         jumpAndRepress(fixture);
         assertEquals(HomingAttackRuntime.Phase.HOMING, runtime(world).phase(), "The rock ahead is the target");
-        for (int frame = 0; frame < 40 && !rock.isDestroyed(); frame++) fixture.stepFrame(false, false, false, false, false);
-        assertTrue(rock.isDestroyed(), "A homing strike breaks the rock like a grounded roll");
+        var breakable = (com.openggf.game.sonic3k.objects.AizLrzRockObjectInstance) rock;
+        for (int frame = 0; frame < 40 && breakable.isSolidFor(sonic); frame++) fixture.stepFrame(false, false, false, false, false);
+        // The broken rock keeps its slot as the first debris fragment until it leaves the
+        // screen, so the break is observed as the loss of its solid top, not slot deletion.
+        assertFalse(breakable.isSolidFor(sonic), "A homing strike breaks the rock like a grounded roll");
     }
 
     /** A creator subclass, deliberately neither Sonic, Tails nor Knuckles. */

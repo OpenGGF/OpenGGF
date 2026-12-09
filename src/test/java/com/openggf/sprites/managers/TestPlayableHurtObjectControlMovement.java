@@ -80,6 +80,28 @@ class TestPlayableHurtObjectControlMovement {
         assertTrue(player.isObjectControlled(), "boundary clamping does not release the tube");
     }
 
+    @Test
+    void hurtRecoveryOnAnObjectChecksTheWallAfterStoppingRecoil() throws Exception {
+        var fixture = floorFixture(GameRules.SONIC_3K, true);
+        var player = fixture.player();
+        GameServices.camera().setMinX((short) 0x400);
+        player.setCentreX((short) 0x40E);
+        player.setSubpixelRaw(0x8000, 0);
+        player.setXSpeed((short) 0x100);
+        player.setAirAfterObjectHurtLanding();
+        player.setOnObject(true);
+        assertTrue(player.isHurt(), "the solid seats the player before the hurt routine recovers");
+
+        fixture.movement().handleMovement(false, false, false, false,
+                false, false, false, false);
+
+        assertFalse(player.isHurt());
+        assertTrue(player.isOnObject());
+        assertEquals(0, player.getXSpeed(), "HurtStop clears recoil before the bounds projection");
+        assertEquals(0x410, player.getCentreX());
+        assertEquals(0, player.getXSubpixelRaw());
+    }
+
     static Stream<Arguments> hurtLandingProfiles() {
         return Stream.of(
                 Arguments.of("S2 downward", GameRules.SONIC_2, (short) 0),

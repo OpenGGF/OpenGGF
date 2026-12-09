@@ -11,6 +11,7 @@ import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.game.rewind.snapshot.LevelTilemapSnapshot;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlas;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
 
@@ -32,7 +33,6 @@ import java.util.logging.Logger;
  * rebuilt over the same surviving {@code Level}, so no tilemap state needs
  * to persist outside the gameplay mode context.
  */
-@com.openggf.game.ModApi
 public class LevelTilemapManager {
     private static final Logger LOGGER = Logger.getLogger(LevelTilemapManager.class.getName());
 
@@ -203,7 +203,6 @@ public class LevelTilemapManager {
      * Functional interface for block lookups, bridging to LevelManager's getBlockAtPosition.
      */
     @FunctionalInterface
-    @com.openggf.game.ModApi
     public interface BlockLookup {
         Block lookup(byte layer, int x, int y);
     }
@@ -740,12 +739,12 @@ public class LevelTilemapManager {
             }
         }
         PatternAtlas atlas = graphicsManager.getPatternAtlas();
-        if (!multiAtlasWarningLogged && atlas != null && atlas.getAtlasCount() > 1) {
+        if (!multiAtlasWarningLogged && PatternAtlasInternalAccess.usesMultiplePages(atlas)) {
             LOGGER.warning("Pattern atlas overflow: using multiple atlases (count="
                     + atlas.getAtlasCount()
                     + ", slotsPerAtlas=" + atlas.getMaxSlotsPerAtlas()
                     + ", atlasSize=" + atlas.getAtlasWidth() + "x" + atlas.getAtlasHeight()
-                    + ") for this level.");
+                    + ") for this level. " + PatternAtlasInternalAccess.describeOccupancy(atlas));
             multiAtlasWarningLogged = true;
         }
         patternLookupDirty = false;

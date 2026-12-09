@@ -19,6 +19,8 @@ class BuildRoutingTests(unittest.TestCase):
             (['compile', 'dependency:build-classpath'], True),
             (['-B', '-ntp', '-P', 'smoke', 'compile'], True),
             (['package', '-DskipTests'], True),
+            (['-Puniversal-jar,all-builtin-mods', 'package', '-DskipTests'], True),
+            (['-Puniversal-jar,all-builtin-mods', 'package'], False),
             (['clean', 'package', '-Dmaven.test.skip=true'], True),
             (['-Pnative', 'package', '--define', 'skipTests=true'], True),
             (['-T', '2', 'package', '-D', 'skipTests=true'], True),

@@ -50,7 +50,7 @@ public interface RunHost {
         return false;
     }
 
-    /** Ghosts to draw this frame; at most eight are drawn. */
+    /** Ghosts to draw this frame; up to eight live and eight retiring poses are drawn. */
     default List<GhostPose> ghosts() {
         return List.of();
     }

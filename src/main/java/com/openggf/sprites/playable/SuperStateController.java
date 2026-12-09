@@ -437,10 +437,27 @@ public abstract class SuperStateController {
         ringDrainCounter = getInitialRingDrainCounter();
     }
 
+    private boolean usesPlayerSlotTransformationLock() {
+        return this instanceof OrdinarySuperControl ordinary
+                && ordinary.usesPlayerSlotTransformationLock();
+    }
+
+    void publishTransformationLockBeforeAnimation() {
+        if (state == SuperState.TRANSFORMING && usesPlayerSlotTransformationLock()) {
+            applyTransformationMovementLock();
+        }
+    }
+
+    private void applyTransformationMovementLock() {
+        if (!usesPlayerSlotTransformationLock()
+                || !player.isTouchResponseSuppressedByObjectControl()
+                || !player.isObjectControlSuppressesMovement()) {
+            ObjectControlState.nativeBit7FullControl().applyTo(player);
+        }
+    }
+
     private void updateTransformation() {
-        // The frame after the write, which is where Obj01's dispatch reads it.
-        // Idempotent: TRANSFORMING is entered once per transformation.
-        ObjectControlState.nativeBit7FullControl().applyTo(player);
+        applyTransformationMovementLock();
         if (updateTransformationAnimation()) {
             finishTransformation();
         }

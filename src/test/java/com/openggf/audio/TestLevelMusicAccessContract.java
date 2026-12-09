@@ -28,6 +28,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -130,9 +132,9 @@ class TestLevelMusicAccessContract {
         var ordinary = acquire(audio, false);
         var entry = acquire(audio, true);
         List<Runnable> replacements = List.of(audio::resetState,
-                () -> audio.setAudioProfile(new Profile(false)), () -> audio.setRom(new Rom()),
+                () -> installAudio(audio, new Profile(false)), () -> audio.setRom(new Rom()),
                 () -> audio.setBackend(new NullAudioBackend()), audio::destroy,
-                () -> { audio.setAudioProfile(new Profile(true)); audio.presentationFrameRate(); });
+                () -> { installAudio(audio, new Profile(true)); audio.presentationFrameRate(); });
         for (var replace : replacements) {
             replace.run();
             admission(audio, false, false);
@@ -336,7 +338,7 @@ class TestLevelMusicAccessContract {
         var oldService = original.latest();
         var before = oldService.snapshot();
         var replacement = new Profile(true);
-        Runnable swap = () -> audio.setAudioProfile(replacement);
+        Runnable swap = () -> installAudio(audio, replacement);
         if (inClassifier) original.classify = swap;
         else audio.setRequestObserver((kind, id) -> swap.run());
         assertTrue(audio.playSfx(0x81));
@@ -352,7 +354,7 @@ class TestLevelMusicAccessContract {
         var original = install(new Profile(false));
         original.override = true;
         var replacement = new Profile(true);
-        audio.setRequestObserver((kind, id) -> audio.setAudioProfile(replacement));
+        audio.setRequestObserver((kind, id) -> installAudio(audio, replacement));
         audio.playMusic(0x81);
         var command = assertInstanceOf(AudioCommand.PlayMusic.class,
                 replacement.latest().snapshot().pipeline().music0().payload().command());
@@ -381,7 +383,7 @@ class TestLevelMusicAccessContract {
         var profile = new Profile(true);
         var effects = new ArrayList<String>();
         profile.prepare = () -> effects.add("prepare");
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         var failure = new IllegalStateException("callback failure");
         audio.setRequestObserver((kind, id) -> {
             effects.add("observe");
@@ -401,7 +403,7 @@ class TestLevelMusicAccessContract {
     @Test void rawSuppressionStillNotifiesTheMutatorBeforeSkippingPreparationAndObservation() {
         var profile = new Profile(true);
         var effects = new ArrayList<String>();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRequestObserver((kind, id) -> effects.add("observe"));
         try (var binding = bind(effects);
              var replay = audio.beginRewindReplay(0, 0, AudioReplayReason.SEEK)) {
@@ -424,7 +426,7 @@ class TestLevelMusicAccessContract {
             effects.add("prepare"); acquire(audio, true);
             if (failPreparation) throw failure;
         };
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRequestObserver((kind, id) -> effects.add("observe"));
         profile.classify = () -> effects.add("classify");
         try (var binding = bind(effects)) {
@@ -442,8 +444,9 @@ class TestLevelMusicAccessContract {
         }
     }
 
-    @Test void enumResolutionAndNoArgumentFadeEvaluateTheCurrentProfileBeforeTheInnerGate() {
-        var profile = install(new Profile(true));
+    @Test void enumResolutionAndExternalFadeRunBeforeTheInnerGate() {
+        var profile = new ExternalFadeProfile();
+        install(profile);
         var effects = new ArrayList<String>();
         profile.resolve = () -> effects.add("resolve");
         profile.fade = () -> effects.add("fade-profile");
@@ -469,7 +472,7 @@ class TestLevelMusicAccessContract {
         assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
         audio.setRom(rom);
         var events = new ArrayList<Sonic2SoundRequestService.Event>();
-        audio.setAudioProfile(new Sonic2AudioProfile(events::add));
+        installAudio(audio, new Sonic2AudioProfile(events::add));
         audio.playMusic(0x81);
         audio.presentFrame(PresentationMode.FORWARD);
         assertEquals(0x81, audio.captureLogicalSnapshot().presentation().activeMusic().musicId(),
@@ -524,7 +527,7 @@ class TestLevelMusicAccessContract {
         loader.musicResults.put(1, new AudioTestFixtures.StubSmpsData("donor-music"));
         loader.sfxResults.put(0xA0, new AudioTestFixtures.StubSmpsData("donor-sfx"));
         var profile = new Sonic2AudioProfile();
-        audio.registerDonorLoader("s2", loader, AudioTestFixtures.EMPTY_DAC, profile.getSequencerConfig(), profile);
+        audio.registerDonorLoader("s2", loader, AudioTestFixtures.EMPTY_DAC, profile.getSequencerConfig(), profile, rulesFor(profile));
         var port = mock(StreamedMusicPort.class);
         var track = new StreamedMusicPort.TrackRef("owner", "track");
         var sfx = new StreamedMusicPort.SfxRef("owner", "sfx");
@@ -551,7 +554,7 @@ class TestLevelMusicAccessContract {
 
     private Profile install(Profile profile) {
         audio.setRom(new Rom());
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.presentationFrameRate();
         assertEquals(1, profile.services.size());
         return profile;
@@ -567,7 +570,7 @@ class TestLevelMusicAccessContract {
     private static class Profile extends Sonic2AudioProfile {
         final List<Sonic2SoundRequestService> services = new ArrayList<>();
         final SmpsLoader loader;
-        Runnable classify = () -> { }, prepare = () -> { }, resolve = () -> { }, fade = () -> { };
+        Runnable classify = () -> { }, prepare = () -> { }, resolve = () -> { };
         boolean override;
         Profile(boolean hasLoader) { loader = hasLoader ? new AudioTestFixtures.StubSmpsLoader() : null; }
         @Override public SmpsLoader createSmpsLoader(Rom rom) { return loader; }
@@ -577,8 +580,24 @@ class TestLevelMusicAccessContract {
         }
         @Override public boolean isMusicOverride(int id) { classify.run(); return override; }
         @Override public Map<GameMusic, Integer> getMusicMap() { resolve.run(); return Map.of(GameMusic.SPECIAL_STAGE, 0x81); }
-        @Override public void fadeOutMusic(AudioManager manager) { fade.run(); manager.fadeOutMusic(2, 3); }
         Sonic2SoundRequestService latest() { return services.getLast(); }
+    }
+
+    private static final class ExternalFadeProfile extends Profile implements ExternalMusicCommands {
+        Runnable fade = () -> { };
+
+        ExternalFadeProfile() {
+            super(true);
+        }
+
+        @Override public boolean routeMusicRequest(int id, StreamedMusicPort streamed) {
+            return false;
+        }
+
+        @Override public boolean fadeExternalMusic() {
+            fade.run();
+            return false;
+        }
     }
 
     private static void blockedBy(AudioManager monitor, Runnable action) throws Exception {

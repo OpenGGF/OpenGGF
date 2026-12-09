@@ -102,13 +102,24 @@ final class CompleteRunAudioInputSnapshot implements AutoCloseable {
         }
     }
 
+    @FunctionalInterface
+    interface CleanupAction {
+        void run(CompleteRunAudioInputSnapshot snapshot) throws IOException;
+    }
+
     static void withBoundRequest(CompleteRunAudioProducer.Request source, CompleteRunAudioProfile profile,
             Consumer consumer) throws Exception {
+        withBoundRequest(source, profile, consumer, CompleteRunAudioInputSnapshot::close);
+    }
+
+    static void withBoundRequest(CompleteRunAudioProducer.Request source, CompleteRunAudioProfile profile,
+            Consumer consumer, CleanupAction cleanupAction) throws Exception {
         Objects.requireNonNull(consumer, "producer consumer");
+        Objects.requireNonNull(cleanupAction, "cleanup action");
         CompleteRunAudioInputSnapshot snapshot = bind(source, profile);
         try {
             consumer.capture(snapshot.request);
-            snapshot.close();
+            cleanupAction.run(snapshot);
             snapshot.publish();
             snapshot = null;
         } catch (Exception | Error failure) {

@@ -24,6 +24,9 @@ class TestFbzCarrierFamilyGraphRewind {
         FbzSnakePlatformObjectInstance snake=manager.createDynamicObject(()->new FbzSnakePlatformObjectInstance(snakeSpawn));FbzRotatingPlatformObjectInstance rot=manager.createDynamicObject(()->new FbzRotatingPlatformObjectInstance(rotSpawn));snake.update(0,null);rot.update(0,null);
         assertEquals(List.of(1,0x19,0x31,0x49),live(manager,FbzSnakePlatformObjectInstance.class).stream().map(FbzSnakePlatformObjectInstance::segmentDelay).sorted().toList());
         assertEquals(List.of(0x2C,0x44),live(manager,FbzRotatingPlatformObjectInstance.class).stream().map(FbzRotatingPlatformObjectInstance::memberRadius).sorted().toList());
+        assertTrue(live(manager, FbzRotatingPlatformObjectInstance.class).stream()
+                        .allMatch(FbzRotatingPlatformObjectInstance::suppressesObjectEdgeBalance),
+                "loc_3B802 sets status bit 7 on both normal and hazardous rotating members");
         RewindRegistry registry=new RewindRegistry();registry.register(manager.rewindSnapshottable());CompositeSnapshot snapshot=registry.capture();
         for(ObjectInstance object:new ArrayList<>(manager.getActiveObjects()))if(isChild(object))manager.removeDynamicObject(object);setBoolean(snake,"childrenSpawned",false);setBoolean(rot,"childrenSpawned",false);snake.update(1,null);rot.update(1,null);
         registry.restore(snapshot);

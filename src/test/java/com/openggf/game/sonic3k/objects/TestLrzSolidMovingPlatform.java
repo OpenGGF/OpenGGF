@@ -51,6 +51,21 @@ class TestLrzSolidMovingPlatform {
         assertEquals(1, platform(0x15, false).mappingFrame(), "and so is $15");
     }
 
+    /**
+     * {@code loc_2588C} (sonic3k.asm:51075-51089) passes {@code $30(a0)} to its range test: the
+     * check reads the anchor, so a platform that has swung away from it is kept or deleted
+     * by where it was placed, not by where it is.
+     */
+    @Test
+    void theRangeCheckReadsTheAnchorNotTheSwingingPosition() {
+        LrzSolidMovingPlatformObjectInstance platform = platform(0x03, false);
+        for (int frame = 0; frame < 60 && platform.getCentreX() == X; frame++) {
+            platform.update(frame, null);
+        }
+        assertNotEquals(X, platform.getCentreX(), "precondition: the ramp has moved the platform");
+        assertEquals(X, platform.getOutOfRangeReferenceX(), "Sprite_OnScreen_Test2 gets $30");
+    }
+
     /** {@code locret_258CE}: {@code off_258BC}'s first entry is an {@code rts}. */
     @Test
     void moverZeroNeverMoves() {

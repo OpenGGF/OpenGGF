@@ -6,6 +6,7 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kPackedArtScaler;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.game.timing.HardwareWorkHandle;
@@ -1146,7 +1147,7 @@ public class Sonic3kObjectArt {
      * <p>Layout matches the ROM's Load_EndOfAct routine:
      * <ol>
      *   <li>General art ("GOT THROUGH", bonus labels) at VRAM $520 (index 0)</li>
-     *   <li>Number art at VRAM $568 (index $48). Uses Num1 for act 1 (non-DDZ), Num2 otherwise</li>
+     *   <li>Number art at VRAM $568 (index $48). Lava Reef's boss arena uses Num2 and the Act 2 name address.</li>
      *   <li>Character name art at VRAM $578 (act 1) or $5A0 (act 2), selected by character</li>
      * </ol>
      *
@@ -1167,19 +1168,18 @@ public class Sonic3kObjectArt {
                     patterns, 0);
 
             // 2. Number art → VRAM $568 (index $48)
-            // Use Num1 when act == 0 AND zone != 0x16 (DDZ), else Num2
-            int zone = GameServices.level().getCurrentZone();
-            int numArtAddr = (act == 0 && zone != 0x16)
-                    ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                    : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+            boolean secondAct = usesActTwoResultsArt(GameServices.level().getRomZoneId(), act);
+            int numArtAddr = secondAct
+                    ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                    : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
             loadKosmArtInto(rom, numArtAddr, patterns,
                     Sonic3kConstants.VRAM_RESULTS_NUMBERS - Sonic3kConstants.VRAM_RESULTS_BASE);
 
             // 3. Character name art → VRAM $578 (act 1) or $5A0 (act 2)
             int charArtAddr = getCharacterNameArtAddr(character);
-            int charDestVram = (act == 0)
-                    ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                    : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+            int charDestVram = secondAct
+                    ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                    : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
             loadKosmArtInto(rom, charArtAddr, patterns,
                     charDestVram - Sonic3kConstants.VRAM_RESULTS_BASE);
 
@@ -1191,6 +1191,14 @@ public class Sonic3kObjectArt {
     }
 
     /**
+     * Obj_LevelResultsInit (sonic3k.asm:62563-62575,62587-62594) chooses one subtype
+     * for the digit and name art. The Lava Reef boss arena uses the Act 2 subtype.
+     */
+    public static boolean usesActTwoResultsArt(int zone, int act) {
+        return act != 0 || zone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ;
+    }
+
+    /**
      * Queues the three ROM KosM archives owned by {@code Obj_LevelResultsInit}.
      */
     public QueuedResultsArt queueResultsArt(
@@ -1199,12 +1207,13 @@ public class Sonic3kObjectArt {
             int act,
             int zone,
             S3kKosModuleQueue queue) throws IOException {
-        int numArtAddr = (act == 0 && zone != 0x16)
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
-        int charDestVram = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+        boolean secondAct = usesActTwoResultsArt(zone, act);
+        int numArtAddr = secondAct
+                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
+        int charDestVram = secondAct
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
         List<HardwareWorkHandle> handles = List.of(
                 queue.queue(
                         rom,

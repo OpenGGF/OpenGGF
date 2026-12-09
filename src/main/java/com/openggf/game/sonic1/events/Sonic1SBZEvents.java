@@ -246,8 +246,12 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
         // ROM: clr.b (v_lastlamp).w - checkpoint cleared by requestZoneAndAct
         // ROM: move.w #(id_SBZ<<8)+2,(v_zone).w - FZ is zone 6 act 0 in our engine
         // ROM: move.w #1,(f_restart).w - restart level
-        levelManager().requestZoneAndAct(
-                Sonic1ZoneConstants.ZONE_FZ, 0);
+        // DLE_SBZ3 (_inc/DynamicLevelEvents.asm:271-283) is SBZ3's exit; an isolated act
+        // completes here instead of restarting into FZ.
+        LevelManager lm = levelManager();
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(
+                lm.getObjectManager().getObjectServices(),
+                () -> lm.requestZoneAndAct(Sonic1ZoneConstants.ZONE_FZ, 0));
     }
 
     // ---- Final Zone (DLE_FZ) ----

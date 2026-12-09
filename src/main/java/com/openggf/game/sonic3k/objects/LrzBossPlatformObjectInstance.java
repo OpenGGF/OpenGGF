@@ -225,6 +225,9 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     @Override public boolean rejectsZeroDistanceTopSolidLanding() { return true; }
     @Override public boolean usesPlatformObjectLandingSnap() { return false; }
     @Override public boolean usesStickyContactBuffer() { return false; }
+    // RideObject_SetRide (sonic3k.asm:42067-42080) stores the standing bit in
+    // the live slot. Stream platforms can share the same initial spawn record.
+    @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
     @Override public boolean isTopSolidOnly() { return !(mode==PLACED && subtype==4); }
     @Override public SolidObjectParams getSolidParams() {
         return subtype==4 && mode==PLACED ? SolidObjectParams.of(0x2B,0x18,0x19) : SolidObjectParams.of(0x23,0x10,0xD);

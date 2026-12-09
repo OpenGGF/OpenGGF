@@ -1,9 +1,16 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestLrzBossLavaSurface {
@@ -38,5 +45,34 @@ class TestLrzBossLavaSurface {
         state.setBackgroundRoutine(12);
         for(int i=0;i<140;i++) lava.update(i,null);
         assertEquals(0,state.bossAct().lavaAmplitude()); assertEquals(0,state.bossAct().lavaFlow());
+    }
+
+    @Test
+    void resultsPosePreservesTheLavaRideWithoutCarryingTails() {
+        var state = new LrzZoneRuntimeState(22, 0, PlayerCharacter.TAILS_ALONE);
+        state.bossAct().setCapsuleOpened(true);
+        var services = new TestObjectServices()
+                .withGameState(new GameStateManager())
+                .withIsolatedObjectManager();
+        services.zoneRuntimeRegistry().install(state);
+        var manager = services.objectManager();
+        var lava = new LrzBossLavaSurfaceObjectInstance();
+        lava.setServices(services);
+        manager.addDynamicObject(lava);
+
+        var rider = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        rider.setGameRulesForTest(GameRules.SONIC_3K);
+        rider.setCentreX((short) 0x0ACA);
+        rider.setCentreY((short) 0x0600);
+        manager.forceRidingObjectForBootstrap(rider, lava);
+        ObjectControlState.nativeBit7FullControl().applyTo(rider);
+
+        manager.processImmediateInlineSolidCheckpoint(lava, rider, List.of());
+
+        assertTrue(manager.isRidingObject(rider, lava));
+        assertTrue(manager.hasObjectStandingBit(rider, lava));
+        assertTrue(rider.isOnObject());
+        assertFalse(rider.getAir());
+        assertEquals(0x0600, rider.getCentreY());
     }
 }

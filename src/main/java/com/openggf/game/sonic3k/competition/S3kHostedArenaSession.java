@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.competition;
 
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.game.arena.ArenaMode;
 import com.openggf.game.arena.ArenaStep;
 import com.openggf.game.arena.HostedArenaRequest;
 import com.openggf.game.arena.HostedArenaSession;
@@ -13,7 +14,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-/** Solo Match Race adapter; all gameplay and lap timing remain with the native owners. */
+/**
+ * Solo arena adapter for the native Match Race or Time Attack rules (the request's
+ * {@link com.openggf.game.arena.ArenaOptions}); all gameplay and lap timing remain with the
+ * native owners. The configured lap total stands in for Competition_total_laps. The run host
+ * owns exit: no hosted run writes cartridge records or opens the native menus or results.
+ */
 public final class S3kHostedArenaSession implements HostedArenaSession {
     private final S3kCompetitionNativeHost host;
     private final Runnable closeViews;
@@ -27,9 +33,14 @@ public final class S3kHostedArenaSession implements HostedArenaSession {
         if (request.arenaIndex() >= S3kCompetitionSession.GRAND_PRIX_ORDER.size())
             throw new IllegalArgumentException("Unknown arena menu index");
         var character = S3kCompetitionPlayer.Character.valueOf(request.character().toUpperCase(Locale.ROOT));
-        host.openArena(new S3kCompetitionScreen.Launch(new S3kCompetitionSession.Config(
-                S3kCompetitionSession.Mode.MATCH_RACE,
-                S3kCompetitionSession.GRAND_PRIX_ORDER.get(request.arenaIndex()), request.itemsEnabled(), 1),
+        var options = request.options();
+        // HostedArenaRequest admits only item-free Time Attack, as the native menu stages it.
+        var mode = options.mode() == ArenaMode.TIME_ATTACK
+                ? S3kCompetitionSession.Mode.TIME_ATTACK : S3kCompetitionSession.Mode.MATCH_RACE;
+        host.enterHostedRun();
+        host.openArena(new S3kCompetitionScreen.Launch(new S3kCompetitionSession.Config(mode,
+                S3kCompetitionSession.GRAND_PRIX_ORDER.get(request.arenaIndex()),
+                request.itemsEnabled(), 1, options.laps()),
                 List.of(character)));
         raceSwaps = new S3kArenaSwapApplier(host,this::geometry);
         host.session().setHostedSwapRequest(raceSwaps::requestNative);
@@ -65,7 +76,7 @@ public final class S3kHostedArenaSession implements HostedArenaSession {
     @Override public TrackGeometry geometry() {
         var profile = host.scroll().profile();
         return new TrackGeometry(profile.xWrapMask() + 1,
-                host.session().arena() == S3kCompetitionSession.Arena.CHROME_GADGET ? profile.yWrapMask() + 1 : 0, lapLineX(), S3kCompetitionSession.TOTAL_LAPS);
+                host.session().arena() == S3kCompetitionSession.Arena.CHROME_GADGET ? profile.yWrapMask() + 1 : 0, lapLineX(), host.session().totalLaps());
     }
     private int lapLineX() {
         return host.world().context().getObjectManager().getActiveObjects().stream()
@@ -74,7 +85,7 @@ public final class S3kHostedArenaSession implements HostedArenaSession {
     }
     @Override public AbstractPlayableSprite localPlayer() { return host.player(0); }
     @Override public boolean trackFinished() {
-        return host.session().finished(0) && host.session().lap(0) > S3kCompetitionSession.TOTAL_LAPS;
+        return host.session().finished(0) && host.session().lap(0) > host.session().totalLaps();
     }
     @Override public boolean respawned() { return respawned; }
     @Override public boolean resultsRequested() { return host.session().resultsRequested(); }

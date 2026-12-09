@@ -26,8 +26,11 @@ import com.openggf.game.sonic2.objects.badniks.TurtloidBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.TurtloidJetInstance;
 import com.openggf.game.sonic2.objects.badniks.TurtloidRiderInstance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -113,6 +116,44 @@ class TestS2BadnikChildGraphRewind {
         assertAllReferencesPointAtRestoredGraph(restored);
         assertRestoredObjectsAreFresh(before, restored);
         assertImportantScalarFieldsRestored(before, restored);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aquisWingKeepsItsLowerSlotUntilItsOwnDispatchAfterTheBodyUnloads(boolean allowInPlaceReuse) {
+        ObjectManager manager = Harness.createWithoutParents().objectManager();
+        manager.setRewindInPlaceRestoreEnabledForTest(allowInPlaceReuse);
+        ObjectSpawn spawn = new ObjectSpawn(0x100, 0x120, Sonic2ObjectIds.AQUIS, 0, 0, false, 0x120);
+        AquisBadnikInstance filler = manager.createDynamicObject(() -> new AquisBadnikInstance(spawn));
+        AquisBadnikInstance parent = manager.createDynamicObject(() -> new AquisBadnikInstance(spawn));
+        int wingSlot = filler.getSlotIndex();
+        int parentSlot = parent.getSlotIndex();
+        assertTrue(wingSlot < parentSlot);
+        manager.removeDynamicObject(filler);
+
+        manager.update(0, null, List.of(), 1, false);
+        AbstractObjectInstance wing = NativeSstSlotAccess.currentOwner(manager, wingSlot);
+        assertNotNull(wing, "Obj50_Init uses the lowest free slot even before its own slot");
+        assertEquals(AQUIS_WING_CLASS, wing.getClass().getName());
+
+        manager.postCameraPlacementUpdate(0x200);
+        manager.update(0x200, null, List.of(), 2, false);
+        assertNull(NativeSstSlotAccess.currentOwner(manager, parentSlot), "the body executes MarkObjGone");
+        assertSame(wing, NativeSstSlotAccess.currentOwner(manager, wingSlot),
+                "the wing executed earlier and still occupies its slot on the body's retirement frame");
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(manager.rewindSnapshottable());
+        CompositeSnapshot orphanFrame = registry.capture();
+
+        manager.update(0x200, null, List.of(), 3, false);
+        assertNull(NativeSstSlotAccess.currentOwner(manager, wingSlot), "the next wing dispatch deletes it");
+
+        registry.restore(orphanFrame);
+        ObjectInstance restoredWing = NativeSstSlotAccess.currentOwner(manager, wingSlot);
+        assertNotNull(restoredWing, "rewind retains the pending wing's slot even though its body is gone");
+        assertEquals(AQUIS_WING_CLASS, restoredWing.getClass().getName());
+        manager.update(0x200, null, List.of(), 3, false);
+        assertNull(NativeSstSlotAccess.currentOwner(manager, wingSlot));
     }
 
     @Test
@@ -470,7 +511,7 @@ class TestS2BadnikChildGraphRewind {
             ObjectServices services = new StubObjectServices() {
                 @Override public ObjectManager objectManager() { return holder[0]; }
                 @Override public Camera camera() { return camera; }
-            };
+            }.withPlayerQuery(new ObjectPlayerQuery(() -> null, List::of));
             ObjectManager objectManager = new ObjectManager(
                     spawns,
                     new Sonic2ObjectRegistry(),

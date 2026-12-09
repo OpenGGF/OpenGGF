@@ -231,6 +231,14 @@ public final class LrzSmashingSpikePlatformObjectInstance extends AbstractObject
     }
 
     @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // SolidObjectFull stores the push bit in this SST, even as loc_431AA
+        // moves the platform. loc_1E0A2 reads it on the next bounds miss
+        // (sonic3k.asm:88638-88643,41556-41577).
+        return true;
+    }
+
+    @Override
     public SolidRoutineProfile getSolidRoutineProfile() {
         return SolidRoutineProfile.fullSolid(false);
     }

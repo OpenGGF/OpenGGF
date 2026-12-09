@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -151,7 +152,7 @@ class AudioManagerLiveCaptureTest {
         var profile = new AudioTestFixtures.StubAudioProfile(new AudioTestFixtures.StubSmpsLoader());
         Rom first = new Rom();
         Rom second = new Rom();
-        AudioManagerInternalAccess.installMatchedSource(audio, first, profile);
+        AudioManagerInternalAccess.installMatchedSource(audio, first, profile, rulesFor(profile));
         try (var capture = audio.beginLiveCaptureAudio(2)) {
             audio.presentFrame(PresentationMode.FORWARD);
             assertEquals(1, capture.drainPresentationFrame(new short[4]));
@@ -160,7 +161,7 @@ class AudioManagerLiveCaptureTest {
             Object before = AudioManagerTestDiagnostics.presentationField(audio, "shadowProducer", Object.class);
             assertNotNull(before);
 
-            AudioManagerInternalAccess.installMatchedSource(audio, second, profile);
+            AudioManagerInternalAccess.installMatchedSource(audio, second, profile, rulesFor(profile));
 
             Object replacement = AudioManagerTestDiagnostics.presentationField(audio, "shadowProducer", Object.class);
             assertNotNull(replacement);
@@ -174,7 +175,7 @@ class AudioManagerLiveCaptureTest {
             assertEquals(new AudioFrameClock.Snapshot(3, 2, 2, 0), capture.clockSnapshot());
             var retained = AudioManagerTestDiagnostics.producerFingerprint(audio);
             Object retainedProducer = AudioManagerTestDiagnostics.presentationField(audio, "shadowProducer", Object.class);
-            AudioManagerInternalAccess.installMatchedSource(audio, second, profile);
+            AudioManagerInternalAccess.installMatchedSource(audio, second, profile, rulesFor(profile));
             assertSame(retainedProducer, AudioManagerTestDiagnostics.presentationField(audio, "shadowProducer", Object.class));
             assertEquals(retained, AudioManagerTestDiagnostics.producerFingerprint(audio));
             assertThrows(IllegalStateException.class, () -> audio.beginLiveCaptureAudio(2));

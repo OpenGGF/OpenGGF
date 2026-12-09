@@ -121,7 +121,7 @@ class TestS3kEndingWidescreen {
     }
 
     // Knuckles' best ending: Sky Sanctuary act 2 from the engine's own final-fight movie.
-    private static final int THUMBS_UP = 9150, FLOWN_OFF = 9300, CREDITS = 12000, KNUCKLES_FRAMES = 12001;
+    private static final int THUMBS_UP = 6843, FLOWN_OFF = 6922, CREDITS = 9622, KNUCKLES_FRAMES = 9623;
 
     private static Run knuckles(int width) throws Exception {
         Bk2Movie movie = new Bk2MovieLoader().loadMovieOrInputLog(

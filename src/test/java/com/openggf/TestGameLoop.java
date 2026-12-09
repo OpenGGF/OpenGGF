@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Optional;
 import java.util.HashMap;
@@ -561,7 +562,7 @@ public class TestGameLoop {
     private static GameModule neutralGameModule() {
         GameModule module = mock(GameModule.class);
         // Runtime fade binding reads the module's typed rules, including before a fade starts.
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.createRuntimeArtCoordinator(any())).thenReturn(RuntimeArtCoordinator.NONE);
         return module;
     }
@@ -738,7 +739,8 @@ public class TestGameLoop {
         String source = Files.readString(Path.of("src/main/java/com/openggf/GameLoop.java"));
         int classification = source.indexOf(
                 "TraceSessionLauncher.admitsRunLogicalGameplayInput(currentGameMode)");
-        int timers = source.indexOf("LevelFrameStep.updateTimers(timerManager, levelManager);", classification);
+        // GameLoopPlcLifecycle.updateLevelTimers owns the TimerManager advance.
+        int timers = source.indexOf("GameLoopPlcLifecycle.updateLevelTimers(timerManager, levelManager,", classification);
         int skipDecision = source.indexOf("playbackDebugManager.shouldSkipCurrentGameplayTick()", classification);
 
         assertTrue(classification >= 0 && skipDecision > classification,

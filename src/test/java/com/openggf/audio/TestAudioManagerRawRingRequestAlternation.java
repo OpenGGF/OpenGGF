@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumMap;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,7 +38,7 @@ class TestAudioManagerRawRingRequestAlternation {
         AudioTestFixtures.StubSmpsLoader loader = new AudioTestFixtures.StubSmpsLoader();
         loader.sfxResults.put(RING_RIGHT_ID, new AudioTestFixtures.StubSmpsData("ring-right"));
         loader.sfxResults.put(RING_LEFT_ID, new AudioTestFixtures.StubSmpsData("ring-left"));
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader));
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader));
         audio.setRom(null);
         EnumMap<GameSound, Integer> map = new EnumMap<>(GameSound.class);
         map.put(GameSound.RING_RIGHT, RING_RIGHT_ID);

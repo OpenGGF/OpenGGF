@@ -19,6 +19,8 @@ import com.openggf.game.sonic3k.objects.Sonic3kPointsObjectInstance;
 import org.junit.jupiter.api.Test;
 import com.openggf.game.sonic3k.objects.PachinkoEnergyTrapObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.rings.RingManager;
+import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tests.rules.RequiresRom;
@@ -31,6 +33,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.Arguments;
 
 import java.util.EnumMap;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -162,6 +165,39 @@ class TestS3kGumballPachinkoRewardMechanics {
             assertRoster(row);
             assertSame(player2, GameServices.sprites().getRegisteredSidekicks().getFirst(),
                     "the origin reload recreates the configured Player_2 first");
+        }
+    }
+
+    @Test
+    void pachinkoRingWindowRetainsCameraYBandInRomOrder() throws Exception {
+        var row = new CanonicalEntryMatrixSupport.Row("sonic", WidescreenAspect.NATIVE_4_3, "off", "");
+        try (var session = enter(row, BonusStageType.GLOWING_SPHERE)) {
+            var camera = GameServices.camera();
+            var early = new RingSpawn(40, 250, 0);
+            var first = new RingSpawn(120, 256, 1);
+            var second = new RingSpawn(32, 256, 2);
+            var beyond = new RingSpawn(64, 496, 3);
+            var rings = new RingManager(
+                    List.of(second, early, beyond, first), null, GameServices.level(), null);
+
+            // loc_E904 (sonic3k.asm:18305-18328) and loc_E9CA (sonic3k.asm:18424-18477).
+            camera.setY((short) 264);
+            rings.reset(camera.getX());
+            assertEquals(List.of(first, second), List.copyOf(rings.getActiveSpawns()));
+            var retained = rings.capture();
+
+            camera.setY((short) 258);
+            assertEquals(List.of(first, second), List.copyOf(rings.getActiveSpawns()));
+            rings.update(camera.getX(), null, 1, false);
+            assertEquals(List.of(early, first, second), List.copyOf(rings.getActiveSpawns()));
+
+            rings.restore(retained);
+            assertEquals(List.of(first, second), List.copyOf(rings.getActiveSpawns()));
+            rings.update(camera.getX(), null, 1, false);
+            assertEquals(List.of(early, first, second), List.copyOf(rings.getActiveSpawns()));
+            camera.setY((short) 265);
+            rings.update(camera.getX(), null, 2, false);
+            assertEquals(List.of(beyond), List.copyOf(rings.getActiveSpawns()));
         }
     }
 

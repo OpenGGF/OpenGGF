@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Arrays;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,6 +42,92 @@ class TestBlipResamplerBitExactness {
     @Test
     void upsampleRatioMatchesReference() {
         compareStreams(32000.0, 44100.0, 13, 20000);
+    }
+
+    @Test
+    void readinessUsesSequentialRoundingAtAnIntegerBoundary() {
+        BlipResampler resampler = new BlipResampler(1.0, 10.0);
+        // Ten additions of 0.1 land just below 1.0, which changes the required input index.
+        assertEquals(9, resampler.inputsRequiredFor(11));
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {44100.0, 96000.0})
+    void chunkedReadinessExecutesEveryActivePairAndMatchesScalarTiming(double outputRate) {
+        BlipResampler production = new BlipResampler(INTERNAL_RATE, outputRate);
+        ReferenceBlipResampler reference = new ReferenceBlipResampler(INTERNAL_RATE, outputRate);
+        Random chunkInput = new Random(23L);
+        Random scalarInput = new Random(23L);
+        boolean reusedReadyInput = false;
+        for (int count : new int[] {1, 1, 3, 735, 2, 734, 4096, 904, 4096}) {
+            long before = production.inputIndex();
+            long target = production.inputsRequiredFor(count);
+            while (production.inputIndex() < target) {
+                production.addInputSample(chunkInput.nextInt(1, 32768), chunkInput.nextInt(-32768, 32768));
+            }
+            reusedReadyInput |= before == production.inputIndex();
+            int[] left = new int[count + 2];
+            int[] right = new int[count + 2];
+            Arrays.fill(left, 7);
+            Arrays.fill(right, -11);
+            assertEquals(count / 2, production.accumulateReady(left, right, 1, count + 1),
+                    "paired FIR executions for " + count + " active outputs");
+
+            for (int i = 1; i <= count; i++) {
+                while (!reference.hasOutputSample()) {
+                    reference.addInputSample(scalarInput.nextInt(1, 32768), scalarInput.nextInt(-32768, 32768));
+                }
+                assertEquals(7 + reference.getOutputLeft(), left[i], "left sample " + i);
+                assertEquals(-11 + reference.getOutputRight(), right[i], "right sample " + i);
+                reference.advanceOutput();
+            }
+            assertEquals(7, left[0]);
+            assertEquals(7, left[count + 1]);
+            assertEquals(-11, right[0]);
+            assertEquals(-11, right[count + 1]);
+            BlipResampler.Snapshot state = production.captureSnapshot();
+            assertEquals(reference.inputIndex, state.inputIndex());
+            assertEquals(reference.outputPos, state.outputPos());
+            assertEquals(reference.head, state.head());
+            if (count == 735) {
+                production.restoreSnapshot(state);
+            }
+        }
+        assertEquals(outputRate > INTERNAL_RATE, reusedReadyInput);
+    }
+
+    @Test
+    void readyPairsMatchScalarWithOverwrittenHistoryAndSilentWindows() {
+        BlipResampler production = new BlipResampler(INTERNAL_RATE, 44100.0);
+        ReferenceBlipResampler reference = new ReferenceBlipResampler(INTERNAL_RATE, 44100.0);
+        Random random = new Random(29L);
+        int[] left = new int[3];
+        int[] right = new int[3];
+        for (int batch = 0; batch < 96; batch++) {
+            int samples = batch == 0 ? BUFFER_SIZE + 48 : 97;
+            for (int i = 0; i < samples; i++) {
+                int l = batch % 3 == 1 ? 0 : random.nextInt(-32768, 32768);
+                int r = batch % 3 == 1 ? 0 : random.nextInt(-32768, 32768);
+                production.addInputSample(l, r);
+                reference.addInputSample(l, r);
+            }
+            while (reference.hasOutputSample()) {
+                int count = 3;
+                while (production.inputsRequiredFor(count) > production.inputIndex()) {
+                    count--;
+                }
+                Arrays.fill(left, 0);
+                Arrays.fill(right, 0);
+                production.accumulateReady(left, right, 0, count);
+                for (int i = 0; i < count; i++) {
+                    assertTrue(reference.hasOutputSample());
+                    assertEquals(reference.getOutputLeft(), left[i]);
+                    assertEquals(reference.getOutputRight(), right[i]);
+                    reference.advanceOutput();
+                }
+            }
+            assertEquals(reference.hasOutputSample(), production.hasOutputSample());
+        }
     }
 
     @Test
@@ -193,8 +280,8 @@ class TestBlipResamplerBitExactness {
 
         void reset(double inputRate, double outputRate) {
             this.ratio = inputRate / outputRate;
-            java.util.Arrays.fill(historyL, 0);
-            java.util.Arrays.fill(historyR, 0);
+            Arrays.fill(historyL, 0);
+            Arrays.fill(historyR, 0);
             head = 0;
             inputIndex = 0;
             outputPos = 0.0;

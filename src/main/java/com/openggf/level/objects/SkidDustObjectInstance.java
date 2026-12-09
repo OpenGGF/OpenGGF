@@ -28,7 +28,8 @@ import java.util.List;
  * - Frames: 0x11, 0x12, 0x13, 0x14
  * - End action: $FC (routine increment - animation ends)
  */
-public class SkidDustObjectInstance extends AbstractObjectInstance implements SpawnServicesRewindRecreatable {
+public class SkidDustObjectInstance extends AbstractObjectInstance
+        implements SpawnServicesRewindRecreatable, RomWorldPositionedObject {
     // Skid animation frames from obj08.asm Obj08Ani_Skid
     private static final int[] SKID_FRAMES = { 0x11, 0x12, 0x13, 0x14 };
     private static final int FRAME_DELAY = 3; // 4 game ticks per frame
@@ -170,6 +171,13 @@ public class SkidDustObjectInstance extends AbstractObjectInstance implements Sp
     }
 
     @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // loc_18B54 (sonic3k.asm:34007-34010) and loc_18D1C (sonic3k.asm:34157-34166)
+        // preserve render_flags bit 2 on detached skid/glide dust puffs.
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         PlayerSpriteRenderer activeRenderer = resolveRenderer();
         if (isDestroyed() || activeRenderer == null) {
@@ -180,13 +188,13 @@ public class SkidDustObjectInstance extends AbstractObjectInstance implements Sp
         // We must "draw" frame 0x15 first to trigger its DPLC load (it has no mapping
         // pieces, so nothing visible is drawn), then the animation frames will work.
         if (!dplcPreloaded) {
-            activeRenderer.drawFrame(PRELOAD_DPLC_FRAME, spawn.x(), spawn.y(), facingLeft, false);
+            activeRenderer.drawFrame(PRELOAD_DPLC_FRAME, getX(), getY(), facingLeft, false);
             dplcPreloaded = true;
         }
 
         if (frameIndex >= 0 && frameIndex < SKID_FRAMES.length) {
             int mappingFrame = SKID_FRAMES[frameIndex];
-            activeRenderer.drawFrame(mappingFrame, spawn.x(), spawn.y(), facingLeft, false);
+            activeRenderer.drawFrame(mappingFrame, getX(), getY(), facingLeft, false);
         }
     }
 

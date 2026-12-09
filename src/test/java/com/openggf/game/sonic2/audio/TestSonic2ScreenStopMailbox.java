@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.game.sonic2.audio.Sonic2SoundRequestPipeline.SourceSlot.MUSIC0;
 import static com.openggf.game.sonic2.audio.Sonic2SoundRequestPipeline.SourceSlot.MUSIC1;
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,7 +40,7 @@ class TestSonic2ScreenStopMailbox {
         audio.destroy();
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic2AudioProfile(events::add));
+        installAudio(audio, new Sonic2AudioProfile(events::add));
         audio.setRom(RomManager.getInstance().getRom());
     }
 

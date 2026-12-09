@@ -114,8 +114,10 @@ class TestS3kUtilityMotionRewind {
         assertEquals(BUBBLER_SPAWN, restoredBubbler.getSpawn());
         assertEquals(DOOR_SPAWN, restoredDoor.getSpawn());
 
-        assertEquals(3, readIntField(restoredAutomaticTunnel, "pathId"),
-                "automatic tunnel path id must rebuild from subtype");
+        int restoredSubtype = readIntField(restoredAutomaticTunnel, "subtype");
+        assertEquals(AUTOMATIC_TUNNEL_SPAWN.subtype(), restoredSubtype);
+        assertEquals(3, AutomaticTunnelObjectInstance.resolvePathId(restoredSubtype, null),
+                "automatic tunnel path must resolve from the restored subtype");
         assertTrue(readBooleanField(restoredAutomaticTunnel, "reversePath"),
                 "automatic tunnel reverse flag must rebuild from subtype");
         assertTrue(readBooleanField(restoredAutoSpin, "verticalMode"),

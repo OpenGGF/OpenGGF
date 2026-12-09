@@ -9,6 +9,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -26,7 +27,8 @@ import java.util.List;
  *   dc.b 0,0, 0,1, 1,1, 2,2, 3,3, 4,4, 5,4, $F4
  * $F4 = end (calls Go_Delete_Sprite via $34 callback).
  */
-public class S3kBossExplosionChild extends AbstractObjectInstance implements SpawnCoordinateRewindRecreatable {
+public class S3kBossExplosionChild extends AbstractObjectInstance
+        implements SpawnCoordinateRewindRecreatable, RomWorldPositionedObject {
     private int rawCursor;
     private int mappingFrame;
     private int rawTimer;
@@ -62,6 +64,13 @@ public class S3kBossExplosionChild extends AbstractObjectInstance implements Spa
     /** ROM sub_83E90 positions an already allocated explosion before its first dispatch. */
     public void setSpawnPosition(int x, int y) {
         updateDynamicSpawn(x & 0xFFFF, y & 0xFFFF);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_BossExplosion1 (sonic3k.asm:176920-176929) sets render_flags bit 2
+        // via SetUp_ObjAttributes (sonic3k.asm:176992-177005).
+        writeNativePositionWords(getX() + offsetX, getY() + offsetY);
     }
 
     @Override

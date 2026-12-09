@@ -58,6 +58,14 @@ class TestMutatorGameplayCaptureTool {
     }
 
     @Test
+    void widescreenCaptureAcceptsTheRequestedDrawModeAndDormantStyle() {
+        var capture = options("--width", "400", "--draw-mode", "NATIVE", "--dormant-style", "NORMAL").capture();
+        assertEquals(400, capture.width());
+        assertEquals("NATIVE", capture.drawMode());
+        assertEquals("NORMAL", capture.dormantStyle());
+    }
+
+    @Test
     void endOfLevelIsAnExplicitValuelessCaptureSeed() {
         assertFalse(options().capture().endOfLevel());
         var declared = options("--end-of-level", "--star-post", "--rings", "17").capture();

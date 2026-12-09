@@ -317,6 +317,7 @@ class TestCnzMinibossTopPhysics {
 
         TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x3242, (short) 0x030E);
         player.setRolling(true);
+        player.setAnimationId(Sonic3kAnimationIds.ROLL.id());
         player.setCentreX((short) 0x3242);
         player.setCentreY((short) 0x030E);
         player.setXSpeed((short) -0x100);
@@ -347,28 +348,29 @@ class TestCnzMinibossTopPhysics {
     }
 
     @Test
-    void nativeP2RollingBounceReversesTopWhenP1DoesNotContact() {
+    void nativeP2RollingBounceUsesItsCompletedMovement() {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
                 .build();
-        fixture.camera().setY((short) 0);
+        fixture.camera().setY((short) 0x023D);
 
         TestablePlayableSprite p1 = new TestablePlayableSprite("sonic", (short) 0x3000, (short) 0x030E);
-        TestablePlayableSprite p2 = new TestablePlayableSprite("tails", (short) 0x3242, (short) 0x030E);
+        TestablePlayableSprite p2 = new TestablePlayableSprite("tails", (short) 0x32DA, (short) 0x02EA);
         p2.setCpuControlled(true);
         p2.setRolling(true);
-        p2.setXSpeed((short) -0x100);
-        p2.setYSpeed((short) -0x100);
+        p2.setAnimationId(Sonic3kAnimationIds.ROLL.id());
+        p2.setCentreX((short) 0x32DA);
+        p2.setCentreY((short) 0x02EA);
+        p2.setXSpeed((short) 0x0030);
+        p2.setYSpeed((short) -0x0648);
 
         TestObjectServices services = new TestObjectServices()
                 .withCamera(fixture.camera())
                 .withSidekicks(List.of(p2));
         CnzMinibossTopInstance top = new CnzMinibossTopInstance(
-                new ObjectSpawn(0x3240, 0x0300, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
+                new ObjectSpawn(0x32D4, 0x02C6, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
         top.setServices(services);
-        top.forceTopMainForTest();
-
-        int afterBounceY;
+        top.forceTopMainForTest(0x32D4, 0x02C6, -0x0200, 0x0200);
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
             terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(anyInt(), anyInt()))
                     .thenReturn(TerrainCheckResult.noCollision());
@@ -379,17 +381,24 @@ class TestCnzMinibossTopPhysics {
             terrain.when(() -> ObjectTerrainUtils.checkCeilingDist(anyInt(), anyInt(), anyInt()))
                     .thenReturn(TerrainCheckResult.noCollision());
 
+            // The completed P2 slot is $16 below the ball's rebound
+            // center. Projecting the jump a second time puts it $0F below.
             top.update(0, p1);
-            afterBounceY = top.getY();
-            assertTrue(top.usesPreUpdatePositionForSolidContact(p2),
-                    "the post-bounce P2 checkpoint samples the prior top publication");
-            top.update(1, p1);
-        }
+            assertEquals(0x32D2, top.getX());
+            assertEquals(0x02C8, top.getY());
 
-        assertTrue(top.getY() < afterBounceY,
-                "CNZMinibossTop_CheckPlayerBounce checks native Player_2 after Player_1");
-        assertFalse(top.usesPreUpdatePositionForSolidContact(p2),
-                "the saved SolidObjectFull position expires after one object dispatch");
+            p2.setCentreX((short) 0x32DB);
+            p2.setCentreY((short) 0x02E4);
+            p2.setXSpeed((short) 0x0048);
+            p2.setYSpeed((short) -0x0610);
+            top.update(1, p1);
+            assertEquals(0x32D0, top.getX());
+            assertEquals(0x02CA, top.getY());
+
+            top.update(2, p1);
+            assertEquals(0x32D2, top.getX());
+            assertEquals(0x02C8, top.getY());
+        }
     }
 
     @Test
@@ -812,7 +821,7 @@ class TestCnzMinibossTopPhysics {
                 new ObjectSpawn(0x3240, 0x02B8, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
         boss.setServices(services);
         CnzMinibossPhaseFixture.releasedStart(boss, fixture);
-        boss.forcePlayerHitOpeningReadyForTest();
+        boss.forceRoutineForTest(0x06);
         int originalHits = boss.getRemainingHits();
 
         CnzMinibossCoilInstance coil = new CnzMinibossCoilInstance(
@@ -837,6 +846,7 @@ class TestCnzMinibossTopPhysics {
 
         ObjectManager objectManager = createIsolatedTouchObjectManager();
         objectManager.addDynamicObject(coil);
+        coil.update(0, player);
         coil.snapshotPreUpdatePosition();
         objectManager.runTouchResponsesForPlayer(player, 1);
 
@@ -848,8 +858,22 @@ class TestCnzMinibossTopPhysics {
                 "Touch_Enemy_Part2 boss-hit path should negate player y_vel when collision_property is non-zero");
         assertEquals((short) -0x0100, player.getGSpeed(),
                 "S3K boss-hit path should negate ground_vel as well");
-        for (int frame = 0; frame < 130; frame++) {
-            boss.update(frame, fixture.sprite());
+        assertEquals(0, coil.getCollisionFlags(),
+                "Touch_Enemy clears the struck coil before its next object dispatch");
+        assertEquals(0x06, boss.getCurrentRoutine(),
+                "The parent still dispatches its closed movement before the coil's slot");
+        boss.update(1, player);
+        coil.update(1, player);
+        assertEquals(0x06, boss.getCurrentRoutine());
+        assertEquals(0, boss.getCollisionFlags(),
+                "Obj_CNZMinibossCoilClose transfers the collision clear after the parent");
+        boss.update(2, player);
+        assertEquals(0x08, boss.getCurrentRoutine(),
+                "CNZMiniboss_CheckPlayerHit enters Opening on the next parent update");
+        coil.update(2, player);
+        for (int frame = 3; frame < 130; frame++) {
+            boss.update(frame, player);
+            coil.update(frame, player);
         }
 
         assertTrue(boss.isOpenForTopHit(),
@@ -986,6 +1010,78 @@ class TestCnzMinibossTopPhysics {
                 "Closed-body collision must stay suppressed, preventing a second immediate y_vel negation");
         assertEquals((short) 0x0040, player.getGSpeed(),
                 "Closed-body collision must stay suppressed, preventing a second immediate ground_vel negation");
+    }
+
+    @Test
+    void closedBodyReboundsWhileTopHitTimerIsStillActive() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        CnzMinibossInstance boss = new CnzMinibossInstance(
+                new ObjectSpawn(0x3240, 0x02B8, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
+        boss.setServices(TestEnvironment.objectServices());
+        CnzMinibossPhaseFixture.releasedStart(boss, fixture);
+        var player = fixture.sprite();
+
+        boss.forceOpenForTest();
+        boss.simulateHitForTest();
+        for (int tick = 1; tick < 0x20 && boss.getCurrentRoutine() != 0x06; tick++) {
+            boss.update(tick, player);
+        }
+        assertEquals(0x06, boss.getCurrentRoutine(), "CloseGo must return the body to Move");
+        assertTrue(boss.getState().invulnerable, "The top-hit flash still owns its timer");
+
+        player.setCentreX((short) boss.getCentreX());
+        player.setCentreY((short) boss.getCentreY());
+        player.setAir(true);
+        player.setRolling(true);
+        player.setAnimationId(Sonic3kAnimationIds.ROLL.id());
+        player.setXSpeed((short) 0x0128);
+        player.setYSpeed((short) 0x0500);
+        player.setGSpeed((short) 0x00E0);
+        ObjectManager objectManager = createIsolatedTouchObjectManager();
+        objectManager.addDynamicObject(boss);
+        boss.snapshotPreUpdatePosition();
+        objectManager.runTouchResponsesForPlayer(player, 1);
+
+        // Touch_Enemy (sonic3k.asm:20913-20958) reverses all three
+        // velocities and clears the body's collision byte after contact.
+        assertEquals((short) -0x0128, player.getXSpeed());
+        assertEquals((short) -0x0500, player.getYSpeed());
+        assertEquals((short) -0x00E0, player.getGSpeed());
+        assertEquals(0x08, boss.getCurrentRoutine(), "The rebound may open the closed body");
+        assertEquals(0, boss.getCollisionFlags(), "The player-hit latch now suppresses repeat contact");
+        assertEquals(3, boss.getRemainingHits(), "Only the top hit consumes the boss's damage counter");
+        assertTrue(boss.getState().invulnerable, "The body rebound leaves the top-hit timer active");
+    }
+
+    @Test
+    void closedCoilHitDuringClosingKeepsTheBodyHitOpeningLatch() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        CnzMinibossInstance boss = new CnzMinibossInstance(
+                new ObjectSpawn(0x3240, 0x02B8, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
+        boss.setServices(TestEnvironment.objectServices());
+        CnzMinibossPhaseFixture.releasedStart(boss, fixture);
+        boss.forceRoutineForTest(0x06);
+
+        boss.onPlayerAttack(fixture.sprite(), null);
+        for (int frame = 0; frame < 32; frame++) {
+            boss.update(frame, fixture.sprite());
+        }
+        assertEquals(0x0A, boss.getCurrentRoutine());
+        boss.onTopPieceHitBase();
+        boss.update(32, fixture.sprite());
+        assertEquals(0x0C, boss.getCurrentRoutine());
+
+        boss.transferClosedCoilHit();
+        boss.update(33, fixture.sprite());
+
+        assertEquals(0x0C, boss.getCurrentRoutine(),
+                "CNZMiniboss_CheckPlayerHit preserves Closing until CloseGo clears the opening latch");
+        assertEquals(0, boss.getCollisionFlags(),
+                "The coil still suppresses the parent's collision byte");
     }
 
     @Test

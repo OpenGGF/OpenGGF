@@ -818,7 +818,7 @@ the tested tree exactly.
 
 Revision-six production sources are published in OpenGGF-Media main at
 `bb503d931af607167acfbbec24487758e61074c6`:
-[Stageplay archive](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/stageplay).
+[Stageplay archive](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/projects/stageplay).
 All nine MKV/MP4 files decoded fully at 60 fps; all 4,860 parsed native records
 equal revision five. Normal-speed browser playback reached all four MP4 ends.
 The promo reported two browser presentation drops out of 3,600 frames; companions

@@ -51,6 +51,8 @@ Five claims are tracked separately per row: **implemented**, **cold-reachable**,
 
 ## Execution evidence
 
+The crane grab sets the horizontal render flip while preserving logical facing and the existing vertical flip. `TestSszCraneClaw` verifies the grab and then follows the carry and rewind handoff.
+
 Worktree `.worktrees/ai-ssz-bring-up`, branch `feature/ai-ssz-bring-up`, base develop `035e48a58`.
 All Maven through `python3 tools/testing/maven_queue.py -Dmse=off …` with
 `-Ds3k.rom.path=<absolute path to the worktree>/s3k.gen`.
@@ -569,3 +571,47 @@ checks that the normal Act 2 boss initializer submits the same extra art
 job as Act 1. The regression verifies the source, tile destination and
 module count, then advances the boss once to check for duplicate submissions.
 [Trace and component measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).
+
+### Full Mecha seed and controller-only route qualification (2026-12-02)
+
+`loc_7B2DC` (sonic3k.asm:164276-164282) copies the full V-blank counter
+into the RNG when Mecha initializes. The old engine bridge kept the low word.
+On the repaired inlet, BizHawk 2.11 publishes seed `$000647D6` on input 840.
+
+The native comparison used the locked-on ROM with SHA-1
+`CFBF98C36C776677290A872547AC47C53D2761D6`. The original Knuckles campaign BK2
+reaches the inlet after hardware frame 412501. Knuckles is grounded at
+`($0080,$06AE)`, the camera is at `($0000,$0649)`, and V-int is 410766
+before the first controller row. The stock level-select comparison idles the
+native menu to `$000643FE` and enters Knuckles' SSZ2 with the same declared
+seven Super Emeralds. The ROM publishes 410766 at the initial sprite pass.
+The old first-defeat and final-defeat tapes die on both native paths at input
+2939 with Mecha at three hits remaining. The same death occurs at both
+engine widths with the longword bridge, while the previous bridge reaches
+the old fixtures' milestones.
+
+The replacement tapes retain the same inlet and use physical controller
+inputs. Fresh native replays from both origins reach the following milestones
+with the same verified cartridge. The engine's 320/800 controls retain the
+existing health, save, and rewind assertions.
+
+| Milestone | Native controller input | Engine controller input |
+| --- | ---: | ---: |
+| Eight hits and first defeat | 3096 | 3096 |
+| Control restored with Super Mecha active | 3899 | 3894 |
+| Two Super hits remaining | 5696 | 5696 |
+| Eight Super hits and final defeat | 5769 | 5769 |
+| `loc_7BCFC` pre-ending hold reaches timer zero | hardware 418827 in the campaign replay | 6325 |
+
+The first tape runs through input 3899. The final tape runs through input
+6325, at which point the engine is still at the original pre-ending stop.
+Neutral input afterwards reaches the native ending and return to title on
+both paths. The replacement defeats Super Mecha with native camera X at
+`$0240`. The terminal pixel test checks that both arena bounds latched by
+`loc_7D39E` (sonic3k.asm:167189-167196) retain that value after the camera
+resets, alongside the existing render and cloud assertions.
+
+The first defeat's landing still runs four inputs earlier in the
+engine in this replay. The resulting explosion RNG difference is present
+during Super Mecha, so the controller continuation was qualified against
+both trajectories.

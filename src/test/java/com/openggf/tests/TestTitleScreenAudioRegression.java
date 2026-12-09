@@ -1,5 +1,6 @@
 package com.openggf.tests;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.game.GameServices;
 import com.openggf.audio.AudioBackend;
 import com.openggf.audio.AudioManager;
@@ -23,6 +24,7 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,7 +47,7 @@ public class TestTitleScreenAudioRegression {
         }
 
         @Override
-        public void setAudioProfile(GameAudioProfile profile) {
+        public void setAudio(GameAudioProfile profile, AudioRules rules) {
         }
 
         @Override
@@ -142,7 +144,7 @@ public class TestTitleScreenAudioRegression {
         AudioManager audioManager = AudioManager.getInstance();
         CountingBackend backend = new CountingBackend();
         audioManager.setBackend(backend);
-        audioManager.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(audioManager, new Sonic2AudioProfile());
         audioManager.setRom(GameServices.rom().getRom());
         audioManager.playSegaPcm();
         audioManager.presentFrame(
@@ -196,7 +198,7 @@ public class TestTitleScreenAudioRegression {
         AudioManager audioManager = AudioManager.getInstance();
         CountingBackend backend = new CountingBackend();
         audioManager.setBackend(backend);
-        audioManager.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(audioManager, new Sonic2AudioProfile());
         audioManager.setRom(rom);
 
         TitleScreenManager title = TitleScreenManager.getInstance();
@@ -244,7 +246,7 @@ public class TestTitleScreenAudioRegression {
     void titleIntroLeavesSparklePriorityToItsOwnStopSoMenuBlipIsAdmitted() throws Exception {
         AudioManager audioManager = AudioManager.getInstance();
         audioManager.setBackend(new CountingBackend());
-        audioManager.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(audioManager, new Sonic2AudioProfile());
         audioManager.setRom(GameServices.rom().getRom());
         TitleScreenManager title = TitleScreenManager.getInstance();
         title.initialize();

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -47,7 +48,7 @@ class TestPowerUpMusicRestore {
         audio = AudioManager.getInstance();
         TestEnvironment.configureGameModuleFixture(new Sonic3kGameModule());
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new Sonic3kAudioProfile());
+        installAudio(audio, new Sonic3kAudioProfile());
         installLevelMusic(LEVEL_MUSIC);
         // The module's event provider outlives a single test's session.
         levelEvents().setBossActive(false);

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -43,7 +44,7 @@ class TestS3kLevelEntryAudioDeviceRestore {
                     NativeCompatiblePcmOutput.Filter.THREE_BAND));
             var profile = new Sonic3kAudioProfile();
             audio.setRom(rom);
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             audio.setSoundMap(profile.getSoundMap());
             audio.playMusic(Sonic3kMusic.AIZ1.id);
             present(audio, 60);
@@ -51,7 +52,7 @@ class TestS3kLevelEntryAudioDeviceRestore {
             AudioLogicalSnapshot beforeEntry = audio.captureLogicalSnapshot();
 
             audio.setRom(rom);
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             present(audio, FRAMES);
             short[] uninterrupted = drain(audio);
             assertEquals(1, audio.nativeCompatiblePcmSessions(), "the level entry kept the device");

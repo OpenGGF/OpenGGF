@@ -14,7 +14,7 @@ Only this checkout's isolated `tools/tracechaser` submodule was changed.
 It started clean at `703bd92d32634ce5ebac60625b48c60ef5500427` and now has
 local branch `bugfix/ai-s3k-native-terminal-sampling`, commit
 `2f55ea3f0115c4189b99a3bb286af24b868ede36`. Its origin remains
-`https://github.com/OpenGGF/TraceChaser.git`. This commit is **local only**;
+`https://git.openggf.com/OpenGGF/TraceChaser.git`. This commit is **local only**;
 the parent gitlink is deliberately not committed. No main-workspace source,
 other submodule, canonical fixture, API, release, remote branch or PR was changed.
 No agents were spawned and no foreign dirty source was copied.

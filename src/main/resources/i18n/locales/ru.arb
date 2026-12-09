@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "Ничего не менять",
   "menu.setup.style.recommended_caps": "РЕКОМЕНДУЕТСЯ",
   "menu.setup.style.sets_caps": "ЧТО БУДЕТ ЗАДАНО",
-  "menu.setup.style.stock_caveat": "Ближе всего к оригинальным играм. OpenGGF — не эмулятор; некоторые аппаратные эффекты отличаются.",
+  "menu.setup.style.stock_caveat": "Настолько близко к оригинальным играм, насколько мы можем.",
   "menu.setup.style.smooth_caveat": "Для плавного движения нужен экран с частотой выше 60 Гц.",
   "menu.setup.style.multiplayer_sets": "Не меняет настройки; открывает «Играть вместе».",
   "menu.setup.style.keep_sets": "Ваши текущие настройки останутся как есть.",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },

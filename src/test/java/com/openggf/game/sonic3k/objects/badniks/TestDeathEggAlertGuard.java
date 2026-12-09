@@ -105,30 +105,71 @@ class TestDeathEggAlertGuard {
         }
         assertFalse(world.body.isBonkInProgress());
         assertEquals(0, mace.slamOffsetForTest());
-        assertEquals(0x9A, mace.getCollisionFlags());
+        var head = mace.headForTest();
+        head.update(400, world.player);
+        assertEquals(0x9A, head.getCollisionFlags());
     }
 
-    @ParameterizedTest @ValueSource(ints={0,1})
-    void currentEngineChildAllocationPrefixesDoNotHealOnDestructiveRecreation(int freeChildren) throws Exception {
+    @ParameterizedTest @ValueSource(ints={0,1,2})
+    void nativeChildAllocationPrefixesDoNotHealOnDestructiveRecreation(int freeChildren) throws Exception {
         World world = new World(DeathEggGuardRecipe.ALERT, 0);
         world.manager.reserveAllButNFreeSlots(freeChildren);
         world.activate();
-        assertEquals(freeChildren, world.manager.activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMace.class).size());
+        var pivot = world.body.maceForTest();
+        if (pivot != null) {
+            pivot.update(3, world.player);
+        }
+        assertEquals(Math.min(freeChildren, 1), world.manager
+                .activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMace.class).size());
+        assertEquals(Math.max(freeChildren - 1, 0), world.manager
+                .activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMaceHead.class).size());
         world.recreate();
-        assertEquals(DeathEggGuardRecipe.ALERT, value(world.body,"guardRecipe"));
-        assertEquals(freeChildren, world.manager.activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMace.class).size());
-        for (int slot=4;slot<94;slot++) {
-            final int candidateSlot=slot;
-            if (slot!=world.body.getSlotIndex() && world.manager.getActiveObjects().stream()
-                    .noneMatch(o -> ((AbstractObjectInstance)o).getSlotIndex()==candidateSlot)) {
+        assertEquals(DeathEggGuardRecipe.ALERT, value(world.body, "guardRecipe"));
+        for (int slot = 4; slot < 94; slot++) {
+            final int candidateSlot = slot;
+            if (slot != world.body.getSlotIndex() && world.manager.getActiveObjects().stream()
+                    .noneMatch(object -> ((AbstractObjectInstance) object).getSlotIndex() == candidateSlot)) {
                 world.manager.releaseDynamicSlot(slot);
             }
         }
-        world.body.update(4,world.player);
-        assertEquals(freeChildren,world.manager.activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMace.class).size());
-        var mace = world.body.maceForTest();
+        world.body.update(4, world.player);
+        var restoredPivot = world.body.maceForTest();
+        if (restoredPivot != null) {
+            restoredPivot.update(4, world.player);
+        }
+        assertEquals(Math.min(freeChildren, 1), world.manager
+                .activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMace.class).size());
+        assertEquals(Math.max(freeChildren - 1, 0), world.manager
+                .activeObjectsOfType(SpikebonkerBadnikInstance.SpikebonkerMaceHead.class).size());
         world.manager.removeDynamicObject(world.body);
-        assertTrue(mace == null || mace.isDestroyed(), "unload also tolerates the native child allocation failure");
+        assertTrue(restoredPivot == null || restoredPivot.isDestroyed(),
+                "unload tolerates the native child allocation failure");
+    }
+
+    @Test
+    void theMaceUsesTwoSlotsAndKeepsThemThroughTheOffscreenDispatch() {
+        World world = new World(DeathEggGuardRecipe.STOCK, 0);
+        world.activate();
+        world.manager.update(0, world.player, List.of(), 3);
+
+        var pivot = world.body.maceForTest();
+        var head = pivot.headForTest();
+        assertEquals(world.body.getSlotIndex() + 1, pivot.getSlotIndex());
+        assertEquals(pivot.getSlotIndex() + 1, head.getSlotIndex());
+        assertEquals(0x9A, head.getCollisionFlags());
+
+        world.camera.setX((short) 0x300);
+        world.manager.update(0x300, world.player, List.of(), 4);
+        // Sprite_CheckDeleteTouch and the two child callbacks install the
+        // delete routines. No slot is free for this pass's allocation.
+        assertFalse(world.body.isDestroyed());
+        assertFalse(pivot.isDestroyed());
+        assertFalse(head.isDestroyed());
+        assertEquals(3, world.manager.getActiveObjects().size());
+        assertEquals(0, head.getCollisionFlags());
+
+        world.manager.update(0x300, world.player, List.of(), 5);
+        assertTrue(world.manager.getActiveObjects().isEmpty());
     }
 
     @Test
@@ -198,7 +239,7 @@ class TestDeathEggAlertGuard {
     @ParameterizedTest @EnumSource(DeathEggGuardRecipe.class)
     void repeatedOwnerTeardownImmediatelyExcludesAnAlreadyPublishedMaceFromTouch(DeathEggGuardRecipe recipe) {
         World world = touchWorld(recipe);
-        var mace = world.body.maceForTest();
+        var mace = world.body.maceForTest().headForTest();
         world.manager.removeDynamicObject(world.body);
         assertTrue(mace.isDestroyed(), "parent-owned retirement happens before the child's next update");
         world.manager.removeDynamicObject(world.body);
@@ -222,7 +263,7 @@ class TestDeathEggAlertGuard {
         world.activate();
         world.manager.update(0x180, world.player, List.of(), 3);
         world.manager.refreshPostCameraRenderState();
-        var mace = world.body.maceForTest();
+        var mace = world.body.maceForTest().headForTest();
         world.player.setGameRulesForTest(GameRules.SONIC_3K);
         world.player.setCentreX((short) mace.getX());
         // Below the body hitbox, inside the mace's lower native touch radius.

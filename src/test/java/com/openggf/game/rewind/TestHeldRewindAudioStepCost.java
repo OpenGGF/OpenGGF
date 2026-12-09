@@ -22,6 +22,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Locale;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.tests.RomTestUtils.ensureRomAvailable;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -112,7 +113,7 @@ class TestHeldRewindAudioStepCost {
     private RepetitionResult runRepetition() {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();
-        audio.setAudioProfile(new Sonic2AudioProfile());
+        installAudio(audio, new Sonic2AudioProfile());
         audio.setRom(rom);
         // Backend BEFORE beginCaptureMode: setBackend rebuilds the
         // presentation producer, which would otherwise drop the offline

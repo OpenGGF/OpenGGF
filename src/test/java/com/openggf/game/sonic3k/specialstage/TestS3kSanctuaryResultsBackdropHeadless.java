@@ -1,13 +1,18 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.LevelFrameContext;
+import com.openggf.LevelFrameStep;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.rewind.RewindBoundary;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance;
 import com.openggf.game.sonic3k.objects.HPZSSEntryControlObjectInstance;
 import com.openggf.game.sonic3k.objects.HPZSuperEmeraldObjectInstance;
 import com.openggf.game.sonic3k.objects.HPZSuperEmeraldReturnEffectObjectInstance;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
@@ -42,8 +47,17 @@ class TestS3kSanctuaryResultsBackdropHeadless {
 
     private static void runTo(S3kSpecialStageResultsScreen screen, int from, int to) {
         for (int update = from; update <= to; update++) {
-            screen.update(update, null);
+            stepResults(screen, update);
         }
+    }
+
+    private static void stepResults(S3kSpecialStageResultsScreen screen, int update) {
+        var gameplay = SessionManager.getCurrentGameplayMode();
+        gameplay.plcFrameLifecycle().runLogicalIteration(() -> { }, frame -> {
+            LevelFrameStep.executeHardwareTimedObjectScan(LevelFrameContext.from(gameplay), frame,
+                    PlcLifecyclePhase.SPECIAL_STAGE_RESULTS, () -> screen.update(update, null));
+            return null;
+        });
     }
 
     private static HPZSuperEmeraldObjectInstance pedestal(ObjectManager objects, int subtype) {
@@ -89,12 +103,22 @@ class TestS3kSanctuaryResultsBackdropHeadless {
                 "the rebuild is a level load: rewind history before the results is discarded");
         assertEquals(0x1540, GameServices.camera().getX() & 0xFFFF, "word_2E398[1]");
         assertEquals(0x240, GameServices.camera().getY() & 0xFFFF);
+        var terrain = fixture.gameplayMode().hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE && !job.claimed())
+                .toList();
+        assertEquals(2, terrain.size(), "SpecialStage_Results queues both terrain parents before the first object pass");
+        var primary = terrain.get(0);
+        var secondary = terrain.get(1);
+        assertEquals(Sonic3kConstants.HPZ_PRIMARY_ART_ADDR, primary.romSourceAddress());
+        assertEquals(0, primary.destinationAddress());
+        assertEquals(Sonic3kConstants.HPZ_SECONDARY_ART_ADDR, secondary.romSourceAddress());
+        assertEquals(primary.destinationLength(), secondary.destinationAddress());
         ObjectManager objects = GameServices.level().getObjectManager();
         HPZSSEntryControlObjectInstance controller =
                 objects.activeObjectsOfType(HPZSSEntryControlObjectInstance.class).get(0);
         assertTrue(controller.isHostingSpecialStageResults());
 
-        screen.update(1, null);
+        stepResults(screen, 1);
         assertEquals(7, objects.activeObjectsOfType(HPZSuperEmeraldObjectInstance.class).size(),
                 "loc_909EA allocates every pedestal when HPZ_special_stage_completed is set");
         assertEquals(2, objects.activeObjectsOfType(HPZMasterEmeraldObjectInstance.class).size(),
@@ -223,7 +247,7 @@ class TestS3kSanctuaryResultsBackdropHeadless {
 
         assertTrue(screen.drawsLevelBackdrop(), "the rebuild does not depend on success");
         for (int update = 1; update <= 2000 && !screen.isComplete(); update++) {
-            screen.update(update, null);
+            stepResults(screen, update);
         }
         assertTrue(screen.isComplete());
         assertEquals(0x240, GameServices.camera().getY() & 0xFFFF);

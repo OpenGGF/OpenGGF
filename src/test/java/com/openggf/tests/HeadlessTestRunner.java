@@ -274,6 +274,14 @@ public class HeadlessTestRunner {
     /**
      * Returns the number of BK2 recording frames remaining.
      */
+    public boolean drivesRecordedBonusEntry() {
+        return driver.drivesRecordedBonusEntry();
+    }
+
+    public boolean drivesProductionDestination() {
+        return driver.drivesProductionDestination();
+    }
+
     public int getRecordingFramesRemaining() {
         return driver.getRecordingFramesRemaining();
     }

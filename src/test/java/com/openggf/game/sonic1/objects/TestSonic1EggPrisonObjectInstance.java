@@ -3,10 +3,13 @@ package com.openggf.game.sonic1.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
 
@@ -16,9 +19,39 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class TestSonic1EggPrisonObjectInstance {
+
+    @Test
+    void switchPublishesItsPlacementMappingBeforeStartingTheFlashScript() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
+        var switchObject = new Sonic1EggPrisonButtonObjectInstance(
+                new ObjectSpawn(0x100, 0xA0, Sonic1ObjectIds.EGG_PRISON, 1, 0, false, 0));
+        var renderManager = mock(ObjectRenderManager.class);
+        var renderer = mock(PatternSpriteRenderer.class);
+        when(renderManager.getEggPrisonRenderer()).thenReturn(renderer);
+        when(renderer.isReady()).thenReturn(true);
+        switchObject.setServices(new StubObjectServices() {
+            @Override
+            public ObjectRenderManager renderManager() {
+                return renderManager;
+            }
+        });
+
+        // Pri_Main draws mapping 1 once; AnimateSprite then holds each
+        // Ani_Pri entry for three passes (delay 2 with signed predecrement).
+        int[] expectedMappings = {1, 1, 1, 1, 3, 3, 3, 1};
+        for (int pass = 0; pass < expectedMappings.length; pass++) {
+            switchObject.update(pass, null);
+            switchObject.appendRenderCommands(List.of());
+            verify(renderer).drawFrameIndex(expectedMappings[pass], 0x100, 0xA0, false, false);
+            clearInvocations(renderer);
+        }
+    }
 
     @Test
     void capsuleBalanceUsesNativeWidthWithoutSolidPadding() {

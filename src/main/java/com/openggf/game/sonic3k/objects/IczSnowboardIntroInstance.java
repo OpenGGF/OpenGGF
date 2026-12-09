@@ -448,7 +448,7 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
         player.setAir(true);
         player.setXSpeed((short) POST_CRASH_X_SPEED);
         player.setYSpeed((short) POST_CRASH_Y_SPEED);
-        player.setAnimationId(0x19);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT_INTRO);
         releasePlayerLocks(player);
         releaseDormantSidekicksForCrashHandoff();
         S3kIczEventWriteSupport.triggerScreenShake(services(), CRASH_SCREEN_SHAKE_FRAMES);

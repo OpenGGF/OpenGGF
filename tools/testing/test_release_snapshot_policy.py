@@ -1396,6 +1396,41 @@ public class Api {
                                                   update_pin=update_pin)
 
 
+    def test_first_api_publication_and_both_rollovers_pass_snapshot_policy(self):
+        descriptor = 'mod-api-release-policy.properties'
+        version = 'src/main/java/com/openggf/mods/ModApiVersion.java'
+        pin = 'src/test/resources/mods/mod-api-signatures-'
+
+        def declare(branch, current, status, published):
+            topology = ('masterLine=0.7\ndevelopLine=0.8\nnextLine=0.9\n' if current == '0.7.0'
+                        else 'masterLine=0.8\ndevelopLine=0.9\nnextLine=0.10\n')
+            self.write(descriptor, f'schemaVersion=1\ntargetBranch={branch}\n{topology}'
+                       f'currentApi={current}\ncurrentStatus={status}\npublishedBaselines={published}\n')
+            self.write(version, f'class ModApiVersion {{\n    static final String CURRENT = "{current}";\n}}\n')
+
+        trailers = '\n\n' + '\n'.join(key + ': n/a' for key in (
+            'Changelog', 'Guide', 'Known-Discrepancies', 'S3K-Known-Discrepancies',
+            'Agent-Docs', 'Configuration-Docs', 'Skills'))
+        declare('develop', '0.7.0', 'candidate', '')
+        self.write(pin + '0.7.txt', 'TYPE Example\n')
+        develop = self.commit('candidate before promotion' + trailers)
+        self.git('switch', '-c', 'promotion')
+        declare('master', '0.8.0', 'published', '0.8.0')
+        self.git('mv', pin + '0.7.txt', pin + '0.8.0.txt')
+        published = self.commit('publish first full-version baseline' + trailers)
+        self.assert_policy(self.base, self.base, published, 'master', None)
+
+        for destination in ('develop', 'next'):
+            self.git('switch', '-c', 'rollover-' + destination, published)
+            declare(destination, '0.9.0', 'candidate', '0.8.0')
+            self.write(pin + '0.9.txt', 'TYPE Example\n')
+            rollover = self.commit('start later candidate with retained baseline' + trailers)
+            self.assert_policy(self.base, develop, rollover, destination, None)
+
+        self.write(pin + '0.8.0.txt', 'TYPE Replacement\n')
+        changed = self.commit('rewrite published signatures' + trailers)
+        self.assert_policy(self.base, rollover, changed, 'next', 'signature pins are immutable')
+
     def test_published_release_can_promote_to_next_but_later_debt_is_rejected(self):
         self.write('released.txt', 'published master work')
         self.published_baseline = self.commit('published history without trailers')

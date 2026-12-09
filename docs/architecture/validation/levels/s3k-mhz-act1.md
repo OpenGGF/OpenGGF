@@ -250,15 +250,15 @@ BizHawk 2.11 from the same Data Select inlet. The top-solid accuracy change
 `42821ffe33` binds new contacts to the 1–16 pixel window in `loc_1E45A`
 (sonic3k.asm:42044-42055). The subsequent MHZ parity work established the
 paired inlet and early route behavior
-([#603](https://github.com/OpenGGF/OpenGGF/pull/603),
-[#605](https://github.com/OpenGGF/OpenGGF/pull/605),
-[#606](https://github.com/OpenGGF/OpenGGF/pull/606),
-[#607](https://github.com/OpenGGF/OpenGGF/pull/607),
-[#608](https://github.com/OpenGGF/OpenGGF/pull/608),
-[#609](https://github.com/OpenGGF/OpenGGF/pull/609),
-[#610](https://github.com/OpenGGF/OpenGGF/pull/610),
-[#611](https://github.com/OpenGGF/OpenGGF/pull/611),
-[#613](https://github.com/OpenGGF/OpenGGF/pull/613)).
+([#603](https://git.openggf.com/OpenGGF/OpenGGF/pulls/603),
+[#605](https://git.openggf.com/OpenGGF/OpenGGF/pulls/605),
+[#606](https://git.openggf.com/OpenGGF/OpenGGF/pulls/606),
+[#607](https://git.openggf.com/OpenGGF/OpenGGF/pulls/607),
+[#608](https://git.openggf.com/OpenGGF/OpenGGF/pulls/608),
+[#609](https://git.openggf.com/OpenGGF/OpenGGF/pulls/609),
+[#610](https://git.openggf.com/OpenGGF/OpenGGF/pulls/610),
+[#611](https://git.openggf.com/OpenGGF/OpenGGF/pulls/611),
+[#613](https://git.openggf.com/OpenGGF/OpenGGF/pulls/613)).
 
 The replacement retains inputs 0–25,628, then freezes the shared
 `StageplayRoutePlanner` suffix into the script and BK2 for 31,375 rows.
@@ -280,7 +280,7 @@ The ring count remains an open parity item. At input 15,364 the engine
 has one ring and the ROM has zero while Sonic's position and velocity still
 match. At the miniboss defeat the engine has 20 rings and the ROM has 18.
 The paired route meets the same milestones in both replays.
-See the [paired route review](https://github.com/OpenGGF/OpenGGF/pull/637).
+See the [paired route review](https://git.openggf.com/OpenGGF/OpenGGF/pulls/637).
 
 In the paired Act 2 handoff, BizHawk 2.11 shows that Sonic regains
 player control after the results tally and before the title card finishes. Held Right at input 31,170
@@ -837,6 +837,24 @@ platform through to its inherited Hidden Palace load mismatch. This
 covers the selected Act 1 placement and focused drop cases. Cold routes,
 other viewports and teams, native pixels and the shrine load remain open.
 
+### Mushmeanie terminal animation — 2026-12-02
+
+`TestMushmeanieBadnikInstance` and `TestS3kMushmeanieShellRewind` cover
+initial jump, relaunch, and the shell's captured state. The Knuckles MHZ3
+segment observes Mushmeanie's launch at f1471 and matches the native jump
+through the former f1483 hit. The next reported disagreement is a
+miniboss flame touch at f3246. The cold-route and other configuration
+obligations remain open.
+
+### Miniboss interrupt seed — 2026-12-03
+
+`loc_75220` (sonic3k.asm:155713-155725) copies the full interrupt count
+into the RNG before allocating flames. `TestS3kKosPatternPublication`
+checks that the first dispatch samples the full unsigned clock and later
+dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
+qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
+slice qualification uses L12's published clock change `d001ceef59`.
+
 ### Miniboss flame shield reaction — 2026-12-01
 
 `TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
@@ -845,3 +863,46 @@ their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
 standalone replay exercises the shielded overlap at frame 616 and agrees
 through frame 1078. Full act, other teams and widths, native pixels and
 broader boss lifecycle coverage remain inherited obligations.
+
+## 2026-12-03 — Solo Sonic 320 native requalification
+
+The solo 320 tape predates the native MHZ carry placement in #603
+(`SpawnLevelMainSprites` reaches `loc_68D8`, sonic3k.asm:8222–8229) and the
+subsequent Madmole dispatch correction in #605. On the same cold, locked-on
+solo Sonic inlet, BizHawk 2.11 replayed all 9,471 old inputs and ended at
+(6453,1451) without meeting the solo pulley assertion. The replacement keeps
+inputs 0–9470 and appends shared StageplayRoutePlanner rows. The inlet and
+gameplay and rewind assertions are the same.
+
+Headless BizHawk observes the exact pulley window at input 9,751, sticky-vine
+spindash at 11,141, first hit at 13,295, one hit remaining at 13,723, defeat at
+13,993, and the Act 2 change at 14,424. It sees free movement past X700 at
+15,286. The 15,382-input tape ends in Act 2 at X1157, with no death or
+armed-flame margin breach. The engine and ROM agree on Sonic's position and
+velocity throughout the tape. The title ring reset differs for one input at
+14,989, and at 15,272 BizHawk collects the opening Act 2 rings while the
+engine ring count remains zero. These ring differences do not affect any
+route milestone. No carried state was imported.
+### Miniboss signpost results dispatch — 2026-12-03
+
+`loc_838AA` (sonic3k.asm:176282-176285) starts the landed signpost at `$40`.
+`Obj_EndSignLanded` (sonic3k.asm:176294-176311) waits through zero, then locks
+Tails after his player slot has published its input. `Obj_EndSignResults`
+(sonic3k.asm:176326-176334) applies the grounded victory pose on the pass
+that allocates the results object. The slot scan determines when that child
+first runs. `TestMhzMinibossDefeat` checks the full countdown, allocation,
+and pose through the miniboss's retained slot. Cold-route, viewport, and
+native presentation coverage remain open.
+
+### Knuckles falling intro — 2026-12-03
+
+`loc_693E` (sonic3k.asm:8255-8261) sets the first player's falling
+animation and airborne bit for a fresh Knuckles entry. `Knuckles_Init`
+(sonic3k.asm:30389-30425) initializes the slot during the setup pass.
+The first `Knux_Stand_Freespace` dispatch (sonic3k.asm:30698-30712)
+then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
+
+`TestSonic3kMHZEvents#act1FreshKnucklesFallsOnTheFirstGameplayPass`
+checks both passes through a fresh production load. The Knuckles Super
+Emeralds MHZ replay covers the fall through the first landing. This is a
+bounded fresh-entry check within the existing route matrix.

@@ -5,6 +5,16 @@ carried by `develop` and `next` after the 0.6 release rollover. No Mod API basel
 has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
 annotation marks its roots.
 
+`GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
+`requestsPresentationInterpolation` admits that render-only picture for unpaused
+forward level play, and `presentationRemainderHundredths` (0..99) is the blend
+phase. An out-of-range remainder, rewind, and a step budget Game Speed
+already owns decline the module phase. The player's saved interpolation
+preference then decides the picture. The request does not change that saved
+preference and does not enable above-rate smoothing. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes
+the two methods.
+
 Creator ergonomics adds `LevelPatch.addObject` for verified owned factory placements on
 native levels, `AuxiliaryObjectCollection` for derived non-rewindable visuals, and
 `SceneMenuChrome`/`MenuTheme` for scene menu drawing. Ownership and placement identities
@@ -12,6 +22,23 @@ remain engine-assigned; native geometry/event owners are retained. Auxiliary col
 reconcile current desired identities after checkpoint removal without restoring model state.
 The descriptor and `ModApiVersion` description remain unpublished candidate `0.7.0`;
 the normalized signature pin includes these additions. No published baseline changes.
+
+Hosted arena runs gain `ArenaOptions` and `ArenaMode` in `com.openggf.game.arena`.
+`RunSpec` appends an `arenaOptions` component: a native solo mode (`MATCH_RACE` or
+`TIME_ATTACK`) and a lap total from 1 to 9. Every previous `RunSpec` constructor remains and
+supplies `ArenaOptions.DEFAULT` (`MATCH_RACE`, five laps); act runs must keep that default.
+`TrackValidationProfile` accepts lap counts up to `MAX_LAP_COUNT` (9) instead of 5.
+The former eight-argument canonical constructor keeps its descriptor as a delegating
+constructor; `equals` and `hashCode` now include the new component. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin is regenerated.
+
+Racing rooms carry their arena lap total. `ControlMessage.RoundConfig` appends an `int laps`
+component (1 to 9, `DEFAULT_ARENA_LAPS` 5, with `MIN_ARENA_LAPS`/`MAX_ARENA_LAPS`); the
+previous 10- and 6-argument constructors remain and the new 11-argument constructor supplies
+five laps. `TrackValidationProfile.maxSwapSourcesFor(int laps)` scales an arena profile's swap
+budget to a room's lap total. Racing protocol 10 carries the field, so protocol 9 peers are
+refused at the handshake. The descriptor and `ModApiVersion` remain unpublished candidate
+`0.7.0`; the signature pin is regenerated. No published baseline changes.
 
 `EndingSpriteSet.Surface` gains four constants, appended to preserve existing ordinals:
 `S2_SOLO_PHOTOS` (a solo lead's companion search photos), `S3K_MINI_TORNADO_PILOT` and
@@ -59,6 +86,14 @@ is appended to preserve existing enum ordinals. The mutable `0.7` signature pin
 (regenerated with `ModApiSignatureSurface --snapshot`) and the `ModApiVersion`
 candidate description include it; descriptor candidate `0.7.0` and the empty
 published-baseline set are unchanged.
+
+The mutable 0.7 candidate exposes the hosted run's drawn camera rectangle via
+`RunHandle.viewport()` and admits a bounded set of retiring ghost poses via
+`GhostPose.retiring()`. The existing `GhostPose` constructors still produce
+live poses. Time Attack hosts with relevance filtering advertise viewport
+reports with an empty protocol 9 ghost aggregate at tick −1. Peers that do
+not send a viewport retain player-centred relevance. Existing aggregate and
+frame batches keep their wire layouts.
 
 The appended `SonicConfiguration.LEVEL_DEBUG_MODE` key sets
 `debug.flags.levelDebugMode`. The `rom` default selects cartridge item
@@ -580,12 +615,15 @@ release tool's exact inventory lookup; the annotation does not establish runtime
 ownership.
 
 Until publication, ordinary compatible or incompatible 0.7 development keeps
-`0.7.0` and replaces the major/minor candidate pin in place. At promotion from
-`master`, change the descriptor status and published-baseline set, rename the pin
-to the immutable full SemVer form
-`mod-api-signatures-MAJOR.MINOR.PATCH.txt`, and update `ModApiVersion`'s supported
-contracts. A later engine accepts a creator manifest when its `engineApiRange`
-contains either the current contract or any retained published contract.
+`0.7.0` and replaces the major/minor candidate pin in place. The 0.8 promotion
+to `master` retires that pin and freezes the reviewed surface under the new
+`0.8.0` contract in `mod-api-signatures-0.8.0.txt`. Published pins use the
+full-version form `mod-api-signatures-MAJOR.MINOR.PATCH.txt`. Change the descriptor,
+`ModApiVersion.CURRENT` and pin inventory together. The published API line
+must equal `masterLine`. A later engine accepts a creator manifest when its
+`engineApiRange` contains either the current contract or a retained published
+contract. The [Dec 25 runbook](../project/v0.8-mod-api-publication-runbook.md)
+covers the release and the first rollover.
 
 Published pins are immutable evidence: on a later configured release line,
 additions are allowed but removals and signature changes are not. A maintenance
@@ -676,12 +714,12 @@ No factory, registry, callback, facade or model replacement is introduced.
 The reviewed unpublished 0.7 candidate moves game-wide behavioural rules from the
 physics provider to the module ([design](designs/2026-11-15-game-policies.md),
 0.8 roadmap Milestone 1). `GameModule.getPolicies()` is a new abstract method
-returning the immutable `com.openggf.game.rules.GamePolicies` record, whose only
-component in this slice is `GameRules rules`. `GameModule.getRules()`,
+returning the immutable `com.openggf.game.rules.GamePolicies` record.
+Slice 1 introduced `GameRules rules`. `GameModule.getRules()`,
 `DelegatingGameModule.getRules()` and the abstract `PhysicsProvider.getRules()` are
 removed, `PhysicsProvider.fixed` drops its `GameRules` parameter, and
 `StandaloneGameSpec` gains `policies()` and `Builder.policies(GamePolicies)`
-(default `new GamePolicies(GameRules.SONIC_2)`, the previous `fixed(...)` default).
+(defaults to Sonic 2-compatible game and audio rules).
 `CrossGameFeatureProvider.getHybridRules()` becomes `getHybridPolicies()`.
 `GameRules` and its narrow records are unchanged.
 
@@ -692,12 +730,15 @@ methods and changed `fixed` descriptor are binary-incompatible, and an unchanged
 standalone samples, the `infinite-sonic` and `sonic-survivors` examples and the
 creator guides change in the same commit.
 
-This is an intentional incompatible candidate-pin rewrite: 5 rows removed and 16
-added (the new record's type, annotation, constructor, component and accessors, and
-the replacement module/spec/provider methods). `ModApiVersion.CURRENT` remains
-`0.7.0`; the release descriptor stays byte-identical with candidate status and no
-published baseline. The donation composer `CrossGamePolicyComposer` is
-engine-owned and outside the creator surface.
+Slice 2 adds the required `AudioRules audio` component. Supply the base value when
+a patch changes only `GameRules`. Standalone games can use `AudioRules.DEFAULT`.
+Move playback-mode overrides and the SMPS fade timing from `GameAudioProfile` to
+the module's `AudioRules`. The profile still supplies ROM catalogues, loaders and
+driver services. Direct users of `AudioManager.setAudioProfile(profile)` move to
+`setAudio(profile, rules)`. The record constructor, removed profile methods and
+changed installation method require recompilation against the regenerated
+candidate pin. The release descriptor and `ModApiVersion.CURRENT` remain
+at unpublished candidate 0.7.0. The donation composer is engine-owned.
 
 ## 0.7 reset inventory
 
@@ -1386,6 +1427,45 @@ terminal-bearing default bridge is allowed; calling, referencing or overriding i
 is unsupported. Creator annotations and the legacy validator allowlist grant no
 supported access. The SDK's `OpenGGFSupported` javac plugin checks attributed source
 before constant folding; `ModValidator.SUPPORTED_ONLY` checks compiled payloads.
+The class-size ratchet excludes standalone Mod API markers and counts their
+declarations in the effective source budget.
+
+The 0.7 candidate audit uses the bundled mod declarations in `pom.xml`,
+maintained example projects, SDK starters and the creator handbook as the evidence
+for supported consumption. The
+[maintained-project guard](../../src/test/java/com/openggf/mods/TestOfficialModsSupportedSurface.java)
+recompiles those projects and checks source and bytecode admission. The
+[pending migration list](../../tools/modding/supported-consumption-pending.txt)
+tracks the existing expert-legacy examples.
+
+The sprite's raw protected state, per-frame manager dispatch and movement
+controller plumbing are engine-only. Character authors retain the construction,
+drawing, ability and subclass rewind hooks. Objects and scenes retain their
+`PlayableEntity`, `ObjectServices`, `LevelPatch` and `SceneAudio` contracts.
+`RewindTransient` remains a direct creator contract for fields that deliberately
+do not participate in rewind.
+
+The two trace event roots pulled in their sealed parent and sibling records.
+The candidate drops that hierarchy. Multiplayer keeps the typed control-message
+hierarchy and Time Attack's ghost and room APIs. JSON codecs, authentication and
+relay records, and route-maintenance helpers are internal. The sealed declaration
+still names those variants so clients can receive typed messages through the
+existing peer APIs.
+
+The table counts declared fields, constructors and methods for each of the five
+classes. Package rows count lines owned by types in that package, including
+annotations and record components.
+
+| Pin scope | Before | After |
+| --- | ---: | ---: |
+| All pin lines | 24,750 | 21,256 |
+| AbstractPlayableSprite | 595 | 154 |
+| LevelManager | 300 | 48 |
+| ObjectManager | 181 | 15 |
+| AudioManager | 113 | 56 |
+| PlayableSpriteMovement | 21 | 0 |
+| trace | 1,452 | 0 |
+| net.protocol | 1,924 | 1,562 |
 
 The unpublished playable-sheet v2 animation record now carries canonical timing,
 end-action, next-animation and slope-set metadata. The 0.7 candidate signature

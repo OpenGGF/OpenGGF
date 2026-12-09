@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import org.junit.jupiter.api.Test;
 import com.openggf.camera.Camera;
@@ -44,6 +45,8 @@ class TestFbzToSandopolisTransition {
 
         boss.updateExitReadyForTest();
         verify(main).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+        // loc_86334 presses A only on a pushing frame; the plain RIGHT word has no pressed byte.
+        assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(main));
         verify(main).setLogicalInputState(false, false, false, true, false, false);
         verify(main, never()).writeLogicalInputAndCurrentFollowerHistory(anyInt(), anyBoolean());
         verify(services, never()).requestZoneAndAct(anyInt(), anyInt(), anyBoolean());

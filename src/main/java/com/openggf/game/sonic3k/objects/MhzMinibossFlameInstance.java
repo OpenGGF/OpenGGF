@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.TouchActorContextPolicy;
 import com.openggf.level.objects.TouchAttackBouncePolicy;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
@@ -24,7 +25,7 @@ import java.util.List;
  * MHZ miniboss flame child spawned by {@code ChildObjDat_75E84} / {@code loc_757C0}.
  */
 final class MhzMinibossFlameInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, RewindRecreatable {
+        implements TouchResponseProvider, RewindRecreatable, RomWorldPositionedObject {
     private static final int COLLISION_FLAGS = 0x9A;
     private static final int COLLISION_PROPERTY = 0x16;
     // loc_757C0 (sonic3k.asm:156160-156164) sets shield_reaction bit 4.
@@ -106,6 +107,15 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return y;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // loc_757C0 (sonic3k.asm:156160-156164) sets render_flags bit 2
+        // via SetUp_ObjAttributes2 (sonic3k.asm:176995-177005).
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

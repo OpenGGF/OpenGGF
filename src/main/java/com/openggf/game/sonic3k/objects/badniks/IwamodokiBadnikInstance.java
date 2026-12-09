@@ -101,6 +101,9 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
     /** ROM {@code status(a0)} bit 7: set at detonation, which ends the solid. */
     private boolean detonated;
     /** ROM {@code render_flags(a0)} bit 7 as {@code Obj_WaitOffscreen} reads it. */
+    private boolean waitingSpriteSubmitted;
+    private boolean waitingSpriteVisible;
+    private boolean waitingRoutineReleased;
     private boolean awake;
 
     public IwamodokiBadnikInstance(ObjectSpawn spawn) {
@@ -128,13 +131,13 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
         if (detonated) {
             return;
         }
-        // Obj_WaitOffscreen: the real routine is restored only once the object has been drawn.
-        if (!awake) {
-            awake = isOnScreen();
-            if (!awake) {
-                return;
-            }
+        // Obj_WaitOffscreen restores the routine on a separate pass before loc_8FB42.
+        if (!waitingRoutineReleased) {
+            waitingSpriteSubmitted = true;
+            waitingRoutineReleased = waitingSpriteVisible;
+            return;
         }
+        awake = true;
         switch (routine) {
             case 0 -> routine = 2;
             case 2 -> lookForPlayer(playerEntity);
@@ -201,13 +204,18 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
             final int yVel = fragment[3];
             spawnChild(() -> new IwamodokiShrapnelInstance(fx, fy, index * 2, xVel, yVel));
         }
-        try {
-            spawnChild(() -> new ExplosionObjectInstance(
-                    new ObjectSpawn(x, y, 0, 0, 0, false, 0), services()));
-        } catch (Exception ignored) {
-            // A probe-constructed badnik has no object manager; the state change still applies.
-        }
         displaceRiders();
+        // loc_8FB76 (sonic3k.asm:196669-196675) retypes this occupied slot.
+        // loc_1E5F6 allocates Obj_Animal; loc_2C940 later allocates the frame-0
+        // Obj_EnemyScore on the animal's own dispatch (42214-42222,61121-61128).
+        // The display's 100 selector never awards score under FixBugs = 0.
+        var context = tryServices();
+        if (context != null && context.objectManager() != null && getSlotIndex() >= 0) {
+            var effect = new ExplosionObjectInstance(0, x, y, context.renderManager(),
+                    Sonic3kBadnikConfig.destruction().animalFactory(), null, 100, false);
+            ObjectLifetimeOps.addReplacementAtTransferredSlot(context.objectManager(), effect,
+                    ObjectLifetimeOps.detachSlotForTransfer(this));
+        }
         ObjectLifetimeOps.destroyLatched(this);
     }
 
@@ -259,6 +267,18 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
     @Override
     public SolidRoutineProfile getSolidRoutineProfile() {
         return SolidRoutineProfile.fullSolid(false);
+    }
+
+    @Override
+    public boolean preservesNativePushLatchAcrossSkippedSolidCheckpoints() {
+        // Obj_Iwamodoki's tail calls SolidObjectFull every frame until detonation
+        // (sonic3k.asm:196606-196625), on screen or not. SolidObjectFull skips Player_2
+        // while the sidekick is off screen (41045-41054), and Tails's idle branch clears
+        // his own Status_Push (Tails_InputAcceleration_Path, 27830-27854), so the
+        // pushing bit outlives both. When Tails returns, an off-screen rock reaches
+        // loc_1E0A2 through loc_1DF88 (41435-41436), finds the bit and writes the
+        // Walk/Run word.
+        return !detonated;
     }
 
     @Override
@@ -326,6 +346,18 @@ public final class IwamodokiBadnikInstance extends AbstractObjectInstance
     @Override
     public int getOnScreenHalfHeight() {
         return HALF_SIZE;
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitingSpriteSubmitted && !waitingRoutineReleased) {
+            waitingSpriteVisible = isWithinRenderSpriteBounds(0x20, 0x20);
+        }
+    }
+
+    @Override
+    public boolean isSolidFor(PlayableEntity player) {
+        return awake;
     }
 
     @Override

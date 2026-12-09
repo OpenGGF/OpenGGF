@@ -143,6 +143,13 @@ public final class S3kDezConveyorPadObjectInstance extends AbstractObjectInstanc
     @Override public SolidExecutionMode solidExecutionMode(){return SolidExecutionMode.MANUAL_CHECKPOINT;}
     @Override public SolidObjectParams getSolidParams(){return SolidObjectParams.of((wide()?0x80:0x40)+0xB,0x10,0x11);}
     @Override public SolidRoutineProfile getSolidRoutineProfile(){return SolidRoutineProfile.fullSolid(false);}
+    @Override public boolean groundedSquashEdgeSideContactSetsPush() {
+        // loc_47B12 (sonic3k.asm:93821-93832) calls SolidObjectFull.
+        // loc_1E134 (41630-41639) rejoins loc_1E042 at a shallow underside
+        // overlap, and loc_1E06E (41533-41545) sets both grounded push bits
+        // even when the horizontal velocity points out of the pad.
+        return true;
+    }
     @Override public boolean usesInstanceSolidStateLatchKey() {
         // loc_47A14 (sonic3k.asm:93712-93733) moves y_pos without clearing
         // this SST occupant's status. Dynamic presentation metadata is not

@@ -382,7 +382,10 @@ public record GameRules(
                     // Knuckles's edge turn writes anim/prev_anim, cursor 4 and timer 0
                     // at loc_1728C (sonic3k.asm:31920-31925).
                     new PlayerGroundPoseRules((short) 256, false, true),
-                    new PlayerAirMovementRules(true, false, true, false, true),
+                    // Sonic_ShieldMoves, Tails_Test_For_Flight and Knux_Test_For_Glide
+                    // read Ctrl_*_pressed_logical (sonic3k.asm:23435, 28666, 32582): a
+                    // fresh A/B/C edge counts while another jump button is still held.
+                    new PlayerAirMovementRules(true, false, true, true, true),
                     true,
                     false,
                     true,
@@ -459,7 +462,8 @@ public record GameRules(
             ),
             new RingRules(
                     7,
-                    4,
+                    // loc_1A75C (sonic3k.asm:35664-35675) reads the live V-int byte.
+                    0,
                     true,
                     true,
                     0,

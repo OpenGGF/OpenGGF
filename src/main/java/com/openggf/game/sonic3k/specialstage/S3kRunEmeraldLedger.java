@@ -124,8 +124,8 @@ public final class S3kRunEmeraldLedger {
         return Arrays.stream(states).boxed().toList();
     }
 
-    /** {@code clear_routine} on a special-stage segment's last recorded row. */
-    private static Integer finalClearRoutine(Path segmentDir) {
+    /** Recorded {@code clear_routine} on the last special-stage row, if available. */
+    public static Integer finalClearRoutine(Path segmentDir) {
         Path physics = TraceFiles.resolve(segmentDir, "physics.csv");
         if (physics == null) {
             return null;

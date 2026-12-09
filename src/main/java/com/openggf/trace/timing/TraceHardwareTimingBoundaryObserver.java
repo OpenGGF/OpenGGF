@@ -26,6 +26,11 @@ public final class TraceHardwareTimingBoundaryObserver
         replayPort.enterUnrepresentedGap();
     }
 
+    @Override
+    public boolean holdsOrdinaryLevelModuleStep() {
+        return replayPort.holdsOrdinaryLevelModuleStep();
+    }
+
     /** Applies only a compiled completion on the latched suppressed row. */
     public boolean applySuppressedRowCompletion() {
         return replayPort.applySuppressedRowCompletion();

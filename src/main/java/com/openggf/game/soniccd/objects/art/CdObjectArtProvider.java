@@ -379,14 +379,75 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                 tilePalette(MONITOR_ITEM_TILE), 1);
     }
 
-    /** A table's frame count is its lowest positive word offset over two. */
+    /**
+     * The frames of a mapping table, counted by {@link #frameCount}. DrawObjects reads the piece
+     * count with {@code subq.b #1,d1; bmi.s .DrawDone} (Level/Object Functions.asm:337-340), so a
+     * count of 0 or $81-$FF draws nothing: the {@code dc.b $FF,0} blink frames the freezer's
+     * script alternates with (Level/Wacky Workbench/Objects/Freezer/Data/Mappings.asm:9,153-155) are
+     * empty, not 255 pieces of the following bytes.
+     */
     public static List<SpriteMappingFrame> frames(RomByteReader reader, int table) {
+        List<SpriteMappingFrame> frames = new ArrayList<>(
+                CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(reader, table, frameCount(reader, table)));
+        for (int i = 0; i < frames.size(); i++) {
+            if (drawnPieces(reader, table + (short) reader.readU16BE(table + i * 2)) == 0) {
+                frames.set(i, new SpriteMappingFrame(List.of()));
+            }
+        }
+        return frames;
+    }
+
+    /** The pieces DrawObjects draws for a frame's count byte: 1-$80 as read, otherwise none. */
+    private static int drawnPieces(RomByteReader reader, int frame) {
+        int count = reader.readU8(frame);
+        return ((count - 1) & 0x80) != 0 ? 0 : count;
+    }
+
+    /**
+     * A mapping table's frame count. The table cannot run past the lowest positive word offset,
+     * but the stage files often place sibling tables back to back ahead of their shared frame
+     * data, e.g. {@code MapSpr_Spring1} then {@code MapSpr_Spring2}
+     * (Level/_Objects/Spring/Data/Mappings.asm:1-9), so that bound alone also counts the next
+     * table's words. Read from the wrong base those words point a table-length short of their
+     * frames, into the middle of a frame this table already owns. Real frames never overlap
+     * (two entries may share one frame), so the table ends at the first entry whose frame
+     * overlaps an earlier entry's bytes or leaves the file. The last sibling's overrun reads
+     * the first frames' bytes as words instead, which point at arbitrary data. A piece's size
+     * byte is copied to the sprite's size field (DrawSprite, Level/Object Functions.asm:399),
+     * which uses bits 0-3 only, and no shipped frame sets the others, so an entry whose frame has
+     * a size byte above $0F also ends the table.
+     */
+    public static int frameCount(RomByteReader reader, int table) {
         int count = 256;
         for (int i = 0; i < count; i++) {
             int offset = (short) reader.readU16BE(table + i * 2);
             if (offset > 0) count = Math.min(count, offset / 2);
         }
-        return CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(reader, table, count);
+        int[] starts = new int[count];
+        int[] ends = new int[count];
+        for (int i = 0; i < count; i++) {
+            int start = table + (short) reader.readU16BE(table + i * 2);
+            if (start < 0 || start >= reader.size()) return Math.max(i, 1);
+            // A zero count may be any zero byte: the powerup's frame 0 inside frame 1
+            // (Level/_Objects/Powerup/Data/Mappings.asm:2-3,15-26), or the table's own first
+            // byte for the MMZ boss panels' .Sprites-.Sprites entries (sprites/r8/boss_panel_4.asm:6-9).
+            boolean shared = reader.readU8(start) == 0;
+            // Otherwise [table, table + 2 * count) holds this table's words and its siblings', never a frame.
+            if (!shared && start >= table && start < table + 2 * count) return Math.max(i, 1);
+            int end = start + 1 + 5 * drawnPieces(reader, start);
+            if (end > reader.size()) return Math.max(i, 1);
+            for (int piece = start + 1; piece < end; piece += 5) {
+                if ((reader.readU8(piece + 1) & 0xF0) != 0) return Math.max(i, 1);
+            }
+            for (int j = 0; j < i && !shared; j++) {
+                if (ends[j] > starts[j] + 1 && start != starts[j] && start < ends[j] && starts[j] < end) {
+                    return Math.max(i, 1);
+                }
+            }
+            starts[i] = start;
+            ends[i] = end;
+        }
+        return count;
     }
 
     public static int span(List<SpriteMappingFrame> frames) {

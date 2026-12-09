@@ -239,6 +239,19 @@ class TestChdDiscImage {
     }
 
     @Test
+    void truncationIsDetectedEvenWhenTheRequestedSectorIsCached() throws IOException {
+        Path copy = Files.copy(fixture("mixed-cdzl.chd"), temp.resolve("truncated-after-read.chd"));
+        try (ChdDiscImage disc = ChdDiscImage.open(copy)) {
+            disc.readMode1Bytes(1, 0, 16);
+            try (var writer = java.nio.channels.FileChannel.open(copy, StandardOpenOption.WRITE)) {
+                writer.truncate(Files.size(copy) - 1);
+            }
+            IOException changed = assertThrows(IOException.class, () -> disc.readMode1Bytes(1, 0, 16));
+            assertTrue(changed.getMessage().contains("changed"), changed.getMessage());
+        }
+    }
+
+    @Test
     void sourceFileIsTheWholeChd() throws IOException {
         Path chd = fixture("mixed-cdzs.chd");
         try (ChdDiscImage disc = ChdDiscImage.open(chd)) {

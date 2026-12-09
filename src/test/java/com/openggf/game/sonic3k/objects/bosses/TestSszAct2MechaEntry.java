@@ -47,6 +47,18 @@ class TestSszAct2MechaEntry {
     }
 
     @Test
+    void mechaInitCopiesTheFullUnsignedVIntCounter() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, 1).build();
+        var manager = GameServices.level().getObjectManager();
+        var boss = manager.createDynamicObject(() -> new SszMechaSonicObjectInstance(
+                new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
+
+        boss.update(0x80071373, fixture.sprite());
+
+        assertEquals(0x80071373L, GameServices.rng().getSeed());
+    }
+
+    @Test
     void mechaInitQueuesTheTwoModuleExtraArtInBothActs() {
         for (int act = 0; act <= 1; act++) {
             var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, act).build();

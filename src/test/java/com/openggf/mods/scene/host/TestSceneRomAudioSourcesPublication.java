@@ -7,8 +7,10 @@ import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 import com.openggf.data.Rom;
 import com.openggf.game.GameModule;
+import com.openggf.game.sonic1.Sonic1GameModule;
 import org.junit.jupiter.api.Test;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static com.openggf.audio.AudioTestFixtures.EMPTY_DAC;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -21,8 +23,8 @@ class TestSceneRomAudioSourcesPublication {
         AudioManager a = spy(AudioManager.class);
         AudioManager b = spy(AudioManager.class);
         GameAudioProfile profile = profile();
-        a.setAudioProfile(profile);
-        b.setAudioProfile(profile);
+        installAudio(a, profile);
+        installAudio(b, profile);
         SmpsLoader priorA = register(a, "prior-a");
         SmpsLoader priorB = register(b, "prior-b");
         try (var sources = new SceneRomAudioSources(library)) {
@@ -58,13 +60,13 @@ class TestSceneRomAudioSourcesPublication {
         GameAudioProfile second = profile();
         assertEquals(first, second, "positive equality control distinguishes identity from equals");
         assertNotSame(first, second);
-        audio.setAudioProfile(first);
+        installAudio(audio, first);
         SmpsLoader original = register(audio, "original");
         SmpsLoader scene = library.module("s1").getAudioProfile().createSmpsLoader(library.sourceRom("s1"));
         clearInvocations(library);
         try (var sources = new SceneRomAudioSources(library)) {
             var stale = sources.acquire(audio, "s1");
-            audio.setAudioProfile(second);
+            installAudio(audio, second);
             SmpsLoader current = register(audio, "current");
             assertFalse(stale.active());
             var fresh = sources.acquire(audio, "s1");
@@ -89,7 +91,7 @@ class TestSceneRomAudioSourcesPublication {
     void abandonmentConsumesLeaseWithoutRestoringEvenWhenOwnerCloses() {
         SceneRomLibrary library = library();
         AudioManager audio = spy(AudioManager.class);
-        audio.setAudioProfile(profile());
+        installAudio(audio, profile());
         SmpsLoader prior = register(audio, "prior");
         SmpsLoader scene = library.module("s1").getAudioProfile().createSmpsLoader(library.sourceRom("s1"));
         try (var sources = new SceneRomAudioSources(library)) {
@@ -113,12 +115,12 @@ class TestSceneRomAudioSourcesPublication {
         AudioManager audio = spy(AudioManager.class);
         GameAudioProfile before = profile();
         GameAudioProfile after = profile();
-        audio.setAudioProfile(before);
+        installAudio(audio, before);
         SmpsLoader original = register(audio, "original");
         GameModule module = library.module("s1");
         GameAudioProfile donor = module.getAudioProfile();
         when(module.getAudioProfile()).thenAnswer(invocation -> {
-            audio.setAudioProfile(after);
+            installAudio(audio, after);
             return donor;
         });
         try (var sources = new SceneRomAudioSources(library)) {
@@ -139,6 +141,7 @@ class TestSceneRomAudioSourcesPublication {
     private static SceneRomLibrary library() {
         SceneRomLibrary library = mock(SceneRomLibrary.class);
         GameModule module = mock(GameModule.class);
+        when(module.getPolicies()).thenReturn(new Sonic1GameModule().getPolicies());
         SmpsLoader loader = mock(SmpsLoader.class);
         when(loader.loadDacData()).thenReturn(EMPTY_DAC);
         when(module.getAudioProfile()).thenReturn(new AudioTestFixtures.StubAudioProfile(loader) {

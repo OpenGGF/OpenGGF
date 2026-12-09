@@ -1,5 +1,6 @@
 package example.phase3standalone;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.game.*;
 import com.openggf.game.rules.GamePolicies;
 import com.openggf.game.rules.GameRules;
@@ -15,7 +16,7 @@ public final class SampleStandaloneModule extends AbstractStandaloneGameModule {
                 .supportsSidekick(true)
                 .physics(PhysicsProvider.fixed(SampleCharacter.physicsSpec().profile(),
                         PhysicsModifiers.STANDARD))
-                .policies(new GamePolicies(GameRules.SONIC_2))
+                .policies(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT))
                 .touchResponses((byte) 0, (byte) 0, (byte) 8, (byte) 8)
                 .object(owner + ":walker", (spawn, registry) -> new SampleBadnik(spawn)).build());
     }

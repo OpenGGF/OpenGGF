@@ -44,7 +44,7 @@ public class TestSonic3kLevelInitProfile {
             services.when(com.openggf.game.GameServices::level).thenReturn(manager);
             new Sonic3kLevelInitProfile(events).initZonePlayerStateStep(new LevelLoadContext()).execute();
         }
-        if (stockIdentity) org.mockito.Mockito.verify(events).applyZonePlayerStateForLoad(false);
+        if (stockIdentity) org.mockito.Mockito.verify(events).applyZonePlayerStateForLoad(false, false);
         else org.mockito.Mockito.verifyNoInteractions(events);
     }
 

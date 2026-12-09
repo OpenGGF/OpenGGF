@@ -611,10 +611,11 @@ public final class TraceReplaySessionBootstrap {
         if (!genesisClock || meta.bk2FrameOffset() <= 0) {
             return legacyBase;
         }
-        Path runMovie = trace.sourceDirectory()
-                .map(dir -> TraceCatalog.resolveRunSegmentBk2(dir, meta)).orElse(null);
-        if (runMovie == null || movie.getSourcePath() == null
-                || !runMovie.toAbsolutePath().normalize().equals(movie.getSourcePath().toAbsolutePath().normalize())
+        Path recordedMovie = trace.sourceDirectory()
+                .map(dir -> TraceCatalog.resolveStandaloneClockBk2(dir, meta,
+                        movie.getHeaderMetadata().get("SHA1"))).orElse(null);
+        if (recordedMovie == null || movie.getSourcePath() == null
+                || !recordedMovie.toAbsolutePath().normalize().equals(movie.getSourcePath().toAbsolutePath().normalize())
                 || !isContinuousPowerOnPrefix(movie, meta.bk2FrameOffset())) {
             return legacyBase;
         }
@@ -1393,7 +1394,8 @@ public final class TraceReplaySessionBootstrap {
     static TraceSegmentCarriedState applyStartPositionAndGroundSnap(TraceData trace,
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
-        TraceSegmentCarriedStateImport.importAct3BankAtStandaloneLevelEntry(trace.metadata(), fixture.sprite());
+        boolean restoredPrimaryBubble = TraceSegmentCarriedStateImport.importS3kBankAtStandaloneLevelEntry(
+                trace.metadata(), fixture.sprite());
         if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
             // Keep the cartridge team, camera and event objects for their first dispatch.
             return TraceSegmentCarriedStateImport.importEmeraldProgressAtNativeS3kStart(trace);
@@ -1433,7 +1435,7 @@ public final class TraceReplaySessionBootstrap {
         // giant-ring memory, shield, path bits). It runs here, once, on the
         // cold declared-position entry only; nothing re-reads the trace later.
         TraceSegmentCarriedState carried =
-                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, sprite);
+                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, sprite, restoredPrimaryBubble);
         var level = GameServices.levelOrNull();
         if (level != null) {
             GameplayTeamBootstrap.repositionRegisteredSidekicks(

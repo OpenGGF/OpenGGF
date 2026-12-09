@@ -1,6 +1,10 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.GameStateManager;
+import com.openggf.game.LevelGamestate;
+import com.openggf.game.LevelState;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -222,14 +226,26 @@ class TestCnzEndBossDefeatScatter {
     }
 
     @Test
-    void defeatWaitStartsOnTheObjectPassAfterBossDefeatedInstallsIt() throws Exception {
+    void finalHitStopsTheTimerInTheBossSlotBeforeItsFirstWaitDecrement() throws Exception {
         CnzEndBossInstance boss = boss();
-        boss.setServices(new StubObjectServices());
-        setRoutine(boss, CnzEndBossInstance.Routine.DEFEATED);
-        setInt(boss, "defeatWaitTimer", 0x3F);
-        setBoolean(boss, "defeatWaitJustStarted", true);
+        GameStateManager gameState = new GameStateManager();
+        gameState.setCurrentBossId(Sonic3kObjectIds.CNZ_END_BOSS);
+        LevelState levelState = new LevelGamestate();
+        boss.setServices(new StubObjectServices() {
+            @Override public GameStateManager gameState() { return gameState; }
+            @Override public LevelState levelGamestate() { return levelState; }
+        });
+        setBoolean(boss, "startupComplete", true);
+        setInt(boss, "hitCount", 1);
+        assertEquals(0x06, boss.getCollisionFlags());
+
+        boss.onPlayerAttack(null, null);
+        assertEquals(0, boss.getCollisionFlags(), "the player slot consumes the last hit immediately");
+        assertFalse(levelState.isTimerPaused(),
+                "the attacking player's control tail still sees a running HUD timer");
 
         boss.update(0, null);
+        assertTrue(levelState.isTimerPaused(), "loc_6ECF6 stops the HUD timer in the boss slot");
         assertEquals(0x3F, field(boss, "defeatWaitTimer").getInt(boss),
                 "BossDefeated installs the wait; its first decrement belongs to the next object pass");
 

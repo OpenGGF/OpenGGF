@@ -18,6 +18,7 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -51,7 +52,7 @@ class TestEggmansSkyStartupAudio {
         GameServices.rom().setRom(rom);
         AudioManager audio = GameServices.audio();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(null);
+        installAudio(audio, null);
         audio.setRom(null);
         var config = SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);

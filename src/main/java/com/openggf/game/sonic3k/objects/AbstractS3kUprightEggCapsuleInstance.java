@@ -402,8 +402,9 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         if (!resultsSolidContactPlayers.contains(sprite)) {
             resultsSolidContactPlayers.add(sprite);
         }
+        // Set_PlayerEndingPose pins movement while leaving Ctrl_1_locked alone
+        // (sonic3k.asm:182073-182082). Sonic_RecordPos stores the live logical pad.
         S3kSignpostInstance.applyMainPlayerEndingPose(sprite);
-        sprite.setControlLocked(true);
         clearCapsuleBodyPushLatches(sprite);
     }
 

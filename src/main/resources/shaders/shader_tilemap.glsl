@@ -1,8 +1,9 @@
 #version 410 core
 
 uniform sampler2D TilemapTexture;    // RGBA8 tile descriptors
-uniform sampler1D PatternLookup;     // RGBA8: R=tileX, G=tileY
-uniform sampler2D AtlasTexture;      // Indexed color atlas (GL_RED)
+uniform sampler1D PatternLookup;     // RGBA8: R=tileX, G=tileY, B=page
+uniform sampler2D AtlasTexture;      // Indexed color atlas, page 0 (GL_RED)
+uniform sampler2D SecondAtlasTexture; // Indexed color atlas, page 1 (GL_RED)
 uniform sampler2D Palette;           // Combined palette texture
 uniform sampler2D UnderwaterPalette; // Underwater palette
 uniform float TotalPaletteLines;
@@ -278,7 +279,10 @@ void main()
     float atlasPixelY = atlasTileY * 8.0 + localY + 0.5;
 
     vec2 atlasUv = vec2(atlasPixelX / AtlasWidth, atlasPixelY / AtlasHeight);
-    float index = texture(AtlasTexture, atlasUv).r * 255.0;
+    // The normalized blue byte of the RGBA8 lookup identifies the atlas page.
+    float index = (lookup.b > 0.5 / 255.0
+            ? texture(SecondAtlasTexture, atlasUv).r
+            : texture(AtlasTexture, atlasUv).r) * 255.0;
 
     if (index < 0.1) {
         discard;

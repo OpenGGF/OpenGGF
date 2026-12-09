@@ -71,6 +71,45 @@ class TestHczEndBossWaterColumnControlPolicy {
         assertEquals(0x07D940, getIntField(platform, "yFixed"), "the callback retains the moved fraction");
     }
 
+    @Test
+    void solidWaitReleasesStandingPlayerOnUnderflowAndDeletesNextDispatch() throws Exception {
+        var config = SonicConfigurationService.createStandalone();
+        var camera = new Camera(config);
+        var services = new TestObjectServices().withConfiguration(config).withCamera(camera)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry()).withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var platform = newWaterColumn();
+        platform.setServices(services);
+        manager.addDynamicObject(platform);
+        setIntField(platform, "routine", 10);
+        setIntField(platform, "platformWait", 1);
+        var player = SolidContactActorFixture.construct(
+                () -> new TestablePlayableSprite("sonic", (short) 0x4000, (short) 0x033A));
+        player.setCentreX((short) platform.getX());
+        int solidHeight = platform.getSolidParams().groundHalfHeight();
+        player.setCentreY((short) (platform.getY() - solidHeight - player.getYRadius()));
+        camera.setY((short) (player.getCentreY() - 0x60));
+        player.setAir(false);
+        manager.forceRidingObjectForBootstrap(player, platform);
+        assertTrue(manager.hasObjectStandingBit(player, platform));
+
+        manager.update(0x3F80, player, List.of(), 1, false, true, true);
+        assertTrue(manager.hasObjectStandingBit(player, platform), "zero is still a valid wait word");
+        assertTrue(player.isOnObject());
+        assertFalse(platform.isDestroyed());
+
+        manager.update(0x3F80, player, List.of(), 2, false, true, true);
+        assertTrue(player.getAir());
+        assertFalse(player.isOnObject());
+        assertEquals(0, player.getYSpeed(), "the rider is released without a launch");
+        assertFalse(manager.hasObjectStandingBit(player, platform));
+        assertFalse(platform.isDestroyed(), "the delete routine waits for the next slot dispatch");
+
+        manager.update(0x3F80, player, List.of(), 3, false, true, true);
+        assertTrue(platform.isDestroyed());
+        assertFalse(manager.getActiveObjects().contains(platform));
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void turbineSpawnsRisingPlatformAndSprayThrowsAfterLanding(boolean defeat) throws Exception {

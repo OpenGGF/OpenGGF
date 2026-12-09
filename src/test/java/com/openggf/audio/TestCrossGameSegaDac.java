@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Nested;
 
 import java.io.ByteArrayOutputStream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,7 +52,7 @@ class TestCrossGameSegaDac {
         audio.destroy();
         audio.resetState();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         var rom = GameServices.rom().getRom();
         audio.setRom(rom);
         byte[] expected = profile.loadSegaPcm(rom);

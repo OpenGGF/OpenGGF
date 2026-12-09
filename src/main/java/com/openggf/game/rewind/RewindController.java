@@ -40,6 +40,10 @@ public final class RewindController {
     private java.util.function.BooleanSupplier replayAdmission = () -> true;
     private int historyOperationDepth;
     private CompositeSnapshot hardwareClaimFloor;
+    private int lastCapturedKeyframeFrame = -1;
+    private CompositeSnapshot lastCapturedKeyframeSnapshot;
+    private int pendingStepBackwardLimit = 1;
+    private java.util.function.BooleanSupplier pendingStepBackwardStopCondition;
 
     /** Optional lifetime admission for an installed live history. Generic history edits remain independent. */
     public void setReplayAdmission(java.util.function.BooleanSupplier admission) {
@@ -95,7 +99,7 @@ public final class RewindController {
         this.currentFrame = 0;
         this.profiler = profiler;
         // Capture frame 0 so seekTo(0) always has a base.
-        keyframes.put(0, registry.capture());
+        putKeyframe(0, registry.capture());
         captureAudioKeyframe(0);
     }
 
@@ -159,10 +163,10 @@ public final class RewindController {
     public void resetBufferAtCurrentFrame() {
         dropDeferredAudioRestore();
         segmentCache.invalidate();
-        keyframes.clear();
+        clearKeyframes();
         hardwareClaimFloor = null;
         registry.retireHardwareClaimsWithoutHistory();
-        keyframes.put(currentFrame, registry.capture());
+        putKeyframe(currentFrame, registry.capture());
         if (audioKeyframes != null) {
             audioKeyframes.clear();
             audioTimelineFrames.clear();
@@ -181,11 +185,11 @@ public final class RewindController {
     public void resetToFrameZero() {
         dropDeferredAudioRestore();
         segmentCache.invalidate();
-        keyframes.clear();
+        clearKeyframes();
         hardwareClaimFloor = null;
         registry.retireHardwareClaimsWithoutHistory();
         currentFrame = 0;
-        keyframes.put(0, registry.capture());
+        putKeyframe(0, registry.capture());
         if (audioKeyframes != null) {
             audioKeyframes.clear();
             audioTimelineFrames.clear();
@@ -198,7 +202,7 @@ public final class RewindController {
         // Reconstructing an old input segment must not invalidate the strip currently being built.
         if (replayDepth != 0) return;
         segmentCache.invalidate();
-        keyframes.discardAfter(currentFrame);
+        discardKeyframesAfter(currentFrame);
         if (audioKeyframes != null) {
             audioKeyframes.discardAfter(currentFrame);
             audioTimelineFrames.tailMap(currentFrame, false).clear();
@@ -233,7 +237,7 @@ public final class RewindController {
         currentFrame++;
         observeAudioTimelineFrame(currentFrame);
         if (currentFrame % gameplayCheckpointInterval == 0) {
-            keyframes.put(currentFrame, registry.capture());
+            putKeyframe(currentFrame, registry.capture());
         }
         if (currentFrame % keyframeInterval == 0) {
             captureAudioKeyframe(currentFrame);
@@ -269,7 +273,7 @@ public final class RewindController {
         observeAudioTimelineFrame(currentFrame);
         segmentCache.invalidate();
         if (currentFrame % gameplayCheckpointInterval == 0) {
-            keyframes.put(currentFrame, registry.capture());
+            putKeyframe(currentFrame, registry.capture());
         }
         if (currentFrame % keyframeInterval == 0) {
             captureAudioKeyframe(currentFrame);
@@ -348,7 +352,7 @@ public final class RewindController {
             return earliestAvailableFrame();
         }
         int retainedKeyframe = retainedFloor.get().frame();
-        keyframes.discardBefore(retainedKeyframe);
+        discardKeyframesBefore(retainedKeyframe);
         hardwareClaimFloor = retainedFloor.get().snapshot();
         registry.retireHardwareClaimsAtFloor(hardwareClaimFloor);
         if (audioKeyframes != null) {
@@ -437,7 +441,7 @@ public final class RewindController {
             // After the loop, the last endSection("rewind.tick") cleared the
             // active section. Re-open rewind.seek for the audio bookkeeping tail.
             if (profiler != null) profiler.beginSection("rewind.seek");
-            keyframes.discardAfter(currentFrame);
+            discardKeyframesAfter(currentFrame);
             discardAudioAfter(currentFrame);
             // The seek's own restore lands the committed target state, so any
             // restore deferred by held backward stepping is superseded here.
@@ -487,46 +491,102 @@ public final class RewindController {
      * Returns false if already at {@code earliestAvailableFrame}.
      */
     public boolean stepBackward() {
-        if (!replayAdmission.getAsBoolean()) { return false; }
+        return stepBackwardFrames(1) > 0;
+    }
+
+    /**
+     * Rewinds up to {@code maxSteps} frames, collapsing intermediate warm-cache
+     * restores into a single committed restore at the final safe target frame
+     * while preserving exact per-frame fade-poison clamping.
+     *
+     * @return the number of frames actually stepped backward ({@code 0..maxSteps})
+     */
+    int stepBackwardFrames(int maxSteps) {
+        return stepBackwardFrames(maxSteps, null);
+    }
+
+    /**
+     * Rewinds up to {@code maxSteps} frames, stopping immediately after any cold
+     * expansion if {@code stopAfterColdStep} becomes true (e.g. a deferred
+     * rewind boundary was queued during replay).
+     */
+    int stepBackwardFrames(int maxSteps, java.util.function.BooleanSupplier stopAfterColdStep) {
+        if (maxSteps <= 0 || !replayAdmission.getAsBoolean()) { return 0; }
+        int previousLimit = pendingStepBackwardLimit;
+        var previousStop = pendingStepBackwardStopCondition;
+        pendingStepBackwardLimit = maxSteps;
+        pendingStepBackwardStopCondition = stopAfterColdStep;
         historyOperationDepth++;
         try {
             return stepBackwardAdmitted();
         } finally {
             historyOperationDepth--;
+            pendingStepBackwardLimit = previousLimit;
+            pendingStepBackwardStopCondition = previousStop;
         }
     }
 
-    private boolean stepBackwardAdmitted() {
-        if (currentFrame <= earliestAvailableFrame()) return false;
+    private int stepBackwardAdmitted() {
+        int maxSteps = pendingStepBackwardLimit;
+        var stopAfterColdStep = pendingStepBackwardStopCondition;
+        int earliest = earliestAvailableFrame();
+        if (currentFrame <= earliest) return 0;
         int originalFrame = currentFrame;
-        int target = currentFrame - 1;
-        CompositeSnapshot snap = segmentCache.cachedSnapshotAtOrNull(target);
-        if (snap != null && isPoisonedFadeSnapshot(snap)) return false;
-        if (isLiveFadePoisoned()) return false;
+        int requestedTarget = Math.max(earliest, originalFrame - maxSteps);
+
+        // Fast check when even the first backward frame is a cached poisoned clamp.
+        CompositeSnapshot firstCached = segmentCache.cachedSnapshotAtOrNull(originalFrame - 1);
+        if (firstCached != null && isPoisonedFadeSnapshot(firstCached)) return 0;
+        if (isLiveFadePoisoned()) return 0;
+
         if (profiler != null) profiler.beginSection("rewind.step");
         try (AudioReplayScope ignored = beginAudioReplay(
-                originalFrame, target, AudioReplayReason.STEP_BACKWARD)) {
-            // A cache miss below expands the segment by actually driving
-            // engineStepper.step() forward from the segment's keyframe, which
-            // mutates live registry state as a side effect of computing
-            // `snap` -- unlike a cache hit, which is a pure array read with
-            // no live mutation. Capture a rollback point ONLY when a miss is
-            // about to happen (steady-state stepBackward() stays O(1)); it is
-            // used to undo that mutation if `target` turns out to be a
-            // poisoned frame we must refuse to land on.
+                originalFrame, requestedTarget, AudioReplayReason.STEP_BACKWARD)) {
+            int candidateFrame = originalFrame;
+            CompositeSnapshot pendingRestore = null;
             CompositeSnapshot preExpansionSnapshot = null;
-            if (snap == null) {
-                // Search for the latest keyframe at or before target directly. The
+            boolean liveAlreadyAtTarget = false;
+            boolean postRestoreCallbacksAlreadyRan = false;
+
+            while (candidateFrame > requestedTarget) {
+                int nextTarget = candidateFrame - 1;
+                CompositeSnapshot cached = candidateFrame == originalFrame
+                        ? firstCached
+                        : segmentCache.cachedSnapshotAtOrNull(nextTarget);
+                if (cached != null) {
+                    if (isPoisonedFadeSnapshot(cached)) {
+                        break;
+                    }
+                    candidateFrame = nextTarget;
+                    pendingRestore = cached;
+                    liveAlreadyAtTarget = false;
+                    postRestoreCallbacksAlreadyRan = false;
+                    continue;
+                }
+
+                // Cache miss: expand the segment containing nextTarget.
+                // Search for the latest keyframe at or before nextTarget directly. The
                 // historical interval floor is invalid after an unaligned boundary reset.
-                final var floor = keyframes.latestAtOrBefore(target).orElseThrow();
+                final var floor = keyframes.latestAtOrBefore(nextTarget).orElseThrow();
                 final int keyframeSnapshot = floor.frame();
                 final var restoreSnapshot = floor.snapshot();
-                if (isPoisonedFadeSnapshot(restoreSnapshot)) return false;
-                final int[] pos = { currentFrame };
-                preExpansionSnapshot = registry.capture();
+                if (isPoisonedFadeSnapshot(restoreSnapshot)) {
+                    break;
+                }
+
+                // Capture the rollback point ONCE before the first live mutation in this
+                // batch (so a second cold expansion in the same batch still rolls back to
+                // originalFrame rather than an intermediate landing frame). Reuse an
+                // existing immutable snapshot for originalFrame when already held in
+                // segmentCache or lastCapturedKeyframeSnapshot.
+                if (preExpansionSnapshot == null) {
+                    preExpansionSnapshot = rollbackSnapshotFor(originalFrame);
+                }
+                final int[] pos = { originalFrame };
+                boolean landedCleanly;
                 try {
-                    snap = segmentCache.snapshotAt(
-                            target,
+                    landedCleanly = segmentCache.expandToLiveTarget(
+                            nextTarget,
                             restoreSnapshot,
                             keyframeSnapshot,
                             () -> {
@@ -551,7 +611,19 @@ public final class RewindController {
                                 } finally {
                                     if (profiler != null) profiler.endSection("rewind.tick");
                                 }
-                            });
+                            },
+                            () -> {
+                                if (profiler != null) profiler.beginSection("rewind.tick");
+                                try {
+                                    Bk2FrameInput in = inputs.read(pos[0] + 1);
+                                    stepReplayInput(in);
+                                    pos[0]++;
+                                } finally {
+                                    if (profiler != null) profiler.endSection("rewind.tick");
+                                }
+                            },
+                            this::isLiveFadePoisoned,
+                            registry::capture);
                 } catch (RuntimeException | Error expansionFailure) {
                     currentFrame = originalFrame;
                     try {
@@ -573,33 +645,61 @@ public final class RewindController {
                     }
                     throw expansionFailure;
                 }
-            }
-            if (isPoisonedFadeSnapshot(snap)) {
-                // Committing here would leave a still-in-flight, callback-
-                // bearing fade resting as the live state -- FadeManager.restore()
-                // never restores the transient onFadeComplete callback, so the
-                // fade would be stuck faded forever with nothing left to un-fade
-                // it (see FadeManagerSnapshot.isPoisoned()). Refuse exactly like
-                // hitting earliestAvailableFrame(): clamp here rather than
-                // stepping onto (or skipping past) the poisoned frame.
-                if (preExpansionSnapshot != null) {
-                    restoreRetainedSnapshot(preExpansionSnapshot);
-                    // registry.restore closed rewind.restore in its finally; re-open
-                    // rewind.step to bracket the re-priming below.
-                    if (profiler != null) profiler.beginSection("rewind.step");
-                    primeStepperAtFrame(currentFrame);
+
+                if (!landedCleanly) {
+                    // Committing here would leave a still-in-flight, callback-
+                    // bearing fade resting as the live state -- FadeManager.restore()
+                    // never restores the transient onFadeComplete callback, so the
+                    // fade would be stuck faded forever with nothing left to un-fade
+                    // it (see FadeManagerSnapshot.isPoisoned()). Refuse exactly like
+                    // hitting earliestAvailableFrame(): clamp here rather than
+                    // stepping onto (or skipping past) the poisoned frame.
+                    if (candidateFrame == originalFrame) {
+                        restoreRetainedSnapshot(preExpansionSnapshot);
+                        // registry.restore closed rewind.restore in its finally; re-open
+                        // rewind.step to bracket the re-priming below.
+                        if (profiler != null) profiler.beginSection("rewind.step");
+                        primeStepperAtFrame(currentFrame);
+                        return 0;
+                    }
+                    // We already advanced cleanly through earlier warm frames before
+                    // hitting the poisoned cold frame; commit the last safe warm frame.
+                    liveAlreadyAtTarget = false;
+                    break;
                 }
-                return false;
+
+                candidateFrame = nextTarget;
+                pendingRestore = (nextTarget == keyframeSnapshot) ? restoreSnapshot : null;
+                liveAlreadyAtTarget = true;
+                postRestoreCallbacksAlreadyRan = (nextTarget == keyframeSnapshot);
+                if (stopAfterColdStep != null && stopAfterColdStep.getAsBoolean()) {
+                    break;
+                }
             }
-            restoreRetainedSnapshot(snap);
+
+            if (candidateFrame == originalFrame) {
+                return 0;
+            }
+
+            if (!liveAlreadyAtTarget) {
+                restoreRetainedSnapshot(pendingRestore);
+            } else if (!postRestoreCallbacksAlreadyRan) {
+                // Live engine is already at candidateFrame via keyframe restore + replay.
+                // Run post-restore hooks and floor claim retirement without paying for a
+                // redundant full snapshot capture + restore of the exact live state.
+                registry.runPostRestoreCallbacks();
+                if (hardwareClaimFloor != null) {
+                    registry.retireHardwareClaimsAtFloor(hardwareClaimFloor);
+                }
+            }
             // registry.restore closed its rewind.restore in its own finally,
             // leaving no active section. Re-open rewind.step so the audio
             // bookkeeping tail credits to it. No re-open is needed between
             // snapshotAt return and registry.restore: nothing measurable
             // happens between them (trivial reference assignment).
             if (profiler != null) profiler.beginSection("rewind.step");
-            currentFrame = target;
-            keyframes.discardAfter(currentFrame);
+            currentFrame = candidateFrame;
+            discardKeyframesAfter(currentFrame);
             discardAudioAfter(currentFrame);
             // While reverse audio presentation is active (held rewind), the
             // audible output comes from the PcmHistoryRing, not the logical
@@ -615,10 +715,57 @@ public final class RewindController {
             beginAudioFrame(currentFrame);
             primeStepperAtFrame(currentFrame);
             afterAudioRestore(AudioPresentationPolicy.SUPPRESSED_INTERNAL_RESTORE);
+            return originalFrame - currentFrame;
         } finally {
             if (profiler != null) profiler.endSection("rewind.step");
         }
-        return true;
+    }
+
+    /**
+     * Returns an immutable rollback snapshot for {@code frame} (always the live
+     * {@code originalFrame} before the batch's first mutation). Reusing
+     * {@code lastCapturedKeyframeSnapshot} assumes no unrecorded gameplay mutation
+     * occurred at {@code frame} after {@link #putKeyframe(int, CompositeSnapshot)}
+     * captured that boundary — the same frame-boundary invariant required by all
+     * rewind history operations.
+     */
+    private CompositeSnapshot rollbackSnapshotFor(int frame) {
+        CompositeSnapshot cached = segmentCache.cachedSnapshotAtOrNull(frame);
+        if (cached != null) {
+            return cached;
+        }
+        if (frame == lastCapturedKeyframeFrame && lastCapturedKeyframeSnapshot != null) {
+            return lastCapturedKeyframeSnapshot;
+        }
+        return registry.capture();
+    }
+
+    private void putKeyframe(int frame, CompositeSnapshot snapshot) {
+        keyframes.put(frame, snapshot);
+        lastCapturedKeyframeFrame = frame;
+        lastCapturedKeyframeSnapshot = snapshot;
+    }
+
+    private void clearKeyframes() {
+        keyframes.clear();
+        lastCapturedKeyframeFrame = -1;
+        lastCapturedKeyframeSnapshot = null;
+    }
+
+    private void discardKeyframesAfter(int frame) {
+        keyframes.discardAfter(frame);
+        if (lastCapturedKeyframeFrame > frame) {
+            lastCapturedKeyframeFrame = -1;
+            lastCapturedKeyframeSnapshot = null;
+        }
+    }
+
+    private void discardKeyframesBefore(int frame) {
+        keyframes.discardBefore(frame);
+        if (lastCapturedKeyframeFrame < frame) {
+            lastCapturedKeyframeFrame = -1;
+            lastCapturedKeyframeSnapshot = null;
+        }
     }
 
     /**

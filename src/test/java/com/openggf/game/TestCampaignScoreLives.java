@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -144,7 +145,7 @@ class TestCampaignScoreLives {
         var audio = GameServices.audio();
         audio.setBackend(new NullAudioBackend());
         var profile = GameServices.module().getAudioProfile();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         var jingles = new ArrayList<Integer>();
         audio.setRequestObserver((type, id) -> {
             if (type == AudioRequestObserver.RequestClass.MUSIC) jingles.add(id);

@@ -27,7 +27,7 @@ public final class MultiplayerHudRenderer {
      * keeps at its native screen place (CompetitionHudObjectInstance's LAP piece: x_pos $190,
      * y_pos $98, twelve rows either side, so its bottom is screen row 36 of the native frame).
      */
-    static final int ARENA_TOP = 0x98 - 0x80 + 0x0C + 4;
+    public static final int ARENA_TOP = 0x98 - 0x80 + 0x0C + 4;
     /** Space between stacked right-column plates. */
     static final int PLATE_GAP = 3;
     private static final int PROGRESS_MARGIN = 4;
@@ -100,7 +100,7 @@ public final class MultiplayerHudRenderer {
     public static void drawCountdown(com.openggf.mods.ui.PixelCanvas canvas, long seconds) {
         String count = Long.toString(seconds);
         CompactFont.shadowed(canvas, count, (canvas.width() - CompactFont.width(count, 2)) / 2,
-                88, 2, HudTextLayout.GOLD, 0xC0000000);
+                canvas.height() / 2 - 24, 2, HudTextLayout.GOLD, 0xC0000000);
     }
 
     /** Pure layout used by the renderer and viewport/phase contract tests. */

@@ -1,5 +1,9 @@
 package com.openggf.data.cd.chd;
 
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
+import java.nio.ByteOrder;
+
 /**
  * FLAC frame decoder for CHD {@code cdfl} hunks, written from the FLAC format specification
  * (RFC 9639). A CHD hunk holds bare frames with no stream header: 16-bit stereo at 44.1 kHz, as MAME's
@@ -11,6 +15,7 @@ final class FlacDecoder {
     private static final int BITS = 16;
 
     private final int[][] channels = new int[CHANNELS][];
+    private final int[] coefficients = new int[32];
 
     /**
      * Decodes frames from {@code src[offset, offset+length)} until {@code out} holds
@@ -29,12 +34,15 @@ final class FlacDecoder {
                 throw new ChdFormatException("FLAC frames exceed the hunk");
             }
             int write = done * 4;
+            int[] left = channels[0];
+            int[] right = channels[1];
             for (int i = 0; i < blockSize; i++) {
-                for (int channel = 0; channel < CHANNELS; channel++) {
-                    int sample = channels[channel][i];
-                    out[write++] = (byte) (sample >> 8);
-                    out[write++] = (byte) sample;
-                }
+                int l = left[i];
+                int r = right[i];
+                out[write++] = (byte) (l >> 8);
+                out[write++] = (byte) l;
+                out[write++] = (byte) (r >> 8);
+                out[write++] = (byte) r;
             }
             done += blockSize;
         }
@@ -100,7 +108,7 @@ final class FlacDecoder {
         bits.alignToByte();
         int frameEnd = bits.bytePosition();
         int crc16 = bits.read(16);
-        if (crc16(src, base + frameStart, frameEnd - frameStart) != crc16) {
+        if (Crc16.ofFlac(src, base + frameStart, frameEnd - frameStart) != crc16) {
             throw new ChdFormatException("FLAC frame CRC mismatch");
         }
         int[] left = channels[0];
@@ -125,7 +133,7 @@ final class FlacDecoder {
         return blockSize;
     }
 
-    private static void subframe(FlacBits bits, int[] out, int blockSize, int depth) throws ChdFormatException {
+    private void subframe(FlacBits bits, int[] out, int blockSize, int depth) throws ChdFormatException {
         if (bits.read(1) != 0) {
             throw new ChdFormatException("FLAC subframe padding bit set");
         }
@@ -163,18 +171,11 @@ final class FlacDecoder {
             if (shift < 0) {
                 throw new ChdFormatException("FLAC negative LPC shift");
             }
-            int[] coefficients = new int[order];
             for (int i = 0; i < order; i++) {
                 coefficients[i] = bits.readSigned(precision);
             }
             residual(bits, out, order, blockSize);
-            for (int i = order; i < blockSize; i++) {
-                long sum = 0;
-                for (int j = 0; j < order; j++) {
-                    sum += (long) coefficients[j] * out[i - j - 1];
-                }
-                out[i] += (int) (sum >> shift);
-            }
+            lpc(out, order, blockSize, shift);
         } else {
             throw new ChdFormatException("FLAC reserved subframe type " + type);
         }
@@ -182,6 +183,26 @@ final class FlacDecoder {
             for (int i = 0; i < blockSize; i++) {
                 out[i] <<= wasted;
             }
+        }
+    }
+
+    private void lpc(int[] out, int order, int blockSize, int shift) {
+        // Even corrupt streams can leave arbitrary int history. With at most 32 signed
+        // 15-bit coefficients, the sum of absolute products is at most 2^50.
+        int groupedOrder = order & ~3;
+        for (int i = order; i < blockSize; i++) {
+            long sum = 0;
+            int j = 0;
+            for (; j < groupedOrder; j += 4) {
+                sum += (long) coefficients[j] * out[i - j - 1]
+                        + (long) coefficients[j + 1] * out[i - j - 2]
+                        + (long) coefficients[j + 2] * out[i - j - 3]
+                        + (long) coefficients[j + 3] * out[i - j - 4];
+            }
+            for (; j < order; j++) {
+                sum += (long) coefficients[j] * out[i - j - 1];
+            }
+            out[i] += (int) (sum >> shift);
         }
     }
 
@@ -242,44 +263,37 @@ final class FlacDecoder {
         }
     }
 
+    private static final int[] CRC8 = new int[256];
+
+    static {
+        for (int i = 0; i < CRC8.length; i++) {
+            int crc = i;
+            for (int bit = 0; bit < 8; bit++) {
+                crc = ((crc << 1) ^ ((crc & 0x80) != 0 ? 0x07 : 0)) & 0xFF;
+            }
+            CRC8[i] = crc;
+        }
+    }
+
     private static int crc8(byte[] data, int offset, int length) {
         int crc = 0;
         for (int i = offset; i < offset + length; i++) {
-            crc ^= data[i] & 0xFF;
-            for (int bit = 0; bit < 8; bit++) {
-                crc = (crc & 0x80) != 0 ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF;
-            }
-        }
-        return crc;
-    }
-
-    private static final int[] CRC16 = new int[256];
-
-    static {
-        for (int i = 0; i < 256; i++) {
-            int crc = i << 8;
-            for (int bit = 0; bit < 8; bit++) {
-                crc = (crc & 0x8000) != 0 ? (crc << 1) ^ 0x8005 : crc << 1;
-            }
-            CRC16[i] = crc & 0xFFFF;
-        }
-    }
-
-    private static int crc16(byte[] data, int offset, int length) {
-        int crc = 0;
-        for (int i = offset; i < offset + length; i++) {
-            crc = ((crc << 8) ^ CRC16[((crc >>> 8) ^ data[i]) & 0xFF]) & 0xFFFF;
+            crc = CRC8[crc ^ (data[i] & 0xFF)];
         }
         return crc;
     }
 
     /** MSB-first reader that refuses to read past its range. */
     private static final class FlacBits {
+        private static final VarHandle BIG_ENDIAN_INT =
+                MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.BIG_ENDIAN);
+        private static final int MAX_UNARY_ZEROS = 1 << 20;
+
         private final byte[] data;
         private final int start;
         private final int end;
         private int index;
-        private long cache;
+        private long cache; // Pending bits are left-aligned, with zeros below them.
         private int cached;
 
         FlacBits(byte[] data, int offset, int length) {
@@ -290,53 +304,77 @@ final class FlacDecoder {
         }
 
         private void fill(int needed) throws ChdFormatException {
+            // Reads request at most 32 bits, so this refill fits whenever the cache is short.
+            if (index <= end - 4) {
+                long word = Integer.toUnsignedLong((int) BIG_ENDIAN_INT.get(data, index));
+                cache |= word << (32 - cached);
+                cached += 32;
+                index += 4;
+                return;
+            }
             while (cached < needed) {
                 if (index >= end) {
                     throw new ChdFormatException("Truncated FLAC frame");
                 }
-                cache = (cache << 8) | (data[index++] & 0xFF);
+                cache |= (data[index++] & 0xFFL) << (56 - cached);
                 cached += 8;
             }
         }
 
         int read(int count) throws ChdFormatException {
-            if (count == 0) {
-                return 0;
+            if (cached < count) {
+                fill(count);
             }
-            fill(count);
+            int value = (int) ((cache >>> (64 - count)) & ((1L << count) - 1));
+            cache <<= count;
             cached -= count;
-            return (int) ((cache >>> cached) & ((1L << count) - 1));
+            return value;
         }
 
         int readSigned(int count) throws ChdFormatException {
             int value = read(count);
-            return count == 32 ? value : (value << (32 - count)) >> (32 - count);
+            return (value << (32 - count)) >> (32 - count);
         }
 
         int readUnary() throws ChdFormatException {
-            int zeros = 0;
-            while (true) {
-                if (cached == 0) {
-                    fill(8);
-                }
-                long window = cache & ((1L << cached) - 1);
-                if (window == 0) {
-                    zeros += cached;
-                    cached = 0;
-                    if (zeros > 1 << 20) {
-                        throw new ChdFormatException("FLAC unary run too long");
-                    }
-                    continue;
-                }
-                int leading = 63 - Long.numberOfLeadingZeros(window);
-                zeros += cached - 1 - leading;
-                cached = leading;
-                return zeros;
+            int leading = Long.numberOfLeadingZeros(cache);
+            if (leading < cached) {
+                int used = leading + 1;
+                cache <<= used;
+                cached -= used;
+                return leading;
             }
+            return refillUnary();
+        }
+
+        private int refillUnary() throws ChdFormatException {
+            int startBit = -cached & 7;
+            int zeros = 0;
+            do {
+                zeros += cached;
+                if (zeros > MAX_UNARY_ZEROS) {
+                    throw new ChdFormatException("FLAC unary run too long");
+                }
+                cached = 0;
+                fill(8);
+            } while (cache == 0);
+
+            int leading = Long.numberOfLeadingZeros(cache);
+            zeros += leading;
+            // Apply the run limit at the last full byte boundary preceding the stop bit.
+            if (zeros - ((startBit + zeros) & 7) > MAX_UNARY_ZEROS) {
+                throw new ChdFormatException("FLAC unary run too long");
+            }
+            int used = leading + 1;
+            cache <<= used;
+            cached -= used;
+            return zeros;
         }
 
         void alignToByte() {
-            cached -= cached & 7;
+            int padding = cached & 7;
+            cache <<= padding;
+            cached -= padding;
         }
 
         /** Bytes consumed from the range start, counting only whole bytes handed out. */

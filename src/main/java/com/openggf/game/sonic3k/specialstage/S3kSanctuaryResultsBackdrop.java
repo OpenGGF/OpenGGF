@@ -5,8 +5,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.sonic3k.S3kSanctuaryRuntimeState;
 import com.openggf.game.sonic3k.Sonic3kLevelResourceProfile;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.HPZSSEntryControlObjectInstance;
 import com.openggf.game.sonic3k.objects.HPZSuperEmeraldReturnEffectObjectInstance;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelSpritePresentation;
 import com.openggf.level.objects.ObjectManager;
@@ -61,6 +63,12 @@ final class S3kSanctuaryResultsBackdrop {
         // SpecialStage_Results plays mus_GotThroughAct itself; the rebuilt level has no music.
         level.setSuppressNextMusicChange(true);
         level.loadCurrentLevel(LevelLoadMode.FULL, false);
+        // The results panel has drained loc_2E0C4. SpecialStage_Results now
+        // queues the backdrop terrain before the sanctuary's first object pass
+        // (sonic3k.asm:63143-63152,63205-63218).
+        var rom = level.getWorldSession().getDataSource().rom().orElseThrow();
+        S3kRuntimeArtCoordinator.current().submitFreshLevelRuntimeArt(rom,
+                Sonic3kConstants.HPZ_PRIMARY_ART_ADDR, Sonic3kConstants.HPZ_SECONDARY_ART_ADDR);
         ObjectManager objects = level.getObjectManager();
         HPZSSEntryControlObjectInstance controller = objects == null ? null
                 : objects.activeObjectsOfType(HPZSSEntryControlObjectInstance.class)

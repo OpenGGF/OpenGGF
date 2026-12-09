@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.events.Sonic3kFBZEvents;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -249,6 +250,13 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
     @Override public boolean isPersistent() { return true; }
     @Override public SolidObjectParams getSolidParams() { return SOLID_PARAMS; }
     @Override public boolean isTopSolidOnly() { return true; }
+    @Override public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // SolidObjectTop_1P checks air and X before calling MvSonicOnPtfm
+        // (sonic3k.asm:41838-41864). Signed object_control suppresses the
+        // carry writes at loc_1E1CA (sonic3k.asm:41712-41726) and keeps the ride.
+        return player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
     @Override public boolean rejectsZeroDistanceTopSolidLanding(PlayableEntity player) {
         // loc_533B8 -> loc_1E45A accepts only [-$10,-1], even for a grounded new contact.
         return true;

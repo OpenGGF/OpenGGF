@@ -260,3 +260,14 @@ Sonic+Tails standalone movie checks Wait on the carrier. Continuous
 campaign timing and the wider route, team and viewport obligations remain
 open.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).
+
+## Floating capsule and results (2026-12-02)
+
+`TestMgzDrillingRobotnikInstance` covers the lethal-hit dispatch, the capsule's
+first live-camera initialization, its button latch with and without a later
+support owner, and the results object's first dispatch during Tails carry.
+The two maintained replays cover the complete results-art submission window.
+The Sonic+Tails standalone route compares the button contact that first
+diverged at f29755. The continuous campaign retains its masked V-int timing
+finding. Route, team, viewport and full-act certification remain open.
+[Checks and coverage](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-boss-capsule-and-results-dispatch).

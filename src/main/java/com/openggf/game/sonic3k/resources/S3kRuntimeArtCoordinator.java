@@ -108,6 +108,19 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
     /** A native physical producer whose global queue has no sprite-owned claim handle. */
     public static boolean queueGlobalPatternModule(ObjectServices services, int source, int destinationVramBytes)
             throws java.io.IOException {
+        return queueGlobalPatternModule(services, source, destinationVramBytes, false);
+    }
+
+    /** Entry art submitted by the initial object pass can finish in the destination LevelLoop. */
+    public static boolean queueLevelEntryPatternModule(ObjectServices services, int source, int destinationVramBytes)
+            throws java.io.IOException {
+        return queueGlobalPatternModule(services, source, destinationVramBytes,
+                com.openggf.level.objects.ObjectManagerInternalAccess.isInitialObjectDispatchActive(
+                        services.objectManager()));
+    }
+
+    private static boolean queueGlobalPatternModule(ObjectServices services, int source, int destinationVramBytes,
+                                                    boolean exportableAcrossSegment) throws java.io.IOException {
         var physical = services.kosinskiModuleQueue();
         if (physical == null) throw new IllegalStateException("Native global module has no physical queue");
         S3kRuntimeArtCoordinator owner;
@@ -118,7 +131,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
                 throw unavailable;
             return physical.enqueue(services.rom(), source, destinationVramBytes);
         }
-        var handle = owner.queuePairedPatternModule(services, source, destinationVramBytes);
+        var handle = owner.queuePairedPatternModule(services, source, destinationVramBytes, exportableAcrossSegment);
         if (handle == null) return false;
         owner.patternTransfer.claimAutomatically(handle);
         return true;
@@ -131,11 +144,11 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
      */
     public static HardwareWorkHandle queueRetainedPatternModule(ObjectServices services,
             int source, int destinationVramBytes) throws java.io.IOException {
-        return from(services).queuePairedPatternModule(services, source, destinationVramBytes);
+        return from(services).queuePairedPatternModule(services, source, destinationVramBytes, false);
     }
 
     private HardwareWorkHandle queuePairedPatternModule(ObjectServices services,
-            int source, int destinationVramBytes) throws java.io.IOException {
+            int source, int destinationVramBytes, boolean exportableAcrossSegment) throws java.io.IOException {
         var physical = Objects.requireNonNull(services.kosinskiModuleQueue(),
                 "Native module has no physical queue");
         if (destinationVramBytes < 0 || destinationVramBytes > 0xFFE0
@@ -150,7 +163,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
         // Its I/O/shape failures must precede physical enqueue. Later physical
         // entries still retain raw source/destination until their native shift.
         var prepared = moduleQueue.prepareSubmission(
-                services.rom(), source, destinationVramBytes / 32, false);
+                services.rom(), source, destinationVramBytes / 32, exportableAcrossSegment);
         patternTransfer.attach(physical); // Reject a different session owner before enqueue.
         com.openggf.game.sonic3k.Sonic3kPlcLoader.bindRuntimePatternDmaTarget(physical, services);
         // Physical header/ROM checks precede the actual logical submission;

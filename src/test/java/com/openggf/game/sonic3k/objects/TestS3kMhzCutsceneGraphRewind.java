@@ -236,6 +236,33 @@ class TestS3kMhzCutsceneGraphRewind {
     }
 
     @Test
+    void mhz2LiftInitializesOnItsOwnFirstDispatchAndMovesOnTheSecond() {
+        TestablePlayableSprite player = player("sonic", 0x0485, 0x07EC);
+        Harness harness = Harness.create(List.of(MHZ2_PARENT_CAPTURED), player, List.of());
+        ObjectManager objects = harness.objectManager();
+        CutsceneKnucklesMhz2Instance parent =
+                objectBySpawn(objects, CutsceneKnucklesMhz2Instance.class, MHZ2_PARENT_CAPTURED);
+        setBooleanField(parent, "initialized", true);
+        setBooleanField(parent, "wasOnScreen", true);
+        setIntField(parent, "routine", 8); // loc_63280 allocation callback
+
+        player.setAnimationId(0x14);
+        parent.update(1, player);
+        var lift = objects.getActiveObjects().stream()
+                .filter(childClass(LIFT_CLASS)::isInstance)
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(0x14, player.getAnimationId(), "Allocation leaves player presentation to loc_6338E");
+
+        lift.update(1, player);
+        assertEquals(0x0F, player.getAnimationId(), "loc_6338E sets the lift pose");
+        assertEquals(0x07EC, player.getCentreY(), "The initialization dispatch does not move P1");
+
+        lift.update(2, player);
+        assertEquals(0x07DC, player.getCentreY(), "loc_633D6 moves P1 up $10 on the next dispatch");
+    }
+
+    @Test
     void mhz2LiftChildRestoresFreshWithCapturedPlayerReference() {
         TestablePlayableSprite capturedPlayer = player("old-sonic", 0x03D8, 0x0680);
         Harness harness = Harness.create(List.of(MHZ2_PARENT_CAPTURED), capturedPlayer, List.of());

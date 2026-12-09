@@ -518,6 +518,82 @@ public class TestPlayableSpriteMovement {
                                 "a later sidekick must observe the shared Secondary_Angle without moving");
         }
 
+        /**
+         * The next_tilt/tilt copy belongs to the control routine, Tails_Control loc_138AA
+         * (sonic3k.asm:26283-26284). The hurt routine loc_1569C (29214-29226) lands through
+         * Tails_DoLevelCollision and returns without it. S+T LRZ f30697-f30701: native Tails
+         * keeps $01/$03 through the hurt landing, then balances on tilt=3 facing left.
+         */
+        @Test
+        public void hurtRoutineKeepsThePreviousTiltPairAtPlayerTail() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                CollisionSystem collisionSystem = new CollisionSystem(new TerrainCollisionManager());
+                installRuntimeCollisionSystem(collisionSystem);
+                Tails tails = new Tails("tails_p2", (short) 0, (short) 0);
+                setGameRulesForTest(tails, GameRules.SONIC_3K);
+                tails.setObjectControlled(true);
+                PlayableSpriteMovement movement = new PlayableSpriteMovement(
+                                tails, collisionSystem, GameServices.gameState());
+
+                collisionSystem.publishGroundAngleOutputs(false,
+                                new SensorResult((byte) 3, (byte) -1, 0, Direction.DOWN),
+                                new SensorResult((byte) 1, (byte) 16, 0x10, Direction.DOWN));
+                movement.handleMovement(false, false, false, false, false, false, false, false);
+                PlayableSpriteMovement.RewindState control = movement.captureRewindState();
+                assertEquals(1, control.latchedNextTilt(), "Tails_Control copies Primary_Angle");
+                assertEquals(3, control.latchedTilt(), "Tails_Control copies Secondary_Angle");
+
+                tails.setHurt(true);
+                collisionSystem.publishGroundAngleOutputs(false,
+                                new SensorResult((byte) 0x01, (byte) 16, 0x10, Direction.DOWN),
+                                new SensorResult((byte) 0x94, (byte) 16, 0x10, Direction.DOWN));
+                movement.handleMovement(false, false, false, false, false, false, false, false);
+
+                PlayableSpriteMovement.RewindState hurt = movement.captureRewindState();
+                assertEquals(1, hurt.latchedNextTilt(), "loc_1569C has no next_tilt copy");
+                assertEquals(3, hurt.latchedTilt(), "loc_1569C has no tilt copy");
+        }
+
+        /**
+         * Both wall AnglePos modes probe the upper edge (y - x_radius) into Primary_Angle
+         * and the lower edge into Secondary_Angle: S3K Player_WalkVertR
+         * (sonic3k.asm:18920-18949) and Player_WalkVertL (19079-19109). The wall
+         * rotations put groundSensors[0] on that upper edge. S+T LRZ: Sonic on a left
+         * wall leaves Primary/Secondary $58/$54, which airborne Tails copies when its own
+         * floor search finds no tile.
+         */
+        @Test
+        public void wallAnglePosPublishesTheUpperProbeAsPrimaryAngle() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                CollisionSystem collisionSystem = new CollisionSystem(new TerrainCollisionManager());
+                installRuntimeCollisionSystem(collisionSystem);
+                Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+                setGameRulesForTest(sonic, GameRules.SONIC_3K);
+                sonic.setGroundSensors(new Sensor[] {
+                                fixedSensor(sonic, Direction.LEFT, (byte) 0x58, (byte) 0),
+                                fixedSensor(sonic, Direction.LEFT, (byte) 0x54, (byte) 0)
+                });
+                sonic.setAir(false);
+                PlayableSpriteMovement movement = new PlayableSpriteMovement(
+                                sonic, collisionSystem, GameServices.gameState());
+
+                for (GroundMode mode : new GroundMode[] {GroundMode.LEFTWALL, GroundMode.RIGHTWALL}) {
+                        sonic.setGroundMode(mode);
+                        invokeCaptureTiltAnglesForGroundDispatch(movement);
+                        PlayableSpriteMovement.RewindState state = movement.captureRewindState();
+                        assertEquals(0x58, state.latchedNextTilt(),
+                                        mode + ": the upper probe writes Primary_Angle");
+                        assertEquals(0x54, state.latchedTilt(),
+                                        mode + ": the lower probe writes Secondary_Angle");
+                }
+
+                sonic.setGroundMode(GroundMode.GROUND);
+                invokeCaptureTiltAnglesForGroundDispatch(movement);
+                PlayableSpriteMovement.RewindState floor = movement.captureRewindState();
+                assertEquals(0x54, floor.latchedNextTilt(), "floor mode: the right probe writes Primary_Angle");
+                assertEquals(0x58, floor.latchedTilt(), "floor mode: the left probe writes Secondary_Angle");
+        }
+
         @Test
         public void spindashAnglePosPublishesGroundSeedAndOnObjectClearAtPlayerTail() throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());
@@ -4181,6 +4257,31 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void tailsPublishesWalkOnThePassSlopeRepelArmsMoveLock() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                var collisionSystem = new StableGroundCollisionSystem();
+                installRuntimeCollisionSystem(collisionSystem);
+                Tails tails = new Tails("tails_p2", (short) 0x100, (short) 0x100);
+                setGameRulesForTest(tails, GameRules.SONIC_3K);
+                var movement = new PlayableSpriteMovement(tails, collisionSystem, GameServices.gameState());
+                tails.setAnimationProfile(new ScriptedVelocityAnimationProfile()
+                        .setWalkAnimId(0).setIdleAnimId(5));
+                tails.setAnimationId(5);
+                tails.setGroundMode(GroundMode.GROUND);
+                tails.setAir(false);
+                tails.setAngle((byte) 0x18);
+                tails.setGSpeed((short) 0x0040);
+                GameServices.camera().setMaxX((short) 0x4000);
+                GameServices.camera().setMaxY((short) 0x1000);
+
+                movement.handleMovement(false, false, false, true, false, false, false, false);
+
+                assertEquals(30, tails.getMoveLockTimer(), "Player_SlopeRepel arms the lock on this pass");
+                assertFalse(tails.getAir(), "the shallow branch kicks without detaching");
+                assertEquals(0, tails.getAnimationId(), "loc_14CD4 writes Walk before the new lock");
+        }
+
+        @Test
         public void testSlopeRepelSetsAirOnSteepSlipRange() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_3K);
                 mockSprite.setAir(false);
@@ -4595,6 +4696,24 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kLeftwardAirborneFlipUsesTheSignedTubeType() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setFlipType(0x80);
+                mockSprite.setFlipTurned(false);
+                mockSprite.setFlipAngle(0xA8);
+                mockSprite.setFlipSpeed(4);
+                mockSprite.setGSpeed((short) -0x03A4);
+
+                Method method = PlayableSpriteMovement.class.getDeclaredMethod("advanceAirborneFlipAngle");
+                method.setAccessible(true);
+                method.invoke(manager);
+                method.invoke(manager);
+
+                assertEquals(0xB0, mockSprite.getFlipAngle(),
+                                "Player_JumpLeftFlip branches forward for negative flip_type");
+        }
+
+        @Test
         public void testS3kRollStopAnimationChangeRetainsPushing() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_3K);
                 mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile()
@@ -4940,6 +5059,23 @@ public class TestPlayableSpriteMovement {
                 assertEquals(4, positiveThreshold, "Attachment threshold is 4 pixels with zero xSpeed");
         }
 
+        @Test
+        void anglePosUsesNewWallOrientationAfterVerticalAutoSpin() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setGroundMode(GroundMode.GROUND);
+                mockSprite.setAngle((byte) 0x40);
+                mockSprite.setXSpeed((short) 0);
+                mockSprite.setYSpeed((short) 0x066A);
+
+                var collision = mock(CollisionSystem.class);
+                installRuntimeCollisionSystem(collision);
+                Method anglePos = PlayableSpriteMovement.class.getDeclaredMethod("doAnglePos");
+                anglePos.setAccessible(true);
+                anglePos.invoke(manager);
+
+                verify(collision).resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), mockSprite, 10);
+        }
+
         /**
          * Test speed threshold on wall modes uses ySpeed directly per ROM (no fallback).
          */
@@ -4949,6 +5085,7 @@ public class TestPlayableSpriteMovement {
                 mockSprite.setGSpeed((short) 1024);  // 4 pixels/frame
                 mockSprite.setXSpeed((short) 1024);  // Non-zero, but irrelevant for wall mode
                 mockSprite.setYSpeed((short) 0);     // Zero
+                mockSprite.setAngle((byte) 0x40);
                 mockSprite.setGroundMode(GroundMode.LEFTWALL);
 
                 Method method = PlayableSpriteMovement.class.getDeclaredMethod("getSpeedForThreshold");

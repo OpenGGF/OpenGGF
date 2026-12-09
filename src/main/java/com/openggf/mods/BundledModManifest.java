@@ -30,7 +30,7 @@ public record BundledModManifest(List<Entry> mods) {
     public static final String RESOURCE = "META-INF/openggf/bundled-mods.json";
     /** Classpath prefix of jars embedded in the universal JVM jar. */
     public static final String EMBEDDED_PREFIX = "openggf-bundled/";
-    public static final int MAX_ENTRIES = 16;
+    public static final int MAX_ENTRIES = 32;
     public static final int MAX_MANIFEST_BYTES = 64 * 1024;
     public static final BundledModManifest EMPTY = new BundledModManifest(List.of());
 

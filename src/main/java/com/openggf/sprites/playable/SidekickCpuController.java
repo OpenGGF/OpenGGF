@@ -546,6 +546,13 @@ public class SidekickCpuController {
         nativeEndingPosePending = false;
     }
 
+    void lockController2WithScriptedLogicalInput(int heldMask, int pressedMask) {
+        controller2SignedLocked = true;
+        diagnosticCtrl2HeldLatch = heldMask & 0xFF;
+        diagnosticCtrl2PressedLatch = pressedMask & 0xFF;
+        consumePublishedController2LogicalInput();
+    }
+
     public void clearController2LogicalLatch() {
         // ROM objects that write Ctrl_2_locked often also clear Ctrl_2_logical
         // at the same site. Keep this separate from setController2SignedLocked:
@@ -2132,7 +2139,7 @@ public class SidekickCpuController {
             // Sonic. The engine prepares the release before carrier movement,
             // so restore that pre-body logical input after update() cleared its
             // transient booleans.
-            restorePreCarryBodyLogicalInput();
+            consumePublishedController2LogicalInput();
             carryController().setParentagePending(false);
             performJumpRelease();
             return;
@@ -2501,7 +2508,12 @@ public class SidekickCpuController {
         int catchUpYOffset = rules != null
                 ? rules.sidekickCatchUpYOffset()
                 : GameRules.SONIC_3K.sidekickCpu().sidekickCatchUpYOffset();
-        sidekick.setCentreYPreserveSubpixel((short) (targetY - catchUpYOffset));
+        // subi.w #$C0,d0, then addi.w #2*$C0,d0 under Reverse_gravity_flag
+        // (loc_13B50, sonic3k.asm:26534-26537): the flag mirrors the offset.
+        var gameState = sidekick.currentGameStateOrNull();
+        int yOffset = com.openggf.physics.ReverseGravity.mirrorYDelta(
+                gameState != null && gameState.isReverseGravityActive(), -catchUpYOffset);
+        sidekick.setCentreYPreserveSubpixel((short) (targetY + yOffset));
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);
@@ -2885,7 +2897,7 @@ public class SidekickCpuController {
                 : carryTrigger.carryJumpReleaseCooldownFrames());
     }
 
-    private void restorePreCarryBodyLogicalInput() {
+    private void consumePublishedController2LogicalInput() {
         int held = diagnosticCtrl2HeldLatch & MANUAL_HELD_MASK;
         inputUp = (held & AbstractPlayableSprite.INPUT_UP) != 0;
         inputDown = (held & AbstractPlayableSprite.INPUT_DOWN) != 0;
@@ -3668,6 +3680,9 @@ public class SidekickCpuController {
         if (s3kCatchUpMarker) {
             flightTimer = 0;
             sidekick.setDoubleJumpFlag(0);
+            // sub_13ECA (sonic3k.asm:26840-26849) overwrites object_control
+            // with $81, clearing the previous controller's bit-6 wall gate.
+            sidekick.setSuppressGroundWallCollision(false);
         }
         normalFrameCount = 0;
         sidekick.setHurt(false);

@@ -3,6 +3,8 @@ package com.openggf.level;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadMode;
+import com.openggf.game.LevelLoadRuntimeAccess;
+import com.openggf.game.LevelLoadRuntimeAccess.PlayerAssemblyY;
 import com.openggf.game.internal.LoadedLevelFrameCounter;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 import com.openggf.game.session.SessionManager;
@@ -18,6 +20,13 @@ final class NativeLevelLoadController {
     boolean prefix;
     boolean titlePrefixReady;
     long ordinal;
+    private PlayerAssemblyY primaryPlayerAssemblyY;
+
+    PlayerAssemblyY takePrimaryPlayerAssemblyY() {
+        var publication = primaryPlayerAssemblyY;
+        primaryPlayerAssemblyY = null;
+        return publication;
+    }
 
     static final class PendingLoad {
         final LevelLoadAttempt attempt;
@@ -40,6 +49,7 @@ final class NativeLevelLoadController {
     void execute(LevelManager manager, int levelIndex, LevelLoadMode loadMode, LevelLoadContext ctx) throws IOException {
         if (pending != null || initialization != null) throw new IllegalStateException("A native initialization is already pending");
         titlePrefixReady = false;
+        primaryPlayerAssemblyY = null;
         manager.discardInitialProcessSpritesLifecycle();
         var attempt = new LevelLoadAttempt(manager.getWorldSession(), manager.spriteManager, loadMode, ctx,
                 cause -> manager.checkpointCoordinator.admitLoadPolicies(manager.getWorldSession(), cause, ctx, manager.getTransitions()));
@@ -93,8 +103,13 @@ final class NativeLevelLoadController {
                 }
                 plcCleanupCompleted = true;
             } finally {
-                if (pending == null)
-                    manager.finishNativePlcLoadAdmission(plcAdmission, plcLoadCompleted && plcCleanupCompleted);
+                if (pending == null) {
+                    boolean succeeded = plcLoadCompleted && plcCleanupCompleted;
+                    manager.finishNativePlcLoadAdmission(plcAdmission, succeeded);
+                    if (succeeded) {
+                        primaryPlayerAssemblyY = LevelLoadRuntimeAccess.primaryPlayerAssemblyY(ctx);
+                    }
+                }
                 manager.nativePlcLoadAdmission = previousPlcAdmission;
             }
             // END HCZ1_DIRECT_FF_PROFILE_ADMISSION_FINISH

@@ -39,6 +39,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mockConstruction;
 
@@ -175,7 +176,7 @@ class TestSonic2IntroInputPhases {
     @Test
     void unavailableChantDoesNotParkTheNativeScreenLoop() throws Exception {
         boot(true);
-        audio.setAudioProfile(new Sonic2AudioProfile() {
+        installAudio(audio, new Sonic2AudioProfile() {
             @Override public byte[] loadSegaPcm(Object source) { return null; }
         });
         advanceToChantSubmission(false);

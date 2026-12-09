@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import com.openggf.io.ModAssetRoot;
@@ -45,18 +46,24 @@ public final class JarPackager {
     static ModJarValidator.Report packageDirectory(Path inputDirectory,Path outputJar,ModInputLimits limits,
                                  java.util.function.Consumer<Path> afterSnapshot,
                                  Runnable beforePublish)throws IOException{
-        return packageDirectory(inputDirectory, outputJar, limits, afterSnapshot, beforePublish, false);
+        return packageDirectory(inputDirectory, outputJar, limits, afterSnapshot, beforePublish, finding -> false);
     }
 
     public static ModJarValidator.Report packageDirectoryWithReport(Path inputDirectory, Path outputJar,
                                                                      boolean failOnWarnings) throws IOException {
         return packageDirectory(inputDirectory, outputJar, ModInputLimits.production(), ignored -> { },
-                () -> { }, failOnWarnings);
+                () -> { }, finding -> failOnWarnings);
+    }
+
+    static ModJarValidator.Report packageDirectoryAllowingWarnings(Path inputDirectory, Path outputJar,
+                                                                  Set<String> allowedCodes) throws IOException {
+        return packageDirectory(inputDirectory, outputJar, ModInputLimits.production(), ignored -> { },
+                () -> { }, finding -> !allowedCodes.contains(finding.code()));
     }
 
     private static ModJarValidator.Report packageDirectory(Path inputDirectory, Path outputJar,
             ModInputLimits limits, java.util.function.Consumer<Path> afterSnapshot,
-            Runnable beforePublish, boolean failOnWarnings) throws IOException {
+            Runnable beforePublish, Predicate<ModJarValidator.Finding> rejectWarning) throws IOException {
         Path input = Objects.requireNonNull(inputDirectory, "inputDirectory")
                 .toAbsolutePath().normalize();
         Path output = Objects.requireNonNull(outputJar, "outputJar").toAbsolutePath().normalize();
@@ -86,7 +93,7 @@ public final class JarPackager {
           try {
             writeJar(files,names,staging);
             ModJarValidator.Report report = new ModJarValidator().validate(staging);
-            if (!report.valid() || (failOnWarnings && !report.findings().isEmpty())) {
+            if (!report.valid() || report.findings().stream().anyMatch(rejectWarning)) {
                 throw new ValidationFailure(report);
             }
             NoClobberPublisher.publish(staging,output,beforePublish);

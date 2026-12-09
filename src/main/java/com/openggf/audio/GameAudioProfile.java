@@ -125,10 +125,6 @@ public interface GameAudioProfile {
         DEFER_UNTIL_RESTORE
     }
 
-    default MusicDuringOverridePolicy getMusicDuringOverridePolicy() {
-        return MusicDuringOverridePolicy.REPLACE_IMMEDIATELY;
-    }
-
     /** How another 1-up request behaves while the 1-up jingle is active. */
     @com.openggf.game.ModApi
     enum MusicOverrideRetriggerPolicy {
@@ -136,10 +132,6 @@ public interface GameAudioProfile {
         IGNORE,
         /** S2 reloads the jingle but preserves the original saved song. */
         RESTART
-    }
-
-    default MusicOverrideRetriggerPolicy getMusicOverrideRetriggerPolicy() {
-        return MusicOverrideRetriggerPolicy.IGNORE;
     }
 
     /** How fade/stop commands behave while the 1-up jingle is active. */
@@ -151,11 +143,6 @@ public interface GameAudioProfile {
         DISCARD
     }
 
-    default SystemCommandDuringOverridePolicy
-            getSystemCommandDuringOverridePolicy() {
-        return SystemCommandDuringOverridePolicy.APPLY;
-    }
-
     /**
      * Returns true if SFX should be completely blocked during this music.
      * In the original ROM, only the 1-up jingle sets 1upPlaying flag which blocks SFX.
@@ -163,14 +150,6 @@ public interface GameAudioProfile {
      */
     default boolean isSfxBlockingMusic(int musicId) {
         return musicId == getExtraLifeMusicId();
-    }
-
-    /**
-     * Returns true if SFX should remain blocked while the previous music fades
-     * back in after a blocking override ends.
-     */
-    default boolean blocksSfxDuringMusicRestoreFadeIn() {
-        return true;
     }
 
     /**
@@ -188,16 +167,6 @@ public interface GameAudioProfile {
      */
     default SmpsRequestAdmissionPolicy getSfxAdmissionPolicy() {
         return SmpsRequestAdmissionPolicy.PERMISSIVE;
-    }
-
-    /** How an ordinary (non-1-up) BGM load treats already-active SFX. */
-    default OrdinaryMusicSfxPolicy getOrdinaryMusicSfxPolicy() {
-        return OrdinaryMusicSfxPolicy.STOP_ALL;
-    }
-
-    /** How the game's SEGA PCM command interacts with active SMPS voices. */
-    default SegaPcmPlaybackPolicy getSegaPcmPlaybackPolicy() {
-        return SegaPcmPlaybackPolicy.MIX_WITH_ACTIVE;
     }
 
     /**
@@ -229,38 +198,6 @@ public interface GameAudioProfile {
      */
     default float adjustSfxPitch(GameSound sound, float requestedPitch) {
         return requestedPitch;
-    }
-
-    /**
-     * Fades the current music out with this game's own ROM parameters.
-     *
-     * <p>Every fade goes through here, so the driver constants live with the
-     * game that owns them rather than in shared code. The default is the
-     * Sonic 1 and 2 value of forty steps three frames apart; Sonic 3 &amp;
-     * Knuckles overrides it, because {@code zFadeOutMusic} loads a delay of 6
-     * (Sound/Z80 Sound Driver.asm:2306-2311).
-     *
-     * @param manager the audio manager to run the fade on
-     */
-    default void fadeOutMusic(AudioManager manager) {
-        manager.fadeOutMusic(0x28, 3);
-    }
-
-    /**
-     * Runs {@code profile}'s fade, falling back to the S1/S2 parameters when no
-     * profile is installed. Exists so callers stay a single call: {@code
-     * AudioManager.fadeOutMusic()} lives in a class whose compiled shape a
-     * strict zero-allocation presentation assertion is sensitive to.
-     *
-     * @param profile the active profile, or {@code null} when none is installed
-     * @param manager the audio manager to run the fade on
-     */
-    static void fadeOut(GameAudioProfile profile, AudioManager manager) {
-        if (profile == null) {
-            manager.fadeOutMusic(0x28, 3);
-            return;
-        }
-        profile.fadeOutMusic(manager);
     }
 
     /**
@@ -319,16 +256,6 @@ public interface GameAudioProfile {
      */
     default byte[] loadSegaPcm(Object rom) throws java.io.IOException {
         return null;
-    }
-
-    /** How speed shoes affect music playback. Default: TEMPO_SWAP (S1/S2). */
-    default SpeedMode getSpeedMode() {
-        return SpeedMode.TEMPO_SWAP;
-    }
-
-    /** S3K speed multiplier value. Default 0x08 means ~1.25x speed. */
-    default int getSpeedMultiplierValue() {
-        return 0x08;
     }
 
     /**

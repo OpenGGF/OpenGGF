@@ -786,6 +786,12 @@ class TestMhz1CutsceneObjects {
         AbstractObjectInstance childObject = assertInstanceOf(AbstractObjectInstance.class, switchChild);
         childObject.setServices(services);
 
+        services.withRom(mhz2SwitchArtRom());
+        assertTrue(services.kosinskiModuleQueue().isIdle(), "allocation leaves the upload to the child");
+        switchChild.update(0, null);
+        assertEquals(0x16A074, services.kosinskiModuleQueue().activeSourceAddress());
+        assertEquals(0xA500, services.kosinskiModuleQueue().activeDestinationVramBytes());
+
         controller.setDestroyed(true);
         switchChild.update(1, null);
         switchChild.appendRenderCommands(new ArrayList<>());
@@ -845,13 +851,27 @@ class TestMhz1CutsceneObjects {
         AbstractObjectInstance childObject = assertInstanceOf(AbstractObjectInstance.class, switchChild);
         childObject.setServices(services);
         AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        services.withRom(mhz2SwitchArtRom());
         switchChild.update(1, null);
+        assertFalse(switchChild.isDestroyed(), "loc_632F8 returns before the first range check");
+        assertEquals(0x16A074, services.kosinskiModuleQueue().activeSourceAddress());
+        assertEquals(0xA500, services.kosinskiModuleQueue().activeDestinationVramBytes());
+        switchChild.update(2, null);
 
         switchChild.appendRenderCommands(new ArrayList<>());
 
         assertTrue(switchChild.isDestroyed(),
                 "loc_632CA swaps Knuckles-route child to Sprite_OnScreen_Test, so it deletes by its own X range");
+        assertEquals(1, services.kosinskiModuleQueue().queuedArchiveCount());
         verify(renderer, never()).drawFrameIndex(anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt());
+    }
+
+    private static Rom mhz2SwitchArtRom() {
+        byte[] archive = {0, 2, 0x0B, 0, 0, 0, 0, 0, 0};
+        int address = Sonic3kConstants.ART_KOSM_MHZ_KNUX_SWITCH_ADDR;
+        byte[] bytes = new byte[address + archive.length];
+        System.arraycopy(archive, 0, bytes, address, archive.length);
+        return Rom.fromReader(new com.openggf.data.RomByteReader(bytes), "MHZ2 switch art fixture");
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -1195,14 +1215,17 @@ class TestMhz1CutsceneObjects {
         cutscene.update(0, sonic);
         cutscene.update(1, sonic);
         cutscene.update(2, sonic);
+        clearInvocations(camera);
         int liftFrame = advanceMhz2CutsceneThroughPressAnimation(cutscene, sonic);
         cutscene.update(liftFrame, sonic);
         AbstractObjectInstance liftChild = mhz2LiftChild(spawned);
         liftChild.setServices(services);
 
+        verify(camera, never()).requestFastVerticalScroll();
+
         clearInvocations(camera);
         liftChild.update(liftFrame + 1, sonic);
-        verify(camera, never()).requestFastVerticalScroll();
+        verify(camera).requestFastVerticalScroll();
 
         clearInvocations(camera);
         liftChild.update(liftFrame + 2, sonic);
@@ -1366,9 +1389,9 @@ class TestMhz1CutsceneObjects {
         cutscene.update(liftFrame, sonic);
         AbstractObjectInstance liftChild = mhz2LiftChild(spawned);
         liftChild.setServices(services);
-        assertTrue(sonic.isHighPriority(), "loc_6339C sets the hardware priority bit");
-        assertFalse(sonic.getRenderVFlip());
         liftChild.update(liftFrame + 1, sonic);
+        assertTrue(sonic.isHighPriority(), "loc_6339C sets the hardware priority bit on first dispatch");
+        assertFalse(sonic.getRenderVFlip());
         for (int frame = 0; frame < 180 && !liftChild.isDestroyed(); frame++) {
             cutscene.update(liftFrame + 2 + frame, sonic);
             liftChild.update(liftFrame + 2 + frame, sonic);
@@ -1474,7 +1497,9 @@ class TestMhz1CutsceneObjects {
         var routeSwitch = (AbstractObjectInstance) spawned.stream()
                 .filter(object -> "MHZ2KnucklesRouteSwitch".equals(object.getName()))
                 .findFirst().orElseThrow();
+        services.withRom(mhz2SwitchArtRom());
         routeSwitch.setServices(services);
+        routeSwitch.update(frame - 1, sonic);
         if (switchBeforeParent) {
             routeSwitch.update(frame, sonic);
         }

@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.Map;
+import java.util.zip.GZIPOutputStream;
 
 import static com.openggf.game.timing.HardwareServiceBoundary.POST_OBJECTS;
 import static com.openggf.game.timing.HardwareServiceBoundary.PRE_MAIN_LOOP;
@@ -50,6 +51,22 @@ class TestHardwareTimingInterstitialStream {
 
         assertTrue(spans.isEmpty());
         assertEquals(Map.of(), spans.spansAfterSegment(0));
+    }
+
+    @Test
+    void compressedReceiptsRetainOrdinalsAndFingerprints() throws IOException {
+        Path sidecar = runDirectory.resolve("hardware_timing_interstitial.jsonl.gz");
+        String receipt = record(1, "ss", POST_OBJECTS, HardwareWorkKind.KOS_MODULE_QUEUE, 14)
+                + "\n" + record(1, "ss", POST_OBJECTS, HardwareWorkKind.KOS_MODULE_QUEUE, 15) + "\n";
+        try (var gzip = new GZIPOutputStream(Files.newOutputStream(sidecar))) {
+            gzip.write(receipt.getBytes(StandardCharsets.UTF_8));
+        }
+
+        var spans = HardwareTimingInterstitialStreamLoader.load(runDirectory);
+
+        assertEquals(Map.of(HardwareWorkKind.KOS_MODULE_QUEUE,
+                new RecordedOrdinalSpan(14, 15, List.of(fingerprint('a'), fingerprint('a')))),
+                spans.spansAfterSegment(1));
     }
 
     @Test

@@ -310,9 +310,13 @@ public final class EndingRescueDirectorObjectInstance extends AbstractObjectInst
             case 8 -> { if((timer=(short)(timer-1))<0){routine=18;mappingFrame++;S3kEndingCoordinator.beginPostCredits(services());} }
             case 10 -> {
                 var p=mainPlayer();if(p!=null&&!p.isObjectControlled()){
+                    // loc_5E412 (sonic3k.asm:124588-124611) waits for the
+                    // palette owner to clear P1 control, then reclaims P1.
+                    // Tails enters loc_5E3DA (sonic3k.asm:124568-124572),
+                    // where $83 also freezes the mapping hidden by publishPlayer.
+                    ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(p));
                     if(tails()){routine=8;timer=5;flipX=true;hidePlayer=true;}
-                    else{routine=12;ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(p));
-                        p.setAnimationId(0);p.setXSpeed((short)0x800);p.setGSpeed((short)0x800);}
+                    else{routine=12;p.setAnimationId(0);p.setXSpeed((short)0x800);p.setGSpeed((short)0x800);}
                 }
             }
             case 12 -> {setX(getX()+4);if(getX()>=0x200){routine=14;timer=0x1F;}}

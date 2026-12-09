@@ -68,7 +68,7 @@ final class ModSceneLauncher {
     /** Startup scenes bypass title/level initialization, so attach their base ROM audio here. */
     static void prepareSceneAudio(GameModule module) {
         if (GameModuleRouting.isStandalone(module)) return;
-        GameServices.audio().setAudioProfile(module.getAudioProfile());
+        GameServices.audio().setAudio(module.getAudioProfile(), module.getPolicies().audio());
         var source = com.openggf.game.session.SessionManager.getCurrentWorldSession().getDataSource();
         if (source.rom().isPresent()) GameServices.audio().setRom(source.rom().orElseThrow());
     }

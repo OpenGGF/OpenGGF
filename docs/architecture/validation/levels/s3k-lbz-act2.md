@@ -345,3 +345,73 @@ starts the next level with the finale's high look-up bias. It checks the
 first native tracking pass after `Get_LevelSizeStart`
 (sonic3k.asm:38108-38134) resets `Distance_from_top`. The Launch Base
 slice observes that camera Y on the first Marathon Hill load row.
+
+## Offscreen spin launcher contact (2026-12-03)
+
+`TestSolidObjectManager#offscreenLbzSpinLauncherStillLaunchesCpuSidekick`
+drives the normal object and solid pass with a retained clear render bit on
+both the launcher and CPU sidekick. `loc_28E28` (sonic3k.asm:56549-56556)
+calls `sub_1DD24` directly. The fresh-contact entry `loc_1DECE`
+(sonic3k.asm:41360-41394) reads the slope and classifies the overlap
+regardless of visibility. `sub_28E76` (sonic3k.asm:56583-56604) then
+launches Tails from the exit, preserving the position fractions.
+The regression checks the exit position, both fractions, speeds, and
+rolling state. Route, presentation, and donor obligations remain open.
+
+## Rolling drum catch with standing radii (2026-12-03)
+
+`TestLbzRollingDrumInstance#airborneRollingLandingRunsPlayerTouchFloorBeforeRide`
+covers airborne rolling captures with either rolling or standing radii.
+`RideObject_SetRide` (sonic3k.asm:42067-42088) zeroes the player's angle
+and calls `Player_TouchFloor` (sonic3k.asm:24375-24403). The reset uses
+the incoming radius for the Y adjustment when clearing the rolling bit.
+The witness checks the adjustment, standing radii, and position fractions.
+The Sonic+Tails segment reaches the standing-radius case when Sonic jumps
+between drums. Wider route, presentation, and donor obligations remain open.
+
+## Super Sonic's second transformation (2026-12-03)
+
+`TestSonic3kSuperStateRewind#sonicRetransformsWithTheRevertedPaletteCursor`
+checks control release on pass 26 of a fresh transformation and pass 16
+after reversion, then rewinds through the second release. The shipped
+`SuperHyper_PalCycle_Revert` (sonic3k.asm:4697-4722) leaves the palette
+cursor at `$00FA`. `Sonic_Transform` (sonic3k.asm:23521-23539) sets the
+timer and keeps the cursor. `SuperHyper_PalCycle_FadeIn`
+(sonic3k.asm:4665-4692) writes `$0100` and releases control before player
+movement. The standalone Sonic+Tails replay observes this release in Act 2
+after Sonic's earlier reversion in Act 1.
+
+## Spike-ball launcher's first camera gate (2026-12-03)
+
+`TestLbzEndBossInstance#initialDispatchKeepsTheLiveCameraBoundsUntilTheGateRuns`
+checks both sides of the dispatch boundary. `loc_73906`
+(sonic3k.asm:153440-153456) prepares the arena bounds and its music timer.
+`loc_7395A` (sonic3k.asm:153459-153460) runs the gate on the next
+object dispatch, publishing the new bounds after Tails' movement.
+`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28490) reads the
+bounds in Tails' own slot. The boss gate completion witness also checks
+the countdown before the runner and platforms can spawn.
+
+`TestLbzEndBossInstance#runnerInitializesOnAllocationPassAndMovesOnNextDispatch`
+checks that the runner stays at its spawn position on the allocation pass
+and moves on the next dispatch. `CreateChild1_Normal`
+(sonic3k.asm:177015-177032) allocates the runner after the boss, and the
+same `sub_1AAFC` sweep (sonic3k.asm:36024-36032) reaches its setup
+routine. Both the standalone and the slice record this order before
+the pan toward the launcher begins.
+
+## Spike-ball launcher platform release (2026-12-03)
+
+`TestLbzEndBossInstance#defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot`
+checks the final solid pass with Tails riding a follower platform. The
+pass seats Tails at the platform's final surface with his Y fraction
+intact, releases his support, clears his roll-jump flag, and leaves
+debris at the platform's position in the same slot.
+
+`loc_73D56` (sonic3k.asm:153838-153848) moves the follower through
+`sub_73FCE` (sonic3k.asm:154075-154083), which calls `SolidObjectTop`
+with the X from before movement. `loc_74098` and `loc_740AA`
+(sonic3k.asm:154146-154167) then convert the platform to `MoveChkDel`
+and call `Displace_PlayerOffObject` (sonic3k.asm:180142-180159)
+to release its riders. The Sonic+Tails segment observes this order
+when the launcher takes its last hit.

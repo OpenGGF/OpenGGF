@@ -15,6 +15,12 @@ on:
         type: boolean
         default: false
 
+# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
+# this file also runs on the project's Forgejo Actions backend. This is the one host
+# test; steps that need GitHub-only services gate on env.ON_GITHUB.
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
+
 jobs:
   # Validates from the head of the last master push whose policy job succeeded,
   # not only this push's event base: otherwise a push after a failed release run
@@ -42,9 +48,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
-            --workflow release.yml --job policy --branch "$REF_NAME" \
-            --head "$GITHUB_SHA" --before "$BEFORE_SHA")
+          if [[ "$ON_GITHUB" == true ]]; then
+            base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
+              --workflow release.yml --job policy --branch "$REF_NAME" \
+              --head "$GITHUB_SHA" --before "$BEFORE_SHA")
+          else
+            # Gitea has no GitHub run-history API: check this push's own range.
+            base="$BEFORE_SHA"
+          fi
           bash .githooks/validate-policy.sh ci-push "$base" "$GITHUB_SHA" "$REF_NAME"
 
   # Cloud builds must not depend on private ROM fixtures or a personal runner.
@@ -104,8 +115,15 @@ jobs:
           PYTEST
 
       - name: Preserve ordinary test evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: cloud-test-evidence
+          path: target/surefire-reports/
+
+      - name: Preserve ordinary test evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: cloud-test-evidence
           path: target/surefire-reports/
@@ -114,8 +132,15 @@ jobs:
         run: mvn -Dmse=off -Pguards test -B -Dopenggf.surefire.reports=target/guard-reports
 
       - name: Preserve guard evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: cloud-guard-evidence
+          path: target/guard-reports/
+
+      - name: Preserve guard evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: cloud-guard-evidence
           path: target/guard-reports/
@@ -255,8 +280,18 @@ jobs:
           fi
 
       - name: Upload release validation evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: release-validation-evidence
+          path: |
+            target/release-evidence/
+            target/surefire-reports/
+            target/trace-reports/
+
+      - name: Upload release validation evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: release-validation-evidence
           path: |
@@ -525,7 +560,19 @@ jobs:
           PY
 
       - name: Upload artifacts
+        if: env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-${{ matrix.platform }}
+          path: |
+            target/OpenGGF-windows.zip
+            target/OpenGGF-macos.zip
+            target/OpenGGF-linux.tar.gz
+          retention-days: 30
+
+      - name: Upload artifacts (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-${{ matrix.platform }}
           path: |
@@ -537,6 +584,9 @@ jobs:
   universal-jar:
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        edition: [standard, all-mods]
 
     steps:
       - name: Checkout code
@@ -557,12 +607,45 @@ jobs:
         run: python -m pip install Pillow==13.0.0
 
       - name: Build universal JVM jar
+        if: matrix.edition == 'standard'
         shell: bash
-        run: mvn -Dmse=off package -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+
+      - name: Assemble creator kit for a published API
+        id: creator-kit
+        if: matrix.edition == 'standard'
+        shell: bash
+        run: |
+          if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
+            python3 tools/modding/build_creator_kit.py --out target/OpenGGF-creator-kit.zip
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload release creator kit
+        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: target/OpenGGF-creator-kit.zip
+          if-no-files-found: error
+
+      - name: Upload release creator kit (Gitea)
+        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
+        with:
+          name: openggf-creator-kit
+          path: target/OpenGGF-creator-kit.zip
+          if-no-files-found: error
+
+      - name: Build universal JVM jar with all first-party mods
+        if: matrix.edition == 'all-mods'
+        shell: bash
+        run: mvn -Dmse=off package -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
 
       - name: Smoke validate universal JVM jar
         shell: bash
         env:
+          EDITION: ${{ matrix.edition }}
           ARTIFACT_ROOT: target
           DISTRIBUTION_ROOT: target
         run: |
@@ -640,19 +723,46 @@ jobs:
           unexpected = sorted(embedded - set(listed))
           if unexpected:
               fail(f"{jar} embeds bundled jars missing from its manifest: {', '.join(unexpected)}")
+          all_mods = os.environ["EDITION"] == "all-mods"
+          expected_ids = {"mica-and-talon", "time-attack"}
+          if all_mods:
+              for descriptor in Path("examples").glob("*/src/main/resources/META-INF/openggf-mod.yaml"):
+                  mod_id = re.search(r"^id: (\S+)$", descriptor.read_text(encoding="utf-8"), re.MULTILINE)
+                  if not mod_id:
+                      fail(f"Could not read mod ID from {descriptor}")
+                  expected_ids.add(mod_id.group(1))
+          actual_ids = set(listed.values())
+          if actual_ids != expected_ids or len(listed) != len(expected_ids):
+              fail(f"{jar} bundled mod IDs differ from the {os.environ['EDITION']} catalog: "
+                   f"missing {sorted(expected_ids - actual_ids)}, unexpected {sorted(actual_ids - expected_ids)}")
+          for mod in manifest_data["mods"]:
+              if mod["enabledByDefault"] != (mod["id"] == "time-attack"):
+                  fail(f"{jar} has the wrong startup default for {mod['id']}")
           print(f"Universal JVM jar carries {len(listed)} bundled mod(s): {', '.join(sorted(listed.values())) or 'none'}")
 
           distribution_root.mkdir(parents=True, exist_ok=True)
-          stable_jar = distribution_root / "OpenGGF-universal.jar"
+          stable_name = "OpenGGF-universal-all-mods.jar" if all_mods else "OpenGGF-universal.jar"
+          stable_jar = distribution_root / stable_name
           stable_jar.write_bytes(jar.read_bytes())
           print(f"Smoke validated universal JVM jar for version {version}: {stable_jar}")
           PY
 
       - name: Upload universal JVM jar
+        if: env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: openggf-universal-jar
-          path: target/OpenGGF-universal.jar
+          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
+          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload universal JVM jar (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
+        with:
+          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
+          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
+          if-no-files-found: error
           retention-days: 30
 
   release:
@@ -683,7 +793,15 @@ jobs:
           fi
 
       - name: Download Windows distribution
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-windows
+          path: artifacts/openggf-windows
+
+      - name: Download Windows distribution (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-windows
           path: artifacts/openggf-windows
@@ -691,23 +809,85 @@ jobs:
       # The macOS leg cannot block publication (see the build matrix); attach it only if it built.
       - name: Download macOS distribution
         id: macos
+        if: env.ON_GITHUB == 'true'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: openggf-macos
           path: artifacts/openggf-macos
 
+      - name: Download macOS distribution (Gitea)
+        id: macos-gitea
+        if: env.ON_GITHUB != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-macos
+          path: artifacts/openggf-macos
+
       - name: Download Linux distribution
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
         with:
           name: openggf-linux
           path: artifacts/openggf-linux
 
+      - name: Download Linux distribution (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-linux
+          path: artifacts/openggf-linux
+
       - name: Download universal JVM jar
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
         with:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
+
+      - name: Download universal JVM jar (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-universal-jar
+          path: artifacts/openggf-universal-jar
+
+      - name: Download universal JVM jar with all first-party mods
+        if: env.ON_GITHUB == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: openggf-universal-jar-all-mods
+          path: artifacts/openggf-universal-jar-all-mods
+
+      - name: Download universal JVM jar with all first-party mods (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-universal-jar-all-mods
+          path: artifacts/openggf-universal-jar-all-mods
+
+      - name: Determine whether the release carries a published Mod API
+        id: mod-api
+        shell: bash
+        run: |
+          if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release creator kit
+        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: artifacts/openggf-creator-kit
+
+      - name: Download release creator kit (Gitea)
+        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-creator-kit
+          path: artifacts/openggf-creator-kit
 
       - name: Display artifacts
         run: ls -R artifacts
@@ -715,11 +895,16 @@ jobs:
       - name: Select release files
         id: files
         shell: bash
+        env:
+          PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
         run: |
           macos=artifacts/openggf-macos/OpenGGF-macos.zip
           if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
-            echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
-            macos=
+            # Off GitHub, the v3 download step (macos-gitea) stands in for the v4 one.
+            if [[ "${{ steps.macos-gitea.outcome }}" != "success" ]]; then
+              echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
+              macos=
+            fi
           fi
           {
             echo 'list<<EOF'
@@ -727,10 +912,15 @@ jobs:
             [[ -n "$macos" ]] && echo "$macos"
             echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
             echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
+            echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
+            if [[ "$PUBLISHED_MOD_API" == true ]]; then
+              echo artifacts/openggf-creator-kit/OpenGGF-creator-kit.zip
+            fi
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
       - name: Create Release
+        if: env.ON_GITHUB == 'true'
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ steps.version.outputs.version }}
@@ -743,20 +933,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  notify-website:
-    # A separate job can be retried without trying to publish the same tag again.
-    needs: release
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Notify website
+      - name: Stage Forgejo release assets
+        if: env.ON_GITHUB != 'true'
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.WEBZONE_DISPATCH_PAT }}
+          VERSION: ${{ steps.version.outputs.version }}
+          FILES: ${{ steps.files.outputs.list }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error ::WEBZONE_DISPATCH_PAT is missing. The engine release is published; configure the secret and rerun this failed job, or refresh the website manually."
-            exit 1
-          fi
-          gh api --method POST repos/OpenGGF/OpenGGF-WebZone/dispatches \
-            -H 'Accept: application/vnd.github+json' \
-            -f event_type=engine-release
+          set -euo pipefail
+          mkdir -p target/forgejo-release
+          while IFS= read -r file; do
+            cp -- "$file" target/forgejo-release/
+          done <<< "$FILES"
+          git archive --format=tar.gz --prefix="OpenGGF-${VERSION}/" \
+            -o "target/forgejo-release/OpenGGF-${VERSION}-source.tar.gz" "$GITHUB_SHA"
+          (cd target/forgejo-release && sha256sum -- * > ../SHA256SUMS)
+          mv target/SHA256SUMS target/forgejo-release/
+
+      - name: Publish Forgejo release
+        if: env.ON_GITHUB != 'true'
+        uses: https://code.forgejo.org/actions/forgejo-release@v2.7.3
+        with:
+          direction: upload
+          tag: v${{ steps.version.outputs.version }}
+          sha: ${{ github.sha }}
+          token: ${{ github.token }}
+          release-dir: target/forgejo-release
+          release-notes: See CHANGELOG.md in the release source for changes.

@@ -65,6 +65,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             player.setControlLocked(false);
             player.clearForcedInputMask();
             player.clearLogicalInputState();
+            if (player.getCpuController() != null) {
+                player.getCpuController().setController2SignedLocked(false);
+                player.getCpuController().clearController2LogicalLatch();
+            }
         }
         visualControlOwners.clear();
     }
@@ -408,6 +412,17 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (nativeCameraX(services.camera()) < SPIKE_ART_CAMERA_THRESHOLD_X) {
             return;
         }
+        // loc_76896 (sonic3k.asm:157738-157744) submits Spikes once the camera
+        // reaches $4010, then retires the one-shot producer.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_SPIKES_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS_SPIKES * 32)) {
+                throw new IllegalStateException("MHZ end-boss spikes art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ end-boss spikes art", ex);
+        }
         setCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET, 0);
         ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MHZ_END_BOSS_SPIKES);
     }
@@ -716,15 +731,12 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (services == null) {
             return;
         }
-        try {
-            lockPostCapsulePlayerUp(services.playerQuery().mainPlayerOrNull());
-            lockPostCapsulePlayerUp(services.playerQuery().nativeP2OrNull());
-        } catch (RuntimeException ignored) {
-            // Partial object-unit harnesses may not provide player-query services.
-        }
+        var players = services.playerQuery();
+        lockPostCapsulePlayerUp(players.mainPlayerOrNull(), false);
+        lockPostCapsulePlayerUp(players.nativeP2OrNull(), true);
     }
 
-    private void lockPostCapsulePlayerUp(PlayableEntity player) {
+    private void lockPostCapsulePlayerUp(PlayableEntity player, boolean nativeSidekick) {
         if (player instanceof AbstractPlayableSprite sprite) {
             // loc_76270 calls Restore_PlayerControl/2 before its separate
             // controller lock: results' object_control=$81 must not survive.
@@ -739,7 +751,26 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             sprite.setAnimationTick(0);
             sprite.setHighPriority(true);
             visualControlOwners.acquire(sprite).setControlLocked(true);
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_UP);
+            // loc_76270 (sonic3k.asm:157224-157228) writes $0101 to both
+            // logical pad words after the player slots have already run.
+            int up = AbstractPlayableSprite.INPUT_UP;
+            if (nativeSidekick) {
+                PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, up, up);
+            } else {
+                PlayableSpriteInternalAccess.writeScriptedLogicalInput(sprite, up, false);
+            }
+            facePlayerTowardShip(sprite, nativeSidekick);
+        }
+    }
+
+    private void facePlayerTowardShip(PlayableEntity player, boolean nativeSidekick) {
+        // sub_8638A / sub_8639C (sonic3k.asm:181418-181437) always
+        // face P1 toward the ship, and face P2 only with render bit 7 set.
+        if (player instanceof AbstractPlayableSprite sprite
+                && (!nativeSidekick || sprite.isRenderFlagOnScreen())) {
+            boolean left = state.x < (sprite.getCentreX() & 0xFFFF);
+            sprite.setDirection(left ? Direction.LEFT : Direction.RIGHT);
+            sprite.setRenderFlips(left, sprite.getRenderVFlip());
         }
     }
 
@@ -762,6 +793,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
 
     private void updateRobotnikShipEscape() {
         services().playSfx(Sonic3kSfx.ROBOTNIK_SIREN.id);
+        // loc_76356 (sonic3k.asm:157261-157273) faces the players before moving.
+        var players = services().playerQuery();
+        facePlayerTowardShip(players.mainPlayerOrNull(), false);
+        facePlayerTowardShip(players.nativeP2OrNull(), true);
         moveSpriteCustomGravity(resolveRobotnikShipEscapeGravity());
         int levelRepeatOffset = mhzLevelRepeatOffset();
         var services = tryServices();
@@ -786,26 +821,42 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             return;
         }
         if (Integer.compareUnsigned(Short.toUnsignedInt(player.getCentreX()), 0x4778) < 0) {
-            forceWalkoffRight(player);
+            publishPostShipWalkoffInput(player);
             return;
         }
         finalDefeatPhase = FINAL_PHASE_PLAYER_STOPPED_FOR_WALKOFF;
         stopPlayerForWalkoff(player);
     }
 
-    private void forceWalkoffRight(PlayableEntity player) {
+    private void publishPostShipWalkoffInput(PlayableEntity player) {
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+            // loc_86334 (sonic3k.asm:181382-181397) tests the whole timer word.
+            // Negative values from the ship timer still hold A. Only pushing supplies its press bit.
+            int timer = getCustomFlag(TIMER_OFFSET) & 0xFFFF;
+            boolean jumpPress = sprite.getPushing();
+            int heldMask = AbstractPlayableSprite.INPUT_RIGHT;
+            if (timer != 0 || jumpPress) {
+                heldMask |= AbstractPlayableSprite.INPUT_JUMP;
+            }
+            if (jumpPress) {
+                setCustomFlag(TIMER_OFFSET, 0x1F);
+            } else if (timer != 0) {
+                setCustomFlag(TIMER_OFFSET, timer - 1);
+            }
+            PlayableSpriteInternalAccess.writeRetainedLogicalInput(
+                    visualControlOwners.acquire(sprite), heldMask, jumpPress);
         }
     }
 
     private void stopPlayerForWalkoff(PlayableEntity player) {
+        if (player instanceof AbstractPlayableSprite sprite) {
+            sprite.setForcedInputMask(0);
+            // loc_763C4 (sonic3k.asm:157297-157301) clears the retained word before Stop_Object.
+            sprite.clearLogicalInputState();
+        }
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
-        if (player instanceof AbstractPlayableSprite sprite) {
-            sprite.setForcedInputMask(0);
-        }
     }
 
     private void updatePlayerStoppedForWalkoff(PlayableEntity player) {
@@ -842,7 +893,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
         player.setXSpeed((short) 0x200);
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+            // loc_763D8 (sonic3k.asm:157304-157314) writes $2020: C held and pressed.
+            PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite),
+                    AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
         }
     }
 
@@ -850,7 +903,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+        // loc_76404 (sonic3k.asm:157316-157317) writes $2000 every frame: C held,
+        // empty pressed byte, so Sonic_ShieldMoves sees no fresh press.
+        PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite), AbstractPlayableSprite.INPUT_JUMP, 0);
         if (player.getYSpeed() < 0) {
             return;
         }

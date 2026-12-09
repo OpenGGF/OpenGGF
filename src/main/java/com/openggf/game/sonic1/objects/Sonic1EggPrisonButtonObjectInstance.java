@@ -41,6 +41,8 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
     private static final int HALF_WIDTH = 0x17;
     private static final int HALF_HEIGHT = 8;
 
+    private static final int SWITCH_ACTIVE_WIDTH = 12; // Pri_Var obActWid
+
     // From Pri_Var: subtype 1 priority = 5
     private static final int PRIORITY = 5;
 
@@ -70,6 +72,8 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
     private boolean blanked;
     private Sonic1EggPrisonObjectInstance parent;
     private boolean parentResolved;
+    private boolean animationInitialized;
+    private boolean nextFlashFrame;
     private int animTimer;
     private int currentFrame = FRAME_SWITCH_1;
 
@@ -86,7 +90,6 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
         this.baseY = spawn.y();
         this.currentY = spawn.y();
         this.triggered = false;
-        this.animTimer = ANIM_DELAY;
         this.parent = parent;
         if (parent != null) {
             this.parentResolved = true;
@@ -101,7 +104,6 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         // Resolve parent body on first update
         if (!parentResolved) {
             resolveParent();
@@ -115,11 +117,17 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Animate switch flash (always runs pre-trigger)
-        animTimer--;
-        if (animTimer < 0) {
+        // Pri_Main (39-61) publishes mapping 1 without advancing Ani_Pri.
+        if (!animationInitialized) {
+            animationInitialized = true;
+            return;
+        }
+        // AnimateSprite's Anim_Run (20-31) reads the first script entry on
+        // the first Pri_Switch pass. Each entry then holds for delay + 1.
+        if (--animTimer < 0) {
             animTimer = ANIM_DELAY;
-            currentFrame = (currentFrame == FRAME_SWITCH_1) ? FRAME_SWITCH_2 : FRAME_SWITCH_1;
+            currentFrame = nextFlashFrame ? FRAME_SWITCH_2 : FRAME_SWITCH_1;
+            nextFlashFrame = !nextFlashFrame;
         }
     }
 
@@ -231,6 +239,9 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // BuildSprites rejects the object origin before its mapping pieces
+        // can consume scanline sprite capacity (BuildSprites.asm:47-59,86-94).
+        if (!isWithinRenderSpriteBounds(SWITCH_ACTIVE_WIDTH, 32)) return;
         ObjectRenderManager renderManager = services().renderManager();
         PatternSpriteRenderer renderer = renderManager != null
                 ? renderManager.getEggPrisonRenderer()

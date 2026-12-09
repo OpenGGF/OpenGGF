@@ -1,8 +1,12 @@
 package com.openggf.game.sonic1;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.RetainedPlaneDescriptorSource;
+import com.openggf.game.sonic1.scroll.SwScrlGhz;
 import com.openggf.game.sonic1.events.Sonic1LZWaterEvents;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
@@ -10,6 +14,7 @@ import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.scroll.DirectedScrollPresentation;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.SensorResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -33,8 +38,10 @@ import com.openggf.game.GameServices;
  *       mechanics with its own water heights and palette.</li>
  * </ul>
  */
-public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider, com.openggf.game.internal.DynamicWaterMotionPolicy {
+public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
+        com.openggf.game.internal.DynamicWaterMotionPolicy, RetainedPlaneDescriptorSource {
     private static final Logger LOGGER = Logger.getLogger(Sonic1ZoneFeatureProvider.class.getName());
+    private static final int NATIVE_SCREEN_WIDTH = 320;
 
     private Sonic1LZWaterEvents waterEvents;
     private Sonic1WaterSurfaceManager waterSurfaceManager;
@@ -43,6 +50,50 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider, com.openg
     private boolean isSBZ3 = false;
     private boolean verifiedRevision01;
     private boolean verifiedRetail;
+    private LevelManager retainedBackgroundOwner;
+    private SwScrlGhz retainedBackgroundHandler;
+    private Plane retainedBackground;
+
+    @Override
+    public Plane foregroundPlane() {
+        return null;
+    }
+
+    @Override
+    public Plane backgroundPlane() {
+        var level = GameServices.levelOrNull();
+        var scroll = GameServices.parallaxOrNull();
+        if (!verifiedRevision01 || level == null || scroll == null
+                || !usesNativeWidthRetainedBackground(level)
+                || !(level.getCurrentLevel() instanceof Sonic1Level source)
+                || !source.hasRev01GreenHillBackground()
+                || !(scroll.getHandler(level.getCurrentZone()) instanceof SwScrlGhz handler)) {
+            return null;
+        }
+        if (retainedBackground == null || retainedBackgroundOwner != level
+                || retainedBackgroundHandler != handler) {
+            retainedBackground = handler.retainedBackground(level::getBackgroundTileDescriptorAtWorld);
+            retainedBackgroundOwner = level;
+            retainedBackgroundHandler = handler;
+        }
+        return retainedBackground;
+    }
+
+    private static boolean usesNativeWidthRetainedBackground(LevelManager level) {
+        // Sonic1BackgroundColumns retains only the cartridge's 320px-wide Plane B stream
+        // ([-16, +336) on a 512px strip). Wider viewports and directed cinematic cameras
+        // sample outside that window and would expose undrawn columns, so they fall back
+        // to the layout-backed renderer with screen-projected tile passes.
+        if (GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS) > NATIVE_SCREEN_WIDTH) {
+            return false;
+        }
+        var camera = GameServices.cameraOrNull();
+        if (camera != null && CameraPresentationAccess.width(camera) > NATIVE_SCREEN_WIDTH) {
+            return false;
+        }
+        var module = level.getGameModule();
+        return module == null || module.getGameService(DirectedScrollPresentation.class) == null;
+    }
 
     @Override
     public void initZoneFeatures(Rom rom, int zoneIndex, int actIndex, int cameraX) throws IOException {
@@ -219,6 +270,9 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider, com.openg
 
     @Override
     public void reset() {
+        retainedBackground = null;
+        retainedBackgroundOwner = null;
+        retainedBackgroundHandler = null;
         waterEvents = null;
         waterSurfaceManager = null;
         currentZone = -1;

@@ -1,6 +1,9 @@
 package com.openggf.graphics;
 
-import java.util.IdentityHashMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -8,7 +11,7 @@ import java.util.function.Supplier;
 public final class SpriteMotionInternalAccess {
     private SpriteMotionInternalAccess() { }
     static final class Collection {
-        final IdentityHashMap<SpritePresentation.Tile, MotionPacket.Binding> owners = new IdentityHashMap<>();
+        final Object identity = new Object();
         final java.util.Map<Object, MotionPacket.Owner> anchors = new java.util.HashMap<>();
     }
     private static void engineCaller() {
@@ -35,9 +38,9 @@ public final class SpriteMotionInternalAccess {
     public static SpriteMotionProjection.Offset cameraOffset(GraphicsManager graphics) {
         return graphics.sceneMotionOffset == null ? SpriteMotionProjection.Offset.ZERO : graphics.sceneMotionOffset;
     }
-    public static SpriteMotionProjection.Offset offset(GraphicsManager graphics, SpritePresentation.Tile tile) {
+    public static SpriteMotionProjection.Offset offset(GraphicsManager graphics, SpritePresentation.Frame frame, int index) {
         var projection = graphics.spriteMotionProjection;
-        return projection == null ? SpriteMotionProjection.Offset.ZERO : projection.offset(tile);
+        return projection == null ? SpriteMotionProjection.Offset.ZERO : projection.offset(frame, index);
     }
     public record Capture(SpritePresentation.Frame frame, MotionPacket motion) { }
 
@@ -49,10 +52,9 @@ public final class SpriteMotionInternalAccess {
         graphics.spriteMotionCollection = collection;
         try {
             var frame = producer.get();
-            var retained = java.util.Collections.newSetFromMap(new IdentityHashMap<SpritePresentation.Tile, Boolean>());
-            retained.addAll(frame.tiles());
-            collection.owners.keySet().retainAll(retained);
-            return new Capture(frame, new MotionPacket(cameraX, cameraY, collection.owners));
+            var bindings = frame.motion;
+            if (bindings != null && bindings.collection != collection.identity) bindings = null;
+            return new Capture(frame, new MotionPacket(cameraX, cameraY, bindings));
         } finally {
             graphics.spriteMotionCollection = null;
             graphics.spriteMotionOwner = null;
@@ -76,18 +78,55 @@ public final class SpriteMotionInternalAccess {
         try { draw.run(); }
         finally { graphics.spriteMotionOwner = previous; }
     }
-    static void emitted(GraphicsManager graphics, SpritePresentation.Tile tile) {
-        if (collecting(graphics) && graphics.spriteMotionOwner != null && !tile.ghost())
-            graphics.spriteMotionCollection.owners.put(tile, graphics.spriteMotionOwner);
-    }
-    /** Central composition replaces geometry without changing its native owner. */
-    public static SpritePresentation.Tile replacement(GraphicsManager graphics,
-            SpritePresentation.Tile source, SpritePresentation.Tile replacement) {
-        Objects.requireNonNull(replacement);
-        if (collecting(graphics)) {
-            var owner = graphics.spriteMotionCollection.owners.get(source);
-            if (owner != null) graphics.spriteMotionCollection.owners.put(replacement, owner);
+    /** Collects a filtered, replaced or reordered picture with its source indices. */
+    public static final class Replacements {
+        private final SpritePresentation.Frame source;
+        private final List<SpritePresentation.Tile> tiles = new ArrayList<>();
+        private int[] motionOwner;
+
+        public Replacements(SpritePresentation.Frame source) {
+            this.source = Objects.requireNonNull(source);
         }
-        return replacement;
+
+        public int size() { return tiles.size(); }
+
+        public void replacement(int sourceIndex, SpritePresentation.Tile replacement) {
+            int index = size();
+            tiles.add(Objects.requireNonNull(replacement));
+            if (source.motion == null) return;
+            int slot = source.motion.motionOwner[sourceIndex];
+            if (slot != 0) {
+                reserveOwners(size());
+                motionOwner[index] = slot;
+            }
+        }
+
+        public void addAll(Replacements other) {
+            if (source != other.source) throw new IllegalArgumentException("Different source pictures");
+            int start = size();
+            tiles.addAll(other.tiles);
+            if (other.motionOwner != null && other.size() != 0) {
+                reserveOwners(size());
+                System.arraycopy(other.motionOwner, 0, motionOwner, start, Math.min(other.size(), other.motionOwner.length));
+            }
+        }
+
+        public void clear() {
+            if (motionOwner != null) Arrays.fill(motionOwner, 0, Math.min(size(), motionOwner.length), 0);
+            tiles.clear();
+        }
+
+        private void reserveOwners(int size) {
+            if (motionOwner == null) motionOwner = new int[Math.max(16, size)];
+            else if (motionOwner.length < size)
+                motionOwner = Arrays.copyOf(motionOwner, Math.max(motionOwner.length * 2, size));
+        }
+
+        public SpritePresentation.Frame frame(List<SpritePresentation.Primitive> primitives,
+                                              Map<Integer, SpritePresentation.PatternVersion> versions) {
+            var motion = motionOwner == null ? null : new MotionPacket.TileBindings(
+                    Arrays.copyOf(motionOwner, size()), source.motion.bindings, source.motion.collection);
+            return new SpritePresentation.Frame(tiles, primitives, versions, motion);
+        }
     }
 }

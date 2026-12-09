@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.EngineContext;
@@ -208,7 +209,7 @@ class TestZoneLayoutMutationPipeline {
     @Test
     void levelFrameStepFlushesQueuedMutationsAfterCameraScrollAndEventsBeforeBoundary() {
         GameModule module = mock(GameModule.class);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.createRuntimeArtCoordinator(
                 org.mockito.ArgumentMatchers.any())).thenReturn(RuntimeArtCoordinator.NONE);
         LevelEventProvider levelEvents = mock(LevelEventProvider.class);

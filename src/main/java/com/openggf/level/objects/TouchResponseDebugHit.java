@@ -1,6 +1,5 @@
 package com.openggf.level.objects;
 
-@com.openggf.game.ModApi
 public record TouchResponseDebugHit(
         int slotIndex,
         ObjectSpawn spawn,

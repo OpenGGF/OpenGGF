@@ -19,6 +19,7 @@ import com.openggf.level.objects.ObjectSlotLayout;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.SolidObjectParams;
+import com.openggf.sprites.playable.ObjectControlState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -123,6 +124,38 @@ class TestFbzPlaneTransition {
         cpu.refreshS3kInteractLatchFromCurrentRide();
         assertEquals(5, cpu.getDiagnosticInteractId(),
                 "sub_13EFC reads the high word of loc_532E0..loc_533A4, not the prior support's bank");
+    }
+
+    @Test
+    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_3K)
+    void signedEndingPoseKeepsThePlatformRideWithoutWritingPosition() {
+        var fixture = com.openggf.tests.HeadlessTestFixture.builder().withZoneAndAct(4, 1).build();
+        var manager = com.openggf.game.GameServices.level().getObjectManager();
+        var controller = manager.createDynamicObject(FbzEndBossEventControlInstance::new);
+        var tails = new com.openggf.sprites.playable.Tails("tails_platform", (short) 0, (short) 0);
+        tails.setCpuControlled(true);
+        tails.setAir(true);
+        tails.setCentreX((short) controller.getX());
+        tails.setCentreY((short) (controller.getY() - 0x11 - tails.getYRadius() - 1));
+        tails.setYSpeed((short) 0x100);
+        controller.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(controller, fixture.sprite(), List.of(tails));
+        assertTrue(manager.isRidingObject(tails, controller));
+
+        int standingY = controller.getY() - 0x11 - tails.getYRadius();
+        tails.setCentreY((short) (standingY + 1));
+        ObjectControlState.nativeBit7FullControl().applyTo(tails);
+        manager.processImmediateInlineSolidCheckpoint(controller, fixture.sprite(), List.of(tails));
+        assertTrue(manager.isRidingObject(tails, controller), "signed control does not clear the ride");
+        assertTrue(manager.hasObjectStandingBit(tails, controller));
+        assertTrue(tails.isOnObject());
+        assertFalse(tails.getAir());
+        assertEquals(standingY + 1, tails.getCentreY(), "signed control skips the platform's Y write");
+
+        ObjectControlState.none().applyTo(tails);
+        manager.processImmediateInlineSolidCheckpoint(controller, fixture.sprite(), List.of(tails));
+        assertTrue(manager.isRidingObject(tails, controller));
+        assertEquals(standingY, tails.getCentreY());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -44,6 +45,22 @@ public class TestPachinkoEnergyTrapObjectInstance {
         verify(player, never()).setGSpeed(anyShort());
         verify(player, never()).setOnObject(anyBoolean());
         verify(player, never()).setCentreY(anyShort());
+    }
+
+    @Test
+    void beamAllocationUsesLevelFrameCounter() {
+        var level = mock(LevelManager.class);
+        var trap = new PachinkoEnergyTrapObjectInstance(PachinkoEnergyTrapObjectInstance.NATIVE_SPAWN);
+        trap.setServices(new TestObjectServices().withLevelManager(level));
+
+        // loc_49F5C (sonic3k.asm:96645-96655) samples the level clock.
+        when(level.getFrameCounter()).thenReturn(7);
+        trap.update(8, null);
+        assertEquals(0, trap.getBeamSpawnCount());
+
+        when(level.getFrameCounter()).thenReturn(8);
+        trap.update(9, null);
+        assertEquals(1, trap.getBeamSpawnCount());
     }
 
     @Test

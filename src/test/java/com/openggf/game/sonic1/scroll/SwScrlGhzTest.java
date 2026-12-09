@@ -147,6 +147,21 @@ public class SwScrlGhzTest {
         assertEquals(hills, unpackBG(hScroll[151]));
     }
 
+    @ParameterizedTest
+    @CsvSource({"72,36,9", "-72,-36,-10"})
+    void waterSlopeTruncatesTheSignedQuotientBeforeAccumulating(
+            int cameraDelta, int hillsOffset, int waterOffset) {
+        var handler = new SwScrlGhz();
+        int[] hScroll = new int[224];
+        int startX = 0x400;
+        handler.init(startX);
+        handler.update(hScroll, startX + cameraDelta, 0x400, 0, 0);
+
+        int hillsX = startX + hillsOffset;
+        assertEquals(-hillsX, unpackBG(hScroll[152]));
+        assertEquals(-(hillsX + waterOffset), unpackBG(hScroll[152 + 29]));
+    }
+
     /**
      * The cloud auto-scroll bands are pure per-frame accumulators (ROM
      * Deform_GHZ adds a fixed increment every frame). Their on-screen position

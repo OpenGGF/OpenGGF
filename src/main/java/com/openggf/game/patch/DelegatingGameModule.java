@@ -80,6 +80,8 @@ public class DelegatingGameModule implements GameModule {
 
     @Override public double gameplayAudioPlaybackRate() { return base.gameplayAudioPlaybackRate(); }
     @Override public int gameplayStepsPerFrame() { return base.gameplayStepsPerFrame(); }
+    @Override public boolean requestsPresentationInterpolation() { return base.requestsPresentationInterpolation(); }
+    @Override public int presentationRemainderHundredths() { return base.presentationRemainderHundredths(); }
     @Override public com.openggf.game.mode.GameplayFrameController gameplayFrameController() {
         return base.gameplayFrameController();
     }
@@ -345,6 +347,7 @@ public class DelegatingGameModule implements GameModule {
         return base.getPhysicsProvider();
     }
 
+    /** Forwards the base module's gameplay and audio policy together. */
     @Override
     public com.openggf.game.rules.GamePolicies getPolicies() {
         return base.getPolicies();

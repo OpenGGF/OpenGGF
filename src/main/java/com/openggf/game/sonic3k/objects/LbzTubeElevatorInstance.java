@@ -653,7 +653,10 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
     }
 
     private void setupPath() {
-        int pathId = spawn.subtype() & 0x1F;
+        // loc_29F1C (sonic3k.asm:58060-58066) enters the same selector
+        // with the elevator's raw subtype, before setting Fast_V_scroll.
+        int pathId = AutomaticTunnelObjectInstance.resolvePathId(
+                spawn.subtype(), services().levelEventProvider());
         if (pathId >= AutomaticTunnelObjectInstance.PATHS.length) {
             state = STATE_SLOW_SPIN;
             return;

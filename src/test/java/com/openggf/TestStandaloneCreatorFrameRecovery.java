@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.AbstractStandaloneGameModule;
 import com.openggf.game.Game;
@@ -100,7 +101,7 @@ class TestStandaloneCreatorFrameRecovery {
             @Override public Game createGame(GameDataSource source) { return game; }
             @Override public ZoneRegistry getZoneRegistry() { return zones; }
             @Override public ObjectArtProvider getObjectArtProvider() { return art; }
-            @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2); }
+            @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT); }
             @Override public GameAudioProfile getAudioProfile() { return GameAudioProfile.silentNative(); }
         };
     }

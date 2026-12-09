@@ -64,6 +64,7 @@ class TestS3kEndingDonorSceneEntry {
         assertTrue(state.ending().credits().complete());
         owner.update(0,f.sprite());boolean transformed=false,replayed=false;
         boolean needsTransformation=progress>=0&&(!character.equals("tails")||progress==2);
+        boolean witnessedTailsReunionHold = false;
         com.openggf.game.rewind.CompositeSnapshot activeCheckpoint=null;
         assertInstanceOf(com.openggf.game.sonic3k.Sonic3kSuperStateController.class,f.sprite().getSuperStateController());
         assertEquals(nativeBank,f.sprite().getSpriteRenderer().patternBankBase(),"native S3K P1 presentation bank");
@@ -73,7 +74,14 @@ class TestS3kEndingDonorSceneEntry {
         }
         for(int i=0;i<1000&&!state.ending().postCreditsStarted();i++){
             advancePlayer(f.sprite());
+            int previousRoutine = owner.routine();
             owner.update(i,f.sprite());transformed|=owner.routine()==10;
+            if(character.equals("tails") && previousRoutine == 10 && owner.routine() == 8) {
+                assertTrue(f.sprite().isObjectControlled(), "loc_5E3DA reclaims P1 after transformation");
+                assertTrue(f.sprite().isObjectMappingFrameControl(), "object_control=$83 freezes the mapping too");
+                assertEquals(0, f.sprite().getMappingFrame());
+                witnessedTailsReunionHold = true;
+            }
             if(owner.routine()==(needsTransformation?10:6)&&!replayed){
                 replayed=true;var saved=registry.capture();activeCheckpoint=saved;
                 for(int n=0;n<45;n++){advancePlayer(f.sprite());owner.update(n,f.sprite());}
@@ -91,6 +99,7 @@ class TestS3kEndingDonorSceneEntry {
             }
         }
         assertEquals(needsTransformation,transformed,"native Tails Chaos-only reunion omits transformation");
+        assertEquals(character.equals("tails") && needsTransformation, witnessedTailsReunionHold);
         assertTrue(state.ending().postCreditsStarted(),"donor reunion stalled at native routine"+owner.routine());
         // loc_5E39E (sonic3k.asm:124549-124553) writes 50 rings as it installs the powered form.
         // SonicKnux_SuperHyper (sonic3k.asm:23615-23652) then drains one ring per 61 ticks

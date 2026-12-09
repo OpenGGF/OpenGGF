@@ -87,6 +87,9 @@ public final class CdHostedMedia implements HostedGameMedia {
         var profile = new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> disc);
         return Optional.of(new com.openggf.game.internal.HostedMenuMusic() {
             @Override public com.openggf.audio.GameAudioProfile profile() { return profile; }
+            @Override public com.openggf.audio.AudioRules rules() {
+                return com.openggf.game.soniccd.audio.SonicCdAudioRules.RULES;
+            }
             @Override public int musicId() {
                 return com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_TITLEMUS");
             }

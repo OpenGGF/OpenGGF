@@ -175,7 +175,7 @@ class TestAcceleratedSmpsPlayback {
             var config = SonicConfigurationService.createStandalone();
             config.setConfigValue(SonicConfiguration.FPS, fps);
             config.setConfigValue(SonicConfiguration.REGION, region);
-            audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(),
+            audio = AudioManager.createStandalonePresentation("s1", new Sonic1AudioProfile(), AudioRules.DEFAULT,
                     config, PerformanceProfiler.getInstance(), new NoDeviceAudioSink(48_000),
                     new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
             audio.setRom(rom);

@@ -16,7 +16,7 @@ public final class S1BossExplosion extends ExplosionObjectInstance {
     private boolean initialized;
     private boolean displayThisPass;
 
-    S1BossExplosion(int x, int y, ObjectRenderManager renderer) {
+    public S1BossExplosion(int x, int y, ObjectRenderManager renderer) {
         super(Sonic1ObjectIds.EXPLOSION, x, y, renderer, Sonic1Sfx.BOSS_EXPLOSION.id);
     }
 

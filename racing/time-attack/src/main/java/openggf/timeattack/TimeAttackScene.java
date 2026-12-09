@@ -56,6 +56,8 @@ public final class TimeAttackScene implements ModScene {
     private ModStorage storage;
     private RaceSession session;
     private TimeAttackRuntime runtime;
+    /** The latest solo launch, which a solo arena's restart launches again. */
+    private TimeAttackLaunchRequest lastSoloRequest;
     private int focus;
     private String status = "";
     private final FullTextReader reader = new FullTextReader();
@@ -152,9 +154,7 @@ public final class TimeAttackScene implements ModScene {
     /** The vote pool a room hosted for {@code gameId} carries: the chosen custom pool or the default. */
     private List<String> hostedVotePool(String gameId) {
         String chosen = state.currentPoolName();
-        if (chosen.isEmpty()) return TimeAttackTrackCatalog.eligibleFor(gameId, state.raceMode()).stream()
-                .map(TimeAttackTrackCatalog.Track::key).toList();
-        return chosen.isEmpty() ? VoteTrackPools.forGame(gameId)
+        return chosen.isEmpty() ? VoteTrackPools.defaultFor(gameId, state.raceMode())
                 : settings.votePool(gameId, chosen).map(pool -> VoteTrackPools.keysOf(gameId, pool))
                         .orElseGet(() -> VoteTrackPools.forGame(gameId));
     }
@@ -450,6 +450,7 @@ public final class TimeAttackScene implements ModScene {
     }
 
     private void launch(SceneContext ctx, TimeAttackLaunchRequest request) {
+        lastSoloRequest = request;
         TimeAttackRuntime run = newRuntime();
         run.armForLaunch(request);
         RunHandle handle = ctx.gameplay().launch(run.runSpec(), run);
@@ -606,10 +607,20 @@ public final class TimeAttackScene implements ModScene {
             session.poll();
             return;
         }
+        TimeAttackRuntime ended = runtime;
         runtime = null;
+        // A solo arena restarts by leaving and launching the same race again.
+        if (ended != null && ended.consumeRelaunchRequested() && lastSoloRequest != null
+                && reason == RunEndReason.LEFT) {
+            launch(ctx, lastSoloRequest);
+            return;
+        }
+        // A solo arena leaves on its own once its finish has been shown.
+        boolean finished = ended != null && ended.consumeLastRunFinished();
         status = switch (reason) {
             case ACT_COMPLETED -> "Run complete";
-            case LEFT, ABORTED -> "";
+            case LEFT -> finished ? "Run complete" : "";
+            case ABORTED -> "";
             case LOAD_FAILED -> "The route could not be loaded";
         };
         if (state != null) {
@@ -772,6 +783,7 @@ public final class TimeAttackScene implements ModScene {
     private String value(TimeAttackMenuState.Row row) {
         return switch (row) {
             case GAME -> MenuPage.gameName(state.currentGameId());
+            case ZONE -> state.currentTrack() == null ? "No tracks" : MenuPage.words(state.currentZoneName());
             case TRACK -> state.currentTrack() == null ? "No tracks" : MenuPage.words(state.currentTrack().label());
             case CHARACTER -> state.currentCharacter() == null ? "None" : MenuPage.words(state.currentCharacter().toUpperCase());
             case MODE -> switch (state.mode()) {
@@ -785,7 +797,7 @@ public final class TimeAttackScene implements ModScene {
             case WINDOW -> (state.windowSeconds() / 60) + (state.windowSeconds() == 60 ? " minute" : " minutes");
             // Pool names are display text in any script.
             case POOL -> state.currentPoolName().isEmpty() ? "Default" : state.currentPoolName();
-            case RACE_MODE, MONITORS, CUTOFF, START_IN -> state.settingValue(row);
+            case RACE_MODE, MONITORS, CUTOFF, START_IN, LAPS, ITEMS -> state.settingValue(row);
         };
     }
 
@@ -809,13 +821,14 @@ public final class TimeAttackScene implements ModScene {
     private static String label(TimeAttackMenuState.Row row) {
         return switch (row) {
             case GAME -> "Game";
+            case ZONE -> "Zone";
             case TRACK -> "Track";
             case CHARACTER -> "Character";
             case MODE -> "Mode";
             case POLICY -> "Characters";
             case WINDOW -> "Round length";
             case POOL -> "Vote pool";
-            case RACE_MODE, MONITORS, CUTOFF, START_IN -> TimeAttackMenuState.settingLabel(row);
+            case RACE_MODE, MONITORS, CUTOFF, START_IN, LAPS, ITEMS -> TimeAttackMenuState.settingLabel(row);
         };
     }
 

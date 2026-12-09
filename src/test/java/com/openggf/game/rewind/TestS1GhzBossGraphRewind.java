@@ -2,6 +2,7 @@ package com.openggf.game.rewind;
 
 import com.openggf.camera.Camera;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.Sonic1ObjectRegistry;
@@ -63,6 +64,40 @@ class TestS1GhzBossGraphRewind {
     @AfterEach
     void tearDown() {
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void finalHitCompletesTheSweepBeforeFreezingTheShipDuringExplosions() {
+        var boss = new Sonic1GHZBossInstance(BOSS_SPAWN);
+        var gameState = new GameStateManager();
+        boss.setServices(new StubObjectServices() {
+            @Override public GameStateManager gameState() { return gameState; }
+        });
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        boss.getState().routineSecondary = 6;
+        boss.getState().xVel = 0x100;
+        boss.getState().yVel = 0;
+        writeInt(boss, "timer", 20);
+        writeInt(boss, "sineAngle", 0x3E);
+
+        boss.collapseToFinalHit();
+        boss.onPlayerAttack(player, null);
+        boss.update(1, player);
+
+        assertEquals(BOSS_SPAWN.x() + 1, boss.getX(), "BGHZ_ChgDir still calls BossMove");
+        assertEquals(8, boss.getState().routineSecondary);
+        assertEquals(0xB3, readInt(boss, "timer"), "BGHZ_Defeated seeds the next dispatch");
+        assertEquals(0x40, readInt(boss, "sineAngle"));
+
+        int frozenY = boss.getY();
+        for (int pass = 0; pass < 0xB4; pass++) {
+            boss.update(pass + 2, player);
+            assertEquals(frozenY, boss.getY());
+            assertEquals(0x40, readInt(boss, "sineAngle"));
+        }
+        assertEquals(10, boss.getState().routineSecondary);
+        boss.update(0xB6, player);
+        assertEquals(0x42, readInt(boss, "sineAngle"), "BGHZ_Recover resumes ShipUpdate");
     }
 
     @Test

@@ -43,6 +43,14 @@ class TestS3kEndingReunionFadeFallThrough {
         var fixture = HeadlessTestFixture.builder().withZoneAndAct(13, 1)
                 .withFreshLevelStartLifecycle().build();
         fixture.stepFrame(false, false, false, false, false);
+        // The forced routines below skip minutes of real ending frames. Drain the KosM modules
+        // queued at load first, as those frames would, so the credits' own two submissions
+        // (AND_KNUCKLES, then S3_BANNER) meet the FIFO state the ROM reaches.
+        var modules = com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.current().moduleQueue();
+        for (int frame = 0; frame < 600 && modules.hasPendingPhysicalModules(); frame++) {
+            fixture.stepFrame(false, false, false, false, false);
+        }
+        assertFalse(modules.hasPendingPhysicalModules(), "load-time KosM modules drained");
         var state = (EndingZoneRuntimeState) GameServices.zoneRuntimeState();
         var events = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
         var registry = TestEnvironment.activeGameplayMode().getRewindRegistry();

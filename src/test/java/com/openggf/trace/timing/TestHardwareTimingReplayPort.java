@@ -961,6 +961,31 @@ class TestHardwareTimingReplayPort {
         assertEquals(harness.handle.ordinal() + 1, nextHandle.ordinal());
     }
 
+    @Test
+    void gapSubmissionExportWaitsForItsExactDestinationEdge() {
+        var service = new HardwareTimingService();
+        var port = port(service.beginRecordedAdmission(), HardwareTimingSchedule.empty());
+        port.enterUnrepresentedGap();
+        var pending = service.submit(submission(true, 1, 22));
+        var incorrect = new HardwareCompletionEdge(1, POST_OBJECTS,
+                pending.kind(), pending.ordinal(), fingerprint('d'));
+        assertThrows(IllegalStateException.class,
+                () -> port.handoffTo(new HardwareTimingSchedule(List.of(incorrect))));
+        assertTrue(service.wasSubmittedUnrepresented(pending));
+
+        port.handoffTo(new HardwareTimingSchedule(List.of(edge(1, POST_OBJECTS, pending))));
+        port.beginRawFrame(0);
+        service.service(POST_OBJECTS);
+        port.apply(POST_OBJECTS);
+        assertFalse(service.isReady(pending), "native work may prepare before the edge without becoming ready");
+
+        port.beginRawFrame(1);
+        service.service(POST_OBJECTS);
+        port.apply(POST_OBJECTS);
+        assertArrayEquals(new byte[] {22}, service.claim(pending));
+        port.verifyRunComplete();
+    }
+
     /**
      * The demotion: an edge with no engine submission behind it is engine
      * inaccuracy the comparator reports, not a contract breach that aborts.

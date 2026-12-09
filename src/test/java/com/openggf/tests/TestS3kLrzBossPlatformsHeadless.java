@@ -249,4 +249,41 @@ class TestS3kLrzBossPlatformsHeadless {
         assertTrue(floating.isDestroyed());
     }
 
+    @Test void breakingAnEarlierStreamPlatformLeavesTheOtherSlotsRiderStanding() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0).withFreshLevelStartLifecycle().build();
+        var manager = GameServices.level().getObjectManager();
+        var state = com.openggf.game.sonic3k.runtime.S3kRuntimeStates
+                .currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow().bossAct();
+        state.setStreamDirection(1);
+        GameServices.camera().setX((short) 0xA00);
+        GameServices.camera().setY((short) 0x560);
+        var earlier = manager.createDynamicObject(() -> LrzBossPlatformObjectInstance.floating(0xB10));
+        var support = manager.createDynamicObject(() -> LrzBossPlatformObjectInstance.floating(0xB10));
+        var rider = fixture.sprite();
+        earlier.update(0, rider);
+        support.update(0, rider);
+        assertEquals(earlier.getSpawn(), support.getSpawn());
+        assertNotEquals(earlier.getSlotIndex(), support.getSlotIndex());
+
+        rider.setCentreX((short) support.getX());
+        rider.setCentreY((short) (support.getY() - 0xD - rider.getYRadius() - 3));
+        rider.setAir(true);
+        rider.setYSpeed((short) 0x100);
+        support.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(support, rider, List.of());
+        assertSame(support, manager.getRidingObject(rider));
+        assertTrue(manager.hasObjectStandingBit(rider, support));
+
+        var boss = manager.createDynamicObject(() -> new RangeTarget(new com.openggf.level.objects.ObjectSpawn(
+                earlier.getX(), earlier.getY(), 0, 0, 0, false, 0)));
+        state.setBossSlot(boss.getSlotIndex());
+        earlier.update(1, rider);
+
+        assertEquals(0x1ABB6, earlier.getRomCodePointer());
+        assertFalse(rider.getAir());
+        assertTrue(rider.isOnObject());
+        assertSame(support, manager.getRidingObject(rider));
+        assertTrue(manager.hasObjectStandingBit(rider, support));
+    }
+
 }

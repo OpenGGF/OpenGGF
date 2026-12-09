@@ -1,5 +1,7 @@
 package com.openggf.tests;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.snapshot.ParallaxSnapshot;
 import com.openggf.game.ShieldType;
@@ -14,6 +16,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -41,6 +44,54 @@ class TestS3kAttractedRingAwardPhase {
     @AfterEach
     void clearSession() {
         SessionManager.clear();
+    }
+
+    @Test
+    void ordinarySuperTransformationSuppressesItsOwnPlayerSlotsRingAttraction() {
+        var config = SonicConfigurationService.getInstance();
+        var overrides = new java.util.EnumMap<SonicConfiguration, Object>(SonicConfiguration.class);
+        for (var key : SonicConfiguration.values()) {
+            if (config.hasSessionOverride(key)) overrides.put(key, config.getConfigValue(key));
+        }
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        SessionManager.clear();
+        TestEnvironment.activeGameplayMode();
+        try {
+            var component = component();
+            var player = assertInstanceOf(Knuckles.class, component.player());
+            var ring = component.placement();
+            for (int i = 0; i < 7; i++) {
+                GameServices.gameState().markEmeraldCollected(i);
+            }
+            ObjectControlState.none().applyTo(player);
+            player.setControlLocked(false);
+            player.setObjectMappingFrameControl(false);
+            player.currentLevelState().resumeTimer();
+            player.setRingCount(50);
+            player.setAir(true);
+            player.setJumping(true);
+            player.setCentreY((short) (ring.y() - 0x80));
+            component.fixture().stepIdleFrames(1);
+            assertFalse(component.rings().isCollected(ring), "released jump outside the attraction box");
+
+            player.setCentreX((short) ring.x());
+            player.setCentreY((short) ring.y());
+            player.setXSpeed((short) 0x200);
+            player.setYSpeed((short) 0x20);
+            player.setAir(true);
+            player.setJumping(true);
+            component.fixture().stepFrame(false, false, false, false, true);
+
+            assertTrue(player.isSuperSonic(), "the ordinary airborne jump edge has transformed the player");
+            assertTrue(player.isTouchResponseSuppressedByObjectControl());
+            assertNotEquals(ring.x(), player.getCentreX(), "movement already entered before the transform continues");
+            assertFalse(component.rings().isCollected(ring),
+                    "Knux_Transform writes $81 before the same player slot reaches TouchResponse");
+        } finally {
+            config.clearSessionOverrides();
+            overrides.forEach(config::setSessionOverride);
+        }
     }
 
     @Test
@@ -306,7 +357,7 @@ class TestS3kAttractedRingAwardPhase {
         assertFalse(rings.isCollected(placement));
         assertEquals(0, rings.capture().attractedRings().length);
         return new Component(player, rings, placement, fixture.camera().getX(),
-                fixture.gameplayMode().getRewindRegistry());
+                fixture.gameplayMode().getRewindRegistry(), fixture);
     }
 
     @Test
@@ -402,5 +453,5 @@ class TestS3kAttractedRingAwardPhase {
     }
 
     private record Component(AbstractPlayableSprite player, RingManager rings, RingSpawn placement,
-                             int cameraX, RewindRegistry registry) { }
+                             int cameraX, RewindRegistry registry, HeadlessTestFixture fixture) { }
 }

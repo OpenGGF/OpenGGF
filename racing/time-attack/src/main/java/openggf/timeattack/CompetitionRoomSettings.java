@@ -1,20 +1,32 @@
 package openggf.timeattack;
 
+import com.openggf.game.arena.ArenaOptions;
 import com.openggf.game.arena.MonitorRule;
 import com.openggf.mods.run.TrackKind;
 import java.util.List;
 import java.util.Objects;
 
-/** Host-editable values; pool legality is checked before presenting or applying a choice. */
+/**
+ * Host-editable values; pool legality is checked before presenting or applying a choice.
+ * {@code laps} is the room's arena lap total ({@link ArenaOptions#MIN_LAPS} to
+ * {@link ArenaOptions#MAX_LAPS}, native {@link ArenaOptions#DEFAULT_LAPS}); it races only on arenas.
+ */
 public record CompetitionRoomSettings(Mode mode, MonitorRule monitors, int cutoffSeconds,
-                                      int startInSeconds) {
+                                      int startInSeconds, int laps) {
     public enum Mode { TIME_ATTACK, COMPETITION }
+
+    public CompetitionRoomSettings(Mode mode, MonitorRule monitors, int cutoffSeconds, int startInSeconds) {
+        this(mode, monitors, cutoffSeconds, startInSeconds, ArenaOptions.DEFAULT_LAPS);
+    }
 
     public CompetitionRoomSettings {
         Objects.requireNonNull(mode);
         Objects.requireNonNull(monitors);
         if (!cutoffChoices().contains(cutoffSeconds) || !startInChoices().contains(startInSeconds)) {
             throw new IllegalArgumentException("unsupported cutoff or start-in");
+        }
+        if (laps < ArenaOptions.MIN_LAPS || laps > ArenaOptions.MAX_LAPS) {
+            throw new IllegalArgumentException("unsupported arena lap total");
         }
         if (mode == Mode.TIME_ATTACK && monitors != MonitorRule.NORMAL) {
             throw new IllegalArgumentException("Time Attack requires normal monitors");

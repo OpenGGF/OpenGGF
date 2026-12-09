@@ -53,6 +53,29 @@ class TestGhostPackets {
     }
 
     @Test
+    void advertisesViewportSupportInTheLegacyEmptyAggregateFormat() {
+        byte[] canonical = {2, -1, -1, -1, -1, 0};
+        assertArrayEquals(canonical, GhostPackets.encodeAggregate(
+                GhostPackets.VIEWPORT_CAPABILITY_TICK, List.of()));
+        assertTrue(GhostPackets.decodeAggregate(canonical).entries().isEmpty());
+        assertEquals(3, GhostPackets.decodeFrames(GhostPackets.encodeFrames(1, 3, frames(3))).frameCount());
+    }
+
+    @Test
+    void validatesAndClampsViewportWireReports() {
+        var viewport = new GhostPackets.Viewport(-17, 200, 800, 224);
+        byte[] packet = GhostPackets.encodeViewport(viewport);
+        assertEquals(viewport, GhostPackets.decodeViewport(packet));
+        var wire = ByteBuffer.wrap(packet);
+        wire.putShort(9, (short) 0xFFFF).putShort(11, (short) 700);
+        assertEquals(viewport, GhostPackets.decodeViewport(packet));
+        wire.putShort(11, (short) 0);
+        assertThrows(ProtocolViolationException.class, () -> GhostPackets.decodeViewport(packet));
+        assertThrows(ProtocolViolationException.class,
+                () -> GhostPackets.decodeViewport(Arrays.copyOf(packet, packet.length + 1)));
+    }
+
+    @Test
     void aggregateEncodingPreservesWireBytesAndAllPublicOwnershipBoundaries() {
         byte[] source = frames(3);
         byte[] original = source.clone();

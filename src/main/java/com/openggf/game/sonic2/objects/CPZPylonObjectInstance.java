@@ -110,6 +110,13 @@ public class CPZPylonObjectInstance extends AbstractObjectInstance implements Re
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Obj7C_Main (s2.asm:46665-46684) skips drawing outside its parallax
+        // interval. The reserved slot stays occupied for the duration of the act.
+        return true;
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         Camera camera = services().camera();
         // Parallax from the camera the drawn picture shows (a held widescreen picture's

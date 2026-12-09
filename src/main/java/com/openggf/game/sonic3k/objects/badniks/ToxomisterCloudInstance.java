@@ -16,6 +16,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -67,7 +68,7 @@ import java.util.List;
  * </ul>
  */
 public final class ToxomisterCloudInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseListener, RewindRecreatable {
+        implements TouchResponseProvider, TouchResponseListener, RewindRecreatable, SpritePassSubmission {
 
     /** {@code word_9003A}: {@code dc.w 0} and {@code dc.b 8,8,2,0}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0000);
@@ -132,22 +133,31 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
                 () -> new ToxomisterCloudInstance(ctx.spawn().x(), ctx.spawn().y()));
     }
 
-    /** {@code CreateChild1_Normal(ChildObjDat_90048)} at the end of {@code loc_8FDD8}. */
+    /**
+     * {@code loc_8FDD8} (sonic3k.asm:196841-196849) sends {@code ChildObjDat_90048}
+     * to {@code CreateChild1_Normal} (sonic3k.asm:177015-177044), which allocates
+     * after the cloud and stops at the first failed allocation.
+     */
     void createPuffs() {
         for (int i = 0; i < PUFFS.length; i++) {
             final int index = i * 2;
             final int dx = PUFFS[i][0];
             final int dy = PUFFS[i][1];
             ToxomisterPuffInstance puff =
-                    spawnFreeChild(() -> new ToxomisterPuffInstance(index, dx, dy));
-            if (puff != null) {
-                puff.attachTo(this);
+                    spawnChild(() -> new ToxomisterPuffInstance(index, dx, dy));
+            if (puff.getSlotIndex() < 0) {
+                return;
             }
+            puff.attachTo(this);
         }
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (dispersing) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         // sub_8FF8C may change routine, but the already-dispatched routine still runs
         // its tail: Obj_Wait decrements the new timer, or falling still moves/lands.
         switch (routine) {
@@ -165,15 +175,19 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
             }
             default -> stayAttached(playerEntity);
         }
-        // Child_AddToTouchList (sonic3k.asm:85003-85007) runs after loc_8FDBA's own dispatch:
-        // when the body raised status bit 7 the cloud takes Go_Delete_Sprite instead of joining
-        // the collision response list. Go_Delete_Sprite (sonic3k.asm) itself does
-        // bset #7,status(a0), which is the bit the puffs read in loc_8FEDC -- so the cloud's
-        // own children disperse through loc_8FF12 exactly as they do on its other endings.
-        if (body != null && body.isDestroyed() && !dispersing) {
-            expire();
+        // loc_8FDBA dispatches its current routine before Child_AddToTouchList
+        // (sonic3k.asm:196826-196831,178159-178163). Go_Delete_Sprite raises
+        // the bit read by loc_8FEDC and retires the cloud on its next dispatch
+        // (179227-179231,196925-196954).
+        if (body != null && body.retirementVisibleToCloud()) {
+            dispersing = true;
         }
         updateDynamicSpawn(motion.x, motion.y);
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !dispersing;
     }
 
     /** Routine 2, {@code loc_8FE06} into {@code loc_8FE10}. */
@@ -519,6 +533,17 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
 
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
+        return false;
+    }
+
+    /**
+     * The cloud never reaches Draw_Sprite: every loc_8FDBA routine returns
+     * through Child_AddToTouchList, as loc_8FE50 (sonic3k.asm:196880-196889)
+     * does, so Render_Sprites never sets render_flags bit 7. Obj_SuperTailsBirds_FindTarget's
+     * check_if_object_valid (sonic3k.asm:35365-35367) rejects it on that bit.
+     */
+    @Override
+    public boolean submitsToSpritePass() {
         return false;
     }
 

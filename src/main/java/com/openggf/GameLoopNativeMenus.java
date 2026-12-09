@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.RomlessSmpsSource;
 import com.openggf.data.RomManager;
@@ -70,7 +71,8 @@ final class GameLoopNativeMenus {
 
     GameMode initializeTitleScreen(boolean directTitle) {
         LOGGER.info("Initializing game in Title Screen mode");
-        initializeTitleAudio(GameServices.module().getAudioProfile(), engineServices.roms());
+        var module = GameServices.module();
+        initializeTitleAudio(module.getAudioProfile(), module.getPolicies().audio(), engineServices.roms());
         GameMode previous = loop.changeGameModeForBoundary(GameMode.TITLE_SCREEN);
         loop.camera.setX((short) 0);
         loop.camera.setY((short) 0);
@@ -83,12 +85,12 @@ final class GameLoopNativeMenus {
         return previous;
     }
 
-    private void initializeTitleAudio(GameAudioProfile profile, RomManager romManager) {
+    private void initializeTitleAudio(GameAudioProfile profile, AudioRules rules, RomManager romManager) {
         try {
             // ROM-less profiles supply their own sound data. A cartridge lookup
             // can fail on a disc-only setup.
             var rom = profile instanceof RomlessSmpsSource ? null : romManager.getRom();
-            audioManager.setAudioProfile(profile);
+            audioManager.setAudio(profile, rules);
             audioManager.setRom(rom);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load ROM for title screen", e);

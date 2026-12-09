@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -131,7 +132,10 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
         // moveq #cmd_FadeOut / SaveGame / move.w #$A01,d0 / StartNewLevel
         services().fadeOutMusic();
         S3kFullSaveGame.complete(services());
-        services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 1, true);
+        // loc_45B94 (sonic3k.asm:91560-91573): Knuckles' Hidden Palace exit; an isolated act
+        // completes here instead.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                () -> services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 1, true));
     }
 
     /** {@code loc_45BF4}. */
@@ -230,15 +234,15 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
                     return false;
                 }
                 sprite.setXSpeed((short) -0x100);
-                // move.w #$2424,(a2): left and C held and pressed.
-                sprite.setForcedInputMask(WALK_LEFT_JUMP);
+                // move.w #$2424,(a2) (sonic3k.asm:91715): left and C held and pressed.
+                PlayableSpriteInternalAccess.setForcedInputMasks(sprite, WALK_LEFT_JUMP, WALK_LEFT_JUMP);
                 sprite.setForcedJumpPress(true);
                 stage[index]++;
             }
             case 4 -> {
                 if (PAD_X < (sprite.getCentreX() & 0xFFFF)) {
-                    // move.w #$2404,(a2): left and C held, left pressed.
-                    sprite.setForcedInputMask(WALK_LEFT_JUMP);
+                    // move.w #$2404,(a2) (sonic3k.asm:91754): left and C held, left pressed.
+                    PlayableSpriteInternalAccess.setForcedInputMasks(sprite, WALK_LEFT_JUMP, AbstractPlayableSprite.INPUT_LEFT);
                     return false;
                 }
                 NativePositionOps.writeXPosPreserveSubpixel(sprite, PAD_X);
@@ -268,7 +272,10 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
                 exitRequested = true;
                 services().fadeOutMusic();
                 S3kFullSaveGame.complete(services());
-                services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 0, true);
+                // loc_45D8A (sonic3k.asm:91758-91766): Sonic and Tails' Hidden Palace exit; an
+                // isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                        () -> services().requestZoneAndAct(Sonic3kZoneIds.ZONE_SSZ, 0, true));
                 return true;
             }
         }

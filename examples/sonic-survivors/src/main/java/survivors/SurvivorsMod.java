@@ -107,7 +107,8 @@ public final class SurvivorsMod implements GgfMod {
                 liveInput = input;
                 return active && (!run.active || run.paused || run.pendingLevels > 0);
             };
-            var rules = base.getPolicies().rules();
+            var policies = base.getPolicies();
+            var rules = policies.rules();
             var power = rules.powerUp();
             // Invincibility counts whole frames here (decimation 1): Pickup and Stage set durations in frames.
             var quietExpiry = new com.openggf.game.rules.PowerUpRules(
@@ -120,7 +121,7 @@ public final class SurvivorsMod implements GgfMod {
                     rules.playerMovement(), rules.playerCapability(),
                     rules.collision(), rules.playerAnimation(), rules.camera(), rules.ring(),
                     rules.objectInteraction(), rules.sidekickCpu(), quietExpiry, rules.drowningBubble(),
-                    rules.dynamicArtDmaService()));
+                    rules.dynamicArtDmaService()), policies.audio());
         }
 
         @Override public com.openggf.game.rules.GamePolicies getPolicies() { return arenaPolicies; }

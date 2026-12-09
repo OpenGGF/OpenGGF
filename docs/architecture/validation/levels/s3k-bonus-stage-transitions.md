@@ -2396,6 +2396,22 @@ execution errors. Pachinko 2's first error advances from row 469
 ring award and the third is green. Both complete report bodies equal the
 fleet archive. The opening AIZ replay and forest-loop regression pass.
 
+## Pachinko reward contact during deletion — 2026-12-03
+
+`sub_4A384` (`sonic3k.asm:96944-96950`) awards the reward and installs
+the delete routine. `loc_4A34C` (`sonic3k.asm:96910-96918`) still
+advances the live item and reaches `loc_4A31A` (`sonic3k.asm:96890-96897`),
+which registers the item for the next player pass if it remains in range.
+`Touch_Loop` (`sonic3k.asm:20696-20703`) reads the retained entry's live
+collision byte before the item's delete dispatch. The orb can take that
+pass's touch without awarding the reward again.
+
+In the solo Tails Pachinko 3 recording, slot 30 holds the rewarded orb at
+f2031 and retires at f2032. The attracted ring in slot 43 remains live
+through f2032 and awards the ring at f2033. The orb witness covers the
+converted reward, retained collision flags after payment, and the next
+dispatch's deletion.
+
 ## Pachinko flipper rider transitions — 2026-12-01
 
 `loc_4A4F6` (`sonic3k.asm:97075-97088`) releases a magnet rider into
@@ -2550,3 +2566,31 @@ env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-
 All 183 focused tests pass with zero skips or execution errors, including
 the fixed-slot setup witness, trap graph rewind, AIZ1 skip and the AIZ2
 forest loop.
+
+## Pachinko placed-ring window — 2026-12-03
+
+`loc_E8BE` (`sonic3k.asm:18268-18273`) sends zone `$14` to the
+vertical window. `loc_E904` (`sonic3k.asm:18305-18328`) initializes
+both pointers using Y and `Ring_status_table_2`. `loc_E9CA`
+(`sonic3k.asm:18424-18477`) moves those pointers as the camera travels in
+either direction. The band begins at `max(1, Camera_Y_pos - 8)` and
+ends just before that start plus `$F0`.
+`LevelLoop` (`sonic3k.asm:7916-7933`) updates the window after
+`Process_Sprites`, so the player uses the retained band.
+
+The solo Tails Pachinko 2 recording shows the ring at `($00D0,$0278)`
+outside the f1824 band because camera Y is `$0283`. Camera Y reaches
+`$0279` on f1825 and native attraction allocates the ring on f1826.
+The engine's horizontal window let Tails attract it on f1825, which
+advanced its pickup to f1927. The ring window now follows native Y
+order, preserving ROM order for records with equal Y.
+
+The component check uses a production Pachinko entry and a local
+ring table to cover the inclusive and exclusive edges, both directions,
+retained membership before refresh, and replay of the same window after
+rewind.
+
+The matched segment replay with the saved Pachinko shields enabled
+clears both ring groups in solo Tails Pachinko 2 and both groups in
+each of Knuckles Super Pachinko 3 and 4. The other nine Pachinko
+reports match the baseline byte for byte.

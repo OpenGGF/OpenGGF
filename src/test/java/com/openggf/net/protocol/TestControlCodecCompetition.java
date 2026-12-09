@@ -79,4 +79,25 @@ class TestControlCodecCompetition {
             assertEquals(f,GhostFrameCodec.decode(bytes,0));
         }
     }
+    @Test void roundConfigsCarryTheRoomsArenaLapTotal() {
+        var c = new ControlJsonCodec();
+        for (int laps : new int[]{1, 3, 9}) {
+            var cfg = new ControlMessage.RoundConfig("s3k", 2, 0, 60, "OPEN", null, "ARENA", "COMPETITION", "OFF", 60, 10, laps);
+            var configure = new ControlMessage.RoundConfigure(cfg, 3);
+            assertEquals(configure, c.decode(c.encode(null, configure)).message());
+            var finish = new ControlMessage.AttemptFinish(1, 90, 0, 90, java.util.Collections.nCopies(laps, 1),
+                    List.of(), "a".repeat(64), "b".repeat(64), null);
+            assertEquals(finish, c.decode(c.encode(null, finish)).message());
+        }
+        assertEquals(ControlMessage.RoundConfig.DEFAULT_ARENA_LAPS,
+                new ControlMessage.RoundConfig("s3k", 2, 0, 60, "OPEN", null, "ARENA", "COMPETITION", "OFF", 60, 10).laps());
+        var valid = c.encode(null, new ControlMessage.RoundConfigure(
+                new ControlMessage.RoundConfig("s3k", 2, 0, 60, "OPEN", null, "ARENA", "COMPETITION", "OFF", 60, 10, 4)));
+        for (String bad : List.of(valid.replace("\"laps\":4", "\"laps\":0"), valid.replace("\"laps\":4", "\"laps\":10"),
+                valid.replace(",\"laps\":4", "")))
+            assertThrows(ProtocolViolationException.class, () -> c.decode(bad), bad);
+        var ten = new ControlMessage.AttemptFinish(1, 10, 0, 10, java.util.Collections.nCopies(10, 1),
+                List.of(), "a".repeat(64), "b".repeat(64), null);
+        assertThrows(ProtocolViolationException.class, () -> c.decode(c.encode(null, ten)));
+    }
 }

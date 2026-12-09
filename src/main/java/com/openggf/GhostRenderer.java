@@ -1,7 +1,9 @@
 package com.openggf;
 
-import com.openggf.sprites.art.PlayerSpriteArtProvider;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.GameServices;
+import com.openggf.game.MenuChrome;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.graphics.AppearancePalettes;
 import com.openggf.graphics.GraphicsManager;
@@ -11,6 +13,7 @@ import com.openggf.level.Palette;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.net.identity.PlayerAppearance;
+import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.ghost.GhostArtBankAllocator;
 import com.openggf.sprites.ghost.GhostOpacityCalculator;
@@ -125,7 +128,8 @@ public final class GhostRenderer {
             if (artSource != null) {
                 queueNameplateAt(ghost, artSource.screenX(frame.x()), artSource.screenY(frame.y()), alpha);
             } else if (camera != null) {
-                queueNameplate(ghost, camera.getXWithShake(), camera.getYWithShake(), alpha);
+                queueNameplate(ghost, CameraPresentationAccess.leftWithShake(camera),
+                        camera.getYWithShake(), alpha);
             }
         }
     }
@@ -145,7 +149,7 @@ public final class GhostRenderer {
     }
 
     /** Draw only labels collected by the sprite pass, after the world and before the host HUD. */
-    void drawNameplates(PixelCanvas canvas) {
+    void drawNameplates(PixelCanvas canvas, int hudOriginX) {
         // Called once per drawn frame: the clock that retires idle ghosts' palette rows.
         frame++;
         releaseIdlePalettes();
@@ -153,7 +157,7 @@ public final class GhostRenderer {
             return;
         }
         try {
-            for (NameplateTag tag : layoutNameplates(canvas.width(), canvas.height())) {
+            for (NameplateTag tag : layoutNameplates(canvas.width(), canvas.height(), hudOriginX)) {
                 int fillAlpha = Math.round(NAMEPLATE_FILL_ALPHA * tag.alpha());
                 int textAlpha = Math.round(0xFF * tag.alpha());
                 canvas.fill(tag.x(), tag.y(), tag.width(), tag.height(), (fillAlpha << 24) | NAMEPLATE_FILL_RGB);
@@ -168,7 +172,7 @@ public final class GhostRenderer {
      * Places pending tags above their ghosts. Lower tags keep their anchor and higher
      * overlapping tags step upward, so a bunched pack reads as a short stack, not a smear.
      */
-    List<NameplateTag> layoutNameplates(int viewportWidth, int viewportHeight) {
+    List<NameplateTag> layoutNameplates(int viewportWidth, int viewportHeight, int hudOriginX) {
         List<Nameplate> visible = new ArrayList<>();
         for (Nameplate nameplate : pendingNameplates.values()) {
             if (nameplate.alpha() > 0f && nameplate.centreX() >= 0 && nameplate.centreX() < viewportWidth
@@ -200,6 +204,12 @@ public final class GhostRenderer {
                 }
             }
             int top = Math.max(1, y);
+            // Leave the native composition intact at 320. In widescreen a tag can pass through
+            // either side of the HUD column; hide it while it would obscure the readouts.
+            if (viewportWidth > SimulationViewport.NATIVE_WIDTH && top < 64
+                    && x < hudOriginX + MenuChrome.GAMEPLAY_HUD_RIGHT + 4 && x + width > hudOriginX) {
+                continue;
+            }
             placed.add(new NameplateTag(text, x, top, width, height, Math.min(1f, nameplate.alpha()),
                     top - extent[0], nameplate.textRgb()));
         }

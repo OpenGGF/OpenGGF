@@ -19,7 +19,7 @@ import java.util.Objects;
  * model are emitted as {@code null} and stay DIAGNOSTIC in the registry.
  */
 public final class S3kAudioStateNormalizer {
-    /** {@code Sonic3kAudioProfile.getSpeedMultiplierValue()}'s ROM value (zTempoSpeedup = 8). */
+    /** Sonic 3 &amp; Knuckles speed-shoes multiplier (zTempoSpeedup = 8). */
     private static final int SPEED_SHOES_TEMPO = 8;
 
     private S3kAudioStateNormalizer() {

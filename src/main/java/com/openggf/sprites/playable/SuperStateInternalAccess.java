@@ -14,6 +14,12 @@ public final class SuperStateInternalAccess {
         controller.updateStatusAfterMovement(true);
     }
 
+    public static void publishTransformationLockBeforeAnimation(SuperStateController controller) {
+        if (controller != null) {
+            controller.publishTransformationLockBeforeAnimation();
+        }
+    }
+
     public static void updateNativeControlFrame(SuperStateController controller) {
         controller.updateNativeControlFrame();
     }

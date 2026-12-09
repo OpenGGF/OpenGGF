@@ -212,11 +212,13 @@ class TestS3kVIntDmaBodyCacheProduction {
             reverted = wasSuper && !sonic.isSuperSonic();
         }
         assertTrue(reverted, "reverted on ring exhaustion");
-        // The engine runs the revert in tickStatus after this frame's animation pass (ROM: before Animate_Sonic), so
-        // the store is visible now and the reload happens on the next pass.
-        assertEquals(0xFF, ledger().capture().player1PreviousFrame(), "SonicKnux_SuperHyper stored -1");
-        forward.add(step(fixture, false, false, false));
+        // loc_10C36 (sonic3k.asm:22030-22051) runs SonicKnux_SuperHyper before Animate_Sonic and
+        // Sonic_Load_PLC in the same pass. The revert stores Player_prev_frame=-1, so
+        // Sonic_Load_PLC2 (sonic3k.asm:25251-25258) sees a different frame, replaces the $FF and
+        // queues the normal-form PLC_Sonic art on the revert frame itself.
         int reloaded = sonic.getMappingFrame() & 0xFF;
+        assertEquals(reloaded, ledger().capture().player1PreviousFrame(),
+                "Sonic_Load_PLC replaced SonicKnux_SuperHyper's stored -1 in the same pass");
         assertEquals(pieces(rom, PLC_SONIC, reloaded), body(ledger().pendingObjectEntries()),
                 "every frame differs from $FF: the normal-form art reloads");
         forward.add(step(fixture, false, false, false));

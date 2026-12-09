@@ -8,7 +8,6 @@ import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
-import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -21,7 +20,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 
 /**
- * ROM {@code loc_7D056} (sonic3k.asm:166916-166942): the object {@code loc_7B888} allocates
+ * ROM {@code loc_7D056} (sonic3k.asm:166764-166787): the object {@code loc_7B888} allocates
  * beside the beaten Mecha Sonic to hand Sky Sanctuary act 1 over.
  *
  * <p>Three lines of ROM and one subroutine. {@code loc_7D056} writes {@code $2E = (2*60)-1} and
@@ -37,9 +36,8 @@ import java.util.List;
  * {@code End_of_level_flag} afterwards and is slice 8's.
  *
  * <p>{@code loc_7D078} then waits for {@code _unkFAA8} to clear before
- * {@code Restore_PlayerControl} and {@code Delete_Current_Sprite}. Nothing in act 1 clears that
- * flag, so in the shipped game this object waits out the rest of the act; that is the branch, not
- * an omission.
+ * {@code Restore_PlayerControl} and {@code Delete_Current_Sprite}. The results owner
+ * clears the flag at {@code loc_2DCF8} (sonic3k.asm:62747-62751).
  *
  * <p>Dated against the native {@code hpz_3} segment of
  * {@code s3k-sonic-tails-complete-emeralds}, comparison only: the slot appears on frame 1439, the
@@ -108,10 +106,8 @@ public final class SszMechaSonicActEndObjectInstance extends AbstractObjectInsta
             runHandoverGate(player);
             return;
         }
-        // loc_7D078: Check_TailsEndPose, then hold until _unkFAA8 clears. In act 1 nothing
-        // clears it, so this object stays put rather than restoring control and deleting.
-        SszZoneRuntimeState ssz = sszState();
-        if (ssz != null && ssz.mechaSonicBeaten()) {
+        // loc_7D078 holds the handover until loc_2DCF8 finishes the results.
+        if (services().gameState().isEndOfLevelActive()) {
             if (!sidekickPosed && services().playerQuery().nativeP2OrNull()
                     instanceof AbstractPlayableSprite sidekick && !sidekick.getDead() && !sidekick.getAir()) {
                 sidekickPosed = true;
@@ -168,10 +164,15 @@ public final class SszMechaSonicActEndObjectInstance extends AbstractObjectInsta
 
     private void restoreControl(AbstractPlayableSprite sprite) {
         ObjectControlState.none().applyTo(visualControlOwners.relinquish(sprite));
-        sprite.setAir(false);
+        // Restore_PlayerControl2 (sonic3k.asm:180455-180461) leaves the published mapping in place.
+        sprite.clearAirForNativeControlRestore();
         sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
+        var animation = sprite.getAnimationManager();
+        if (animation != null) {
+            animation.publishPreviousAnimationId(Sonic3kAnimationIds.WAIT.id());
+        }
         sprite.setAnimationFrameIndex(0);
-        sprite.setAnimationFrameCount(0);
+        sprite.setAnimationTick(0);
     }
 
     public static final class Results extends S3kResultsScreenObjectInstance {
@@ -182,10 +183,6 @@ public final class SszMechaSonicActEndObjectInstance extends AbstractObjectInsta
         @Override public Results recreateForRewind(RewindRecreateContext context) {
             return ObjectConstructionContext.construct(context.objectServices(), Results::new);
         }
-    }
-
-    private SszZoneRuntimeState sszState() {
-        return S3kRuntimeStates.currentSsz(services().zoneRuntimeRegistry()).orElse(null);
     }
 
     /** {@code loc_7D056} never draws: its routines end {@code rts}, not {@code Draw_Sprite}. */

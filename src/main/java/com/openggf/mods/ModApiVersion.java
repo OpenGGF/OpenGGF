@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Objects;
 
 public final class ModApiVersion {
+    // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
+    // Candidate 0.7 appends 12 S3K/CD CanonicalAnimation entries (GLIDE through BOOSTER) after HOMING_DIVE_DOWN.
     // Candidate 0.7 includes final-plane pilot banks with per-frame binary native clear masks.
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
+     * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
      * Appended WIDESCREEN_DRAW_MODE and WIDESCREEN_DORMANT_STYLE preferences extend the unpublished candidate.
      * Sidekick-owned S2/S3K Tornado cockpit crops and explicit solo companion banks extend the unpublished candidate.
@@ -48,6 +51,8 @@ public final class ModApiVersion {
      * Doomsday delayed tail missile are finite unactivated campaign ingredients.
      * The opt-in DISPLAY_INTERPOLATION preference and DISPLAY_INTERPOLATION_TOGGLE_KEY
      * shortcut extend this unpublished candidate.
+     * A module may request that same render-only blend for its own fractional
+     * gameplayStepsPerFrame budget and report the leftover hundredths of a tick.
      * EngineOnly members, initially ambient singleton accessors, are excluded from the
      * supported surface; attributed source and bytecode consumption use the same contract.
      * The 0.7 candidate also includes
@@ -119,6 +124,7 @@ public final class ModApiVersion {
      * Full/Quick/Off communication with semantic quick content, a local English
      * catalogue and read-only global personal chat display preferences. Protocol 7 combines
      * these controls with private admission, invite authority and correlated master requests.
+     * RunSpec carries default ArenaOptions (native solo Match Race or Time Attack, 1-9 laps) for arena runs.
      * RunSpec carries neutral-default swap enablement. Competition rounds carry start-in,
      * standings swap taint and host-assigned solo-fallback IDs. Ghost streams reserve layer
      * bit 7 for bounded anchored respawns; RaceSignal exposes arena death respawn to hosts.
@@ -126,6 +132,8 @@ public final class ModApiVersion {
      * metadata, standings boards and bounded teleport event contracts. Remote ghost registries
      * accept explicit local-track wrap geometry for playback and extrapolation; room hosts
      * accept initial track kind/mode without changing legacy constructor defaults.
+     * Time Attack viewport reports extend protocol 9 through an optional binary capability.
+     * Run handles expose the drawn camera rectangle and ghost poses support bounded fade tails.
      * Protocol 8 adds broker-bound listed joins, explicit listener admission states,
      * complete direct registration ownership, acknowledged route retirement,
      * local broker-granted owner self-join, committed round revisions and
@@ -217,13 +225,10 @@ public final class ModApiVersion {
      * recompile), roll-jump steering, steep-ceiling roll retention and the falling
      * Walk reset; camera and movement rewind records carry the new state.
      * Sonic CD's player extras grow PlayerAnimationRules by balanceKeepsFacing and the
-     * movement rewind record by the pseudo-3D ramp bit, and PlayableSpriteMovement adds
-     * isOnPseudo3dRamp() and startRollFromStageChunk() for the CD stage routines.
+     * movement rewind record by the pseudo-3D ramp bit.
      * PlayerAirMovementRules grows by rollJumpKeepsRollRadii (Sonic CD's roll jump keeps
      * the roll radii); the seven-argument constructor keeps the standing-radius jump.
-     * Wacky Workbench's own player grows the movement rewind record by a stage-control word
-     * and adds stageControlState()/setStageControlState(int) and cancelTimedCharge() for the
-     * CD stage routines.
+     * Wacky Workbench's own player grows the movement rewind record by a stage-control word.
      * SonicConfiguration appends LEVEL_DEBUG_MODE (debug.flags.levelDebugMode) for ROM placement
      * and engine free-fly selection within the unpublished 0.7.0 candidate.
      * SonicConfiguration appends SONIC_CD_DISC (roms.soniccd), the Sonic CD disc's cue sheet beside the
@@ -238,6 +243,9 @@ public final class ModApiVersion {
      * candidate remains 0.7.0.
      * LevelEventProvider no longer exposes the unused placement-reset restore callback.
      * Initial object setup runs through the ordinary level load.
+     * The candidate excludes engine-only sprite fields, manager orchestration, trace
+     * events and wire codec details. Character hooks, creator facades and typed peer
+     * messages remain available through the regenerated 0.7 pin.
      */
     // CD host admission, file-addressed scene/program art, native run characters and explicit donor-host capability.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.

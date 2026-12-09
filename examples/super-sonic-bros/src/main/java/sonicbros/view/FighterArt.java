@@ -4,6 +4,7 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneSprite;
 import sonicbros.content.Roster;
+import sonicbros.content.SelectPose;
 
 /**
  * Draws a fighter's pose. The heroes and Mecha Sonic are single ROM frames; Robotnik is his
@@ -14,6 +15,7 @@ import sonicbros.content.Roster;
  */
 public final class FighterArt {
     private final Art art;
+    private final java.util.Map<String, SelectPose> selectPoses = new java.util.HashMap<>();
     /** Set while drawing a fighter in Super form: Sonic switches to his Super sprites. */
     public boolean superForm;
 
@@ -93,6 +95,79 @@ public final class FighterArt {
         }
     }
 
+    /**
+     * Draws a fighter on the character select screen, striking their {@link SelectPose}
+     * {@code since} ticks after a player confirmed them (negative: not confirmed, the idle).
+     * Pieces the pose adds outside the fighter (Egg Robo's laser) are clipped to
+     * {@code clipX}..{@code clipX + clipW}.
+     */
+    public void drawSelect(SceneCanvas c, String id, int idlePose, long since, double x, double feet,
+            double center, int facing, double scale, int costume, int clipX, int clipW, long tick) {
+        SelectPose pose = since < 0 ? null : selectPoses.computeIfAbsent(id, SelectPose::of);
+        if (pose == null) {
+            draw(c, id, idlePose, x, feet, center, true, facing, scale, costume, 0, 1f, tick);
+            return;
+        }
+        switch (id) {
+            case "robotnik" -> {
+                boolean mirror = facesRight(id, 0) != facing > 0;
+                SceneDraw style = SceneDraw.plain().withScale((float) scale).withFlipX(mirror);
+                drawRobotnik(c, Roster.EGG_IDLE, pose.frameAt(since), x, feet, facing > 0 ? 1 : -1, scale, costume,
+                        style, tick);
+            }
+            case "eggrobo" -> drawEggRoboShot(c, idlePose, since, x, feet, center, facing, scale, costume, clipX,
+                    clipW, tick);
+            case "rhinobot" -> {
+                // The body stands on frame 0; the dust is a child at ($10, 8), mirrored with the body
+                // (Refresh_ChildPositionAdjusted, sonic3k.asm:177391-177418), drawn in front of it
+                // (priority $200 to the body's $280).
+                draw(c, id, 0, x, feet, center, true, facing, scale, costume, 0, 1f, tick);
+                if (pose.finished(since)) return;
+                boolean mirror = facesRight(id, 0) != facing > 0;
+                SceneSprite body = art.costumed(id, 0, id, costume);
+                double oy = feet - (body.height() - body.originY()) * scale;
+                double dx = 0x10 * (mirror ? -1 : 1) * scale;
+                c.draw(art.frame(id, pose.frameAt(since)), (float) (x + dx), (float) (oy + 8 * scale),
+                        SceneDraw.plain().withScale((float) scale).withFlipX(mirror));
+            }
+            default -> {
+                int frame = pose.frameAt(since);
+                draw(c, id, frame < 0 ? idlePose : frame, x, feet, center, true, facing, scale, costume, 0, 1f, tick);
+            }
+        }
+    }
+
+    /**
+     * Egg Robo standing, with the laser its arm spawns 0xB pixels ahead and 4 above the arm
+     * ({@code ChildObjDat_919DE}, sonic3k.asm:198991-198994). The laser shows on ticks whose
+     * {@code V_int_run_count} bit 0 is set while it charges ({@code loc_9176C}), then fires ahead
+     * at {@link SelectPose#LASER_SPEED} pixels per tick until it has left the clip.
+     */
+    private void drawEggRoboShot(SceneCanvas c, int idlePose, long since, double x, double feet, double center,
+            int facing, double scale, int costume, int clipX, int clipW, long tick) {
+        draw(c, "eggrobo", idlePose, x, feet, center, true, facing, scale, costume, 0, 1f, tick);
+        boolean mirror = facesRight("eggrobo", idlePose) != facing > 0;
+        double m = mirror ? -1 : 1;
+        SceneSprite legs = art.costumed("eggrobo", 4, "eggrobo", costume);
+        double bodyY = feet - (legs.height() - legs.originY()) * scale - 0x1C * scale;
+        double laserX = x + (-0x1C + 0xB) * m * scale;
+        double laserY = bodyY - 4 * scale - 4 * scale;
+        boolean visible;
+        if (since < SelectPose.LASER_BLINK) {
+            visible = (tick & 1) != 0;
+        } else {
+            visible = true;
+            laserX += -SelectPose.LASER_SPEED * m * scale * (since - SelectPose.LASER_BLINK);
+        }
+        SceneSprite laser = art.costumed("eggrobo", 7, "eggrobo", costume);
+        double left = laserX - (mirror ? laser.width() - laser.originX() : laser.originX()) * scale;
+        double right = left + laser.width() * scale;
+        if (!visible || right <= clipX || left >= clipX + clipW) return;
+        c.clip(clipX, 0, clipW, c.height());
+        c.draw(laser, (float) laserX, (float) laserY, SceneDraw.plain().withScale((float) scale).withFlipX(mirror));
+        c.unclip();
+    }
+
     private void drawTails(SceneCanvas c, int p, double x, double feet, double center, boolean onFeet, double scale,
             int costume, SceneDraw style, long tick) {
         int frame = -1;
@@ -114,14 +189,19 @@ public final class FighterArt {
 
     private void drawRobotnik(SceneCanvas c, int p, double x, double feet, int dir, double scale, int costume,
             SceneDraw style, long tick) {
-        SceneSprite mobile = art.costumed("ship", 5, "robotnik", costume);
-        double bob = Math.sin(tick * 0.09) * 1.5;
-        double mobileY = feet - (mobile.height() - mobile.originY()) * scale - 3 * scale + bob * scale;
         int head = switch (p) {
             case Roster.EGG_LAUGH -> (tick / 6) % 2 == 0 ? 3 : 0;
             case Roster.EGG_HURT, Roster.EGG_DIZZY -> 2;
             default -> (tick % 120) < 6 ? 1 : 0;
         };
+        drawRobotnik(c, p, head, x, feet, dir, scale, costume, style, tick);
+    }
+
+    private void drawRobotnik(SceneCanvas c, int p, int head, double x, double feet, int dir, double scale,
+            int costume, SceneDraw style, long tick) {
+        SceneSprite mobile = art.costumed("ship", 5, "robotnik", costume);
+        double bob = Math.sin(tick * 0.09) * 1.5;
+        double mobileY = feet - (mobile.height() - mobile.originY()) * scale - 3 * scale + bob * scale;
         SceneSprite headSprite = art.costumed("ship", head, "robotnik", costume);
         c.draw(headSprite, (float) x, (float) (mobileY - 0x1C * scale), style);
         if (p == Roster.EGG_THRUST) {

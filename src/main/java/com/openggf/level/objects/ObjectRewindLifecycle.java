@@ -32,6 +32,7 @@ import java.util.function.Supplier;
  * preserving their creator fault and Stageplay boundaries.
  */
 final class ObjectRewindLifecycle {
+    private static final boolean[] PARKED_PASS_MODES = {false, true};
     private final ObjectManager manager;
     private final ObjectPopulation population;
     private final ObjectCallbackRouter callbacks;
@@ -83,15 +84,26 @@ final class ObjectRewindLifecycle {
                 ));
             }
         }
-        // Memoized sort keys: a plain extractor would rebuild the
-        // spawn-key string per comparison (O(n log n) string builds
-        // per capture). Keys are computed once per entry; the sorted
-        // order — part of snapshot determinism — is unchanged.
-        Map<Object, String> slotSpawnKeys = new java.util.IdentityHashMap<>();
-        slots.sort(Comparator
-                .comparingInt(PerSlotEntry::slotIndex)
-                .thenComparing(entry -> slotSpawnKeys.computeIfAbsent(
-                        entry, e -> ObjectRewindOrdering.spawnKey(entry.spawn()))));
+        if (slots.size() > 1) {
+            // Memoized sort keys: only allocate the tie-breaker key map when two
+            // entries actually share the same slot index (rare outside unslotted entries).
+            @SuppressWarnings("unchecked")
+            Map<Object, String>[] slotSpawnKeys = (Map<Object, String>[]) new Map<?, ?>[1];
+            slots.sort((left, right) -> {
+                int bySlot = Integer.compare(left.slotIndex(), right.slotIndex());
+                if (bySlot != 0) {
+                    return bySlot;
+                }
+                Map<Object, String> keys = slotSpawnKeys[0];
+                if (keys == null) {
+                    keys = new IdentityHashMap<>();
+                    slotSpawnKeys[0] = keys;
+                }
+                String leftKey = keys.computeIfAbsent(left, e -> ObjectRewindOrdering.spawnKey(left.spawn()));
+                String rightKey = keys.computeIfAbsent(right, e -> ObjectRewindOrdering.spawnKey(right.spawn()));
+                return leftKey.compareTo(rightKey);
+            });
+        }
 
         return slots;
     }
@@ -106,30 +118,27 @@ final class ObjectRewindLifecycle {
                     Arrays.copyOf(slotArray, slotArray.length)
             ));
         }
-        Map<Object, String> childParentKeys = new java.util.IdentityHashMap<>();
-        Map<Object, String> childSlotKeys = new java.util.IdentityHashMap<>();
-        childSpawns.sort(Comparator
-                .comparing((ObjectManagerSnapshot.ChildSpawnEntry entry) ->
-                        childParentKeys.computeIfAbsent(
-                                entry, e -> ObjectRewindOrdering.spawnKey(entry.parentSpawn())))
-                .thenComparing(entry -> childSlotKeys.computeIfAbsent(
-                        entry, e -> Arrays.toString(entry.reservedSlots()))));
+        if (childSpawns.size() > 1) {
+            Map<Object, String> childParentKeys = new java.util.IdentityHashMap<>();
+            Map<Object, String> childSlotKeys = new java.util.IdentityHashMap<>();
+            childSpawns.sort(Comparator
+                    .comparing((ObjectManagerSnapshot.ChildSpawnEntry entry) ->
+                            childParentKeys.computeIfAbsent(
+                                    entry, e -> ObjectRewindOrdering.spawnKey(entry.parentSpawn())))
+                    .thenComparing(entry -> childSlotKeys.computeIfAbsent(
+                            entry, e -> Arrays.toString(entry.reservedSlots()))));
+        }
 
         return childSpawns;
     }
 
     private List<DynamicObjectEntry> captureDynamicActors(RewindCaptureContext rewindContext) {
+        if (population.dynamic.isEmpty()) {
+            return List.of();
+        }
         List<DynamicObjectEntry> dynamicEntries =
-                new ArrayList<>();
-        var captured = java.util.Collections.newSetFromMap(new IdentityHashMap<ObjectInstance, Boolean>());
-        for (ObjectInstance placed : population.placed.values()) {
-            if (placed instanceof AbstractObjectInstance) captured.add(placed);
-        }
-        for (ObjectInstance dynamic : population.dynamic) {
-            if (dynamic instanceof AbstractObjectInstance && !population.dynamicOwnership.excludesFromRewind(dynamic)) {
-                captured.add(dynamic);
-            }
-        }
+                new ArrayList<>(population.dynamic.size());
+        java.util.Set<ObjectInstance> captured = null;
         for (ObjectInstance inst : population.dynamic) {
             if (population.dynamicOwnership.excludesFromRewind(inst)) {
                 continue;
@@ -138,6 +147,13 @@ final class ObjectRewindLifecycle {
                 var playerOwner = playerBoundOwner(inst);
                 var playerOwnerId = playerOwner == null ? null
                         : rewindContext.requireIdentityTable().encodePlayer(playerOwner);
+                ObjectManagerSnapshot.ConstructionFamily family = null;
+                if (aoi.rewindConstructionFamily() != null) {
+                    if (captured == null) {
+                        captured = buildCapturedActorSet();
+                    }
+                    family = captureFamily(aoi, captured);
+                }
                 dynamicEntries.add(
                         new DynamicObjectEntry(
                                 inst.getClass().getName(),
@@ -149,11 +165,25 @@ final class ObjectRewindLifecycle {
                                 callbacks.owner(inst),
                                 population.dynamicOwnership.isRewindableAuxiliary(inst),
                                 playerOwnerId,
-                                captureFamily(aoi, captured)));
+                                family));
             }
         }
 
         return dynamicEntries;
+    }
+
+    private java.util.Set<ObjectInstance> buildCapturedActorSet() {
+        var captured = java.util.Collections.newSetFromMap(
+                new IdentityHashMap<ObjectInstance, Boolean>(population.placed.size() + population.dynamic.size()));
+        for (ObjectInstance placed : population.placed.values()) {
+            if (placed instanceof AbstractObjectInstance) captured.add(placed);
+        }
+        for (ObjectInstance dynamic : population.dynamic) {
+            if (dynamic instanceof AbstractObjectInstance && !population.dynamicOwnership.excludesFromRewind(dynamic)) {
+                captured.add(dynamic);
+            }
+        }
+        return captured;
     }
 
     private ObjectManagerSnapshot.ConstructionFamily captureFamily(AbstractObjectInstance actor,
@@ -305,10 +335,14 @@ final class ObjectRewindLifecycle {
     private void restoreDynamicObjects(List<DynamicObjectEntry> entries,
             Map<DynamicObjectEntry, DynamicObjectEntry> preparedDynamicEntries,
             RewindIdentityTable restoreTable, List<RestoredObjectState> restoredObjects) {
-        List<DynamicObjectEntry> parkedDynamicEntries = new ArrayList<>();
+        List<DynamicObjectEntry> parkedDynamicEntries = null;
         for (DynamicObjectEntry entry : entries) {
-            var prepared = preparedDynamicEntries.get(entry);
+            DynamicObjectEntry prepared = preparedDynamicEntries == null
+                    ? entry : preparedDynamicEntries.getOrDefault(entry, entry);
             if (!restoreDynamicObject(prepared, restoreTable, restoredObjects)) {
+                if (parkedDynamicEntries == null) {
+                    parkedDynamicEntries = new ArrayList<>();
+                }
                 parkedDynamicEntries.add(prepared);
             }
         }
@@ -318,19 +352,21 @@ final class ObjectRewindLifecycle {
         // First exhaust ordinary family reconstruction. Only then may an independently
         // recreatable child proceed without a parent that failed/deferred recreation.
         // Known missing parents still cannot authorize constructor-child adoption.
-        for (boolean allowMissingParent : new boolean[] {false, true}) {
-            boolean parkedPassMadeProgress = true;
-            while (parkedPassMadeProgress && !parkedDynamicEntries.isEmpty()) {
-                parkedPassMadeProgress = false;
-                List<DynamicObjectEntry> stillParked = new ArrayList<>();
-                for (DynamicObjectEntry entry : parkedDynamicEntries) {
-                    if (restoreDynamicObject(entry, restoreTable, restoredObjects, allowMissingParent)) {
-                        parkedPassMadeProgress = true;
-                    } else {
-                        stillParked.add(entry);
+        if (parkedDynamicEntries != null && !parkedDynamicEntries.isEmpty()) {
+            for (boolean allowMissingParent : PARKED_PASS_MODES) {
+                boolean parkedPassMadeProgress = true;
+                while (parkedPassMadeProgress && !parkedDynamicEntries.isEmpty()) {
+                    parkedPassMadeProgress = false;
+                    List<DynamicObjectEntry> stillParked = new ArrayList<>();
+                    for (DynamicObjectEntry entry : parkedDynamicEntries) {
+                        if (restoreDynamicObject(entry, restoreTable, restoredObjects, allowMissingParent)) {
+                            parkedPassMadeProgress = true;
+                        } else {
+                            stillParked.add(entry);
+                        }
                     }
+                    parkedDynamicEntries = stillParked;
                 }
-                parkedDynamicEntries = stillParked;
             }
         }
         // Stop routing further child spawns into the reconstruction-children scratch:
@@ -448,21 +484,21 @@ final class ObjectRewindLifecycle {
     private ObjectInstance recreateDynamicObject(
             DynamicObjectEntry entry) {
         entry = NativeCompetitionPlayerBoundRestore.rebind(manager, services, entry);
-        DynamicObjectRecreateContext context = new DynamicObjectRecreateContext(manager, classResolver);
+        if (entry.className() == null) {
+            return null;
+        }
+        Class<?> resolved = classResolver.resolve(entry.ownerModId(), entry.className()).orElse(null);
         // Generic reconstruction: only classes that explicitly implement
         // RewindRecreatable opt into dynamic restore. Unsupported dynamic classes
         // still drop on restore and remain visible in coverage diagnostics.
-        if (isRewindRecreatable(entry, context)) {
-            return ObjectRewindDynamicCodecs.genericRecreate(entry, context);
+        if (resolved == null || !RewindRecreatable.class.isAssignableFrom(resolved)
+                || !AbstractObjectInstance.class.isAssignableFrom(resolved)) {
+            return null;
         }
-        return null;
-    }
-
-    private static boolean isRewindRecreatable(DynamicObjectEntry entry,
-                                               DynamicObjectRecreateContext context) {
-        if (entry.className() == null) return false;
-        return context.classResolver().resolve(entry.ownerModId(), entry.className())
-                .filter(RewindRecreatable.class::isAssignableFrom).isPresent();
+        DynamicObjectRecreateContext context = new DynamicObjectRecreateContext(manager, classResolver);
+        @SuppressWarnings("unchecked")
+        Class<? extends AbstractObjectInstance> cls = (Class<? extends AbstractObjectInstance>) resolved;
+        return ObjectRewindDynamicCodecs.recreateRewindRecreatable(cls, entry, context);
     }
 
     private void registerPlayersInto(RewindIdentityTable table) {

@@ -163,4 +163,161 @@ public record SpriteSatEntry(
         long end = (long) visibleBottomY - drawY;
         return (int) Math.max(0, Math.min(8, end));
     }
+
+    /**
+     * Renderer-owned value cache for submitted SAT envelopes. Entries are immutable, so an
+     * unchanged submission (same geometry, scanline bounds, presentation state, and identical
+     * subject, motion owner and replay fragments) reuses the envelope admitted by a recent
+     * collection instead of allocating a new piece and entry every frame. Lookups compare every
+     * component; a hit is indistinguishable from a fresh construction except by identity.
+     * Entries unused for {@link #KEEP_GENERATIONS} collections are dropped, which also bounds
+     * how long a cached envelope can retain a retired subject or motion owner.
+     */
+    static final class Interner {
+        private static final int MIN_CAPACITY = 256;
+        private static final int MAX_CAPACITY = 1 << 14;
+        private static final int KEEP_GENERATIONS = 8;
+        private static final int SWEEP_INTERVAL = 64;
+
+        private SpriteSatEntry[] table = new SpriteSatEntry[MIN_CAPACITY];
+        private int[] hashes = new int[MIN_CAPACITY];
+        private int[] stamps = new int[MIN_CAPACITY];
+        private int count;
+        private int generation;
+
+        /** One collection boundary; periodically sweeps envelopes no recent collection used. */
+        void nextGeneration() {
+            if (++generation % SWEEP_INTERVAL == 0 && count != 0) rebuild();
+        }
+
+        void clear() {
+            java.util.Arrays.fill(table, null);
+            count = 0;
+        }
+
+        SpriteSatEntry intern(int bucket, int x, int y, int width, int height, int pattern, int rawTileWord,
+                int palette, boolean hFlip, boolean vFlip, boolean piecePriority, boolean globalPriority,
+                SpriteMaskReplayRole role, int startCol, int cols, int startRow, int rows, String debugSource,
+                int top, int bottom, SpritePresentation.Subject subject, int occlusionMask,
+                PixelOperation operation, boolean ghost, float ghostAlpha, boolean ghostColour,
+                MotionPacket.Binding motionOwner) {
+            int flags = (hFlip ? 1 : 0) | (vFlip ? 2 : 0) | (piecePriority ? 4 : 0) | (globalPriority ? 8 : 0)
+                    | (ghost ? 16 : 0) | (ghostColour ? 32 : 0) | (role == null ? 0xF : role.ordinal()) << 6 | operation.ordinal() << 10;
+            int alphaBits = ghost ? Float.floatToIntBits(ghostAlpha) : 0;
+            int h = mix(mix(mix(mix(mix(mix(mix(mix(mix(mix(mix(mix(mix(
+                    bucket, x), y), width), height), pattern), rawTileWord), palette), flags),
+                    startCol), cols), startRow), rows), top) * 31 + bottom + occlusionMask * 17 + alphaBits;
+            h ^= h >>> 16;
+            int mask = table.length - 1;
+            int slot = h & mask;
+            for (SpriteSatEntry e; (e = table[slot]) != null; slot = (slot + 1) & mask) {
+                if (hashes[slot] != h || e.replayFragments != null) continue;
+                SpritePiece p = e.piece;
+                if (e.priorityBucket == bucket && p.x() == x && p.y() == y && p.widthTiles() == width
+                        && p.heightTiles() == height && p.firstPatternIndex() == pattern
+                        && p.rawTileWordLow11() == rawTileWord && p.paletteIndex() == palette
+                        && p.hFlip() == hFlip && p.vFlip() == vFlip && p.piecePriority() == piecePriority
+                        && p.globalHighPriority() == globalPriority && p.maskReplayRole() == role
+                        && p.startColTile() == startCol && p.colCountTiles() == cols
+                        && p.startRowTile() == startRow && p.rowCountTiles() == rows
+                        && java.util.Objects.equals(p.debugSource(), debugSource)
+                        && e.visibleTopY == top && e.visibleBottomY == bottom
+                        && e.presentationSubject == subject && e.tileOcclusionPaletteMask == occlusionMask
+                        && e.pixelOperation == operation && e.motionOwner == motionOwner
+                        && sameGhost(e.ghost, ghost, ghostAlpha, ghostColour)) {
+                    stamps[slot] = generation;
+                    return e;
+                }
+            }
+            SpriteSatEntry created = new SpriteSatEntry(bucket, new SpritePiece(x, y, width, height, pattern,
+                    rawTileWord, palette, hFlip, vFlip, piecePriority, globalPriority, role,
+                    startCol, cols, startRow, rows, debugSource), top, bottom, subject, null, occlusionMask,
+                    operation, ghost ? new Ghost(ghostAlpha, ghostColour) : null, motionOwner);
+            insert(slot, h, created);
+            return created;
+        }
+
+        /** Cached {@code geometry.withReplayFragments(fragments)}; fragments compare by identity. */
+        SpriteSatEntry withReplayFragments(SpriteSatEntry geometry, java.util.List<SpriteSatEntry> fragments) {
+            // Subjects compare by identity and may carry large head payloads: hash geometry only.
+            int h = (geometry.piece.hashCode() * 31 + geometry.priorityBucket) * 31
+                    + System.identityHashCode(fragments);
+            h ^= h >>> 16;
+            int mask = table.length - 1;
+            int slot = h & mask;
+            for (SpriteSatEntry e; (e = table[slot]) != null; slot = (slot + 1) & mask) {
+                if (hashes[slot] == h && e.replayFragments == fragments && sameEnvelope(e, geometry)) {
+                    stamps[slot] = generation;
+                    return e;
+                }
+            }
+            SpriteSatEntry created = geometry.withReplayFragments(fragments);
+            // An immutable list is retained as-is, so later identical submissions can match it.
+            if (created.replayFragments != fragments) return created;
+            insert(slot, h, created);
+            return created;
+        }
+
+        private static boolean sameEnvelope(SpriteSatEntry a, SpriteSatEntry b) {
+            return a.priorityBucket == b.priorityBucket && a.piece.equals(b.piece)
+                    && a.visibleTopY == b.visibleTopY && a.visibleBottomY == b.visibleBottomY
+                    && a.presentationSubject == b.presentationSubject
+                    && a.tileOcclusionPaletteMask == b.tileOcclusionPaletteMask
+                    && a.pixelOperation == b.pixelOperation && java.util.Objects.equals(a.ghost, b.ghost)
+                    && a.motionOwner == b.motionOwner;
+        }
+
+        private static boolean sameGhost(Ghost value, boolean ghost, float alpha, boolean colour) {
+            if (value == null) return !ghost;
+            return ghost && Float.floatToIntBits(value.alpha()) == Float.floatToIntBits(alpha)
+                    && value.preserveColour() == colour;
+        }
+
+        private static int mix(int hash, int value) {
+            return (hash ^ value) * 0x9E3779B9;
+        }
+
+        private void insert(int slot, int hash, SpriteSatEntry entry) {
+            table[slot] = entry;
+            hashes[slot] = hash;
+            stamps[slot] = generation;
+            if (++count * 2 > table.length) rebuild();
+        }
+
+        /** Drops stale envelopes and resizes; never exceeds {@link #MAX_CAPACITY}. */
+        private void rebuild() {
+            int keepFrom = generation - KEEP_GENERATIONS;
+            int live = 0;
+            for (int i = 0; i < table.length; i++) {
+                if (table[i] != null && stamps[i] - keepFrom >= 0) live++;
+            }
+            int capacity = MIN_CAPACITY;
+            while (capacity < live * 4 && capacity < MAX_CAPACITY) capacity <<= 1;
+            if (live * 2 > capacity) {
+                // Too many distinct recent envelopes to cache usefully: keep only this collection's.
+                keepFrom = generation;
+                live = 0;
+                for (int i = 0; i < table.length; i++) {
+                    if (table[i] != null && stamps[i] == generation) live++;
+                }
+                if (live * 2 > capacity) keepFrom = generation + 1;
+            }
+            SpriteSatEntry[] oldTable = table;
+            int[] oldHashes = hashes, oldStamps = stamps;
+            table = new SpriteSatEntry[capacity];
+            hashes = new int[capacity];
+            stamps = new int[capacity];
+            count = 0;
+            int mask = capacity - 1;
+            for (int i = 0; i < oldTable.length; i++) {
+                if (oldTable[i] == null || oldStamps[i] - keepFrom < 0) continue;
+                int slot = oldHashes[i] & mask;
+                while (table[slot] != null) slot = (slot + 1) & mask;
+                table[slot] = oldTable[i];
+                hashes[slot] = oldHashes[i];
+                stamps[slot] = oldStamps[i];
+                count++;
+            }
+        }
+    }
 }

@@ -4,8 +4,8 @@ import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 import com.openggf.audio.synth.VirtualSynthesizer;
-import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
-import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
+import com.openggf.game.sonic2.audio.Sonic2AudioRules;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,13 +42,13 @@ class TestSmpsSequencerFadeTiming {
 
     @Test
     void s3kAllowsSfxWhenPreviousMusicRestoreFadeStarts() {
-        assertFalse(new Sonic3kAudioProfile().blocksSfxDuringMusicRestoreFadeIn(),
+        assertFalse(Sonic3kAudioRules.RULES.sfxBlockedDuringRestoreFadeIn(),
                 "S3K clears zFadeToPrevFlag when zFadeInToPrevious starts, before fade-in completes");
     }
 
     @Test
     void sonic2KeepsSfxBlockedUntilRestoreFadeCompletes() {
-        assertTrue(new Sonic2AudioProfile().blocksSfxDuringMusicRestoreFadeIn(),
+        assertTrue(Sonic2AudioRules.RULES.sfxBlockedDuringRestoreFadeIn(),
                 "S2 gates SFX on 1upPlaying OR FadeInFlag");
     }
 

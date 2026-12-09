@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.ShieldType;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.SessionManager;
@@ -8,6 +9,7 @@ import com.openggf.tests.TestEnvironment;
 
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.TestablePlayableSprite;
@@ -20,6 +22,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * {@code Obj_Iwamodoki} (sonic3k.asm:188133-188228, ROM {@code $8FAF0}) and its fragments.
@@ -70,10 +74,28 @@ class TestIwamodokiBadnikInstance {
 
         for (int frame = 1; frame <= 200; frame++) {
             bomb.update(frame, player);
+            bomb.refreshPostCameraRenderState();
         }
         assertFalse(bomb.awake(), "render_flags bit 7 never set");
         assertEquals(0, bomb.routine(), "the routine is never even initialised");
         assertFalse(bomb.detonated());
+    }
+
+    @Test
+    void theWiderPlaceholderReleasesTheRoutineBeforeItBecomesSolid() {
+        AbstractObjectInstance.updateCameraBounds(BASE_X - 160, BASE_Y + 0x18,
+                BASE_X + 160, BASE_Y + 0x18 + 224, 0);
+        var bomb = bomb();
+        bomb.setServices(services());
+        var player = player(BASE_X);
+
+        bomb.update(1, player);
+        bomb.refreshPostCameraRenderState();
+        bomb.update(2, player);
+        assertFalse(bomb.isSolidFor(player), "loc_85B02 only restores the routine");
+        bomb.update(3, player);
+        assertEquals(2, bomb.routine());
+        assertTrue(bomb.isSolidFor(player));
     }
 
     /** {@code cmpi.w #$40,d2 / bhs} (:188169): the range is exclusive at {@code $40}. */
@@ -81,20 +103,17 @@ class TestIwamodokiBadnikInstance {
     void theFuseLightsOnlyInsideFortyHexPixelsHorizontally() {
         IwamodokiBadnikInstance far = bomb();
         far.setServices(services());
-        far.update(1, player(BASE_X + 0x40));
-        far.update(2, player(BASE_X + 0x40));
+        dispatchUntilFuseCheck(far, player(BASE_X + 0x40));
         assertEquals(2, far.routine(), "$40 away is exactly outside");
 
         IwamodokiBadnikInstance near = bomb();
         near.setServices(services());
-        near.update(1, player(BASE_X + 0x3F));
-        near.update(2, player(BASE_X + 0x3F));
+        dispatchUntilFuseCheck(near, player(BASE_X + 0x3F));
         assertEquals(4, near.routine(), "$3F away lights it");
 
         IwamodokiBadnikInstance left = bomb();
         left.setServices(services());
-        left.update(1, player(BASE_X - 0x3F));
-        left.update(2, player(BASE_X - 0x3F));
+        dispatchUntilFuseCheck(left, player(BASE_X - 0x3F));
         assertEquals(4, left.routine(), "Find_SonicTails returns an ABSOLUTE distance");
     }
 
@@ -178,6 +197,46 @@ class TestIwamodokiBadnikInstance {
             assertEquals(expected[i][4], fragment.mappingFrame(),
                     "fragment " + i + " (subtype >> 2) + 6");
         }
+    }
+
+    @Test
+    void detonationKeepsThePlacementSlotOccupiedByItsExplosion() {
+        var renderer = mock(com.openggf.level.objects.ObjectRenderManager.class);
+        var services = new TestObjectServices() {
+            @Override public com.openggf.level.objects.ObjectRenderManager renderManager() {
+                return renderer;
+            }
+        }.withIsolatedObjectManager();
+        var bomb = lit(services);
+        var manager = services.objectManager();
+        manager.addDynamicObject(bomb);
+        int initialSlot = bomb.getSlotIndex();
+
+        for (int dispatch = 3; dispatch <= 167; dispatch++) {
+            bomb.update(dispatch, null);
+        }
+
+        assertEquals(initialSlot, manager.getActiveObjects().stream()
+                .filter(ExplosionObjectInstance.class::isInstance)
+                .map(ExplosionObjectInstance.class::cast)
+                .findFirst().orElseThrow().getSlotIndex(),
+                "loc_8FB76 retypes the existing SST");
+        assertEquals(4, manager.getActiveObjects().stream()
+                .filter(IwamodokiShrapnelInstance.class::isInstance)
+                .map(IwamodokiShrapnelInstance.class::cast)
+                .filter(fragment -> fragment.getSlotIndex() > initialSlot).count(),
+                "CreateChild2_Complex scans after the exploding placement");
+        var explosion = manager.activeObjectsOfType(ExplosionObjectInstance.class).getFirst();
+        explosion.update(168, null);
+        var animal = manager.activeObjectsOfType(com.openggf.level.objects.AnimalObjectInstance.class)
+                .getFirst();
+        assertEquals(0, manager.activeObjectsOfType(
+                com.openggf.game.sonic3k.objects.Sonic3kPointsObjectInstance.class).size(),
+                "loc_1E5F6 allocates only the animal");
+        animal.update(169, null);
+        assertEquals(1, manager.activeObjectsOfType(
+                com.openggf.game.sonic3k.objects.Sonic3kPointsObjectInstance.class).size(),
+                "loc_2C940 allocates the display on the animal's pass");
     }
 
     @Test
@@ -277,6 +336,29 @@ class TestIwamodokiBadnikInstance {
         assertEquals(-0x200 + 0x38, fragment.yVel(), "addi.w #$38,y_vel(a0)");
     }
 
+    @Test
+    void fragmentKeepsItsSlotUntilTheDeletionRoutineDispatches() {
+        Camera camera = mock(Camera.class);
+        when(camera.getX()).thenReturn((short) (BASE_X - 160));
+        when(camera.getY()).thenReturn((short) BASE_Y);
+        var services = new TestObjectServices().withCamera(camera).withIsolatedObjectManager();
+        var fragment = new IwamodokiShrapnelInstance(BASE_X, BASE_Y + 0x140, 0, 0, 0);
+        services.objectManager().addDynamicObject(fragment);
+
+        fragment.update(1, null);
+        assertTrue(fragment.publishesTouchResponseListEntryThisFrame(),
+                "Below the render window but inside Sprite_CheckDeleteTouchXY");
+
+        when(camera.getY()).thenReturn((short) (BASE_Y - 0x50));
+        fragment.update(2, null);
+        assertFalse(fragment.publishesTouchResponseListEntryThisFrame());
+        assertEquals(0x98, fragment.getCollisionFlags(), "Go_Delete_Sprite leaves the byte");
+        assertFalse(fragment.isDestroyed(), "The slot is occupied for the rest of this pass");
+
+        fragment.update(3, null);
+        assertTrue(fragment.isDestroyed(), "Delete_Current_Sprite releases on its dispatch");
+    }
+
     // ----- harness ------------------------------------------------------------------------------
 
     /** A bomb that has been on screen and whose fuse the player has already lit. */
@@ -288,10 +370,18 @@ class TestIwamodokiBadnikInstance {
         IwamodokiBadnikInstance bomb = bomb();
         bomb.setServices(services);
         TestablePlayableSprite player = player(BASE_X);
-        bomb.update(1, player);
-        bomb.update(2, player);
+        dispatchUntilFuseCheck(bomb, player);
         assertEquals(4, bomb.routine(), "precondition: burning");
         return bomb;
+    }
+
+    private static void dispatchUntilFuseCheck(
+            IwamodokiBadnikInstance bomb, TestablePlayableSprite player) {
+        bomb.update(1, player);
+        bomb.refreshPostCameraRenderState();
+        bomb.update(2, player);
+        bomb.update(3, player);
+        bomb.update(4, player);
     }
 
     private static IwamodokiBadnikInstance bomb() {

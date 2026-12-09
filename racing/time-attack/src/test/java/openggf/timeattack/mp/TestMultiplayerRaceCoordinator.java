@@ -52,6 +52,9 @@ class TestMultiplayerRaceCoordinator {
         }
         @Override public void sendBinary(byte[] data) {
             sentBinary.add(data.clone());
+            if ((data[0] & 0xFF) == GhostPackets.TYPE_GHOST_VIEWPORT) {
+                return;
+            }
             GhostPackets.FramesBatch batch = GhostPackets.decodeFrames(data);
             wire.add("frames " + batch.attemptId() + "@" + batch.startFrameIndex()
                     + "+" + batch.frameCount());
@@ -112,7 +115,9 @@ class TestMultiplayerRaceCoordinator {
     private static final class CountingHandle implements RunHandle {
         int retries;
         int leaves;
+        Viewport viewport;
 
+        @Override public Viewport viewport() { return viewport; }
         @Override public void retry() { retries++; }
         @Override public void leave() { leaves++; }
         @Override public void spectate(boolean active, int dx, int dy) { }
@@ -162,6 +167,29 @@ class TestMultiplayerRaceCoordinator {
         assertTrue(step(rig, keys(), 0x08, false, x + 1));
         assertTrue(step(rig, keys(), 0x08, true, x + 2));
         assertTrue(rig.runtime().isAttemptFinished());
+    }
+
+    @Test
+    void onlyNegotiatedHostsReceiveTheDrawnViewportAndUnchangedReportsAreCoalesced(@TempDir Path root) {
+        Rig rig = rig(root);
+        CountingHandle handle = handle(rig);
+        handle.viewport = new RunHandle.Viewport(-32, 140, 800, 224);
+        rig.coordinator().afterStep();
+        assertTrue(rig.transport().sentBinary.isEmpty());
+
+        rig.transport().inbound.add(new RaceClient.GhostData(
+                new GhostPackets.Aggregate(GhostPackets.VIEWPORT_CAPABILITY_TICK, List.of())));
+        rig.coordinator().pump();
+        rig.coordinator().afterStep();
+        assertEquals(new GhostPackets.Viewport(-32, 140, 800, 224),
+                GhostPackets.decodeViewport(rig.transport().sentBinary.getFirst()));
+        for (int i = 0; i < 5; i++) rig.coordinator().afterStep();
+        assertEquals(1, rig.transport().sentBinary.size());
+
+        handle.viewport = new RunHandle.Viewport(112, 160, 528, 224);
+        rig.coordinator().afterStep();
+        assertEquals(new GhostPackets.Viewport(112, 160, 528, 224),
+                GhostPackets.decodeViewport(rig.transport().sentBinary.getLast()));
     }
 
     @Test

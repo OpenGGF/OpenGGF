@@ -473,3 +473,89 @@ route with the final actorless-load admission, native camera units and resource
 worlds: all199 ordinary/guard cases pass; only two separately selected existing
 ICZ trace assertions remain red. No FBZ assertion is relaxed beyond replacing
 the stale intermediate camera pin with the native completed-load value.
+
+### Subboss body touch ends at the draw-wait dispatch (2026-12-03)
+
+On the defeat transition, `loc_6FE6E` (sonic3k.asm:148222-148230)
+installs `Wait_Draw` (sonic3k.asm:179742-179744). The active
+`Obj_FBZ2Subboss` call still completes its hit-flash and touch tail
+(sonic3k.asm:148098-148106). The next dispatch only waits and draws.
+The focused regression starts defeat with an active hit flash and
+checks that draw-wait passes leave its timer frozen and publish no
+body collision.
+
+### Final capsule's first edge contact (2026-12-03)
+
+`ObjDat_EggCapsule` (sonic3k.asm:182246-182250) gives the body
+$20-pixel render half-extents. The preceding sprite pass can
+publish the visible bit while the body is still partly offscreen.
+`Obj_EggCapsule` (sonic3k.asm:181592-181603) uses a separate
+$2B-wide solid check, which stops an airborne Tails moving into
+its left side. The focused regression checks the horizontal stop,
+unchanged vertical speed and preserved airborne status at the
+right edge of a 320-pixel view.
+
+### Boss platform support during the victory pose (2026-12-03)
+
+The boss-event platform calls `SolidObjectTop` through `loc_533B8`
+(sonic3k.asm:109942-109955). `SolidObjectTop_1P` checks an existing
+rider's airborne state and horizontal bounds before entering the carry
+routine (sonic3k.asm:41838-41864). After `Set_PlayerEndingPose`
+(sonic3k.asm:182073-182083) sets signed object control, the rider stays
+attached and `loc_1E1CA` (sonic3k.asm:41712-41726) skips both position
+writes. The focused `TestFbzPlaneTransition` regression checks that
+Tails keeps his grounded ride and resumes normal carry on release.
+
+## Top-solid landings keep the live radius (2026-12-04)
+
+`TestSolidObjectManager#s3kTopLandingKeepsTheLiveRadiusUnlessRolling` pins
+the snap. `loc_1E45A` (sonic3k.asm:42044-42062) positions a new
+SolidObjectTop rider with the live `y_radius`. `Knux_TouchFloor`
+(32869-32894), like `Player_TouchFloor` and `Tails_TouchFloor`, then
+restores the default radius but moves `y_pos` only under `Status_Roll`.
+Climbing Knuckles still carries the $A glide radius, so the Knuckles Super
+FBZ3 segment lands him on the `Obj_FBZTrapSpring` at f6739 nine pixels
+lower than a standing-radius snap would.
+
+## Sliding platform blocks cull on their anchor (2026-12-04)
+
+`TestFbzPolePropellerPistonAndBlocks` checks the block's range anchor.
+`Obj_FBZPlatformBlocks` saves its placed X in `$44` (sonic3k.asm:80091)
+and its `loc_3C3EE` tail passes that anchor to `Sprite_OnScreen_Test2`
+(80144-80145). The engine's generic unload used the slid `x_pos`, so the
+$0FE0 block that slides right to $1020 was deleted at f8451 of the Knuckles
+Super FBZ3 segment while the camera sat at $0DFA. Native keeps it, and
+Knuckles lands on it at f8891.
+
+## Knuckles' curled landing replaces the transform pose (2026-12-04)
+
+`TestSonic3kSuperTransformationEligibility#knucklesCurledLandingReplacesTheTransformationAnimByte`
+pins the order. `Knux_Transform` (sonic3k.asm:32631-32636) writes only the
+plain `anim` byte. The same `Knux_Stand_Freespace` pass (30698-30713) reaches
+`SonicKnux_DoLevelCollision`, and a curled landing's `Knux_TouchFloor`
+(32869-32879) stores anim 0 over $1F. In the Knuckles Super FBZ4 segment,
+Knuckles presses B on the f4348 landing frame. Native shows Walk for the
+whole $81 freeze. The engine held $1F in its forced-animation slot, which
+the landing's Walk write could not replace.
+
+## The Knuckles pilot head queues its art (2026-12-04)
+
+`TestFbzEndBossChildren#knucklesHeadInitQueuesTheEggRoboHeadOverTheShipTilesOnce`
+pins the request. `Obj_FBZRobotnikHeadInit` (sonic3k.asm:136192-136201)
+branches to `sub_67B14` (136123-136132) when Player 1 is Knuckles. That
+routine queues `ArtKosM_EggRoboHead` over `ArtTile_RobotnikShip` with
+`Queue_Kos_Module`; other players return. Either way `Obj_FBZRobotnikHeadMain`
+first runs on the next pass. In the Knuckles Super FBZ4 segment, native queues
+the archive at f5852. The engine head never submitted it, although the AIZ
+and HCZ heads already did.
+
+## The capsule-wait left edge does not ease (2026-12-05)
+
+`TestFbzCampaignBossRecipe#capsuleWaitLeftBoundaryDoesNotEaseAfterTheLastNativeWrite`
+pins it. `loc_708AA` (sonic3k.asm:148990-148993) copies `Camera_X_pos` to
+`Camera_min_X_pos` on every pass, including the pass on which the capsule
+clears `_unkFAA8`. After that, `loc_7092A` stops writing it. S3K writes
+`Camera_target_min_X_pos` but never reads it, so the last value stays. The
+engine wrote only its current minimum and kept an older easing target, which
+pulled the left edge back 2 px per frame. The camera then followed Knuckles
+left ($2FDA against native $2FDC). The write now moves the target with it.

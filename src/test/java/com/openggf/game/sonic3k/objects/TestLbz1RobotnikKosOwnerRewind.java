@@ -29,6 +29,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestLbz1RobotnikKosOwnerRewind {
 
     @Test
+    void postCollapseCameraWorkerRemainsAfterRobotnikRetires() throws Exception {
+        HeadlessTestFixture fixture = lbzFixture();
+        Lbz1RobotnikEventController robotnik = queueBothParentSites(fixture);
+        var objects = GameServices.level().getObjectManager();
+        var workers = objects.activeObjectsOfType(S3kIncLevelEndXGradualInstance.class);
+        assertEquals(1, workers.size(), "loc_8CC8C allocates an independent camera worker");
+        var worker = workers.getFirst();
+        assertTrue(worker.getSlotIndex() > robotnik.getSlotIndex());
+        assertEquals(0x3EC0, worker.getX());
+        assertEquals(0x01A0, worker.getY());
+
+        objects.removeDynamicObject(robotnik);
+        assertTrue(objects.activeObjectsOfType(S3kIncLevelEndXGradualInstance.class).contains(worker));
+        var camera = fixture.camera();
+        assertEquals(0x3AE8, camera.getMaxX() & 0xFFFF);
+        for (int pass = 0; pass < 4; pass++) {
+            worker.update(611 + pass, fixture.sprite());
+            camera.updateBoundaryEasing();
+        }
+        assertEquals(0x3AE9, camera.getMaxX() & 0xFFFF,
+                "the fourth dispatch carries the worker's own $4000 accumulator");
+        assertEquals(0x3EA0, camera.getMaxXTarget() & 0xFFFF);
+    }
+
+    @Test
     void pendingRestoreRebindsMinibossParentWithoutNewOrdinal() throws Exception {
         HeadlessTestFixture fixture = lbzFixture();
         Lbz1RobotnikEventController controller = queueAllThreeParentSites(fixture);

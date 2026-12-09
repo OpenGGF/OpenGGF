@@ -166,8 +166,11 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
         return player.isObjectControlled();
     }
 
-    // ObjDat_EggCapsule width_pixels=$20; SolidObjectFull adds $B only to d1.
-    @Override public int getBalanceWidthPixels() { return 0x20; }
+    // ObjDat_EggCapsule (sonic3k.asm:182246-182250) gives the body $20
+    // width and height for rendering, with $B of padding added separately
+    // by SolidObjectFull. The render bit gates the following solid pass.
+    @Override public int getOnScreenHalfWidth() { return 0x20; }
+    @Override public int getOnScreenHalfHeight() { return 0x20; }
 
     // Obj_EggCapsule and its button loc_86754 remain in ROM code bank $0008.
     @Override public int romObjectCodePointerHighWord() { return 0x0008; }

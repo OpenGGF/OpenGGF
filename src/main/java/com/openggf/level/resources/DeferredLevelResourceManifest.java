@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Set;
 
 /** Immutable requested set; each load attempt receives a fresh tracker. */
-@com.openggf.game.ModApi
 public record DeferredLevelResourceManifest(
         List<DeferredLevelResourceDescriptor> descriptors) {
 

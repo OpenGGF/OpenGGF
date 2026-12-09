@@ -6,8 +6,7 @@ import com.openggf.game.sonic1.resources.Sonic1PlcService;
 import com.openggf.camera.Camera;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.sonic1.audio.Sonic1Sfx;
-import com.openggf.level.objects.ExplosionObjectInstance;
+import com.openggf.game.sonic1.objects.bosses.S1BossExplosion;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -357,8 +356,7 @@ public class Sonic1EggPrisonObjectInstance extends AbstractObjectInstance
         final int yOff = ((random >>> 8) & 0xFF) >>> 3;
 
         // ROM: Explosion object 0x3F plays sfx_Bomb on init
-        spawnFreeChild(() -> new ExplosionObjectInstance(
-                0x3F, baseX + xOff, baseY + yOff, renderManager, Sonic1Sfx.BOSS_EXPLOSION.id));
+        spawnFreeChild(() -> new S1BossExplosion(baseX + xOff, baseY + yOff, renderManager));
     }
 
     /**
@@ -551,6 +549,9 @@ public class Sonic1EggPrisonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // BuildSprites rejects the object origin before its mapping pieces
+        // can consume scanline sprite capacity (BuildSprites.asm:47-59,86-94).
+        if (!isWithinRenderSpriteBounds(BODY_ACTIVE_WIDTH, 32)) return;
         ObjectRenderManager renderManager = services().renderManager();
         PatternSpriteRenderer renderer = renderManager != null
                 ? renderManager.getEggPrisonRenderer()

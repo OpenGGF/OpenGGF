@@ -168,6 +168,10 @@ final class GameLoopSpecialStageLifecycle {
             runSpecialStageResultsIteration();
             return;
         }
+        // loc_2E2B0 exits Results before Level's Pal_FadeToBlack begins
+        // (sonic3k.asm:63273-63277,7555-7568). Its waits run no results objects.
+        if (continuesResultsLoadAfterFadeWait() && holdsNativeResultsExitFade()
+                && host.plcFrame().isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)) return;
         if (resultsScreen instanceof com.openggf.game.internal.ResultsResourcePreparation preparation
                 && preparation.isPreparingResults()) {
             // The resource loop has VBlank and queue tails, but no results sprite yet.

@@ -47,6 +47,15 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
     @Override public boolean isTopSolidOnly() { return true; }
     @Override public boolean usesCollisionHalfWidthForTopLanding() { return true; }
     @Override public boolean allowsObjectControlledSolidContacts() { return true; }
+
+    @Override
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // The flat SolidObjectTop call reaches MvSonicOnPtfm, which returns
+        // on signed object_control without carrying or clearing the rider
+        // (sonic3k.asm:119980-119986,41712-41727).
+        return !tilted && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
     @Override public SolidObjectParams getSolidParams() {
         return tilted ? SolidObjectParams.of(0xA0, 0, 0) : SolidObjectParams.of(0x180, 0x40, 0x30);
     }

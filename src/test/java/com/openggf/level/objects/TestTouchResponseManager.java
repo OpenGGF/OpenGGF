@@ -626,6 +626,7 @@ public class TestTouchResponseManager {
     void s3kAizEndBossReboundEndsActiveGlide(int hitCount) throws ReflectiveOperationException {
         var knuckles = spy(new Knuckles("knuckles", (short) 150, (short) 93));
         doReturn(GameRules.SONIC_3K).when(knuckles).getGameRules();
+        doReturn(new com.openggf.game.sonic3k.Sonic3kGameModule()).when(knuckles).currentGameModule();
         knuckles.setCentreX((short) 160);
         knuckles.setCentreY((short) 112);
         knuckles.setAir(true);
@@ -721,6 +722,39 @@ public class TestTouchResponseManager {
         objectManager.update(0, knuckles, List.of(), 1);
         assertTrue(boss.wasAttacked);
         verify(knuckles, never()).setDoubleJumpFlag(anyInt());
+    }
+
+    @Test
+    void flyingTailsMeasuresTheAttackAngleFromTheMatchedRegionCentre() {
+        // Touch_Enemy takes GetArcTan from x_pos/y_pos(a1), the touched
+        // object's own position (sonic3k.asm:20936-20943). The composite's
+        // collision origin sits up and to the left, as CnzEndBossInstance's
+        // top-left does; measured from there, Tails below reads as off-angle.
+        com.openggf.sprites.playable.Tails tails = mock(com.openggf.sprites.playable.Tails.class);
+        when(tails.getCentreX()).thenReturn((short) 160);
+        when(tails.getCentreY()).thenReturn((short) 140);
+        when(tails.getYRadius()).thenReturn((short) 15);
+        when(tails.getDoubleJumpFlag()).thenReturn(1);
+        when(tails.getAnimationId()).thenReturn(0x21);
+        when(tails.getRolling()).thenReturn(false);
+        when(tails.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        MockAttackableEnemy boss = new MockAttackableEnemy(160 - 0x40, 126 - 0x14, 0x08) {
+            @Override
+            public TouchResponseProvider.TouchRegion[] getMultiTouchRegions() {
+                return new TouchResponseProvider.TouchRegion[] {
+                    new TouchResponseProvider.TouchRegion(160, 126, 0x08, 0)
+                };
+            }
+            @Override
+            public TouchResponseProfile getTouchResponseProfile() {
+                return TouchResponseProfile.fromProvider(this, true);
+            }
+        };
+        setupTableSize(8, 16, 16);
+        objectManager.addDynamicObject(boss);
+        objectManager.update(0, tails, List.of(), 1);
+        assertTrue(boss.wasAttacked, "Tails directly below the matched region attacks it");
+        verify(tails, never()).applyHurt(anyInt());
     }
 
     @Test
@@ -1032,6 +1066,24 @@ public class TestTouchResponseManager {
         assertFalse(projectile.wasShieldDeflected,
                 "S3K Insta-Shield temporarily sets Status_Invincible and returns before the shield deflect branch");
         verify(player, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
+    }
+
+    @Test
+    public void s3kPoweredAirAbilityKeepsNormalTouchBounds() {
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        when(player.isSuperSonic()).thenReturn(true);
+        when(player.getDoubleJumpFlag()).thenReturn(1);
+        setupTableSize(8, 8, 8);
+
+        var outsideBody = new MockAttackableEnemy(160, 82, 0x08);
+        objectManager.addDynamicObject(outsideBody);
+        objectManager.update(0, player, List.of(), 1);
+        assertFalse(outsideBody.wasAttacked, "Powered Sonic uses the normal TouchResponse box");
+
+        var insideBody = new MockAttackableEnemy(160, 96, 0x08);
+        objectManager.addDynamicObject(insideBody);
+        objectManager.update(0, player, List.of(), 2);
+        assertTrue(insideBody.wasAttacked, "The ordinary powered attack still hits inside the body box");
     }
 
     @Test
@@ -1677,6 +1729,7 @@ public class TestTouchResponseManager {
         when(knuckles.getAnimationId()).thenReturn(Sonic3kAnimationIds.WALK.id());
         when(knuckles.getRolling()).thenReturn(false);
         when(knuckles.getGameRules()).thenReturn(rules);
+        when(knuckles.resolveAnimationId(any())).thenReturn(-1);
         return knuckles;
     }
 

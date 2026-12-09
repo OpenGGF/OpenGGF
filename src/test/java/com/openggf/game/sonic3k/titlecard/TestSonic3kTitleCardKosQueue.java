@@ -856,13 +856,13 @@ class TestSonic3kTitleCardKosQueue {
         }
         var constructor = field.getType().getDeclaredConstructor(
                 short.class, short.class, int.class, List.class,
-                com.openggf.game.InitialProcessSpritesLifecycle.class);
+                com.openggf.game.InitialProcessSpritesLifecycle.class, Short.class);
         constructor.setAccessible(true);
         var levelState = GameServices.level().getLevelGamestate();
         int destinationRings = levelState == null ? 0 : levelState.getRings();
         field.set(controller, constructor.newInstance(
                 (short) 0, (short) 0, destinationRings, List.of(),
-                com.openggf.game.InitialProcessSpritesLifecycle.NONE));
+                com.openggf.game.InitialProcessSpritesLifecycle.NONE, null));
     }
 
     private static final class CountingObjectArtProvider extends Sonic3kObjectArtProvider {

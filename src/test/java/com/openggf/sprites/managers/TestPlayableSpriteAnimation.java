@@ -1136,6 +1136,29 @@ public class TestPlayableSpriteAnimation {
                 "The delayed S1 walk frame must retain its paired native Y flip");
     }
 
+    @Test
+    public void s1RollKeepsMappingAndFlipUntilTheTimerExpires() {
+        TestablePlayableSprite sprite = createSprite(GameRules.SONIC_1);
+        sprite.getAnimationSet().addScript(2, new SpriteAnimationScript(0xFE,
+                List.of(0x2E, 0x2F), SpriteAnimationEndAction.LOOP, 0));
+        sprite.setForcedAnimationId(2);
+        sprite.setGSpeed((short) 0x200);
+        sprite.setDirection(Direction.RIGHT);
+        sprite.getAnimationManager().update(0);
+        assertEquals(0x2E, sprite.getMappingFrame());
+        assertFalse(sprite.getRenderHFlip());
+
+        sprite.setDirection(Direction.LEFT);
+        for (int frame = 1; frame <= 2; frame++) {
+            sprite.getAnimationManager().update(frame);
+            assertEquals(0x2E, sprite.getMappingFrame());
+            assertFalse(sprite.getRenderHFlip());
+        }
+        sprite.getAnimationManager().update(3);
+        assertEquals(0x2F, sprite.getMappingFrame());
+        assertTrue(sprite.getRenderHFlip());
+    }
+
     private static TestablePlayableSprite createSprite(GameRules featureSet) {
         TestablePlayableSprite sprite = new TestablePlayableSprite("tails", (short) 0, (short) 0);
         sprite.setGameRulesForTest(featureSet);

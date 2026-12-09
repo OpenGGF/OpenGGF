@@ -11,9 +11,7 @@ import java.util.Map;
  * {@link #getStopAllCommandId()}, and {@link #getSegaCommandId()}.  Games that
  * do not use system commands (e.g. Sonic 2, where fade/stop are called directly)
  * can leave the defaults ({@code -1}) so the template returns {@code false}.
- *
- * <p>The fade-out action is delegated to {@link #executeFadeOut(AudioManager)} so
- * that each game can supply its own step/delay parameters.
+
  */
 public abstract class AbstractAudioProfile implements GameAudioProfile {
 
@@ -86,16 +84,6 @@ public abstract class AbstractAudioProfile implements GameAudioProfile {
     }
 
     /**
-     * Executes the fade-out action for a fade-out system command. Override
-     * {@link GameAudioProfile#fadeOutMusic(AudioManager)} rather than this to
-     * supply game-specific step and delay parameters; both the command path
-     * and the direct object-services path then use the same values.
-     */
-    protected void executeFadeOut(AudioManager manager) {
-        fadeOutMusic(manager);
-    }
-
-    /**
      * Template implementation of system-command dispatch.  Checks the
      * sound ID against fade-out, stop-all, and SEGA command IDs and
      * delegates to the appropriate {@link AudioManager} method.
@@ -110,7 +98,7 @@ public abstract class AbstractAudioProfile implements GameAudioProfile {
                 && getFadeOutCommandId() != -1)
                 || (soundId == getAlternateFadeOutCommandId()
                 && getAlternateFadeOutCommandId() != -1)) {
-            executeFadeOut(manager);
+            manager.fadeOutMusic();
             return true;
         } else if ((soundId == getStopAllCommandId()
                 && getStopAllCommandId() != -1)

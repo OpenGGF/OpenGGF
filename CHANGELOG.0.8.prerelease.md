@@ -6,20 +6,242 @@ under the matching area heading; see the
 
 ## Frame-deadline performance
 
+- **Frame allocations:** Packed sprite and rewind data, faster native object callbacks,
+  and reuse of atlas samples reduce allocation during gameplay with rewind enabled.
+  The Angel Island rewind benchmarks allocated 26–28% less.
+- **Audio and loading:** The PSG emits level changes as they occur, FM resampling
+  processes ready samples in pairs, and cartridge decompression and Sonic CD media
+  decoding do less work. Level object art loads on first use.
+- **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
+  level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
+  the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the
+  Palmtree Panic benchmarks ran without atlas overflow warnings.
 - Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
 - Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
 - Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
+- **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
+  skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
+  object recreate plans and class lookups, memoized unchanged S3K title-card and collision-layout
+  snapshots, batched and deduplicated AniPLC tile and palette texture uploads (a palette row
+  counts as uploaded only after the GPU write, and releasing a scoped palette bank always
+  clears its rows), and cached
+  display shader uniform locations.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
+- **GL uploads and state queries:** instanced pattern batches append to one
+  streamed instance buffer and drain `glGetError` only when
+  `-Dopenggf.gl.drainInstancedErrors=true` asks for it. The level renderer reuses
+  a confirmed viewport instead of querying it every frame. H- and V-scroll tables
+  upload changed lines through a pixel-unpack stream and skip unchanged frames;
+  the arena mask and pattern lookup keep persistent storage and skip unchanged
+  uploads.
+- **Sprite tables:** the SAT mask post-pass visits only the entries that cover
+  each scanline, in slot order. Unchanged sprite submissions reuse their admitted
+  pieces per graphics manager, the HUD submits its tiles directly, and published
+  presentation frames share unchanged columns while staying immutable. Output is
+  unchanged.
+- **Solid contact and object dispatch:** solid checkpoints seal one compact
+  contact map instead of copying it, water-schedule calls present a key claimed
+  once instead of walking the caller stack every frame, and native object draw,
+  refresh and mapping loops run without per-object lambdas. Solid routine
+  profiles check a single cached owner before the thread-local lookup.
+- **Sonic CD mapping, disc and PSG cost:** object mapping tables no longer read
+  the neighbouring table as extra frames, and piece counts of `$FF` or 0 draw
+  nothing, as `DrawObjects` does, so blink frames are empty. Palmtree Panic 1
+  (R11A) object art needs 8,912 pattern slots instead of 16,950, and all 70
+  stages 436,143 instead of 1,168,128. CHD verification, identity hashing and
+  CD-DA refills reuse decode buffers (full-disc verification allocates 13 MB
+  instead of 981 MB). The PSG steps each generator between counter events, with
+  bit-identical output.
 
 ## Gameplay and presentation
+
+- Discord Rich Presence is enabled by default. Tests, headless tools and linked
+  Git worktrees automatically suppress presence, and saved opt-outs still apply.
+
+- A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
+  switches, gravity puzzles, bumper walls or miniboss arms is no longer
+  sent away when a gravity tube later catches him off screen.
+- Standalone Sonic 3 & Knuckles replays can follow the real level
+  initialization through a destination load. Solo Tails starts the next
+  level on the native gameplay frame and retains the final Gumball load row.
+  The continuous Mega route resumes the Hydrocity display clear before
+  issuing the first title wait. Standalone Mushroom Hill and solo Tails
+  Flying Battery leaves that end in the titleless Hidden Palace load now follow it row by row.
+  A replay that diverges before it reaches that load reports the missed
+  load as a mismatch on its row and keeps its earlier first difference.
+
+- In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
+  from the tube on the frames Sonic's ride loads new sprite art, and is
+  caught again, restarting his swing, when he later passes the tube's
+  centre band, as on the cartridge. Stacked tubes share each player's
+  swing, so Tails keeps the cartridge's rhythm when a lower tube takes
+  him while the upper one still holds him.
+
+- Death Egg's teleporters spin the rider's sprite without changing the
+  direction the rider faces.
+
+- Under Death Egg's reverse gravity, a CPU Tails who flies back in
+  starts below the player, as on the cartridge.
+
+- Under Death Egg's reverse gravity, a rolling player who lands on an
+  object uncurls toward the inverted surface, as on the cartridge.
+
+- Death Egg's gravity hub resumes ordinary player animation immediately after
+  launch. Its own pose still applies while the player is inside the hub.
+
+- A CPU Tails held in Death Egg's gravity hub no longer copies Sonic's
+  direction and gets launched with him; he waits in the hub, as on the
+  cartridge.
+
+- A player whose invulnerability flash ends during a Death Egg teleporter
+  ride stays hidden for the frame the flash already skipped, so a CPU
+  Tails' off-screen respawn count no longer resets a frame early.
+
+- Death Egg's gravity switches press on the frame a player lands on them,
+  drop the player 8 pixels with the pad and stop Tails as well, as on the
+  cartridge.
+
+- Death Egg's tilting bridge sections keep their contact state as they
+  fall, so a player pushing a dropped section restarts the walk animation,
+  and walking off a section stops it tilting the bridge on the next frame,
+  as on the cartridge.
+
+- Death Egg Chainspike children keep their collision slots until the parent
+  retires. Super Tails' Flickies keep their target position through the pass
+  that releases it and use the native monitor and bonus-star response lists.
+
+- Death Egg's conveyor pads preserve the running animation when a
+  grounded player slides out from under the edge of a pad.
+
+- Death Egg's Spikebonker keeps its mace pivot and head in separate
+  slots, preserving the execution order of nearby gravity tubes.
+
+- **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
+  explosions and clips the escaping exhaust at the original object boundary.
+  Sonic's roll holds its facing until the next animation frame, and the end-of-act
+  capsule follows the original switch flash and fiery explosion timing.
+
+- **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
+  original 512-pixel background strip, retains the streamed hills under the
+  water shear at native 320-pixel width (using the layout-backed renderer in
+  widescreen and directed views so mountains and hills never clip past the
+  320-pixel stream), and matches the cartridge's fixed-point water perspective.
+  Green Hill flowers follow the original tile update order. Sonic 1 also
+  uses the original TIME and RINGS lettering and publishes the TIME
+  digits on the same frame as the cartridge.
+
+- **Time Attack** adds five acts that end without a results tally: Sonic 1's
+  Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
+  Death Egg. A run finishes on the frame the act raises its own exit (Scrap
+  Brain 3's climb out of the level, Eggman's escape off screen, the Tornado's
+  arrival or the Death Egg Robot's white fade) instead of continuing into the
+  next act or the ending. The acts race in solo Time Attack only; vote pools
+  are unchanged. Campaign play still moves on as before.
+
+- **Multiplayer Time Attack** prioritizes ghosts in the local camera's picture at every
+  supported width, including 800-pixel ultrawide. Remote ghosts and their nameplates
+  fade in and out as their live streams appear or stop. The race HUD follows the
+  widescreen picture's edges, and widescreen nameplates clear the stock HUD with
+  either HUD anchor. Large rooms retain the eight-stream forwarding limit per player.
+
+- **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
+  tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
+  Death Egg boss act and Doomsday. Each run finishes on the frame the act reaches
+  its own exit, such as the end of Sonic's boulder ride in Lava Reef 2 or Knuckles'
+  teleporter in Hidden Palace, and does not continue into the next act or the
+  ending. Campaign play is unchanged.
+  Solo Time Attack now picks a zone and then any of its eligible acts in all
+  three games, and adds the five Sonic 3 & Knuckles Competition arenas at their
+  native size. Solo arenas race 1 to 9 laps with items on or off, start the clock
+  at the native GO, show lap and record times, and keep a best and ghost per
+  arena, character, lap count and items setting. Competition rooms gain a Laps
+  setting for arenas (1 to 9), carried through hosting, results and server
+  verification; this raises the racing protocol to 10. Default vote pools stay
+  every tally-ending act of the room's mode (plus the arenas in a Sonic 3 &
+  Knuckles Competition room). The exit-finish acts race solo only, because their
+  scripted exits (Doomsday's flight wrap, Hidden Palace's teleporter lift) cannot
+  be told apart from a forged stream by a room's position checks. Sky Chase and
+  Doomsday are timed from their release, since the Tornado and the flight
+  controller carry the player before control.
 
 - **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
   after the track ends, and HOLD keeps the native note-fill countdown.
   PSG volume and signed modulation envelopes follow the cartridge driver,
   including its code-table operands and byte-wrapped durations.
+
+- **Sonic 3 & Knuckles air abilities** respond to a fresh A, B or C press
+  while another jump button is still held, as on the cartridge. Tails can
+  start flying, Sonic can use his shield move and Knuckles can glide without
+  releasing the button he jumped with. The Mushroom Hill Act 2 ending keeps
+  holding C after its scripted jump without pressing it again.
+
+- **Flying Tails attacks from below** using the touched part's own centre.
+  A multi-part boss such as Carnival Night's Act 2 boss now takes the hit
+  and bounces Tails away, instead of hurting him because the angle was
+  measured from the boss's top-left corner.
+
+- **Solo Tails title transitions** show the destination's start position
+  before the cartridge's four-pixel adjustment at player assembly, including
+  Ice Cap Act 1's alternate start that skips the snowboard.
+
+- Death Egg's gravity-tube riders continue tumbling in the cartridge's
+  direction when they leave a tube while moving left.
+
+- Death Egg's run-in camera follows the assembled player position, including
+  the solo Tails spawn offset.
+
+- Sky Sanctuary's crane flips the grabbed player's sprite while preserving
+  their facing direction.
+
+- Marble Garden's twisting loop releases rolling entries at the cartridge's
+  threshold and leaves every character with the cartridge's release radius,
+  so Tails no longer rides one extra turn or exits four pixels off the wall.
+
+- Scripted player input keeps the cartridge's separate held and pressed
+  buttons, so a script that holds jump without pressing it, such as
+  Mushroom Hill's final-boss launch, no longer triggers a fresh jump press
+  every frame.
+
+- In Marble Garden Act 2, Robotnik's drilling ship can be hit again while it
+  climbs back into the ceiling once its hit flash ends, as on the cartridge.
+
+- When Tails plays alone, the Marble Garden Act 2 floor collapse holds and
+  releases him as on the cartridge. He keeps his sub-pixel position, snaps to the
+  release point, turns to face right, and then flaps up automatically before the
+  player regains control.
+
+- Robotnik's drilling ship swings over the full cartridge height in its air approach
+  after the Marble Garden Act 2 floor collapse. It reacts to a hit one frame later,
+  as on the cartridge, keeps the cartridge's timing between diagonal attacks, and
+  its drill and body hit players where the cartridge draws them.
+
+
+- Flying Battery's rotating platforms keep idle riders from playing the
+  edge-balance pose.
+
+
+- Ordinary Sonic 3 & Knuckles Super transformations suppress touch and ring
+  attraction in the same player update.
+
+- Solo Tails takes the cartridge's alternate route through Launch Base's
+  forward tube elevator.
+
+
+- Flying Battery's stationary wire cage preserves the rider's position when
+  it releases the player and restores their standing size.
+
+
+- Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
+  retires before publishing collision, and retirement frees its slot.
+- Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
+  terrain before gameplay. IceCap wraps at the cartridge boundary.
+
+- Terrain attachment uses the wall or floor orientation selected by the
+  current terrain probe. This keeps Sonic attached after the vertical
+  AutoSpin trigger in IceCap when the wall lies within reach.
 
 - **Death Egg's miniboss arms** use their native sprite width for edge
   balance. **Sky Sanctuary's carrier and solid clouds** expose their
@@ -37,17 +259,32 @@ under the matching area heading; see the
   entrance before their first forced step.
 
 - **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
-  rings and elemental shield when the recording observes its ring persistence flag. The
-  destination screen event applies the bank at the native boundary. Gumball,
-  Pachinko and Slots keep the rings of the level they were opened from.
+  rings when the recording observes the ring persistence flag. The destination
+  screen event applies the bank at the native boundary. All three bonus
+  stages keep their source level's rings.
+  Saved Fire and Bubble Shields return wherever the load restores them, as
+  after the Gumball Machine reward. Saved Lightning Shields return only in the
+  bonus stages. Elsewhere the segment cannot know which rings the earlier
+  visit collected.
+
+- **Standalone Sonic 3 & Knuckles replays** that start from a load which keeps
+  the respawn table (a star-post bonus or special-stage return) rebuild the
+  act's broken monitors from the recorded breaks since the act's last
+  clearing load, so those monitors load as broken shells.
+
+- **Standalone Sonic 3 & Knuckles replays** start the Angel Island giant
+  vines' resting swing at the session's phase. The phase is counted from the
+  level-loop frames that earlier segments of the run recorded, so Tails no
+  longer grabs a handle that swings past him on the cartridge.
 
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
   bubbles spread as on the cartridge.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
-  from the segment's position in an uninterrupted power-on recording. Late
-  level entries retain the native clock epoch for objects that use it.
+  from the segment's position in an uninterrupted power-on recording. Zone
+  slices with an identified source movie and recorded offset use the same
+  clock reconstruction as manifest segments.
 
 - **Sonic 3 & Knuckles** updates Super reversion before the player animates,
   so a stopped timer restarts the roll animation on the same frame.
@@ -59,14 +296,44 @@ under the matching area heading; see the
   through the breakup frame and release airborne riders on the fragment's
   next update. Floating arena platforms dismount riders as they break against
   the boss, and the title card queues the arena's teleporter art.
+- **Lava Reef's Toxomister clouds** release their player after the body
+  leaves the active window, preserving the last native slowdown pass.
+- **Lava Reef's drill miniboss** publishes contact once the drop starts
+  and resolves solid contact on the first slam dispatch after impact.
+  next update. Floating arena platforms dismount only their own riders when
+  they break against the boss, and the title card queues the arena's teleporter art.
+  Repeated drops retain the drill's fractional height. The hit flash can
+  release Tails's push latch on a following slam pass. A rising player
+  lifted by a solid's top edge keeps that object's push latch and current
+  animation until a later pass misses. The fatal hit waits the standard
+  boss-defeat countdown before the drill breaks up, so the signpost falls
+  on the cartridge's frame.
+- **Lava Reef's moving platforms** keep a side push after they move, so a
+  player who steps away from the edge stops pushing on the same frame as
+  the cartridge.
+- **Edge balance after a wall or a hit** reads the same edge as the
+  cartridge. A player on a wall now leaves its upper probe in the first angle
+  slot, and the hurt routine no longer refreshes the balance pair, so Tails
+  balances toward the correct edge after landing from a hit.
+- **Lava Reef's Iwamodoki rocks** keep a sidekick's push while he is off
+  screen, so when he returns the rock restarts his walk animation as the
+  cartridge does.
+- **Lava Reef's swinging platforms** stay loaded while their anchor is on
+  screen, as the cartridge's range check reads the anchor rather than the
+  swinging position, so a player can still push against one at the far end
+  of its swing.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
   Mecha Sonic's entrance queues its extra art through the level's deferred
-  art loader.
+  art loader. During the launch cutscene, Tails follows its scripted pad
+  instead of applying his usual steering.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
+
+- **Hurt recovery** checks the level walls after clearing recoil, including
+  when a solid caught the player on the previous frame.
 
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
   and their solid platforms stay active after a detached swing stops sliding.
@@ -79,16 +346,28 @@ under the matching area heading; see the
   captures riders in its native slot order as its animation enters the
   active range and holds its slot until its delete dispatch. Path-follow
   platforms reset their push timer when
-  Player 1 releases the horizontal buttons.
+  Player 1 releases the horizontal buttons. The miniboss starts easing
+  the vertical camera bound on its first eligible gate update, and Tails
+  uses the eased limit on his next movement pass. Players standing on a
+  monitor keep their footing when the results sequence takes control.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
-  landing animation can replace his Super transformation pose on the same frame.
+  landing animation can replace his Super transformation pose on the same frame,
+  and Knuckles' curled landing does the same for his Super and Hyper pose.
   Super Sonic's palette fade releases movement before the next object pass,
   keeping late solid contacts out of the transformation frame.
+  A repeat transformation also retains the previous fade-out's palette
+  cursor, so Sonic can regain movement on the cartridge's first fade step.
 
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
 
 - Launch Base Act 2's linked boss platforms carry riders as they swing.
+  On the launcher's defeat, they carry riders through the last swing step
+  before letting them fall and turning into debris.
+  The spike-ball launcher begins its camera lock on the dispatch after setup,
+  letting Sonic and Tails finish the setup pass within the existing bounds.
+  Robotnik's runner moves on the pass after it is created, preserving the
+  original timing of the camera pan.
   The spike balls initialize before their first movement, and rewind can
   capture Tails' control lock after the launch boss retires. The launch
   restores Tails before allocating the lock helper, which retires when the
@@ -104,7 +383,11 @@ under the matching area heading; see the
 
 - Launch Base Orbinauts allocate their orbs after the placeholder appears,
   preserving the cartridge's rolling-drum handoff order. Tube elevators keep
-  riders at the original height on the frame they regain control.
+  riders at the original height on the frame they regain control. Cup elevators
+  release their standing contact as the rider jumps. A coasting rider keeps
+  the Duck pose while Down stays held, allowing the next spindash. Robotnik's
+  camera helper keeps opening the arena after his ship rises.
+  The Act 1 miniboss finishes its tracking step on a hit before it starts rising.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
@@ -114,20 +397,50 @@ under the matching area heading; see the
   available when the camera moves vertically out of view. Flying Battery's
   elevators can also clear stored ground speed during a left-side stop.
   The upright spikes can still hurt a standing Tails below the viewport.
+  Tails keeps the upward speed of a fast jump after he starts flying and
+  releases the button, as on the cartridge. Flying Battery's sliding
+  platform blocks use their own width for the edge-balance pose.
+  Magnetic spike balls and ceiling Blasters stop at the cartridge's ceiling
+  height, and spike balls hold still until the magnet switches.
+  Knuckles keeps his gliding height when he lands on a platform top from a
+  climb, so a Flying Battery trap spring launches him from the right place.
+  Flying Battery's sliding platform blocks stay loaded while they slide
+  ahead of the camera. Bent pipes placed to load at any height stay loaded
+  while the camera is far below them, so later objects and spilled rings
+  take the same object slots as on the cartridge.
+  Tails regains ground-wall checks when his despawn clears the cage's control.
+  The Act 2 subboss stops registering body contact once its defeat wait starts.
+  With Knuckles, the final boss's pilot loads the Egg Robo head art when it
+  appears, as the cartridge does.
+  Once the final capsule opens, the camera's left edge stays where the boss
+  last set it instead of easing back.
+  The final capsule becomes solid as its body enters the camera's view.
+  Tails stays on the boss platform through the victory pose.
 
 - IceCap's triggered collapsing bridges stay retired when the camera returns,
   preserving the original order of the path platform and its breakable walls.
   Placed freezer clouds use the original capture bounds.
+  Rings and the timer reset when the Act 2 title card settles.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.
 
-- **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
+- Sonic 3 & Knuckles preserves the walking pose when a slope slip locks
+  movement on the same pass.
+
+- **Mushroom Hill Act 1** starts Knuckles in his native falling pose and
+  applies gravity on the first gameplay pass.
+  The act queues the miniboss body and log art on arena setup.
+  The miniboss seeds its random sequence from the interrupt clock.
   Tree chips initialize on their birth pass and can hit players after their
   first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
+  The signpost keeps its full landing countdown and applies the grounded
+  victory pose when it allocates the results object.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
+  The handoff resets the mushroom caps' bobbing counter before the normal
+  tile animation pass advances it.
 
 - **Standalone recordings** follow a starpost invitation through the normal
   bonus-stage fade, title card, and gameplay, then return to the source level
@@ -140,18 +453,35 @@ under the matching area heading; see the
   emit the original drifting leaves. The leaves occupy object slots during the
   fight, preserving the order of the miniboss camera release.
 
-- **Mushroom Hill's Act 2 press and switch** retire on their own object passes
-  while the player carriers finish their lifts independently.
+- **Mushroom Hill's Act 2 leaf blower** submits its Switch art on the
+  switch's first dispatch. Each carrier sets the lift pose on its own first
+  dispatch and starts moving the player on its next. The press and
+  switch retire on their own object passes.
 
-- **Mushroom Hill Act 2** submits the end-boss terrain and body art through
-  the runtime decompression queues, preserving the order of Starpost and
-  arena art loads.
+- **Mushroom Hill Act 2** submits the end-boss terrain, body, pillar and spike
+  art through the runtime decompression queues, preserving the order from
+  Starpost art through the results screen. The arena replaces the full layout,
+  including rows removed by the cartridge. The arena's spike positions update
+  during screen events before the next player touch scan. Pollen retirement
+  preserves the byte counter that governs the next landing burst. The boss restores the scripted Up
+  input when results end and switches Tails to the native positive lock
+  during the ship escape. The escaping ship turns the lead player and
+  the visible sidekick toward itself before moving. The foreground redraw
+  completes in its original sequence before the ship starts moving. The
+  propeller art enters the native decompression queue on that last pass.
+  Timing-aware replays keep the module step pending when the original
+  level-loop interrupt preceded its submission.
 
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.
   The walkoff and ship also use the native helper that clears Tails’ logical pad.
+  After the ship escapes, pushing against the capsule supplies a jump press
+  while the walkoff script continues to hold Right.
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
+
+- **Mushroom Hill's Mushmeanie** rises on the last animation pass before
+  its first jump and each jump after landing.
 
 - **Mushroom Hill's twisted vines** use the cartridge's tumble poses and sprite
   flips as players ride the upper vine.
@@ -159,6 +489,7 @@ under the matching area heading; see the
 - **Carnival Night** keeps the miniboss arena camera bounds through the Act 2
   reload and starts opening the camera on the next object pass after the
   title-card handoff while retaining the live left bound.
+  Balloons launch players on their own object turn, after earlier fan updates.
   The first Act 2 Knuckles cutscene begins easing its
   camera bounds as Knuckles leaves, and its camera workers survive rewind.
   Cutscene buttons release their object slots at the native range boundary,
@@ -173,20 +504,41 @@ under the matching area heading; see the
   Tails can duck while slowing down during a movement lock and returns to
   his walking animation when Down and both horizontal directions are clear.
   The miniboss's open-coil sparks start drawing and hurting on their first
-  active update. The post-defeat scroll starts slowing on the pass that
-  reaches alignment and hands off on the pass after reaching its
-  final offset. The Act 2 boss's four arms carry their own magnetic hazards
+  active update. Its separate timed sparks follow the palette rotation
+  script. Top-hit stun leaves the body rebound available, and the top and
+  closed coil resolve contacts in native object order. A coil rebound during
+  closing preserves the closing animation. The post-defeat scroll starts
+  slowing on the pass that reaches alignment and hands off
+  on the pass after reaching its final offset. The Act 1 end sign appears on
+  the frame its foreground refresh finishes, so it falls, sparkles and lands
+  in step with the cartridge. Sparkle badniks only fire their lightning
+  projectiles when they were drawn on screen. A player knocked back by
+  damage can land on an idle cylinder and is carried by it. The Act 2 boss's four arms
+  carry their own magnetic hazards
   alongside the two fixed fields. Rewind preserves each field's parent,
-  collision centre and lifetime.
+  collision centre and lifetime. The Act 2 boss stops the timer on its
+  own update, preserving Super Sonic's final powered movement after the
+  finishing hit. The boss holds the camera's left edge during the capsule
+  results and starts the walk-to-cannon callback on the next update after
+  restoring player control. The last left bound stays in place during the
+  walk to the cannon. The capsule takes the first free object slot, preserving
+  the order of its solid check and the boss's control release.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.
+
+- Tails retains the cartridge movement lock when his ending reunion
+  returns from the powered transformation to the hidden pose.
 
 - Launch Base Act 1 arms the solo Knuckles and Tails ground launch on
   the initial sprite pass, preserving the cartridge countdown.
 
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
+  Rewind also preserves the Master Emerald glow's slot after the ship
+  removes the emerald.
+  Its trace replay compares the finished sprite and camera state when the
+  native capture observes an interrupt midway through the object pass.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
   Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
@@ -204,6 +556,15 @@ under the matching area heading; see the
 
 - **Angel Island Act 1 saved returns and star-post restarts** select the
   post-intro resources and skip the plane cutscene.
+
+- **Angel Island and Lava Reef breakable rocks** keep their placement attached
+  to the first piece of debris until it falls out of view. A special-stage
+  return can reload the rock if that piece was still active at entry.
+
+- **S3K bonus stages** keep only the two native bonus title elements.
+  Pachinko's energy beams follow the level clock, preserving the order
+  in which the board allocates objects and attracted rings. A spent
+  reward orb stays collidable until its slot runs the delete routine.
 
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
@@ -232,7 +593,8 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles invisible blocks** keep the original push response
   when a grounded player slips sideways from under an edge.
 
-- **Hyper attacks** preserve a defeated enemy's contact until its explosion
+- **Hyper attacks** affect objects marked visible by the previous sprite
+  pass. They preserve a defeated enemy's contact until its explosion
   initializes, allowing the original rebound when Sonic also touches it.
 
 - **Pachinko orbs** leave the board's active object slots when the camera
@@ -246,20 +608,29 @@ under the matching area heading; see the
   to Tails. Triangle bumpers can bounce Tails outside the viewport.
   The energy trap claims its original slot before layout objects load.
   Triangle bumpers, flippers and platforms leave the board at the native
-  vertical boundary.
+  vertical boundary. Placed rings follow the board's vertical camera window,
+  so the lightning shield attracts them on the original player pass.
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried
   state is the emerald count, the collision path a special-stage return
-  restores and, in Knuckles in Sonic 2, its saved rings.
+  restores and, in Knuckles in Sonic 2, its saved rings. The replay reads that path
+  from the recorded primary player slot, including when Knuckles occupies it.
+  Special-stage returns place the sidekick from the leader’s center with
+  both position fractions cleared.
+  The continuous replay preserves the native title loop’s player-art
+  submissions after an ordinary act load.
+  The first object pass after a prepared act load dispatches each title-card
+  slot as its own callback, so an interrupt can land between them.
 - Sonic 2 Obj98 projectiles share the original retained visibility check.
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
   passes, preserving the original clock when gameplay begins or resumes.
-- Knuckles in Sonic 2 uses the original name-card slide in act results,
-  preserving the timing of the next act's title card.
+- Knuckles in Sonic 2 uses the original name-card slide in act results.
+  Full-campaign replay uses the lock-on cartridge's own title-load clock
+  budget, preserving the V-int phase carried into gameplay.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
@@ -300,6 +671,8 @@ under the matching area heading; see the
 
 - **Sonic 2** recognizes the Tornado's exits into Wing Fortress and Death Egg
   as act advances. The destination title card appears after the outgoing fade.
+  The Wing Fortress docking sequence restores the original jump and landing
+  order and the last player update before Death Egg.
   The Wing Fortress grabber preserves Sonic's horizontal subpixel position
   while he hangs.
 
@@ -309,6 +682,9 @@ under the matching area heading; see the
 
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
+
+- **Sonic 3 & Knuckles intro runs** wait for the first ordinary controller
+  poll before reasserting forced Right, matching the cartridge's first step.
 
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
   preserve live display slots through rewind, even when the object table fills
@@ -336,32 +712,80 @@ under the matching area heading; see the
 
 - **Upright end capsules** apply Tails' victory pose during the capsule's own
   update and clear the body's push before the solid pass. The button keeps its
-  own contact state.
+  own contact state. The lead player's pad remains live for Tails' delayed
+  follow input while the ending pose holds the lead player in place.
 
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
+
+- **IceCap sinking platforms** retain their fractional height between
+  rebounds. Later path-platform slots can also clear an earlier platform's
+  fast vertical camera request.
 
 - **Super Tails** uses his cartridge spindash release speeds. Super Tails and
   powered Knuckles keep their native run animation thresholds on transformation
   and rewind. Knuckles uses his native balance script in both forms and
   resumes at the correct frame when turning toward an edge.
+  Super Tails' Flickies use their reserved slots and select targets from the
+  current object pass before moving. Each Flicky follows its target's object
+  slot, counts touch-list entries whose object a later slot cleared, and lets
+  go of a target the last sprite pass left off screen. A bonus star's
+  on-screen flag uses its own 8-pixel width and no height, so the Flickies
+  skip a star just past the screen edge. An object that skips
+  drawing keeps its last on-screen flag, so the Flickies ignore the
+  never-drawn Toxomister cloud. Attracted rings join the touch list in slot
+  order, so a Flicky in a later slot counts them. An enemy a Flicky destroys
+  keeps its touch-list entry until the next frame, so Super Tails still
+  bounces off its explosion as on the cartridge. Each entry names an object
+  slot, read when the touch list is walked: an object deleted after listing
+  leaves nothing to touch, a reused slot is tested as its new occupant when
+  that object has a touch response, and rewind saves the slots. An enemy a
+  player destroys keeps its touch byte until its explosion first runs, so
+  Tails can still be hurt that frame by an enemy Sonic has just destroyed.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound
   once. They resume catching players on the following pass. The rock crusher
-  starts moving the left camera bound on its second dispatch and restores
-  Fireworm and Iwamodoki art when it retires.
+  starts moving the left camera bound on its second dispatch, allocates its
+  sprite mask after the crusher's own slot, and restores Fireworm and
+  Iwamodoki art when it retires. Its pieces break away as harmless debris
+  when the fallen crusher starts flickering, not when it is deleted. During
+  its final wait the crusher stops drawing and leaves the touch list.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
   when its wider waiting sprite reaches the screen edge and gives its cloud a
   slot after its body. Fireball launchers can fire when their sprite still
   crosses the screen edge. Fireworm heads start moving on the dispatch after
-  they set their initial direction. Iwamodoki keeps its surface solid for the
-  full cartridge fuse before releasing riders, and its fragments initialize
+  they set their initial direction. Iwamodoki stays solid for the full
+  cartridge fuse before releasing riders, and its fragments initialize
   collision before their first movement dispatch.
+  crosses the screen edge. Fireworm spawners wait for their wider placeholder
+  when its wider waiting sprite reaches the screen edge. The cloud takes a
+  when its wider waiting sprite reaches the screen edge, and joins the touch
+  list only once awake. The cloud takes a
+  slot after the body, and its puffs take slots after the cloud. Fireball
+  launchers can fire when their sprite still crosses the screen edge.
+  Fireworm spawners wait for their wider placeholder
+  to reach the screen before initializing. Their heads start moving on the
+  dispatch after setting their initial direction, and use their cartridge
+  sprite size for the on-screen flag. Iwamodoki stays solid
+  for the full cartridge fuse before releasing riders. Its explosion keeps
+  the original slot, and its fragments keep theirs through their final
+  collision pass. The swinging ball keeps its chain in a separate slot at the
+  fixed anchor.
+  Falling spikes start solid contact on the dispatch after touchdown and
+  accept riders across the cartridge's full top surface. A landed spike
+  leaves the touch list.
+  Super Tails still needs a fast rolling push to break the large rocks.
+  The wall ride clears the rider's roll and approach angle when it takes
+  control and holds its last pose through release.
   Sinking rocks start rising as soon as their last rider transfers to
-  another object. The miniboss spends the active slam countdown on its
-  fatal dispatch, preserving the timing of the signpost that follows.
+  another object. The miniboss spends the active slam
+  another object. Rising spike platforms clear the player's push state
+  when the player leaves their side. The miniboss spends the active slam
+  countdown on its fatal dispatch, preserving the timing of the signpost
+  that follows. Its hand shots collide at their centre, matching the
+  cartridge's contact box.
   Breaking a rock from the side ends Knuckles' active glide on that dispatch.
 
 - **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in
@@ -377,6 +801,15 @@ under the matching area heading; see the
 
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
+
+- **Death Egg's act boss** reloads its defeat delay to $3F before the fall.
+  Its rising escape-path explosions can be rewound after the boss leaves.
+- **Positioned S3K captures** retain the live native title-card graph while
+  resetting the previous screen's objects. Fixed-slot objects and authored
+  gizmos are reinstalled before placement. Deferred zones initialize their
+  screen before loading placements. The first poll uses the native button mask.
+- **Hydrocity's upward springs** replace the falling intro pose with the
+  cartridge's launch animation while the player is still airborne.
 
 - **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
   pose and keeps his slide animation on the frame he leaves the floor in Act 2.
@@ -394,13 +827,21 @@ under the matching area heading; see the
   moves them.
 
 - **Death Egg's transport** gives Tails the eased lower boundary before his
-  next movement pass.
+  next movement pass. Inverted riders seat flush against the energy bridge
+  as they transfer onto it.
 
 - **Sky Sanctuary's swinging carriers** use the cartridge's arm position
   and keep a caught rider standing while the bar controls their movement.
 
 - **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
   without carrying them horizontally.
+
+- **Death Egg's Act 1 miniboss arms** can be rewound while falling as debris
+  after the encounter ends.
+
+- **Mecha Sonic** uses the full V-blank counter to seed his attack choices.
+  His Act 1 handover resets both players' idle animation timers when the
+  results finish.
 
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
@@ -456,6 +897,7 @@ under the matching area heading; see the
   and exit state. Sonic 1 and Sonic CD freeze the level timer while the cheat
   is armed. Engine free-fly remains available in the Level debug mode setting.
 
+- Rewinding across a seamless act handoff restores the act shown on title cards.
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
@@ -532,6 +974,9 @@ under the matching area heading; see the
   Sonic 2 in Game Setup or the setup guide used to start the game as Sonic,
   because Start re-checked the profile without the built-in Knuckles option.
 
+- **Solo Tails in Sonic 2** shows Tails' face and name on the HUD life
+  counter, as the cartridge loads for Tails alone, instead of Sonic's.
+
 - **Knuckles in Sonic 2:** the hub warns when starting tier one with the stock
   Sonic 2 title screen, special stages and ending and without Super Knuckles.
   The notice explains how to supply the optional lock-on image for tier two
@@ -573,8 +1018,8 @@ under the matching area heading; see the
   dump. It saves the paths even when the files are in separate subfolders.
   Sonic CD (USA) in CHD or CUE format shows Found until its whole disc is checked
   at start. An incomplete, foreign or unreadable disc names the problem and the
-  fix without blocking the other games. **Stock** keeps 4:3 and the original
-  timing choices, **Balanced** (recommended) is a 16:9 picture with Native
+  fix without blocking the other games. **Stock** is as close as we can get to
+  the original games, keeping 4:3 and the original timing choices, **Balanced** (recommended) is a 16:9 picture with Native
   widescreen gameplay, **Enhanced** adds smooth motion and rewind, and
   **Just here for multiplayer** changes no
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
@@ -660,6 +1105,13 @@ under the matching area heading; see the
   panel. Other characters queue monitors, spikes and springs, then bubbles when
   the subtype-$C panel retires.
 
+- **Launch Base Act 2 spin launchers** can launch Tails while the launcher is
+  outside the camera.
+
+- **Launch Base rolling drums** use the rider's current collision radius when
+  catching them in midair, preserving their height if the radius is already
+  at its standing value.
+
 - **Sonic 1 special-stage results** now advance the object V-int clock on each
   native finish, tally and exit wait, preserving its phase through the level
   reload. Results setup and straight-line return code add no tick.
@@ -707,6 +1159,7 @@ under the matching area heading; see the
 
 - **Sonic 1 and Sonic 2 title cards** now count each serviced wait toward the
   V-int clock used by objects, preserving the timing phase carried into the act.
+  Sonic 2 and Knuckles in Sonic 2 arm the exit after the first locked object pass.
 
 - **Sonic 2 spindash release:** the sound effect now keeps the cartridge's
   original FM5 transpose byte. The opening FM hit and delayed PSG noise sound
@@ -742,10 +1195,15 @@ under the matching area heading; see the
   drifts away without grabbing another player. Carrying parachutes now check
   terrain at the upper and lower corners of both sides. Spilled rings now wait
   for their owner slot to dispatch before claiming slots for the rest of the spill.
+  The Act 2 handoff retains live Act 1 object slots and shifts the eligible
+  objects with the level.
   Fast twisted-vine entries preserve the existing movement lock when the
   cartridge skips writing a new one.
   Swing-vine segments and handles now occupy their own object slots, which
   preserves spilled-ring bounce timing.
+  A released swing vine keeps returning through its rest angle before it
+  damps, so its handle reaches the original position for the next grab.
+  Sonic 3 & Knuckles spilled rings use the live V-int counter for floor probes.
   Rings lost during the player touch pass enter the collision list before
   the next pass, where their overlap can end the scan before a badnik.
   Curled vines apply a new rider’s segment pressure after the first continued ride.
@@ -839,10 +1297,13 @@ under the matching area heading; see the
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
+  Routine-zero interrupts during wet title loads publish the selected palette
+  while retaining the previous sprite table.
 
 - **Sonic 2 Chemical Plant:** blue balls use the previous sprite pass to decide
   which gloop sounds to queue, matching the cartridge at screen edges and
-  on the first launch. The sound driver handles alternating playback.
+  on the first launch. The sound driver handles alternating playback. The
+  foreground pylon keeps its reserved slot, preserving spin-tube handoff order.
 
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
@@ -862,6 +1323,27 @@ under the matching area heading; see the
 - **Sky Sanctuary Act 1:** distant EggRobos grow into view using the cartridge's
   scaled fly-by art. The small Death Egg's art loads when Knuckles leaves
   the arrival beam.
+  Riders balance at the cartridge's edge on the Sanctuary teleporter pads.
+
+- **Sky Sanctuary teleporters:** Riders balance at the cartridge's edge.
+
+- **Sky Sanctuary boss art:** The Green Hill and Metropolis recreations
+  queue their art and the Mecha Sonic head on their original dispatches,
+  preserving later art loads.
+
+- **Super Tails:** The attack Flickies queue their cartridge art before they
+  become active, preserving later art loads across a level restart.
+
+- **Super and Hyper Sonic:** Enemy contact uses the normal body hitbox during
+  powered forms, including when the airborne ability flag is set.
+
+- **Lava Reef results pose:** The flat lava surface keeps an existing rider
+  grounded when object control holds the player in the ending pose. The boss
+  results load the character name at the Act 2 art address, letting the
+  tally finish and release the player.
+
+- **Super Tails:** The attack Flickies queue their cartridge art before they
+  become active, preserving later art loads across a level restart.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
@@ -888,9 +1370,24 @@ under the matching area heading; see the
   controller locks input before the restore and starts the underwater
   carriers when the title finishes.
 
+- Falling signposts in **Sonic 3 & Knuckles** rebound from terrain walls
+  before landing.
+
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
   expansion.
+
+- **Sonic 3 & Knuckles breakable walls:** a hit from below preserves
+  the wall and the resolved velocity. Knuckles can still break a
+  standard wall with an airborne side hit.
+
+- Vertical platforms in **Marble Garden Act 1** move on the pass that
+  sees the dash trigger or Tunnelbot release. Their solid checks use
+  the updated positions.
+
+- Moving trigger platforms in **Marble Garden** clear the player's Push
+  status and restart the walk animation when the player leaves their side.
+
 - **Marble Garden Act 2 launcher:** the passive top seats riders from the
   position its launcher just published. Autonomous tops retain their own
   pre-movement contact position.
@@ -905,8 +1402,14 @@ under the matching area heading; see the
   on the correct frame, so rolling Tails lands at the original height.
   Repeated fan cycles retain the spin-down timer, so the water spray begins
   pushing Knuckles at the same point as on the cartridge. The descending
-  platform keeps its last moved height, and the capsule preserves Knuckles'
+  platform keeps its last moved height, releases riders when its wait
+  underflows, and retires on its next update. The capsule preserves Knuckles'
   ending pose when the solid check runs after results start.
+
+- **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement
+  before defeat, and the floating capsule initializes before it starts patrol.
+  Airborne Tails can press the button after leaving a solid. Results art queues
+  on the results object's first update while Tails is carrying Sonic.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen
@@ -1268,8 +1771,9 @@ under the matching area heading; see the
   missing ground when a level fails to load), a row of bombs, the exact error
   and where it was raised. The full report is saved to `crash-reports/`.
   **Report on GitHub** opens a pre-filled issue form (new
-  `.github/ISSUE_TEMPLATE/crash.yml`) that the player reviews and submits
-  themselves, with the home folder written as `~` and the trace shortened to fit
+  `.github/ISSUE_TEMPLATE/crash.yml`) through `openggf.com/report`, which the
+  website redirects to the current issue tracker, and the player reviews and
+  submits it themselves, with the home folder written as `~` and the trace shortened to fit
   the link; **Copy report**, **Details** and **Return to games** cover the rest.
   Choosing the picture, or the details key, swaps it for a QR code of the issue
   form with a title naming the error, for reporting from another device (Project
@@ -1425,7 +1929,23 @@ under the matching area heading; see the
 
 - **Larger CPU sidekick teams:** Settings and authored teams can use more than
   16 sidekicks. Both team editors warn above 32, and launch shows an error if
-  the selected team exceeds the available character art space.
+  the selected team exceeds the available character art space. The main
+  character and the first sidekick keep their own art banks, exactly as the
+  original games load them. Later followers share one copy of a character's
+  body, Tails' tails and the insta-shield, and keep only which tiles their
+  frames would have loaded, but only where sharing takes less space than a
+  bank for each of them; otherwise they keep their own banks, so no team needs
+  more space than before. In Sonic 3 & Knuckles, Super Sonic shares Sonic's
+  copy; other powered forms and the games' spindash dust keep their own banks. Many followers of the same characters
+  now fit: a team of 400 follower Sonics launches in Sonic 3 & Knuckles, where
+  each follower Sonic used to need its own insta-shield bank and more than 113
+  were refused. A few followers, or many different characters, gain little and
+  can still be refused. The launch check still counts the shield art banks in
+  Sonic 3 & Knuckles, and with it donating, and still refuses a team that does
+  not fit. The error says how many of the team's first sidekicks fit
+  and, when the team came from Settings, the game's launch setup, a save slot
+  or a Data Select extra team, offers to reduce it to that many and save it.
+  Teams set by a mod or a recording are not changed there.
 
 - **Separate music and sound-effect volumes:** Settings → Audio has Music
   volume and Sound effects volume sliders (`audio.musicVolume`,
@@ -1436,6 +1956,19 @@ under the matching area heading; see the
   headless gameplay and trace capture tools have `--no-music` for the same. The volumes
   only scale the output: the sound driver, gameplay, rewind and traces are
   unchanged, and at 100% the output is bit-identical to before.
+
+- **Cross-game animation donation across Sonic 1, Sonic 2, Sonic 3&K, and Sonic CD:**
+  all twelve ordered `(host, donor)` game pairs and every donor character (Sonic,
+  Super Sonic, Tails, and Knuckles) now resolve animations through ROM-exact family
+  profiles (`s3k-knuckles.json`, `cd.json`, and corrected `s2-tails.json` / `s3k*.json`
+  entries) with complete character-specific fallback tables. Donated sprites never
+  fall back into the host game's animation ID table, `setForcedAnimationId` translates
+  typed host IDs like `setAnimationId`, Super Sonic adapts donated `0x200+` family
+  scripts while preserving its dedicated standing and balance animations, `CanonicalAnimation`
+  adds S3K/CD poses (`GLIDE`, `HURT_INTRO`, `PEELOUT`, `GIVE_UP`, `HANG_POLE`,
+  `STAND_ROTATE`, `RUN_3D`, `ROLL_3D`, `FALL_AWAY`, `GROW`, `SHRINK_MINI`, `BOOSTER`),
+  and S1/S3K/CD objects and Knuckles glide poses route their animation writes through
+  typed or canonical IDs instead of raw host slots.
 
 - **Sonic 1's Sonic on Sonic 3&K tumble objects:** Sonic 1 has no tumble frames,
   so a donated Sonic 1 Sonic riding a Flying Battery wire cage or another tumble
@@ -1450,6 +1983,9 @@ under the matching area heading; see the
 
 - **Carnival Night lightning hazards:** The Lightning Shield protects the
   player from the miniboss's coil sparks and Sparkle's electric attacks.
+
+- **Sonic 3 & Knuckles Lightning Shield:** ring attraction uses the
+  cartridge's unsigned overlap at coordinate boundaries.
 
 - **Keyboard in the Create Room form:** the room-access form claimed the
   keyboard for typing whenever it was open, which hid the arrow keys from its
@@ -1489,6 +2025,11 @@ under the matching area heading; see the
 - **S2 Oil Ocean Octus:** Octus carries its fractional position through
   the floor snap and uses the native hover timer and activation range.
   It rises and collides at the original positions in both games.
+
+- **Oil Ocean Aquis slots:** S2 and Knuckles in Sonic 2 use the original
+  unsigned Y-word check for Aquis shots. An Aquis wing keeps its object slot
+  until it observes its parent's retirement in its own update, including when
+  rewinding to the frame between those updates.
 
 - In **S2 Oil Ocean**, launcher balls can catch a player moved into range
   earlier in the same object pass. The same slot rule applies in Knuckles
@@ -1676,10 +2217,75 @@ under the matching area heading; see the
     racers keep moving and the standings and cutoff keep counting. When the
     host ends the round, you return to the lobby: an arena has no results
     tally to end the run, so a finisher used to stay on the finish screen.
+  - Engine support for solo arena runs and shorter or longer arena races: a
+    hosted arena can run the original solo Time Attack rules (no items) as well
+    as solo Match Race, over 1 to 9 laps instead of always five. The lap total
+    is the original's own lap-total value, so the lap counter, finish, time
+    limit and Chrome Gadget's background follow it as the original code does.
+    Above five laps every lap is still timed, where the original's five-entry
+    lap table would stop the clock. Hosted runs never save cartridge records
+    or open the original menus, and the title-screen Competition mode keeps
+    five laps.
 
 ## Modding and tools
 
+- **Infinite Sonic** interpolates a course while its speed is fractional, so the
+  picture no longer judders between short and long steps, including when the
+  saved interpolation setting is off. Turning that setting off during a frame
+  does not leave one Game Speed blend behind. With interpolation on, a
+  high-refresh redraw keeps that leftover tick instead of sliding back to the
+  display phase. The blend snaps to
+  whole pixels and uses only the module's leftover tick, not the saved
+  interpolation switch, so Game Speed and above-rate smoothing stay as the
+  player set them. Rewind playback, a whole speed, and the end of a run use the
+  player's interpolation setting again. A module asks with
+  `requestsPresentationInterpolation` and reports the leftover hundredths of a
+  tick.
+
+- Creator-authored zones spawn their objects in spatial order again. The
+  retail object cursor stops at the first stored record beyond the camera
+  window, which only suits cartridge layouts; a creator layout listing a far
+  signpost before a nearer star post left the star post unspawned.
+
+- Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
+
+- Narrowed the unpublished 0.7 Mod API before its first baseline. The pin went
+  from 24,750 to 21,256 lines. Pinned members declined in `AbstractPlayableSprite` (595 to 154),
+  `LevelManager` (300 to 48), `ObjectManager` (181 to 15), `AudioManager` (113 to 56)
+  and `PlayableSpriteMovement` (21 to 0). Trace lines fell from 1,452 to 0, and
+  protocol lines fell from 1,924 to 1,562. Character hooks, the creator
+  facades and typed multiplayer messages remain supported. See the
+  [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
+
+- Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+
+- **Infinite Sonic** reuses its course providers so long runs can reach the speed
+  increases without exhausting the mod callback limit. Stock gameplay providers
+  keep the same identity within their runtime scope, so mods can recognise when
+  to reuse a wrapper.
+
+- **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
+
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
+
+- **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
+  the countdown no longer stack voice clips on top of each other: lines wait
+  for the one before to finish, using each clip's length read from its Ogg file when the mod
+  registers. A newer pick replaces the same player's lines that have not started, countdown and
+  "Game!" calls drop lines still waiting, and a screen change drops the old screen's leftovers.
+  A pick says only the announcer's name for the fighter; fighters speak only their win line on
+  the results screen, and the unused select and intro clips are gone.
+  The announcer now sounds like an arena: every line has a short hall, a slapback echo and a
+  little saturation, and the next line starts when the words end while the tail rings on under it.
+  The announcer plays 4 dB and the fighters 3.5 dB quieter than before. On the character select
+  screen a confirmed fighter strikes a pose from their own ROM animation: Sonic's act-clear finger
+  wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
+  dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
+  uses his own act-clear pose instead of Sonic's frame numbers, which drew the wrong sprites.
+  The voices are AI-generated example voices, and each set can be switched off on the Rules
+  page. **Fighter voices** (off by default) turns the fighters' win lines on; **Announcer voice**
+  (on by default) silences every announcer line when off, while screen text, the countdown and
+  round flow keep their timing. Both settings are saved.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
@@ -1741,7 +2347,8 @@ under the matching area heading; see the
 
 - Pause and Start now open ordinary pause in Mutator Lab. Press and hold
   Player 1 Up from pause to open the catalogue. The pause plate shows the
-  current Up binding and fills as you hold it.
+  current Up binding and fills as you hold it. The Lab follows the selected
+  display aspect and widescreen draw mode, and its HUD follows the selected anchor.
 
 - Native route programmes can require signed approach speed, ground or air
   state, and a takeoff window when planning or replaying a launch.
@@ -1879,8 +2486,10 @@ under the matching area heading; see the
   so only the listed player abilities can come from the donor. Gameplay is
   unchanged. Compiled mods need rebuilding against the 0.7.0 candidate; see the
   [migration note](docs/architecture/mod-api-compatibility.md#game-policy-ownership-candidate-migration).
-  The [design record](docs/architecture/designs/2026-11-15-game-policies.md) plans
-  the audio-rules half as a follow-up.
+  The same record now holds `AudioRules` for playback modes and SMPS fade timing.
+  Audio profiles keep the ROM catalogue and driver services. Patches that change
+  game rules carry the base audio rules forward, and standalone games can use
+  `AudioRules.DEFAULT`.
 
 - **Debug labels on widescreen:** with a display aspect wider than 4:3, debug
   text tied to a place in the level (sensor, object and plane labels, the
@@ -2195,6 +2804,15 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Sonic 3 & Knuckles run replay validates the recorded Chaos Emerald
+  count against each special stage's finish, including losses and Super
+  Emerald clears.
+- The Sonic and Tails continuous replay uses native initialization timing
+  for fresh Level loads, including routes that skip the title card.
+
+- The Sonic and Tails continuous replay preserves native SpecialStage
+  startup interrupt timing across its Chaos and Super Emerald visits.
+
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.
 
@@ -2443,6 +3061,9 @@ under the matching area heading; see the
   The attempt-report tests reuse the fixture resolver's override property name,
   preserving the guard that keeps the property literal confined to the resolver
   and its direct test.
+  The legacy Lava Reef and Death Egg entry replays now select the cartridge's
+  observed startup branches, including the LRZ3 title skip and the Death Egg 1
+  start-table camera.
 
 - **Fresh-level admission:** named phases expose title completion, initial
   boundary publication and player assembly while preserving their existing

@@ -52,7 +52,6 @@ public class CheckpointState implements RespawnState {
     private int savedRings;
     private int savedRingExtraLifeFlags;
 
-    @com.openggf.game.ModApi
     public record RewindState(
             int lastCheckpointIndex,
             int starPostActivationMark,

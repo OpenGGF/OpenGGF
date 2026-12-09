@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.CharacterConstructionScope;
 import com.openggf.game.GameModule;
@@ -78,7 +79,7 @@ class TestCharacterTypeResolution {
         GameModule module = mock(GameModule.class);
         when(module.getIdentifier()).thenReturn("identity-test");
         when(module.getPhysicsProvider()).thenReturn(provider);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2, AudioRules.DEFAULT));
         GameModuleRegistry.setCurrent(module);
     }
 

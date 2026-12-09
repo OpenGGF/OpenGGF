@@ -203,6 +203,34 @@ class TestObjectManagerRewindSnapshot {
     }
 
     @Test
+    void nativeObjectPassPublishesOnlyEarlierSlotsToTheCurrentCollisionReader() {
+        ObjectRegistry registry = mock(ObjectRegistry.class);
+        when(registry.objectSlotLayout()).thenReturn(ObjectSlotLayout.SONIC_3K);
+        when(registry.objectWindowingStrategy()).thenReturn(ObjectWindowingStrategy.LEGACY);
+        ObjectManager manager = new ObjectManager(List.of(), registry, 0, null, null);
+        var earlier = new ReservedTouchPublisher(spawn(100, 200));
+        var later = new ReservedTouchPublisher(spawn(140, 200));
+        var reader = new AbstractObjectInstance(spawn(120, 200), "Collision reader") {
+            @Override
+            public void update(int frame, PlayableEntity player) {
+                assertEquals(List.of(earlier), ObjectManagerInternalAccess.currentCollisionResponses(manager));
+                assertEquals(List.of(later), manager.poweredAttacks().targetReadView());
+            }
+
+            @Override public void appendRenderCommands(List<GLCommand> commands) {}
+        };
+        manager.addDynamicObject(earlier);
+        manager.addDynamicObject(reader);
+        manager.addDynamicObject(later);
+        manager.initialCollisionResponseList().captureCompletedBuild(List.of(later));
+
+        manager.snapshotTouchResponseState(true);
+        manager.update(0, null, List.of(), 1, false);
+
+        assertEquals(List.of(earlier, later), manager.poweredAttacks().targetReadView());
+    }
+
+    @Test
     void initialDispatchDoesNotPublishAResponderDeletedByItsRangeTail() {
         ObjectManager manager = makeManager(List.of(), new TrackingRegistry());
         RangeTailPublisher publisher = new RangeTailPublisher();
