@@ -54,7 +54,7 @@ jobs:
   # release.yml's ci-push step covers master pushes.
   policy:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-linux' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

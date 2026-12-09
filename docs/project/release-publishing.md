@@ -23,11 +23,10 @@ publish job from running. A manual dispatch is not a way to publish.
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
-distribution. The macOS leg is tolerated: since 0.7 its code-mod image needs about 5 GiB of live
-compiler heap, more than the free 7 GiB `macos-15` runner keeps resident, so the build pages and
-stalls. Its compile step stops after 45 minutes, and the release then publishes without
-`OpenGGF-macos.zip`. Windows, Linux and the universal JAR remain required. The Java 25 migration does not enable preview APIs or optional VM
-tuning. A manual dispatch on a candidate branch with `validate_roms=false`
+distribution. Forgejo builds the Windows and Linux native packages and the universal JARs.
+James builds and uploads the Apple Silicon package from the public release tag. The
+GitHub workflow retains its optional macOS job. The Java 25 migration does not enable
+preview APIs or optional VM tuning. A manual dispatch on a candidate branch with `validate_roms=false`
 checks hosted-platform packaging without publishing; it does not replace required
 ROM/trace validation.
 
@@ -78,8 +77,8 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    and select the Release workflow for the pushed SHA.
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
-   tolerated leg built. A release carrying a published Mod API also attaches
+   with Windows, Linux, and both universal-JAR downloads. James attaches
+   the macOS package after publication. A release carrying a published Mod API also attaches
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
@@ -238,10 +237,40 @@ that deployment job.
 
 | Runner label | Used by |
 |---|---|
-| `ubuntu-latest` | CI, Linux builds, publishing and multiplayer |
+| `openggf-ci-linux` | Lightweight pull-request and push policy checks |
+| `ubuntu-latest` | Maven CI, candidate creator kits, Linux releases, publishing, multiplayer and older workflow revisions |
 | `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
-| `macos-15` | Optional macOS package |
 | `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
+
+Use dedicated x64 guests for the two runners. Budget 16 GiB RAM per guest for
+native-image and the OS. The Windows and Linux builds can run concurrently, and
+the Linux release runner also handles both universal JARs. Account for
+that overlap and reserve capacity for Forgejo if the guests share its host.
+Register the runners for this repository and give each a job capacity of one.
+The VPS advertises both Linux labels in one runner slot. BigDaddy advertises
+only `openggf-ci-linux` and reserves 10 GiB through `agent-run` before booting
+its 8 GiB guest. Keep `ubuntu-latest` off that guest so it cannot claim a
+release job, including a rerun defined by an older revision.
+
+The Ubuntu runner needs Git, Bash, Node.js, Maven, PowerShell, a C toolchain,
+and the permissions required for the workflow's apt steps. The Windows runner
+needs Git for Windows (including Bash), Node.js, Maven, PowerShell 7 and MSVC
+Build Tools with the x64 C++ toolchain and Windows SDK. The workflow selects
+Java and Python. With both runners online, dispatch Release with
+`validate_roms=false` from the candidate branch and check the Windows and Linux
+archives and both universal JARs in the run artifacts.
+
+### Manual macOS package
+
+On Apple Silicon, check out the exact published release tag in a clean tree.
+Follow the [native build recipe](../../tools/native-image/README.md) with the
+pinned macOS ARM64 toolchain and run the native audit. Use the
+`Package (macOS)` step in [release.yml](../../.github/workflows/release.yml)
+for the ZIP layout, then check the archive contains the app, configuration,
+bundled mods and notices. Upload `OpenGGF-macos.zip` to the existing Forgejo
+release for that tag and publish its SHA-256 alongside it as
+`OpenGGF-macos.zip.sha256`. Download both assets from the release and verify
+the checksum.
 
 Check the exact build SHA, the release tag and each download on Forgejo after
 a master push. The [local PR gate](../../tools/testing/README.md#local-pr-gate-on-forgejo)

@@ -101,6 +101,8 @@ class SkillMirrorTest(unittest.TestCase):
             (root / '.agents/skills/a/ref.md').write_text('ref')
             (root / '.claude/skills/a').mkdir(parents=True)
             (root / '.claude/skills/a/SKILL.md').write_text('old')
+            for tree in ('.agents', '.claude'):
+                os.utime(root / tree / 'skills/a/SKILL.md', (1_700_000_000, 1_700_000_000))
             (root / '.claude/skills/stale').mkdir()
             (root / '.claude/skills/stale/SKILL.md').write_text('gone')
             self.assertEqual(['missing .claude/skills/a/ref.md',

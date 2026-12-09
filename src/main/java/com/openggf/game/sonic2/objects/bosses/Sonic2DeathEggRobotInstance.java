@@ -2584,7 +2584,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                     : renderManager.getRenderer(Sonic2ObjectArtKeys.DEZ_BOSS);
             if (renderer == null || !renderer.isReady()) return;
             if (detonating) {
-                renderer.drawFrameIndex(detonateFrame, currentX, currentY, false, false);
+                // loc_3DF4C (s2.asm:83809-83814) uses Obj58 mappings with low VDP priority.
+                renderer.drawFrameIndexForcedPriority(detonateFrame, currentX, currentY, false, false, -1, false);
             } else {
                 renderer.drawFrameIndex(FRAME_BOMB, currentX, currentY, false, false);
             }
