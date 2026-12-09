@@ -27,7 +27,7 @@ class TestSonicCdCreatorHostSeams {
         assertEquals(Set.of(PlayerCharacter.SONIC_ALONE), host.getPlayableCharacters());
         assertEquals(CdAnimationIds.PEELOUT, host.resolveNativeId(CanonicalAnimation.PEELOUT));
         assertEquals(CdAnimationIds.resolve(CanonicalAnimation.WALK), host.resolveNativeId(CanonicalAnimation.WALK));
-        assertEquals(CanonicalAnimation.RUN, host.getAnimationFallbacks().get(CanonicalAnimation.PEELOUT));
+        assertEquals(CanonicalAnimation.PEELOUT, host.getAnimationFallbacks().get(CanonicalAnimation.PEELOUT));
     }
 
     @Test

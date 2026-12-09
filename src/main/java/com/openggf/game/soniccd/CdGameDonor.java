@@ -27,8 +27,6 @@ import java.util.Set;
 final class CdGameDonor implements HostedGameDonor.Source {
     private static final CdStagePayload ART_SOURCE = CdStagePayload.R11A;
 
-    private static final DonorCapabilities CAPABILITIES = new Capabilities();
-
     static DonorCapabilities capabilities() {
         return CAPABILITIES;
     }
