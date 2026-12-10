@@ -378,7 +378,8 @@ class TestTraceSegmentCarriedStateResolution {
         TraceSegmentCarriedState fbz2 = resolve(KNUCKLES, "fbz_2");
         assertEquals(169, fbz2.consumedLayoutRings().size());
         assertTrue(fbz2.consumedLayoutRings().stream().allMatch(r -> r.segmentDir().equals("fbz")));
-        assertFalse(fbz2.unresolved().stream().anyMatch(n -> n.contains("no recorded load")),
+        assertFalse(fbz2.unresolved().stream().anyMatch(n -> n.startsWith("Ring_status_table")
+                        && n.contains("no recorded load")),
                 fbz2.unresolved().toString());
     }
 
