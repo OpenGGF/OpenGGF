@@ -11,7 +11,11 @@ under the matching area heading; see the
   The Angel Island rewind benchmarks allocated 26–28% less.
 - **Audio and loading:** The PSG emits level changes as they occur, FM resampling
   processes ready samples in pairs, and cartridge decompression and Sonic CD media
-  decoding do less work. Level object art loads on first use.
+  decoding do less work. Level object art loads on first use. S3K prepared act
+  transitions and death/zone-entry reloads now also decode registry-driven standalone
+  object/boss art (and reload level-art sheets) off the frame thread via
+  `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
+  registration and falling back synchronously on miss.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
   level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
   the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the
