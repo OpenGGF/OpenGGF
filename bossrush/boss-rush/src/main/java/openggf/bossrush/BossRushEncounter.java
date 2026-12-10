@@ -30,7 +30,7 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
                 zone("CNZ", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83),
                         exit(0x2860, 0x28E0, 0x2970)),
                 zone("HTZ", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
-                        exit(0x2EE0, 0x2F5E, 0x3030)),
+                        exit(0x2EE0, 0x2F5E, 0x1470)),
                 zone("MCZ", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
                         exit(0x20F0, 0x20F0, 0x21C0)),
                 zone("OOZ", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),

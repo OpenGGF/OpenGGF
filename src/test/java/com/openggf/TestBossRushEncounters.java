@@ -72,6 +72,8 @@ class TestBossRushEncounters {
     private static final int[] ARENA_MAX = {0x2940, 0x2A20, 0x2A40, 0x28E0, 0x2F5E, 0x20F0, 0x28C0, 0x2AB0};
     private static final int WIDTH = 320;
     private static final int HEIGHT = 224;
+    private static final int DISSOLVE_MIDPOINT = 11;
+    private static final int DISSOLVE_END = 22;
 
     @TempDir Path temp;
     private GameLoop loop;
@@ -81,8 +83,8 @@ class TestBossRushEncounters {
     private int jump;
     private BossRushTestDriver driver;
     private Path captureDirectory;
-    private int dissolveMidpoint = -1;
-    private String capturePrefix;
+    private Dissolve dissolve;
+    private int nextDissolveCheckpoint;
 
     @AfterEach
     void close() {
@@ -141,7 +143,7 @@ class TestBossRushEncounters {
             "CPZ, 1, 0x0500",
             "ARZ, 2, 0x04D0",
             "CNZ, 3, 0x0700",
-            "HTZ, 4, 0x0550",
+            "HTZ, 4, 0x0560",
             "MCZ, 5, 0x0680",
             "OOZ, 6, 0x0260"
     })
@@ -180,8 +182,8 @@ class TestBossRushEncounters {
                 var run = driver.handle;
                 int elapsed = 0;
                 for (int zone = 0; zone < IDS.length; zone++) {
-                    player().setInvulnerableFrames(2_000);
                     approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
+                    advanceUntil(() -> dissolve == null, DISSOLVE_END, "finish checking the arrival dissolve");
                     if (zone == 3) {
                         killPlayer();
                         elapsed = loop.hostedRuns.hudTimeFrames();
@@ -208,7 +210,7 @@ class TestBossRushEncounters {
                 }
                 advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "Metropolis finishes the run");
                 assertEquals(8, driver.splitFrames().size());
-                assertEquals(-1, dissolveMidpoint, "the last transition reached its dissolve midpoint");
+                assertNull(dissolve, "the last transition completed its dissolve");
             } finally {
                 if (render) {
                     close();
@@ -227,13 +229,21 @@ class TestBossRushEncounters {
         String route = IDS[source] + "-" + IDS[source + 1];
         boolean wrapped = false;
         boolean onRunway = false;
+        boolean jumped = false;
         RgbaImage outgoing = null;
         advanceUntil(() -> camera.getMaxX() > ARENA_MAX[source] || driver.step.playerDead(),
                 850, route + " native escape widens the bounds");
         assertFalse(driver.step.playerDead(), route + " alive at escape: " + driver.step);
+        // The scripted fight's invulnerability must not mask runway damage or blink in the capture.
+        player().setInvulnerableFrames(0);
         input.handleKeyEvent(right, GLFW_PRESS);
         for (int frame = 0; frame < 1100; frame++) {
             int previousCameraX = camera.getX();
+            // A short hop puts Sonic above Aquatic Ruin's native foliage at the wrap.
+            if (source == 2 && onRunway && !jumped && previousCameraX >= runway.wrapCameraX() - 0x40) {
+                input.handleKeyEvent(jump, GLFW_PRESS);
+                jumped = true;
+            }
             int screenX = player().getCentreX() - camera.getXCopy();
             Scroll previousScroll = scrollOutput();
             tick();
@@ -251,17 +261,16 @@ class TestBossRushEncounters {
                         route + " arrives with the camera before the encounter");
                 var hud = (HudRenderManager) LevelHudCoverAccess.hudIdentity(level);
                 assertEquals(elapsed, HudProfileAccess.hostTimeFrames(hud), route + " rendered clock");
-                assertEquals(rings, driver.handle.playerRings(), route + " rings");
-                assertEquals(shield, driver.handle.playerShield(), route + " shield");
+                assertSupplies(rings, shield, route + " dissolve frame 0");
                 assertFalse(GameServices.gameState().isBossFightActive(), route + " awaits the native arena");
+                dissolve = new Dissolve(source + 1, level.getCurrentAct(), level.getFrameCounter(), route, rings, shield);
+                nextDissolveCheckpoint = DISSOLVE_MIDPOINT;
                 Scroll installScroll = scrollOutput();
                 if (captureDirectory != null) {
                     assertNotNull(outgoing);
                     var firstPicture = drawGameplay();
                     assertEquals(outgoing.argb(160, 120), firstPicture.argb(160, 120),
                             route + " starts with the retained world");
-                    capturePrefix = route;
-                    dissolveMidpoint = level.getFrameCounter() + 11;
                 }
                 input.handleKeyEvent(right, GLFW_RELEASE);
                 // Rebuild at the same destination camera and counter, after observing
@@ -286,17 +295,66 @@ class TestBossRushEncounters {
                         route + " starts only after the native boundary opens");
             }
             onRunway = runwayNow;
+            if (onRunway) {
+                assertSupplies(rings, shield, route + " runway");
+                assertFalse(player().isHurt(), route + " runway stays safe");
+                assertEquals(0, player().getInvulnerableFrames(), route + " runway runs without invulnerability");
+            }
             if (onRunway && captureDirectory != null) {
                 outgoing = drawGameplay();
             }
             if (onRunway && camera.getX() < previousCameraX && !wrapped) {
                 wrapped = true;
+                assertBodyVisible(route + " first wrap");
+                if (source == 2) {
+                    input.handleKeyEvent(jump, GLFW_RELEASE);
+                }
+                if (source == 4) {
+                    assertFalse(player().getAir(), route + " first wrap is grounded");
+                    assertFeetClear(route);
+                }
                 if (outgoing != null) {
                     ScreenshotCapture.savePNG(outgoing, captureDirectory.resolve(route + "-first-wrap.png"));
                 }
             }
         }
         fail(route + " did not install. Last step " + driver.step + ", camera " + (int) camera.getX());
+    }
+
+    private void assertSupplies(int rings, ShieldType shield, String label) {
+        assertEquals(rings, driver.handle.playerRings(), label + " rings");
+        assertEquals(shield, driver.handle.playerShield(), label + " shield");
+    }
+
+    private static void assertBodyVisible(String label) {
+        assertFalse(player().isHidden(), label + " player is shown");
+        assertTrue(player().shouldRefreshRenderFlagThisFrame(), label + " submits the player's body");
+    }
+
+    private static void assertFeetClear(String route) {
+        var actor = player();
+        int feet = actor.getCentreY() + actor.getYRadius();
+        for (int y = feet - 4; y < feet; y++) {
+            for (int x = actor.getCentreX() - 5; x <= actor.getCentreX() + 5; x++) {
+                assertFalse(opaquePriorityForeground(x, y),
+                        "%s foreground covers a foot pixel at %04X/%04X".formatted(route, x, y));
+            }
+        }
+    }
+
+    private static boolean opaquePriorityForeground(int x, int y) {
+        var level = GameServices.level();
+        var descriptor = level.getChunkDescAt((byte) 0, x, y);
+        if (descriptor == null) {
+            return false;
+        }
+        int tileX = descriptor.getHFlip() ? 15 - (x & 15) : x & 15;
+        int tileY = descriptor.getVFlip() ? 15 - (y & 15) : y & 15;
+        var terrain = level.getCurrentLevel();
+        var pattern = terrain.getChunk(descriptor.getChunkIndex()).getPatternDesc(tileX >>> 3, tileY >>> 3);
+        int pixelX = pattern.getHFlip() ? 7 - (tileX & 7) : tileX & 7;
+        int pixelY = pattern.getVFlip() ? 7 - (tileY & 7) : tileY & 7;
+        return pattern.getPriority() && terrain.getPattern(pattern.getPatternIndex()).getPixel(pixelX, pixelY) != 0;
     }
 
     private static Scroll scrollOutput() {
@@ -347,6 +405,7 @@ class TestBossRushEncounters {
         assertEquals(1, driver.loads);
 
         approach(0x2A20, 0x2A20, firstSplit);
+        advanceUntil(() -> dissolve == null, DISSOLVE_END, "finish checking the arrival dissolve");
         killPlayer();
         int beforeRestart = loop.hostedRuns.hudTimeFrames();
         assertTrue(beforeRestart > firstSplit);
@@ -545,11 +604,39 @@ class TestBossRushEncounters {
     private void tick() throws Exception {
         if (!loop.ownsGameplayFadeLifecycle()) loop.resolveFadeManager().update();
         loop.step();
-        if (dissolveMidpoint >= 0 && dissolveMidpoint == GameServices.level().getFrameCounter()) {
-            ScreenshotCapture.savePNG(drawGameplay(), captureDirectory.resolve(capturePrefix + "-dissolve-midpoint.png"));
-            dissolveMidpoint = -1;
+        checkDissolve();
+    }
+
+    private void checkDissolve() throws Exception {
+        if (dissolve == null) {
+            return;
+        }
+        var level = GameServices.level();
+        assertEquals(dissolve.zone(), level.getCurrentZone(), dissolve.route() + " dissolve zone");
+        assertEquals(dissolve.act(), level.getCurrentAct(), dissolve.route() + " dissolve act");
+        int age = level.getFrameCounter() - dissolve.installFrame();
+        assertTrue(age >= 0, dissolve.route() + " dissolve frame counter must stay in the destination");
+        if (age < nextDissolveCheckpoint) {
+            return;
+        }
+        String label = dissolve.route() + " dissolve frame " + nextDissolveCheckpoint;
+        assertEquals(nextDissolveCheckpoint, age, label + " is sampled on time");
+        assertFalse(player().getDead(), label + " player is alive");
+        assertFalse(loop.resolveFadeManager().isActive(), label + " is in the live scene");
+        assertSupplies(dissolve.rings(), dissolve.shield(), label);
+        if (age == DISSOLVE_MIDPOINT) {
+            assertBodyVisible(label);
+            if (captureDirectory != null) {
+                ScreenshotCapture.savePNG(drawGameplay(),
+                        captureDirectory.resolve(dissolve.route() + "-dissolve-midpoint.png"));
+            }
+            nextDissolveCheckpoint = DISSOLVE_END;
+        } else {
+            dissolve = null;
         }
     }
+
+    private record Dissolve(int zone, int act, int installFrame, String route, int rings, ShieldType shield) { }
 
     private void advanceUntil(BooleanSupplier done, int limit, String phase) throws Exception {
         for (int i = 0; i < limit && !done.getAsBoolean(); i++) tick();
