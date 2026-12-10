@@ -3518,6 +3518,15 @@ solo Tails full-chain LBZ moves from f2205 `x` to f12474 `status_byte`
 f12327 `x_speed` (a wall Java lacks at x `$39F5`). The slice and Sonic and
 Tails LBZ stay green.
 
+That wall is Knuckles' own LBZ1 layout. `LBZ1_ScreenInit`
+(sonic3k.asm:110892-110918) sends Knuckles straight to `loc_53F06`, which
+always calls `LBZ1_ModEndingLayout` (111116-111142), the routine that
+"doubles as the layout used by Knuckles in his version of the level". Java
+returned early for Knuckles and kept Sonic's building. With the layout
+applied at init, Knuckles Super LBZ moves from f12327 to f12940
+`queue.s3k_kos_direct.busy` (1383 -> 772 errors, no newly divergent rows).
+Every other r7, segment and release report is unchanged.
+
 The solo Tails `fbz_2` leaf now has its titleless Hidden Palace
 companion, captured as `fbz` was: 33 events, `display_clear` HOLD on f14420
 through `level_setup` HOLD on f14481. The leaf goes from 11 errors at
