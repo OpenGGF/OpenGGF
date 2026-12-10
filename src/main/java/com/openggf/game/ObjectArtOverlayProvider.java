@@ -61,6 +61,10 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
         base.loadArtForZone(zoneIndex);
     }
 
+    @Override public boolean reloadObjectArtForCleanEntry(int artZoneIndex) throws IOException {
+        return base.reloadObjectArtForCleanEntry(artZoneIndex);
+    }
+
     @Override public synchronized PatternSpriteRenderer getRenderer(String key) {
         ObjectSpriteSheet sheet = sheets.get(key);
         if (sheet == null) return base.getRenderer(key);
