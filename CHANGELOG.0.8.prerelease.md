@@ -650,6 +650,12 @@ under the matching area heading; see the
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 
+- After a special-stage return, the CPU sidekick takes the collision path the
+  leader's saved state restored, as it does on the cartridge. Before, Tails
+  stayed on the primary path when Sonic returned to the secondary one, and in
+  Sonic 3 & Knuckles' Mushroom Hill Act 2 he could stop against walls the
+  original never puts in his way.
+
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried
   state is the emerald count, the collision path a special-stage return
