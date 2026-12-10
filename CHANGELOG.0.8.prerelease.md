@@ -711,6 +711,11 @@ under the matching area heading; see the
   Loading Sky Chase also starts the Tornado moving, as the cartridge does, so
   the plane and its rider advance during the title card.
 
+- **Sonic 2** freezes level objects again when the player dies after a fresh
+  level load. The load had left the player's routine at its cleared value,
+  so the cartridge's dead-player object pass never ran and objects such as the
+  Tornado's pilot kept animating.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 

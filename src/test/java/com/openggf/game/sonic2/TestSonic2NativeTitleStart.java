@@ -140,6 +140,45 @@ class TestSonic2NativeTitleStart {
     }
 
     @Test
+    void initialMainPlayerDispatchAdvancesRoutineZeroSoDeathIsVisible() throws Exception {
+        var path = RomTestUtils.ensureSonic2RomAvailable().toPath();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var config = GameServices.configuration();
+            var oldMain = config.getString(SonicConfiguration.MAIN_CHARACTER_CODE);
+            var oldSidekick = config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
+            var oldCrossGame = config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED);
+            try {
+                config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+                config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+                config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+                var loop = boot.boot(path, 0, 0);
+                var level = GameServices.level();
+                NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> Decision.RESUME);
+
+                level.loadZoneAndAct(1, 0);
+                for (int row = 0; row < 300 && NativeLevelLoadAccess.isPending(level); row++) {
+                    loop.step();
+                }
+
+                assertFalse(NativeLevelLoadAccess.isPending(level));
+                var player = GameServices.sprites().getMainPlayable();
+                // Obj01_Init (s2.asm:36179-36180) advances the cleared routine byte.
+                assertNull(player.getObjectRoutineOverride(), "Obj01_Init left routine 0");
+                assertFalse(com.openggf.sprites.playable.NativePlayableRoutine
+                        .isAtOrBeyondDeathForNativeRead(player));
+                player.setDead(true);
+                // RunObjects (s2.asm:29805-29822) then takes RunObjectsWhenPlayerIsDead.
+                assertTrue(com.openggf.sprites.playable.NativePlayableRoutine
+                        .isAtOrBeyondDeathForNativeRead(player));
+            } finally {
+                config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldMain);
+                config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, oldSidekick);
+                config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, oldCrossGame);
+            }
+        }
+    }
+
+    @Test
     void chemicalPlantWaterSurfaceSlotsDispatchAndRewindBeforeDynamicObjects() throws Exception {
         var path = RomTestUtils.ensureSonic2RomAvailable().toPath();
         try (var boot = new HeadlessGameBoot(320, 224)) {
