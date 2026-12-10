@@ -362,6 +362,43 @@ class TestLrzMinibossInstance {
     }
 
     /**
+     * Only {@code loc_7897A} reaches {@code Add_SpriteToCollisionResponseList}, at
+     * {@code loc_789BE} with {@code $20} clear (sonic3k.asm:160483-160508); {@code loc_78946}
+     * (160464-160481) adds nothing. A phantom idle entry shifts the round-robin cursor in
+     * {@code Obj_SuperTailsBirds_FindTarget} (35333-35386) and so which bird takes the drill.
+     */
+    @Test
+    void onlyAFiringUnflashingHandIsOnTheCollisionResponseList() {
+        LrzMinibossHandChild hand = runToFiringHand(false, 0x200);
+        assertFalse(hand.publishesTouchResponseListEntryThisFrame(),
+                "loc_78946 ran on the arming frame and has no collision-list add");
+
+        boss.update(nextFrame(), null);
+        assertTrue(hand.publishesTouchResponseListEntryThisFrame(),
+                "loc_7897A with $20 clear branches to loc_789BE");
+
+        hand.onPlayerAttack(null, null);
+        boss.update(nextFrame(), null);
+        assertTrue(hand.getHitWindowTimer() != 0, "precondition: the hit window is open");
+        assertFalse(hand.publishesTouchResponseListEntryThisFrame(),
+                "a flashing hand skips loc_789BE");
+        for (int i = 0; i < 0x40 && hand.getHitWindowTimer() != 0; i++) {
+            boss.update(nextFrame(), null);
+        }
+        assertTrue(hand.publishesTouchResponseListEntryThisFrame(),
+                "the frame $20 counts out reaches loc_789BE again");
+
+        boss.setHandReloadFlag();
+        boss.update(nextFrame(), null);
+        assertFalse(hand.isFiring(), "precondition: bit 2 reinstalls loc_78946");
+        assertTrue(hand.publishesTouchResponseListEntryThisFrame(),
+                "the hand-back frame still falls through to loc_789BE");
+        boss.update(nextFrame(), null);
+        assertFalse(hand.publishesTouchResponseListEntryThisFrame(),
+                "an idle hand is not a collision-list entry");
+    }
+
+    /**
      * {@code sub_78CF4} (sonic3k.asm:160832-160852): the hand's own hit path. It is gated on
      * {@code collision_flags(a0)} being <b>zero</b> -- the touch pass zeroes it and stows the old
      * value in {@code $25} -- opens a {@code $20}-frame window in {@code $20(a0)}, plays
