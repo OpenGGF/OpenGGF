@@ -499,6 +499,52 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         return List.copyOf(steps);
     }
 
+    /** True only while {@link #loadResultsBackdrop} runs its synchronous reload. */
+    private static boolean resultsBackdropLoad;
+
+    /**
+     * Runs the engine's $1701 reload behind a Super Emerald results screen.
+     * SpecialStage_Results' loc_2E16C (sonic3k.asm:63214-63225) rebuilds the
+     * sanctuary through Load_Sprites and the level setup, without
+     * SpawnLevelMainSprites, so it restores no powerup.
+     */
+    public static void loadResultsBackdrop(Runnable load) {
+        boolean previous = resultsBackdropLoad;
+        resultsBackdropLoad = true;
+        try {
+            load.run();
+        } finally {
+            resultsBackdropLoad = previous;
+        }
+    }
+
+    /**
+     * The Saved2 arm of SpawnLevelMainSprites_SpawnPowerup on a fresh $1701 load.
+     * SSEntryFlash_GoSS runs Save_Level_Data2, which stores Player 1's
+     * status_secondary in Saved2_status_secondary (sonic3k.asm:61792), and then
+     * loc_618AC restarts into $1701 with Last_star_post_hit zero
+     * (128465-128471). loc_63B4 clears Saved2 on such a load except for $1600,
+     * $1700 and $1701 (7826-7849), and zone $17 reaches loc_69E0 (8303-8310).
+     * There Saved_status_secondary is zero, so the Saved2 elemental bits give
+     * the shield (8311-8355). A return with Last_star_post_hit set restores the
+     * shield through BigRingReturnState instead.
+     *
+     * <p>loc_69E0 also clears Saved2_status_secondary (8318). The saved state is
+     * left intact here: the recorded S+T run still restores the shield on the
+     * later Mushroom Hill return, and the write that refills Saved2 in between
+     * is not yet identified.
+     */
+    static void restoreSaved2ShieldOnFreshSanctuaryLoad(
+            com.openggf.level.LevelTransitionCoordinator transitions, AbstractPlayableSprite player) {
+        var saved = transitions.getBigRingReturn();
+        if (saved == null || transitions.isLastStarPostHitSet() || saved.savedShieldType() == null) {
+            return;
+        }
+        if (player != null) {
+            player.giveShield(saved.savedShieldType());
+        }
+    }
+
     // BEGIN HCZ1_DIRECT_FF_SELECTED_CANCEL: existing load-failure lifecycle revokes pending/committed authority.
     @Override
     public void cancelPendingLevelLoadWork() {
@@ -538,6 +584,11 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 boolean savedEntry = ctx.hasCheckpoint() || level.hasBigRingReturn() || level.isBonusStageReturn();
                 int zone = level.getCurrentZone();
                 int act = level.getCurrentAct();
+                if (Sonic3kLevelResourceProfile.isHpzSanctuary(zone, act)
+                        && !resultsBackdropLoad && !isSanctuaryResultsBackdrop(ctx, zone, act)) {
+                    restoreSaved2ShieldOnFreshSanctuaryLoad(level.getTransitions(),
+                            GameServices.sprites().getMainPlayable());
+                }
                 if (ctx.permitsInitialProcessSpritesRequest()
                         && !isSanctuaryResultsBackdrop(ctx, zone, act)
                         && !com.openggf.game.LevelLoadRuntimeAccess.hasSceneSpawnYOverride(ctx)

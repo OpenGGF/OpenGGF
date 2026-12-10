@@ -656,6 +656,10 @@ under the matching area heading; see the
   Sonic 3 & Knuckles' Mushroom Hill Act 2 he could stop against walls the
   original never puts in his way.
 
+- In Sonic 3 & Knuckles, a Fire, Lightning or Bubble shield carried into a
+  giant ring now survives the trip to the Hidden Palace Super Emerald shrine, as
+  on the cartridge. Before, the player arrived without it.
+
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried
   state is the emerald count, the collision path a special-stage return

@@ -134,6 +134,40 @@ public class TestSonic3kLevelInitProfile {
         assertTrue(steps.stream().anyMatch(s -> s.name().equals("RequestTitleCard")), "Should include RequestTitleCard");
     }
 
+    /**
+     * loc_618AC's $1701 restart keeps Saved2_status_secondary through loc_63B4,
+     * so loc_69E0 gives its Fire shield to the fresh player.
+     */
+    @Test
+    void freshSanctuaryLoadGivesTheSaved2Shield() {
+        var transitions = new com.openggf.level.LevelTransitionCoordinator();
+        transitions.saveBigRingReturn(new com.openggf.level.BigRingReturnState(
+                0x1640, 0x0380, 0x15A0, 0x0300, 10, (byte) 0x0C, (byte) 0x0D, 0x1000, 0, 0,
+                0L, 0, 1 << 4, 0x0701, false, 7, 1, -1, -1, 0, 0, 0, 0), null);
+        transitions.clearLastStarPostHit();
+        var player = org.mockito.Mockito.mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+
+        Sonic3kLevelInitProfile.restoreSaved2ShieldOnFreshSanctuaryLoad(transitions, player);
+
+        org.mockito.Mockito.verify(player).giveShield(com.openggf.game.ShieldType.FIRE);
+    }
+
+    /** A Saved2 return restores the shield through BigRingReturnState, not here. */
+    @Test
+    void sanctuaryReturnLeavesTheSaved2ShieldToTheReturnRestore() {
+        var transitions = new com.openggf.level.LevelTransitionCoordinator();
+        transitions.saveBigRingReturn(new com.openggf.level.BigRingReturnState(
+                0x1640, 0x0380, 0x15A0, 0x0300, 10, (byte) 0x0C, (byte) 0x0D, 0x1000, 0, 0,
+                0L, 0, 1 << 4, 0x0701, false, 7, 1, -1, -1, 0, 0, 0, 0), null);
+        transitions.setLastStarPostHit();
+        var player = org.mockito.Mockito.mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+
+        Sonic3kLevelInitProfile.restoreSaved2ShieldOnFreshSanctuaryLoad(transitions, player);
+
+        org.mockito.Mockito.verifyNoInteractions(player);
+        assertEquals(com.openggf.game.ShieldType.FIRE, transitions.getBigRingReturn().savedShieldType());
+    }
+
 }
 
 
