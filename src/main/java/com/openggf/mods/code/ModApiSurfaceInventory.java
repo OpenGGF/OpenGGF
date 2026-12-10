@@ -115,6 +115,7 @@ public final class ModApiSurfaceInventory {
             "com.openggf.level.objects.mod.ModTouchPolicy",
             "com.openggf.level.objects.mod.NativeSprings",
             "com.openggf.mods.title.StockTitleArtwork",
+            "com.openggf.mods.title.StockTitleBackground",
             // Explicitly required transitive creator contracts.
             "com.openggf.game.GameModule",
             "com.openggf.game.LevelInputOverlay",

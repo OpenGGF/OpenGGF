@@ -2268,6 +2268,13 @@ under the matching area heading; see the
   the top bar flashes for the last third of intervals under nine seconds. Settings
   saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
+- **Supported Mod API title zone preview & Infinite Sonic:** Added
+  `StockTitleBackground.attachSonic1ZonePreview(...)` and
+  `ObjectManager.hasActiveLostRings()`, and migrated **Infinite Sonic**
+  onto `ModTouchPolicy` and injected title audio/graphics. **Infinite Sonic**
+  now builds cleanly under the strict supported-consumption guard and leaves
+  the pending-migration list (1 example remaining: `typing-of-the-hedgehog`).
+
 - **Supported Mod API springs, title art & Putt-Putt Paradise:** Added
   `NativeSprings` (`NativeSpringRecipe`, `SpringSideEntry`), `StockTitleArtwork`
   for detached Sonic 2 title art, and `TitleScreenProvider.draw(GraphicsManager)`.

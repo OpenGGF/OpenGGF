@@ -1033,6 +1033,7 @@ CF-ANNOTATION TYPE com.openggf.mods.state.ModSaveWriteResult visible @com.opengg
 CF-ANNOTATION TYPE com.openggf.mods.state.SnapshotRandom visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.state.VersionedSettings visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.title.StockTitleArtwork visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.title.StockTitleBackground visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.AtlasFont visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.AtlasFont$GlyphCase visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.BitmapFont visible @com.openggf.game.ModApi
@@ -10467,6 +10468,7 @@ METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void markSpawn
 METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void releaseParentSlotKeepingChildren(com.openggf.level.objects.ObjectManager,com.openggf.level.objects.AbstractObjectInstance)
 METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void releaseSpawnForRespawn(com.openggf.level.objects.ObjectManager,com.openggf.level.objects.ObjectInstance,com.openggf.level.objects.ObjectSpawn)
 METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void removeSpawnFromActive(com.openggf.level.objects.ObjectManager,com.openggf.level.objects.ObjectSpawn)
+METHOD com.openggf.level.objects.ObjectManager public  boolean hasActiveLostRings()
 METHOD com.openggf.level.objects.ObjectManager public  boolean hasFreeDynamicSlot()
 METHOD com.openggf.level.objects.ObjectManager public  boolean hasObjectStandingBit(com.openggf.game.PlayableEntity,com.openggf.level.objects.ObjectInstance)
 METHOD com.openggf.level.objects.ObjectManager public  boolean isRemembered(com.openggf.level.objects.ObjectSpawn)
@@ -13052,6 +13054,15 @@ METHOD com.openggf.mods.title.StockTitleArtwork public  void drawScrollingBackgr
 METHOD com.openggf.mods.title.StockTitleArtwork public  void drawSpriteFrame(com.openggf.graphics.GraphicsManager,int,float,float,int,int,float,boolean)
 METHOD com.openggf.mods.title.StockTitleArtwork public  void initialize()
 METHOD com.openggf.mods.title.StockTitleArtwork public,static  com.openggf.mods.title.StockTitleArtwork sonic2()
+METHOD com.openggf.mods.title.StockTitleBackground public  com.openggf.level.Level previewLevel(int)
+METHOD com.openggf.mods.title.StockTitleBackground public  int backgroundVScroll()
+METHOD com.openggf.mods.title.StockTitleBackground public  int showingZone()
+METHOD com.openggf.mods.title.StockTitleBackground public  int[] scrollLines()
+METHOD com.openggf.mods.title.StockTitleBackground public  void reset()
+METHOD com.openggf.mods.title.StockTitleBackground public  void setActive(boolean)
+METHOD com.openggf.mods.title.StockTitleBackground public  void update(int)
+METHOD com.openggf.mods.title.StockTitleBackground public,static  com.openggf.mods.title.StockTitleBackground attachSonic1ZonePreview(com.openggf.game.TitleScreenProvider,com.openggf.game.ZoneRegistry,int,java.util.function.IntSupplier)
+METHOD com.openggf.mods.title.StockTitleBackground public,static  int backgroundTileWord(com.openggf.level.Level,int,int)
 METHOD com.openggf.mods.ui.AtlasFont public  int height()
 METHOD com.openggf.mods.ui.AtlasFont public  int width(java.lang.String)
 METHOD com.openggf.mods.ui.AtlasFont public  void draw(com.openggf.mods.scene.SceneCanvas,java.lang.String,int,int,int,int)
@@ -19310,6 +19321,7 @@ TYPE class public,final com.openggf.mods.state.ModSaveSlot<T> SUPER java.lang.Ob
 TYPE class public,final com.openggf.mods.state.SnapshotRandom SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.state.VersionedSettings SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.title.StockTitleArtwork SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.title.StockTitleBackground SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.AtlasFont SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.BitmapFont SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.CompactFont SUPER java.lang.Object
@@ -21436,6 +21448,7 @@ TYPE-ANNOTATION com.openggf.mods.state.ModSaveWriteResult @com.openggf.game.ModA
 TYPE-ANNOTATION com.openggf.mods.state.SnapshotRandom @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.VersionedSettings @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.title.StockTitleArtwork @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.title.StockTitleBackground @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.AtlasFont @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.AtlasFont$GlyphCase @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.BitmapFont @com.openggf.game.ModApi

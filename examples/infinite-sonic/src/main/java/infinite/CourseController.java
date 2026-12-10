@@ -189,6 +189,7 @@ public final class CourseController extends AbstractObjectInstance implements Mo
     }
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (player == null || exitRequested) return;
+        session().bindObjects(services().objectManager());
         if (Math.floorMod(vIntRunCount, 120) == 0) services().gameService(Leaderboard.class).flush();
         services().levelGamestate().pauseTimer();
         services().levelManager().setForceHudSuppressed(true);
@@ -716,10 +717,7 @@ public final class CourseController extends AbstractObjectInstance implements Mo
     }
 
     private boolean spilledRings() {
-        for (var object : services().objectManager().getActiveObjects()) {
-            if (object instanceof com.openggf.level.rings.LostRingObjectInstance && !object.isDestroyed()) return true;
-        }
-        return false;
+        return services().objectManager().hasActiveLostRings();
     }
 
     /** Loaded stock platforms. The course places no other stock objects with these ids. */
