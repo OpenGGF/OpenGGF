@@ -106,7 +106,7 @@ class TestS2BossRushRunwayAdvance {
                             GameServices.level().getFrameCounter(),
                             right ? AbstractPlayableSprite.INPUT_RIGHT : 0, 0, false, "")),
                     name -> {
-                        RgbaImage image = session.render();
+                        RgbaImage image = session.render(!name.equals("outgoing-tiles"));
                         ScreenshotCapture.savePNG(image, output.resolve(name + ".png"));
                         return image;
                     }, levelStarts, true);
@@ -184,7 +184,8 @@ class TestS2BossRushRunwayAdvance {
         int sx = player.getCentreX() - camera.getXCopy();
         int sy = player.getCentreY() - camera.getYCopy();
         short oldV = GameServices.parallax().getVscrollFactorBG();
-        RgbaImage outgoing = capture.frame("outgoing");
+        RgbaImage outgoingTiles = capture.frame("outgoing-tiles");
+        capture.frame("outgoing");
         assertTrue(handle.advanceEncounter(encounter), "advance reserves the matching completed build");
         assertTrue(handle.encounterReady(), "an accepted command does not resample mid-step");
         assertFalse(handle.advanceEncounter(encounter), "only one advance may be queued");
@@ -215,10 +216,12 @@ class TestS2BossRushRunwayAdvance {
         Scroll install = scroll();
         RgbaImage firstPicture = capture.frame("install");
         capture.frame("dissolve-00");
-        if (outgoing != null) {
-            for (int y = 60; y < outgoing.height(); y++) {
-                for (int x = 0; x < outgoing.width(); x++) {
-                    assertEquals(outgoing.argb(x, y), firstPicture.argb(x, y), "install draws the retained world");
+        if (outgoingTiles != null) {
+            // The band between the HUD and Sonic contains only the tile planes.
+            for (int y = 60; y < 100; y++) {
+                for (int x = 0; x < outgoingTiles.width(); x++) {
+                    assertEquals(outgoingTiles.argb(x, y), firstPicture.argb(x, y),
+                            "install keeps the outgoing tile colours");
                 }
             }
         }

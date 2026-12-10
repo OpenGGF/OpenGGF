@@ -1703,12 +1703,12 @@ public final class LevelRenderer {
         }
         try {
             drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope);
+            enqueueRunwayTerrainDissolve(options);
             drawSceneSprites(spriteManager, options, camera);
             if (sceneScope != null) lm.graphicsManager.registerCommand(sceneScope.endCommand());
         } finally {
             viewportBuffer[0] = viewportX; viewportBuffer[1] = viewportY;
         }
-        enqueueRunwayDissolve(options);
         PerformanceProfiler profiler = lm.profiler;
         DebugOverlayManager overlayManager = lm.overlayManager;
         if (options.includeHud() && hudUnderlay != null) {
@@ -1745,14 +1745,18 @@ public final class LevelRenderer {
         lm.graphicsManager.enqueueDefaultShaderState();
     }
 
-    private void enqueueRunwayDissolve(LevelManager.LevelRenderOptions options) {
+    /**
+     * Tile colors are already composited here. The sprite pass still reads the live
+     * tile priority mask, so the outgoing colors cannot change sprite occlusion.
+     */
+    private void enqueueRunwayTerrainDissolve(LevelManager.LevelRenderOptions options) {
         if (cinematicDraw || !options.hasGameplayPass() || lm.graphicsManager.isHeadlessMode()) return;
         if (lm.runway.retaining()) {
-            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainScene());
+            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
         } else {
             float opacity = lm.runway.opacity();
             if (opacity > 0) lm.graphicsManager.registerCommand(
-                    (x, y, w, h) -> scenePresentationPass.blendRetainedScene(lm.graphicsManager, opacity));
+                    (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
         }
     }
 

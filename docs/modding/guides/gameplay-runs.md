@@ -232,8 +232,9 @@ cases. A successful command reserves the prepared build for the next boundary.
 Use the destination's engine zone and act indices, an arrival centre in world pixels,
 and its native music ID. Pass `-1` to keep
 the current music. The reload preserves the team's relative screen positions and the main
-player's loadout. The outgoing scenery and sprites dissolve into the new scene over 22
-level frames while the HUD and run overlay draw normally. The destination's native events
+player's loadout. The tile planes dissolve over 22 level frames. The destination's
+sprites use their normal opacity and tile priority, and the HUD and run overlay draw
+normally. The destination's native events
 take over on the next gameplay step. The host stays active and retries start at the new encounter's arrival position.
 `onLevelReady` still announces full loads such as retries. Record runway and advance
 commands with their step numbers if you replay a hosted attempt.

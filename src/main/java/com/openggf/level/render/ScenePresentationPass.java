@@ -26,7 +26,7 @@ public final class ScenePresentationPass {
     private ShaderProgram shader;
     private int vao, worldFbo, worldTexture, terrainFbo, terrainTexture, sceneryTexture;
     private int width, height;
-    private int retainedTexture, retainedWidth, retainedHeight;
+    private int retainedTerrainTexture, retainedWidth, retainedHeight;
 
     /** Immutable draw input. Resolving or drawing it never advances the presentation clock. */
     public record Frame(boolean negative, boolean mirrorX, boolean mirrorY, float scaleX, float scaleY,
@@ -228,16 +228,16 @@ public final class ScenePresentationPass {
         vao = glGenVertexArrays();
     }
 
-    /** Copies the composited scene before the HUD commands reach the framebuffer. */
-    public void retainScene() {
+    /** Copies both tile planes after terrain composition and before sprite submission. */
+    public void retainTerrain() {
         int[] viewport = new int[4];
         glGetIntegerv(GL_VIEWPORT, viewport);
         if (viewport[2] <= 0 || viewport[3] <= 0) return;
         int binding = glGetInteger(GL_TEXTURE_BINDING_2D);
         int readFbo = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-        if (retainedTexture == 0) retainedTexture = glGenTextures();
+        if (retainedTerrainTexture == 0) retainedTerrainTexture = glGenTextures();
         glBindFramebuffer(GL_READ_FRAMEBUFFER, glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING));
-        glBindTexture(GL_TEXTURE_2D, retainedTexture);
+        glBindTexture(GL_TEXTURE_2D, retainedTerrainTexture);
         try {
             if (retainedWidth != viewport[2] || retainedHeight != viewport[3]) {
                 retainedWidth = viewport[2];
@@ -258,12 +258,12 @@ public final class ScenePresentationPass {
         }
     }
 
-    public void blendRetainedScene(GraphicsManager graphics, float opacity) {
-        if (retainedTexture == 0 || opacity <= 0) return;
+    public void blendRetainedTerrain(GraphicsManager graphics, float opacity) {
+        if (retainedTerrainTexture == 0 || opacity <= 0) return;
         var saved = new State(graphics);
         try {
             ensureShader();
-            drawTexture(retainedTexture, Frame.stock(0, 0), retainedWidth, retainedHeight, -1,
+            drawTexture(retainedTerrainTexture, Frame.stock(0, 0), retainedWidth, retainedHeight, -1,
                     true, new float[]{0, 0, 0, 1}, opacity);
         } finally {
             saved.restore(graphics);
@@ -342,8 +342,8 @@ public final class ScenePresentationPass {
 
     public void cleanup() {
         destroyBuffers();
-        if (retainedTexture != 0) glDeleteTextures(retainedTexture);
-        retainedTexture = retainedWidth = retainedHeight = 0;
+        if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
+        retainedTerrainTexture = retainedWidth = retainedHeight = 0;
         if (shader != null) {
             int program = glGetInteger(GL_CURRENT_PROGRAM), ownedProgram = shader.getProgramId();
             shader.cleanup(); shader = null;
