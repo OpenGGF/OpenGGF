@@ -28,7 +28,7 @@ class TestEncounterDissolve {
                 var level = mock(LevelManager.class);
                 var runway = new LevelRunway(level);
                 int installFrame = 100;
-                var phase = new LevelRunway.State(null, 0, null, false, installFrame);
+                var phase = new LevelRunway.State(null, 0, false, installFrame);
                 runway.restore(new LevelRunway.Snapshot(phase, null, -1, -1));
                 int lastRed = 256;
                 assertEquals(22, LevelRunway.DISSOLVE_FRAMES);

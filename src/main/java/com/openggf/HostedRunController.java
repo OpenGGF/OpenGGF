@@ -209,6 +209,10 @@ final class HostedRunController {
         return levelCovered;
     }
 
+    private static boolean encounterControlAllowed() {
+        return TraceSessionLauncher.active() == null && !TraceSessionLauncher.isRunFrameDriverActive();
+    }
+
     /** Gives the run's characters a released controller while the host holds them. */
     private void applyControlHold() {
         var sprites = GameServices.spritesOrNull();
@@ -338,6 +342,9 @@ final class HostedRunController {
             return true;
         }
         try {
+            if (handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
+                LevelFrameRuntimeAccess.sampleEncounterReadiness(GameServices.levelOrNull(), encounterControlAllowed());
+            }
             if (overlay != null) {
                 overlay.update(input);
                 if (host == null || leaveReason != null) {
@@ -789,16 +796,26 @@ final class HostedRunController {
 
         @Override
         public boolean prepareEncounter(int zone, int act) {
-            return LevelFrameRuntimeAccess.prepareEncounter(encounterLevel(), zone, act);
+            return encounterControlAllowed()
+                    && LevelFrameRuntimeAccess.prepareEncounter(encounterLevel(), zone, act);
         }
 
         @Override
-        public void advanceEncounter(Encounter encounter) {
+        public boolean encounterReady() {
+            return active && levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT
+                    && encounterControlAllowed() && LevelFrameRuntimeAccess.encounterReady(GameServices.levelOrNull());
+        }
+
+        @Override
+        public boolean advanceEncounter(Encounter encounter) {
             Objects.requireNonNull(encounter, "encounter");
-            LevelFrameRuntimeAccess.advanceEncounter(encounterLevel(), encounter.zone(), encounter.act(),
-                    encounter.centreX(), encounter.centreY(), encounter.musicId());
+            if (!encounterReady() || !LevelFrameRuntimeAccess.advanceEncounter(encounterLevel(),
+                    encounter.zone(), encounter.act(), encounter.centreX(), encounter.centreY(), encounter.musicId())) {
+                return false;
+            }
             actCompleteSeen = false;
             stopSpectating();
+            return true;
         }
 
         private LevelManager encounterLevel() {

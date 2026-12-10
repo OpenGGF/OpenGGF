@@ -82,7 +82,6 @@ import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.level.resources.DeferredLevelResourceTracker;
-import com.openggf.level.resources.DeferredLevelResourceLoader;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
@@ -830,13 +829,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     /** Drops any level build prepared for a transition that will no longer happen. */
     @EngineOnly
     public void discardPreparedLevelLoad() {
-        preparedLoads.preparer.discard();
+        preparedLoads.discard();
     }
 
     /** Number of level installs served from a prepared build; test observability. */
     @EngineOnly
     public int preparedLevelInstallCount() {
-        return preparedLoads.preparer.installedFromPreparedCount();
+        return preparedLoads.installedCount();
     }
 
     @EngineOnly
@@ -852,6 +851,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             int levelIndex,
             DeferredLevelResourceTracker deferredResources,
             String mutationKey) throws IOException {
+        return loadActTransitionLevelData(levelIndex, deferredResources, mutationKey, null);
+    }
+
+    Level loadActTransitionLevelData(int levelIndex, DeferredLevelResourceTracker deferredResources,
+                                     String mutationKey, LevelPreparedLoads.EncounterBuild encounter) throws IOException {
         installGameplayInputFilter();
         contributedZoneRuntime.clear();
         activeModZoneRuntimeContribution = gameModule == null ? null
@@ -861,30 +865,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         activeCustomZonePaletteBridge = null;
         DeferredLevelResourceTracker activeDeferredResources = deferredResources != null
                 ? deferredResources : DeferredLevelResourceTracker.none();
-        Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
-        PreparedLevelBuild prepared = null;
-        if (loaded != null) {
-            discardPreparedLevelLoad();
-        } else {
-            prepared = preparedLoads.takeActTransition(this, levelIndex, mutationKey, activeDeferredResources);
-            if (prepared != null) {
-                loaded = ((PreparableLevelLoader) game).installPreparedLevel(prepared);
-            } else if (activeDeferredResources.hasExplicitPolicy()
-                    && game instanceof DeferredLevelResourceLoader loader) {
-                loaded = loader.loadLevelWithDeferredResources(levelIndex, activeDeferredResources);
-            } else {
-                if (!activeDeferredResources.isEmpty()) {
-                    throw new IllegalStateException(
-                            game.getIdentifier() + " does not support deferred level resources");
-                }
-                loaded = game.loadLevel(levelIndex);
-            }
-        }
+        var data = preparedLoads.loadActData(this, levelIndex, mutationKey, activeDeferredResources, encounter);
+        Level loaded = data.level();
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
         writeCurrentLevel(loaded);
         installHudProfile();
         rebuildLevelDerivedState();
-        preparedLoads.adoptTilemaps(this, gameState, prepared);
+        preparedLoads.adoptTilemaps(this, gameState, data.prepared());
         return loaded;
     }
 

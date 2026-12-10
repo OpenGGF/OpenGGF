@@ -4,6 +4,8 @@ import com.openggf.level.resources.PreparedLevelBuild;
 
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -179,6 +181,34 @@ final class LevelLoadPreparer {
         } finally {
             if (interrupted) Thread.currentThread().interrupt();
         }
+    }
+
+    /** Hosted callers can replace a request without joining either worker. */
+    synchronized boolean prepareHostedEncounter(Object owner, int levelIndex, Callable<PreparedLevelBuild> task) {
+        retireHostedEncounter();
+        if (!enabled) return false;
+        var build = CompletableFuture.supplyAsync(() -> {
+            try {
+                return task.call();
+            } catch (Exception failure) {
+                throw new CompletionException(failure);
+            }
+        }, EXECUTOR);
+        pending = new Pending(owner, Purpose.ACT_TRANSITION, levelIndex, null, true, build);
+        return true;
+    }
+
+    synchronized void retireHostedEncounter() {
+        if (pending != null) retireWithoutWaiting();
+    }
+
+    /** Reads only successful completions and leaves the result available for reservation. */
+    synchronized PreparedLevelBuild readyHostedEncounter(Object owner, int levelIndex) {
+        if (pending == null || pending.owner() != owner || pending.levelIndex() != levelIndex
+                || pending.future().state() != Future.State.SUCCESS) {
+            return null;
+        }
+        return pending.future().resultNow();
     }
 
     /** Number of installs served from a prepared build (test observability). */

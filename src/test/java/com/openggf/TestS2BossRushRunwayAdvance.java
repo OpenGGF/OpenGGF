@@ -85,8 +85,11 @@ class TestS2BossRushRunwayAdvance {
         var controller = new HostedRunController(GameServices.configuration());
         RunHandle handle = controller.begin(spec, host);
         controller.onLevelReady(false);
-        runRoute(handle, fixture.sprite(), right -> fixture.stepFrame(false, false, false, right, false),
-                name -> null, levelStarts, false);
+        var input = new com.openggf.control.InputHandler();
+        runRoute(handle, fixture.sprite(), right -> {
+            assertTrue(controller.admitStep(input));
+            fixture.stepFrame(false, false, false, right, false);
+        }, name -> null, levelStarts, false);
     }
 
     private static void runWithCapture(RunSpec spec, RunHost host, List<Entry> levelStarts) throws Exception {
@@ -121,50 +124,74 @@ class TestS2BossRushRunwayAdvance {
         Camera camera = GameServices.camera();
         defeatEhzBoss(player, step);
         int oldPrepared = level.preparedLevelInstallCount();
-        assertTrue(handle.prepareEncounter(CPZ, ACT_2));
+        var encounter = new RunHandle.Encounter(CPZ, ACT_2, CPZ_X, CPZ_Y, Sonic2Music.CHEMICAL_PLANT.id);
+        var ehz = level.getCurrentLevel();
+        try (var worker = PreparedLevelWorkerTestSync.holdWorker()) {
+            assertTrue(handle.prepareEncounter(CPZ, ACT_2));
+            assertFalse(handle.encounterReady(), "submission is not readiness");
+            assertFalse(handle.advanceEncounter(encounter), "an unfinished build cannot queue an advance");
 
-        int floorDelta = flatTileAdjustment(player);
-        handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
-        NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
-        player.setInvulnerableFrames(0);
-        handle.setPlayerLoadout(17, ShieldType.BASIC);
-        player.setGSpeed((short) SPEED);
-        player.setXSpeed((short) SPEED);
-        player.setSubpixelRaw(FRACTION, player.getYSubpixelRaw());
+            int floorDelta = flatTileAdjustment(player);
+            handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
+            NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
+            player.setInvulnerableFrames(0);
+            handle.setPlayerLoadout(17, ShieldType.BASIC);
+            player.setGSpeed((short) SPEED);
+            player.setXSpeed((short) SPEED);
+            player.setSubpixelRaw(FRACTION, player.getYSubpixelRaw());
 
-        int wraps = 0;
-        for (int frame = 0; frame < 180; frame++) {
-            int oldX = camera.getX();
-            int oldBg = bgLine120();
-            int screenX = player.getCentreX() - camera.getXCopy();
-            step.accept(true);
-            assertFalse(player.getAir(), "grounded at runway frame " + frame);
-            assertEquals(0, player.getAngle(), "flat runway");
-            var stripObjects = level.getObjectManager().getActiveObjects().stream()
-                    .filter(object -> !(object instanceof PowerUpObject))
-                    .filter(object -> object.getX() >= STRIP_LEFT && object.getX() < STRIP_RIGHT).toList();
-            assertTrue(stripObjects.isEmpty(), () -> "Arena objects entered the strip: " + stripObjects);
-            if (camera.getX() < oldX) {
-                int continuousX = camera.getX() + (++wraps * PERIOD);
-                assertWrap(player, camera, screenX, continuousX, bgLine120());
-                assertTrue(Math.abs(bgLine120() - oldBg) <= 1, "no parallax jump at wrap " + wraps);
-                if (wraps == 1) {
-                    capture.frame("wrap");
-                    int staleAtWrap = -((camera.getX() + 15) >> 4);
-                    assertThrows(AssertionFailedError.class,
-                            () -> assertWrap(player, camera, screenX, continuousX, staleAtWrap));
+            int wraps = 0;
+            for (int frame = 0; frame < 180; frame++) {
+                int oldX = camera.getX();
+                int oldBg = bgLine120();
+                int screenX = player.getCentreX() - camera.getXCopy();
+                step.accept(true);
+                assertFalse(player.getAir(), "grounded at runway frame " + frame);
+                assertEquals(0, player.getAngle(), "flat runway");
+                var stripObjects = level.getObjectManager().getActiveObjects().stream()
+                        .filter(object -> !(object instanceof PowerUpObject))
+                        .filter(object -> object.getX() >= STRIP_LEFT && object.getX() < STRIP_RIGHT).toList();
+                assertTrue(stripObjects.isEmpty(), () -> "Arena objects entered the strip: " + stripObjects);
+                if (camera.getX() < oldX) {
+                    int continuousX = camera.getX() + (++wraps * PERIOD);
+                    assertWrap(player, camera, screenX, continuousX, bgLine120());
+                    assertTrue(Math.abs(bgLine120() - oldBg) <= 1, "no parallax jump at wrap " + wraps);
+                    if (wraps == 1) {
+                        capture.frame("wrap");
+                        int staleAtWrap = -((camera.getX() + 15) >> 4);
+                        assertThrows(AssertionFailedError.class,
+                                () -> assertWrap(player, camera, screenX, continuousX, staleAtWrap));
+                    }
                 }
             }
+            assertTrue(wraps >= 8, "at least eight wraps, observed " + wraps);
+
+            assertFalse(handle.encounterReady(), "the build is still blocked after eight wraps");
+            assertThrows(AssertionFailedError.class, () ->
+                    assertTrue(handle.encounterReady(), "submission must fail a ready comparison"));
+            assertFalse(handle.advanceEncounter(encounter));
+            assertSame(ehz, level.getCurrentLevel(), "refused advance cannot synchronously switch the act");
+            assertEquals(oldPrepared, level.preparedLevelInstallCount());
         }
-        assertTrue(wraps >= 8, "at least eight wraps, observed " + wraps);
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        assertFalse(handle.encounterReady(), "worker completion does not change the current step's sample");
+        assertFalse(handle.advanceEncounter(encounter), "advance uses the same step's sample");
+        step.accept(true);
+        assertTrue(handle.encounterReady(), "the next step observes the completed preparation");
+        assertFalse(handle.advanceEncounter(new RunHandle.Encounter(CPZ, 0, CPZ_X, CPZ_Y, -1)),
+                "a ready build for CPZ2 cannot queue CPZ1");
 
         int sx = player.getCentreX() - camera.getXCopy();
         int sy = player.getCentreY() - camera.getYCopy();
         short oldV = GameServices.parallax().getVscrollFactorBG();
         RgbaImage outgoing = capture.frame("outgoing");
-        PreparedLevelWorkerTestSync.awaitSubmittedWork();
-        handle.advanceEncounter(new RunHandle.Encounter(CPZ, ACT_2, CPZ_X, CPZ_Y, Sonic2Music.CHEMICAL_PLANT.id));
+        assertTrue(handle.advanceEncounter(encounter), "advance reserves the matching completed build");
+        assertTrue(handle.encounterReady(), "an accepted command does not resample mid-step");
+        assertFalse(handle.advanceEncounter(encounter), "only one advance may be queued");
+        assertEquals(oldPrepared, level.preparedLevelInstallCount(), "the install waits for the frame boundary");
         step.accept(true);
+
+        assertFalse(handle.encounterReady(), "the next encounter has no preparation yet");
 
         assertTrue(handle.isActive());
         assertEquals(CPZ, level.getCurrentZone());

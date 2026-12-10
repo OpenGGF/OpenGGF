@@ -60,9 +60,17 @@ public final class LevelFrameRuntimeAccess {
         return level.runway.prepare(zone, act);
     }
 
-    public static void advanceEncounter(LevelManager level, int zone, int act,
-                                        int centreX, int centreY, int musicId) {
-        level.runway.advance(new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
+    public static void sampleEncounterReadiness(LevelManager level, boolean allowed) {
+        if (level != null && level.runway != null) level.runway.sampleReadiness(allowed);
+    }
+
+    public static boolean encounterReady(LevelManager level) {
+        return level != null && level.runway != null && level.runway.encounterReady();
+    }
+
+    public static boolean advanceEncounter(LevelManager level, int zone, int act,
+                                           int centreX, int centreY, int musicId) {
+        return level.runway.advance(new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
     }
 
     public static boolean isEncounterAdvance(LevelManager level, SeamlessLevelTransitionRequest request) {

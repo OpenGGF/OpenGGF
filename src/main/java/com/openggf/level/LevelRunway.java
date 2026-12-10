@@ -26,6 +26,12 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private final LevelManager manager;
     private State state = State.IDLE;
     private Arrival retryTarget;
+    @RewindTransient(reason = "Host-only worker readiness is sampled again after rewind")
+    private LevelPreparedLoads.EncounterTarget preparation;
+    @RewindTransient(reason = "The host observes only this step's completed build")
+    private LevelPreparedLoads.EncounterBuild sampledBuild;
+    @RewindTransient(reason = "Worker-dependent host commands cannot be replayed from a rewind snapshot")
+    private Advance pendingAdvance;
     @RewindTransient(reason = "Request identity is used only during the frame-boundary dispatch")
     private SeamlessLevelTransitionRequest dispatch;
 
@@ -37,8 +43,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         boolean contains(int x) { return x >= recipe.left() && x < recipe.right(); }
     }
 
-    record State(Strip strip, int distance, Encounter pending, boolean retaining, int installedAt) {
-        private static final State IDLE = new State(null, 0, null, false, -1);
+    private record Advance(Encounter arrival, LevelPreparedLoads.EncounterBuild reserved) { }
+
+    record State(Strip strip, int distance, boolean retaining, int installedAt) {
+        private static final State IDLE = new State(null, 0, false, -1);
     }
 
     record Arrival(int centreX, int centreY) { }
@@ -49,7 +57,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     void start(Recipe recipe) {
         Objects.requireNonNull(recipe, "runway");
-        if (state.strip() != null || state.pending() != null) {
+        if (state.strip() != null || pendingAdvance != null) {
             throw new IllegalStateException("A runway or encounter advance is already active");
         }
         Level level = manager.level;
@@ -71,7 +79,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             throw new IllegalArgumentException("Runway must enclose the live camera and a complete repeat of the source terrain");
         }
         stitch(level, recipe, blockWidth);
-        state = new State(new Strip(recipe, period), 0, null, true, -1);
+        state = new State(new Strip(recipe, period), 0, true, -1);
         releaseBounds();
         retireArenaObjects();
     }
@@ -146,7 +154,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
-        state = new State(strip, state.distance() + delta, state.pending(), state.retaining(), -1);
+        state = new State(strip, state.distance() + delta, state.retaining(), -1);
     }
 
     private void retireArenaObjects() {
@@ -172,15 +180,29 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     boolean prepare(int zone, int act) {
         validateTarget(zone, act);
-        state = new State(state.strip(), state.distance(), state.pending(), true, -1);
-        return manager.prepareActTransitionLevelLoad(zone, act, null);
+        if (pendingAdvance != null) return false;
+        retirePreparation();
+        preparation = manager.preparedLoads.prepareHostedEncounter(manager, zone, act);
+        if (preparation == null) return false;
+        state = new State(state.strip(), state.distance(), true, -1);
+        return true;
     }
 
-    void advance(Encounter target) {
+    void sampleReadiness(boolean allowed) {
+        sampledBuild = allowed && pendingAdvance == null
+                ? manager.preparedLoads.readyHostedEncounter(manager, preparation) : null;
+    }
+
+    boolean encounterReady() { return sampledBuild != null; }
+
+    boolean advance(Encounter target) {
         Objects.requireNonNull(target, "target");
-        validateTarget(target.zone(), target.act());
-        if (state.pending() != null) throw new IllegalStateException("An encounter advance is already queued");
-        state = new State(state.strip(), state.distance(), target, true, -1);
+        if (pendingAdvance != null || sampledBuild == null
+                || sampledBuild.target().zone() != target.zone() || sampledBuild.target().act() != target.act()) {
+            return false;
+        }
+        pendingAdvance = new Advance(target, sampledBuild);
+        return true;
     }
 
     private void validateTarget(int zone, int act) {
@@ -190,8 +212,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     SeamlessLevelTransitionRequest takeAdvance() {
-        Encounter target = state.pending();
-        if (target == null) return null;
+        if (pendingAdvance == null || dispatch != null) return null;
+        Encounter target = pendingAdvance.arrival();
         var player = manager.camera.getFocusedSprite();
         int dx = target.centreX() - player.getCentreX();
         int dy = target.centreY() - player.getCentreY();
@@ -201,11 +223,14 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
                 .preserveOffsetCameraPosition(true).preserveLevelGamestate(true)
                 .objectSurvivalPolicy(CLEAN_ENTRY).showInLevelTitleCard(false)
                 .musicOverrideId(target.musicId()).build();
-        state = new State(state.strip(), state.distance(), null, true, -1);
         return dispatch;
     }
 
     boolean isAdvance(SeamlessLevelTransitionRequest request) { return dispatch != null && dispatch == request; }
+
+    LevelPreparedLoads.EncounterBuild reservedBuild(SeamlessLevelTransitionRequest request) {
+        return isAdvance(request) ? pendingAdvance.reserved() : null;
+    }
 
     void finishAdvance(SeamlessLevelTransitionRequest request) {
         var mode = SessionManager.getCurrentGameplayMode();
@@ -213,7 +238,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         var player = manager.camera.getFocusedSprite();
         retryTarget = new Arrival(player.getCentreX(), player.getCentreY());
         LevelSceneActAccess.prepareSpawn(manager, OptionalInt.empty(), OptionalInt.empty());
-        state = new State(null, 0, null, false, manager.frameCounter);
+        state = new State(null, 0, false, manager.frameCounter);
     }
 
     @Override public String key() { return REWIND_KEY; }
@@ -227,6 +252,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @Override public void restore(Snapshot saved) {
         state = saved.phase();
         retryTarget = saved.retryTarget();
+        sampledBuild = null;
+        pendingAdvance = null;
         dispatch = null;
         var mode = SessionManager.getCurrentGameplayMode();
         if (saved.retryZone() >= 0 && mode != null && mode.getLevelManager() == manager && mode.getRunZone() >= 0) {
@@ -241,6 +268,14 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     void resetPhase() {
         state = State.IDLE;
+        retirePreparation();
+        pendingAdvance = null;
         dispatch = null;
+    }
+
+    private void retirePreparation() {
+        if (preparation != null) manager.preparedLoads.retireHostedEncounter();
+        preparation = null;
+        sampledBuild = null;
     }
 }

@@ -43,16 +43,26 @@ public interface RunHandle {
         throw new UnsupportedOperationException("This run does not support a runway");
     }
 
-    /** Starts optional destination preparation. The result says whether a build was submitted. */
+    /** Submits a destination build on a ready-only loader and clears the previous readiness sample. */
     default boolean prepareEncounter(int zone, int act) { return false; }
 
     /**
-     * Queues an encounter reload at the next level boundary. The player stays in the same
-     * place on screen and retains supplies. Subsequent retries load the destination at that entry.
+     * Whether the prepared destination was ready at the start of this hosted step.
+     * Worker completion cannot change the result between the host's admission and
+     * after-step callbacks. A new preparation clears it until the next sample.
+     * Worker timing makes polling runs non-frame-deterministic. Use only in hosted
+     * orchestration outside trace-visible and native gameplay paths.
      */
-    default void advanceEncounter(Encounter encounter) {
-        throw new UnsupportedOperationException("This run does not support encounter advance");
-    }
+    default boolean encounterReady() { return false; }
+
+    /**
+     * Reserves the completed build and queues its reload at the next level boundary.
+     * Returns false without changing the level if the matching destination has no
+     * ready sample or an advance is already queued. This command never waits on a
+     * worker or decodes a fallback. The player keeps their screen position and
+     * supplies, and retries load the destination at the arrival.
+     */
+    default boolean advanceEncounter(Encounter encounter) { return false; }
 
     /** Ends the run and returns to the host. */
     void leave();

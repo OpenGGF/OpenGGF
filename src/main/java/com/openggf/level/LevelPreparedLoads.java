@@ -2,9 +2,12 @@ package com.openggf.level;
 
 import com.openggf.game.GameStateManager;
 import com.openggf.game.ZoneKey;
+import com.openggf.level.resources.DeferredLevelResourceLoader;
 import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
+import java.io.IOException;
+import java.util.Objects;
 
 /**
  * {@link LevelManager}'s level builds prepared ahead of their install on the shared
@@ -14,6 +17,68 @@ import com.openggf.level.resources.PreparedLevelBuild;
  */
 final class LevelPreparedLoads {
     final LevelLoadPreparer preparer = new LevelLoadPreparer();
+    private final LevelLoadPreparer hosted = new LevelLoadPreparer();
+    private int hostedInstalls;
+
+    record EncounterTarget(int zone, int act, int levelIndex, PreparableLevelLoader loader) { }
+    record EncounterBuild(EncounterTarget target, PreparedLevelBuild build) { }
+    record ActData(Level level, PreparedLevelBuild prepared) { }
+
+    EncounterTarget prepareHostedEncounter(LevelManager manager, int zone, int act) {
+        if (!(manager.game instanceof PreparableLevelLoader loader) || !loader.isActTransitionBuildReadyOnly()) {
+            return null;
+        }
+        int levelIndex = stockLevelIndex(manager, zone, act);
+        var task = levelIndex < 0 ? null : loader.prepareLevelBuildTask(levelIndex, null);
+        if (task == null || !hosted.prepareHostedEncounter(loader, levelIndex, task)) return null;
+        return new EncounterTarget(zone, act, levelIndex, loader);
+    }
+
+    EncounterBuild readyHostedEncounter(LevelManager manager, EncounterTarget target) {
+        if (target == null || manager.game != target.loader()) return null;
+        var build = hosted.readyHostedEncounter(target.loader(), target.levelIndex());
+        return build != null && build.levelIndex() == target.levelIndex()
+                && target.loader().transitionInputsStillMatch(build, DeferredLevelResourceTracker.none())
+                ? new EncounterBuild(target, build) : null;
+    }
+
+    void retireHostedEncounter() { hosted.retireHostedEncounter(); }
+
+    void discard() {
+        preparer.discard();
+        hosted.discard();
+    }
+
+    int installedCount() { return preparer.installedFromPreparedCount() + hostedInstalls; }
+
+    ActData loadActData(LevelManager manager, int levelIndex, String mutationKey,
+                       DeferredLevelResourceTracker resources, EncounterBuild encounter) throws IOException {
+        if (encounter != null) {
+            var target = encounter.target();
+            if (manager.game != target.loader() || levelIndex != target.levelIndex()) {
+                throw new IllegalStateException("Reserved encounter build does not match the destination");
+            }
+            Level installed = Objects.requireNonNull(target.loader().installPreparedLevel(encounter.build()));
+            hostedInstalls++;
+            return new ActData(installed, encounter.build());
+        }
+        Level override = manager.gameModule != null ? manager.gameModule.loadLevelOverride(levelIndex) : null;
+        if (override != null) {
+            discard();
+            return new ActData(override, null);
+        }
+        var prepared = takeActTransition(manager, levelIndex, mutationKey, resources);
+        if (prepared != null) {
+            return new ActData(((PreparableLevelLoader) manager.game).installPreparedLevel(prepared), prepared);
+        }
+        if (resources.hasExplicitPolicy() && manager.game instanceof DeferredLevelResourceLoader loader) {
+            return new ActData(loader.loadLevelWithDeferredResources(levelIndex, resources), null);
+        }
+        if (!resources.isEmpty()) {
+            throw new IllegalStateException(manager.game.getIdentifier() + " does not support deferred level resources");
+        }
+        return new ActData(manager.game.loadLevel(levelIndex), null);
+    }
 
     /** See {@link LevelManager#prepareActTransitionLevelLoad}. */
     boolean prepareActTransition(LevelManager manager, int zone, int act, String mutationKey) {

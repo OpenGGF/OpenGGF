@@ -103,6 +103,7 @@ final class LevelActTransitionExecutor {
                         : DeferredLevelResourceTracker.none();
 
         Camera cam = levelManager.camera;
+        var encounter = levelManager.runway.reservedBuild(request);
         levelManager.runway.resetPhase();
 
         GameStateManager gameState = GameServices.gameState();
@@ -149,7 +150,7 @@ final class LevelActTransitionExecutor {
         levelManager.beginSeamlessTransitionLoad(request);
         try {
             levelManager.loadActTransitionLevelData(
-                    levelData.levelIndex(), deferredResources, request.mutationKey());
+                    levelData.levelIndex(), deferredResources, request.mutationKey(), encounter);
             deferredResources.verifyFullyConsumed();
         } finally {
             levelManager.endSeamlessTransitionLoad();

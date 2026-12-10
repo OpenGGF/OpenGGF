@@ -205,10 +205,13 @@ a loaded act and an active run handle.
 
 ### Runways and seamless encounter advance
 
-Call `prepareEncounter(zone, act)` during the loaded act to start decoding a stock
-destination ahead of time. It returns whether the loader submitted a build. Your host
-chooses the advance frame from gameplay and input. The engine can load the target on that
-frame if a prepared build is unavailable.
+Call `prepareEncounter(zone, act)` during the loaded act to submit a stock
+destination on a ready-only loader. The return value reports submission.
+`encounterReady()` reports the most recently submitted destination's readiness,
+sampled before the host's admission callback and held through `afterStep`.
+Starting a new preparation clears the sample. Keep running while the sample is false.
+Worker timing makes a run that polls readiness non-frame-deterministic. Readiness
+belongs to hosted orchestration outside trace-visible and native gameplay paths.
 
 Call `startRunway(new RunHandle.Runway(sourceX, sourceWidth, left, right, wrapCameraX))`
 between steps in a loaded act. Supply flat ROM terrain at the
@@ -216,12 +219,15 @@ departure floor and a strip that covers the current camera. Use native layout-bl
 boundaries for `left` and `right`. A source can span whole layout columns, or select a
 16-pixel-aligned slice inside one column whose width divides the layout block. The
 engine repeats that terrain, retires arena objects in the strip, and opens the horizontal
-camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the whole viewport fits and subtracting one
-repeat stays inside the strip. The engine shifts the team and its position history with
+camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
+whole viewport fits and subtracting one repeat stays inside the strip. The engine shifts the team and its position history with
 the camera and keeps the outgoing background moving through each wrap.
 
 Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
-when the player reaches your departure condition. Use the destination's engine zone and
+when the player reaches your departure condition and the matching destination is ready.
+The command returns false if the sampled build is unavailable, belongs to another
+destination, or an advance is already queued. It leaves the current act running in those
+cases. A successful command reserves the prepared build for the next boundary. Use the destination's engine zone and
 act indices, an arrival centre in world pixels, and its native music ID. Pass `-1` to keep
 the current music. The reload preserves the team's relative screen positions and the main
 player's loadout. The outgoing scenery and sprites dissolve into the new scene over 22

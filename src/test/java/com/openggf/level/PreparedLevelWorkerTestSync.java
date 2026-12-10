@@ -9,6 +9,37 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public final class PreparedLevelWorkerTestSync {
     private PreparedLevelWorkerTestSync() { }
 
+    /** Blocks this shared worker until the fixture's assertions release it. */
+    public static WorkerHold holdWorker() throws InterruptedException {
+        WorkerHold hold = new WorkerHold();
+        try {
+            assertTrue(hold.entered.await(10, TimeUnit.SECONDS), "worker entered the test barrier");
+            return hold;
+        } catch (InterruptedException | AssertionError failure) {
+            hold.close();
+            throw failure;
+        }
+    }
+
+    public static final class WorkerHold implements AutoCloseable {
+        private final LevelLoadPreparer worker = new LevelLoadPreparer();
+        private final CountDownLatch entered = new CountDownLatch(1);
+        private final CountDownLatch released = new CountDownLatch(1);
+
+        private WorkerHold() {
+            worker.prepare(worker, 0, null, () -> {
+                entered.countDown();
+                assertTrue(released.await(30, TimeUnit.SECONDS), "fixture released the worker");
+                return null;
+            });
+        }
+
+        @Override public void close() {
+            released.countDown();
+            worker.discard();
+        }
+    }
+
     public static void awaitSubmittedWork() throws InterruptedException {
         var finished = new CountDownLatch(1);
         var barrier = new LevelLoadPreparer();

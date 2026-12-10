@@ -259,7 +259,7 @@ public final class ModApiVersion {
     // CD host admission, file-addressed scene/program art, native run characters and explicit donor-host capability.
     // The 0.7 candidate adds CLEAN_ENTRY to the seamless transition object-survival policies.
     // Hosted act steps expose arena and defeat signals, and run handles expose player loadouts.
-    // Hosted runs can repeat native terrain and advance seamlessly to their next encounter.
+    // Hosted runs can repeat native terrain and advance after sampling a completed encounter build.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);
