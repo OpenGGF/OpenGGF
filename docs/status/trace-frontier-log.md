@@ -3497,3 +3497,33 @@ recorded before the corrected loc_64DC observer, numbers that pair
 run-wide Knuckles recapture, which in turn waits on the Gumball-cut
 timing kind.
 
+
+### 2026-12-10 — S3K: LBZ Orbinaut orbit carry and the solo Tails FBZ2 companion
+
+The parked Orbinaut wake fix (2026-12-05) turned the LBZ zone slice red at
+f10857 `tails_x_speed`. Slot order was not the cause. Native Tails is hurt
+there by orbs at `$216D`/`$2183`; Java's orbs sat one pixel short at
+`$216C`/`$2182` and missed his touch box. The orb routine `loc_8C6B0`
+(sonic3k.asm:191771-191786) calls `MoveSprite_CircularSimple`
+(178515-178532) with d2 = 4, which adds `sin<<12` to the parent's whole 16.16 position,
+so the Orbinaut's MoveSprite2 subpixel (`$80` here) carries into the orb's
+pixel. Java added a truncated pixel offset to the parent's pixel. Before
+the wake fix the orbs were not yet present at f10857. Reverting only the
+orbit math reproduces the regression exactly (f10857, 1527 errors).
+
+With the wake fix, the orbit carry and the coarse-X tunnel exhaust delete
+(loc_29AB8 / loc_29B36 -> Delete_Sprite_If_Not_In_Range, 37341-37347),
+solo Tails full-chain LBZ moves from f2205 `x` to f12474 `status_byte`
+(a tube elevator ride), and Knuckles Super LBZ from f10308 `y_speed` to
+f12327 `x_speed` (a wall Java lacks at x `$39F5`). The slice and Sonic and
+Tails LBZ stay green.
+
+The solo Tails `fbz_2` leaf now has its titleless Hidden Palace
+companion, captured as `fbz` was: 33 events, `display_clear` HOLD on f14420
+through `level_setup` HOLD on f14481. The leaf goes from 11 errors at
+f14421 `y` (`$03AC`/`$03B0`) to green (13 pairs removed, none added).
+
+Against develop `4930182598`, r7 changes only these three reports, with no
+newly divergent rows. The other 235 reports are byte-identical, run chains
+included. Segments (69 reports) and release (129 reports) are
+byte-identical, with the same failing cases and skips.
