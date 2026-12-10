@@ -81,6 +81,7 @@ at rotation. "Line" is the entry's line in the pinned ledger.
 | `TestS3kHczZoneSliceTraceReplay` | Passes. The random-number generator matches the recording to f14209. | 2026-12-02 | 134942 |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | Segments 0–7 are clean. Segment 8 first errors on `rings` at row 1911 and fails source closure at the AIZ2 reload into generation 11. The run does not reach HCZ. | 2026-11-29 | 125454 |
 | r7 Knuckles Super and solo Tails, LBZ1 | Flybot slot admission advances Knuckles to frame 10308 (Y speed; 1,600 → 1,008 error groups). The solo Tails elevator path advances Tails to frame 2205 (X; 1,736 → 1,213 groups). | 2026-12-03 | 135205, 135243 |
+| r7 Ice Cap leaves (solo Tails, Knuckles Super) | Breakable wall render box, side-spring glide clear and wrapped-camera mask advance Tails to f10794 (signpost pose; 1,432 → 150 errors) and Knuckles to f8824 (KosM readiness row; 1,108 → 272). | 2026-12-10 | this branch |
 | `TestS3kKnucklesSuperEmeraldRunChain` | Segment 2 (`aiz_2`) death camera dispatch at frame 4194 recorded and corrected. | 2026-12-02 | 134784 |
 
 ### Sonic CD
@@ -3497,3 +3498,25 @@ recorded before the corrected loc_64DC observer, numbers that pair
 run-wide Knuckles recapture, which in turn waits on the Gumball-cut
 timing kind.
 
+
+### 2026-12-10 — S3K: r7 Ice Cap leaves, breakable wall, side spring and wrapped camera
+
+- SHA: the commit that adds this entry, on `bugfix/ai-trace-b7-icz`, base `4930182598`.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 "-Dtest=TestS3kTailsFullChainIczSegmentTraceReplay,TestS3kKnucklesSuperIczSegmentTraceReplay" test -B`
+- Verdict / first divergence: both still red, both later, with zero newly
+  divergent rows against base reports.
+  - Solo Tails `icz`: f3865 `player_animation_id` $08/$00 → f10794
+    `player_animation_id` $05/$13 (act-end signpost pose), 1,432 → 150
+    errors, 215,018 mismatch pairs removed, 19 added on rows already red.
+    Two causes. `IczBreakableWallObjectInstance` used the default 16×16
+    render box, so its on-screen bit dropped while the camera looked down
+    and loc_1DF88 skipped the wall's side push; ObjDat gives $20/$40. Then,
+    with `Camera_min_Y_pos` at −$100, `MoveCameraY` masks the player-camera
+    distance unsigned, so a player above the camera top scrolls the camera
+    down through the wrap (f3893 `camera_y` $057E/$0566).
+  - Knuckles Super `icz`: f6971 `x_sub` $2D75/$5D75 → f8824
+    `queue.s3k_kos_direct.busy` (one-row KosM readiness), 1,108 → 272
+    errors, 246,136 pairs removed, 1,686 added on rows already red. The
+    side spring's loc_2324C clears `double_jump_flag` and loc_231BE writes
+    the walking pose, ending the glide fall.
+- Next owner: L13 (bundle 7).

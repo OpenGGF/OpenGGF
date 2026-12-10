@@ -59,6 +59,20 @@ class TestS3kIczBreakableWallObject {
     }
 
     @Test
+    void renderBoxUsesObjDatWidthAndHeightPixelsForTheSolidOnScreenGate() {
+        // ObjDat_ICZBreakableWall width_pixels/height_pixels $20/$40
+        // (sonic3k.asm:187990-187994) set the render_flags on-screen bit tested
+        // by loc_1DF88 (sonic3k.asm:41435-41437) ahead of the side contact.
+        // Solo Tails ICZ f3865: the camera looks down past y+$10 while Tails
+        // keeps pushing the wall; the 16-px default dropped the bit and the push.
+        IczBreakableWallObjectInstance wall = new IczBreakableWallObjectInstance(
+                new ObjectSpawn(0x4CD0, 0x054A, Sonic3kObjectIds.ICZ_BREAKABLE_WALL, 0, 0, false, 0));
+
+        assertEquals(0x20, wall.getOnScreenHalfWidth());
+        assertEquals(0x40, wall.getOnScreenHalfHeight());
+    }
+
+    @Test
     void debrisSpecsMatchChildObjDatAndVelocityIndex() {
         assertEquals("""
                 0:31EC,06D0,FF00,FF00
