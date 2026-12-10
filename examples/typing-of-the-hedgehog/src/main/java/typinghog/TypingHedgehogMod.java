@@ -1,9 +1,9 @@
 package typinghog;
 
 import com.openggf.game.GameServiceBundle;
-import com.openggf.level.scroll.DirectedScrollPresentation;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
+import com.openggf.mods.world.DirectedWorldPresenter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -74,11 +74,10 @@ public final class TypingHedgehogMod implements GgfMod {
         context.registerServiceBundle("course", () -> {
             Stagehand stagehand = new Stagehand();
             Course course = new Course(storage, assets, stagehand);
-            return GameServiceBundle.builder()
+            return DirectedWorldPresenter.enableDirectedScroll(GameServiceBundle.builder()
                     .frameController("course", course)
                     .service(Course.class, course)
-                    .service(Stagehand.class, stagehand)
-                    .service(DirectedScrollPresentation.class, DirectedScrollPresentation.ENABLED)
+                    .service(Stagehand.class, stagehand))
                     .build();
         });
         for (String game : games) context.registerGamePatch(new TypingPatch(game, badniks.get(game)));

@@ -353,6 +353,7 @@ CF-ANNOTATION TYPE com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewTy
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseCheckpoint visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$DirectedPlayerState visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$FloorDistance visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$PlayerState visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameController visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameDisposition visible @com.openggf.game.ModApi
@@ -677,6 +678,7 @@ CF-ANNOTATION TYPE com.openggf.level.objects.HudRow visible @com.openggf.game.Mo
 CF-ANNOTATION TYPE com.openggf.level.objects.HudStaticArt visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.HudWarningPolicy visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ModRewindRecreatable visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.MultiBucketRenderable visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectArtKeys visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectCombatRules visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectFactory visible @com.openggf.game.ModApi
@@ -1057,6 +1059,12 @@ CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Alignment visible @com.openggf
 CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Metrics visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Metrics visible @java.lang.FunctionalInterface
 CF-ANNOTATION TYPE com.openggf.mods.ui.UiPrimitives visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.DetachedSectionArtBank visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.DirectedWorldPresenter visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal$Sample visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal$Site visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal$Snapshot visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.chat.EnglishQuickChat visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.chat.QuickChatContent visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.client.ClientRaceSession visible @com.openggf.game.ModApi
@@ -1537,6 +1545,7 @@ CONSTRUCTOR com.openggf.game.dataselect.DataSelectPresentationProvider public  <
 CONSTRUCTOR com.openggf.game.dataselect.DataSelectSessionController public  <init>(com.openggf.game.dataselect.DataSelectHostProfile)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String,java.lang.Integer)
+CONSTRUCTOR com.openggf.game.mode.CourseControl$FloorDistance public  <init>(int,int,boolean)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$PlayerState public  <init>(java.lang.String,int,int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,int,int,int,int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  <init>(int,int)
@@ -2020,6 +2029,9 @@ CONSTRUCTOR com.openggf.mods.ui.FocusRegions$Region public  <init>(java.lang.Str
 CONSTRUCTOR com.openggf.mods.ui.LevelOverlayCanvas public  <init>(com.openggf.graphics.GraphicsManager,int,int)
 CONSTRUCTOR com.openggf.mods.ui.SceneCanvasTransform public  <init>(com.openggf.mods.scene.SceneCanvas,int,int,float)
 CONSTRUCTOR com.openggf.mods.ui.SceneMenuChrome$Hint public  <init>(java.lang.String,java.lang.String)
+CONSTRUCTOR com.openggf.mods.world.DirectedWorldPresenter public  <init>()
+CONSTRUCTOR com.openggf.mods.world.TerrainRehearsal$Sample public  <init>(double,double,int,int,boolean,boolean,int,boolean,boolean,int,int,int)
+CONSTRUCTOR com.openggf.mods.world.TerrainRehearsal$Site public  <init>(int,int,int)
 CONSTRUCTOR com.openggf.net.chat.QuickChatContent public  <init>(com.openggf.net.protocol.QuickChatPhrase,java.lang.String,int,int)
 CONSTRUCTOR com.openggf.net.client.ClientRaceSession public  <init>(java.util.function.LongSupplier)
 CONSTRUCTOR com.openggf.net.client.DirectJoinAddress public  <init>(java.net.URI,java.lang.String,java.lang.String)
@@ -3427,6 +3439,8 @@ FIELD com.openggf.level.objects.HudMetric public,static,final com.openggf.level.
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy NONE
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy TIMER_FLASH
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy ZERO_FLASH
+FIELD com.openggf.level.objects.MultiBucketRenderable public,static,final int HIGH_PARTS
+FIELD com.openggf.level.objects.MultiBucketRenderable public,static,final int LOW_PARTS
 FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL
 FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_ENDING
 FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_TYPE_A
@@ -4403,6 +4417,7 @@ INTERFACE com.openggf.level.objects.AbstractBadnikInstance com.openggf.level.obj
 INTERFACE com.openggf.level.objects.AbstractBadnikInstance com.openggf.level.objects.TouchResponseProvider
 INTERFACE com.openggf.level.objects.AbstractObjectInstance com.openggf.level.objects.ObjectInstance
 INTERFACE com.openggf.level.objects.ModRewindRecreatable com.openggf.level.objects.RewindRecreatable
+INTERFACE com.openggf.level.objects.MultiBucketRenderable com.openggf.level.objects.ObjectInstance
 INTERFACE com.openggf.level.objects.ObjectSpawn com.openggf.level.spawn.SpawnPoint
 INTERFACE com.openggf.level.objects.ObjectSpriteSheet com.openggf.level.render.SpriteSheet<com.openggf.level.render.SpriteMappingFrame>
 INTERFACE com.openggf.level.objects.PerObjectRewindSnapshot$ArzPlatformRewindExtra com.openggf.level.objects.PerObjectRewindSnapshot$ObjectSubclassRewindExtra
@@ -4489,6 +4504,9 @@ INTERFACE com.openggf.mods.scene.art.SceneArtCache java.lang.AutoCloseable
 INTERFACE com.openggf.mods.ui.LevelOverlayCanvas com.openggf.mods.ui.PixelCanvas
 INTERFACE com.openggf.mods.ui.SceneCanvasTransform com.openggf.mods.scene.SceneCanvas
 INTERFACE com.openggf.mods.ui.SceneCanvasTransform java.lang.AutoCloseable
+INTERFACE com.openggf.mods.world.DetachedSectionArtBank java.lang.AutoCloseable
+INTERFACE com.openggf.mods.world.DirectedWorldPresenter java.lang.AutoCloseable
+INTERFACE com.openggf.mods.world.TerrainRehearsal java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.DirectRoomRegistration java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.MasterClient java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.RaceClient com.openggf.net.client.RaceConnection
@@ -7528,13 +7546,17 @@ METHOD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,st
 METHOD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,static  com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType[] values()
 METHOD com.openggf.game.mode.CourseControl public  boolean advanceEntryPresentation()
 METHOD com.openggf.game.mode.CourseControl public  boolean isDirectedPlayerCurrent(com.openggf.game.mode.CourseControl$DirectedPlayerState)
+METHOD com.openggf.game.mode.CourseControl public  boolean isNativeFlightReady(java.lang.String,java.lang.String,int,int)
+METHOD com.openggf.game.mode.CourseControl public  boolean isReadyForDirectedHold()
 METHOD com.openggf.game.mode.CourseControl public  boolean keyDown(int)
 METHOD com.openggf.game.mode.CourseControl public  boolean keyPressed(int)
 METHOD com.openggf.game.mode.CourseControl public  boolean presentationReady()
 METHOD com.openggf.game.mode.CourseControl public  boolean rewindHeld()
+METHOD com.openggf.game.mode.CourseControl public  boolean skipsActIntros()
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.audio.AudioReplay recordAudioReplay(int)
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseCheckpoint capture()
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseControl$DirectedPlayerState captureDirectedPlayer()
+METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseControl$FloorDistance checkFloorDistance(int,int)
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseControl$PlayerState playerState()
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.level.objects.ObjectServices objectServices()
 METHOD com.openggf.game.mode.CourseControl public  int actIndex()
@@ -7558,6 +7580,12 @@ METHOD com.openggf.game.mode.CourseControl public  void selectCharacter(java.lan
 METHOD com.openggf.game.mode.CourseControl public  void settle()
 METHOD com.openggf.game.mode.CourseControl$DirectedPlayerState public  java.lang.String character()
 METHOD com.openggf.game.mode.CourseControl$DirectedPlayerState public  java.lang.String gameId()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public  boolean found()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public  int angle()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public  int distance()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public,final  int hashCode()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public,final  java.lang.String toString()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public  boolean airborne()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public  boolean dead()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public  boolean floorSupport()
@@ -7582,6 +7610,7 @@ METHOD com.openggf.game.mode.GameplayFrameController public  boolean allowsDebug
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean capturesKeyboardText()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean consumeTitleRequest()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene()
+METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene(com.openggf.graphics.GraphicsManager,com.openggf.camera.Camera,com.openggf.level.LevelManager)
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene(com.openggf.level.LevelManager)
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean presentationPaused()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean requiresExclusiveControl()
@@ -10400,6 +10429,16 @@ METHOD com.openggf.level.objects.HudWarningPolicy public,static  com.openggf.lev
 METHOD com.openggf.level.objects.HudWarningPolicy public,static  com.openggf.level.objects.HudWarningPolicy[] values()
 METHOD com.openggf.level.objects.ModRewindRecreatable public  com.openggf.level.objects.AbstractObjectInstance recreateForRewind(com.openggf.level.objects.RewindRecreateContext)
 METHOD com.openggf.level.objects.ModRewindRecreatable public,abstract  com.openggf.level.objects.AbstractObjectInstance recreateForRewind(com.openggf.level.objects.ObjectReconstructionContext)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  int getTileOcclusionPaletteMask(int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  int partSlotIndex(int,boolean)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  int partTilePriorities(int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  void appendRenderCommands(java.util.List<com.openggf.graphics.GLCommand>,int,boolean)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,abstract  boolean isHighPriority(int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,abstract  int[] extraRenderBuckets()
+METHOD com.openggf.level.objects.MultiBucketRenderable public,abstract  void appendRenderCommands(java.util.List<com.openggf.graphics.GLCommand>,int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,static  int extraBucketSignature(com.openggf.level.objects.MultiBucketRenderable)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,static  int partSlotSignature(com.openggf.level.objects.MultiBucketRenderable)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,static  int tileOcclusionPaletteMask(boolean)
 METHOD com.openggf.level.objects.ObjectCombatRules public,static  boolean permitsFiring(com.openggf.level.objects.ObjectServices,int)
 METHOD com.openggf.level.objects.ObjectCombatRules public,static  boolean permitsTargeting(com.openggf.level.objects.ObjectServices)
 METHOD com.openggf.level.objects.ObjectCombatRules public,static  int firingCooldown(com.openggf.level.objects.ObjectServices,int)
@@ -10582,6 +10621,8 @@ METHOD com.openggf.level.objects.ObjectRenderManager public  com.openggf.sprites
 METHOD com.openggf.level.objects.ObjectRenderManager public  com.openggf.sprites.animation.SpriteAnimationSet getSignpostAnimations()
 METHOD com.openggf.level.objects.ObjectRenderManager public  com.openggf.sprites.animation.SpriteAnimationSet getSpringAnimations()
 METHOD com.openggf.level.objects.ObjectRenderManager public  int ensurePatternsCached(com.openggf.graphics.GraphicsManager,int)
+METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalMappingOrdinal(int)
+METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalReleaseFrame(int)
 METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalTypeA()
 METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalTypeB()
 METHOD com.openggf.level.objects.ObjectRenderManager public  int getRegularPatternCount()
@@ -13164,6 +13205,46 @@ METHOD com.openggf.mods.ui.TextLayout$Metrics public,abstract  int width(java.la
 METHOD com.openggf.mods.ui.UiPrimitives public,static  void frame(com.openggf.mods.ui.PixelCanvas,int,int,int,int,int)
 METHOD com.openggf.mods.ui.UiPrimitives public,static  void gradient(com.openggf.mods.ui.PixelCanvas,int,int,int,int,int,int)
 METHOD com.openggf.mods.ui.UiPrimitives public,static  void meter(com.openggf.mods.ui.PixelCanvas,int,int,int,int,int,int,int,int)
+METHOD com.openggf.mods.world.DetachedSectionArtBank public  com.openggf.level.render.PatternSpriteRenderer renderer(java.lang.String,com.openggf.graphics.GraphicsManager)
+METHOD com.openggf.mods.world.DetachedSectionArtBank public  void close()
+METHOD com.openggf.mods.world.DetachedSectionArtBank public,static  com.openggf.mods.world.DetachedSectionArtBank open(java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>)
+METHOD com.openggf.mods.world.DetachedSectionArtBank public,static  java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet> resolveSheets(com.openggf.level.objects.ObjectServices,java.lang.String,int,int,java.util.Set<java.lang.String>)
+METHOD com.openggf.mods.world.DirectedWorldPresenter public  void close()
+METHOD com.openggf.mods.world.DirectedWorldPresenter public  void draw(com.openggf.graphics.GraphicsManager,com.openggf.level.LevelManager,com.openggf.camera.Camera)
+METHOD com.openggf.mods.world.DirectedWorldPresenter public,static  com.openggf.game.GameServiceBundle$Builder enableDirectedScroll(com.openggf.game.GameServiceBundle$Builder)
+METHOD com.openggf.mods.world.TerrainRehearsal public  boolean advance()
+METHOD com.openggf.mods.world.TerrainRehearsal public  boolean isClosed()
+METHOD com.openggf.mods.world.TerrainRehearsal public  com.openggf.mods.world.TerrainRehearsal$Sample sample()
+METHOD com.openggf.mods.world.TerrainRehearsal public  com.openggf.mods.world.TerrainRehearsal$Snapshot capture()
+METHOD com.openggf.mods.world.TerrainRehearsal public  int arrived()
+METHOD com.openggf.mods.world.TerrainRehearsal public  int nativeTicks()
+METHOD com.openggf.mods.world.TerrainRehearsal public  int settled()
+METHOD com.openggf.mods.world.TerrainRehearsal public  java.util.List<com.openggf.mods.world.TerrainRehearsal$Site> sites()
+METHOD com.openggf.mods.world.TerrainRehearsal public  void close()
+METHOD com.openggf.mods.world.TerrainRehearsal public  void present(com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.camera.Camera)
+METHOD com.openggf.mods.world.TerrainRehearsal public  void restore(com.openggf.mods.world.TerrainRehearsal$Snapshot)
+METHOD com.openggf.mods.world.TerrainRehearsal public,static  com.openggf.mods.world.TerrainRehearsal prepare(com.openggf.level.Level,com.openggf.game.GameModule,int,int,com.openggf.sprites.art.SpriteArtSet,int,int,int,int,int,int)
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean airborne()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean flipX()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean flipY()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean grounded()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  double x()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  double y()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int angle()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int animation()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int groundSpeed()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int mappingFrame()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int xSpeed()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int yRadius()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public,final  int hashCode()
+METHOD com.openggf.mods.world.TerrainRehearsal$Sample public,final  java.lang.String toString()
+METHOD com.openggf.mods.world.TerrainRehearsal$Site public  int floorY()
+METHOD com.openggf.mods.world.TerrainRehearsal$Site public  int x()
+METHOD com.openggf.mods.world.TerrainRehearsal$Site public  int y()
+METHOD com.openggf.mods.world.TerrainRehearsal$Site public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.mods.world.TerrainRehearsal$Site public,final  int hashCode()
+METHOD com.openggf.mods.world.TerrainRehearsal$Site public,final  java.lang.String toString()
 METHOD com.openggf.net.chat.EnglishQuickChat public,static  java.lang.String text(com.openggf.net.protocol.QuickChatPhrase,java.lang.String)
 METHOD com.openggf.net.chat.QuickChatContent public  com.openggf.net.protocol.QuickChatPhrase phrase()
 METHOD com.openggf.net.chat.QuickChatContent public  int act()
@@ -15681,6 +15762,7 @@ NESTED com.openggf.game.arena.RaceEvent com.openggf.game.arena.RaceEvent$SwapFal
 NESTED com.openggf.game.arena.RaceEventResult com.openggf.game.arena.RaceEventResult$Outcome
 NESTED com.openggf.game.dataselect.HostSlotPreview com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$DirectedPlayerState
+NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$FloorDistance
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$PlayerState
 NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$StockScrollSource
 NESTED com.openggf.game.modzone.ModLevelSettingsProvider com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption
@@ -15886,6 +15968,9 @@ NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$H
 NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$Tone
 NESTED com.openggf.mods.ui.TextLayout com.openggf.mods.ui.TextLayout$Alignment
 NESTED com.openggf.mods.ui.TextLayout com.openggf.mods.ui.TextLayout$Metrics
+NESTED com.openggf.mods.world.TerrainRehearsal com.openggf.mods.world.TerrainRehearsal$Sample
+NESTED com.openggf.mods.world.TerrainRehearsal com.openggf.mods.world.TerrainRehearsal$Site
+NESTED com.openggf.mods.world.TerrainRehearsal com.openggf.mods.world.TerrainRehearsal$Snapshot
 NESTED com.openggf.net.client.ClientRaceSession com.openggf.net.client.ClientRaceSession$Phase
 NESTED com.openggf.net.client.GhostStreamPublisher com.openggf.net.client.GhostStreamPublisher$BinarySender
 NESTED com.openggf.net.client.MasterDiscoveryException com.openggf.net.client.MasterDiscoveryException$Reason
@@ -16791,6 +16876,9 @@ RECORD-COMPONENT com.openggf.game.dataselect.DataSelectExitTransition revealTerm
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview type com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneDisplayNumber java.lang.Integer
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneLabelText java.lang.String
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance angle int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance distance int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance found boolean
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState airborne boolean
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState angle int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState cameraX int
@@ -18314,6 +18402,21 @@ RECORD-COMPONENT com.openggf.mods.ui.FocusRegions$Region x int
 RECORD-COMPONENT com.openggf.mods.ui.FocusRegions$Region y int
 RECORD-COMPONENT com.openggf.mods.ui.SceneMenuChrome$Hint key java.lang.String
 RECORD-COMPONENT com.openggf.mods.ui.SceneMenuChrome$Hint label java.lang.String
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample airborne boolean
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample angle int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample animation int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample flipX boolean
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample flipY boolean
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample groundSpeed int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample grounded boolean
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample mappingFrame int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample x double
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample xSpeed int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample y double
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample yRadius int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Site floorY int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Site x int
+RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Site y int
 RECORD-COMPONENT com.openggf.net.chat.QuickChatContent act int
 RECORD-COMPONENT com.openggf.net.chat.QuickChatContent gameId java.lang.String
 RECORD-COMPONENT com.openggf.net.chat.QuickChatContent phrase com.openggf.net.protocol.QuickChatPhrase
@@ -19334,6 +19437,9 @@ TYPE class public,final com.openggf.mods.ui.SceneCanvasTransform SUPER java.lang
 TYPE class public,final com.openggf.mods.ui.SceneMenuChrome SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.TextLayout SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.UiPrimitives SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.world.DetachedSectionArtBank SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.world.DirectedWorldPresenter SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.world.TerrainRehearsal SUPER java.lang.Object
 TYPE class public,final com.openggf.net.chat.EnglishQuickChat SUPER java.lang.Object
 TYPE class public,final com.openggf.net.client.ClientRaceSession SUPER java.lang.Object
 TYPE class public,final com.openggf.net.client.DirectRoomRegistration SUPER java.lang.Object
@@ -19391,6 +19497,7 @@ TYPE class public,static,final com.openggf.level.LevelPatch$Selection SUPER java
 TYPE class public,static,final com.openggf.level.SeamlessLevelTransitionRequest$Builder SUPER java.lang.Object
 TYPE class public,static,final com.openggf.level.objects.SubpixelMotion$State SUPER java.lang.Object
 TYPE class public,static,final com.openggf.level.objects.art.ObjectArtBundle$Builder SUPER java.lang.Object
+TYPE class public,static,final com.openggf.mods.world.TerrainRehearsal$Snapshot SUPER java.lang.Object
 TYPE class public,static,final com.openggf.net.client.RaceClient$JoinRejectedException SUPER java.lang.RuntimeException
 TYPE enum public,final com.openggf.audio.GameMusic SUPER java.lang.Enum<com.openggf.audio.GameMusic>
 TYPE enum public,final com.openggf.audio.GameSound SUPER java.lang.Enum<com.openggf.audio.GameSound>
@@ -19745,6 +19852,7 @@ TYPE interface public,abstract com.openggf.level.Level SUPER <none>
 TYPE interface public,abstract com.openggf.level.LevelDescriptor SUPER <none>
 TYPE interface public,abstract com.openggf.level.animation.AnimatedPaletteManager SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ModRewindRecreatable SUPER <none>
+TYPE interface public,abstract com.openggf.level.objects.MultiBucketRenderable SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ObjectFactory SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ObjectInstance SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ObjectPlacementEncoding SUPER <none>
@@ -20153,6 +20261,7 @@ TYPE record public,static,final com.openggf.game.ZoneProgressionPlan$Successor S
 TYPE record public,static,final com.openggf.game.ZoneProgressionPlan$ZoneMetadata SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.arena.RaceEvent$SwapApply SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.arena.RaceEvent$SwapFallback SUPER java.lang.Record
+TYPE record public,static,final com.openggf.game.mode.CourseControl$FloorDistance SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.mode.CourseControl$PlayerState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettings$StockScrollSource SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption SUPER java.lang.Record
@@ -20268,6 +20377,8 @@ TYPE record public,static,final com.openggf.mods.scene.art.SpriteComposition$Pla
 TYPE record public,static,final com.openggf.mods.scene.art.TitleCardPresentation$Position SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.ui.FocusRegions$Region SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.ui.SceneMenuChrome$Hint SUPER java.lang.Record
+TYPE record public,static,final com.openggf.mods.world.TerrainRehearsal$Sample SUPER java.lang.Record
+TYPE record public,static,final com.openggf.mods.world.TerrainRehearsal$Site SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.client.RaceClient$Control SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.client.RaceClient$Disconnected SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.client.RaceClient$GhostData SUPER java.lang.Record
@@ -20768,6 +20879,7 @@ TYPE-ANNOTATION com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType 
 TYPE-ANNOTATION com.openggf.game.mode.CourseCheckpoint @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$DirectedPlayerState @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.mode.CourseControl$FloorDistance @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$PlayerState @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameController @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameDisposition @com.openggf.game.ModApi
@@ -21092,6 +21204,7 @@ TYPE-ANNOTATION com.openggf.level.objects.HudRow @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.HudStaticArt @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.HudWarningPolicy @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ModRewindRecreatable @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.MultiBucketRenderable @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectArtKeys @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectCombatRules @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectFactory @com.openggf.game.ModApi
@@ -21472,6 +21585,12 @@ TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Alignment @com.openggf.game.ModAp
 TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Metrics @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Metrics @java.lang.FunctionalInterface
 TYPE-ANNOTATION com.openggf.mods.ui.UiPrimitives @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.DetachedSectionArtBank @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.DirectedWorldPresenter @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal$Sample @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal$Site @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal$Snapshot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.chat.EnglishQuickChat @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.chat.QuickChatContent @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.client.ClientRaceSession @com.openggf.game.ModApi

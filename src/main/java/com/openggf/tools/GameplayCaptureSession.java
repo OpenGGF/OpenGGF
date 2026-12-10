@@ -733,7 +733,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         var titleCard = shown != null && (loop.getCurrentGameMode() == GameMode.TITLE_CARD
                 || nativeTitle || shown.isOverlayActive()) ? shown : null;
         boolean titleCardDrawn = false;
-        if (nativeTitle || controller == null || !controller.drawScene(level)) {
+        if (nativeTitle || controller == null || !controller.drawScene(graphics, GameServices.camera(), level)) {
             Runnable levelDraw = () -> level.drawWithRenderOptions(GameServices.sprites(), renderOptions(includeSprites));
             if (com.openggf.game.internal.TitleCardBeneathLevelHud.appliesTo(titleCard)) {
                 // Engine.drawLevelWithTitleCard: the card sits beneath the level HUD.

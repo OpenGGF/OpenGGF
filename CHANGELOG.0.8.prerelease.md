@@ -2268,6 +2268,14 @@ under the matching area heading; see the
   the top bar flashes for the last third of intervals under nine seconds. Settings
   saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
+- **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
+  `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,
+  `MultiBucketRenderable`, `ObjectRenderManager.getAnimalMappingOrdinal/getAnimalReleaseFrame`,
+  `GameplayFrameController.drawScene(GraphicsManager, Camera, LevelManager)`, and
+  `CourseControl` directed-hold/flight/floor helpers. **Typing of the Hedgehog** now
+  builds cleanly under the strict supported-consumption guard, emptying
+  `tools/modding/supported-consumption-pending.txt` (0 official examples remaining).
+
 - **Supported Mod API title zone preview & Infinite Sonic:** Added
   `StockTitleBackground.attachSonic1ZonePreview(...)` and
   `ObjectManager.hasActiveLostRings()`, and migrated **Infinite Sonic**

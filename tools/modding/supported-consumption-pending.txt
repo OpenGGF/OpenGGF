@@ -3,4 +3,4 @@
 # an unlisted one does not; the creator-kit workflow and exported READMEs build
 # listed projects with --expert-legacy. Delete this file when it is empty.
 # See docs/architecture/designs/2026-11-01-supported-mod-consumption-design.md.
-typing-of-the-hedgehog
+# (empty — all official examples build clean in the strict supported lane)

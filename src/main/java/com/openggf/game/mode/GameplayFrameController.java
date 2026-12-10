@@ -36,6 +36,10 @@ public interface GameplayFrameController {
     default boolean drawScene() { return false; }
     /** Optional view-only scene rendered with the host level manager. */
     default boolean drawScene(com.openggf.level.LevelManager levelManager) { return drawScene(); }
+    /** Optional view-only scene rendered with the host graphics, camera, and level manager. */
+    default boolean drawScene(com.openggf.graphics.GraphicsManager graphics,
+            com.openggf.camera.Camera camera,
+            com.openggf.level.LevelManager levelManager) { return drawScene(levelManager); }
     /** View-only rewind effect, including creator-owned reverse playback. The host honors its effect settings.
      * Returning null is equivalent to no effect; throwing remains an owner-attributed callback failure. */
     default com.openggf.game.presentation.RewindPresentation rewindPresentation() {

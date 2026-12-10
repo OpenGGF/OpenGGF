@@ -1,7 +1,7 @@
 package typinghog.play;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.CanonicalAnimation;
-import com.openggf.game.GameServices;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -44,24 +44,24 @@ final class Homing {
      * from the run: he stands up for it, and the spot is his standing centre (a roll's centre sits
      * lower by the difference of the two Y radii).
      */
-    void anchor(int x, int y) {
+    void anchor(Camera camera, int x, int y) {
         if (anchored) return;
         anchored = true;
         homeX = x;
         homeY = y;
-        if (GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
+        if (camera != null && camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
             homeFacing = sonic.getDirection();
             if (sonic.getRolling()) {
                 homeY -= sonic.getStandYRadius() - sonic.getRollYRadius();
-                land();
+                land(camera);
             }
         }
     }
 
     /** Turns Sonic on his spot to face {@code facing} (toward a boss), and keeps that after strikes. */
-    void face(Direction facing) {
+    void face(Camera camera, Direction facing) {
         homeFacing = facing;
-        if (current == null && GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
+        if (current == null && camera != null && camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
             sonic.setDirection(facing);
         }
     }
@@ -86,7 +86,7 @@ final class Homing {
      * A hit ends the volley: every pending strike lands at once (its badnik was already doomed, so
      * its kill must still happen) and Sonic is put back on his spot.
      */
-    void cancel() {
+    void cancel(Camera camera) {
         // Take the volley first: a landing strike may itself hit Sonic (a decoy) and cancel again,
         // which must find nothing left to land rather than re-run the strike in flight.
         Strike flying = current;
@@ -96,7 +96,7 @@ final class Homing {
         queue.clear();
         if (dashing) flying.onHit().run();
         for (Strike strike : pending) strike.onHit().run();
-        if (flying != null) land();
+        if (flying != null) land(camera);
     }
 
     /** Forgets the stand spot (after the stand's restore). */
@@ -106,7 +106,7 @@ final class Homing {
         anchored = false;
     }
 
-    void advance() {
+    void advance(Camera camera) {
         if (!anchored) return;
         if (current == null) {
             current = queue.poll();
@@ -125,14 +125,14 @@ final class Homing {
             int offset = current.x().getAsInt() - homeX;
             double hop = Math.min(1, legRow / (double) BOUNCE_ROWS);
             if (legRow > current.dodgeRows()) hop = Math.max(0, (legRows - legRow) / (double) BOUNCE_ROWS);
-            place(homeX + (int) Math.round(offset * hop),
+            place(camera, homeX + (int) Math.round(offset * hop),
                     homeY - (int) Math.round(Math.sin(Math.PI * hop) * BOUNCE_HEIGHT), homeFacing, false);
-            if (legRow >= legRows) { current = null; land(); }
+            if (legRow >= legRows) { current = null; land(camera); }
         } else if (leg == Leg.DASH) {
             // The target may still be moving; home on where it is now, accelerating in.
             int tx = current.x().getAsInt(), ty = current.y().getAsInt();
             double e = t * t;
-            place(fromX + (int) Math.round((tx - fromX) * e), fromY + (int) Math.round((ty - fromY) * e),
+            place(camera, fromX + (int) Math.round((tx - fromX) * e), fromY + (int) Math.round((ty - fromY) * e),
                     tx < fromX ? Direction.LEFT : Direction.RIGHT, true);
             if (legRow >= legRows) {
                 current.onHit().run();
@@ -146,10 +146,10 @@ final class Homing {
             double e = t * t * (3 - 2 * t);
             int x = fromX + (int) Math.round((homeX - fromX) * e);
             int y = fromY + (int) Math.round((homeY - fromY) * e) - (int) Math.round(Math.sin(Math.PI * t) * BOUNCE_HEIGHT);
-            place(x, y, homeX < fromX ? Direction.LEFT : Direction.RIGHT, true);
+            place(camera, x, y, homeX < fromX ? Direction.LEFT : Direction.RIGHT, true);
             if (legRow >= legRows) {
                 current = null;
-                if (queue.isEmpty()) land();
+                if (queue.isEmpty()) land(camera);
             }
         }
     }
@@ -158,16 +158,16 @@ final class Homing {
     boolean rolling() { return current != null && leg != Leg.DODGE; }
 
     /** Puts Sonic back on his spot, standing: object control keeps the engine from choosing his pose. */
-    private void land() {
-        place(homeX, homeY, homeFacing, false);
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
+    private void land(Camera camera) {
+        place(camera, homeX, homeY, homeFacing, false);
+        if (camera == null || !(camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
         sonic.setAnimationId(sonic.resolveAnimationId(CanonicalAnimation.WAIT));
         sonic.setAnimationFrameIndex(0);
         sonic.setAnimationTick(0);
     }
 
-    private void place(int x, int y, Direction facing, boolean ball) {
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
+    private void place(Camera camera, int x, int y, Direction facing, boolean ball) {
+        if (camera == null || !(camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
         // The roll changes his box from the top-left, which moves the centre; set the pose first so
         // the written centre is the one that stays.
         sonic.setRolling(ball);

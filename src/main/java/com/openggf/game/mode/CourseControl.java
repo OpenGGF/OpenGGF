@@ -316,6 +316,51 @@ public final class CourseControl {
         return !context.controlledPresentation().hasPendingWork(context)
                 && !context.getFadeManager().isActive() && (title == null || !title.isOverlayActive());
     }
+    /** True when the active session configuration skips act intros (e.g. S3K_SKIP_INTROS). */
+    public boolean skipsActIntros() {
+        return GameServices.configuration().getBoolean(SonicConfiguration.S3K_SKIP_INTROS);
+    }
+    /** True when directed entry presentation is ready to enter a held world state. */
+    public boolean isReadyForDirectedHold() {
+        requireFrame();
+        return com.openggf.game.internal.DirectedEntryPresentation.readyForHold();
+    }
+    /**
+     * Checks whether the main player is in an established native flight custody state
+     * ({@code "ESCORT"} for Sonic 2 Sky Chase Tornado prelude, {@code "FINALE"} for S3K Doomsday Zone).
+     */
+    public boolean isNativeFlightReady(String mode, String game, int zone, int act) {
+        requireFrame();
+        var p = player();
+        if (p.getDead() || p.isHurt() || !"sonic".equals(p.getCode())) return false;
+        var objects = context.getLevelManager().getObjectManager();
+        if ("ESCORT".equals(mode)) {
+            return "s2".equals(game) && zone == 8 && act == 0
+                    && !p.getAir()
+                    && objects.getRidingObject(p) instanceof com.openggf.game.sonic2.objects.TornadoObjectInstance tornado
+                    && !tornado.isDestroyed() && tornado.isSczRideStartPreludeObject()
+                    && objects.isRidingObject(p, tornado) && objects.hasObjectStandingBit(p, tornado);
+        }
+        if ("FINALE".equals(mode)) {
+            return "s3k".equals(game) && zone == 12 && act == 0
+                    && p.isSuperSonic() && p.getSuperStateController() != null
+                    && p.getSuperStateController().getState() == com.openggf.sprites.playable.SuperState.SUPER
+                    && p.isObjectControlAllowsCpu()
+                    && objects.getActiveObjects().stream().anyMatch(object ->
+                            object instanceof com.openggf.game.sonic3k.objects.DdzFlightControllerObjectInstance
+                                    && !object.isDestroyed());
+        }
+        return false;
+    }
+    /** Result of a downward terrain floor distance probe. */
+    @ModApi
+    public record FloorDistance(int distance, int angle, boolean found) { }
+    /** Probes the downward floor distance from {@code (x, y)} against native foreground terrain. */
+    public FloorDistance checkFloorDistance(int x, int y) {
+        requireFrame();
+        var result = com.openggf.physics.ObjectTerrainUtils.checkFloorDist(x, y);
+        return new FloorDistance(result.distance(), result.angle() & 0xFF, result.foundSurface());
+    }
     public String engineIdentity() { return com.openggf.version.AppVersion.get(); }
     public String apiIdentity() { return com.openggf.ModSubsystem.current().apiIdentity(); }
     /** Engine-frozen content identities of every enabled mod, in deterministic activation order. */

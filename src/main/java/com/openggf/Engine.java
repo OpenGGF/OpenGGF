@@ -4766,7 +4766,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var controller = com.openggf.game.mode.ControlledFrameRuntime.controller(
 					com.openggf.game.session.SessionManager.getCurrentGameplayMode());
 			TitleCardProvider titleCard = gameLoop.getTitleCardProvider();
-			boolean titleCardDrawn = (controller == null || !controller.drawScene(levelManager))
+			boolean titleCardDrawn = (controller == null || !controller.drawScene(graphicsManager, camera, levelManager))
 					&& drawLevelWithTitleCard(titleCard != null && titleCard.isOverlayActive() ? titleCard : null);
 			if (controller != null) {
 				graphicsManager.flush();

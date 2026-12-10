@@ -1,13 +1,17 @@
 package typinghog.play;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
-import com.openggf.game.GameServices;
 import com.openggf.game.mode.CourseCheckpoint;
 import com.openggf.game.mode.CourseControl;
 import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.LevelManager;
+import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.ModStorage;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.SplittableRandom;
@@ -76,6 +80,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private final Stagehand stagehand;
     private final Homing homing = new Homing();
     private final Hud hud;
+    private CourseControl activeCourse;
+    private ObjectServices activeServices;
+    private int lastPlayerX;
+    private int lastPlayerY;
 
     private Object levelToken;
     private LaunchIntent intent;
@@ -146,12 +154,15 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     // ---- frame controller ------------------------------------------------------------------
 
     @Override public boolean beforeTick(CourseControl course, LogicalInputSnapshot live) {
+        this.activeCourse = course;
+        this.activeServices = course.objectServices();
+        refreshPlayerCoords();
         rows++;
         combatTick = false;
         fightHeld = false;
-        detectLevel();
+        detectLevel(activeServices);
         if (!active()) return true;
-        announcer.update(rows, asset -> GameServices.audio().playNamespacedSfx(
+        announcer.update(rows, asset -> activeServices.audioManager().playNamespacedSfx(
                 new com.openggf.audio.StreamedMusicPort.SfxRef(TypingIds.MOD, asset)));
         if (phase == Phase.IDLE) enter(Phase.ENTRY);
         String typed = course.typedText();
@@ -201,15 +212,20 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     }
 
     @Override public void afterTick(CourseControl course, boolean advanced) {
+        this.activeCourse = course;
+        this.activeServices = course.objectServices();
+        refreshPlayerCoords();
         if (!active()) return;
         // The wave holds while Sonic is down. A fight runs on the combat clock, which keeps going on
         // the rows the world holds still past the cap.
         if (combatTick && encounter != null && phase != Phase.DYING) encounter.advance(this);
         if (advanced && section == null) watchNative();
-        spawnPuppets();
+        spawnPuppets(activeServices);
     }
 
     @Override public LogicalInputSnapshot nativeInput(CourseControl course) {
+        this.activeCourse = course;
+        this.activeServices = course.objectServices();
         if (section != null || cursor == null || intent == null) return LogicalInputSnapshot.neutral();
         boolean railed = (phase == Phase.RUN || phase == Phase.ENTRY || phase == Phase.COUNTDOWN)
                 && intent.mode() != LaunchIntent.Mode.BOSS_RUSH;
@@ -234,15 +250,19 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     }
 
     @Override public boolean drawScene() {
+        return false;
+    }
+
+    @Override public boolean drawScene(GraphicsManager graphics, Camera camera, LevelManager levelManager) {
         // Until native entry and our section preparation finish, retain the host's title/level path.
         if (!active() || sectionPresentation == null) return false;
-        sectionPresentation.draw();
+        sectionPresentation.draw(graphics, levelManager, camera);
         return true;
     }
 
-    @Override public void drawOverlay() {
+    @Override public void drawOverlay(GraphicsManager graphics, Camera camera, LevelManager levelManager) {
         if (!active()) return;
-        hud.draw(this);
+        hud.draw(this, graphics, camera);
     }
 
     // ---- rewind adapter: the controller's own state deliberately survives course restores -----
@@ -253,15 +273,15 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     // ---- phases -----------------------------------------------------------------------------
 
-    private void detectLevel() {
-        Object token = GameServices.level().getCurrentLevel();
+    private void detectLevel(ObjectServices services) {
+        Object token = services.currentLevel();
         if (token == levelToken) return;
         releaseSection();
         homing.release();
         levelToken = token;
         intent = storage.read(LaunchIntent.FILE).map(LaunchIntent::decode).orElse(null);
         storage.delete(LaunchIntent.FILE);
-        String game = GameServices.module().getGameCode();
+        String game = services.gameModule().getGameCode();
         if (intent != null && !intent.game().equals(game)) intent = null;
         rail = intent == null ? null : assets.rail(game, intent.zone(), intent.act());
         section = intent == null || rail != null ? null : assets.section(game, intent.zone(), intent.act());
@@ -299,7 +319,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         slowRows = 0;
         invincibleRows = 0;
         paused = false;
-        GameServices.level().setForceHudSuppressed(true);
+        services.levelManager().setForceHudSuppressed(true);
     }
 
     private void enter(Phase next) {
@@ -316,7 +336,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // Boss Rush skips the run: the boss arrives where the act begins, once presentation is
         // ready and Sonic has landed (some acts drop him in), with the pad left alone meanwhile.
         if (!course.presentationReady()) return true;
-        var player = GameServices.camera().getFocusedSprite();
+        var player = camera().getFocusedSprite();
         if (player != null && player.getAir() && phaseRows < BOSS_RUSH_LANDING_ROWS) return true;
         beginStand(course, true);
         return stand(course);
@@ -332,7 +352,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (!intent.demo() || field == null || demoRandom == null) return "";
         if (encounter != null) {
             for (TypingField.Target t : field.targets()) {
-                if (encounter.onScreen(t.id())) demoSeen.putIfAbsent(t.id(), rows);
+                if (encounter.onScreen(this, t.id())) demoSeen.putIfAbsent(t.id(), rows);
                 else demoSeen.remove(t.id());
             }
         }
@@ -375,17 +395,17 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         sectionCheckpoint = sectionTravel == null ? null : sectionTravel.capture();
         standCheckpoint = course.capture();
         standPreviousMask = previousMask;
-        standCameraFrozen = GameServices.camera().getFrozen();
+        standCameraFrozen = camera().getFrozen();
         if (boss) {
-            var camera = GameServices.camera();
+            var camera = camera();
             // Decoded maxX and the current arena maxX are native camera origins (+320px art).
             // The typing stage owns a full viewport, rather than the retired native boss's walls.
             // Keep its right edge inside that decoded domain, widening the mod's left wall as needed.
-            bossArenaX = Math.max(GameServices.level().getCurrentLevel().getMinX(),
+            bossArenaX = Math.max(activeServices.currentLevel().getMinX(),
                     Math.min(camera.getX(), Math.min(camera.getMaxX(), course.courseMaxX())
                             + 320 - camera.getWidth()));
             frameBossArena();
-            CombatHandoff.retireBoss();
+            CombatHandoff.retireBoss(activeServices);
         }
         enter(boss ? Phase.BOSS : Phase.STAND);
         encounter = boss ? Encounter.boss(this)
@@ -407,11 +427,11 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (!guardFightWorld(course)) return false;
         if (phase == Phase.BOSS) frameBossArena();
         holdPlayer();
-        homing.anchor(playerX(), playerY());
+        homing.anchor(camera(), playerX(), playerY());
         // The view holds still for the stand, so homing strikes don't drag the camera around;
         // the stand's restore returns the camera to the rail.
-        GameServices.camera().setFrozen(true);
-        homing.advance();
+        camera().setFrozen(true);
+        homing.advance(camera());
         if (section != null) presentSectionFight();
         if (encounter.finished() && !homing.busy()) {
             encounter.clearPickups(this);
@@ -432,7 +452,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     /** Mod-only bounds; the captured native camera/walls return on any course restore. */
     private void frameBossArena() {
-        var camera = GameServices.camera();
+        var camera = camera();
         camera.setX((short) bossArenaX);
         camera.setMinX((short) bossArenaX);
         camera.setMaxX((short) (bossArenaX + camera.getWidth() - 320));
@@ -466,7 +486,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         course.restore(standCheckpoint);
         homing.release();
         restoreSection();
-        GameServices.camera().setFrozen(standCameraFrozen);
+        camera().setFrozen(standCameraFrozen);
         if (!reconvert("after stand " + nextStand + "'s victory")) return false;
         previousMask = standPreviousMask;
         stagehand.clear();
@@ -488,9 +508,9 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         course.restore(standCheckpoint);
         homing.release();
         restoreSection();
-        GameServices.camera().setFrozen(standCameraFrozen);
+        camera().setFrozen(standCameraFrozen);
         if (!reconvert("for stand " + nextStand + "'s retry")) return false;
-        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss();
+        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss(activeServices);
         fightNativeRows = 0;
         previousMask = standPreviousMask;
         stagehand.clear();
@@ -510,9 +530,9 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     // ---- selected native sections ------------------------------------------------------------
 
     private boolean sectionEntry(CourseControl course) {
-        if (course.viewportWidth() != SectionTravel.WIDTH || GameServices.camera().getHeight() != SectionTravel.HEIGHT)
+        if (course.viewportWidth() != SectionTravel.WIDTH || camera().getHeight() != SectionTravel.HEIGHT)
             return fault("selected sections require a 400x224 view");
-        if (GameServices.level().getCurrentZone() != intent.zone() || GameServices.level().getCurrentAct() != intent.act())
+        if (activeServices.levelManager().getCurrentZone() != intent.zone() || activeServices.levelManager().getCurrentAct() != intent.act())
             return fault("the selected native act did not load");
         if (!course.presentationReady()) {
             if (phaseRows > FLIGHT_ENTRY_LIMIT) return fault("the selected act's presentation did not become ready");
@@ -522,9 +542,9 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // the native owners publish one entry row (including the immutable directed
         // scroll phase) before authoring positions and holding the world.
         if (entryHoldRows == 0) { entryHoldRows = 1; return true; }
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic))
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic))
             return fault("selected section has no native Sonic");
-        if (section.mode() != SectionPlan.Mode.GROUND && !SectionFlight.ready(section, sonic)) {
+        if (section.mode() != SectionPlan.Mode.GROUND && !SectionFlight.ready(course, section)) {
             if (phaseRows > FLIGHT_ENTRY_LIMIT) return fault("native " + section.mode() + " entry was not established");
             return true;
         }
@@ -538,22 +558,22 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             return fault("selected section has no boss rig");
         try {
             if (sectionTravel == null && sectionFlight == null) {
-                stagehand.sectionArt(SectionArt.prepare(course.objectServices(), intent.game(), intent.zone(), intent.act(),
+                stagehand.sectionArt(SectionArt.prepare(activeServices, intent.game(), intent.zone(), intent.act(),
                         cast, assets.props(intent.game())));
                 if (section.mode() == SectionPlan.Mode.GROUND) {
-                    sectionTravel = SectionTravel.prepare(section, sonic);
+                    sectionTravel = SectionTravel.prepare(activeServices, section, sonic);
                 } else {
                     sectionFlight = new SectionFlight(sonic);
                     holdPlayer();
-                    GameServices.camera().setFrozen(true);
+                    camera().setFrozen(true);
                 }
             }
             if (sectionTravel != null) {
-                sectionTravel.present(sonic);
+                sectionTravel.present(sonic, camera());
                 // Spatial entry can cross a native event boundary. Let its owner
                 // complete legitimate entry initialization before HOLD; the private
                 // route remains at its qualified initial pose throughout these rows.
-                if (!com.openggf.game.internal.DirectedEntryPresentation.readyForHold()) {
+                if (!course.isReadyForDirectedHold()) {
                     if (phaseRows > FLIGHT_ENTRY_LIMIT) return fault("native spatial entry did not settle");
                     return true;
                 }
@@ -585,7 +605,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private boolean sectionRun(CourseControl course) {
         if (section.mode() == SectionPlan.Mode.ESCORT) {
             holdPlayer();
-            sectionFlight.present((AbstractPlayableSprite) GameServices.camera().getFocusedSprite());
+            sectionFlight.present((AbstractPlayableSprite) camera().getFocusedSprite());
             if (sectionRespite > 0) { sectionRespite--; return false; }
             if (nextStand >= SectionTravel.FIGHTS) {
                 playMusic(Sounds.Cue.ACT_CLEAR_MUSIC);
@@ -599,7 +619,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
         try {
             boolean arrived = sectionTravel.advance();
-            sectionTravel.present((AbstractPlayableSprite) GameServices.camera().getFocusedSprite());
+            sectionTravel.present((AbstractPlayableSprite) camera().getFocusedSprite(), camera());
             if (arrived) {
                 boolean boss = sectionTravel.view().arrived() > SectionTravel.FIGHTS;
                 if (!boss) nextStand++;
@@ -615,21 +635,21 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private void restoreSection() {
         if (sectionTravel != null && sectionCheckpoint != null) {
             sectionTravel.restore(sectionCheckpoint);
-            sectionTravel.present((AbstractPlayableSprite) GameServices.camera().getFocusedSprite());
+            sectionTravel.present((AbstractPlayableSprite) camera().getFocusedSprite(), camera());
         } else if (sectionFlight != null) {
-            sectionFlight.present((AbstractPlayableSprite) GameServices.camera().getFocusedSprite());
+            sectionFlight.present((AbstractPlayableSprite) camera().getFocusedSprite());
         }
     }
 
     /** Homing keeps its standing landing on ground, and returns to the established actor in flight. */
     private void presentSectionFight() {
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
         if (!homing.busy()) {
             if (sectionFlight != null) sectionFlight.present(sonic);
             else if (sectionTravel != null) {
                 // Retain the boss-facing choice after a volley; travel itself always uses its native facing.
                 var facing = sonic.getDirection();
-                sectionTravel.present(sonic);
+                sectionTravel.present(sonic, camera());
                 sonic.setDirection(facing);
                 sonic.setRenderFlips(facing == com.openggf.physics.Direction.LEFT, false);
             }
@@ -684,7 +704,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (sha1 != null && !sha1.equalsIgnoreCase(rail.plan().romSha1())) return "this rail was made for another ROM";
         String intros = rail.plan().profile().get("intros");
         if (intros != null && intent.game().equals("s3k")) {
-            boolean skip = GameServices.configuration().getBoolean(com.openggf.configuration.SonicConfiguration.S3K_SKIP_INTROS);
+            boolean skip = course.skipsActIntros();
             if (skip != intros.equals("skip")) return "this rail needs act intros " + (intros.equals("skip") ? "skipped" : "played");
         }
         String width = rail.plan().profile().get("width");
@@ -702,10 +722,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             play(heldRun ? Sounds.Cue.REV : Sounds.Cue.LOCK);
         }
         if (i < Rail.COUNTDOWN_ROWS) {
-            if (heldRun) typinghog.rails.Launch.holdRun(rail.plan().burst());
+            if (heldRun) typinghog.rails.Launch.holdRun(camera(), rail.plan().burst());
             return true;
         }
-        if (heldRun) typinghog.rails.Launch.release(rail.plan().burst());
+        if (heldRun) typinghog.rails.Launch.release(camera(), rail.plan().burst());
         play(Sounds.Cue.STAND_START);
         hud.start();
         enter(Phase.RUN);
@@ -726,7 +746,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             Rail.Stand spec = plan.stands().get(nextStand);
             if (row > spec.row()) return fault("passed stand " + spec.id() + "'s row " + spec.row());
             nextStand++;
-            var pool = CombatHandoff.pool(assets.cast(intent.game())::convertible);
+            var pool = CombatHandoff.pool(activeServices, assets.cast(intent.game())::convertible);
             String mismatch = poolMismatch(spec.pool(), pool);
             if (mismatch != null) return fault("stand " + spec.id() + " at row " + row + ": " + mismatch);
             standPool = pool;
@@ -735,7 +755,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             // The checkpoint is the world before the conversion (beginStand captures it); the
             // conversion then takes effect on this row's native step.
             beginStand(course, false);
-            CombatHandoff.convert(pool);
+            CombatHandoff.convert(activeServices, pool);
             return stand(course);
         }
         if (cursor.finished()) return fault("the rail ended before its endpoint");
@@ -760,12 +780,12 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
      */
     private boolean guardFightWorld(CourseControl course) {
         if (standCheckpoint == null) return true;
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return true;
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return true;
         if (!sonic.getDead() && !sonic.isHurt()) return true;
         course.restore(standCheckpoint);
         restoreSection();
-        GameServices.camera().setFrozen(standCameraFrozen);
-        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss();
+        camera().setFrozen(standCameraFrozen);
+        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss(activeServices);
         fightNativeRows = 0;
         return reconvert("after a native hit in stand " + nextStand);
     }
@@ -773,7 +793,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** After a stand's restore: the same bodies, by identity, converted again. */
     private boolean reconvert(String when) {
         try {
-            CombatHandoff.convert(standPool);
+            CombatHandoff.convert(activeServices, standPool);
             return true;
         } catch (CombatHandoff.Mismatch mismatch) {
             fault("the loaded badniks differ " + when + ": " + mismatch.getMessage());
@@ -784,11 +804,11 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** A forward rail's native rows outside fights must be clean: a hurt, death or level change is a rail fault. */
     private void watchNative() {
         if (phase != Phase.RUN && phase != Phase.COUNTDOWN && phase != Phase.ENTRY) return;
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
         int row = cursor.row() - 1;
         if (sonic.getDead()) fault("native death at rail row " + row);
         else if (sonic.isHurt()) fault("native hurt at rail row " + row);
-        else if (GameServices.level().getCurrentZone() != intent.zone() || GameServices.level().getCurrentAct() != intent.act()) {
+        else if (activeServices.levelManager().getCurrentZone() != intent.zone() || activeServices.levelManager().getCurrentAct() != intent.act()) {
             fault("the level changed at rail row " + row);
         }
     }
@@ -853,8 +873,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     // ---- player ----------------------------------------------------------------------------------
 
     /** Holds Sonic still while the world lives on; the stand's restore undoes it. */
-    private static void holdPlayer() {
-        if (!(GameServices.camera().getFocusedSprite() instanceof AbstractPlayableSprite player)) return;
+    private void holdPlayer() {
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite player)) return;
         player.setObjectControlled(true);
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
@@ -882,7 +902,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // Only a fighting Sonic can be hit: a hit while he is already down restarted DYING's
         // countdown, so a crowd that kept reaching him held him down for good.
         if (invincibleRows > 0 || (phase != Phase.STAND && phase != Phase.BOSS && phase != Phase.RUN)) return;
-        homing.cancel();
+        homing.cancel(camera());
         if (shield) {
             shield = false;
             play(Sounds.Cue.HIT);
@@ -945,12 +965,12 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Plays a cue through the running game's own sound driver (silent when the table lacks it). */
     void play(Sounds.Cue cue) {
         int id = assets.sounds(intent.game()).id(cue);
-        if (id >= 0) GameServices.audio().playSfx(id);
+        if (id >= 0 && activeServices != null) activeServices.audioManager().playSfx(id);
     }
 
     void playMusic(Sounds.Cue cue) {
         int id = assets.sounds(intent.game()).id(cue);
-        if (id >= 0) GameServices.audio().playMusic(id);
+        if (id >= 0 && activeServices != null) activeServices.audioManager().playMusic(id);
     }
 
     // ---- a read-only view for tests, captures and debugging ----------------------------------------
@@ -985,10 +1005,13 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     // ---- views for the encounter and HUD -------------------------------------------------------
 
-    void spawnPuppets() {
-        var services = GameServices.level().getObjectManager().getObjectServices();
+    void spawnPuppets(ObjectServices services) {
         stagehand.syncPuppets(services);
     }
+
+    CourseControl activeCourse() { return activeCourse; }
+    Camera camera() { return activeServices.camera(); }
+    ObjectRenderManager renderManager() { return activeServices.renderManager(); }
 
     Stagehand stagehand() { return stagehand; }
     CourseAssets assets() { return assets; }
@@ -1007,11 +1030,35 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     Phase phase() { return phase; }
     int phaseRows() { return phaseRows; }
 
+    private void refreshPlayerCoords() {
+        var sprite = activeServices != null ? activeServices.camera().getFocusedSprite() : null;
+        if (sprite != null) {
+            lastPlayerX = sprite.getCentreX();
+            lastPlayerY = sprite.getCentreY();
+        }
+    }
+
     /** Sonic's centre in world pixels. */
-    int playerX() { return GameServices.camera().getFocusedSprite() == null ? 0 : GameServices.camera().getFocusedSprite().getCentreX(); }
+    int playerX() {
+        try {
+            if (activeServices != null && activeServices.camera().getFocusedSprite() != null) {
+                lastPlayerX = activeServices.camera().getFocusedSprite().getCentreX();
+                return lastPlayerX;
+            }
+        } catch (IllegalStateException closed) { }
+        return lastPlayerX;
+    }
     /** Where badniks and the boss aim: Sonic's stand spot while he is away on a homing strike. */
     int anchorX() { return homing.anchored() ? homing.homeX() : playerX(); }
     int anchorY() { return homing.anchored() ? homing.homeY() : playerY(); }
     Homing homing() { return homing; }
-    int playerY() { return GameServices.camera().getFocusedSprite() == null ? 0 : GameServices.camera().getFocusedSprite().getCentreY(); }
+    int playerY() {
+        try {
+            if (activeServices != null && activeServices.camera().getFocusedSprite() != null) {
+                lastPlayerY = activeServices.camera().getFocusedSprite().getCentreY();
+                return lastPlayerY;
+            }
+        } catch (IllegalStateException closed) { }
+        return lastPlayerY;
+    }
 }
