@@ -432,6 +432,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     // Rendering pipeline (extracted from LevelManager — see LevelRenderer).
     private final LevelRenderer levelRenderer = new LevelRenderer(this);
     final LevelFrameRuntimeUpdater frameRuntimeUpdater = new LevelFrameRuntimeUpdater(this);
+    final LevelRunway runway = new LevelRunway(this);
     private final LevelPlayableArtInitializer playableArtInitializer;
     private final LevelDirtyRegionDispatcher dirtyRegionDispatcher;
     final LevelWaterCoordinator waterCoordinator;
@@ -1059,6 +1060,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void initObjectManager() throws IOException {
+        runway.resetPhase();
         int inheritedClock = !nativeLoads.prefix ? 0 : objectManager != null ? objectManager.getVblaCounter()
                 : com.openggf.game.session.EngineTiming.vIntRunCounter(engineServices).objectClockSeed();
         int inheritedPhase = objectManager != null ? objectManager.getVIntRunCounterPhaseOffset() : 0;
@@ -1443,6 +1445,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void prepareTouchResponseSnapshots() {
+        runway.releaseBounds();
         if (objectManager != null) objectManager.snapshotTouchResponseState(touchResponseUsesPreviousCollisionResponseList());
         if (ringManager != null) ringManager.prepareAttractedRingTouchSnapshot();
     }
@@ -1596,6 +1599,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void postCameraObjectPlacementSync() {
+        runway.beforePlacement();
         if (objectManager != null) {
             objectManager.postCameraPlacementUpdate(camera.getX());
         }
@@ -1615,6 +1619,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public boolean advanceCameraDrivenScrollForFrame() {
+        runway.releaseBounds();
         return parallaxManager != null
                 && parallaxManager.advanceCameraDrivenScroll(currentZone, currentAct, camera, frameCounter);
     }
@@ -4867,20 +4872,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void resetGameplayState() {
+        runway.resetForMissingSnapshot();
         com.openggf.level.objects.ObjectManagerInternalAccess.retireInitialDispatch(objectManager);
         discardPreparedLevelLoad();
         discardInitialProcessSpritesLifecycle();
         lostRingSpawnCoordinator.reset();
-        com.openggf.game.session.GameplayModeContext gameplayMode =
-                com.openggf.game.session.SessionManager.getCurrentGameplayMode();
-        if (gameplayMode != null && gameplayMode.getRewindRegistry() != null) {
-            gameplayMode.getRewindRegistry().deregister("level");
-            com.openggf.game.LevelRingDisplay.unregister(gameplayMode.getRewindRegistry());
-            LevelLostRingSpawnRewindAccess.unregister(gameplayMode.getRewindRegistry());
-            gameplayMode.getRewindRegistry().deregister("level-transition");
-            gameplayMode.getRewindRegistry().deregister("object-manager");
-            gameplayMode.getRewindRegistry().deregister("level-event");
-        }
+        LevelFrameRuntimeAccess.unregisterLevelRewind();
         level = null;
         game = null;
         gameModule = null;
@@ -5072,7 +5069,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     /** @see LevelTransitionCoordinator#consumeSeamlessTransitionRequest() */
     @EngineOnly
-    public SeamlessLevelTransitionRequest consumeSeamlessTransitionRequest() { return transitions.consumeSeamlessTransitionRequest(); }
+    public SeamlessLevelTransitionRequest consumeSeamlessTransitionRequest() {
+        var nativeRequest = transitions.consumeSeamlessTransitionRequest();
+        return nativeRequest != null ? nativeRequest : runway.takeAdvance();
+    }
 
     /**
      * Applies a seamless transition immediately.

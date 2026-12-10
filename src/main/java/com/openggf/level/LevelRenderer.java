@@ -1708,6 +1708,7 @@ public final class LevelRenderer {
         } finally {
             viewportBuffer[0] = viewportX; viewportBuffer[1] = viewportY;
         }
+        enqueueRunwayDissolve(options);
         PerformanceProfiler profiler = lm.profiler;
         DebugOverlayManager overlayManager = lm.overlayManager;
         if (options.includeHud() && hudUnderlay != null) {
@@ -1742,6 +1743,17 @@ public final class LevelRenderer {
                     spriteManager, lm.gameModule, lm.configService, lm.frameCounter);
         }
         lm.graphicsManager.enqueueDefaultShaderState();
+    }
+
+    private void enqueueRunwayDissolve(LevelManager.LevelRenderOptions options) {
+        if (cinematicDraw || !options.hasGameplayPass() || lm.graphicsManager.isHeadlessMode()) return;
+        if (lm.runway.retaining()) {
+            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainScene());
+        } else {
+            float opacity = lm.runway.opacity();
+            if (opacity > 0) lm.graphicsManager.registerCommand(
+                    (x, y, w, h) -> scenePresentationPass.blendRetainedScene(lm.graphicsManager, opacity));
+        }
     }
 
     private void drawSceneTerrain(Camera camera, List<GLCommand> collisionCommands,

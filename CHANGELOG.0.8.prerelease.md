@@ -2244,6 +2244,10 @@ under the matching area heading; see the
   also loads the destination zone's object art.
 - Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
   Run hosts can also set and read the main player's rings and shield for encounter loadouts.
+- Hosted runs can repeat a strip of native foreground terrain between
+  encounters and reload the next act in place. Player supplies and screen
+  position carry through, retries start in the new act, and the incoming
+  scene appears under a 22-frame dissolve with a live HUD.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

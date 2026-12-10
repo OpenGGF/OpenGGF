@@ -8,8 +8,51 @@ import com.openggf.net.identity.PlayerAppearance;
 /** Commands and queries for a hosted run. Transition commands take effect at the next safe boundary. */
 @ModApi
 public interface RunHandle {
-    /** Reloads the run's starting act from its beginning, clearing star-post progress. */
+    /** Reloads the current encounter from its entry position, clearing star-post progress. */
     void retry();
+
+    /**
+     * A foreground strip in level pixels. Source X and width select native tile columns.
+     * Left and right bound the repeated terrain. At wrapCameraX the engine wraps back
+     * by one whole repeat, keeping the team and the camera together.
+     */
+    @ModApi
+    record Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) {
+        public Runway {
+            if (sourceX < 0 || sourceWidth <= 0 || sourceWidth % 16 != 0
+                    || left < 0 || right <= left || right > Short.MAX_VALUE
+                    || wrapCameraX < left || wrapCameraX >= right) {
+                throw new IllegalArgumentException("Invalid runway geometry");
+            }
+        }
+    }
+
+    /** Destination act, player centre in world pixels, and native music ID (-1 keeps the music). */
+    @ModApi
+    record Encounter(int zone, int act, int centreX, int centreY, int musicId) {
+        public Encounter {
+            if (zone < 0 || act < 0 || centreX < 0 || centreX > Short.MAX_VALUE
+                    || centreY < Short.MIN_VALUE || centreY > Short.MAX_VALUE || musicId < -1) {
+                throw new IllegalArgumentException("Invalid encounter destination");
+            }
+        }
+    }
+
+    /** Starts the runway in a loaded act. Call on the engine thread between steps. */
+    default void startRunway(Runway runway) {
+        throw new UnsupportedOperationException("This run does not support a runway");
+    }
+
+    /** Starts optional destination preparation. The result says whether a build was submitted. */
+    default boolean prepareEncounter(int zone, int act) { return false; }
+
+    /**
+     * Queues an encounter reload at the next level boundary. The player stays in the same
+     * place on screen and retains supplies. Subsequent retries load the destination at that entry.
+     */
+    default void advanceEncounter(Encounter encounter) {
+        throw new UnsupportedOperationException("This run does not support encounter advance");
+    }
 
     /** Ends the run and returns to the host. */
     void leave();

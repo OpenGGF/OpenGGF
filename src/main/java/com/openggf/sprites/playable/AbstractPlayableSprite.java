@@ -4758,6 +4758,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         @EngineOnly
+        public void shiftPrePhysicsX(int delta) {
+                prePhysicsCentreX += (short) delta;
+        }
+
+        @EngineOnly
         public short[] getXHistory() {
                 return xHistory;
         }

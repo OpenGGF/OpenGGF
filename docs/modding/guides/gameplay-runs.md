@@ -144,10 +144,9 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 At act completion a pending `leave()` or host failure still ends the run (a failure as
 `ABORTED`), and a `retry()` requested on that frame restarts the act without asking.
 
-`RunHandle` commands take effect at the next safe boundary: `retry()` reloads the starting act
-and clears star-post progress, `leave()` ends the run, and `spectate(active, dx, dy)` pans the
-camera within the level bounds — honoured only after the act's completion signal, so it can
-never move the camera during play.
+`retry()` reloads the current encounter at its entry position and clears star-post
+progress. `leave()` ends the run. After the act-completion signal, `spectate(active, dx, dy)`
+can pan the camera within the level bounds.
 `setPlayerAppearance(PlayerAppearance)` draws the run's own character in a player's look from
 the next frame: its palette line with the look's entries applied wherever the live colour is
 still the stock one, so Super/Hyper cycles still show. Only that sprite changes; rings, the HUD
@@ -203,6 +202,33 @@ through its normal monitor-reward path, and setting rings gives no ring-collecti
 Read the live supplies through `playerRings()` and `playerShield()` in `afterStep`. Apply
 supplies again when `onLevelReady` announces a retry or restart. These operations require
 a loaded act and an active run handle.
+
+### Runways and seamless encounter advance
+
+Call `prepareEncounter(zone, act)` during the loaded act to start decoding a stock
+destination ahead of time. It returns whether the loader submitted a build. Your host
+chooses the advance frame from gameplay and input. The engine can load the target on that
+frame if a prepared build is unavailable.
+
+Call `startRunway(new RunHandle.Runway(sourceX, sourceWidth, left, right, wrapCameraX))`
+between steps in a loaded act. Supply flat ROM terrain at the
+departure floor and a strip that covers the current camera. Use native layout-block
+boundaries for `left` and `right`. A source can span whole layout columns, or select a
+16-pixel-aligned slice inside one column whose width divides the layout block. The
+engine repeats that terrain, retires arena objects in the strip, and opens the horizontal
+camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the whole viewport fits and subtracting one
+repeat stays inside the strip. The engine shifts the team and its position history with
+the camera and keeps the outgoing background moving through each wrap.
+
+Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
+when the player reaches your departure condition. Use the destination's engine zone and
+act indices, an arrival centre in world pixels, and its native music ID. Pass `-1` to keep
+the current music. The reload preserves the team's relative screen positions and the main
+player's loadout. The outgoing scenery and sprites dissolve into the new scene over 22
+level frames while the HUD and run overlay draw normally. The destination's native events
+take over on the next gameplay step. The host stays active and retries start at the new encounter's arrival position.
+`onLevelReady` still announces full loads such as retries. Record runway and advance
+commands with their step numbers if you replay a hosted attempt.
 
 ## Determinism and fairness
 

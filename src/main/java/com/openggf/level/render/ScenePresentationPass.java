@@ -26,6 +26,7 @@ public final class ScenePresentationPass {
     private ShaderProgram shader;
     private int vao, worldFbo, worldTexture, terrainFbo, terrainTexture, sceneryTexture;
     private int width, height;
+    private int retainedTexture, retainedWidth, retainedHeight;
 
     /** Immutable draw input. Resolving or drawing it never advances the presentation clock. */
     public record Frame(boolean negative, boolean mirrorX, boolean mirrorY, float scaleX, float scaleY,
@@ -210,11 +211,7 @@ public final class ScenePresentationPass {
 
     private void ensureResources(int newWidth, int newHeight) {
         if (newWidth < 1 || newHeight < 1) throw new IllegalArgumentException("Empty scene viewport");
-        if (shader == null) {
-            try { shader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_scene_presentation.frag"); }
-            catch (IOException e) { throw new UncheckedIOException(e); }
-            vao = glGenVertexArrays();
-        }
+        ensureShader();
         if (worldFbo != 0 && newWidth == width && newHeight == height) return;
         destroyBuffers(); width = newWidth; height = newHeight;
         try {
@@ -222,6 +219,56 @@ public final class ScenePresentationPass {
             terrainTexture = texture(width, height); terrainFbo = framebuffer(terrainTexture);
             sceneryTexture = glGenTextures();
         } catch (RuntimeException | Error failure) { destroyBuffers(); throw failure; }
+    }
+
+    private void ensureShader() {
+        if (shader != null) return;
+        try { shader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_scene_presentation.frag"); }
+        catch (IOException e) { throw new UncheckedIOException(e); }
+        vao = glGenVertexArrays();
+    }
+
+    /** Copies the composited scene before the HUD commands reach the framebuffer. */
+    public void retainScene() {
+        int[] viewport = new int[4];
+        glGetIntegerv(GL_VIEWPORT, viewport);
+        if (viewport[2] <= 0 || viewport[3] <= 0) return;
+        int binding = glGetInteger(GL_TEXTURE_BINDING_2D);
+        int readFbo = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
+        if (retainedTexture == 0) retainedTexture = glGenTextures();
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING));
+        glBindTexture(GL_TEXTURE_2D, retainedTexture);
+        try {
+            if (retainedWidth != viewport[2] || retainedHeight != viewport[3]) {
+                retainedWidth = viewport[2];
+                retainedHeight = viewport[3];
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, viewport[0], viewport[1],
+                        retainedWidth, retainedHeight, 0);
+            } else {
+                glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, viewport[0], viewport[1],
+                        retainedWidth, retainedHeight);
+            }
+        } finally {
+            glBindTexture(GL_TEXTURE_2D, binding);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+        }
+    }
+
+    public void blendRetainedScene(GraphicsManager graphics, float opacity) {
+        if (retainedTexture == 0 || opacity <= 0) return;
+        var saved = new State(graphics);
+        try {
+            ensureShader();
+            drawTexture(retainedTexture, Frame.stock(0, 0), retainedWidth, retainedHeight, -1,
+                    true, new float[]{0, 0, 0, 1}, opacity);
+        } finally {
+            saved.restore(graphics);
+            PatternRenderCommand.resetFrameState();
+        }
     }
 
     private static int texture(int width, int height) {
@@ -264,6 +311,11 @@ public final class ScenePresentationPass {
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
                              int outline, boolean blend, float[] backdrop) {
+        drawTexture(texture, frame, logicalWidth, logicalHeight, outline, blend, backdrop, 1f);
+    }
+
+    private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
+                             int outline, boolean blend, float[] backdrop, float opacity) {
         glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_SCISSOR_TEST); glDisable(GL_CULL_FACE);
         glColorMask(true, true, true, true);
         if (blend) {
@@ -280,6 +332,7 @@ public final class ScenePresentationPass {
         glUniform2i(glGetUniformLocation(program, "Mirror"), frame.mirrorX() ? 1 : 0, frame.mirrorY() ? 1 : 0);
         glUniform1i(glGetUniformLocation(program, "Negative"), frame.negative() ? 1 : 0);
         glUniform1i(glGetUniformLocation(program, "Outline"), outline);
+        glUniform1f(glGetUniformLocation(program, "Opacity"), opacity);
         glUniform4f(glGetUniformLocation(program, "Backdrop"), backdrop[0], backdrop[1], backdrop[2], backdrop[3]);
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture);
         glUniform1i(glGetUniformLocation(program, "World"), 0);
@@ -289,6 +342,8 @@ public final class ScenePresentationPass {
 
     public void cleanup() {
         destroyBuffers();
+        if (retainedTexture != 0) glDeleteTextures(retainedTexture);
+        retainedTexture = retainedWidth = retainedHeight = 0;
         if (shader != null) {
             int program = glGetInteger(GL_CURRENT_PROGRAM), ownedProgram = shader.getProgramId();
             shader.cleanup(); shader = null;

@@ -131,14 +131,7 @@ final class LevelFrameRuntimeUpdater {
     }
 
     void updateParallaxAndAnimatedContent() {
-        if (levelManager.parallaxManager != null) {
-            levelManager.parallaxManager.update(
-                    levelManager.currentZone,
-                    levelManager.currentAct,
-                    levelManager.camera,
-                    levelManager.frameCounter,
-                    levelManager.level);
-        }
+        updateParallax(false);
         if (levelManager.animatedPatternManager != null) {
             levelManager.animatedPatternManager.update();
         }
@@ -214,20 +207,16 @@ final class LevelFrameRuntimeUpdater {
         if (levelManager.parallaxManager == null || levelManager.camera == null) {
             return;
         }
-        if (rebuild) levelManager.parallaxManager.rebuildDerivedOutput(
-                levelManager.currentZone,
-                levelManager.currentAct,
-                levelManager.camera,
-                levelManager.frameCounter,
-                levelManager.level);
-        else levelManager.parallaxManager.update(
-                levelManager.currentZone,
-                levelManager.currentAct,
-                levelManager.camera,
-                levelManager.frameCounter,
-                levelManager.level);
+        updateParallax(rebuild);
         levelManager.camera.setShakeOffsets(
                 levelManager.parallaxManager.getShakeOffsetX(),
                 levelManager.parallaxManager.getShakeOffsetY());
+    }
+
+    private void updateParallax(boolean rebuild) {
+        if (levelManager.parallaxManager == null) return;
+        levelManager.parallaxManager.updateLevelOutput(levelManager.currentZone, levelManager.currentAct,
+                levelManager.camera, levelManager.frameCounter, levelManager.level, rebuild,
+                levelManager.runway.distance());
     }
 }

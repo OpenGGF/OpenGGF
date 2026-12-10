@@ -103,6 +103,7 @@ final class LevelActTransitionExecutor {
                         : DeferredLevelResourceTracker.none();
 
         Camera cam = levelManager.camera;
+        levelManager.runway.resetPhase();
 
         GameStateManager gameState = GameServices.gameState();
         boolean endOfLevelActive = gameState.isEndOfLevelActive();
