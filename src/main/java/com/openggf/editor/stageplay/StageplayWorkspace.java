@@ -206,7 +206,7 @@ public final class StageplayWorkspace {
         controller.document().objectActors().forEach(a->objects.put(a.id(),a.name()));
         var choices=Map.of("Interpolation",enumNames(Interpolation.values()),"Transition",enumNames(Transition.values()),
                 "WaitCondition",enumNames(WaitCondition.values()),"ObjectSourceKind",enumNames(ObjectSourceKind.values()),
-                "ObjectMode",enumNames(ObjectMode.values()),"AudioKind",enumNames(AudioKind.values()),
+                "ObjectMode",List.of("LIVE","HELD","POSED"),"AudioKind",enumNames(AudioKind.values()),
                 "WorldCommandKind",enumNames(WorldCommandKind.values()),"ObjectCommandKind",enumNames(ObjectCommandKind.values()));
         return new StageplayMenuPresentation.Context(players,objects,choices,StageplayObjectAuthoring::objectChoices);
     }
@@ -218,7 +218,16 @@ public final class StageplayWorkspace {
     public boolean recording() { return takeBefore != null; }
     public boolean recordingCamera() { return takeCameraKeys != null; }
     public boolean recordingPuppet() { return takeCommands != null; }
-    public boolean selectedActorIsPuppet() { return puppet(controller.document(), controller.selectedActorId()) != null; }
+    /** True while the selected player is Live at the playhead, so actions direct native physics. */
+    public boolean selectedActorIsPuppet() {
+        var track = puppet(controller.document(), controller.selectedActorId());
+        return track != null && track.modeAt(controller.frame()) == PlayerMode.LIVE;
+    }
+    /** True while a Live-cast player is Posed at the playhead; its keys are hand-placed until a hand-back. */
+    public boolean selectedActorIsPosedLive() {
+        var track = puppet(controller.document(), controller.selectedActorId());
+        return track != null && track.modeAt(controller.frame()) == PlayerMode.POSED;
+    }
     public boolean cameraMode() { return cameraMode; }
     /** Frontends suspend held camera controls while a palette or text widget owns input. */
     public void setCameraInputEnabled(boolean enabled) { cameraInputEnabled = enabled; if (!enabled) resetZoomRepeat(); }
@@ -306,7 +315,7 @@ public final class StageplayWorkspace {
                 case ADD_ACTOR -> actorForm(null);
                 case EDIT_ACTOR -> actorForm(selectedActor());
                 case DELETE_ACTOR -> deleteActor();
-                case SET_KEY -> { if (selectedActorIsPuppet()) puppetMenu(); else keyForm(); }
+                case SET_KEY -> { if (selectedActorIsPuppet()) puppetMenu(); else if (selectedActorIsPosedLive()) posedMenu(); else keyForm(); }
                 case DELETE_KEY -> deleteKey();
                 case PUPPET_ACTIONS -> puppetMenu();
                 case ROUTE_HELPER -> routeMenu();
@@ -413,6 +422,8 @@ public final class StageplayWorkspace {
         var actor = selectedActor();
         cameraMode = false; cameraDraft = null;
         var track = puppet(controller.document(), actor.id());
+        // A Live player that is Posed here records hand-placed keys until its next hand-back.
+        if (track != null && track.modeAt(controller.frame()) == PlayerMode.POSED) track = null;
         if (track != null) requireResolvedActor(controller.document(), actor.id());
         takeBefore = controller.document(); takeActor = actor.id(); takeDraft = takeBefore; takeStartFrame=controller.frame();
         if (track == null) takeKeys = new ArrayList<>(actor.keys());
@@ -440,7 +451,10 @@ public final class StageplayWorkspace {
         var candidate = takeDocument(keys);
         takeKeys = keys;
         takeDraft = candidate;
-        if (frame == controller.document().durationFrames() - 1) stop(); else controller.seek(frame + 1);
+        var live = puppet(takeBefore, takeActor);
+        int takeEnd = live == null ? controller.document().durationFrames()
+                : live.nextSwitch(frame, controller.document().durationFrames());
+        if (frame >= takeEnd - 1) stop(); else controller.seek(frame + 1);
     }
 
     /** Current draft is shown without polluting undo with one command per captured frame. */
@@ -560,7 +574,7 @@ public final class StageplayWorkspace {
         }
         commands.sort(Comparator.comparingInt(PuppetCommand::frame));
         var track=puppet(takeBefore,takeActor);
-        var candidate=replacePuppet(takeBefore,new PuppetTrack(takeActor,track.snapToFloor(),track.collisionPath(),commands));
+        var candidate=replacePuppet(takeBefore,track.withCommands(commands));
         // Resolve before publishing: a failed step retains the last valid take and playhead.
         requireResolvedActor(candidate,takeActor);
         takeCommands=commands; takeDraft=candidate; takeDirection=direction; takeJumpHeld=jump;
@@ -847,7 +861,7 @@ public final class StageplayWorkspace {
         var fields=new ArrayList<>(List.of(text("name",UiMessages.text("editor.stageplay_workspace.name_1fvl7"),add?"Sonic":actor.name()),
                 text("game",UiMessages.text("editor.stageplay_workspace.rom_s1_s2_s3k_8yu1ee"),add?controller.document().set().gameId():actor.gameId()),
                 text("character",UiMessages.text("editor.stageplay_workspace.character_1n0e4nd"),add?"sonic":actor.character()),
-                text("mode",UiMessages.text("editor.stageplay_workspace.performance_puppet_poser_1l04nsq"),add || oldTrack!=null?"PUPPET":"POSER"),
+                text("mode",UiMessages.text("editor.stageplay_workspace.performance_puppet_poser_1l04nsq"),add || oldTrack!=null?"LIVE":"POSED"),
                 text("snap",UiMessages.text("editor.stageplay_workspace.start_on_floor_true_false_kz0hnz"),Boolean.toString(oldTrack==null || oldTrack.snapToFloor())),
                 number("collision",UiMessages.text("editor.stageplay_workspace.terrain_collision_path_0_1_fqb2an"),oldTrack==null?0:oldTrack.collisionPath())));
         if (add) {
@@ -856,9 +870,7 @@ public final class StageplayWorkspace {
             fields.add(number("y",UiMessages.text("editor.stageplay_workspace.initial_world_centre_y_near_floor_e8m3lb"),camera.y()+controller.document().height()/2.0));
         }
         menu.showForm(add ? EditorProjectMenu.PresentationKind.ADD_ACTOR : EditorProjectMenu.PresentationKind.ACTOR_PROPERTIES, (add ? UiMessages.text("editor.stageplay_workspace.add_actor_8pm4k6") : UiMessages.text("editor.stageplay_workspace.actor_properties_1777ala")),fields,UiMessages.text("editor.stageplay_workspace.apply_actor_17b2boj"),v -> {
-            String mode=v.get("mode").toUpperCase(java.util.Locale.ROOT);
-            if (!mode.equals("PUPPET") && !mode.equals("POSER")) throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2"));
-            boolean physical=mode.equals("PUPPET");
+            boolean physical=StageplayModeNames.playerMode(v.get("mode"))==PlayerMode.LIVE;
             String id=add?nextId("actor",controller.document()):actor.id();
             var keys=new ArrayList<ActorKey>();
             if (add) {
@@ -871,13 +883,13 @@ public final class StageplayWorkspace {
                 }
             } else keys.addAll(actor.keys());
             var value=new Actor(id,v.get("name"),v.get("game"),v.get("character"),keys);
-            if (physical) value=physicalKeys(value,controller.document().sceneChanges());
+            if (physical) value=physicalKeys(value,controller.document().sceneChanges(),oldTrack);
             Actor replacement=value;
             Runnable apply=() -> {
                 edit(d -> {
                     var actors=new ArrayList<>(d.actors()); actors.removeIf(a -> a.id().equals(id)); actors.add(replacement);
                     var tracks=new ArrayList<>(d.puppets()); tracks.removeIf(t -> t.actorId().equals(id));
-                    if (physical) tracks.add(new PuppetTrack(id,bool(v,"snap"),integer(v,"collision"),oldTrack==null?List.of():oldTrack.commands()));
+                    if (physical) tracks.add(new PuppetTrack(id,bool(v,"snap"),integer(v,"collision"),oldTrack==null?List.of():oldTrack.commands(),oldTrack==null?List.of():oldTrack.modes()));
                     return withCast(d,actors,tracks);
                 });
                 controller.selectActor(id);
@@ -898,12 +910,16 @@ public final class StageplayWorkspace {
                 d.objectActors(),d.worldCommands(),d.voices());
     }
 
-    /** Native physics owns motion, scale and animation; authored keys retain shot placement and visibility. */
-    private static Actor physicalKeys(Actor actor,List<SceneChange> changes) {
+    /**
+     * Native physics owns a Live interval's motion, scale and animation; its keys retain shot placement,
+     * hand-back placement and visibility. Posed intervals keep their hand-keyed values.
+     */
+    private static Actor physicalKeys(Actor actor,List<SceneChange> changes,PuppetTrack track) {
         var boundaries=new java.util.HashSet<Integer>(); boundaries.add(0); changes.forEach(c -> boundaries.add(c.frame()));
         var keys=new ArrayList<ActorKey>(); ActorKey anchor=actor.keys().getFirst();
         for (var key:actor.keys()) {
-            if (boundaries.contains(key.frame())) anchor=key;
+            if (track!=null && track.modeAt(key.frame())==PlayerMode.POSED) { keys.add(key); continue; }
+            if (boundaries.contains(key.frame()) || track!=null && track.handsBackAt(key.frame())) anchor=key;
             keys.add(new ActorKey(key.frame(),anchor.x(),anchor.y(),0,-1, anchor.facing(),key.visible(),1,Interpolation.HOLD));
         }
         return new Actor(actor.id(),actor.name(),actor.gameId(),actor.character(),keys);
@@ -934,14 +950,68 @@ public final class StageplayWorkspace {
                 var editAction=action(UiMessages.text("editor.stageplay_workspace.edit_1a6ui"),() -> puppetCommandForm(actor,command,command.kind()));
                 var deleteAction=action(UiMessages.text("editor.stageplay_workspace.delete_xskn2j"),() -> edit(d -> {
                     var current=puppet(d,actor.id());
-                    return replacePuppet(d,new PuppetTrack(actor.id(),current.snapToFloor(),current.collisionPath(),
-                            current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
+                    return replacePuppet(d,current.withCommands(current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
                 }));
                 menu.showActions(UiMessages.text("editor.stageplay_workspace.actor_action_3t7c9t"),List.of(editAction,deleteAction));
             }));
         }
+        actions.add(action(UiMessages.text("editor.stageplay_workspace.switch_to_posed_here"),() -> switchToPosed(actor)));
+        if (StageplayModeNames.switchesAt(track,controller.frame()))
+            actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_mode_switch_here"),() -> removeModeSwitch(actor)));
         menu.showActions(EditorProjectMenu.PresentationKind.DIRECT_ACTOR, UiMessages.text("editor.stageplay_workspace.direct_11g05p6", Map.of("value0", String.valueOf(actor.name()))),actions);
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.goals_are_attempts_not_teleports_jump_clears_obstacles_31a40b", Map.of("value0", String.valueOf(selectedActorStatus()))));
+    }
+
+    /** Key menu for a Live-cast player that is Posed at the playhead. */
+    private void posedMenu() {
+        var actor=selectedActor(); var track=puppet(controller.document(),actor.id());
+        var actions=new ArrayList<EditorProjectMenu.Action>();
+        actions.add(action(UiMessages.text("editor.stageplay_workspace.edit_posed_key"),this::keyForm));
+        actions.add(action(UiMessages.text("editor.stageplay_workspace.hand_back_to_live_here"),() -> handBackToLive(actor)));
+        if (StageplayModeNames.switchesAt(track,controller.frame()))
+            actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_mode_switch_here"),() -> removeModeSwitch(actor)));
+        menu.showActions(UiMessages.text("editor.stageplay_workspace.mode_switch_title"),actions);
+        menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.mode_switch_subtitle"));
+    }
+
+    /** Stops simulation here; the posed key starts from the resolved native sprite so nothing jumps. */
+    private void switchToPosed(Actor actor) {
+        int frame=controller.frame();
+        var pose=requireResolvedActor(controller.document(),actor.id());
+        var held=actor.keys().stream().filter(k -> k.frame()<=frame).reduce((a,b)->b).orElseThrow();
+        var key=new ActorKey(frame,pose.x(),pose.y(),pose.animation(),pose.pose(),pose.flipX()?Facing.LEFT:Facing.RIGHT,
+                held.visible(),1,Interpolation.HOLD);
+        edit(d -> withPlayerMode(d,actor.id(),StageplayModeNames.switchToPosed(puppet(d,actor.id()),frame),key));
+        status=UiMessages.text("editor.stageplay_workspace.mode_switch_subtitle");
+    }
+
+    /** Native physics resumes from the posed key's position with zero speed. */
+    private void handBackToLive(Actor actor) {
+        int frame=controller.frame();
+        var pose=StageplayTimeline.sample(controller.document(),frame).actors().stream()
+                .filter(a -> a.actorId().equals(actor.id())).findFirst().orElseThrow();
+        var held=actor.keys().stream().filter(k -> k.frame()<=frame).reduce((a,b)->b).orElseThrow();
+        var key=StageplayModeNames.handBackKey(frame,pose.x(),pose.y(),held.facing(),held.visible());
+        edit(d -> withPlayerMode(d,actor.id(),StageplayModeNames.handBack(puppet(d,actor.id()),frame),key));
+        status=UiMessages.text("editor.stageplay_workspace.mode_switch_subtitle");
+    }
+
+    private void removeModeSwitch(Actor actor) {
+        int frame=controller.frame();
+        edit(d -> withPlayerMode(d,actor.id(),StageplayModeNames.removeSwitch(puppet(d,actor.id()),frame),null));
+    }
+
+    /** One undoable change: new switches, the key at the switch, and Live keys normalized to native placement. */
+    static StageplayDocument withPlayerMode(StageplayDocument d,String id,PuppetTrack track,ActorKey key) {
+        var actor=d.actors().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow();
+        var keys=key==null?actor.keys():withKey(actor.keys(),key);
+        var normalized=physicalKeys(new Actor(actor.id(),actor.name(),actor.gameId(),actor.character(),keys),d.sceneChanges(),track);
+        var tracks=new ArrayList<>(d.puppets()); tracks.replaceAll(t -> t.actorId().equals(id)?track:t);
+        // Keys and switches change together; frozen input tracks are kept and revalidated against the new modes.
+        return new StageplayDocument(d.version(),d.name(),d.durationFrames(),d.width(),d.height(),d.set(),
+                d.actors().stream().map(a -> a.id().equals(id)?normalized:a).toList(),d.camera(),d.captions(),d.audio(),
+                d.cameraEffects(),d.sceneChanges(),d.dialogueTypers(),d.dialogueSkins(),d.dialogue(),tracks,
+                d.objectActors(),d.worldCommands(),d.voices(),d.inputTracks());
     }
 
     private void puppetCommandForm(Actor actor,PuppetCommand command,PuppetCommandKind kind) {
@@ -980,7 +1050,7 @@ public final class StageplayWorkspace {
                     kind==PuppetCommandKind.WAIT?WaitCondition.valueOf(v.get("condition").toUpperCase(java.util.Locale.ROOT)):WaitCondition.NONE,
                     integer(v,"timeout"),command==null?RouteMotion.NATIVE:command.motion()));
             commands.sort(Comparator.comparingInt(PuppetCommand::frame));
-            return replacePuppet(d,new PuppetTrack(actor.id(),track.snapToFloor(),track.collisionPath(),commands));
+            return replacePuppet(d,track.withCommands(commands));
         }));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.native_buttons_own_movement_and_abilities_wait_gates_la_hy5p72"));
     }
@@ -992,7 +1062,7 @@ public final class StageplayWorkspace {
                 new EditorProjectMenu.Field("facing",UiMessages.text("editor.stageplay_workspace.facing_yob1fe"),display(key.facing()),List.of("Left","Right"))),UiMessages.text("editor.stageplay_workspace.apply_placement_13fxtw3"),v -> edit(d -> {
             var replacement=new ActorKey(frame,decimal(v,"x"),decimal(v,"y"),0,-1, Facing.valueOf(v.get("facing").toUpperCase(java.util.Locale.ROOT)),key.visible(),1,Interpolation.HOLD);
             var candidate=new Actor(actor.id(),actor.name(),actor.gameId(),actor.character(),withKey(actor.keys(),replacement));
-            var normalized=physicalKeys(candidate,d.sceneChanges());
+            var normalized=physicalKeys(candidate,d.sceneChanges(),puppet(d,actor.id()));
             return d.withActors(d.actors().stream().map(a -> a.id().equals(actor.id())?normalized:a).toList());
         }));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.placement_resets_the_actor_at_the_start_of_this_shot_fl_3z5kbx"));
@@ -1030,8 +1100,7 @@ public final class StageplayWorkspace {
         if (track!=null) {
             var actions=new ArrayList<EditorProjectMenu.Action>();
             for (var command:track.commands()) if (command.frame()==frame) actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_koj3xb", Map.of("value0", String.valueOf(command.kind()))),() -> edit(d -> {
-                var current=puppet(d,actor.id()); return replacePuppet(d,new PuppetTrack(actor.id(),current.snapToFloor(),current.collisionPath(),
-                        current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
+                var current=puppet(d,actor.id()); return replacePuppet(d,current.withCommands(current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
             })));
             if (frame!=0 && !isSceneBoundary(frame) && actor.keys().stream().anyMatch(k -> k.frame()==frame))
                 actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_visibility_key_1gnl07h"),() -> edit(d -> replaceActor(d,actor,actor.keys().stream().filter(k -> k.frame()!=frame).toList()))));
@@ -1192,7 +1261,7 @@ public final class StageplayWorkspace {
             }
         }
         camera.sort(Comparator.comparingInt(CameraKey::frame));
-        for (int i=0;i<actors.size();i++) if (puppet(doc,actors.get(i).id())!=null) actors.set(i,physicalKeys(actors.get(i),changes));
+        for (int i=0;i<actors.size();i++) if (puppet(doc,actors.get(i).id())!=null) actors.set(i,physicalKeys(actors.get(i),changes,puppet(doc,actors.get(i).id())));
         var objects = new ArrayList<ObjectActor>();
         for (var object : doc.objectActors()) {
             var keys = new ArrayList<>(object.keys());
@@ -1640,8 +1709,10 @@ public final class StageplayWorkspace {
         edit(document -> {
             var actor = document.actors().stream().filter(a -> a.id().equals(context.actor())).findFirst();
             if (actor.isPresent()) {
-                int end = StageplayRouteContract.shotEnd(document, context.frame());
-                // Every visibility key holds the shot-entry centre; moving only the boundary is invalid.
+                var track = puppet(document, context.actor());
+                int shot = StageplayRouteContract.shotEnd(document, context.frame());
+                int end = track == null ? shot : track.nextSwitch(context.frame(), shot);
+                // Every visibility key holds the shot-entry or hand-back centre; moving only the entry is invalid.
                 var keys = actor.get().keys().stream().map(key -> key.frame() < context.frame() || key.frame() >= end ? key
                         : new ActorKey(key.frame(), placement.x(), placement.y(), key.animation(), key.pose(), key.facing(), key.visible(), key.scale(), key.interpolation())).toList();
                 return replaceActor(document, actor.get(), keys);
@@ -1668,7 +1739,8 @@ public final class StageplayWorkspace {
         var actor = document.actors().stream().filter(a -> a.id().equals(id)).findFirst();
         if (actor.isPresent()) {
             StageplayGround.performerOf(document, id, null);
-            if (frame != 0 && document.sceneChanges().stream().noneMatch(c -> c.frame() == frame))
+            var track = puppet(document, id);
+            if (!StageplayModeNames.liveEntry(track, document.sceneChanges(), frame))
                 throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.place_physical_players_only_at_a_shot_boundary_use_move_1crcya9"));
             return;
         }
@@ -1782,13 +1854,18 @@ public final class StageplayWorkspace {
     private void routeForm() {
         int frame = controller.frame();
         var document = controller.document();
-        boolean entry = frame == 0 || document.sceneChanges().stream().anyMatch(c -> c.frame()==frame);
+        boolean shotEntry = frame == 0 || document.sceneChanges().stream().anyMatch(c -> c.frame()==frame);
+        // A Posed player handed back to Live starts a new native interval: routes may start there too.
+        var handBacks = document.puppets().stream().filter(t -> t.handsBackAt(frame)).map(PuppetTrack::actorId).toList();
+        boolean entry = shotEntry || !handBacks.isEmpty();
         var objectEntry = document.objectActors().stream().filter(actor -> actor.keys().stream().anyMatch(key ->
                 key.frame()==frame && key.visible() && key.mode()==ObjectMode.PUPPET)).findFirst();
         if (!entry && objectEntry.isEmpty())
             throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw"));
         String actor = controller.selectedActorId();
         if (!entry) actor = objectEntry.orElseThrow().id();
+        else if (!shotEntry && !handBacks.contains(actor)
+                && (objectEntry.isEmpty() || !objectEntry.get().id().equals(actor))) actor = handBacks.getFirst();
         else if (actor.isEmpty()) actor = document.puppets().isEmpty()
                 ? document.objectActors().stream().findFirst().map(ObjectActor::id).orElse("") : document.puppets().getFirst().actorId();
         var view = StageplayTimeline.sample(document,frame);

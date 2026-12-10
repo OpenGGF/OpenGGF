@@ -23,7 +23,7 @@ check a visual change, or to reproduce a route failure with real rendering.
 
 For choreographed dialogue, directed performances or staged promo scenes, use
 [stageplay-authoring](../stageplay-authoring/SKILL.md). Its timeline JSONL describes
-authored presentation; `simulate` JSONL adds native puppet motion against detached
+authored presentation; `simulate` JSONL adds native Live-player motion against detached
 terrain, without world objects/events. This capture's state CSV describes executed
 gameplay. Use
 this workflow when the actual gameplay behavior is the subject of the footage.
@@ -240,5 +240,5 @@ exit/relaunch. Never label a black end frame as observed hub recovery.
 
 Stageplay shots use the Stageplay offline world host and native priority
 renderer. Use its simulate world events to corroborate contact, rings, hurt and
-abilities; a detached Puppet capture does not demonstrate placed-world interaction.
+abilities; a detached Live-player capture does not demonstrate placed-world interaction.
 See [stageplay-authoring](../stageplay-authoring/SKILL.md).

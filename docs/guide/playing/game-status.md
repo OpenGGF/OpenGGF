@@ -173,7 +173,7 @@ campaign behavior. See [ROM discovery](../../../CONFIGURATION.md#rom-files).
 Stageplay's development preview can open supplied CD media, select a native
 stage including its period, and prepare a native Sonic scene or cold-level
 route tape. Native/frozen/baked object pictures preserve foreground occlusion
-in a disc-backed Palmtree Panic Past canopy regression. Poser body and accessory
+in a disc-backed Palmtree Panic Past canopy regression. Posed player body and accessory
 lookups use the selected stage program. Disc-backed scene cues exercise CDDA
 and the Past-stage PCM driver through offline production audio. This is not authoring
 certification; see the

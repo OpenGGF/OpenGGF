@@ -109,7 +109,7 @@ public final class StageplayRoutePlanner {
         if (actor == null || track == null)
             return failure(
                     UNSUPPORTED,
-                    "Player routes require an existing physical Puppet actor",
+                    "Player routes require an existing Live player",
                     fingerprint,
                     request,
                     0,
@@ -166,9 +166,14 @@ public final class StageplayRoutePlanner {
         var shot = new StageplayShotChecks(request, actor.id());
         var scene = new StageplayRouteHosts.SceneQualifier(resources, library, document, actor.id(), request.startFrame());
         PlanResult planned;
+        String advice = "";
         PlayablePuppet created;
+        // A hand-back from Posed starts in the air with zero speed; only shot entries snap to the floor.
+        var probeTrack = track.handsBackAt(request.startFrame()) && track.snapToFloor()
+                ? new PuppetTrack(track.actorId(), false, track.collisionPath(), track.commands(), track.modes())
+                : track;
         try {
-            created = resources.createRouteProbe(source, actor, anchor, track);
+            created = resources.createRouteProbe(source, actor, anchor, probeTrack);
         } catch (RuntimeException error) {
             return failure(
                     UNSUPPORTED,
@@ -182,8 +187,11 @@ public final class StageplayRoutePlanner {
             if (request.motion().startingAction() == StartAction.SPINDASH
                     && !probe.supports(com.openggf.game.CharacterDefinition.MovementAbility.SPINDASH))
                 return failure(UNSUPPORTED, "This actor does not declare native spindash", fingerprint, request, 0, 0);
+            var entry = probe.capture();
             planned = new RoutePlanner(scene).withDraftTier(StageplayRouteHosts.probe(probe, request.startFrame()))
                     .plan(task, cancellation, PlanProgress.Listener.NONE, (row, sample) -> shot.observe(row, sample, scene));
+            if (planned instanceof PlanResult.Stopped stopped)
+                advice = runAdvice(document, request, actor.character(), probe, entry, stopped, cancellation);
         }
         return switch (planned) {
             case PlanResult.Stopped stopped -> {
@@ -205,7 +213,7 @@ public final class StageplayRoutePlanner {
                     case QUALIFICATION_FAILED -> shot.failure().isEmpty()
                             ? "Cold live qualification failed: " + stopped.detail() : shot.failure();
                     default -> stopped.detail();
-                };
+                } + advice;
                 yield failure(status, message, fingerprint, request, (int) stopped.work().expansions(),
                         (int) (stopped.work().searchSteps() + stopped.work().qualificationSteps()), shot.path());
             }
@@ -223,6 +231,64 @@ public final class StageplayRoutePlanner {
 
     }
 
+
+    /**
+     * Front-end advice after a stopped search. The shared planner deliberately runs no diagnostic
+     * second search (shared route planner design, "Run advice dropped"); this front end submits one
+     * bounded Run planning task of its own, on the same static-terrain probe from the same entry,
+     * with a quarter of the request's count budgets and its remaining time. Its horizon is the
+     * continuous shot (up to the actor's next key, at most 3600 frames), not the attempt's frame
+     * limit. A route it finds is evidence for the hint only: its rows are never offered or applied.
+     *
+     * @return {@code "; terrain near x=N: needs Run[ and more Attempt frames] (matched
+     *     native-terrain probe reaches and settles)"}, or empty when the rehearsal gives no advice
+     */
+    static String runAdvice(StageplayDocument document, StageplayRouteRequest request, String character,
+            PlayablePuppet probe, PlayablePuppet.Snapshot entry, PlanResult.Stopped stopped,
+            Cancellation cancellation) {
+        if (stopped.reason() != com.openggf.route.StopReason.BUDGET_EXHAUSTED
+                && stopped.reason() != com.openggf.route.StopReason.NO_PROGRESS) return "";
+        if (request.maxNodes() < 4 || request.maxTicks() < 4 || cancellation.cancelled()) return "";
+        boolean walk = request.motion().travelSpeed() == TravelSpeed.WALK;
+        int horizonEnd = Math.min(StageplayRouteContract.shotEnd(document, request.startFrame()),
+                request.startFrame() + 3600);
+        var actor = document.actors().stream().filter(a -> a.id().equals(request.actorId())).findFirst();
+        if (actor.isPresent()) for (var key : actor.get().keys())
+            if (key.frame() > request.startFrame()) horizonEnd = Math.min(horizonEnd, key.frame());
+        int frames = Math.max(request.maxFrames(), horizonEnd - request.startFrame());
+        if (!walk && frames <= request.maxFrames()) return "";
+        var motion = new RouteMotion(request.motion().startingAction(), TravelSpeed.RUN,
+                request.motion().endingAction(), request.motion().endingFacing());
+        var rehearsal = new StageplayRouteRequest(request.actorId(), request.startFrame(), request.targetX(),
+                request.targetY(), frames, Math.max(1, request.maxNodes() / 4), Math.max(1, request.maxTicks() / 4),
+                request.maxMillis(), request.urgency(), null, request.objectSpeed(), motion);
+        probe.restore(entry);
+        var hosts = StageplayRouteHosts.probeOnly(probe, request.startFrame());
+        var task = task(document, rehearsal, character);
+        if (!(new RoutePlanner(hosts).plan(task, cancellation) instanceof PlanResult.Solved run)) return "";
+        // A solved tape always fills its window with a settle tail, so its length says nothing about
+        // when the Run route arrived. Replay it and find the first arrival row; settling needs at
+        // least one more row inside the attempt, as PointExpander.finish requires.
+        int arrival = Integer.MAX_VALUE;
+        try (var replay = hosts.openColdReplay(task.launch())) {
+            var rows = run.route().tape().rows();
+            for (int row = 0; row < rows.size(); row++) {
+                replay.step(rows.get(row));
+                if (task.goal().arrivedAt(replay.observe().p1(), PointGoal.ARRIVE_SPEED)) { arrival = row; break; }
+            }
+        }
+        boolean longer = arrival + 1 >= request.maxFrames();
+        if (!walk && !longer) return "";
+        // Where the stopped attempt got to: replay its best retained draft from the same entry.
+        double stall;
+        try (var replay = hosts.openColdReplay(task.launch())) {
+            for (var row : stopped.bestDraft().rows()) replay.step(row);
+            stall = replay.observe().p1().centreX();
+        }
+        return "; terrain near x=" + Math.round(stall) + ": needs " + (walk ? "Run" : "")
+                + (walk && longer ? " and " : "") + (longer ? "more Attempt frames" : "")
+                + " (matched native-terrain probe reaches and settles)";
+    }
 
     /** The point goal a request names; Stageplay motion enums translate to native steering settings. */
     static PointGoal goal(StageplayRouteRequest request) {
@@ -433,7 +499,7 @@ public final class StageplayRoutePlanner {
                 if (position == null)
                     return failure(
                             VERIFICATION_FAILED,
-                            "The routed object is no longer a visible Puppet",
+                            "The routed object is no longer a visible Held object",
                             fingerprint,
                             request,
                             proposed.expandedNodes(),

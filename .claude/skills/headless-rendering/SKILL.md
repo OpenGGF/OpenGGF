@@ -178,7 +178,7 @@ footage using `stageplay-authoring`. Stageplay `simulate` advances one shared
 production object/ring/player world. A terrain-only shot uses the same world with
 an entry `CLEAR_OBJECTS` command; rings have a separate clear command. Its
 `sample.world` contains native states/events.
-Pure `timeline` remains authored and leaves puppets `UNRESOLVED`. A selected scene
+Pure `timeline` remains authored and leaves Live players `UNRESOLVED`. A selected scene
 simulation is bounded evidence, not certification of a full level or ROM parity. Confirm dimensions, scene/mode, nonblank pixels, and the playable
 sprite when expected. Compare relevant pixels or a deliberately cleared target to reject stale framebuffer
 success; a PNG file's existence is insufficient. Distinguish capture correctness

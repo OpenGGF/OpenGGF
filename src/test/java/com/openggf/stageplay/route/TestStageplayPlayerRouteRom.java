@@ -82,7 +82,7 @@ class TestStageplayPlayerRouteRom {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(ints = {300, 419})
     @RequiresRom(SonicGame.SONIC_1)
-    void ghzWalkStopsWithinItsCountBudgetsAndOffersNoApplicableRows(int frames) throws Exception {
+    void ghzWalkAdviceDoesNotDisappearAtTheDefaultAttemptWindow(int frames) throws Exception {
         try (var library = SceneRomLibrary.open(Map.of("s1", Path.of(System.getProperty("sonic1.rom.path"))));
                 var resources = new StageplayResources(library, false)) {
             retireInitialWorld(library);
@@ -99,6 +99,17 @@ class TestStageplayPlayerRouteRom {
                 assertTrue(stopped.work().expansions() <= request.maxNodes());
                 assertTrue(stopped.work().searchSteps() <= request.maxTicks() + 2 * 12);
             }
+            // The front end then rehearses one bounded Run task and reports it as advice only.
+            var result = StageplayRoutePlanner.plan(resources, library, scene, request, "ghz-loop-walk", () -> false);
+            assertNotEquals(StageplayRouteResult.Status.VERIFIED, result.status(), result.message());
+            assertTrue(result.message().contains("needs Run"), result.message());
+            if (frames == 300) assertTrue(result.message().contains("more Attempt frames"), result.message());
+            assertTrue(result.commands().isEmpty(), "Diagnostic evidence never becomes an applicable route");
+            assertNull(result.candidate(), "Run advice is never applied");
+            assertNull(result.track());
+            assertTrue(result.expandedNodes() <= request.maxNodes());
+            assertTrue(result.simulatedTicks() <= request.maxTicks() + 2 * 12);
+            assertNull(SessionManager.getCurrentWorldSession());
         }
     }
 

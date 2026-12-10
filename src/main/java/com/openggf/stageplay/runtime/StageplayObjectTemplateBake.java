@@ -114,7 +114,7 @@ final class StageplayObjectTemplateBake {
                                 + actor.id()
                                 + ": "
                                 + failure.getMessage()
-                                + ". Start as Free in its native set, then switch once appearance"
+                                + ". Start as Live in its native set, then switch once appearance"
                                 + " initializes",
                         failure);
             } finally {

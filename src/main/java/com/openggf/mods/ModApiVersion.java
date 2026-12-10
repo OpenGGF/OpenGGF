@@ -91,6 +91,9 @@ public final class ModApiVersion {
      * with bounded packet buffering and scene-owned stop/fade/close lifetime.
      * Stageplay documents (version 9) carry frozen physical controller input tracks bound to
      * Puppet actors' lanes; a covered interval reads only those rows, never commands.
+     * Stageplay documents (version 10) add PlayerMode/PlayerModeKey switches on PuppetTrack
+     * (Live players may be Posed between keys), PuppetStatus.POSED, playerModeAt and
+     * PREVIOUS_VERSION; version 9 documents still decode with no switches.
      * Scene-owned direct peer text messaging is asynchronous and bounded, with
      * socket/thread ownership and lifetime kept in the engine.
      * Scene clipboard writes consume bounded foreground user activation, and owner-bounded

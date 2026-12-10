@@ -43,9 +43,12 @@ changing any settings first; it never applies a route by itself.
 
 ### "Players start at a shot entry"
 
-Player routes are planned from the first frame of a shot. To start a route
-part-way through, add a scene change (a **Cut** to the same set) where the route
-should begin; that starts a new shot.
+Player routes are planned from the first frame of a shot, or from a frame where
+a Posed player is handed back to Live. To start a route part-way through, add a
+scene change (a **Cut** to the same set) where the route should begin, or pose
+the player briefly and hand it back there
+([switching between Live and Posed](stageplay-directing.md#switch-between-live-and-posed)).
+A route must also end before the player next switches to Posed.
 
 ### The route worked, but the character overshoots or stops early in playback
 
@@ -65,7 +68,7 @@ destination**).
 
 ### My character starts in the air, or falls through the floor
 
-A Puppet attaches to a floor within 14 pixels of its feet at the start of each
+A Live player attaches to a floor within 14 pixels of its feet at the start of each
 shot. Further away, it falls. Use the picker with floor snap on (**S**; the tag
 reads `Snap` and a height), or **Place on floor**. If you want the fall, turn
 off **Start on floor** in **Actor properties**.
@@ -89,9 +92,10 @@ under **Advanced**), with a **Wait** until on the object.
 
 ### Players can only be placed at the start of a shot
 
-A Puppet's position is set where each shot starts; after that, only its actions
-move it. Move the playhead to the shot's first frame, or use **Move to
-destination** inside the shot.
+A Live player's position is set where each shot starts or where it is handed
+back from Posed; after that, only its actions move it. Move the playhead to the
+shot's first frame, use **Move to destination** inside the shot, or switch it to
+Posed and place it by hand.
 
 ## Moving players
 
@@ -117,28 +121,35 @@ Sonic 3 & Knuckles Knuckles. Set the character's game to Sonic 3 & K.
 A glide continues until it is ended. Follow **Glide toward target** with
 **Release**, then **Wait** until grounded, then **Stop**.
 
-### "Physics puppets require held unit-scale keys" or "position/facing keys are only allowed at shot boundaries"
+### "Live player keys are held, unit-scale and use native animation" or "position/facing keys are only allowed at shot entries and hand-backs"
 
-A Puppet's position, facing and animation come from the game. Inside a shot you
-can only change its visibility. Use actions to move it, or make it a Poser.
+A Live player's position, facing and animation come from the game. Inside a
+shot you can only change its visibility. Use actions to move it, or switch it to
+Posed at a key to place it by hand, then hand it back to Live.
+
+### "Live actions cannot fall in a Posed interval" or "A held action cannot continue into a Posed interval"
+
+While a player is Posed the game does not drive it, so it cannot take actions.
+Move the action after the hand-back, or end the jump, hover, crouch or look up
+before the switch to Posed.
 
 ## Objects
 
 ### My object won't move
 
-Only a **Puppet** object follows **Move or stop**. A **Free** object goes where
-its own behaviour takes it, and a **Pose** object goes where its keys put it.
-Add a Puppet key before the move.
+Only a **Held** object follows **Move or stop**. A **Live** object goes where
+its own behaviour takes it, and a **Posed** object goes where its keys put it.
+Add a Held key before the move.
 
 ### A boss ignores where I put it
 
-Some bosses always appear at their arena position while **Free**. Use the
-boss's own level, or switch it to Puppet or Pose to place it.
+Some bosses always appear at their arena position while **Live**. Use the
+boss's own level, or switch it to Held or Posed to place it.
 
-### Switching to Puppet or Pose says the picture is unavailable
+### Switching to Held or Posed says the picture is unavailable
 
 Some objects only build their picture once their behaviour has started. Start
-them **Free** for a moment in their own level, then add the Puppet or Pose key.
+them **Live** for a moment in their own level, then add the Held or Posed key.
 
 ### A frozen object leaves a stray part behind
 
@@ -244,29 +255,28 @@ converted.
 
 | Term | Meaning |
 | --- | --- |
-| Action | A controller input for a Puppet player, such as *move to*, *jump* or *wait*, starting at a frame. |
+| Action | A controller input for a Live player, such as *move to*, *jump* or *wait*, starting at a frame. |
 | Advanced | The collapsed part of a form that holds less common settings. Its values are kept while it is closed. |
 | Asset | A file the scene uses besides the ROMs: a dialogue image, a recording or a saved level. |
 | Cast | The scene's players and objects. |
 | Catalog | The terminal command that lists a game's zones, music and characters. |
 | Cue | An event at a frame: a caption, dialogue line, sound or camera shake. |
 | Easing | How a key moves to the next: Hold (jump at the next key), Linear (steady) or Smooth (ease in and out). |
-| Effort | How fast a Puppet tries to move: the share of its top speed, up to 1. Called `urgency` in screenplays. |
+| Effort | How fast a Live player tries to move: the share of its top speed, up to 1. Called `urgency` in screenplays. |
 | Facing | Left or Right as seen on screen. |
 | Film format | The film's size in pixels. |
 | Floor snap | Attaching a position to the terrain below it. |
-| Free | An object running its own game behaviour. |
 | Frame | One sixtieth of a second. Frame 0 is the start. |
+| Hand-back | The key where a Posed player returns to the game's physics, with no speed. |
+| Held | An object frozen in place and slid by move commands. Saved as `PUPPET`. |
 | Key | A position, pose, camera framing or visibility at a frame. |
+| Live | An actor the game drives: a player moved by physics through actions, or an object running its own behaviour. Saved as `"puppet": true` for players and `FREE` for objects. |
 | Loaded object | An object already placed in the level, which you can take over. |
-| Mode | Puppet or Poser for players; Free, Puppet or Pose for objects. |
+| Mode | Live or Posed for players; Live, Held or Posed for objects. A Live player can switch to Posed and back at keys. |
 | Placement | An object's entry in the level's object list, identified by its index, object number and subtype. |
 | Playhead | The current frame in the editor. |
-| Pose (object) | An object placed exactly at each key, with a chosen sprite frame. |
-| Poser (player) | A player placed by hand at each key. |
+| Posed | An actor placed by hand at each key, with a chosen sprite frame. Saved as `"puppet": false` for players, a `POSED` switch for a Live player, and `POSE` for objects. |
 | Preset | A named speaker voice that you can copy and adjust. |
-| Puppet (player) | A player moved by the game's physics through actions. |
-| Puppet (object) | An object frozen in place and slid by move commands. |
 | Route | A path planned under the game's physics and applied as actions. |
 | Scene | A film or cutscene, saved as a `.stageplay` file. |
 | Scene change | The start of a new shot, with a transition. |

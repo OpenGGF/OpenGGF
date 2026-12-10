@@ -1110,8 +1110,8 @@ Trace playback retains its configured checkpoint interval.
 **F4** switches between level editing and the [Stageplay workspace](docs/guide/creating/stageplay.md)
 in both editor frontends. Stageplay owns its input while active: Space plays/pauses,
 left/right steps frames, Shift steps 60 frames, K directs the selected actor, C
-toggles camera direction, R records a take and F1 opens its commands. In a Puppet
-take, A/D move, S brakes and W jumps; a Poser take moves with WASD; Space or Esc
+toggles camera direction, R records a take and F1 opens its commands. In a Live
+take, A/D move, S brakes and W jumps; a Posed take moves with WASD; Space or Esc
 stops recording. Stageplay settings live in the scene file, and these shortcuts are
 currently fixed. The [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys)
 lists every key for both editors.
