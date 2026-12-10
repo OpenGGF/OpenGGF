@@ -4,5 +4,4 @@
 # listed projects with --expert-legacy. Delete this file when it is empty.
 # See docs/architecture/designs/2026-11-01-supported-mod-consumption-design.md.
 infinite-sonic
-putt-putt-paradise
 typing-of-the-hedgehog

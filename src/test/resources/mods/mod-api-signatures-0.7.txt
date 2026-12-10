@@ -778,9 +778,12 @@ CF-ANNOTATION TYPE com.openggf.level.objects.boss.BossChildComponent visible @co
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.HitDisposition visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.HitKnockback visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.ModTouchPolicy visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.NativeSpringRecipe visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.NativeSprings visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.PickupReward visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.PlayerHitEdit visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.ShieldChange visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.SpringSideEntry visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchContact visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchEffect visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchOutcome visible @com.openggf.game.ModApi
@@ -1029,6 +1032,7 @@ CF-ANNOTATION TYPE com.openggf.mods.state.ModSaveSlot visible @com.openggf.game.
 CF-ANNOTATION TYPE com.openggf.mods.state.ModSaveWriteResult visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.state.SnapshotRandom visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.state.VersionedSettings visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.title.StockTitleArtwork visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.AtlasFont visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.AtlasFont$GlyphCase visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.BitmapFont visible @com.openggf.game.ModApi
@@ -1838,6 +1842,7 @@ CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZo
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  <init>(int,int,com.openggf.game.MusicReference,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger public  <init>(int,int,java.lang.String,com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger,boolean,boolean,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$Warp public  <init>(int,int,java.lang.String,boolean)
+CONSTRUCTOR com.openggf.level.objects.mod.NativeSpringRecipe public  <init>(com.openggf.level.objects.mod.SpringSideEntry)
 CONSTRUCTOR com.openggf.level.objects.mod.PickupReward public  <init>(int,com.openggf.level.objects.mod.ShieldChange)
 CONSTRUCTOR com.openggf.level.objects.mod.PlayerHitEdit public  <init>(com.openggf.level.objects.mod.HitDisposition,int,com.openggf.level.objects.mod.ShieldChange,int,com.openggf.level.objects.mod.HitKnockback)
 CONSTRUCTOR com.openggf.level.objects.mod.TouchContact public  <init>(com.openggf.level.objects.mod.TouchPlayerFacts,com.openggf.level.objects.TouchResponseResult,int)
@@ -3630,6 +3635,8 @@ FIELD com.openggf.level.objects.mod.HitKnockback public,static,final com.openggf
 FIELD com.openggf.level.objects.mod.ShieldChange public,static,final com.openggf.level.objects.mod.ShieldChange GRANT_STANDARD
 FIELD com.openggf.level.objects.mod.ShieldChange public,static,final com.openggf.level.objects.mod.ShieldChange KEEP
 FIELD com.openggf.level.objects.mod.ShieldChange public,static,final com.openggf.level.objects.mod.ShieldChange REMOVE
+FIELD com.openggf.level.objects.mod.SpringSideEntry public,static,final com.openggf.level.objects.mod.SpringSideEntry NATIVE_ONLY
+FIELD com.openggf.level.objects.mod.SpringSideEntry public,static,final com.openggf.level.objects.mod.SpringSideEntry ROLLING_APPROACH_PRESERVE_MOMENTUM
 FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect NATIVE
 FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect PICKUP
 FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect REPLACED_HIT
@@ -7181,6 +7188,7 @@ METHOD com.openggf.game.TitleScreenProvider public  boolean supportsLevelSelectO
 METHOD com.openggf.game.TitleScreenProvider public  com.openggf.game.TitleScreenProvider$TitleScreenAction consumeExitAction()
 METHOD com.openggf.game.TitleScreenProvider public  int startActIndex()
 METHOD com.openggf.game.TitleScreenProvider public  int startZoneIndex()
+METHOD com.openggf.game.TitleScreenProvider public  void draw(com.openggf.graphics.GraphicsManager)
 METHOD com.openggf.game.TitleScreenProvider public  void drawFrozenForLevelSelect()
 METHOD com.openggf.game.TitleScreenProvider public  void drawOverlay(com.openggf.mods.ui.PixelCanvas)
 METHOD com.openggf.game.TitleScreenProvider public  void setExitToLevelHandler(java.lang.Runnable)
@@ -7572,6 +7580,7 @@ METHOD com.openggf.game.mode.GameplayFrameController public  boolean allowsDebug
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean capturesKeyboardText()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean consumeTitleRequest()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene()
+METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene(com.openggf.level.LevelManager)
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean presentationPaused()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean requiresExclusiveControl()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean retainRolling()
@@ -7580,6 +7589,7 @@ METHOD com.openggf.game.mode.GameplayFrameController public  com.openggf.game.mo
 METHOD com.openggf.game.mode.GameplayFrameController public  com.openggf.game.presentation.RewindPresentation rewindPresentation()
 METHOD com.openggf.game.mode.GameplayFrameController public  void close()
 METHOD com.openggf.game.mode.GameplayFrameController public  void drawOverlay()
+METHOD com.openggf.game.mode.GameplayFrameController public  void drawOverlay(com.openggf.graphics.GraphicsManager,com.openggf.camera.Camera,com.openggf.level.LevelManager)
 METHOD com.openggf.game.mode.GameplayFrameController public,abstract  boolean beforeTick(com.openggf.game.mode.CourseControl,com.openggf.control.LogicalInputSnapshot)
 METHOD com.openggf.game.mode.GameplayFrameController public,abstract  void afterTick(com.openggf.game.mode.CourseControl,boolean)
 METHOD com.openggf.game.mode.GameplayFrameDisposition public,static  com.openggf.game.mode.GameplayFrameDisposition valueOf(java.lang.String)
@@ -11455,6 +11465,12 @@ METHOD com.openggf.level.objects.mod.HitKnockback public,static  com.openggf.lev
 METHOD com.openggf.level.objects.mod.HitKnockback public,static  com.openggf.level.objects.mod.HitKnockback[] values()
 METHOD com.openggf.level.objects.mod.ModTouchPolicy public  void resolved(com.openggf.level.objects.mod.TouchOutcome)
 METHOD com.openggf.level.objects.mod.ModTouchPolicy public,abstract  com.openggf.level.objects.mod.TouchResolution resolve(com.openggf.level.objects.mod.TouchContact)
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public  com.openggf.level.objects.mod.SpringSideEntry sideEntry()
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,static  com.openggf.level.objects.mod.NativeSpringRecipe up(com.openggf.level.objects.mod.SpringSideEntry)
+METHOD com.openggf.level.objects.mod.NativeSprings public,static  com.openggf.level.objects.ObjectFactory factory(com.openggf.level.objects.mod.NativeSpringRecipe)
 METHOD com.openggf.level.objects.mod.PickupReward public  com.openggf.level.objects.mod.ShieldChange shield()
 METHOD com.openggf.level.objects.mod.PickupReward public  int addRings()
 METHOD com.openggf.level.objects.mod.PickupReward public,final  boolean equals(java.lang.Object)
@@ -11474,6 +11490,8 @@ METHOD com.openggf.level.objects.mod.PlayerHitEdit public,static  com.openggf.le
 METHOD com.openggf.level.objects.mod.PlayerHitEdit public,static  com.openggf.level.objects.mod.PlayerHitEdit survive(int,com.openggf.level.objects.mod.ShieldChange,int)
 METHOD com.openggf.level.objects.mod.ShieldChange public,static  com.openggf.level.objects.mod.ShieldChange valueOf(java.lang.String)
 METHOD com.openggf.level.objects.mod.ShieldChange public,static  com.openggf.level.objects.mod.ShieldChange[] values()
+METHOD com.openggf.level.objects.mod.SpringSideEntry public,static  com.openggf.level.objects.mod.SpringSideEntry valueOf(java.lang.String)
+METHOD com.openggf.level.objects.mod.SpringSideEntry public,static  com.openggf.level.objects.mod.SpringSideEntry[] values()
 METHOD com.openggf.level.objects.mod.TouchContact public  com.openggf.level.objects.TouchResponseResult response()
 METHOD com.openggf.level.objects.mod.TouchContact public  com.openggf.level.objects.mod.TouchPlayerFacts player()
 METHOD com.openggf.level.objects.mod.TouchContact public  int vIntRunCount()
@@ -13026,6 +13044,12 @@ METHOD com.openggf.mods.state.VersionedSettings public  java.lang.String seriali
 METHOD com.openggf.mods.state.VersionedSettings public  java.util.Map<java.lang.String,java.lang.String> entries()
 METHOD com.openggf.mods.state.VersionedSettings public,static  com.openggf.mods.state.VersionedSettings empty(int)
 METHOD com.openggf.mods.state.VersionedSettings public,static  com.openggf.mods.state.VersionedSettings parse(java.lang.String)
+METHOD com.openggf.mods.title.StockTitleArtwork public  int prepareAndGetSkyRgb()
+METHOD com.openggf.mods.title.StockTitleArtwork public  void drawEmblem(com.openggf.graphics.GraphicsManager,float,float,int,float)
+METHOD com.openggf.mods.title.StockTitleArtwork public  void drawScrollingBackground(com.openggf.graphics.GraphicsManager,int,long)
+METHOD com.openggf.mods.title.StockTitleArtwork public  void drawSpriteFrame(com.openggf.graphics.GraphicsManager,int,float,float,int,int,float,boolean)
+METHOD com.openggf.mods.title.StockTitleArtwork public  void initialize()
+METHOD com.openggf.mods.title.StockTitleArtwork public,static  com.openggf.mods.title.StockTitleArtwork sonic2()
 METHOD com.openggf.mods.ui.AtlasFont public  int height()
 METHOD com.openggf.mods.ui.AtlasFont public  int width(java.lang.String)
 METHOD com.openggf.mods.ui.AtlasFont public  void draw(com.openggf.mods.scene.SceneCanvas,java.lang.String,int,int,int,int)
@@ -17841,6 +17865,7 @@ RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$War
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Warp link java.lang.String
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Warp twoWay boolean
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Warp width int
+RECORD-COMPONENT com.openggf.level.objects.mod.NativeSpringRecipe sideEntry com.openggf.level.objects.mod.SpringSideEntry
 RECORD-COMPONENT com.openggf.level.objects.mod.PickupReward addRings int
 RECORD-COMPONENT com.openggf.level.objects.mod.PickupReward shield com.openggf.level.objects.mod.ShieldChange
 RECORD-COMPONENT com.openggf.level.objects.mod.PlayerHitEdit disposition com.openggf.level.objects.mod.HitDisposition
@@ -19241,6 +19266,7 @@ TYPE class public,final com.openggf.level.objects.RomObjectSnapshot SUPER java.l
 TYPE class public,final com.openggf.level.objects.ShieldProjectileMotion SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.SpringBounceHelper SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.SubpixelMotion SUPER java.lang.Object
+TYPE class public,final com.openggf.level.objects.mod.NativeSprings SUPER java.lang.Object
 TYPE class public,final com.openggf.level.resources.KosinskiModuleQueue SUPER java.lang.Object
 TYPE class public,final com.openggf.level.rings.SpillAnimationState SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.assets.PresentationImages SUPER java.lang.Object
@@ -19281,6 +19307,7 @@ TYPE class public,final com.openggf.mods.state.CapturedPool<T> SUPER java.lang.O
 TYPE class public,final com.openggf.mods.state.ModSaveSlot<T> SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.state.SnapshotRandom SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.state.VersionedSettings SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.title.StockTitleArtwork SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.AtlasFont SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.BitmapFont SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.CompactFont SUPER java.lang.Object
@@ -19441,6 +19468,7 @@ TYPE enum public,final com.openggf.level.objects.TouchShieldDeflectCapability SU
 TYPE enum public,final com.openggf.level.objects.mod.HitDisposition SUPER java.lang.Enum<com.openggf.level.objects.mod.HitDisposition>
 TYPE enum public,final com.openggf.level.objects.mod.HitKnockback SUPER java.lang.Enum<com.openggf.level.objects.mod.HitKnockback>
 TYPE enum public,final com.openggf.level.objects.mod.ShieldChange SUPER java.lang.Enum<com.openggf.level.objects.mod.ShieldChange>
+TYPE enum public,final com.openggf.level.objects.mod.SpringSideEntry SUPER java.lang.Enum<com.openggf.level.objects.mod.SpringSideEntry>
 TYPE enum public,final com.openggf.level.objects.mod.TouchEffect SUPER java.lang.Enum<com.openggf.level.objects.mod.TouchEffect>
 TYPE enum public,final com.openggf.level.resources.CompressionType SUPER java.lang.Enum<com.openggf.level.resources.CompressionType>
 TYPE enum public,final com.openggf.level.scroll.BgTilemapUpdateMode SUPER java.lang.Enum<com.openggf.level.scroll.BgTilemapUpdateMode>
@@ -19961,6 +19989,7 @@ TYPE record public,final com.openggf.level.objects.TerrainSurface SUPER java.lan
 TYPE record public,final com.openggf.level.objects.TouchResponseProfile SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.TouchResponseResult SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.art.ObjectArtBundle SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.NativeSpringRecipe SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.mod.PickupReward SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.mod.PlayerHitEdit SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.mod.TouchContact SUPER java.lang.Record
@@ -21150,9 +21179,12 @@ TYPE-ANNOTATION com.openggf.level.objects.boss.BossChildComponent @com.openggf.g
 TYPE-ANNOTATION com.openggf.level.objects.mod.HitDisposition @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.HitKnockback @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.ModTouchPolicy @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.NativeSpringRecipe @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.NativeSprings @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.PickupReward @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.PlayerHitEdit @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.ShieldChange @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.SpringSideEntry @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.TouchContact @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.TouchEffect @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.mod.TouchOutcome @com.openggf.game.ModApi
@@ -21401,6 +21433,7 @@ TYPE-ANNOTATION com.openggf.mods.state.ModSaveSlot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.ModSaveWriteResult @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.SnapshotRandom @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.VersionedSettings @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.title.StockTitleArtwork @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.AtlasFont @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.AtlasFont$GlyphCase @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.BitmapFont @com.openggf.game.ModApi

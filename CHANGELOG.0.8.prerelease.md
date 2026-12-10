@@ -2268,6 +2268,12 @@ under the matching area heading; see the
   the top bar flashes for the last third of intervals under nine seconds. Settings
   saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
+- **Supported Mod API springs, title art & Putt-Putt Paradise:** Added
+  `NativeSprings` (`NativeSpringRecipe`, `SpringSideEntry`), `StockTitleArtwork`
+  for detached Sonic 2 title art, and `TitleScreenProvider.draw(GraphicsManager)`.
+  **Putt-Putt Paradise** now builds cleanly under the strict supported-consumption
+  guard and leaves the pending-migration list (2 examples remaining).
+
 - **Supported Mod API interaction & Sonic Survivors:** Added `ModTouchPolicy`
   (pre-dispatch touch resolution with validated `PlayerHitEdit` and `PickupReward`
   outcomes), `ObjectServices.spawnAuxiliary(Supplier)`, `PatternSpriteRenderer.drawFrameIndexScaled`,

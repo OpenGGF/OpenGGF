@@ -65,6 +65,14 @@ public interface TitleScreenProvider {
      */
     void draw();
 
+    /**
+     * Renders the title screen with an injected graphics service so creator titles
+     * do not need ambient service lookups.
+     */
+    default void draw(com.openggf.graphics.GraphicsManager graphics) {
+        draw();
+    }
+
     /** Optional screen-space decoration, supplied by the host after native title drawing. */
     default void drawOverlay(com.openggf.mods.ui.PixelCanvas canvas) { }
 
