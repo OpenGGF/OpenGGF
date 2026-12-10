@@ -59,7 +59,7 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Object_respawn_table` bit 0 of broken monitors (kept table only) | `ObjectManager.markRemembered` on the monitor placement, in `importAfterLevelInit` | **derived, not imported**: monitor breaks recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept respawn table](#kept-respawn-table-broken-monitors) |
 | `Ring_status_table` consumed layout rings (kept table only) | `RingManager.restoreRingStatusTable` on the matching layout rings, in `importAfterLevelInit` | **derived, not imported**: `ring_consumed` events recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept ring-status table](#kept-ring-status-table-consumed-rings) |
 | `AIZ_vine_angle` | `AizVineAngleProvider.restoreAizVineAngleWord`, in `importAfterLevelInit` | **derived, not imported**: $180 per `ChangeRingFrame` call since power-on, counted from every earlier level and bonus segment's recorded `Level_frame_counter`; see [Session-lived vine angle](#session-lived-vine-angle) |
-| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
+| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0, the Player 1 slot labelled `"sonic"` whatever the main) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
 
@@ -449,11 +449,15 @@ A surviving Fire or Lightning primary wins at loc_69E0, so Saved2 is not read
 for an Act 3 entry with one. Native BizHawk callbacks show Knuckles HCZ4
 (BK2 64461) and solo Tails HCZ3 (BK2 55301) leave loc_6A4E with `$41` and the
 Bubble Shield. Lightning (loc_6A28) is also restored natively, for example
-Knuckles AIZ4 and HCZ2. The standalone carry still declines it. A restored
-Lightning Shield attracts rings the predecessor already collected, because no
-segment can import `Ring_status_table`, so seven replays gain divergent rows.
-`TestStandaloneSegmentCarries` fails if the carry restores any of those
-Lightning banks.
+Knuckles AIZ4 and HCZ2. Player 1's recorded entry row carries it: the
+recorder labels the Player 1 slot `"sonic"` whatever the main character
+(s3k-aux-events.md section 3.10), so the entry shield is read from that row,
+not from a row named after the main. A restored Lightning Shield no longer
+attracts rings the predecessor already collected, because the kept
+`Ring_status_table` is rebuilt (see
+[Kept ring-status table](#kept-ring-status-table-consumed-rings)).
+`TestStandaloneSegmentCarries` checks those Lightning banks arrive once, at
+entry.
 Run-chain continuations use the bank created by their live predecessor's
 exit. `TestLevelEntryProvenance` exercises standalone and prepared
 destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`

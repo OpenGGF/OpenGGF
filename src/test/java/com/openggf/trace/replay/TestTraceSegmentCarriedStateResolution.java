@@ -346,6 +346,19 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
+    void entryShieldIsReadFromThePlayerOneSlotRowWhateverTheMainCharacter() throws Exception {
+        // The recorder writes Player 1's interact_state with the literal label
+        // "sonic" (s3k-aux-events.md section 3.10). Solo Tails enters lrz_3 holding
+        // the Lightning Shield (status_secondary $21 on row 0).
+        Path segment = TraceFixtureRoot.resolve(RUNS.resolve(TAILS).resolve("lrz_3"));
+        assumeTrue(Files.isDirectory(segment), "fixture absent");
+        var trace = com.openggf.trace.TraceData.load(segment);
+        assertEquals("tails", trace.metadata().mainCharacter());
+        assertEquals(0x20, TraceSegmentCarriedStateImport.recordedEntryShield(trace));
+        assertEquals(0x20, TraceSegmentCarriedStateImport.resolve(trace).player1ShieldStatus());
+    }
+
+    @Test
     void ringConsumedEventsCarryIndexPositionAndKind(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
                 "{\"frame\":3,\"vfc\":4,\"event\":\"ring_consumed\",\"index\":12,"

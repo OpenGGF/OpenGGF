@@ -198,8 +198,11 @@ class TestStandaloneSegmentCarries {
     }
 
     /**
-     * loc_6A28 restores these Lightning banks natively, but the segments cannot
-     * import the predecessor's Ring_status_table. The carry stays on loc_6A4E.
+     * loc_6A28 restores these Lightning banks natively, and Player 1's recorded
+     * entry row holds the shield whatever the main character (the recorder labels
+     * the Player 1 slot "sonic"). The rings the predecessor took stay consumed
+     * because the kept Ring_status_table is rebuilt from its ring_consumed events,
+     * so the shield cannot attract them again. It is applied once, at entry.
      */
     @ParameterizedTest
     @CsvSource({
@@ -208,10 +211,15 @@ class TestStandaloneSegmentCarries {
             "s3k/runs/s3k-tails-full-chain-all-emeralds/ssz_3,11,1"
     })
     @RequiresRom(SonicGame.SONIC_3K)
-    void savedLightningIsNotCarried(String segment, int zone, int act) throws Exception {
+    void savedLightningIsCarriedOnceFromTheRecordedEntryRow(String segment, int zone, int act)
+            throws Exception {
         var trace = boot(segment, zone, act);
         TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
-        assertNull(fixture.sprite().getShieldType());
+        assertEquals(ShieldType.LIGHTNING, fixture.sprite().getShieldType());
+
+        fixture.sprite().removeShield();
+        TraceReplaySessionBootstrap.applyBootstrap(withoutHardwareTiming(trace), fixture, -1);
+        assertNull(fixture.sprite().getShieldType(), "nothing re-imports the shield after entry");
     }
 
     /** loc_69E0 restores these and the destination starts with no predecessor ring state. */

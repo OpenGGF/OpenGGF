@@ -80,6 +80,8 @@ public final class TraceSegmentCarriedStateImport {
     private static final int LIGHTNING_SHIELD = 1 << 5;
     private static final int BUBBLE_SHIELD = 1 << 6;
     private static final int SAVED_SHIELD_MASK = FIRE_SHIELD | LIGHTNING_SHIELD | BUBBLE_SHIELD;
+    /** The recorder's Player 1 slot label (s3k-aux-events.md section 3.10). */
+    static final String PLAYER_1_SLOT_LABEL = "sonic";
 
     private TraceSegmentCarriedStateImport() {
     }
@@ -1296,14 +1298,21 @@ public final class TraceSegmentCarriedStateImport {
         }
     }
 
-    private static Integer recordedEntryShield(TraceData trace) {
+    /**
+     * Player 1's recorded entry shield bits. The recorder labels its fixed
+     * player slots, not the character in them: {@code interact_state} reports
+     * the Player 1 SST as {@code "sonic"} and the sidekick SST as
+     * {@code "tails"} whatever the main character is (s3k-aux-events.md
+     * section 3.10; the recorder's write is a literal {@code "sonic"}), so a
+     * Tails or Knuckles main's shield is on the {@code "sonic"} row.
+     */
+    static Integer recordedEntryShield(TraceData trace) {
         if (trace.frameCount() == 0) {
             return null;
         }
-        String main = trace.metadata().mainCharacter();
         for (TraceEvent event : trace.getEventsForFrame(0)) {
             if (event instanceof TraceEvent.InteractState state
-                    && main != null && main.equalsIgnoreCase(state.character())) {
+                    && PLAYER_1_SLOT_LABEL.equalsIgnoreCase(state.character())) {
                 return state.statusSecondary() & SAVED_SHIELD_MASK;
             }
         }

@@ -300,9 +300,9 @@ under the matching area heading; see the
   screen event applies the bank at the native boundary. All three bonus
   stages keep their source level's rings.
   Saved Fire and Bubble Shields return wherever the load restores them, as
-  after the Gumball Machine reward. Saved Lightning Shields return only in the
-  bonus stages. Elsewhere the segment cannot know which rings the earlier
-  visit collected.
+  after the Gumball Machine reward. A Tails or Knuckles main now starts with
+  the shield the recording shows on Player 1, Lightning included, because the
+  replay rebuilds which rings the earlier visit collected.
 
 - **Standalone Sonic 3 & Knuckles replays** that start from a load which keeps
   the respawn table (a star-post bonus or special-stage return) rebuild the
@@ -356,6 +356,9 @@ under the matching area heading; see the
 - **Lava Reef's Iwamodoki rocks** keep a sidekick's push while he is off
   screen, so when he returns the rock restarts his walk animation as the
   cartridge does.
+- **Lava Reef's miniboss hands** join the touch list only while firing, as
+  on the cartridge, so an idle hand no longer shifts which target Super
+  Tails' birds pick next.
 - **Lava Reef's swinging platforms** stay loaded while their anchor is on
   screen, as the cartridge's range check reads the anchor rather than the
   swinging position, so a player can still push against one at the far end
