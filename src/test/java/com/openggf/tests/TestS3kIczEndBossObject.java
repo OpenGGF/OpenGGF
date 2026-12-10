@@ -58,6 +58,7 @@ import org.mockito.InOrder;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -625,6 +626,64 @@ class TestS3kIczEndBossObject {
         assertEquals(4, invokeInt(instance, "getCurrentRoutine"),
                 "loc_71D78 returns the damaged boss to the swing/frost loop after the rise timer");
         assertFalse((Boolean) instance.getClass().getMethod("isDefeatStartedForTesting").invoke(instance));
+    }
+
+    @Test
+    void damagingHitStillRunsThatFramesSwingBeforeEnteringRoutineSix() throws Exception {
+        ObjectInstance hit = createTriggeredBoss();
+        ObjectInstance control = createTriggeredBoss();
+        stepFrames(hit, DESCENT_START_PASS);
+        stepFrames(control, DESCENT_START_PASS);
+        for (int i = 0; i < 5; i++) {
+            hit.getClass().getMethod("forceHitForTesting").invoke(hit);
+            control.getClass().getMethod("forceHitForTesting").invoke(control);
+            hit.update(300 + i, mock(PlayableEntity.class));
+            control.update(300 + i, mock(PlayableEntity.class));
+        }
+        for (int frame = 0; frame < 0x200 && invokeInt(hit, "getCurrentRoutine") != 4; frame++) {
+            hit.update(310 + frame, mock(PlayableEntity.class));
+            control.update(310 + frame, mock(PlayableEntity.class));
+        }
+        for (int frame = 0; frame < 8; frame++) {
+            hit.update(0x180 + frame, mock(PlayableEntity.class));
+            control.update(0x180 + frame, mock(PlayableEntity.class));
+        }
+        assertEquals(4, invokeInt(hit, "getCurrentRoutine"));
+        int[] before = bossFixedPosition(control);
+
+        // Touch_Response takes the damaging hit before the boss's own slot.
+        hit.getClass().getMethod("forceHitForTesting").invoke(hit);
+        hit.update(0x200, mock(PlayableEntity.class));
+        control.update(0x200, mock(PlayableEntity.class));
+
+        int[] swung = bossFixedPosition(control);
+        assertTrue(swung[0] != before[0] || swung[1] != before[1],
+                "the control craft must move on the compared frame");
+        assertEquals(6, invokeInt(hit, "getCurrentRoutine"),
+                "sub_7225C writes routine 6 when collision_property reaches 2");
+        assertArrayEquals(swung, bossFixedPosition(hit),
+                "loc_71C16 dispatches the swing before sub_7225C changes the routine "
+                        + "(sonic3k.asm:150672-150676,151275-151285)");
+
+        // loc_71D64 decrements $3C=$7F before its bmi, so 127 dispatches add
+        // $8000 and the 128th returns to routine 4 (sonic3k.asm:150776-150786).
+        int startY = bossFixedPosition(hit)[1];
+        int dispatches = 0;
+        while (invokeInt(hit, "getCurrentRoutine") == 6 && dispatches < 0x100) {
+            hit.update(0x300 + dispatches, mock(PlayableEntity.class));
+            dispatches++;
+        }
+        assertEquals(0x80, dispatches);
+        assertEquals(startY + 0x7F * 0x8000, bossFixedPosition(hit)[1]);
+    }
+
+    private static int[] bossFixedPosition(ObjectInstance boss) throws Exception {
+        java.lang.reflect.Field field = com.openggf.level.objects.boss.AbstractBossInstance.class
+                .getDeclaredField("state");
+        field.setAccessible(true);
+        com.openggf.level.objects.boss.BossStateContext state =
+                (com.openggf.level.objects.boss.BossStateContext) field.get(boss);
+        return new int[] {state.xFixed, state.yFixed};
     }
 
     @Test

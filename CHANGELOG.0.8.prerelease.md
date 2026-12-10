@@ -740,7 +740,9 @@ under the matching area heading; see the
   landings and rides. The end capsule checks for a grounded player before
   that dispatch's solid contact. Ending poses keep existing capsule riders
   standing at their current positions. The results exit restores both
-  animation bytes and resets the script before control resumes.
+  animation bytes and resets the script before control resumes. After the
+  hit that damages it, the craft finishes that frame's swing before it sinks,
+  and it sinks for the cartridge's 127 steps before swinging again.
 
 - **Upright end capsules** apply Tails' victory pose during the capsule's own
   update and clear the body's push before the solid pass. The button keeps its
