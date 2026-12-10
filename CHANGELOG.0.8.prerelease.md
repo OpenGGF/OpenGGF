@@ -359,6 +359,9 @@ under the matching area heading; see the
 - **Lava Reef's miniboss hands** join the touch list only while firing, as
   on the cartridge, so an idle hand no longer shifts which target Super
   Tails' birds pick next.
+- **Lava Reef's miniboss** uses its own width for a player standing on it,
+  so Tails no longer balances on the edge of its body where the cartridge
+  shows him standing still.
 - **Lava Reef's swinging platforms** stay loaded while their anchor is on
   screen, as the cartridge's range check reads the anchor rather than the
   swinging position, so a player can still push against one at the far end

@@ -1227,6 +1227,19 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         return SolidObjectParams.of(SOLID_HALF_WIDTH, SOLID_AIR_HALF_HEIGHT, SOLID_GROUND_HALF_HEIGHT);
     }
 
+    /**
+     * The players' standing-edge balance reads the body's own
+     * {@code width_pixels(a1)}: {@code d1 = width + x_pos(a0) - x_pos(a1)} against
+     * {@code 4} and {@code 2*width - 4} (Sonic_Move, sonic3k.asm:22497; Tails,
+     * 27855-27896). {@code ObjDat_LRZMiniboss} sets that byte to {@code $30}
+     * (sonic3k.asm:160872-160876), not the default 16 or the {@code $33}
+     * SolidObjectFull half-width.
+     */
+    @Override
+    public int getBalanceWidthPixels() {
+        return RENDER_WIDTH_PIXELS;
+    }
+
     @Override
     public SolidExecutionMode solidExecutionMode() {
         return SolidExecutionMode.MANUAL_CHECKPOINT;

@@ -367,6 +367,19 @@ class TestLrzMinibossInstance {
      * (160464-160481) adds nothing. A phantom idle entry shifts the round-robin cursor in
      * {@code Obj_SuperTailsBirds_FindTarget} (35333-35386) and so which bird takes the drill.
      */
+    /**
+     * The standing-edge balance reads {@code width_pixels(a1)} (Tails,
+     * sonic3k.asm:27855-27896), which {@code ObjDat_LRZMiniboss} sets to $30
+     * (160872-160876). Solo Tails LRZ3 rests $15 right of the body's centre:
+     * {@code d1 = $30 + $15 = $45} is inside {@code [4, $5C)}, so no balance.
+     */
+    @Test
+    void bodyBalanceWidthIsTheObjDatWidthByte() {
+        assertEquals(0x30, boss.getBalanceWidthPixels());
+        int d1 = boss.getBalanceWidthPixels() + 0x15;
+        assertTrue(d1 >= 4 && d1 < 2 * boss.getBalanceWidthPixels() - 4);
+    }
+
     @Test
     void onlyAFiringUnflashingHandIsOnTheCollisionResponseList() {
         LrzMinibossHandChild hand = runToFiringHand(false, 0x200);
