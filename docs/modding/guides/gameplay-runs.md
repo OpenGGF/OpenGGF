@@ -135,7 +135,7 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 |---|---|
 | `onLevelReady(RunLevelStart)` | after the level loads, on launch, every retry and every fast death restart; carries the spec, a determinism fingerprint (engine build + ROM), whether a debug aid was already on, the act's size and whether this load is a fast death restart |
 | `admitStep(RunInput)` | before every level step; return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
-| `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
+| `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, boss arena and defeat signals, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
 | `ghosts()` | each frame: up to eight `GhostPose`s the engine draws translucently with stock character art in the correct sprite layer. A stock `appearance` draws a desaturated ghost; any other look draws it in that player's palette. A `nameplate` floats above it in the player's name colour (`NameFont`) and fades with it |
 | `drawOverlay(LevelOverlayCanvas)` | screen-space drawing above the level and HUD (use `CompactFont`) |
 | `retryOnActCompletion()` | when a `RETURN_TO_HOST` run completes its act; return `true` to restart the act as a retry (`onLevelReady` follows) instead of ending the run. Defaults to `false` |
@@ -168,8 +168,45 @@ that canvas width, honouring the HUD anchor setting. Add native offsets (such as
 align compact overlay text beneath the native rows. With no native HUD installed it returns
 the centered 320-pixel origin; a bonus-stage HUD uses zero.
 
+### Boss encounters and entry supplies
+
+`RunStep.bossArenaActive()` reports the native boss ID or flag at the end of the step.
+In Sonic 2 it becomes true on the frame the native camera-lock sequence sets the boss ID
+and stays true until the next level load. For example, Emerald Hill sets it when the
+arena's horizontal bounds lock, while Aquatic Ruin sets it when the approach locks the
+left bound ahead of the final arena lock. Sonic 1 clears its ID on the boss's own release
+path or at the prison, depending on the fight. Sonic 3&K clears its flag at the native
+unlock or event update. `afterStep` sees each change on the step that writes the flag.
+
+`RunStep.bossDefeated()` is true for the single step on which a supported boss's native
+routine confirms the killing hit. A boss that checks the hit in its own update, such as
+Aquatic Ruin, reports it after that update in the same step. If defeat entry waits for its
+required work to be admitted, the pulse is on the step that confirms entry. Mushroom Hill's
+Sonic 3&K act boss confirms defeat when its last hit flash ends. In Sonic 2 the
+game also has a separate flag for escape. The defeat pulse is already over when the escape
+begins and `actComplete()` follows its usual prison or end-of-act timing.
+
+The shared defeat path covers the eight Sonic 2 zone bosses from Emerald Hill through
+Metropolis (EHZ, CPZ, ARZ, CNZ, HTZ, MCZ, OOZ and MTZ) and bosses in other games that confirm
+defeat through the same path, including Sonic 1 Green Hill. Encounters still awaiting a
+defeat signal include Sonic 1 Final Zone's cylinder retraction, Labyrinth 3's chase and
+Scrap Brain 2's cutscene, Sonic 2's Death Egg Robot, Sonic 3&K bosses outside the shared
+defeat path (including IceCap's bosses, the Marble Garden end boss, Hidden Palace, Death Egg
+and Doomsday), and all Sonic CD bosses. Hosted race arenas leave both signals false.
+
+From `onLevelReady`, call `RunHandle.setPlayerLoadout(rings, shield)` to give the main player
+entry supplies before their first step. The call takes effect immediately on the engine
+thread. Use `null` for no shield or `ShieldType.BASIC` for a plain shield. `FIRE`, `LIGHTNING`
+and `BUBBLE` require the player's game or active donor to support elemental shields. An
+unsupported shield is rejected before the loadout changes. The game creates the shield
+through its normal monitor-reward path, and setting rings gives no ring-collection bonus.
+Read the live supplies through `playerRings()` and `playerShield()` in `afterStep`. Apply
+supplies again when `onLevelReady` announces a retry or restart. These operations require
+a loaded act and an active run handle.
+
 ## Determinism and fairness
 
 Because runs admit no mod content and record their policy, two players with the same engine
 build and ROM produce the same simulation from the same inputs; `RunLevelStart.determinismFingerprint()`
-names that pair. Record the admitted `RunStep.heldMask()` per step to replay or verify a run.
+names that pair. Record the admitted `RunStep.heldMask()` per step and any loadouts your host
+applies to replay or verify a run.

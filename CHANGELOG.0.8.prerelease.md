@@ -2242,6 +2242,8 @@ under the matching area heading; see the
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.
+- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
+  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

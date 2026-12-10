@@ -1095,7 +1095,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
                 // loc_767F6 selects loc_76822 at HP1 after all $20 flash ticks;
                 // the native counter stays1, rather than consuming a ninth hit.
                 state.defeated = true;
-                onDefeatStarted();
+                beginDefeat();
             } else {
                 collisionEnabled = true;
                 if (hitProxy != null) {
