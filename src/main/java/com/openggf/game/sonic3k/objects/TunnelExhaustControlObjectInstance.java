@@ -139,7 +139,12 @@ final class TunnelExhaustControlObjectInstance extends AbstractObjectInstance
     }
 
     private void deleteIfNotInRange() {
-        if (!isOnScreen(0x80)) {
+        // Obj_TunnelExContinuous and Obj_TunnelExSmoke end at loc_29AB8
+        // (sonic3k.asm:57693-57694) and loc_29B36 (57736-57737), jumps to
+        // Delete_Sprite_If_Not_In_Range (37341-37347): a coarse X window
+        // against Camera_X_pos_coarse_back only. Y never deletes the controller, so it
+        // keeps puffing for its full $30 lifetime while the camera climbs away.
+        if (!isInRange()) {
             setDestroyedByOffscreen();
         }
     }
