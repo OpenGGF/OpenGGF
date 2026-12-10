@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.ObjectDiscoveryTool.LevelConfig;
 import com.openggf.tools.Sonic3kObjectProfile;
+import com.openggf.physics.TrigLookupTable;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -52,7 +53,7 @@ class TestOrbinautBadnikInstance {
     }
 
     @Test
-    void firstActiveFrameSpawnsFourOrbitingOrbsWithoutMovingBody() {
+    void restoredOperationSpawnsFourOrbitingOrbsWithoutMovingBody() {
         AbstractObjectInstance.updateCameraBounds(0, 0, 1024, 1024, 0);
         AbstractObjectInstance orbinaut = createOrbinaut();
         AbstractPlayableSprite player = playerAt(0x0180, 0x0100, false, 0, 0);
@@ -62,6 +63,13 @@ class TestOrbinautBadnikInstance {
         orbinaut.setServices(services);
 
         orbinaut.update(0, player);
+        assertFalse(readBoolean(orbinaut, "initialized"),
+                "a fresh SST has render_flags bit 7 clear, so loc_85AD2 only draws the placeholder");
+        orbinaut.update(1, player);
+        assertTrue(readBoolean(orbinaut, "initialized"), "Render_Sprites set bit 7; loc_85B02 restores");
+        verify(objectManager, never()).addDynamicObjectAfterCurrent(any());
+
+        orbinaut.update(2, player);
 
         assertEquals(0x0200, orbinaut.getX(), "routine 0 sets attributes and children, then returns");
         ArgumentCaptor<ObjectInstance> childCaptor = ArgumentCaptor.forClass(ObjectInstance.class);
@@ -77,6 +85,42 @@ class TestOrbinautBadnikInstance {
         assertEquals(0x00F0, children.get(2).getY());
         assertEquals(0x01F0, children.get(3).getX());
         assertEquals(0x0100, children.get(3).getY());
+    }
+
+    @Test
+    void orbitCarriesTheParentSubpixelIntoTheOrbPixel() {
+        // loc_8C6B0 -> MoveSprite_CircularSimple (d2 = 4) adds sin<<12 to the
+        // parent's whole x_pos long. After one MoveSprite2 step at -$80 the
+        // parent sits at $1FF.80; orb 1 rotates to angle $48 (sine $FB), so
+        // $1FF80 + $FB0 = $20F30 lands on pixel $20F. Adding the truncated
+        // pixel offset ($FB0 >> 8 = $F) to the parent pixel would give $20E.
+        AbstractObjectInstance.updateCameraBounds(0, 0, 1024, 1024, 0);
+        AbstractObjectInstance orbinaut = createOrbinaut();
+        ObjectServices services = mock(ObjectServices.class);
+        ObjectManager objectManager = mock(ObjectManager.class);
+        when(services.objectManager()).thenReturn(objectManager);
+        orbinaut.setServices(services);
+        AbstractPlayableSprite idle = playerAt(0x0180, 0x0100, false, 0, 0);
+        orbinaut.update(0, idle);
+        orbinaut.update(1, idle);
+        orbinaut.update(2, idle);
+        ArgumentCaptor<ObjectInstance> childCaptor = ArgumentCaptor.forClass(ObjectInstance.class);
+        verify(objectManager, times(4)).addDynamicObjectAfterCurrent(childCaptor.capture());
+        List<ObjectInstance> orbs = childCaptor.getAllValues();
+        orbs.forEach(orb -> orb.update(2, idle)); // loc_8C692 setup pass, no move
+
+        AbstractPlayableSprite walking = playerAt(0x0180, 0x0100, false, -0x100, 0);
+        orbinaut.update(3, walking);
+        assertEquals(0x01FF, orbinaut.getX());
+        assertEquals(0x80, readInt(orbinaut, "xSubpixel"));
+        orbs.forEach(orb -> orb.update(3, walking));
+
+        assertEquals(0x020F, orbs.get(1).getX(), "parent subpixel $80 + $B0 carries into the pixel");
+        for (ObjectInstance orb : orbs) {
+            int angle = readInt(orb, "angle");
+            assertEquals((((0x01FF << 8) | 0x80) + TrigLookupTable.sinHex(angle) * 16) >> 8, orb.getX());
+            assertEquals((0x0100 << 8) + TrigLookupTable.cosHex(angle) * 16 >> 8, orb.getY());
+        }
     }
 
     @Test
@@ -147,14 +191,41 @@ class TestOrbinautBadnikInstance {
     }
 
     @Test
-    void deferredChildGraphRestoresTheNativeCallbackPhase() {
-        AbstractObjectInstance shortWindowChild = createDeferredChild(3);
-        AbstractObjectInstance longWindowChild = createDeferredChild(4);
+    void placeholderExtentAtTheRightEdgeRestoresBeforeTheCentreIsOnScreen() {
+        // Render_Sprites tests the $20 width_pixels extent, not the centre:
+        // x - $20 = $1FA0 lies inside a screen ending at $1E62 + 320 = $1FA2.
+        // Native LBZ1 (Tails full chain) restores this Orbinaut at f7518 and
+        // allocates its orbs at f7519 from exactly this camera.
+        AbstractObjectInstance.updateCameraBounds(0x1E62, 0x0501, 0x1FA2, 0x05E1, 0);
+        AbstractObjectInstance orbinaut = (AbstractObjectInstance) new Sonic3kObjectRegistry().create(
+                new ObjectSpawn(0x1FC0, 0x04F8, Sonic3kObjectIds.ORBINAUT, 0, 0, false, 0));
+        ObjectServices services = mock(ObjectServices.class);
+        ObjectManager objectManager = mock(ObjectManager.class);
+        when(services.objectManager()).thenReturn(objectManager);
+        orbinaut.setServices(services);
+        AbstractPlayableSprite player = playerAt(0x1EE0, 0x0560, false, 0x100, 0);
 
-        assertFalse(readBoolean(shortWindowChild, "initialized"),
-                "a short deferred window still owes the child setup callback");
-        assertTrue(readBoolean(longWindowChild, "initialized"),
-                "a longer deferred window resumes at the circular-movement callback");
+        orbinaut.update(0, player);
+        orbinaut.update(1, player);
+        assertTrue(readBoolean(orbinaut, "initialized"),
+                "bit 7 comes from the sprite extent, so the off-screen centre does not hold the placeholder");
+        verify(objectManager, never()).addDynamicObjectAfterCurrent(any());
+
+        orbinaut.update(2, player);
+        verify(objectManager, times(4)).addDynamicObjectAfterCurrent(any());
+    }
+
+    @Test
+    void placeholderOutsideTheCoarseWindowDeletesItself() {
+        AbstractObjectInstance.updateCameraBounds(0x1000, 0, 0x1140, 0x00E0, 0);
+        AbstractObjectInstance orbinaut = createOrbinaut();
+        ObjectServices services = mock(ObjectServices.class);
+        when(services.objectManager()).thenReturn(mock(ObjectManager.class));
+        orbinaut.setServices(services);
+
+        orbinaut.update(0, playerAt(0x1080, 0x0080, false, 0, 0));
+
+        assertTrue(orbinaut.isDestroyed(), "loc_85AF0 clears the respawn bit and deletes the placeholder");
     }
 
     @Test
@@ -221,28 +292,11 @@ class TestOrbinautBadnikInstance {
         ObjectServices services = mock(ObjectServices.class);
         when(services.objectManager()).thenReturn(mock(ObjectManager.class));
         orbinaut.setServices(services);
-        orbinaut.update(0, playerAt(0x0180, 0x0100, false, 0, 0));
+        AbstractPlayableSprite player = playerAt(0x0180, 0x0100, false, 0, 0);
+        orbinaut.update(0, player); // loc_85AD2 draws the placeholder
+        orbinaut.update(1, player); // loc_85B02 restores the saved operation
+        orbinaut.update(2, player); // loc_8C64E sets attributes and creates the orbs
         return orbinaut;
-    }
-
-    private static AbstractObjectInstance createDeferredChild(int offscreenUpdates) {
-        AbstractObjectInstance.updateCameraBounds(0, 0, 0x01F0, 0x0400, 0);
-        AbstractObjectInstance orbinaut = createOrbinaut();
-        ObjectServices services = mock(ObjectServices.class);
-        ObjectManager objectManager = mock(ObjectManager.class);
-        when(services.objectManager()).thenReturn(objectManager);
-        orbinaut.setServices(services);
-        AbstractPlayableSprite player = playerAt(0x0180, 0x0100, false, -0x100, 0);
-        for (int i = 0; i < offscreenUpdates; i++) {
-            orbinaut.update(i, player);
-        }
-
-        AbstractObjectInstance.updateCameraBounds(0, 0, 0x0400, 0x0400, 0);
-        orbinaut.update(offscreenUpdates, player);
-
-        ArgumentCaptor<ObjectInstance> childCaptor = ArgumentCaptor.forClass(ObjectInstance.class);
-        verify(objectManager, times(4)).addDynamicObjectAfterCurrent(childCaptor.capture());
-        return (AbstractObjectInstance) childCaptor.getAllValues().getFirst();
     }
 
     private static AbstractPlayableSprite playerAt(int x, int y, boolean air, int xSpeed, int ySpeed) {

@@ -411,7 +411,12 @@ under the matching area heading; see the
   them during Super.
 
 - Launch Base Orbinauts allocate their orbs after the placeholder appears,
-  preserving the cartridge's rolling-drum handoff order. Tube elevators keep
+  preserving the cartridge's rolling-drum handoff order. The placeholder
+  wakes as soon as its edge reaches the screen, and leaves only when it falls
+  out of the horizontal load window. The orbs circle the Orbinaut's exact
+  sub-pixel position, so they touch the player on the cartridge's frame.
+  Automatic-tunnel exhaust keeps puffing while the camera climbs above it,
+  and is removed only when it falls behind horizontally. Tube elevators keep
   riders at the original height on the frame they regain control. Cup elevators
   release their standing contact as the rider jumps. A coasting rider keeps
   the Duck pose while Down stays held, allowing the next spindash. Robotnik's
