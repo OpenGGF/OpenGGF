@@ -6,8 +6,6 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
-import com.openggf.mods.run.RunHandle.Encounter;
-import com.openggf.mods.run.RunHandle.Runway;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -31,7 +29,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @RewindTransient(reason = "Request identity is used only during the frame-boundary dispatch")
     private SeamlessLevelTransitionRequest dispatch;
 
-    record Strip(Runway recipe, int period) {
+    record Recipe(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) { }
+
+    record Encounter(int zone, int act, int centreX, int centreY, int musicId) { }
+
+    record Strip(Recipe recipe, int period) {
         boolean contains(int x) { return x >= recipe.left() && x < recipe.right(); }
     }
 
@@ -45,7 +47,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     LevelRunway(LevelManager manager) { this.manager = manager; }
 
-    void start(Runway recipe) {
+    void start(Recipe recipe) {
         Objects.requireNonNull(recipe, "runway");
         if (state.strip() != null || state.pending() != null) {
             throw new IllegalStateException("A runway or encounter advance is already active");
@@ -74,7 +76,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         retireArenaObjects();
     }
 
-    private void stitch(Level level, Runway recipe, int blockWidth) {
+    private void stitch(Level level, Recipe recipe, int blockWidth) {
         Map map = level.getMap();
         int left = recipe.left() / blockWidth;
         int columns = recipe.right() / blockWidth - left;
@@ -123,7 +125,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     void releaseBounds() {
         if (state.strip() == null) return;
-        Runway recipe = state.strip().recipe();
+        Recipe recipe = state.strip().recipe();
         manager.camera.setMinX((short) recipe.left());
         manager.camera.setMaxX((short) (recipe.right() - manager.camera.getWidth()));
     }

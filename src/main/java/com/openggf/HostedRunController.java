@@ -782,7 +782,9 @@ final class HostedRunController {
 
         @Override
         public void startRunway(Runway runway) {
-            LevelFrameRuntimeAccess.startRunway(encounterLevel(), runway);
+            Objects.requireNonNull(runway, "runway");
+            LevelFrameRuntimeAccess.startRunway(encounterLevel(), runway.sourceX(), runway.sourceWidth(),
+                    runway.left(), runway.right(), runway.wrapCameraX());
         }
 
         @Override
@@ -792,7 +794,9 @@ final class HostedRunController {
 
         @Override
         public void advanceEncounter(Encounter encounter) {
-            LevelFrameRuntimeAccess.advanceEncounter(encounterLevel(), encounter);
+            Objects.requireNonNull(encounter, "encounter");
+            LevelFrameRuntimeAccess.advanceEncounter(encounterLevel(), encounter.zone(), encounter.act(),
+                    encounter.centreX(), encounter.centreY(), encounter.musicId());
             actCompleteSeen = false;
             stopSpectating();
         }

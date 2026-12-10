@@ -4,7 +4,6 @@ import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
-import com.openggf.mods.run.RunHandle;
 
 /** Internal level-frame access, outside the creator-facing LevelManager surface. */
 public final class LevelFrameRuntimeAccess {
@@ -52,16 +51,18 @@ public final class LevelFrameRuntimeAccess {
         });
     }
 
-    public static void startRunway(LevelManager level, RunHandle.Runway runway) {
-        level.runway.start(runway);
+    public static void startRunway(LevelManager level, int sourceX, int sourceWidth,
+                                    int left, int right, int wrapCameraX) {
+        level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX));
     }
 
     public static boolean prepareEncounter(LevelManager level, int zone, int act) {
         return level.runway.prepare(zone, act);
     }
 
-    public static void advanceEncounter(LevelManager level, RunHandle.Encounter encounter) {
-        level.runway.advance(encounter);
+    public static void advanceEncounter(LevelManager level, int zone, int act,
+                                        int centreX, int centreY, int musicId) {
+        level.runway.advance(new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
     }
 
     public static boolean isEncounterAdvance(LevelManager level, SeamlessLevelTransitionRequest request) {
