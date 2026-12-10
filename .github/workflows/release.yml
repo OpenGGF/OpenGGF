@@ -718,7 +718,7 @@ jobs:
           if unexpected:
               fail(f"{jar} embeds bundled jars missing from its manifest: {', '.join(unexpected)}")
           all_mods = os.environ["EDITION"] == "all-mods"
-          expected_ids = {"mica-and-talon", "time-attack"}
+          expected_ids = {"boss-rush", "mica-and-talon", "time-attack"}
           if all_mods:
               for descriptor in Path("examples").glob("*/src/main/resources/META-INF/openggf-mod.yaml"):
                   mod_id = re.search(r"^id: (\S+)$", descriptor.read_text(encoding="utf-8"), re.MULTILINE)
@@ -730,7 +730,7 @@ jobs:
               fail(f"{jar} bundled mod IDs differ from the {os.environ['EDITION']} catalog: "
                    f"missing {sorted(expected_ids - actual_ids)}, unexpected {sorted(actual_ids - expected_ids)}")
           for mod in manifest_data["mods"]:
-              if mod["enabledByDefault"] != (mod["id"] == "time-attack"):
+              if mod["enabledByDefault"] != (mod["id"] in {"boss-rush", "time-attack"}):
                   fail(f"{jar} has the wrong startup default for {mod['id']}")
           print(f"Universal JVM jar carries {len(listed)} bundled mod(s): {', '.join(sorted(listed.values())) or 'none'}")
 

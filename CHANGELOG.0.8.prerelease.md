@@ -60,6 +60,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Extras > Boss Rush** links the Sonic 2 zone bosses with fades after each killing
+  hit. Choose Sonic or Tails, starting rings, lives and whether a death retries
+  the boss or starts the route again. Rings and shield carry between encounters,
+  and the native HUD times the fights.
+
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the
   member you leave follows as a CPU sidekick. The new leader inherits the camera,
