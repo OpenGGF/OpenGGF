@@ -37,9 +37,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 class TestBuildToolingGuard {
 
-    /** Full CI in ci.yml: every non-draft pull request, plus deliberate manual runs. */
+    /** Full CI in ci.yml: every open non-draft pull request, plus deliberate manual runs. */
     private static final String FULL_CI_JOB_CONDITION = "github.event_name == 'workflow_dispatch'"
-            + " || (github.event_name == 'pull_request' && !github.event.pull_request.draft)";
+            + " || (github.event_name == 'pull_request' && !github.event.pull_request.draft"
+            + " && github.event.action != 'closed')";
     private static final String NATIVE_PREPARE_COMMAND =
             "mvn -Dmse=off package -Pnative -Dmaven.test.skip=true -Dnative.python=python -Dbundled.python=python"
                     + " -Dnative.stage=prepare -Dnative.macos.package.skip=true -B";
@@ -1557,9 +1558,9 @@ class TestBuildToolingGuard {
         if (!ciPolicy.contains("fetch-depth: 0")) {
             violations.add(".github/workflows/ci.yml policy checkout must use fetch-depth: 0 for commit range validation");
         }
-        if (!"github.event_name == 'pull_request' && !github.event.pull_request.draft"
+        if (!"github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed'"
                 .equals(yamlJobCondition(ciPolicy))) {
-            violations.add(".github/workflows/ci.yml policy job must run on every non-draft pull request");
+            violations.add(".github/workflows/ci.yml policy job must run on every open non-draft pull request");
         }
         if (!workflow.contains("Validate branch policy (push)")) {
             violations.add(".github/workflows/release.yml does not validate branch policy on direct master pushes");
@@ -1724,6 +1725,55 @@ class TestBuildToolingGuard {
         }
         assertTrue(Files.readString(workflows.resolve("creator-kit.yml")).contains("runs-on: ubuntu-latest"));
         assertFalse(Files.readString(workflows.resolve("release.yml")).contains("openggf-ci-linux"));
+    }
+
+    @Test
+    void pullRequestWorkflowsShouldCancelAndSkipMergedOrClosedPullRequests() throws Exception {
+        Path workflows = Path.of(".github/workflows");
+        String ci = normalizeLineEndings(Files.readString(workflows.resolve("ci.yml")));
+        String creatorKit = normalizeLineEndings(Files.readString(workflows.resolve("creator-kit.yml")));
+        List<String> violations = new ArrayList<>();
+
+        for (Map.Entry<String, String> entry : Map.of(
+                ".github/workflows/ci.yml", ci,
+                ".github/workflows/creator-kit.yml", creatorKit).entrySet()) {
+            String name = entry.getKey();
+            String workflow = entry.getValue();
+            String pullRequestTrigger = yamlIndentedBlock(workflowTriggers(workflow), "  pull_request:", 2);
+            if (!pullRequestTrigger.contains("types: [opened, synchronize, reopened, ready_for_review, closed]")) {
+                violations.add(name + " pull_request trigger must include closed so closing/merging cancels queued runs");
+            }
+            if (!workflow.contains("  cancel-in-progress: true\n")) {
+                violations.add(name + " must cancel in-progress runs in its concurrency group");
+            }
+        }
+        Map<String, String> ciJobs = yamlJobBlocks(ci);
+        for (String job : List.of("policy", "guards", "test")) {
+            String body = ciJobs.getOrDefault(job, "");
+            int checkIndex = body.indexOf("id: pr_state");
+            int checkoutIndex = body.indexOf("actions/checkout@v4");
+            if (checkIndex < 0 || checkoutIndex < 0 || checkIndex > checkoutIndex
+                    || !body.contains("\"User-Agent\":")) {
+                violations.add(".github/workflows/ci.yml " + job
+                        + " must check live PR open/merged state with an explicit User-Agent before checkout");
+            }
+        }
+        String kitJob = yamlJobBlocks(creatorKit).getOrDefault("creator-kit", "");
+        if (!kitJob.contains("github.event.action != 'closed'")) {
+            violations.add(".github/workflows/creator-kit.yml creator-kit job must skip the closed event itself");
+        }
+        int kitCheckIndex = kitJob.indexOf("id: pr_state");
+        int kitCheckoutIndex = kitJob.indexOf("actions/checkout@v4");
+        if (kitCheckIndex < 0 || kitCheckoutIndex < 0 || kitCheckIndex > kitCheckoutIndex
+                || !kitJob.contains("\"User-Agent\":")) {
+            violations.add(".github/workflows/creator-kit.yml creator-kit must check live PR open/merged state"
+                    + " with an explicit User-Agent before checkout");
+        }
+
+        if (!violations.isEmpty()) {
+            fail("pull request workflows must not waste runner capacity on merged/closed PRs:\n  "
+                    + String.join("\n  ", new TreeSet<>(violations)));
+        }
     }
 
     @Test
@@ -3249,9 +3299,9 @@ class TestBuildToolingGuard {
                     + " feature branches get CI from a pull request, master from release.yml");
         }
         String pullRequestTrigger = yamlIndentedBlock(triggers, "  pull_request:", 2);
-        if (!pullRequestTrigger.contains("types: [opened, synchronize, reopened, ready_for_review]")) {
-            violations.add(".github/workflows/ci.yml pull_request trigger must include ready_for_review"
-                    + " so a draft gets full CI when it is marked ready");
+        if (!pullRequestTrigger.contains("types: [opened, synchronize, reopened, ready_for_review, closed]")) {
+            violations.add(".github/workflows/ci.yml pull_request trigger must include ready_for_review and closed"
+                    + " so a draft gets full CI when ready and closing/merging cancels queued runs");
         }
         if (pullRequestTrigger.contains("branches")) {
             violations.add(".github/workflows/ci.yml pull_request trigger must cover every base branch");
