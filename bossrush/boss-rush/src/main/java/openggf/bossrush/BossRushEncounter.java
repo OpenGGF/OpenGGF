@@ -15,6 +15,7 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
     private static final int MAX_VIEWPORT_WIDTH = 800;
     // Sonic_Boundary clamps the player's centre to Camera_Max_X_pos + $128 during the fight.
     private static final int LOCKED_RIGHT_WALL = 0x128;
+    private static final int HTZ_EXIT_BANK_X = 0x3090;
 
     // Engine zone/act indices. Each approach starts facing right (the stock level-load facing).
     // HTZ and OOZ start on solid ground with room to jump across their approach gaps.
@@ -29,8 +30,10 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
                         exit(0x2A40, 0x2A40, 0x2AC0)),
                 zone("CNZ", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83),
                         exit(0x2860, 0x28E0, 0x2970)),
+                // Stitch once the player reaches the right bank of the lava trench. The
+                // $0504 grass surface suits the native arena's $0478-$0480 camera bounds.
                 zone("HTZ", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
-                        exit(0x2EE0, 0x2F5E, 0x1470)),
+                        exit(0x2EE0, 0x2F5E, HTZ_EXIT_BANK_X, HTZ_EXIT_BANK_X)),
                 zone("MCZ", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
                         exit(0x20F0, 0x20F0, 0x21C0)),
                 zone("OOZ", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),
@@ -43,10 +46,14 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
     }
 
     private static Departure exit(int arenaMin, int arenaMax, int sourceX) {
+        return exit(arenaMin, arenaMax, sourceX, 0);
+    }
+
+    private static Departure exit(int arenaMin, int arenaMax, int sourceX, int minPlayerX) {
         int left = Math.floorDiv(arenaMin, REPEAT_WIDTH) * REPEAT_WIDTH;
         int wrapCameraX = arenaMax + 2 * REPEAT_WIDTH;
         int right = Math.ceilDiv(wrapCameraX + MAX_VIEWPORT_WIDTH, REPEAT_WIDTH) * REPEAT_WIDTH;
-        return new Departure(arenaMax, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX));
+        return new Departure(arenaMax, minPlayerX, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX));
     }
 
     RunSpec spec(BossRushSettings.Character character) {
@@ -70,12 +77,14 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
     // The actual install translates the source camera by the same offset as the player.
     record Arrival(int x, int y, int cameraX, int musicId) { }
 
-    record Departure(int lockedCameraMaxX, RunHandle.Runway runway) {
+    record Departure(int lockedCameraMaxX, int minPlayerX, RunHandle.Runway runway) {
         boolean released(RunStep step, RunHandle.Viewport view) {
             // Current_Boss_ID remains set until level load. During escape the boss
             // widens the native bounds. The viewport can scroll past its old limit,
             // or the player can pass the old wall even in a wider presentation.
-            return view.left() > lockedCameraMaxX || step.player().centreX() > lockedCameraMaxX + LOCKED_RIGHT_WALL;
+            int playerX = step.player().centreX();
+            return playerX >= minPlayerX
+                    && (view.left() > lockedCameraMaxX || playerX > lockedCameraMaxX + LOCKED_RIGHT_WALL);
         }
 
         int arenaRight() {

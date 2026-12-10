@@ -26,6 +26,7 @@ import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelHudCoverAccess;
+import com.openggf.level.Pattern;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.HudProfileAccess;
@@ -72,6 +73,12 @@ class TestBossRushEncounters {
     private static final int[] ARENA_MAX = {0x2940, 0x2A20, 0x2A40, 0x28E0, 0x2F5E, 0x20F0, 0x28C0, 0x2AB0};
     private static final int WIDTH = 320;
     private static final int HEIGHT = 224;
+    private static final int[] RUNWAY_FLOOR_Y = {0x0440, 0x0500, 0x04D0, 0x0700, 0x0504, 0x0680, 0x0260};
+    // LevelSizeLoad (s2.asm:14703-14709) sets the bias to half the screen minus 16.
+    // ScrollVerti (s2.asm:18167-18186) gives airborne movement $20 either side;
+    // use that window as the framing envelope for both airborne and grounded wraps.
+    private static final int NATIVE_CAMERA_Y_BIAS = HEIGHT / 2 - 16;
+    private static final int NATIVE_CAMERA_Y_HALF_WINDOW = 0x20;
     private static final int DISSOLVE_MIDPOINT = 11;
     private static final int DISSOLVE_END = 22;
 
@@ -139,17 +146,18 @@ class TestBossRushEncounters {
 
     @ParameterizedTest(name = "{0} native runway floor")
     @CsvSource({
-            "EHZ, 0, 0x0440",
-            "CPZ, 1, 0x0500",
-            "ARZ, 2, 0x04D0",
-            "CNZ, 3, 0x0700",
-            "HTZ, 4, 0x0560",
-            "MCZ, 5, 0x0680",
-            "OOZ, 6, 0x0260"
+            "EHZ, 0",
+            "CPZ, 1",
+            "ARZ, 2",
+            "CNZ, 3",
+            "HTZ, 4",
+            "MCZ, 5",
+            "OOZ, 6"
     })
-    void probeDeparture(String id, int zone, int floorY) throws Exception {
+    void probeDeparture(String id, int zone) throws Exception {
         boot();
         open(new BossRushTestDriver(3, 3, false, false, zone));
+        int floorY = RUNWAY_FLOOR_Y[zone];
         var runway = BossRushTestDriver.runway(zone);
         var actor = player();
         var floor = new GroundSensor(actor, Direction.DOWN, (byte) 0, (byte) 0, true);
@@ -230,17 +238,32 @@ class TestBossRushEncounters {
         boolean wrapped = false;
         boolean onRunway = false;
         boolean jumped = false;
+        // A hop clears foreground foliage in ARZ and lifts Sonic into the moving
+        // camera's follow window where the outgoing arenas still cap its descent.
+        int wrapJumpLead = switch (source) {
+            case 0, 1, 2, 5 -> 0x40;
+            case 3 -> 0xA0;
+            default -> 0;
+        };
         RgbaImage outgoing = null;
         advanceUntil(() -> camera.getMaxX() > ARENA_MAX[source] || driver.step.playerDead(),
                 850, route + " native escape widens the bounds");
         assertFalse(driver.step.playerDead(), route + " alive at escape: " + driver.step);
         // The scripted fight's invulnerability must not mask runway damage or blink in the capture.
         player().setInvulnerableFrames(0);
+        if (source == 4) {
+            // Start from Hill Top's island one frame later so the first wrap shows
+            // Sonic through the alternating native shield animation.
+            tick();
+        }
         input.handleKeyEvent(right, GLFW_PRESS);
         for (int frame = 0; frame < 1100; frame++) {
             int previousCameraX = camera.getX();
-            // A short hop puts Sonic above Aquatic Ruin's native foliage at the wrap.
-            if (source == 2 && onRunway && !jumped && previousCameraX >= runway.wrapCameraX() - 0x40) {
+            boolean jumpToHillTopBank = source == 4 && !onRunway
+                    && !player().getAir() && player().getCentreX() >= 0x2FEC;
+            boolean jumpNearWrap = onRunway && wrapJumpLead > 0
+                    && previousCameraX >= runway.wrapCameraX() - wrapJumpLead;
+            if (!jumped && (jumpToHillTopBank || jumpNearWrap)) {
                 input.handleKeyEvent(jump, GLFW_PRESS);
                 jumped = true;
             }
@@ -306,11 +329,13 @@ class TestBossRushEncounters {
             if (onRunway && camera.getX() < previousCameraX && !wrapped) {
                 wrapped = true;
                 assertBodyVisible(route + " first wrap");
-                if (source == 2) {
+                assertWrapFraming(source, route);
+                if (jumped) {
                     input.handleKeyEvent(jump, GLFW_RELEASE);
                 }
                 if (source == 4) {
                     assertFalse(player().getAir(), route + " first wrap is grounded");
+                    assertTrue(player().getGSpeed() > 0, route + " player runs across the grass");
                     assertFeetClear(route);
                 }
                 if (outgoing != null) {
@@ -331,18 +356,54 @@ class TestBossRushEncounters {
         assertTrue(player().shouldRefreshRenderFlagThisFrame(), label + " submits the player's body");
     }
 
+    private void assertWrapFraming(int source, String route) {
+        var actor = player();
+        var viewport = driver.handle.viewport();
+        int screenY = actor.getCentreY() - viewport.top();
+        // ScrollVerti (s2.asm:18144-18155) compensates five pixels for a rolling player.
+        int followY = screenY - (actor.getRolling() ? 5 : 0);
+        int top = NATIVE_CAMERA_Y_BIAS - NATIVE_CAMERA_Y_HALF_WINDOW;
+        int bottom = NATIVE_CAMERA_Y_BIAS + NATIVE_CAMERA_Y_HALF_WINDOW;
+        assertTrue(followY >= top && followY <= bottom,
+                "%s first wrap screen Y %d (follow Y %d) outside native window %d..%d"
+                        .formatted(route, screenY, followY, top, bottom));
+
+        int floorY = RUNWAY_FLOOR_Y[source];
+        int floorScreenY = floorY - viewport.top();
+        int screenX = actor.getCentreX() - viewport.left();
+        assertTrue(screenX >= 0 && screenX < viewport.width() && floorScreenY > screenY
+                        && floorScreenY + Pattern.PATTERN_HEIGHT <= viewport.height(),
+                route + " floor beneath the player is visible for a full pattern row at Y " + floorScreenY);
+        var floor = new GroundSensor(actor, Direction.DOWN, (byte) 0, (byte) 0, true);
+        var sample = floor.scan((short) 0, (short) (floorY - 1 - actor.getCentreY()));
+        assertTrue(sample.tileId() != 0 && Math.abs(sample.distance()) <= 2,
+                route + " visible surface supports the player");
+        assertTrue(hasVisibleFloorPixels(actor.getCentreX(), floorY),
+                route + " floor has foreground pixels below the player");
+        System.out.printf("%s first wrap screen Y=%d, floor Y=%d%n", route, screenY, floorScreenY);
+    }
+
+    private static boolean hasVisibleFloorPixels(int centreX, int floorY) {
+        for (int y = floorY; y < floorY + Pattern.PATTERN_HEIGHT; y++) {
+            for (int x = centreX - 5; x <= centreX + 5; x++) {
+                if (foregroundPixel(x, y, false)) return true;
+            }
+        }
+        return false;
+    }
+
     private static void assertFeetClear(String route) {
         var actor = player();
         int feet = actor.getCentreY() + actor.getYRadius();
         for (int y = feet - 4; y < feet; y++) {
             for (int x = actor.getCentreX() - 5; x <= actor.getCentreX() + 5; x++) {
-                assertFalse(opaquePriorityForeground(x, y),
+                assertFalse(foregroundPixel(x, y, true),
                         "%s foreground covers a foot pixel at %04X/%04X".formatted(route, x, y));
             }
         }
     }
 
-    private static boolean opaquePriorityForeground(int x, int y) {
+    private static boolean foregroundPixel(int x, int y, boolean priorityOnly) {
         var level = GameServices.level();
         var descriptor = level.getChunkDescAt((byte) 0, x, y);
         if (descriptor == null) {
@@ -354,7 +415,7 @@ class TestBossRushEncounters {
         var pattern = terrain.getChunk(descriptor.getChunkIndex()).getPatternDesc(tileX >>> 3, tileY >>> 3);
         int pixelX = pattern.getHFlip() ? 7 - (tileX & 7) : tileX & 7;
         int pixelY = pattern.getVFlip() ? 7 - (tileY & 7) : tileY & 7;
-        return pattern.getPriority() && terrain.getPattern(pattern.getPatternIndex()).getPixel(pixelX, pixelY) != 0;
+        return (!priorityOnly || pattern.getPriority()) && terrain.getPattern(pattern.getPatternIndex()).getPixel(pixelX, pixelY) != 0;
     }
 
     private static Scroll scrollOutput() {
@@ -514,8 +575,17 @@ class TestBossRushEncounters {
         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "the trigger is the clock's zero point");
         advanceUntil(() -> GameServices.camera().getMinX() == min && GameServices.camera().getMaxX() == max,
                 260, "native camera locks");
-        if (jumpFrom >= 0) {
+        if (GameServices.level().getCurrentZone() == 4) {
+            // Brake onto the middle island after clearing the first lava gap.
+            input.handleKeyEvent(right, GLFW_RELEASE);
+            int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+            input.handleKeyEvent(left, GLFW_PRESS);
+            advanceUntil(() -> player().getXSpeed() <= 0, 75, "brake onto Hill Top's middle island");
+            input.handleKeyEvent(left, GLFW_RELEASE);
+        } else if (jumpFrom >= 0) {
             for (int i = 0; i < 26; i++) tick();
+        }
+        if (jumpFrom >= 0) {
             input.handleKeyEvent(jump, GLFW_RELEASE);
         }
         input.handleKeyEvent(right, GLFW_RELEASE);
