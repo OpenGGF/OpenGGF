@@ -18,6 +18,7 @@ import com.openggf.route.PointGoal;
 import com.openggf.route.RomIdentity;
 import com.openggf.route.Roster;
 import com.openggf.route.RoutePlanner;
+import com.openggf.route.RouteReplay;
 import com.openggf.route.RouteTask;
 import com.openggf.route.SearchBudget;
 import com.openggf.route.Seeds;
@@ -270,20 +271,20 @@ public final class StageplayRoutePlanner {
         // when the Run route arrived. Replay it and find the first arrival row; settling needs at
         // least one more row inside the attempt, as PointExpander.finish requires.
         int arrival = Integer.MAX_VALUE;
-        try (var replay = hosts.openColdReplay(task.launch())) {
-            var rows = run.route().tape().rows();
-            for (int row = 0; row < rows.size(); row++) {
-                replay.step(rows.get(row));
-                if (task.goal().arrivedAt(replay.observe().p1(), PointGoal.ARRIVE_SPEED)) { arrival = row; break; }
+        var replays = new RouteReplay(hosts);
+        try (var playback = replays.open(run.route())) {
+            while (!playback.finished()) {
+                int row = playback.row();
+                if (task.goal().arrivedAt(playback.step().p1(), PointGoal.ARRIVE_SPEED)) { arrival = row; break; }
             }
         }
         boolean longer = arrival + 1 >= request.maxFrames();
         if (!walk && !longer) return "";
         // Where the stopped attempt got to: replay its best retained draft from the same entry.
         double stall;
-        try (var replay = hosts.openColdReplay(task.launch())) {
-            for (var row : stopped.bestDraft().rows()) replay.step(row);
-            stall = replay.observe().p1().centreX();
+        var draft = RouteArtifact.of(task.launch(), stopped.bestDraft(), run.route().manifest().provenance());
+        try (var playback = replays.open(draft)) {
+            stall = playback.stepTo(playback.size()).p1().centreX();
         }
         return "; terrain near x=" + Math.round(stall) + ": needs " + (walk ? "Run" : "")
                 + (walk && longer ? " and " : "") + (longer ? "more Attempt frames" : "")
