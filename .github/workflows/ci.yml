@@ -25,7 +25,7 @@ on:
       - develop
       - next
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
   workflow_dispatch:
     inputs:
       trace_replay:
@@ -53,10 +53,52 @@ jobs:
   # the same policy at commit time; push-policy.yml covers develop/next pushes and
   # release.yml's ci-push step covers master pushes.
   policy:
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed'
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-linux' }}
     steps:
+      - name: Skip if pull request is closed or merged
+        id: pr_state
+        if: github.event_name == 'pull_request'
+        env:
+          API_URL: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          url = f"{os.environ['API_URL']}/repos/{os.environ['REPO']}/pulls/{os.environ['PR_NUMBER']}"
+          token = os.environ.get("TOKEN", "")
+          def fetch(use_auth):
+              headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
+              if use_auth and token:
+                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
+                  headers["Authorization"] = f"{scheme} {token}"
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
+                  return json.load(resp)
+          skip = False
+          try:
+              try:
+                  pr = fetch(True)
+              except urllib.error.HTTPError as err:
+                  if err.code in (401, 403) and token:
+                      pr = fetch(False)
+                  else:
+                      raise
+              state = pr.get("state")
+              merged = bool(pr.get("merged"))
+              if merged or (state is not None and state != "open"):
+                  print(f"PR #{os.environ['PR_NUMBER']} is {state} (merged={merged}); skipping job.")
+                  skip = True
+          except Exception as exc:
+              print(f"PR state check failed ({exc}); continuing with CI.", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"skip={'true' if skip else 'false'}\n")
+          PY
+
       - name: Checkout code
+        if: steps.pr_state.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -64,6 +106,7 @@ jobs:
       # Refs arrive through the environment: a fork names its own head branch,
       # and an expression expanded into the script would run as shell.
       - name: Validate pull request branch policy
+        if: steps.pr_state.outputs.skip != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -236,12 +279,54 @@ jobs:
   # (non-draft pull requests and manual dispatch); release.yml runs them again
   # before publishing.
   guards:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
     runs-on: ubuntu-latest
     env:
       LUA_BIN: lua5.4
     steps:
+      - name: Skip if pull request is closed or merged
+        id: pr_state
+        if: github.event_name == 'pull_request'
+        env:
+          API_URL: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          url = f"{os.environ['API_URL']}/repos/{os.environ['REPO']}/pulls/{os.environ['PR_NUMBER']}"
+          token = os.environ.get("TOKEN", "")
+          def fetch(use_auth):
+              headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
+              if use_auth and token:
+                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
+                  headers["Authorization"] = f"{scheme} {token}"
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
+                  return json.load(resp)
+          skip = False
+          try:
+              try:
+                  pr = fetch(True)
+              except urllib.error.HTTPError as err:
+                  if err.code in (401, 403) and token:
+                      pr = fetch(False)
+                  else:
+                      raise
+              state = pr.get("state")
+              merged = bool(pr.get("merged"))
+              if merged or (state is not None and state != "open"):
+                  print(f"PR #{os.environ['PR_NUMBER']} is {state} (merged={merged}); skipping job.")
+                  skip = True
+          except Exception as exc:
+              print(f"PR state check failed ({exc}); continuing with CI.", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"skip={'true' if skip else 'false'}\n")
+          PY
+
       - name: Checkout code
+        if: steps.pr_state.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
           # TestBuildToolingGuard replays real history against the policy script
@@ -254,6 +339,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Java 25
+        if: steps.pr_state.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -261,6 +347,7 @@ jobs:
           cache: maven
 
       - name: Install Lua 5.4
+        if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         run: |
           sudo apt-get update
@@ -268,6 +355,7 @@ jobs:
           "$LUA_BIN" -e 'assert(_VERSION == "Lua 5.4")'
 
       - name: Run structural guards
+        if: steps.pr_state.outputs.skip != 'true'
         run: mvn -Dmse=off -Pguards test -B
 
   # Maven defaults to the bounded smoke suite for PRs and manual dispatch.
@@ -275,13 +363,56 @@ jobs:
   #
   # ROM-free either way: ROM-gated classes error only when a path is supplied.
   test:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
     runs-on: ubuntu-latest
     steps:
+      - name: Skip if pull request is closed or merged
+        id: pr_state
+        if: github.event_name == 'pull_request'
+        env:
+          API_URL: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          url = f"{os.environ['API_URL']}/repos/{os.environ['REPO']}/pulls/{os.environ['PR_NUMBER']}"
+          token = os.environ.get("TOKEN", "")
+          def fetch(use_auth):
+              headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
+              if use_auth and token:
+                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
+                  headers["Authorization"] = f"{scheme} {token}"
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
+                  return json.load(resp)
+          skip = False
+          try:
+              try:
+                  pr = fetch(True)
+              except urllib.error.HTTPError as err:
+                  if err.code in (401, 403) and token:
+                      pr = fetch(False)
+                  else:
+                      raise
+              state = pr.get("state")
+              merged = bool(pr.get("merged"))
+              if merged or (state is not None and state != "open"):
+                  print(f"PR #{os.environ['PR_NUMBER']} is {state} (merged={merged}); skipping job.")
+                  skip = True
+          except Exception as exc:
+              print(f"PR state check failed ({exc}); continuing with CI.", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"skip={'true' if skip else 'false'}\n")
+          PY
+
       - name: Checkout code
+        if: steps.pr_state.outputs.skip != 'true'
         uses: actions/checkout@v4
 
       - name: Set up Java 25
+        if: steps.pr_state.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -290,16 +421,18 @@ jobs:
 
       # Pixel tests create a Mesa surfaceless EGL context without a desktop.
       - name: Install offscreen rendering dependencies
+        if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
 
       - name: Verify test category selection and retention
+        if: steps.pr_state.outputs.skip != 'true'
         run: python3 -m unittest discover -s tools/testing -p 'test_run_categor*.py'
 
       - name: Run tests (pull request)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.pr_state.outputs.skip != 'true'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -320,6 +453,7 @@ jobs:
         run: mvn -Dmse=off test -B
 
       - name: Assert default test coverage
+        if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         run: |
           python3 - <<'PY'
