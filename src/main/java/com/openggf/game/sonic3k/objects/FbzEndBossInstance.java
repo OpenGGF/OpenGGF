@@ -259,7 +259,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
                 // on the same root update that recognizes collision_property == 0.
                 if (services().levelGamestate() != null) services().levelGamestate().pauseTimer();
                 services().gameState().addScore(1000);
-                onDefeatStarted();
+                beginDefeat();
                 return;
             }
             state.invulnerable = true;

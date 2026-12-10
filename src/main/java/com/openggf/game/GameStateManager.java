@@ -4,6 +4,7 @@ import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.internal.LevelLifePolicy;
 import com.openggf.game.internal.ScoreAdditionPolicy;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.snapshot.GameStateSnapshot;
 import com.openggf.game.session.SessionManager;
 import java.util.ArrayList;
@@ -81,6 +82,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * {@link #currentBossId}, which S2 never clears.
      */
     private boolean bossDefeatedFlag;
+
+    @RewindTransient(reason = "Hosted run observation, cleared before every executed step and never read by gameplay")
+    private boolean bossDefeatConfirmedThisStep;
 
     /**
      * Screen-lock flag (ROM: {@code f_lockscreen} at $FFFFF7AA).
@@ -257,6 +261,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
 
         this.currentBossId = 0;
         this.bossDefeatedFlag = false;
+        this.bossDefeatConfirmedThisStep = false;
         this.screenLocked = false;
         this.screenShakeActive = false;
         this.backgroundCollisionFlag = false;
@@ -298,6 +303,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         // from leaking into the next act's free-scroll approach.
         screenLocked = false;
         bossDefeatedFlag = false;
+        bossDefeatConfirmedThisStep = false;
         // Current_Boss_ID is cleared by the same level-load RAM wipe as the two
         // flags above: S2 Level_ClrRam runs `clearRAM Misc_Variables,Misc_Variables_End`
         // (docs/s2disasm/s2.asm:4810) and Current_Boss_ID (s2.constants.asm:1597) lies
@@ -785,6 +791,17 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.bossDefeatedFlag = bossDefeatedFlag;
     }
 
+    /** The native defeat entry was confirmed during the hosted step. */
+    @EngineOnly
+    public boolean isBossDefeatConfirmedThisStep() {
+        return bossDefeatConfirmedThisStep;
+    }
+
+    @EngineOnly
+    public void setBossDefeatConfirmedThisStep(boolean confirmed) {
+        bossDefeatConfirmedThisStep = confirmed;
+    }
+
     /**
      * Returns the ROM {@code f_lockscreen} state. See {@link #screenLocked}.
      */
@@ -1053,6 +1070,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
                 || getS3kEmeraldStates().stream().anyMatch(state -> state >= 2);
         this.currentBossId = snapshot.currentBossId();
         this.bossDefeatedFlag = snapshot.bossDefeatedFlag();
+        this.bossDefeatConfirmedThisStep = false;
         this.screenShakeActive = snapshot.screenShakeActive();
         this.backgroundCollisionFlag = snapshot.backgroundCollisionFlag();
         this.bigRingCollected = snapshot.bigRingCollected();

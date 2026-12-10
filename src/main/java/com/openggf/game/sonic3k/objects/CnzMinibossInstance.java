@@ -457,7 +457,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         // collision_property remains a separate value of 6.
         if (remainingHits == 0 && !defeatInitiated) {
             defeatInitiated = true;
-            onDefeatStarted();
+            beginDefeat();
         } else if (remainingHits > 0) {
             startTopHitDamageAnimation();
         }

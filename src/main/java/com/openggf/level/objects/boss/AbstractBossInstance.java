@@ -474,7 +474,7 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
                 defeatSequencer.startDefeat();
             } else {
                 services().gameState().addScore(1000);
-                onDefeatStarted();
+                beginDefeat();
                 // onDefeatStarted() switched state.routine to the defeat handler.
                 // For the S2 post-physics ordering this triggerDefeat() runs in the
                 // touch-response pass BEFORE this object's own update() this frame, so
@@ -608,7 +608,7 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
             defeatTimer = EXPLOSION_DURATION;
             // ROM: s2.asm:63150-63151 - moveq #100,d0 / jsrto JmpTo3_AddPoints (100 = 1000 points)
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
         }
 
         public void update(int vIntRunCount) {
@@ -711,9 +711,17 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         }
     }
 
-    /**
-     * Called when defeat sequence starts. Override to customize behavior.
-     */
+    /** Reports the owning routine's defeat confirmation and starts its existing sequence. */
+    @com.openggf.game.EngineOnly
+    protected final void beginDefeat() {
+        var gameState = services().gameState();
+        if (gameState != null) {
+            gameState.setBossDefeatConfirmedThisStep(true);
+        }
+        onDefeatStarted();
+    }
+
+    /** Override to customize defeat behavior. Enter through {@link #beginDefeat()}. */
     protected void onDefeatStarted() {
         // Default: no additional behavior
     }

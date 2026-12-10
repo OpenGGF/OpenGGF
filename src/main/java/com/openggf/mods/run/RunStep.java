@@ -1,7 +1,6 @@
 package com.openggf.mods.run;
 
 import com.openggf.game.arena.RaceClock;
-import com.openggf.game.arena.RaceEvent;
 import com.openggf.game.arena.RaceEventResult;
 import com.openggf.game.arena.RaceSignal;
 
@@ -22,12 +21,23 @@ import com.openggf.game.ModApi;
  * @param debugAssisted   a debug shortcut was used during this step
  * @param checkpointCentreX native saved star-post centre X
  * @param checkpointCentreY native saved star-post centre Y
+ * @param bossArenaActive the native boss arena flag is set after this step
+ * @param bossDefeated a supported boss confirmed defeat during this step
  */
 @ModApi
 public record RunStep(long ordinal, int heldMask, boolean startHeld, PlayerPose player,
                       boolean actComplete, int checkpointIndex, boolean debugAssisted,
                       RaceClock race, RaceSignal signal, RaceEventResult applied,
-                      int checkpointCentreX, int checkpointCentreY) {
+                      int checkpointCentreX, int checkpointCentreY,
+                      boolean bossArenaActive, boolean bossDefeated) {
+    public RunStep(long ordinal, int heldMask, boolean startHeld, PlayerPose player,
+            boolean actComplete, int checkpointIndex, boolean debugAssisted,
+            RaceClock race, RaceSignal signal, RaceEventResult applied,
+            int checkpointCentreX, int checkpointCentreY) {
+        this(ordinal, heldMask, startHeld, player, actComplete, checkpointIndex, debugAssisted,
+                race, signal, applied, checkpointCentreX, checkpointCentreY, false, false);
+    }
+
     public RunStep(long ordinal, int heldMask, boolean startHeld, PlayerPose player,
             boolean actComplete, int checkpointIndex, boolean debugAssisted,
             RaceClock race, RaceSignal signal, RaceEventResult applied) {

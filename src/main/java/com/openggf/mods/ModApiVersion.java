@@ -257,6 +257,7 @@ public final class ModApiVersion {
      * messages remain available through the regenerated 0.7 pin.
      */
     // CD host admission, file-addressed scene/program art, native run characters and explicit donor-host capability.
+    // Hosted act steps expose arena and defeat signals, and run handles expose player loadouts.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);

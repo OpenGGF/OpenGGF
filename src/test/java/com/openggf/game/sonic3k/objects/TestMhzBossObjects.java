@@ -2125,6 +2125,7 @@ class TestMhzBossObjects {
 
         endBoss.onPlayerAttack(null, null);
         assertFalse(endBoss.isDefeated(), "loc_767B0 keeps the terminal hit flashing before escape");
+        verifyNoInteractions(gameState);
         for (int flash = 0; flash < 0x20; flash++) endBoss.update(flash, null);
 
         assertEquals(1, endBoss.getState().hitCount,
@@ -2137,7 +2138,8 @@ class TestMhzBossObjects {
                 "the custom defeat handoff cancels the base hit flash timer");
         assertEquals(Sonic3kSfx.BOSS_HIT.id, lastSfx[0],
                 "the final hit still plays sfx_BossHit before the defeat handoff");
-        verifyNoInteractions(gameState);
+        verify(gameState).setBossDefeatConfirmedThisStep(true);
+        verifyNoMoreInteractions(gameState);
     }
 
     @Test
@@ -2185,13 +2187,15 @@ class TestMhzBossObjects {
 
         endBoss.onPlayerAttack(null, null);
         assertFalse(endBoss.isDefeated(), "loc_767B0 keeps the terminal hit flashing before escape");
+        verifyNoInteractions(gameState);
         for (int flash = 0; flash < 0x20; flash++) endBoss.update(flash, null);
 
         assertEquals(0x500, endBoss.getState().xVel,
                 "loc_76822 starts the post-hit defeat dash with x_vel=$500 for Knuckles");
         assertEquals(0, endBoss.getCustomFlag(0x38) & 0x40,
                 "loc_76822 still clears $38 bit 6 before the Knuckles defeat dash");
-        verifyNoInteractions(gameState);
+        verify(gameState).setBossDefeatConfirmedThisStep(true);
+        verifyNoMoreInteractions(gameState);
     }
 
     @Test

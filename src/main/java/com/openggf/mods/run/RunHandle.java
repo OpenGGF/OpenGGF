@@ -1,11 +1,11 @@
 package com.openggf.mods.run;
 
-import com.openggf.game.arena.RaceEvent;
-
 import com.openggf.game.ModApi;
+import com.openggf.game.ShieldType;
+import com.openggf.game.arena.RaceEvent;
 import com.openggf.net.identity.PlayerAppearance;
 
-/** Commands a host may issue to its running run. They take effect at the next safe boundary. */
+/** Commands and queries for a hosted run. Transition commands take effect at the next safe boundary. */
 @ModApi
 public interface RunHandle {
     /** Reloads the run's starting act from its beginning, clearing star-post progress. */
@@ -72,6 +72,29 @@ public interface RunHandle {
      * Debug and bonus-stage HUDs retain their dedicated layouts. The default ignores it.
      */
     default void setHudProfile(com.openggf.level.objects.HudProfile profile) { }
+
+    /**
+     * Sets the main player's rings and shield immediately on the engine thread of a loaded act.
+     * Apply entry supplies from {@link RunHost#onLevelReady(RunLevelStart)}. Pass {@code null}
+     * for no shield. Elemental shields require support from the player's game or donor.
+     * Setting rings uses the normal ring counter without awarding collection bonuses.
+     *
+     * @throws IllegalArgumentException if the shield is unsupported by the current player
+     * @throws IllegalStateException if the handle has no loaded act
+     */
+    default void setPlayerLoadout(int rings, ShieldType shield) {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** Returns the main player's current ring count. Requires a loaded act. */
+    default int playerRings() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** Returns the main player's current shield, or {@code null}. Requires a loaded act. */
+    default ShieldType playerShield() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
 
     /** The current camera's drawn world rectangle in logical pixels. */
     @ModApi
