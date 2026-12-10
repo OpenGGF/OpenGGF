@@ -1689,6 +1689,25 @@ public class ObjectManager {
         return false;
     }
 
+    void retireRunwayObjects(java.util.function.IntPredicate inStrip) {
+        for (ObjectInstance object : List.copyOf(getActiveObjects())) {
+            if (object instanceof com.openggf.game.PowerUpObject) continue;
+            ObjectSpawn spawn = population.spawnByInstance.get(object);
+            if (!objectCallbacks.call(object, () -> inStrip.test(object.getX()))
+                    && (spawn == null || !inStrip.test(spawn.x()))) continue;
+            if (spawn == null) {
+                removeDynamicObject(object);
+            } else {
+                if (object instanceof AbstractObjectInstance nativeObject) {
+                    releaseDynamicSlot(objectCallbacks.slotIndex(nativeObject));
+                }
+                var removal = unloadDestroyedObject(object);
+                freeAllReservedChildSlots(spawn);
+                finishDestroyedPlacement(object, spawn, removal);
+            }
+        }
+    }
+
     private boolean unloadExecutionSlotIfOutOfRange(ObjectInstance instance, ObjectSpawn spawn, int cameraX) {
         if (!unloadIfOutsideLifetimeWindow(instance, spawn, slotIndexForExec(currentExecSlot), cameraX)) {
             return false;

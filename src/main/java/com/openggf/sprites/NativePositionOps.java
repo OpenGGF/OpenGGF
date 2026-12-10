@@ -32,6 +32,15 @@ public final class NativePositionOps {
         player.shiftX(dx);
     }
 
+    /** Rebase world positions used by the player, camera delay and follower AI. */
+    @com.openggf.game.EngineOnly
+    public static void rebaseWorldX(AbstractPlayableSprite player, int delta) {
+        addXPosPreserveSubpixel(player, delta);
+        player.shiftPrePhysicsX(delta);
+        short[] history = player.getXHistory();
+        for (int i = 0; i < history.length; i++) history[i] += (short) delta;
+    }
+
     /**
      * Adds a native 16:16 fixed-point delta to {@code x_pos}.
      *

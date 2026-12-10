@@ -309,6 +309,10 @@ public final class ObjectManagerInternalAccess {
         manager.placement.runSpawnerBeforeObjectPass(cameraX);
     }
 
+    public static void retireRunwayObjects(ObjectManager manager, java.util.function.IntPredicate inStrip) {
+        if (manager != null) manager.retireRunwayObjects(inStrip);
+    }
+
     public static void clearNativeScreen(ObjectManager manager) {
         manager.resyncSpawnList(java.util.List.of());
         manager.reset(0, null, false, false);

@@ -1,6 +1,7 @@
 #version 410 core
 // World-only picture transform; the native HUD is submitted after this pass.
 uniform sampler2D World;
+uniform float Opacity;
 uniform vec4 Viewport;
 uniform vec2 LogicalSize, Anchor, Scale, Shake;
 uniform ivec2 Mirror;
@@ -30,5 +31,5 @@ void main() {
         color.rgb = mix(vec3(0.025, 0.09, 0.19), vec3(0.2, 0.85, 1.0), edge);
     }
     if (Negative != 0) color.rgb = vec3(1) - color.rgb;
-    FragColor = color;
+    FragColor = vec4(color.rgb, color.a * Opacity);
 }

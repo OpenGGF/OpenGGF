@@ -1948,8 +1948,7 @@ public class GameLoop {
     private boolean routeHostedRunSeamlessTransitionBeforeApply(
             SeamlessLevelTransitionRequest request, boolean doFrameStep) {
         GameplayModeContext run = resolveGameplayModeContext();
-        if (run == null || !GameplayRunRouting.endsRunOnSeamlessTransition(run.getRunPolicy(),
-                run.getRunZone(), run.getRunAct(), request.type(), request.targetZone(), request.targetAct())) {
+        if (!GameplayRunRouting.endsRunOnSeamlessTransition(run, request)) {
             return false;
         }
         var handoffs = run.seamlessTransitionResourceHandoffs();
@@ -1983,13 +1982,7 @@ public class GameLoop {
      * playing under the fade as before.
      */
     private void requestHostedRunRetry(boolean actCompleted) {
-        RunSpec retrySpec = hostedRuns.spec();
-        levelManager.getCheckpointState().clear();
-        if (actCompleted) {
-            levelManager.getTransitions().requestZoneAndAct(retrySpec.zone(), retrySpec.act(), true);
-        } else {
-            levelManager.getTransitions().requestZoneAndAct(retrySpec.zone(), retrySpec.act());
-        }
+        hostedRuns.requestRetry(levelManager, resolveGameplayModeContext(), actCompleted);
     }
 
     /** Ends the session's hosted run and hands control back to its host. */

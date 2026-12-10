@@ -129,8 +129,15 @@ final class LevelSeamlessTransitionExecutor {
     private void executeReload(SeamlessLevelTransitionRequest request, Host host) throws IOException {
         switch (host) {
             case FRAME_BOUNDARY -> {
+                boolean encounter = levelManager.runway.isAdvance(request);
+                if (encounter && levelManager.currentZone == request.targetZone()
+                        && levelManager.currentAct == request.targetAct()) {
+                    levelManager.parallaxManager.resetZoneState();
+                }
                 levelManager.reloadActAtFrameBoundary(request);
                 advanceFrameCounterAcrossReload();
+                levelManager.recomputeParallaxOnlyForCurrentFrame();
+                if (encounter) levelManager.runway.finishAdvance(request);
             }
             case LEVEL_FRAME -> levelManager.executeActTransition(request);
         }
