@@ -859,10 +859,27 @@ public final class TraceSegmentCarriedStateImport {
      * which wipes the table unless {@code Respawn_table_keep} is set
      * (loc_E8BE, sonic3k.asm:18268-18270; sub_EB1A, 18599-18609). The level
      * init decides the flag before {@code Load_Rings} runs (loc_63B4 to
-     * loc_6400, sonic3k.asm:7826-7851, ahead of 7883), so the table is kept
-     * exactly when the object respawn table is, and the predecessor walk is the
-     * same one {@link #brokenMonitorsInKeptRespawnTable} makes. Each kept
-     * predecessor contributes its recorded {@code ring_consumed} events.
+     * loc_6400, sonic3k.asm:7826-7851, ahead of 7883).
+     *
+     * <p>The walk follows the table's life back from the destination through the
+     * level segments before it, using each one's recorded level-mode
+     * {@code zone_act_state} timeline (the manifest names only where a segment
+     * starts):
+     * <ul>
+     * <li>A segment that ends in the destination's zone and act contributes the
+     * {@code ring_consumed} events of that final phase. If the phase began
+     * mid-segment, a seamless act reload began it, and every such reload clears
+     * {@code Rings_manager_routine} and {@code Respawn_table_keep} together, so
+     * the next {@code Load_Rings} wiped the table there (loc_4FD62,
+     * sonic3k.asm:104776-104784; the same pair at 105804-105806 and the other
+     * act-transition events): the walk ends. Otherwise the segment's own load
+     * decides, as for the monitors.</li>
+     * <li>A segment that ends in another layout held the same kept table in
+     * between (for example the Hidden Palace shrine, $1701, which keeps it). With
+     * no ring consumed there it is transparent and its own load decides; a
+     * consumed ring there indexes another layout's words, so the walk stops with
+     * the rest unresolved.</li>
+     * </ul>
      */
     private static List<TraceSegmentCarriedState.ConsumedLayoutRing>
             consumedRingsInKeptRingStatusTable(RunContext run, int target, TraceMetadata meta,
@@ -877,6 +894,13 @@ public final class TraceSegmentCarriedStateImport {
         if (!kept) {
             return List.of();
         }
+        List<LevelActPhase> destinationPhases =
+                recordedLevelActPhases(run.runDir().resolve(destination.dir()), destination);
+        if (destinationPhases.isEmpty()) {
+            unresolved.add("Ring_status_table: destination zone and act not recorded");
+            return List.of();
+        }
+        LevelActPhase layout = destinationPhases.get(0);
         List<TraceSegmentCarriedState.ConsumedLayoutRing> consumed = new ArrayList<>();
         boolean reachedClearingLoad = false;
         boolean complete = true;
@@ -885,18 +909,48 @@ public final class TraceSegmentCarriedStateImport {
             if (!"level".equals(s.kind())) {
                 continue;
             }
-            if (!Objects.equals(s.zoneId(), destination.zoneId())
-                    || !Objects.equals(s.act(), destination.act())) {
-                break;
-            }
             Path dir = run.runDir().resolve(s.dir());
             TraceMetadata predecessor = segmentMetadata(dir);
+            List<LevelActPhase> phases = recordedLevelActPhases(dir, s);
+            if (phases.isEmpty()) {
+                unresolved.add("Ring_status_table: zone and act of " + s.dir()
+                        + " not recorded; rings consumed before it are unknown");
+                complete = false;
+                break;
+            }
+            LevelActPhase last = phases.get(phases.size() - 1);
+            boolean sameLayout = last.zone() == layout.zone() && last.act() == layout.act();
             if (predecessor == null || !predecessor.hasPerFrameRingConsumed()) {
                 unresolved.add("Ring_status_table: " + s.dir()
                         + " has no recorded ring_consumed events; rings consumed there are unknown");
                 complete = false;
+                if (!sameLayout) {
+                    break;
+                }
             } else {
-                consumed.addAll(recordedRingConsumptions(dir, s.dir()));
+                List<TraceSegmentCarriedState.ConsumedLayoutRing> events =
+                        recordedRingConsumptions(dir, s.dir());
+                List<TraceSegmentCarriedState.ConsumedLayoutRing> inPhase = new ArrayList<>();
+                for (TraceSegmentCarriedState.ConsumedLayoutRing ring : events) {
+                    if (last.frame() == 0 || ring.frame() > last.frame()) {
+                        inPhase.add(ring);
+                    } else if (ring.frame() == last.frame()) {
+                        unresolved.add("Ring_status_table: " + s.dir() + " consumed a ring on the"
+                                + " row of its act switch (f" + ring.frame() + "); it is not carried");
+                    }
+                }
+                if (!sameLayout && !inPhase.isEmpty()) {
+                    unresolved.add("Ring_status_table: " + s.dir() + " consumed rings of another"
+                            + " layout in the kept table; rings consumed before it are unknown");
+                    complete = false;
+                    break;
+                }
+                consumed.addAll(inPhase);
+            }
+            if (last.frame() > 0) {
+                // A seamless act reload began the final phase and wiped the table.
+                reachedClearingLoad = true;
+                break;
             }
             Boolean predecessorKept = respawnTableKeptAtLoad(s, predecessor);
             if (predecessorKept == null) {
@@ -920,6 +974,50 @@ public final class TraceSegmentCarriedStateImport {
                     + " recorded row has no ring_consumed event");
         }
         return List.copyOf(consumed);
+    }
+
+    /** A level-mode zone and act (0-based) a segment held from {@code frame} on. */
+    record LevelActPhase(int frame, int zone, int act) {
+    }
+
+    /** {@code Game_mode} $0C: {@code GameMode_Level} (sonic3k.asm:450). */
+    private static final int GAME_MODE_LEVEL = 0x0C;
+
+    /**
+     * The recorded level-mode {@code zone_act_state} changes of a segment, in
+     * order. Without any, the manifest's own zone and act from frame 0.
+     */
+    static List<LevelActPhase> recordedLevelActPhases(Path segmentDir,
+                                                      TraceRunManifest.Segment segment) {
+        List<LevelActPhase> phases = new ArrayList<>();
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        if (aux != null) {
+            try (BufferedReader reader = TraceFiles.openReader(aux)) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (!line.contains("\"zone_act_state\"")) {
+                        continue;
+                    }
+                    int zone = parseHex(stringValue(line, "actual_zone_id"));
+                    int act = parseHex(stringValue(line, "actual_act"));
+                    int mode = parseHex(stringValue(line, "game_mode"));
+                    int frame = leadingFrame(line);
+                    if (zone < 0 || act < 0 || mode != GAME_MODE_LEVEL || frame < 0) {
+                        continue;
+                    }
+                    LevelActPhase previous = phases.isEmpty() ? null : phases.get(phases.size() - 1);
+                    if (previous == null || previous.zone() != zone || previous.act() != act) {
+                        phases.add(new LevelActPhase(phases.isEmpty() ? 0 : frame, zone, act));
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        if (phases.isEmpty() && segment != null && segment.zoneId() != null && segment.act() != null) {
+            phases.add(new LevelActPhase(0, segment.zoneId(), Math.max(0, segment.act() - 1)));
+        }
+        return List.copyOf(phases);
     }
 
     /**

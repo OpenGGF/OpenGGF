@@ -189,8 +189,15 @@ Unresolved, and listed in `unresolved()`:
 `Load_Rings`' first routine calls `sub_EB1A`, which wipes `Ring_status_table`
 unless `Respawn_table_keep` is set (loc_E8BE, sonic3k.asm:18268-18270;
 sub_EB1A, 18599-18609). The level init decides the flag before `Load_Rings`
-runs (sonic3k.asm:7826-7851, `Load_Rings` at 7883), so the ring table is kept
-exactly when the respawn table is, and the predecessor walk is the one above.
+runs (sonic3k.asm:7826-7851, `Load_Rings` at 7883). The walk follows each
+predecessor's recorded level-mode `zone_act_state` timeline, not the
+manifest's starting act. A predecessor that ends in the destination's zone and
+act contributes the events of that final phase. If a seamless act reload began
+that phase mid-segment, the walk ends there, because every such reload clears
+`Rings_manager_routine` and `Respawn_table_keep` together (loc_4FD62,
+sonic3k.asm:104776-104784). A predecessor that ends in another layout, such as
+the Hidden Palace shrine ($1701) whose load keeps the table, is transparent
+when it consumed no ring; otherwise the walk stops there as unresolved.
 `Test_Ring_Collisions` writes `$0604` on a touch (loc_EAC6, 18549) or -1 on a
 Lightning attract (18588), and skips any nonzero word
 (Test_Ring_Collisions_NextRing, 18514-18516). A sparkle ends at -1 (sub_E994,

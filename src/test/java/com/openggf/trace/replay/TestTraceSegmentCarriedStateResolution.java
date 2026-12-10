@@ -359,6 +359,30 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
+    void seamlessActReloadStartsTheKeptRingTable() throws Exception {
+        // Mega aiz_3 is AIZ2 entered from a star-post bonus with the table kept.
+        // aiz_2 starts in AIZ1 and crosses into AIZ2 at f1629 (loc_4FD62 clears
+        // Rings_manager_routine and Respawn_table_keep, sonic3k.asm:104776-104784),
+        // so only its one ring taken after the switch is carried and the walk ends.
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings =
+                resolve("s3-knux-multibonus-ss", "aiz_3").consumedLayoutRings();
+        assertEquals(List.of(new TraceSegmentCarriedState.ConsumedLayoutRing(
+                "aiz_2", 1, 0x03A8, 0x02D4, 1851, "attract")), rings);
+    }
+
+    @Test
+    void theKeptShrineLoadDoesNotEndTheRingTable() throws Exception {
+        // Knuckles fbz_2 returns from a special stage entered through the Hidden
+        // Palace shrine ($1701), whose load keeps the table and consumes no ring.
+        // The FBZ1 rings taken in fbz therefore survive into fbz_2.
+        TraceSegmentCarriedState fbz2 = resolve(KNUCKLES, "fbz_2");
+        assertEquals(169, fbz2.consumedLayoutRings().size());
+        assertTrue(fbz2.consumedLayoutRings().stream().allMatch(r -> r.segmentDir().equals("fbz")));
+        assertFalse(fbz2.unresolved().stream().anyMatch(n -> n.contains("no recorded load")),
+                fbz2.unresolved().toString());
+    }
+
+    @Test
     void ringConsumedEventsCarryIndexPositionAndKind(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
                 "{\"frame\":3,\"vfc\":4,\"event\":\"ring_consumed\",\"index\":12,"
