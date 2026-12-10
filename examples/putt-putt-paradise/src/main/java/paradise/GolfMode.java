@@ -185,8 +185,8 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (paused) {
             int change = (playerInput.pressedMask() & 2) != 0 ? 1 : (playerInput.pressedMask() & 1) != 0 ? -1 : 0;
             pauseRow = Math.floorMod(pauseRow + change, 4);
-            if ((playerInput.actionPressedMask() & InputActionMasks.ACTION_B) != 0) { paused = false; if (online != null) online.pause(false); }
-            else if ((playerInput.actionPressedMask() & InputActionMasks.ACTION_A) != 0) {
+            if (playerInput.actionPressed(PlayerInputState.Action.B)) { paused = false; if (online != null) online.pause(false); }
+            else if (playerInput.actionPressed(PlayerInputState.Action.A)) {
                 if (pauseRow == 0) { paused = false; if (online != null) online.pause(false); }
                 else if (pauseRow == 1) {
                     if (ownsShot() && canRewind()) { rewindQueued = true; paused = false; if (online != null) online.pause(false); }
@@ -233,7 +233,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             // a guest's turn waits for its accepted READY instead of host input.
             boolean viewerOwns = online == null || match.snapshot().activePlayer() == 0;
             if (viewerOwns && readiness.press(playerInput.actionHeldMask() != 0,
-                    (playerInput.actionPressedMask() & InputActionMasks.ACTION_A) != 0)) confirmReady();
+                    playerInput.actionPressed(PlayerInputState.Action.A))) confirmReady();
             return false;
         }
         if (online != null && match.snapshot().activePlayer() == 1 && match.snapshot().pending() == null) return false;
@@ -317,7 +317,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (online.state().owner() != 1 || online.turn() == null) return false;
         if (readiness.waiting()) {
             // A guest asks; only the host's AIM status (guestReceive) accepts. One request per press.
-            if (readiness.press(input.actionHeldMask() != 0, (input.actionPressedMask() & InputActionMasks.ACTION_A) != 0)
+            if (readiness.press(input.actionHeldMask() != 0, input.actionPressed(PlayerInputState.Action.A))
                     && !online.control(GolfPacket.ShotAction.READY)) readiness.reopen();
             return false;
         }
@@ -331,7 +331,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             if (actions == 0 && !input.startHeld()) inputBlocked = false;
             return meter.snapshot().stage() == ShotMeter.Stage.WATCH && !guest;
         }
-        boolean c = (actions & InputActionMasks.ACTION_C) != 0;
+        boolean c = input.actionHeld(PlayerInputState.Action.C);
         if (c && !cHeld && meter.snapshot().stage() == ShotMeter.Stage.AIM) { survey = !survey; surveyX = surveyY = 0; }
         cHeld = c;
         if (survey) {
@@ -340,7 +340,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             return false;
         }
         var controls = new ShotMeter.Input((held & 1) != 0, (held & 2) != 0, (held & 4) != 0, (held & 8) != 0,
-                (actions & InputActionMasks.ACTION_A) != 0, (actions & InputActionMasks.ACTION_B) != 0);
+                input.actionHeld(PlayerInputState.Action.A), input.actionHeld(PlayerInputState.Action.B));
         for (var event : meter.tick(controls)) switch (event.kind()) {
             case DUCK -> feedback.dismissIntro();
             case CANCEL -> { }

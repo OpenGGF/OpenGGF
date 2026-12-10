@@ -1,10 +1,14 @@
 package com.openggf.game.patch;
 
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.GameModule;
+import com.openggf.game.RomDetectionService;
 
 import java.io.IOException;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Explicit dependencies supplied while a patch decorates a module. */
 @com.openggf.game.ModApi
@@ -27,6 +31,11 @@ public final class PatchContext {
     /** Opens a reader for a logical ROM declared by the applying patch. */
     public RomByteReader openLogicalRom(LogicalRom rom) throws IOException {
         return logicalRoms.open(rom);
+    }
+
+    /** Detects and creates a stock module for an already-opened ROM. */
+    public Optional<GameModule> detectModule(Rom rom) {
+        return RomDetectionService.getInstance().detectAndCreateModule(rom);
     }
 
     public SonicConfigurationService configService() {

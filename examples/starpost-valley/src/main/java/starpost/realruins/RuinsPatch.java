@@ -2,7 +2,6 @@ package starpost.realruins;
 
 import com.openggf.data.Rom;
 import com.openggf.game.GameModule;
-import com.openggf.game.RomDetectionService;
 import com.openggf.game.patch.*;
 import com.openggf.level.Level;
 import java.io.IOException;
@@ -22,7 +21,7 @@ public final class RuinsPatch implements GamePatch {
         if (source==null) {
             if (context==null) throw new IOException("Ruins requires the logical-ROM context");
             try (var rom=Rom.fromReader(context.openLogicalRom(LogicalRom.S1),"Starpost Ruins S1")) {
-                var game=RomDetectionService.getInstance().detectAndCreateModule(rom).orElseThrow().createGame(rom);
+                var game=context.detectModule(rom).orElseThrow().createGame(rom);
                 source=S1TerrainReader.read(game.loadLevel(sourceIndex));
                 terrain.put(sourceIndex,source);
             }

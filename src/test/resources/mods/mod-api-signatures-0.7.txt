@@ -113,6 +113,7 @@ CF-ANNOTATION TYPE com.openggf.control.PhysicalInput visible @com.openggf.game.M
 CF-ANNOTATION TYPE com.openggf.control.PhysicalInputEvent visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.control.PhysicalInputEvent$Kind visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.control.PlayerInputState visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.control.PlayerInputState$Action visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.data.Rom visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.data.RomByteReader visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.debug.DebugColor visible @com.openggf.game.ModApi
@@ -583,6 +584,7 @@ CF-ANNOTATION TYPE com.openggf.graphics.PatternAtlas$Entry visible @com.openggf.
 CF-ANNOTATION TYPE com.openggf.graphics.PatternAtlas$PatternRange visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.graphics.PatternAtlasRange visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.graphics.RenderContext visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.graphics.RenderPriority visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.graphics.RenderProjection visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.graphics.ShaderProgram visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.graphics.SpriteMaskReplayRole visible @com.openggf.game.ModApi
@@ -675,6 +677,7 @@ CF-ANNOTATION TYPE com.openggf.level.objects.HudRow visible @com.openggf.game.Mo
 CF-ANNOTATION TYPE com.openggf.level.objects.HudStaticArt visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.HudWarningPolicy visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ModRewindRecreatable visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.ObjectArtKeys visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectCombatRules visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectFactory visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectFactory visible @java.lang.FunctionalInterface
@@ -1213,6 +1216,7 @@ CF-ANNOTATION TYPE com.openggf.physics.GroundSensor visible @com.openggf.game.Mo
 CF-ANNOTATION TYPE com.openggf.physics.Sensor visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.physics.SensorResult visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.physics.TerrainCollisionManager visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.physics.TrigLookupTable visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.AbstractSprite visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.NativePositionOps visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.SensorConfiguration visible @com.openggf.game.ModApi
@@ -1221,6 +1225,7 @@ CF-ANNOTATION TYPE com.openggf.sprites.animation.SpriteAnimationEndAction visibl
 CF-ANNOTATION TYPE com.openggf.sprites.animation.SpriteAnimationProfile visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.animation.SpriteAnimationScript visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.animation.SpriteAnimationSet visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.sprites.animation.VelocityAnimationEdit visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.art.PlayerSpriteArtProvider visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.art.SpindashDustArtProvider visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.sprites.art.SpriteArtSet visible @com.openggf.game.ModApi
@@ -2169,6 +2174,7 @@ CONSTRUCTOR com.openggf.sprites.SensorConfiguration public  <init>(byte,byte,boo
 CONSTRUCTOR com.openggf.sprites.animation.SpriteAnimationScript public  <init>(int,java.util.List<java.lang.Integer>,com.openggf.sprites.animation.SpriteAnimationEndAction,int)
 CONSTRUCTOR com.openggf.sprites.animation.SpriteAnimationScript public  <init>(int,java.util.List<java.lang.Integer>,com.openggf.sprites.animation.SpriteAnimationEndAction,int,java.util.List<java.lang.Integer>)
 CONSTRUCTOR com.openggf.sprites.animation.SpriteAnimationSet public  <init>()
+CONSTRUCTOR com.openggf.sprites.animation.VelocityAnimationEdit public  <init>(int)
 CONSTRUCTOR com.openggf.sprites.art.SpriteArtSet public  <init>(com.openggf.level.Pattern[],java.util.List<com.openggf.level.render.SpriteMappingFrame>,java.util.List<com.openggf.level.render.SpriteDplcFrame>,int,int,int,int,com.openggf.sprites.animation.SpriteAnimationProfile,com.openggf.sprites.animation.SpriteAnimationSet)
 CONSTRUCTOR com.openggf.sprites.managers.PlayableSpriteAnimation public  <init>(com.openggf.sprites.playable.AbstractPlayableSprite)
 CONSTRUCTOR com.openggf.sprites.managers.PlayableSpriteAnimation$RewindState public  <init>(int,int)
@@ -2273,9 +2279,12 @@ FIELD com.openggf.audio.GameAudioProfile$SpeedMode public,static,final com.openg
 FIELD com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy public,static,final com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy APPLY
 FIELD com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy public,static,final com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy DISCARD
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic ACT_CLEAR
+FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic BOSS
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic DROWNING
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic EMERALD
+FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic ENDING
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic EXTRA_LIFE
+FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic FINAL_BOSS
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic INVINCIBILITY
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic SPECIAL_STAGE
 FIELD com.openggf.audio.GameMusic public,static,final com.openggf.audio.GameMusic SUPER
@@ -2661,6 +2670,9 @@ FIELD com.openggf.control.PhysicalInputEvent public,static,final int KEYBOARD_DE
 FIELD com.openggf.control.PhysicalInputEvent$Kind public,static,final com.openggf.control.PhysicalInputEvent$Kind AXIS
 FIELD com.openggf.control.PhysicalInputEvent$Kind public,static,final com.openggf.control.PhysicalInputEvent$Kind BUTTON
 FIELD com.openggf.control.PhysicalInputEvent$Kind public,static,final com.openggf.control.PhysicalInputEvent$Kind KEY
+FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action A
+FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action B
+FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action C
 FIELD com.openggf.debug.DebugColor public,static,final com.openggf.debug.DebugColor BLACK
 FIELD com.openggf.debug.DebugColor public,static,final com.openggf.debug.DebugColor BLUE
 FIELD com.openggf.debug.DebugColor public,static,final com.openggf.debug.DebugColor CYAN
@@ -3237,6 +3249,10 @@ FIELD com.openggf.graphics.PatternAtlasRange public,static,final com.openggf.gra
 FIELD com.openggf.graphics.PatternAtlasRange public,static,final com.openggf.graphics.PatternAtlasRange TRANSIENT_EFFECTS
 FIELD com.openggf.graphics.PatternAtlasRange public,static,final com.openggf.graphics.PatternAtlasRange WATER_SURFACE
 FIELD com.openggf.graphics.RenderContext public,static,final int LINES_PER_CONTEXT
+FIELD com.openggf.graphics.RenderPriority public,static,final int MAX
+FIELD com.openggf.graphics.RenderPriority public,static,final int MIN
+FIELD com.openggf.graphics.RenderPriority public,static,final int PLAYER_DEFAULT
+FIELD com.openggf.graphics.RenderPriority public,static,final int S3K_WORD_STEP
 FIELD com.openggf.graphics.ShaderProgram protected boolean uniformsCached
 FIELD com.openggf.graphics.ShaderProgram public,static,final java.lang.String FULLSCREEN_VERTEX_SHADER
 FIELD com.openggf.graphics.SpriteMaskReplayRole public,static,final com.openggf.graphics.SpriteMaskReplayRole NORMAL
@@ -3383,6 +3399,144 @@ FIELD com.openggf.level.objects.HudMetric public,static,final com.openggf.level.
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy NONE
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy TIMER_FLASH
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy ZERO_FLASH
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_ENDING
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_TYPE_A
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_TYPE_B
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIM_CHECKPOINT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIM_MONITOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIM_SIGNPOST
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIM_SPRING
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BALL_HOG
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BATBRAIN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BOMB
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BOSS_BALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BOSS_EXHAUST
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BOSS_EXPLOSION
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BOSS_WEAPONS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BREAKABLE_WALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BRIDGE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BUBBLES
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BUMPER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BURROBOT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BUTTON
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BUZZ_BOMBER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BUZZ_BOMBER_MISSILE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String BUZZ_BOMBER_MISSILE_DISSOLVE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CATERKILLER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CHECKPOINT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CHECKPOINT_STAR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CHECKPOINT_STAR_BLUE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CHECKPOINT_STAR_RED
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CHECKPOINT_STAR_YELLOW
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CHOPPER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String COLLAPSING_LEDGE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String CRABMEAT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String EGGMAN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String EGG_PRISON
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String END_EGGMAN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String END_EMERALDS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String END_SONIC
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String END_STH
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String EXPLOSION
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_BOSS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_CYLINDER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_DAMAGED
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_LEGS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_PLASMA
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_PLASMA_LAUNCHER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String FZ_SEGG
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String GAME_OVER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String GHZ_EDGE_WALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String GIANT_RING
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String GIANT_RING_FLASH
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String HIDDEN_BONUS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String INVINCIBILITY_STARS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String JAWS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_BREAKABLE_POLE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_BUBBLES
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_CONVEYOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_FLAPPING_DOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_FLOATING_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_GARGOYLE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_HARPOON
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_LABYRINTH_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_MOVING_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_PUSH_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_SPIKEBALL_CHAIN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_SPLASH
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String LZ_WATERFALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MONITOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MOTOBUG
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_BRICK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_CHAINED_STOMPER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_COLLAPSING_FLOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_FIREBALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_GLASS_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_LARGE_GRASSY_PLATFORM
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_LAVA_GEYSER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_LAVA_WALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_MOVING_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_PUSH_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String MZ_SMASH_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String NEWTRON
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ORBINAUT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String PLATFORM
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String POINTS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String RESULTS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ROCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ROLLER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ2_BUTTON
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ2_EGGMAN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ2_FALSE_FLOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ3_BIG_DOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_COLLAPSING_FLOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_ELECTROCUTER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_FLAMETHROWER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_GIRDER
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_JUNCTION
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_MOVING_BLOCK_LONG
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_MOVING_BLOCK_SHORT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_RUNNING_DISC
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_SAW
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_SMALL_DOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_SPINNING_PLATFORM
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_STOMPER_DOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_TRAP_DOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SBZ_VANISHING_PLATFORM
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SCENERY
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SHIELD
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SIGNPOST
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_CIRCLING_PLATFORM
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_COLLAPSING_FLOOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_ELEVATOR
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_FAN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_FIREBALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_PYLON
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_SEESAW
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_SEESAW_BALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SLZ_STAIRCASE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPIKE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPIKED_POLE_HELIX
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPIKE_SIDE
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPRING_DIAGONAL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPRING_DIAGONAL_RED
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPRING_HORIZONTAL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPRING_HORIZONTAL_RED
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPRING_VERTICAL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SPRING_VERTICAL_RED
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SS_RESULTS_EMERALDS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SUPER_SONIC_STARS
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SWING_GHZ
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SWING_GIANT_BALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SWING_SBZ_BALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SWING_SLZ
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SYZ_BIG_SPIKED_BALL
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SYZ_BOSS_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SYZ_FLOATING_BLOCK
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SYZ_SPIKEBALL_CHAIN
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String SYZ_SPINNING_LIGHT
+FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String YADRIN
 FIELD com.openggf.level.objects.ObjectPlayerParticipationPolicy public,static,final com.openggf.level.objects.ObjectPlayerParticipationPolicy ALL_ENGINE_PLAYERS
 FIELD com.openggf.level.objects.ObjectPlayerParticipationPolicy public,static,final com.openggf.level.objects.ObjectPlayerParticipationPolicy MAIN_ONLY_NATIVE
 FIELD com.openggf.level.objects.ObjectPlayerParticipationPolicy public,static,final com.openggf.level.objects.ObjectPlayerParticipationPolicy MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED
@@ -5329,9 +5483,12 @@ METHOD com.openggf.control.PhysicalInputEvent public,final  int hashCode()
 METHOD com.openggf.control.PhysicalInputEvent public,final  java.lang.String toString()
 METHOD com.openggf.control.PhysicalInputEvent$Kind public,static  com.openggf.control.PhysicalInputEvent$Kind valueOf(java.lang.String)
 METHOD com.openggf.control.PhysicalInputEvent$Kind public,static  com.openggf.control.PhysicalInputEvent$Kind[] values()
+METHOD com.openggf.control.PlayerInputState public  boolean actionHeld(com.openggf.control.PlayerInputState$Action)
+METHOD com.openggf.control.PlayerInputState public  boolean actionPressed(com.openggf.control.PlayerInputState$Action)
 METHOD com.openggf.control.PlayerInputState public  boolean startHeld()
 METHOD com.openggf.control.PlayerInputState public  boolean startPressed()
 METHOD com.openggf.control.PlayerInputState public  com.openggf.control.PlayerInputState merge(com.openggf.control.PlayerInputState)
+METHOD com.openggf.control.PlayerInputState public  com.openggf.control.PlayerInputState withAction(com.openggf.control.PlayerInputState$Action,boolean,boolean)
 METHOD com.openggf.control.PlayerInputState public  int actionHeldMask()
 METHOD com.openggf.control.PlayerInputState public  int actionPressedMask()
 METHOD com.openggf.control.PlayerInputState public  int heldMask()
@@ -5341,6 +5498,9 @@ METHOD com.openggf.control.PlayerInputState public,final  int hashCode()
 METHOD com.openggf.control.PlayerInputState public,final  java.lang.String toString()
 METHOD com.openggf.control.PlayerInputState public,static  com.openggf.control.PlayerInputState neutral()
 METHOD com.openggf.control.PlayerInputState public,static  com.openggf.control.PlayerInputState of(int,int,int,int,boolean,boolean)
+METHOD com.openggf.control.PlayerInputState public,transient varargs  com.openggf.control.PlayerInputState withoutActions(com.openggf.control.PlayerInputState$Action[])
+METHOD com.openggf.control.PlayerInputState$Action public,static  com.openggf.control.PlayerInputState$Action valueOf(java.lang.String)
+METHOD com.openggf.control.PlayerInputState$Action public,static  com.openggf.control.PlayerInputState$Action[] values()
 METHOD com.openggf.data.Rom public  boolean isInMemory()
 METHOD com.openggf.data.Rom public  boolean isOpen()
 METHOD com.openggf.data.Rom public  byte readByte(long) THROWS java.io.IOException
@@ -7741,6 +7901,7 @@ METHOD com.openggf.game.patch.ModuleResolutionService$PatchPlan public,static  c
 METHOD com.openggf.game.patch.ModuleResolutionService$PatchPlanSource public,abstract  com.openggf.game.patch.ModuleResolutionService$PatchPlan scan(com.openggf.game.patch.PatchEnablement)
 METHOD com.openggf.game.patch.PatchContext public  com.openggf.configuration.SonicConfigurationService configService()
 METHOD com.openggf.game.patch.PatchContext public  com.openggf.data.RomByteReader openLogicalRom(com.openggf.game.patch.LogicalRom) THROWS java.io.IOException
+METHOD com.openggf.game.patch.PatchContext public  java.util.Optional<com.openggf.game.GameModule> detectModule(com.openggf.data.Rom)
 METHOD com.openggf.game.patch.PatchContext$LogicalRomSource public,abstract  com.openggf.data.RomByteReader open(com.openggf.game.patch.LogicalRom) THROWS java.io.IOException
 METHOD com.openggf.game.patch.PatchEnablement public,abstract  boolean isEnabled(com.openggf.game.patch.PatchOwner)
 METHOD com.openggf.game.patch.PatchEnablement public,abstract  int orderOf(com.openggf.game.patch.PatchOwner)
@@ -8378,6 +8539,7 @@ METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.CameraRul
 METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.CollisionRules collision()
 METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.DrowningBubbleRules drowningBubble()
 METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.DynamicArtDmaServiceModel dynamicArtDmaService()
+METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.GameRules withPowerUp(com.openggf.game.rules.PowerUpRules)
 METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.ObjectInteractionRules objectInteraction()
 METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.PaletteWhiteFadeModel paletteWhiteFade()
 METHOD com.openggf.game.rules.GameRules public  com.openggf.game.rules.PlayerAnimationRules playerAnimation()
@@ -9120,6 +9282,9 @@ METHOD com.openggf.graphics.RenderContext public,static  java.util.Collection<co
 METHOD com.openggf.graphics.RenderContext public,static  void clearSidekickContexts()
 METHOD com.openggf.graphics.RenderContext public,static  void reset()
 METHOD com.openggf.graphics.RenderContext public,static  void uploadDonorPalettes(com.openggf.graphics.GraphicsManager)
+METHOD com.openggf.graphics.RenderPriority public,static  int bucket(int)
+METHOD com.openggf.graphics.RenderPriority public,static  int clamp(int)
+METHOD com.openggf.graphics.RenderPriority public,static  int fromS3kWord(int)
 METHOD com.openggf.graphics.RenderProjection public,abstract  boolean isFBOProjectionActive()
 METHOD com.openggf.graphics.RenderProjection public,abstract  float[] getProjectionMatrixBuffer()
 METHOD com.openggf.graphics.RenderProjection public,abstract  int getCurrentDisplayHeight()
@@ -13971,6 +14136,18 @@ METHOD com.openggf.physics.SensorResult public  com.openggf.physics.SensorResult
 METHOD com.openggf.physics.SensorResult public  int tileId()
 METHOD com.openggf.physics.TerrainCollisionManager public  com.openggf.physics.SensorResult[] getSensorResult(com.openggf.physics.Sensor[])
 METHOD com.openggf.physics.TerrainCollisionManager public  void resetState()
+METHOD com.openggf.physics.TrigLookupTable public,static  double cos(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  double cosDeg(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  double cosHexNormalized(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  double sin(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  double sinDeg(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  double sinHexNormalized(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  double toDegrees(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  int calcAngle(short,short)
+METHOD com.openggf.physics.TrigLookupTable public,static  int calcMovementQuadrant(short,short)
+METHOD com.openggf.physics.TrigLookupTable public,static  int cosHex(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  int sinHex(int)
+METHOD com.openggf.physics.TrigLookupTable public,static  int toByteAngle(double)
 METHOD com.openggf.sprites.AbstractSprite protected,abstract  void createSensorLines()
 METHOD com.openggf.sprites.AbstractSprite public  byte getLayer()
 METHOD com.openggf.sprites.AbstractSprite public  byte getXSubpixel()
@@ -14055,6 +14232,7 @@ METHOD com.openggf.sprites.Sprite public,abstract  void setY(short)
 METHOD com.openggf.sprites.animation.SpriteAnimationEndAction public,static  com.openggf.sprites.animation.SpriteAnimationEndAction valueOf(java.lang.String)
 METHOD com.openggf.sprites.animation.SpriteAnimationEndAction public,static  com.openggf.sprites.animation.SpriteAnimationEndAction[] values()
 METHOD com.openggf.sprites.animation.SpriteAnimationProfile public  java.lang.Integer resolveAnimationId(com.openggf.sprites.playable.AbstractPlayableSprite,int,int)
+METHOD com.openggf.sprites.animation.SpriteAnimationProfile public  java.util.Optional<com.openggf.sprites.animation.SpriteAnimationProfile> withVelocityAnimation(com.openggf.sprites.animation.VelocityAnimationEdit)
 METHOD com.openggf.sprites.animation.SpriteAnimationProfile public,abstract  int resolveFrame(com.openggf.sprites.playable.AbstractPlayableSprite,int,int)
 METHOD com.openggf.sprites.animation.SpriteAnimationScript public  com.openggf.sprites.animation.SpriteAnimationEndAction endAction()
 METHOD com.openggf.sprites.animation.SpriteAnimationScript public  int delay()
@@ -14070,6 +14248,10 @@ METHOD com.openggf.sprites.animation.SpriteAnimationSet public  com.openggf.spri
 METHOD com.openggf.sprites.animation.SpriteAnimationSet public  int getScriptCount()
 METHOD com.openggf.sprites.animation.SpriteAnimationSet public  java.util.Map<java.lang.Integer,com.openggf.sprites.animation.SpriteAnimationScript> getAllScripts()
 METHOD com.openggf.sprites.animation.SpriteAnimationSet public  void addScript(int,com.openggf.sprites.animation.SpriteAnimationScript)
+METHOD com.openggf.sprites.animation.VelocityAnimationEdit public  int runSpeedThreshold()
+METHOD com.openggf.sprites.animation.VelocityAnimationEdit public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.sprites.animation.VelocityAnimationEdit public,final  int hashCode()
+METHOD com.openggf.sprites.animation.VelocityAnimationEdit public,final  java.lang.String toString()
 METHOD com.openggf.sprites.art.PlayerSpriteArtProvider public  com.openggf.level.Palette loadCharacterPalette(java.lang.String)
 METHOD com.openggf.sprites.art.PlayerSpriteArtProvider public,abstract  com.openggf.sprites.art.SpriteArtSet loadPlayerSpriteArt(java.lang.String) THROWS java.io.IOException
 METHOD com.openggf.sprites.art.SpindashDustArtProvider public,abstract  com.openggf.sprites.art.SpriteArtSet loadSpindashDustArt(java.lang.String) THROWS java.io.IOException
@@ -15270,6 +15452,7 @@ NESTED com.openggf.control.ButtonPrompts com.openggf.control.ButtonPrompts$Butto
 NESTED com.openggf.control.GamepadStateSource com.openggf.control.GamepadStateSource$DeviceState
 NESTED com.openggf.control.MenuInput com.openggf.control.MenuInput$Pointer
 NESTED com.openggf.control.PhysicalInputEvent com.openggf.control.PhysicalInputEvent$Kind
+NESTED com.openggf.control.PlayerInputState com.openggf.control.PlayerInputState$Action
 NESTED com.openggf.debug.DebugRenderContext com.openggf.debug.DebugRenderContext$DebugTextEntry
 NESTED com.openggf.debug.MemoryStats com.openggf.debug.MemoryStats$SectionAllocation
 NESTED com.openggf.debug.MemoryStats com.openggf.debug.MemoryStats$Snapshot
@@ -18344,6 +18527,7 @@ RECORD-COMPONENT com.openggf.sprites.animation.SpriteAnimationScript endAction c
 RECORD-COMPONENT com.openggf.sprites.animation.SpriteAnimationScript endParam int
 RECORD-COMPONENT com.openggf.sprites.animation.SpriteAnimationScript frames java.util.List<java.lang.Integer>
 RECORD-COMPONENT com.openggf.sprites.animation.SpriteAnimationScript trailingBytes java.util.List<java.lang.Integer>
+RECORD-COMPONENT com.openggf.sprites.animation.VelocityAnimationEdit runSpeedThreshold int
 RECORD-COMPONENT com.openggf.sprites.art.SpriteArtSet animationProfile com.openggf.sprites.animation.SpriteAnimationProfile
 RECORD-COMPONENT com.openggf.sprites.art.SpriteArtSet animationSet com.openggf.sprites.animation.SpriteAnimationSet
 RECORD-COMPONENT com.openggf.sprites.art.SpriteArtSet artTiles com.openggf.level.Pattern[]
@@ -18885,6 +19069,7 @@ TYPE class public,final com.openggf.game.sonic3k.objects.Sonic3kStarPostFactory 
 TYPE class public,final com.openggf.game.sonic3k.objects.badniks.Sonic3kBadnikConfig SUPER java.lang.Object
 TYPE class public,final com.openggf.game.zone.ZoneRuntimeRegistry SUPER java.lang.Object
 TYPE class public,final com.openggf.graphics.PaletteFadePresentation SUPER java.lang.Object
+TYPE class public,final com.openggf.graphics.RenderPriority SUPER java.lang.Object
 TYPE class public,final com.openggf.io.ModInputLimits SUPER java.lang.Object
 TYPE class public,final com.openggf.level.ChunkDesc SUPER java.lang.Object
 TYPE class public,final com.openggf.level.LevelPatch SUPER java.lang.Object
@@ -18892,6 +19077,7 @@ TYPE class public,final com.openggf.level.PatternDesc SUPER java.lang.Object
 TYPE class public,final com.openggf.level.SeamlessLevelTransitionRequest SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.BakedSheetReader SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.DestructionEffects SUPER java.lang.Object
+TYPE class public,final com.openggf.level.objects.ObjectArtKeys SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.ObjectCombatRules SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.ObjectLifetimeOps SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.ObjectPlayerQuery SUPER java.lang.Object
@@ -18983,6 +19169,7 @@ TYPE class public,final com.openggf.net.protocol.Protocol SUPER java.lang.Object
 TYPE class public,final com.openggf.net.protocol.RoomInviteCode SUPER java.lang.Object
 TYPE class public,final com.openggf.net.protocol.RoomPassword SUPER java.lang.Object
 TYPE class public,final com.openggf.physics.SensorResult SUPER java.lang.Object
+TYPE class public,final com.openggf.physics.TrigLookupTable SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.NativePositionOps SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.managers.TailsFlightController SUPER java.lang.Object
 TYPE class public,final com.openggf.sprites.playable.HomingAttack SUPER java.lang.Object
@@ -19158,6 +19345,7 @@ TYPE enum public,static,final com.openggf.audio.smps.SmpsSequencerConfig$TempoMo
 TYPE enum public,static,final com.openggf.audio.smps.SmpsSequencerConfig$VolMode SUPER java.lang.Enum<com.openggf.audio.smps.SmpsSequencerConfig$VolMode>
 TYPE enum public,static,final com.openggf.control.ButtonPrompts$Button SUPER java.lang.Enum<com.openggf.control.ButtonPrompts$Button>
 TYPE enum public,static,final com.openggf.control.PhysicalInputEvent$Kind SUPER java.lang.Enum<com.openggf.control.PhysicalInputEvent$Kind>
+TYPE enum public,static,final com.openggf.control.PlayerInputState$Action SUPER java.lang.Enum<com.openggf.control.PlayerInputState$Action>
 TYPE enum public,static,final com.openggf.game.CharacterDefinition$MovementAbility SUPER java.lang.Enum<com.openggf.game.CharacterDefinition$MovementAbility>
 TYPE enum public,static,final com.openggf.game.CharacterPresentation$CompetitionSurface SUPER java.lang.Enum<com.openggf.game.CharacterPresentation$CompetitionSurface>
 TYPE enum public,static,final com.openggf.game.CharacterPresentation$Host SUPER java.lang.Enum<com.openggf.game.CharacterPresentation$Host>
@@ -19687,6 +19875,7 @@ TYPE record public,final com.openggf.physics.CollisionEvent SUPER java.lang.Reco
 TYPE record public,final com.openggf.physics.FrameCollisionPlan SUPER java.lang.Record
 TYPE record public,final com.openggf.sprites.SensorConfiguration SUPER java.lang.Record
 TYPE record public,final com.openggf.sprites.animation.SpriteAnimationScript SUPER java.lang.Record
+TYPE record public,final com.openggf.sprites.animation.VelocityAnimationEdit SUPER java.lang.Record
 TYPE record public,final com.openggf.sprites.art.SpriteArtSet SUPER java.lang.Record
 TYPE record public,final com.openggf.sprites.playable.CharacterPhysicsSpec SUPER java.lang.Record
 TYPE record public,final com.openggf.sprites.playable.PlayableSensorSpec SUPER java.lang.Record
@@ -20132,6 +20321,7 @@ TYPE-ANNOTATION com.openggf.control.PhysicalInput @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.control.PhysicalInputEvent @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.control.PhysicalInputEvent$Kind @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.control.PlayerInputState @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.control.PlayerInputState$Action @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.data.Rom @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.data.RomByteReader @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.debug.DebugColor @com.openggf.game.ModApi
@@ -20602,6 +20792,7 @@ TYPE-ANNOTATION com.openggf.graphics.PatternAtlas$Entry @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.graphics.PatternAtlas$PatternRange @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.graphics.PatternAtlasRange @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.graphics.RenderContext @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.graphics.RenderPriority @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.graphics.RenderProjection @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.graphics.ShaderProgram @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.graphics.SpriteMaskReplayRole @com.openggf.game.ModApi
@@ -20694,6 +20885,7 @@ TYPE-ANNOTATION com.openggf.level.objects.HudRow @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.HudStaticArt @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.HudWarningPolicy @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ModRewindRecreatable @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.ObjectArtKeys @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectCombatRules @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectFactory @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectFactory @java.lang.FunctionalInterface
@@ -21232,6 +21424,7 @@ TYPE-ANNOTATION com.openggf.physics.GroundSensor @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.physics.Sensor @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.physics.SensorResult @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.physics.TerrainCollisionManager @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.physics.TrigLookupTable @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.AbstractSprite @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.NativePositionOps @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.SensorConfiguration @com.openggf.game.ModApi
@@ -21240,6 +21433,7 @@ TYPE-ANNOTATION com.openggf.sprites.animation.SpriteAnimationEndAction @com.open
 TYPE-ANNOTATION com.openggf.sprites.animation.SpriteAnimationProfile @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.animation.SpriteAnimationScript @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.animation.SpriteAnimationSet @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.sprites.animation.VelocityAnimationEdit @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.art.PlayerSpriteArtProvider @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.art.SpindashDustArtProvider @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.sprites.art.SpriteArtSet @com.openggf.game.ModApi

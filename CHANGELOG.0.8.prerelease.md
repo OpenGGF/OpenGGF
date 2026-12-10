@@ -2261,6 +2261,17 @@ under the matching area heading; see the
   waiting for gameplay to start. Creator menus use the new Mod API
   `MenuSounds.playNative(int)` (native IDs 1..255) and `MenuSounds.play(GameSound)`.
 
+- **Supported Mod API vocabulary:** Added `PlayerInputState.Action` action queries
+  and immutable edits, `PatchContext.detectModule(Rom)`, `GameMusic` boss and
+  ending cues (`BOSS`, `FINAL_BOSS`, `ENDING`), `GameRules.withPowerUp`,
+  `SpriteAnimationProfile.withVelocityAnimation(VelocityAnimationEdit)`, and
+  promoted stateless `RenderPriority`, `TrigLookupTable` and `ObjectArtKeys`
+  helpers into the candidate contract. **Starpost Valley** now builds cleanly
+  under the strict supported-consumption guard and leaves the pending-migration
+  list; the remaining pending examples migrated off `InputActionMasks`,
+  `Sonic2Music`, `GameRules` terminal constructors, and `ScriptedVelocityAnimationProfile`
+  downcasts.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 
