@@ -26,7 +26,12 @@ final class LevelPreparedLoads {
         }
         // Resolve gameplay configuration on the frame thread. The submitted task
         // owns its ROM and immutable load inputs, never a live feature provider.
-        preparer.prepare(loader, levelIndex, mutationKey, loader.prepareLevelBuildTask(levelIndex, mutationKey));
+        var task = loader.prepareLevelBuildTask(levelIndex, mutationKey);
+        if (task == null) {
+            return false;
+        }
+        preparer.prepare(loader, LevelLoadPreparer.Purpose.ACT_TRANSITION, levelIndex, mutationKey,
+                task, loader.isActTransitionBuildReadyOnly());
         return true;
     }
 

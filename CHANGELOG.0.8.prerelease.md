@@ -12,6 +12,8 @@ under the matching area heading; see the
 - **Audio and loading:** The PSG emits level changes as they occur, FM resampling
   processes ready samples in pairs, and cartridge decompression and Sonic CD media
   decoding do less work. Level object art loads on first use.
+- Sonic 2 can decode the next act on a worker during seamless transitions,
+  with synchronous loading on the install frame if the build is unavailable.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
   level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
   the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the

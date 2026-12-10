@@ -44,7 +44,7 @@ final class LevelLoadPreparer {
     }
 
     private Pending pending;
-    private Future<?> retiredFullLoad;
+    private Future<?> retirementBarrier;
     private int installedFromPreparedCount;
 
     static void setEnabledForTests(boolean value) {
@@ -73,7 +73,7 @@ final class LevelLoadPreparer {
     }
 
     /**
-     * Takes only the owning loader's matching transition build, joining it if still running.
+     * Takes only the owning loader's matching transition build, joining it unless ready-only.
      * Returns {@code null} when nothing was prepared for that index or the
      * build failed; the caller then loads synchronously.
      */
@@ -92,13 +92,17 @@ final class LevelLoadPreparer {
         }
         if (pending.owner() != owner || pending.purpose() != purpose || pending.levelIndex() != levelIndex
                 || !Objects.equals(pending.mutationKey(), mutationKey)) {
-            if (purpose != Purpose.RELOAD || !pending.readyOnly()) {
+            if (pending.readyOnly() && pending.purpose() == Purpose.ACT_TRANSITION) {
+                retireWithoutWaiting();
+            } else if (purpose != Purpose.RELOAD || !pending.readyOnly()) {
                 discard();
             }
             return null;
         }
         if (pending.readyOnly() && !pending.future().isDone()) {
-            // Keep ownership until cleanup so the worker can finish before ROM retirement.
+            if (purpose == Purpose.ACT_TRANSITION) {
+                retireWithoutWaiting();
+            }
             return null;
         }
         Pending taken = pending;
@@ -131,13 +135,19 @@ final class LevelLoadPreparer {
     /** Releases a full-load slot without waiting on a missed ready-only build. */
     synchronized void finishFullLoad() {
         if (pending != null && pending.readyOnly() && !pending.future().isDone()) {
-            // The shared executor serializes the build and this barrier. Keep
-            // only the barrier so an unused decoded level can be collected.
-            retiredFullLoad = EXECUTOR.submit(() -> { });
-            pending = null;
-            return;
+            retireWithoutWaiting();
+        } else {
+            discard();
         }
-        discard();
+    }
+
+    private void retireWithoutWaiting() {
+        // Retain only a lifetime barrier on the shared executor. The missed
+        // level can be collected, and ROM retirement still waits for its worker.
+        if (!pending.future().isDone()) {
+            retirementBarrier = EXECUTOR.submit(() -> { });
+        }
+        pending = null;
     }
 
     /** Retires pending work before its owner can release the ROM it reads. */
@@ -147,9 +157,9 @@ final class LevelLoadPreparer {
             pending = null;
             awaitCompletion(discarded.future());
         }
-        if (retiredFullLoad != null) {
-            awaitCompletion(retiredFullLoad);
-            retiredFullLoad = null;
+        if (retirementBarrier != null) {
+            awaitCompletion(retirementBarrier);
+            retirementBarrier = null;
         }
     }
 

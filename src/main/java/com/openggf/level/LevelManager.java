@@ -797,7 +797,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * <p>Call this from the transition owner at the point where the ROM itself
      * starts its own target-level resource work (for example when it queues the
      * target's Kos jobs), so the host-side build shares that existing wait. The
-     * later install always joins the build; it never moves the install frame.
+     * loader controls whether to wait for a running build or load synchronously.
+     * Either path installs on the frame the transition owner selected.
      *
      * @param mutationKey the seamless mutation the transition will apply after
      *                    the install, so the build can pre-apply its layout part
