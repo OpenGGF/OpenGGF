@@ -322,6 +322,44 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
+    void keptRingStatusTableCarriesRingsConsumedSinceTheActsClearingLoad() throws Exception {
+        // lrz_3 and lrz_2 both return from a star-post bonus stage with
+        // Respawn_table_keep set and a post hit, so sub_EB1A skips the
+        // Ring_status_table wipe (sonic3k.asm:18599-18609). lrz's own load
+        // cleared it (no post). Ring 329 was attracted in lrz_2 at f9289; the
+        // ROM never offers it again in lrz_3.
+        TraceSegmentCarriedState lrz3 = resolve(TAILS, "lrz_3");
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings = lrz3.consumedLayoutRings();
+        assertTrue(rings.stream().anyMatch(r -> r.segmentDir().equals("lrz_2") && r.index() == 329
+                && r.x() == 0x2AE8 && r.y() == 0x07B0 && r.kind().equals("attract")),
+                rings.toString());
+        assertEquals(java.util.Set.of("lrz", "lrz_2"), rings.stream()
+                .map(TraceSegmentCarriedState.ConsumedLayoutRing::segmentDir)
+                .collect(java.util.stream.Collectors.toSet()));
+        assertEquals(58 + 118, rings.size());
+        assertFalse(lrz3.unresolved().stream().anyMatch(n -> n.contains("no recorded load")),
+                lrz3.unresolved().toString());
+        assertTrue(resolve(TAILS, "lrz_2").consumedLayoutRings().stream()
+                .allMatch(r -> r.segmentDir().equals("lrz")));
+        assertTrue(resolve(TAILS, "lrz").consumedLayoutRings().isEmpty(),
+                "keep set without a star post is cleared before Load_Rings");
+    }
+
+    @Test
+    void ringConsumedEventsCarryIndexPositionAndKind(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
+                "{\"frame\":3,\"vfc\":4,\"event\":\"ring_consumed\",\"index\":12,"
+                        + "\"x\":\"0x0100\",\"y\":\"0x0200\",\"kind\":\"touch\"}",
+                row(4, 5, "0x02", 0x0100, 0x0200),
+                "{\"frame\":5,\"vfc\":6,\"event\":\"ring_consumed\",\"index\":13,"
+                        + "\"x\":\"0x0118\",\"y\":\"0x0200\",\"kind\":\"attract\"}") + "\n");
+        assertEquals(List.of(
+                new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 12, 0x0100, 0x0200, 3, "touch"),
+                new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 13, 0x0118, 0x0200, 5, "attract")),
+                TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "seg"));
+    }
+
+    @Test
     void aMonitorBreakIsTheSameSlotStepFromMainToBreakInPlace(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
                 // slot 5: Obj_MonitorMain then Obj_MonitorBreak at its position

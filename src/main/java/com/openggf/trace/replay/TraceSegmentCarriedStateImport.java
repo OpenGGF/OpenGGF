@@ -12,6 +12,9 @@ import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.rings.RingManager;
+import com.openggf.level.rings.RingManagerInternalAccess;
+import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
@@ -182,7 +185,7 @@ public final class TraceSegmentCarriedStateImport {
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
-                List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+                List.of(), List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
         if (derived) {
             applyEmeraldState(carried);
         } else if (count != null && GameServices.gameStateOrNull() != null) {
@@ -418,8 +421,8 @@ public final class TraceSegmentCarriedStateImport {
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(
-                    null, null, null, null, null, List.of(), List.of(), null, null, null, null,
-                    meta.lastStarPostHit(), null, null, null, null, null, List.of(),
+                    null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null,
+                    null, meta.lastStarPostHit(), null, null, null, null, null, List.of(),
                     List.of("no run manifest names this segment"));
         }
         RunContext run = located.get();
@@ -479,6 +482,10 @@ public final class TraceSegmentCarriedStateImport {
         List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors =
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? brokenMonitorsInKeptRespawnTable(run, target, meta, unresolved)
+                        : List.of();
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> consumedLayoutRings =
+                "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
+                        ? consumedRingsInKeptRingStatusTable(run, target, meta, unresolved)
                         : List.of();
         Integer aizVineAngle =
                 ("level".equals(segment.kind()) || "bonus_stage".equals(segment.kind()))
@@ -552,7 +559,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 provenance, rings, chaos, emeraldStates, superCount,
                 ringArray != null ? List.of() : giantRings,
-                brokenMonitors, aizVineAngle,
+                brokenMonitors, consumedLayoutRings, aizVineAngle,
                 null, cursor, superSet, meta.lastStarPostHit(), restore, lives,
                 ringArray, recordedCursor,
                 "s3k".equals(run.manifest().game()) && "level".equals(segment.kind())
@@ -842,6 +849,109 @@ public final class TraceSegmentCarriedStateImport {
         unresolved.add("Object_respawn_table: bit 7 of objects deleted without bclr #7"
                 + " (destroyed badniks) has no recorded cause");
         return List.copyOf(broken);
+    }
+
+    /**
+     * Layout rings consumed earlier while the {@code Ring_status_table} this load
+     * keeps was live. {@code Load_Rings}' first routine calls {@code sub_EB1A},
+     * which wipes the table unless {@code Respawn_table_keep} is set
+     * (loc_E8BE, sonic3k.asm:18268-18270; sub_EB1A, 18599-18609). The level
+     * init decides the flag before {@code Load_Rings} runs (loc_63B4 to
+     * loc_6400, sonic3k.asm:7826-7851, ahead of 7883), so the table is kept
+     * exactly when the object respawn table is, and the predecessor walk is the
+     * same one {@link #brokenMonitorsInKeptRespawnTable} makes. Each kept
+     * predecessor contributes its recorded {@code ring_consumed} events.
+     */
+    private static List<TraceSegmentCarriedState.ConsumedLayoutRing>
+            consumedRingsInKeptRingStatusTable(RunContext run, int target, TraceMetadata meta,
+                                               List<String> unresolved) {
+        List<TraceRunManifest.Segment> segments = run.manifest().segments();
+        TraceRunManifest.Segment destination = segments.get(target);
+        Boolean kept = respawnTableKeptAtLoad(destination, meta);
+        if (kept == null) {
+            unresolved.add("Ring_status_table: entry Respawn_table_keep not recorded");
+            return List.of();
+        }
+        if (!kept) {
+            return List.of();
+        }
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> consumed = new ArrayList<>();
+        boolean reachedClearingLoad = false;
+        boolean complete = true;
+        for (int i = target - 1; i >= 0; i--) {
+            TraceRunManifest.Segment s = segments.get(i);
+            if (!"level".equals(s.kind())) {
+                continue;
+            }
+            if (!Objects.equals(s.zoneId(), destination.zoneId())
+                    || !Objects.equals(s.act(), destination.act())) {
+                break;
+            }
+            Path dir = run.runDir().resolve(s.dir());
+            TraceMetadata predecessor = segmentMetadata(dir);
+            if (predecessor == null || !predecessor.hasPerFrameRingConsumed()) {
+                unresolved.add("Ring_status_table: " + s.dir()
+                        + " has no recorded ring_consumed events; rings consumed there are unknown");
+                complete = false;
+            } else {
+                consumed.addAll(recordedRingConsumptions(dir, s.dir()));
+            }
+            Boolean predecessorKept = respawnTableKeptAtLoad(s, predecessor);
+            if (predecessorKept == null) {
+                unresolved.add("Ring_status_table: Respawn_table_keep not recorded at "
+                        + s.dir() + "; rings consumed before it are unknown");
+                complete = false;
+                break;
+            }
+            if (!predecessorKept) {
+                reachedClearingLoad = true;
+                break;
+            }
+        }
+        if (!reachedClearingLoad && complete) {
+            unresolved.add("Ring_status_table: no recorded load that cleared the table"
+                    + " precedes this one; earlier consumed rings are unknown");
+        }
+        if (!consumed.isEmpty() || reachedClearingLoad) {
+            // The recorder's first row of each segment is its diff baseline.
+            unresolved.add("Ring_status_table: a ring consumed on a predecessor's first"
+                    + " recorded row has no ring_consumed event");
+        }
+        return List.copyOf(consumed);
+    }
+
+    /**
+     * The {@code ring_consumed} aux events of one segment: the
+     * {@code Ring_status_table} index, the layout ring's position and the kind
+     * ({@code touch}, loc_EAC6, sonic3k.asm:18549; {@code attract}, 18588).
+     */
+    static List<TraceSegmentCarriedState.ConsumedLayoutRing> recordedRingConsumptions(
+            Path segmentDir, String dirName) {
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        if (aux == null) {
+            return List.of();
+        }
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings = new ArrayList<>();
+        try (BufferedReader reader = TraceFiles.openReader(aux)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.contains("\"ring_consumed\"")) {
+                    continue;
+                }
+                int index = parseHex(stringValue(line, "index"));
+                int x = parseHex(stringValue(line, "x"));
+                int y = parseHex(stringValue(line, "y"));
+                String kind = stringValue(line, "kind");
+                if (index < 0 || x < 0 || y < 0 || kind == null) {
+                    continue;
+                }
+                rings.add(new TraceSegmentCarriedState.ConsumedLayoutRing(
+                        dirName, index, x, y, leadingFrame(line), kind));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return List.copyOf(rings);
     }
 
     /** {@code ChangeRingFrame}: {@code addi.w #$180,(AIZ_vine_angle).w} (sonic3k.asm:9729). */
@@ -1205,7 +1315,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 base.provenance(), base.ringCount(), base.chaosEmeraldCount(),
                 base.emeraldStates(), base.superEmeraldCount(), base.consumedGiantRings(),
-                base.brokenMonitors(), base.aizVineAngleWord(),
+                base.brokenMonitors(), base.consumedLayoutRings(), base.aizVineAngleWord(),
                 shield, base.specialStageCursor(), base.superEmeraldStageSet(),
                 base.lastStarPostHit(), base.entryRestore(), base.lifeCount(),
                 base.collectedSpecialRingArray(), base.recordedSpecialStageCursor(),
@@ -1382,6 +1492,7 @@ public final class TraceSegmentCarriedStateImport {
         // After the entry camera snap, which re-seats placement from the load's
         // kept table, and before the first object pass builds any monitor.
         applyBrokenMonitors(carried);
+        applyConsumedLayoutRings(carried);
         applyAizVineAngle(carried);
         if (carried.entryRestore() == null) {
             return;
@@ -1467,6 +1578,33 @@ public final class TraceSegmentCarriedStateImport {
                 }
             }
         }
+    }
+
+    /**
+     * Marks each derived consumed layout ring collected on the fresh ring
+     * manager, as the kept {@code Ring_status_table} word leaves it: nonzero, so
+     * {@code Test_Ring_Collisions} skips it (Test_Ring_Collisions_NextRing,
+     * sonic3k.asm:18514-18516) and the
+     * draw never shows it. A position that is not a loaded layout ring is
+     * ignored.
+     */
+    private static void applyConsumedLayoutRings(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        RingManager rings = level == null ? null : level.getRingManager();
+        if (carried.consumedLayoutRings().isEmpty() || rings == null) {
+            return;
+        }
+        java.util.BitSet kept = new java.util.BitSet();
+        for (TraceSegmentCarriedState.ConsumedLayoutRing ring : carried.consumedLayoutRings()) {
+            RingSpawn spawn = rings.resolveCanonicalSpawn(ring.x(), ring.y());
+            if (spawn != null) {
+                int index = RingManagerInternalAccess.spawnIndexForRewind(rings, spawn);
+                if (index >= 0) {
+                    kept.set(index);
+                }
+            }
+        }
+        rings.restoreRingStatusTable(kept.toLongArray());
     }
 
     /**

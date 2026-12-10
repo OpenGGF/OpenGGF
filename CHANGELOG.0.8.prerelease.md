@@ -306,8 +306,9 @@ under the matching area heading; see the
 
 - **Standalone Sonic 3 & Knuckles replays** that start from a load which keeps
   the respawn table (a star-post bonus or special-stage return) rebuild the
-  act's broken monitors from the recorded breaks since the act's last
-  clearing load, so those monitors load as broken shells.
+  act's broken monitors and collected rings from the recorded breaks and ring
+  pickups since the act's last clearing load. Those monitors load as broken
+  shells, and those rings stay gone, as on the cartridge.
 
 - **Standalone Sonic 3 & Knuckles replays** start the Angel Island giant
   vines' resting swing at the session's phase. The phase is counted from the
