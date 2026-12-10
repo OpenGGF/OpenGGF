@@ -81,6 +81,7 @@ at rotation. "Line" is the entry's line in the pinned ledger.
 | `TestS3kHczZoneSliceTraceReplay` | Passes. The random-number generator matches the recording to f14209. | 2026-12-02 | 134942 |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | Segments 0–7 are clean. Segment 8 first errors on `rings` at row 1911 and fails source closure at the AIZ2 reload into generation 11. The run does not reach HCZ. | 2026-11-29 | 125454 |
 | r7 Knuckles Super and solo Tails, LBZ1 | Flybot slot admission advances Knuckles to frame 10308 (Y speed; 1,600 → 1,008 error groups). The solo Tails elevator path advances Tails to frame 2205 (X; 1,736 → 1,213 groups). | 2026-12-03 | 135205, 135243 |
+| Standalone S3K kept-table entries (bundle 7, L1) | The kept `Ring_status_table` is rebuilt from recorded `ring_consumed` events, and Tails and Knuckles mains carry their recorded entry shield. Solo Tails LRZ3 f73 → f8938; Knuckles LRZ3 and Sonic and Tails AIZ5 go green. | 2026-12-10 | — |
 | `TestS3kKnucklesSuperEmeraldRunChain` | Segment 2 (`aiz_2`) death camera dispatch at frame 4194 recorded and corrected. | 2026-12-02 | 134784 |
 
 ### Sonic CD
@@ -3611,3 +3612,52 @@ Matched pair (lane `ce0f52615a` against the amended lane at TraceChaser pin
   pin.
 
 Not yet run: the Knuckles recapture itself. L10 owns it.
+
+### 2026-12-10 — S3K: standalone kept ring tables, entry shields and LRZ3
+
+- SHA: `bde09938ea` on `bugfix/ai-trace-b7-lrz3` (lane L1, no PR),
+  base `4930182598`. Head `d5d78c5cf6` only scopes a test assertion.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off -P<profile>
+  -Dtrace.context.diagnosticChars=full test -B` for `trace-replay-r7`,
+  `trace-segments` and `trace-replay`, matched against the same profiles
+  on the base.
+- Verdict / first divergence: zero newly divergent rows in all three
+  profiles. `trace-replay`: 992 tests, identical outcomes including the run
+  chains (9 failures, 7 skips on both arms); one report changes.
+  `trace-segments`: 72 tests; Sonic and Tails AIZ5 goes from f324 rings to
+  green. `trace-replay-r7`: 215 tests; Knuckles LRZ3 goes from f49 rings to
+  green. Other moves, all from a first `rings` row:
+
+  | Replay | Before → after | Errors |
+  | --- | --- | --- |
+  | Solo Tails LRZ3 | f73 → f8938 Y speed `-$024C/-$0202` | 1122 → 636 |
+  | Solo Tails SOZ2 | f976 → f13600 X speed | 1234 → 193 |
+  | Solo Tails HPZ2 | f208 → f2648 Y speed | 683 → 677 |
+  | Solo Tails HPZ22_2 | f138 → f4464 hardware-timing completions | 251 → 13 |
+  | Solo Tails SSZ3 | f115 → f3834 Y | 21 → 10 |
+  | Sonic and Tails HPZ2 | f119 → f2082 Y speed | 203 → 193 |
+  | Sonic and Tails AIZ3 | f519 → f619 Y speed | 1436 → 1431 |
+  | Knuckles AIZ4 | f47 → f6271 Kosinski direct queue | 375 → 12 |
+  | Knuckles SOZ2 | f99 → f11390 Kosinski direct queue | 2288 → 88 |
+  | Knuckles MGZ2 | f223 → f6317 Y | 3416 → 2587 |
+  | Knuckles HCZ2 | f51 → f1310 animation | 178 → 161 |
+  | Knuckles MHZ5 | f256 → f1548 routine | 15 → 14 |
+  | Knuckles FBZ2 | f152 → f812 rings | 15 → 13 |
+  | Knuckles LBZ2 | f76 → f1454 Kosinski module queue | 337 → 331 |
+  | Mega AIZ2 | f92 → f2025 Kosinski direct queue | 16 → 12 |
+  | Mega AIZ3 | f97 → f105 X subpixel | 516 → 514 |
+  | Mega AIZ4 | f96 → f3124 Kosinski direct queue | 213 → 12 |
+  | Mega HCZ2 | f91 → f9012 Y speed | 28 → 1 |
+  | Mega MGZ3 | f267 → f2845 Y | 919 → 917 |
+
+  The behaviours, each with its own commit and test: the kept
+  `Ring_status_table` rebuild (sub_EB1A, sonic3k.asm:18599-18609), which
+  follows seamless act reloads (loc_4FD62, 104776-104784) and the kept
+  Hidden Palace shrine load; the Player 1 slot label for the entry shield
+  (s3k-aux-events.md section 3.10); LRZ miniboss hands listed only from
+  loc_789BE (160483-160508); and the LRZ miniboss balance width `$30`
+  (ObjDat_LRZMiniboss, 160872-160876). Ring reconstruction alone added
+  newly divergent rows (Lightning attracts without the shield), so the
+  checkpoint carries all of them. The rings come from L2's recaptured
+  `ring_consumed` aux in the Tails, Sonic and Tails, Mega and Knuckles runs.
+- Next owner: L1, Tails LRZ3 f8938 (Tails Y speed after the miniboss).
