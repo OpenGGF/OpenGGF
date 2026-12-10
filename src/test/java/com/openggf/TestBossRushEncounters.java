@@ -18,9 +18,15 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.objects.bosses.Sonic2ARZBossInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
-import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.SpriteSatInternalAccess;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.LevelFrameRuntimeAccess;
+import com.openggf.level.LevelManager;
 import com.openggf.level.LevelHudCoverAccess;
+import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
@@ -32,17 +38,23 @@ import com.openggf.mods.code.ModContextTestAccess;
 import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.code.OwnedTitleEntry;
 import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.physics.Direction;
+import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import openggf.bossrush.BossRushTestDriver;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.opentest4j.AssertionFailedError;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -51,9 +63,16 @@ import java.util.function.BooleanSupplier;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
+import static org.lwjgl.opengl.GL11.*;
 
 @RequiresRom(SonicGame.SONIC_2)
 class TestBossRushEncounters {
+    private static final String[] IDS = {"EHZ", "CPZ", "ARZ", "CNZ", "HTZ", "MCZ", "OOZ", "MTZ"};
+    private static final int[] ARENA_MIN = {0x28F0, 0x2A20, 0x2A40, 0x2860, 0x2EE0, 0x20F0, 0x2880, 0x2AB0};
+    private static final int[] ARENA_MAX = {0x2940, 0x2A20, 0x2A40, 0x28E0, 0x2F5E, 0x20F0, 0x28C0, 0x2AB0};
+    private static final int WIDTH = 320;
+    private static final int HEIGHT = 224;
+
     @TempDir Path temp;
     private GameLoop loop;
     private Engine engine;
@@ -61,12 +80,16 @@ class TestBossRushEncounters {
     private int right;
     private int jump;
     private BossRushTestDriver driver;
+    private Path captureDirectory;
+    private int dissolveMidpoint = -1;
+    private String capturePrefix;
 
     @AfterEach
     void close() {
         if (loop != null) {
             loop.modSceneHost.cleanup();
             loop.closePresence();
+            loop = null;
         }
         SessionManager.clear();
         Engine.clearGlobalInstance();
@@ -111,8 +134,202 @@ class TestBossRushEncounters {
         advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "retry finish returns through a fade");
     }
 
+
+    @ParameterizedTest(name = "{0} native runway floor")
+    @CsvSource({
+            "EHZ, 0, 0x0440",
+            "CPZ, 1, 0x0500",
+            "ARZ, 2, 0x04D0",
+            "CNZ, 3, 0x0700",
+            "HTZ, 4, 0x0550",
+            "MCZ, 5, 0x0680",
+            "OOZ, 6, 0x0260"
+    })
+    void probeDeparture(String id, int zone, int floorY) throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, false, zone));
+        var runway = BossRushTestDriver.runway(zone);
+        var actor = player();
+        var floor = new GroundSensor(actor, Direction.DOWN, (byte) 0, (byte) 0, true);
+        short y = (short) (floorY - 1 - actor.getCentreY());
+        int x = runway.sourceX() - actor.getCentreX();
+        int distance = floor.scan((short) x, y).distance();
+        assertTrue(Math.abs(distance) <= 2, id + " surface near the departure floor");
+        for (int pixel = 0; pixel < runway.sourceWidth(); pixel++) {
+            var sample = floor.scan((short) (x + pixel), y);
+            assertNotEquals(0, sample.tileId(), id + " native collision at slice pixel " + pixel);
+            assertEquals(distance, sample.distance(), id + " level support at slice pixel " + pixel);
+            assertTrue(sample.angle() == 0 || (sample.angle() & 1) != 0,
+                    id + " flat support angle at slice pixel " + pixel);
+        }
+    }
+
     @Test
-    void carryAndRestartRunUseTheRealLauncherFades() throws Exception {
+    void allEightBossesShareOneHostedRunAndDeathRetriesTheCurrentArrival() throws Exception {
+        boolean render = PresentationOffscreenTestContext.requested();
+        try (var context = render ? PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+            try {
+                boot(render);
+                if (render) {
+                    captureDirectory = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-seamless-chain");
+                    Files.createDirectories(captureDirectory);
+                }
+                open(new BossRushTestDriver(3, 3, false, false, 0, 1, 2, 3, 4, 5, 6, 7));
+                assertEntry(0, false, 0);
+                var run = driver.handle;
+                int elapsed = 0;
+                for (int zone = 0; zone < IDS.length; zone++) {
+                    player().setInvulnerableFrames(2_000);
+                    approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
+                    if (zone == 3) {
+                        killPlayer();
+                        elapsed = loop.hostedRuns.hudTimeFrames();
+                        advanceUntil(() -> driver.loads == 2, 650, "Casino Night death reload");
+                        assertEquals(zone, GameServices.level().getCurrentZone());
+                        assertArrival(zone);
+                        assertEquals(17, run.playerRings());
+                        assertEquals(ShieldType.BASIC, run.playerShield());
+                        assertEquals(elapsed, loop.hostedRuns.hudTimeFrames());
+                        approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
+                    }
+                    player().setInvulnerableFrames(2_000);
+                    if (zone == 0) {
+                        run.setPlayerLoadout(17, ShieldType.BASIC);
+                    }
+                    elapsed += defeat(elapsed);
+                    if (zone < IDS.length - 1) {
+                        var world = SessionManager.getCurrentGameplayMode();
+                        advanceSeamlessly(zone, elapsed, 17, ShieldType.BASIC);
+                        assertSame(world, SessionManager.getCurrentGameplayMode());
+                        assertSame(run, driver.handle);
+                        assertEquals(zone < 3 ? 1 : 2, driver.loads, "only the native retry reloads the run");
+                    }
+                }
+                advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "Metropolis finishes the run");
+                assertEquals(8, driver.splitFrames().size());
+                assertEquals(-1, dissolveMidpoint, "the last transition reached its dissolve midpoint");
+            } finally {
+                if (render) {
+                    close();
+                    GraphicsManager.getInstance().cleanup();
+                }
+            }
+        }
+    }
+
+    private void advanceSeamlessly(int source, int elapsed, int rings, ShieldType shield) throws Exception {
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        var level = GameServices.level();
+        var camera = GameServices.camera();
+        var runway = BossRushTestDriver.runway(source);
+        int installCount = level.preparedLevelInstallCount();
+        String route = IDS[source] + "-" + IDS[source + 1];
+        boolean wrapped = false;
+        boolean onRunway = false;
+        RgbaImage outgoing = null;
+        advanceUntil(() -> camera.getMaxX() > ARENA_MAX[source] || driver.step.playerDead(),
+                850, route + " native escape widens the bounds");
+        assertFalse(driver.step.playerDead(), route + " alive at escape: " + driver.step);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        for (int frame = 0; frame < 1100; frame++) {
+            int previousCameraX = camera.getX();
+            int screenX = player().getCentreX() - camera.getXCopy();
+            Scroll previousScroll = scrollOutput();
+            tick();
+            assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), route + " clock through escape and runway");
+            assertFalse(driver.step.actComplete(), route + " bypasses the prison");
+            assertFalse(loop.resolveFadeManager().isActive(), route + " stays live after frame " + frame + " - " + driver.step + " maxX " + camera.getMaxX());
+            assertTrue(driver.handle.isActive(), route + " keeps the hosted run alive");
+            if (level.getCurrentZone() != source) {
+                assertTrue(wrapped, route + " completes its first runway wrap before install");
+                assertEquals(source + 1, level.getCurrentZone());
+                assertEquals(installCount + 1, level.preparedLevelInstallCount(), route + " uses the prepared build");
+                assertEquals(screenX, player().getCentreX() - camera.getXCopy(), route + " preserves screen X");
+                assertArrival(source + 1);
+                assertEquals(BossRushTestDriver.referenceCameraX(source + 1), (int) camera.getXCopy(),
+                        route + " arrives with the camera before the encounter");
+                var hud = (HudRenderManager) LevelHudCoverAccess.hudIdentity(level);
+                assertEquals(elapsed, HudProfileAccess.hostTimeFrames(hud), route + " rendered clock");
+                assertEquals(rings, driver.handle.playerRings(), route + " rings");
+                assertEquals(shield, driver.handle.playerShield(), route + " shield");
+                assertFalse(GameServices.gameState().isBossFightActive(), route + " awaits the native arena");
+                Scroll installScroll = scrollOutput();
+                if (captureDirectory != null) {
+                    assertNotNull(outgoing);
+                    var firstPicture = drawGameplay();
+                    assertEquals(outgoing.argb(160, 120), firstPicture.argb(160, 120),
+                            route + " starts with the retained world");
+                    capturePrefix = route;
+                    dissolveMidpoint = level.getFrameCounter() + 11;
+                }
+                input.handleKeyEvent(right, GLFW_RELEASE);
+                // Rebuild at the same destination camera and counter, after observing
+                // the install picture. Native water and heat bands can animate on the next step.
+                level.recomputeParallaxOnlyForCurrentFrame();
+                Scroll destination = scrollOutput();
+                assertScroll(destination, installScroll, route + " publishes destination scroll on install");
+                if (source == 0) {
+                    var failure = assertThrows(AssertionFailedError.class,
+                            () -> assertScroll(destination, previousScroll, "deliberately stale outgoing scroll"));
+                    System.out.println("Stale-scroll negative control failed as expected. " + failure.getMessage());
+                }
+                driver.arenaStep = -1;
+                System.out.printf("%s installed at camera %04X after %d frames with clock %d%n",
+                        route, (int) camera.getXCopy(), frame + 1, elapsed);
+                return;
+            }
+            boolean runwayNow = LevelFrameRuntimeAccess.excludesRunwayPlacement(level, runway.left());
+            if (!onRunway && runwayNow) {
+                assertTrue(camera.getX() > ARENA_MAX[source]
+                                || player().getCentreX() > ARENA_MAX[source] + 0x128,
+                        route + " starts only after the native boundary opens");
+            }
+            onRunway = runwayNow;
+            if (onRunway && captureDirectory != null) {
+                outgoing = drawGameplay();
+            }
+            if (onRunway && camera.getX() < previousCameraX && !wrapped) {
+                wrapped = true;
+                if (outgoing != null) {
+                    ScreenshotCapture.savePNG(outgoing, captureDirectory.resolve(route + "-first-wrap.png"));
+                }
+            }
+        }
+        fail(route + " did not install. Last step " + driver.step + ", camera " + (int) camera.getX());
+    }
+
+    private static Scroll scrollOutput() {
+        var parallax = GameServices.parallax();
+        return new Scroll(parallax.getVscrollFactorBG(), parallax.getHScrollForShader().clone());
+    }
+
+    private static void assertScroll(Scroll expected, Scroll actual, String label) {
+        assertEquals(expected.vertical(), actual.vertical(), label + " vertical");
+        assertArrayEquals(expected.horizontal(), actual.horizontal(), label + " horizontal");
+    }
+
+    private record Scroll(short vertical, int[] horizontal) { }
+
+    private static void assertArrival(int zone) {
+        var arrival = BossRushTestDriver.arrival(zone);
+        assertEquals(arrival.act(), GameServices.level().getCurrentAct());
+        assertEquals(arrival.centreX(), player().getCentreX(), IDS[zone] + " arrival X");
+        assertEquals(arrival.centreY(), player().getCentreY(), IDS[zone] + " arrival Y");
+    }
+
+    private RgbaImage drawGameplay() {
+        var graphics = GameServices.graphics();
+        GameServices.level().setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        GameServices.level().drawWithRenderOptions(GameServices.sprites(), LevelManager.LevelRenderOptions.gameplay());
+        GraphicsSceneInternalAccess.flushHostScene(graphics);
+        assertEquals(GL_NO_ERROR, glGetError(), "headless gameplay draw");
+        return ScreenshotCapture.captureFramebuffer(WIDTH, HEIGHT);
+    }
+
+    @Test
+    void carryThenRestartRunUsesTheLauncherFade() throws Exception {
         boot();
         open(new BossRushTestDriver(3, 2, true, true, 0, 1));
         assertEntry(0, false, 0);
@@ -125,25 +342,15 @@ class TestBossRushEncounters {
         int firstSplit = defeat(0);
         assertEquals(17, driver.handle.playerRings());
         assertEquals(ShieldType.BASIC, driver.handle.playerShield(), "shield at the killing hit");
-        tick();
-        assertEquals(FadeManager.FadeState.FADING_TO_BLACK, loop.resolveFadeManager().getState());
-        var outgoingHud = (HudRenderManager) LevelHudCoverAccess.hudIdentity(GameServices.level());
-        assertEquals(firstSplit, HudProfileAccess.hostTimeFrames(outgoingHud), "the outgoing HUD holds the split");
-        for (int i = 0; i < 4; i++) {
-            tick();
-            assertEquals(firstSplit, HudProfileAccess.hostTimeFrames(outgoingHud));
-        }
-        advanceUntil(() -> driver.loads == 2, 120, "next encounter launches behind black");
-        assertNotSame(firstWorld, SessionManager.getCurrentGameplayMode());
-        assertEntry(1, false, firstSplit);
-        assertEquals(17, driver.handle.playerRings());
-        assertEquals(ShieldType.BASIC, driver.handle.playerShield());
+        advanceSeamlessly(0, firstSplit, 17, ShieldType.BASIC);
+        assertSame(firstWorld, SessionManager.getCurrentGameplayMode());
+        assertEquals(1, driver.loads);
 
         approach(0x2A20, 0x2A20, firstSplit);
         killPlayer();
         int beforeRestart = loop.hostedRuns.hudTimeFrames();
         assertTrue(beforeRestart > firstSplit);
-        advanceUntil(() -> driver.loads == 3, 120, "restart run launches the first encounter");
+        advanceUntil(() -> driver.loads == 2, 120, "restart run launches the first encounter");
         assertEntry(0, false, beforeRestart);
         assertEquals(3, driver.handle.playerRings());
         assertNull(driver.handle.playerShield());
@@ -151,7 +358,7 @@ class TestBossRushEncounters {
         approach(0x28F0, 0x2940, beforeRestart);
         killPlayer();
         advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "the last life ends the run");
-        assertEquals(3, driver.loads, "restarting a run did not replenish lives");
+        assertEquals(2, driver.loads, "restarting a run did not replenish lives");
     }
 
     @Test
@@ -166,20 +373,34 @@ class TestBossRushEncounters {
         assertEquals(List.of(), driver.splitFrames());
     }
 
-    private void boot() {
+    private void boot() throws Exception {
+        boot(false);
+    }
+
+    private void boot(boolean render) throws Exception {
         // The ROM extension supplies the verified ROM, but this title entry starts without a world.
         var roms = RomManager.getInstance();
         SessionManager.clear();
         var config = SonicConfigurationService.createStandalone(temp);
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
+        config.resolveDisplayAspect();
         var graphics = GraphicsManager.getInstance();
-        graphics.initHeadless();
+        if (!render) graphics.initHeadless();
         var audio = AudioManager.getInstance();
         audio.setBackend(new NullAudioBackend());
         var context = new EngineContext(config, graphics, audio, roms,
                 PerformanceProfiler.getInstance(), DebugOverlayManager.getInstance(),
                 PlaybackDebugManager.getInstance(), RomDetectionService.getInstance(), CrossGameFeatureProvider.getInstance());
         EngineServices.configure(context);
+        if (render) {
+            graphics.setHeadlessMode(false);
+            graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
+            graphics.setProjectionMatrixBuffer(SceneSurface.projection(WIDTH, HEIGHT));
+            graphics.setViewport(0, 0, WIDTH, HEIGHT);
+            glViewport(0, 0, WIDTH, HEIGHT);
+        }
         engine = new Engine(context);
         loop = engine.getGameLoop();
         input = new InputHandler(InputBindingFactory.supplier(config));
@@ -221,7 +442,7 @@ class TestBossRushEncounters {
         assertFalse(driver.step != null && driver.step.bossArenaActive(), "one idle step before the trigger");
         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames());
         input.handleKeyEvent(right, GLFW_PRESS);
-        int jumpFrom = switch (driver.ready.spec().zone()) {
+        int jumpFrom = switch (GameServices.level().getCurrentZone()) {
             case 4 -> 0x2EF0; // Hill Top lava trench
             case 6 -> 0x28EE; // Oil Ocean ledge
             default -> -1;
@@ -239,6 +460,12 @@ class TestBossRushEncounters {
             input.handleKeyEvent(jump, GLFW_RELEASE);
         }
         input.handleKeyEvent(right, GLFW_RELEASE);
+        if (GameServices.level().getCurrentZone() == 1 && player().getXSpeed() > 0) {
+            int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+            input.handleKeyEvent(left, GLFW_PRESS);
+            advanceUntil(() -> player().getXSpeed() <= 0, 48, "brake on the entry platform");
+            input.handleKeyEvent(left, GLFW_RELEASE);
+        }
         for (int i = 0; i < 4; i++) tick();
         assertEquals(min, GameServices.camera().getMinX());
         assertEquals(max, GameServices.camera().getMaxX());
@@ -248,6 +475,8 @@ class TestBossRushEncounters {
     private int defeat(int elapsed) throws Exception {
         advanceUntil(() -> vulnerableBoss() != null, 700, "boss spawns and opens a hit window");
         var boss = vulnerableBoss();
+        assertEquals("Sonic2" + IDS[GameServices.level().getCurrentZone()] + "BossInstance",
+                boss.getClass().getSimpleName(), "native boss class for this encounter");
         if (boss instanceof Sonic2CNZBossInstance && boss.getState().invulnerabilityTimer != 0) {
             // Obj51's shipped first-hit path starts its inherited timer before normal defeat handling.
             int startingHealth = boss.getState().hitCount;
@@ -313,9 +542,13 @@ class TestBossRushEncounters {
         return (AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
     }
 
-    private void tick() {
+    private void tick() throws Exception {
         if (!loop.ownsGameplayFadeLifecycle()) loop.resolveFadeManager().update();
         loop.step();
+        if (dissolveMidpoint >= 0 && dissolveMidpoint == GameServices.level().getFrameCounter()) {
+            ScreenshotCapture.savePNG(drawGameplay(), captureDirectory.resolve(capturePrefix + "-dissolve-midpoint.png"));
+            dissolveMidpoint = -1;
+        }
     }
 
     private void advanceUntil(BooleanSupplier done, int limit, String phase) throws Exception {
