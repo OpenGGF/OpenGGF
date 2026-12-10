@@ -22,7 +22,6 @@ import com.openggf.level.objects.boss.BossChildComponent;
 import com.openggf.level.objects.boss.BossExplosionObjectInstance;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -30,6 +29,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.logging.Logger;
 
+import static com.openggf.level.SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.CLEAN_ENTRY;
 import static com.openggf.level.SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -109,7 +109,6 @@ class TestS2BossRushSeamlessSpike {
     }
 
     @Test
-    @Disabled("S2 Boss Rush seamless spike report: persistent EHZ boss body survives the cross-zone reload")
     void leavesNoEhzBossBodyInCpz() {
         var cutover = enterCpz();
         assertFalse(activeObjects().contains(cutover.boss()), "EHZ boss body carried into CPZ");
@@ -138,7 +137,6 @@ class TestS2BossRushSeamlessSpike {
     }
 
     @Test
-    @Disabled("S2 Boss Rush seamless spike report: persistent EHZ egg prison end checker survives the reload")
     void leavesNoEhzPrisonOrPrisonComponentsInCpz() {
         var departure = prepareEhz();
         // The placed capsule initializes its component slots even before the escape reveals it.
@@ -166,7 +164,6 @@ class TestS2BossRushSeamlessSpike {
     }
 
     @Test
-    @Disabled("S2 Boss Rush seamless spike report: reload retains EHZ boss art and omits CPZ Grabber art")
     void replacesEhzArtWithCpzArt() {
         boot(CPZ, CPZ_ENTRY_X, CPZ_ENTRY_Y);
         assertNotNull(GameServices.level().getObjectRenderManager().getRenderer(Sonic2ObjectArtKeys.GRABBER),
@@ -278,6 +275,7 @@ class TestS2BossRushSeamlessSpike {
                 .playerOffset(offsetX, offsetY)
                 .cameraOffset(offsetX, offsetY)
                 .preserveLevelGamestate(true)
+                .objectSurvivalPolicy(CLEAN_ENTRY)
                 .showInLevelTitleCard(false)
                 .musicOverrideId(Sonic2Music.CHEMICAL_PLANT.id)
                 .build();

@@ -2237,6 +2237,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Seamless reloads can opt into a clean entry that drops outgoing level objects
+  and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
+  also loads the destination zone's object art.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 

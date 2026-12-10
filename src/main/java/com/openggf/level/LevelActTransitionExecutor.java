@@ -18,6 +18,8 @@ import com.openggf.level.resources.DeferredLevelResourceTracker;
 import java.io.IOException;
 import java.util.List;
 
+import static com.openggf.level.SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.CLEAN_ENTRY;
+
 /**
  * Owns ROM-aligned in-place act-transition execution.
  */
@@ -133,6 +135,8 @@ final class LevelActTransitionExecutor {
             OscillationManager.advanceForSeamlessTransition();
         }
 
+        boolean cleanZoneEntry = request.objectSurvivalPolicy() == CLEAN_ENTRY
+                && levelManager.currentZone != request.targetZone();
         levelManager.writeCurrentZone(request.targetZone());
         levelManager.writeCurrentAct(request.targetAct());
 
@@ -170,6 +174,13 @@ final class LevelActTransitionExecutor {
                 ? levelManager.gameModule.getObjectArtProvider()
                 : null;
         if (artProvider != null) {
+            int tileArtZone = levelManager.currentZone;
+            if (cleanZoneEntry) {
+                int artZone = levelManager.objectArtZoneIndex();
+                if (artProvider.reloadObjectArtForCleanEntry(artZone)) {
+                    tileArtZone = artZone;
+                }
+            }
             RuntimeArtAdmissionLease admissionLease =
                     artProvider.prepareRuntimeArtForActTransition(
                             levelManager.currentZone,
@@ -183,7 +194,7 @@ final class LevelActTransitionExecutor {
                 handoff = handoff.withAdmissionLease(admissionLease);
                 claimed.handoff = handoff;
             }
-            artProvider.registerLevelTileArt(levelManager.level, levelManager.currentZone);
+            artProvider.registerLevelTileArt(levelManager.level, tileArtZone);
             if (levelManager.objectRenderManager != null) {
                 levelManager.objectRenderManager.ensurePatternsCached(
                         levelManager.graphicsManager, LevelManager.OBJECT_PATTERN_BASE);
@@ -200,6 +211,7 @@ final class LevelActTransitionExecutor {
         }
 
         List<TransitionSstOccupant> carriedOccupants = levelManager.objectManager == null
+                || request.objectSurvivalPolicy() == CLEAN_ENTRY
                 ? List.of()
                 : request.objectSurvivalPolicy()
                         == SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST

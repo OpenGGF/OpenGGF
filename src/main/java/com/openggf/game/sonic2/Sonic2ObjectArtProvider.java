@@ -198,6 +198,12 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     @Override
+    public boolean reloadObjectArtForCleanEntry(int artZoneIndex) throws IOException {
+        loadArtForZone(artZoneIndex);
+        return true;
+    }
+
+    @Override
     public void loadArtForZone(int zoneIndex) throws IOException {
         if (artData != null && zoneIndex == currentZoneIndex) {
             if (staticArtSlots != null) {

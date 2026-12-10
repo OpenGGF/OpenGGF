@@ -125,6 +125,12 @@ public interface ObjectArtProvider {
      */
     void loadArtForZone(int zoneIndex) throws IOException;
 
+    /** Returns true when a clean cross-zone entry reinitializes art for the destination ROM zone. */
+    @EngineOnly
+    default boolean reloadObjectArtForCleanEntry(int artZoneIndex) throws IOException {
+        return false;
+    }
+
     /**
      * Gets a renderer by its key.
      *
