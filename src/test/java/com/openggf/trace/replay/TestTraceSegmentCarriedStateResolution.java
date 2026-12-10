@@ -367,7 +367,17 @@ class TestTraceSegmentCarriedStateResolution {
                 "0004,0003,0104", "0005,0000,0105", "0006,0001,0106", "0007,0002,0107") + "\n");
         TraceSegmentCarriedStateImport.LevelLoopCounter counter =
                 TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir);
-        assertEquals(new TraceSegmentCarriedStateImport.LevelLoopCounter(1, 0x100, 2, 2), counter);
+        assertEquals(new TraceSegmentCarriedStateImport.LevelLoopCounter(1, 0x100, 2, 2, false), counter);
+    }
+
+    @Test
+    void aLevelFrameCounterDropFromFfffIsReportedAsAPossibleWrap(@TempDir Path dir) throws Exception {
+        // Level_frame_counter is a word (addq.w, sonic3k.asm:7921). A drop from
+        // $FFFF is a wrap or a reload; the two look the same in the rows.
+        Files.writeString(dir.resolve("physics.csv"), String.join("\n",
+                "frame,gameplay_frame_counter,vblank_counter",
+                "0000,FFFE,0100", "0001,FFFF,0101", "0002,0000,0102", "0003,0001,0103") + "\n");
+        assertTrue(TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir).wrapped());
     }
 
     private static String row(int frame, int slot, String routine, int x, int y) {

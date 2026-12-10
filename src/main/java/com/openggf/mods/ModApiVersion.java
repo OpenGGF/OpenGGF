@@ -251,6 +251,9 @@ public final class ModApiVersion {
      * CrossGameFeatureProvider exposes getHybridPolicies(). Compiled mods rebuild; the
      * candidate remains 0.7.0.
      * LevelEventProvider no longer exposes the unused placement-reset restore callback.
+     * PlayerRewindExtra.forcedInputMask keeps the forced held byte in bits 0-7 and now also
+     * packs the separate forced pressed byte in bits 8-15; the signature is unchanged and the
+     * candidate remains 0.7.0.
      * Initial object setup runs through the ordinary level load.
      * The candidate excludes engine-only sprite fields, manager orchestration, trace
      * events and wire codec details. Character hooks, creator facades and typed peer
