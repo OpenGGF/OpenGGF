@@ -5,5 +5,4 @@
 # See docs/architecture/designs/2026-11-01-supported-mod-consumption-design.md.
 infinite-sonic
 putt-putt-paradise
-sonic-survivors
 typing-of-the-hedgehog

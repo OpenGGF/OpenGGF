@@ -112,6 +112,7 @@ public final class ModApiSurfaceInventory {
             "com.openggf.level.objects.SolidObjectParams",
             "com.openggf.level.objects.SolidObjectProvider",
             "com.openggf.level.objects.DestructionEffects",
+            "com.openggf.level.objects.mod.ModTouchPolicy",
             // Explicitly required transitive creator contracts.
             "com.openggf.game.GameModule",
             "com.openggf.game.LevelInputOverlay",

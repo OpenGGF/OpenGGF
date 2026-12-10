@@ -992,6 +992,15 @@ final class ObjectTouchResponseController {
             objectCallbacks.run(instance,
                     () -> listener.onTouchResponse(sidekick, result, currentFrameCounter));
         }
+        com.openggf.level.objects.mod.ModTouchPolicy modPolicy =
+                instance instanceof com.openggf.level.objects.mod.ModTouchPolicy casted ? casted : null;
+        com.openggf.level.objects.mod.TouchContact modContact = null;
+        if (modPolicy != null) {
+            modContact = buildModTouchContact(sidekick, instance, result, resolvedTouchY, true);
+            if (dispatchModTouchPolicyPreNative(modPolicy, modContact, sidekick, instance, result, profile, true)) {
+                return;
+            }
+        }
         if (result.category() == TouchCategory.SPECIAL
                 && profile.enablesPostSpecialTouchAirborneSideVelocityPreservation()) {
             lastSpecialTouchFrame.put(sidekick, currentFrameCounter);
@@ -1058,6 +1067,9 @@ final class ObjectTouchResponseController {
                     applySidekickHurt(sidekick, instance, result);
                 }
             }
+        }
+        if (modPolicy != null) {
+            dispatchModTouchPolicyPostNative(modPolicy, modContact, sidekick, instance, result, resolvedTouchY, true);
         }
     }
 
@@ -1179,6 +1191,15 @@ final class ObjectTouchResponseController {
             objectCallbacks.run(instance,
                     () -> listener.onTouchResponse(player, result, currentFrameCounter));
         }
+        com.openggf.level.objects.mod.ModTouchPolicy modPolicy =
+                instance instanceof com.openggf.level.objects.mod.ModTouchPolicy casted ? casted : null;
+        com.openggf.level.objects.mod.TouchContact modContact = null;
+        if (modPolicy != null) {
+            modContact = buildModTouchContact(player, instance, result, resolvedTouchY, false);
+            if (dispatchModTouchPolicyPreNative(modPolicy, modContact, player, instance, result, profile, false)) {
+                return;
+            }
+        }
         if (result.category() == TouchCategory.SPECIAL
                 && profile.enablesPostSpecialTouchAirborneSideVelocityPreservation()) {
             lastSpecialTouchFrame.put(player, currentFrameCounter);
@@ -1264,6 +1285,159 @@ final class ObjectTouchResponseController {
                     applyHurt(player, instance, result, profile);
                 }
             }
+        }
+        if (modPolicy != null) {
+            dispatchModTouchPolicyPostNative(modPolicy, modContact, player, instance, result, resolvedTouchY, false);
+        }
+    }
+
+    private com.openggf.level.objects.mod.TouchContact buildModTouchContact(
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            int resolvedTouchY, boolean isSidekick) {
+        return new com.openggf.level.objects.mod.TouchContact(
+                snapshotModTouchPlayer(player, instance, result, resolvedTouchY, isSidekick),
+                result,
+                currentFrameCounter);
+    }
+
+    private com.openggf.level.objects.mod.TouchPlayerFacts snapshotModTouchPlayer(
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            int resolvedTouchY, boolean isSidekick) {
+        boolean attacking = isPlayerAttacking(player, instance, result, resolvedTouchY);
+        boolean cpu = player.isCpuControlled();
+        boolean debug = player.isDebugMode();
+        boolean dead = player.getDead();
+        boolean superForm = player instanceof AbstractPlayableSprite aps && aps.isSuperSonic();
+        int recovery = player instanceof AbstractPlayableSprite aps ? aps.getInvulnerableFrames() : 0;
+        boolean invulnerable = player instanceof AbstractPlayableSprite aps
+                && (aps.getInvulnerable() || aps.getInvincibleFrames() > 0);
+        boolean harmfulCategory = result.category() == TouchCategory.HURT
+                || ((result.category() == TouchCategory.ENEMY || result.category() == TouchCategory.BOSS) && !attacking);
+        boolean harmfulEligible = harmfulCategory && !dead && !debug && !invulnerable && !superForm;
+        boolean specialEligible = result.category() == TouchCategory.SPECIAL && !dead && !debug;
+        return new com.openggf.level.objects.mod.TouchPlayerFacts(
+                isSidekick ? 1 : 0,
+                player.getCentreX(),
+                player.getCentreY(),
+                player.getRingCount(),
+                recovery,
+                player.hasShield(),
+                player.getAir(),
+                attacking,
+                cpu,
+                debug,
+                dead,
+                superForm,
+                harmfulEligible,
+                specialEligible);
+    }
+
+    /**
+     * Evaluates {@link com.openggf.level.objects.mod.ModTouchPolicy#resolve} before native
+     * dispatch. Returns {@code true} when native dispatch is replaced/handled and should be skipped.
+     */
+    private boolean dispatchModTouchPolicyPreNative(
+            com.openggf.level.objects.mod.ModTouchPolicy policy,
+            com.openggf.level.objects.mod.TouchContact contact,
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            TouchResponseProfile profile, boolean isSidekick) {
+        com.openggf.level.objects.mod.TouchResolution resolution = objectCallbacks.call(
+                instance, () -> policy.resolve(contact));
+        if (resolution == null || resolution instanceof com.openggf.level.objects.mod.TouchResolution.NativeTouch) {
+            return false;
+        }
+        if (resolution instanceof com.openggf.level.objects.mod.TouchResolution.ReplacedHit replaced) {
+            if (!contact.player().harmfulHitEligible()) {
+                var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+                objectCallbacks.run(instance, () -> policy.resolved(
+                        new com.openggf.level.objects.mod.TouchOutcome(
+                                contact, com.openggf.level.objects.mod.TouchEffect.SUPPRESSED, after, false)));
+                return true;
+            }
+            var edit = replaced.edit();
+            if (edit.disposition() == com.openggf.level.objects.mod.HitDisposition.DIE) {
+                if (player instanceof AbstractPlayableSprite aps) {
+                    aps.setRingCount(0);
+                    aps.applyHurtOrDeath(player.getCentreX(), false, false);
+                }
+            } else {
+                if (player instanceof AbstractPlayableSprite aps) {
+                    aps.setRingCount(edit.ringsAfter());
+                    applyModShieldChange(aps, edit.shield());
+                    aps.setInvulnerableFrames(edit.recoveryFrames());
+                }
+                if (edit.knockback() == com.openggf.level.objects.mod.HitKnockback.NATIVE) {
+                    if (isSidekick) {
+                        applySidekickHurt(player, instance, result);
+                    } else {
+                        applyHurt(player, instance, result, profile);
+                    }
+                }
+            }
+            boolean consumed = false;
+            if (replaced.consumeObject() && instance instanceof AbstractObjectInstance aoi) {
+                aoi.setDestroyed(true);
+                consumed = true;
+            }
+            boolean finalConsumed = consumed;
+            var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+            objectCallbacks.run(instance, () -> policy.resolved(
+                    new com.openggf.level.objects.mod.TouchOutcome(
+                            contact, com.openggf.level.objects.mod.TouchEffect.REPLACED_HIT, after, finalConsumed)));
+            return true;
+        }
+        if (resolution instanceof com.openggf.level.objects.mod.TouchResolution.SpecialPickup pickup) {
+            if (!contact.player().specialPickupEligible()) {
+                var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+                objectCallbacks.run(instance, () -> policy.resolved(
+                        new com.openggf.level.objects.mod.TouchOutcome(
+                                contact, com.openggf.level.objects.mod.TouchEffect.SUPPRESSED, after, false)));
+                return true;
+            }
+            if (result.category() == TouchCategory.SPECIAL
+                    && profile.enablesPostSpecialTouchAirborneSideVelocityPreservation()) {
+                lastSpecialTouchFrame.put(player, currentFrameCounter);
+            }
+            var reward = pickup.reward();
+            if (player instanceof AbstractPlayableSprite aps) {
+                if (reward.addRings() > 0) {
+                    aps.addRings(reward.addRings());
+                }
+                applyModShieldChange(aps, reward.shield());
+            }
+            boolean consumed = false;
+            if (pickup.consumeObject() && instance instanceof AbstractObjectInstance aoi) {
+                aoi.setDestroyed(true);
+                consumed = true;
+            }
+            boolean finalConsumed = consumed;
+            var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+            objectCallbacks.run(instance, () -> policy.resolved(
+                    new com.openggf.level.objects.mod.TouchOutcome(
+                            contact, com.openggf.level.objects.mod.TouchEffect.PICKUP, after, finalConsumed)));
+            return true;
+        }
+        return false;
+    }
+
+    private void dispatchModTouchPolicyPostNative(
+            com.openggf.level.objects.mod.ModTouchPolicy policy,
+            com.openggf.level.objects.mod.TouchContact contact,
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            int resolvedTouchY, boolean isSidekick) {
+        boolean consumed = instance instanceof AbstractObjectInstance aoi && aoi.isDestroyed();
+        var after = snapshotModTouchPlayer(player, instance, result, resolvedTouchY, isSidekick);
+        objectCallbacks.run(instance, () -> policy.resolved(
+                new com.openggf.level.objects.mod.TouchOutcome(
+                        contact, com.openggf.level.objects.mod.TouchEffect.NATIVE, after, consumed)));
+    }
+
+    private static void applyModShieldChange(
+            AbstractPlayableSprite player, com.openggf.level.objects.mod.ShieldChange change) {
+        if (change == com.openggf.level.objects.mod.ShieldChange.REMOVE) {
+            player.removeShield();
+        } else if (change == com.openggf.level.objects.mod.ShieldChange.GRANT_STANDARD) {
+            player.giveShield(com.openggf.game.ShieldType.BASIC);
         }
     }
 

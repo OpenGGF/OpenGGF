@@ -53,6 +53,14 @@ public interface TitleScreenProvider {
     void update(InputHandler input);
 
     /**
+     * Updates the title screen state machine with an injected audio service so creator
+     * titles do not need ambient service lookups.
+     */
+    default void update(InputHandler input, com.openggf.audio.AudioManager audio) {
+        update(input);
+    }
+
+    /**
      * Renders the title screen.
      */
     void draw();
