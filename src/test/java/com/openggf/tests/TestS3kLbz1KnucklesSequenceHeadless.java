@@ -967,6 +967,21 @@ class TestS3kLbz1KnucklesSequenceHeadless {
     }
 
     @Test
+    void knucklesScreenInitAppliesTheEndingLayoutButSonicKeepsTheBuilding() {
+        // LBZ1_ScreenInit (sonic3k.asm:110892-110918): Knuckles branches to
+        // loc_53F06 and always applies LBZ1_ModEndingLayout, "the layout used by
+        // Knuckles in his version of the level"; Sonic at the act start does not.
+        lbzFixture().stepFrame(false, false, false, false, false);
+        assertNotEquals(0, GameServices.level().getCurrentLevel().getMap().getValue(0, 0x74, 0) & 0xFF,
+                "Sonic's LBZ1 keeps the boss-area building until the collapse.");
+
+        SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        lbzFixture().stepFrame(false, false, false, false, false);
+        assertEndingLayoutApplied();
+    }
+
+    @Test
     void sequenceSpawnsBombCollapseHelpersThenExitsAndReleasesPlayers() {
         HeadlessTestFixture fixture = lbzFixture();
         AbstractPlayableSprite player = fixture.sprite();
