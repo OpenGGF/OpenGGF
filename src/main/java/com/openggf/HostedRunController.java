@@ -341,10 +341,10 @@ final class HostedRunController {
         if (host == null || leaveReason != null) {
             return true;
         }
+        if (handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
+            LevelFrameRuntimeAccess.sampleEncounterReadiness(GameServices.levelOrNull(), encounterControlAllowed());
+        }
         try {
-            if (handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
-                LevelFrameRuntimeAccess.sampleEncounterReadiness(GameServices.levelOrNull(), encounterControlAllowed());
-            }
             if (overlay != null) {
                 overlay.update(input);
                 if (host == null || leaveReason != null) {

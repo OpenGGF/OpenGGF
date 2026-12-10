@@ -22,8 +22,9 @@ import java.util.concurrent.Callable;
  *   <li>{@link #installPreparedLevel} runs on the frame thread and performs
  *       everything the synchronous load does after construction (graphics
  *       publication, load-time palette overrides).</li>
- *   <li>The transition owner chooses the install frame. A build that is not
- *       available uses the synchronous load on that same frame.</li>
+ *   <li>Native transition owners choose the install frame and can load
+ *       synchronously when their build is unavailable. Hosted encounters on
+ *       ready-only loaders reserve a completed build before requesting an install.</li>
  * </ul>
  */
 public interface PreparableLevelLoader {

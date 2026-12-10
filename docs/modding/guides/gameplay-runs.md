@@ -214,21 +214,23 @@ Worker timing makes a run that polls readiness non-frame-deterministic. Readines
 belongs to hosted orchestration outside trace-visible and native gameplay paths.
 
 Call `startRunway(new RunHandle.Runway(sourceX, sourceWidth, left, right, wrapCameraX))`
-between steps in a loaded act. Supply flat ROM terrain at the
-departure floor and a strip that covers the current camera. Use native layout-block
+between steps in a loaded act. Supply flat ROM terrain at the departure floor and a
+strip that covers the current camera. Use native layout-block
 boundaries for `left` and `right`. A source can span whole layout columns, or select a
 16-pixel-aligned slice inside one column whose width divides the layout block. The
 engine repeats that terrain, retires arena objects in the strip, and opens the horizontal
 camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
-whole viewport fits and subtracting one repeat stays inside the strip. The engine shifts the team and its position history with
-the camera and keeps the outgoing background moving through each wrap.
+whole viewport fits and subtracting one repeat stays inside the strip. The engine
+shifts the team and its position history with the camera and keeps the outgoing
+background moving through each wrap.
 
 Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
 when the player reaches your departure condition and the matching destination is ready.
 The command returns false if the sampled build is unavailable, belongs to another
 destination, or an advance is already queued. It leaves the current act running in those
-cases. A successful command reserves the prepared build for the next boundary. Use the destination's engine zone and
-act indices, an arrival centre in world pixels, and its native music ID. Pass `-1` to keep
+cases. A successful command reserves the prepared build for the next boundary.
+Use the destination's engine zone and act indices, an arrival centre in world pixels,
+and its native music ID. Pass `-1` to keep
 the current music. The reload preserves the team's relative screen positions and the main
 player's loadout. The outgoing scenery and sprites dissolve into the new scene over 22
 level frames while the HUD and run overlay draw normally. The destination's native events

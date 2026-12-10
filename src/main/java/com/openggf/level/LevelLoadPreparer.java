@@ -17,9 +17,10 @@ import java.util.logging.Logger;
  *
  * <p>The build runs on a shared daemon thread and is a pure function of the
  * ROM, so it needs no rewind capture: a rewind that re-runs the transition
- * simply finds the slot empty and loads synchronously. A ready-only transition
- * falls back on the same frame when its worker is still running. The transition
- * owner always determines the install frame.
+ * simply finds the native slot empty and loads synchronously. Native ready-only
+ * transitions fall back on their selected frame when the worker is still running.
+ * Hosted advances use a separate slot and reserve a completed build before
+ * queueing the install. The hosted readiness sample is outside trace replay.
  */
 final class LevelLoadPreparer {
     private static final Logger LOGGER = Logger.getLogger(LevelLoadPreparer.class.getName());
