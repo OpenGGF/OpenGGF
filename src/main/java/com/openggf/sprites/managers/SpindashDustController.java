@@ -36,7 +36,8 @@ public class SpindashDustController {
 
     private final AbstractPlayableSprite sprite;
     private final PlayerSpriteRenderer renderer;
-    private final int fixedSlotIndex;
+    /** Role-keyed (leader primary, first follower secondary); Heroes mode rebinds it on a switch. */
+    private int fixedSlotIndex;
     private int frameIndex;
     private int frameTick;
     private int currentFrame;
@@ -196,6 +197,10 @@ public class SpindashDustController {
      */
     public int fixedSlotIndex() {
         return fixedSlotIndex;
+    }
+
+    void rebindFixedSlotIndex(int fixedSlotIndex) {
+        this.fixedSlotIndex = fixedSlotIndex;
     }
 
     private void updateSurfaceSplash() {

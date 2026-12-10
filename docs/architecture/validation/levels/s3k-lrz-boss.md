@@ -698,3 +698,29 @@ fresh approach still requires the predecessor's ring bank and reaches
 f810 before the first other mismatch. Wider roster and route coverage
 remain open.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).
+
+## Stream platform standing ownership (2026-12-03)
+
+`TestS3kLrzBossPlatformsHeadless` allocates two stream platforms with the
+same spawn record and seats the player on the later slot. When the first
+platform hits the boss and breaks, the later slot keeps the standing bit
+and the player keeps that support. The existing same-slot control verifies
+that the platform still dismounts its own rider when it breaks.
+
+The Sonic+Tails checkpoint return now matches the native carry at f2043.
+Its next strict mismatch is f2764. Other roster and continuous-route
+obligations remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-stream-platform-standing-ownership).
+
+## Hurt recovery at the arena wall (2026-12-03)
+
+The lava can catch Tails during the hurt routine. On the next dispatch,
+the player checks the level bounds after recovery clears the recoil speeds.
+The lava object then samples its slope at the clamped X and applies its
+fractional current. `TestPlayableHurtObjectControlMovement` covers this
+order with a standing player whose stopped recoil leaves him inside the
+wall's clamp range.
+
+The Sonic+Tails checkpoint return now matches the native wall and lava
+writes at f2764. Its next strict mismatch is Tails' animation at f4032.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--hurt-recovery-still-checks-the-arena-wall).

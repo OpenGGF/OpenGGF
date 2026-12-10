@@ -225,6 +225,8 @@ class TestSecondStrikeEnemiesNative {
         assertFalse(gunner.isDestroyed()); assertEquals(0, score.getScore());
         // Publish a normal completed object pass before the actual screen dispatcher.
         manager.update(0, sonic, List.of(tails), 3, false);
+        // HyperTouch_ChkValue reads the render bit from the completed sprite pass.
+        manager.refreshPostCameraRenderState();
         manager.poweredAttacks().apply(sonic);
         assertTrue(gunner.isDestroyed(), "native property0 screen eligibility is independent of held body contact");
         assertEquals(100, score.getScore());
@@ -453,6 +455,9 @@ class TestSecondStrikeEnemiesNative {
         setup(0);
         when(services.camera().getX()).thenReturn((short) 0x1aa0);
         when(services.camera().getY()).thenReturn((short) 0x350);
+        // BuildSprites reads the copied camera words for the render bit the screen attack tests.
+        when(services.camera().getXCopy()).thenReturn((short) 0x1aa0);
+        when(services.camera().getYCopy()).thenReturn((short) 0x350);
         AbstractObjectInstance.updateCameraBounds(0x1aa0, 0x350, 0x1f24, 0x544, 0);
         NativePositionOps.writeXPosPreserveSubpixel(sonic, 0x1c40 - 140);
         NativePositionOps.writeYPosPreserveSubpixel(sonic, 0x3c0);
@@ -460,6 +465,9 @@ class TestSecondStrikeEnemiesNative {
         var guard = enemy("GuardBadnik", "guard", 0x1c40, 0x3c0, 21);
         var gunner = enemy("ArtilleryBadnik", "artillery", 0x1ce0, 0x3c0, 22);
         manager.update(0x1aa0, sonic, List.of(tails), 1, false);
+        // HyperTouch_ChkValue reads the render bit from the completed sprite pass, so both
+        // targets must be visible for the armour and HURT gates below to be exercised.
+        manager.refreshPostCameraRenderState();
         assertEquals(0x8b, touch(guard).getCollisionFlags());
         assertEquals(1, touch(gunner).getCollisionProperty());
         manager.poweredAttacks().apply(sonic);
@@ -475,6 +483,7 @@ class TestSecondStrikeEnemiesNative {
         NativePositionOps.writeXPosPreserveSubpixel(tails, 0x1d90);
         for (int tick = 0; tick < 24; tick++) gunner.update(tick, sonic);
         manager.update(0x1aa0, sonic, List.of(tails), 2, false);
+        manager.refreshPostCameraRenderState();
         assertEquals(0, touch(gunner).getCollisionProperty());
         assertEquals(0x23, touch(gunner).getCollisionFlags());
         manager.poweredAttacks().apply(sonic);

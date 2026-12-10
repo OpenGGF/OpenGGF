@@ -75,6 +75,8 @@ connected pad:
 | North face button | Y | Triangle | Toggle debug movement mode (`debug.keys.debugMode`) when `debug.flags.debugView` is enabled |
 | Left bumper | LB | L1 | Hold to rewind live gameplay (`rewind.liveKey`) |
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
+| Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
+| Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
 | Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
@@ -121,6 +123,45 @@ Visual Trace Test Mode uses the same default key through `debug.traceRewind.key`
 | Shift + R | Rewind at double speed |
 
 Either left or right modifier works; holding both restores normal rewind speed.
+
+## Heroes mode
+
+Turn on **Heroes mode** in **Settings → Gameplay** (`characters.heroesMode`).
+With a sidekick team, you can then take control of another team member during a
+level. The member you leave behind follows as a CPU sidekick.
+
+| Key | Gamepad | Action |
+|-----|---------|--------|
+| A | Left trigger (LT/L2) | Take control of the previous team member (`characters.heroesSwitchBackKey`) |
+| S | Right trigger (RT/R2) | Take control of the next team member (`characters.heroesSwitchForwardKey`) |
+
+Heroes mode needs sidekicks. Sonic 2 and Sonic 3&K have their own; Sonic 1 and
+Sonic CD need **Borrow from** in Game Setup or a mod that adds characters. Settings
+greys the switch out when the selected game has no sidekicks. Switching is off
+during trace replay and recording, in Competition and Time Attack, and in special
+and bonus stages.
+
+A switch skips members that cannot take over right now, such as one that is hurt,
+respawning or riding an object. If nobody can, the press waits about a third of a
+second and then gives up with the game's error sound. The camera pans to the new
+leader, or cuts when it is far away.
+
+Rings, lives and score belong to the team. The HUD's life icon shows the member
+you control when the game has an icon for that character: Sonic, Tails and
+Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2. Other characters keep the
+icon of the character you started with. A shield moves to the member you
+control; invincibility and speed shoes stay with the member who collected them.
+Air countdowns follow their bodies when you switch.
+
+When the member you control turns Super, the whole team does; a CPU follower
+cannot start it. Every member takes its own Super or Hyper form when its
+emeralds allow it, with its own colours. A member without a form, such as Tails
+with only the Chaos Emeralds, gets Super invincibility and a gold shield.
+Everyone reverts together when the rings run out. If switching stops, as in a
+bonus stage or when a recording starts, the members you are not controlling
+leave their Super state and the one you control keeps its own form.
+
+Changing the setting applies from the next game.
 
 ## Zone Navigation
 

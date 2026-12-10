@@ -250,15 +250,15 @@ BizHawk 2.11 from the same Data Select inlet. The top-solid accuracy change
 `42821ffe33` binds new contacts to the 1–16 pixel window in `loc_1E45A`
 (sonic3k.asm:42044-42055). The subsequent MHZ parity work established the
 paired inlet and early route behavior
-([#603](https://github.com/OpenGGF/OpenGGF/pull/603),
-[#605](https://github.com/OpenGGF/OpenGGF/pull/605),
-[#606](https://github.com/OpenGGF/OpenGGF/pull/606),
-[#607](https://github.com/OpenGGF/OpenGGF/pull/607),
-[#608](https://github.com/OpenGGF/OpenGGF/pull/608),
-[#609](https://github.com/OpenGGF/OpenGGF/pull/609),
-[#610](https://github.com/OpenGGF/OpenGGF/pull/610),
-[#611](https://github.com/OpenGGF/OpenGGF/pull/611),
-[#613](https://github.com/OpenGGF/OpenGGF/pull/613)).
+([#603](https://git.openggf.com/OpenGGF/OpenGGF/pulls/603),
+[#605](https://git.openggf.com/OpenGGF/OpenGGF/pulls/605),
+[#606](https://git.openggf.com/OpenGGF/OpenGGF/pulls/606),
+[#607](https://git.openggf.com/OpenGGF/OpenGGF/pulls/607),
+[#608](https://git.openggf.com/OpenGGF/OpenGGF/pulls/608),
+[#609](https://git.openggf.com/OpenGGF/OpenGGF/pulls/609),
+[#610](https://git.openggf.com/OpenGGF/OpenGGF/pulls/610),
+[#611](https://git.openggf.com/OpenGGF/OpenGGF/pulls/611),
+[#613](https://git.openggf.com/OpenGGF/OpenGGF/pulls/613)).
 
 The replacement retains inputs 0–25,628, then freezes the shared
 `StageplayRoutePlanner` suffix into the script and BK2 for 31,375 rows.
@@ -280,7 +280,7 @@ The ring count remains an open parity item. At input 15,364 the engine
 has one ring and the ROM has zero while Sonic's position and velocity still
 match. At the miniboss defeat the engine has 20 rings and the ROM has 18.
 The paired route meets the same milestones in both replays.
-See the [paired route review](https://github.com/OpenGGF/OpenGGF/pull/637).
+See the [paired route review](https://git.openggf.com/OpenGGF/OpenGGF/pulls/637).
 
 In the paired Act 2 handoff, BizHawk 2.11 shows that Sonic regains
 player control after the results tally and before the title card finishes. Held Right at input 31,170
@@ -883,3 +883,26 @@ velocity throughout the tape. The title ring reset differs for one input at
 14,989, and at 15,272 BizHawk collects the opening Act 2 rings while the
 engine ring count remains zero. These ring differences do not affect any
 route milestone. No carried state was imported.
+### Miniboss signpost results dispatch — 2026-12-03
+
+`loc_838AA` (sonic3k.asm:176282-176285) starts the landed signpost at `$40`.
+`Obj_EndSignLanded` (sonic3k.asm:176294-176311) waits through zero, then locks
+Tails after his player slot has published its input. `Obj_EndSignResults`
+(sonic3k.asm:176326-176334) applies the grounded victory pose on the pass
+that allocates the results object. The slot scan determines when that child
+first runs. `TestMhzMinibossDefeat` checks the full countdown, allocation,
+and pose through the miniboss's retained slot. Cold-route, viewport, and
+native presentation coverage remain open.
+
+### Knuckles falling intro — 2026-12-03
+
+`loc_693E` (sonic3k.asm:8255-8261) sets the first player's falling
+animation and airborne bit for a fresh Knuckles entry. `Knuckles_Init`
+(sonic3k.asm:30389-30425) initializes the slot during the setup pass.
+The first `Knux_Stand_Freespace` dispatch (sonic3k.asm:30698-30712)
+then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
+
+`TestSonic3kMHZEvents#act1FreshKnucklesFallsOnTheFirstGameplayPass`
+checks both passes through a fresh production load. The Knuckles Super
+Emeralds MHZ replay covers the fall through the first landing. This is a
+bounded fresh-entry check within the existing route matrix.

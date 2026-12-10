@@ -60,10 +60,12 @@ import com.openggf.level.objects.HudStaticArt;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.PatternAtlas;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.audio.AudioManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteFadePresentation;
+import com.openggf.graphics.RenderContext;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.render.BackgroundRenderer;
 import com.openggf.level.objects.DefaultObjectServices;
@@ -663,6 +665,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         gameModule = GameServices.module();
         refreshZoneList();
         game = gameModule.createGame(source);
+        // This fresh assembly replaces level art and retires the source rewind
+        // history on completion. In-place act reloads bypass this phase and
+        // retain the live objects, SAT and native art they carry forward.
+        PatternAtlasInternalAccess.reclaimLevelPatterns(graphicsManager.getPatternAtlas());
+        // The previous load's sidekick palette contexts go too (InitArt builds this team's), before
+        // this load's palettes size the palette texture: a stale context made it taller than the
+        // same load in a fresh process, with uninitialised rows.
+        RenderContext.clearSidekickContexts();
     }
 
     /**
@@ -1064,7 +1074,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 buildObjectServices());
         objectManager.setRewindClassResolver(rewindClassResolver);
         com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
-                objectManager, gameModule, level instanceof MutableLevel);
+                objectManager, gameModule, level, currentZone);
         objectManager.initRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
         if (nativeLoads.prefix) {
             objectManager.initVblaCounter(inheritedClock);
@@ -1341,23 +1351,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void initBackgroundRenderer() {
-        // Pre-allocate the background FBO at maximum required size to avoid
-        // mid-frame GPU reallocation hitches (e.g., AIZ intro ocean->beach transition)
+        // The source layer can be wider than the rasterized background. The tile
+        // pass grows the FBO on demand when it actually needs a wider period.
         BackgroundRenderer bgRenderer = graphicsManager.getBackgroundRenderer();
         if (bgRenderer != null && bgRenderer.isInitialized()) {
-            int maxBgWidth;
-            if (zoneFeatureProvider != null && !zoneFeatureProvider.bgWrapsHorizontally()) {
-                // S3K uses full-width BG data (e.g., AIZ intro ocean-to-beach transition)
-                maxBgWidth = Math.max(cachedScreenWidth, getLayerLevelWidthPx((byte) 1));
-            } else {
-                // S1/S2 use VDP-width (512px) background periods.
-                // Pre-allocating to full level width can exceed GPU max texture size
-                // (S2: 128 blocks * 128px = 16384, right at GPU limit).
-                maxBgWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
-            }
+            int initialWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
             int fboHeight = 256 + LevelConstants.CHUNK_HEIGHT;
             graphicsManager.registerCommand(new GLCommand(GLCommand.CommandType.CUSTOM,
-                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(maxBgWidth, fboHeight)));
+                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(initialWidth, fboHeight)));
         }
     }
 
@@ -1377,7 +1378,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void updateObjectPositions() {
         if (objectManager != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
             objectManager.update(camera.getX(), playable, sidekicks, frameCounter);
@@ -1476,7 +1477,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     void updateObjectPositionsWithoutTouches(boolean advanceOscillation, boolean advanceVblankClock) {
         if (objectManager != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
 
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
@@ -1521,7 +1522,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     public void updateObjectPositionsPostPhysicsWithoutTouches(
             Runnable afterExecBeforePlacement, boolean advanceOscillation) {
         if (objectManager != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
             objectManager.update(camera.getX(), playable, sidekicks, frameCounter,
@@ -1628,7 +1629,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void updateZoneFeaturesPrePhysics() {
         if (zoneFeatureProvider != null && level != null) {
-            Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
             zoneFeatureProvider.updatePrePhysics(playable, camera.getX(), getFeatureZoneId());
         }
@@ -1679,7 +1680,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void advanceLevelFrameCounter() {
-        frameCounter++;
+        LevelFrameRuntimeAccess.advanceLevelFrameCounter(this);
     }
 
     @EngineOnly
@@ -1697,7 +1698,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         AbstractPlayableSprite playable = null;
         boolean needsPlayer = ringManager != null || zoneFeatureProvider != null || levelGamestate != null;
         if (needsPlayer) {
-            player = spriteManager.getSprite(resolveMainCharacterCode());
+            player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
         }
         if (ringManager != null) {
@@ -1738,7 +1739,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void updateEndingDemoScene() {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
 
         if (ringManager != null) {
@@ -1846,7 +1847,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     void resetPlayerState() {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player instanceof AbstractPlayableSprite playable) {
             playable.resetState();
         }
@@ -2704,7 +2705,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
         objectManager.resyncSpawnList(level.getObjects());
         com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
-                objectManager, gameModule, level instanceof MutableLevel);
+                objectManager, gameModule, level, currentZone);
         com.openggf.level.rings.RingDrawInternalAccess.bindNativeSlots(ringManager);
     }
 
@@ -3106,7 +3107,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void spawnPlayerAtStartPosition(LevelLoadContext ctx) {
         String mainCode = resolveMainCharacterCode();
-        Sprite player = spriteManager.getSprite(mainCode);
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         if (player == null) {
             LOGGER.warning("SpawnPlayer: no sprite registered for code '" + mainCode
                     + "' — skipping. Register the player sprite before loadZoneAndAct().");
@@ -3176,7 +3177,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void resetPlayerForLevelStart(LevelLoadContext ctx) {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (!(player instanceof AbstractPlayableSprite playable)) {
             return;
         }
@@ -3235,7 +3236,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     void initCameraForLevel(boolean initializeLoadRegisters,
                             com.openggf.game.session.LevelEntryProvenance entryProvenance,
                             Integer restoredCameraMaxY) {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (!(player instanceof AbstractPlayableSprite playable)) {
             checkpointCoordinator.consumePersistentRespawnForCameraSnap();
             return;
@@ -3406,7 +3407,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     private void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
         spriteManager.removeTemporarySidekicks();
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player == null) {
             return;
         }
@@ -3886,7 +3887,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 objectManager.initVIntRunCounterPhaseOffset(inheritedVIntRunCounterPhaseOffset);
             }
 
-            frameCounter = com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule);
+            LevelFrameRuntimeAccess.resetLevelFrameCounter(this, com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule));
             seamlessTransitionExecutor.resetFrameCounterBridge();
             activateScheduledPlaybackForLoadedLevel();
             // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_SUCCESS
@@ -4103,7 +4104,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     private AbstractPlayableSprite mainPlayableSprite() {
-        Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         return player instanceof AbstractPlayableSprite playable ? playable : null;
     }
 
@@ -4334,10 +4335,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 touchResponseTable,
                 graphicsManager,
                 camera,
-                buildObjectServices());
+                buildObjectServices(), previousObjectManager);
         objectManager.setRewindClassResolver(rewindClassResolver);
         com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
-                objectManager, gameModule, level instanceof MutableLevel);
+                objectManager, gameModule, level, currentZone);
         objectManager.inheritRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
         var modulePolicies = gameModule.getPolicies();
         GameRules gameRules = modulePolicies != null ? modulePolicies.rules() : null;
@@ -4908,7 +4909,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         currentZone = 0;
         currentAct = 0;
         apparentAct = 0;
-        frameCounter = 0;
+        LevelFrameRuntimeAccess.resetLevelFrameCounter(this, 0);
         seamlessTransitionExecutor.resetFrameCounterBridge();
         seamlessTransitionExecutor.resetFrameMarkers();
         transitions.resetState();
@@ -4941,7 +4942,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void resetFrameCounter() {
-        this.frameCounter = 0;
+        LevelFrameRuntimeAccess.resetLevelFrameCounter(this, 0);
         seamlessTransitionExecutor.resetFrameCounterBridge();
         seamlessTransitionExecutor.resetFrameMarkers();
     }

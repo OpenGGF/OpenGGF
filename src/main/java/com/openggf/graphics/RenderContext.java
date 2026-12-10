@@ -85,6 +85,23 @@ public class RenderContext {
     static void releaseScopedPaletteBank(Object token) { scopedPaletteReservations.remove(token); }
 
     /**
+     * Lowers the scoped high water to the banks still reserved. Only the palette textures' owner
+     * calls this, when it discards them: the next texture is built at the new height, so no UV
+     * outlives the shrink. Without it a bank reserved once (an encounter's donor colours, Heroes
+     * mode's gold shield) kept every later session's texture taller, and the unused rows of a new
+     * texture are not initialised, so a later game's uploaded palette depended on earlier sessions.
+     */
+    static void lowerScopedPaletteHighWater() {
+        int high = LINES_PER_CONTEXT;
+        for (int base : scopedPaletteReservations.values()) high = Math.max(high, base + LINES_PER_CONTEXT);
+        scopedPaletteHighWater = high;
+        int next = high;
+        for (RenderContext ctx : donorContexts.values()) next = Math.max(next, ctx.paletteLineBase + LINES_PER_CONTEXT);
+        for (RenderContext ctx : sidekickContexts) next = Math.max(next, ctx.paletteLineBase + LINES_PER_CONTEXT);
+        nextPaletteBase = next;
+    }
+
+    /**
      * An unregistered context over a reserved bank whose rows its owner composes and uploads
      * itself ({@link AppearancePalettes}); donor/sidekick lookups never see it.
      */

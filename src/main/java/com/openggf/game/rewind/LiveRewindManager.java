@@ -502,6 +502,18 @@ public final class LiveRewindManager {
     public void recordExternalFrame(GameplayModeContext executedOwner, GameMode mode,
             SpecialStageProvider executedProvider, BonusStageProvider executedBonusProvider,
             boolean nonRewindableTransitionPending, InputHandler input, boolean seamlessTransitionCompleted) {
+        recordExternalFrame(executedOwner, mode, executedProvider, executedBonusProvider,
+                nonRewindableTransitionPending, input, seamlessTransitionCompleted, false);
+    }
+
+    public void recordExternalPauseWait(GameplayModeContext owner, InputHandler input) {
+        recordExternalFrame(owner, GameMode.LEVEL, null, null, false, input, false, true);
+    }
+
+    private void recordExternalFrame(GameplayModeContext executedOwner, GameMode mode,
+            SpecialStageProvider executedProvider, BonusStageProvider executedBonusProvider,
+            boolean nonRewindableTransitionPending, InputHandler input, boolean seamlessTransitionCompleted,
+            boolean campaignPauseWait) {
         reconcileBinding();
         drainBoundaries();
         if (releasePending || parked || executedOwner != boundOwner || !ready(executedOwner)
@@ -530,7 +542,7 @@ public final class LiveRewindManager {
         // completes later, after InputHandler.update() has consumed those edges.
         var capturedInput = LiveRewindInputSource.captureFrame(input, config);
         var pacing = LiveRewindPacingFrame.capture(mode, installedGameplayMode,
-                mode == GameMode.SPECIAL_STAGE ? installedSpecialProvider : null, input);
+                mode == GameMode.SPECIAL_STAGE ? installedSpecialProvider : null, input, campaignPauseWait);
         Object identity = installationIdentity;
         RewindController controller = rewindController;
         LiveRewindInputSource recordedInputs = inputSource;
@@ -844,15 +856,15 @@ public final class LiveRewindManager {
     }
 
     private int stepBackward(int steps) {
-        int completed = 0;
         int permitted = budget.permittedSteps(steps);
-        for (int i = 0; i < permitted; i++) {
-            if (!rewindController.stepBackward()) {
-                break;
-            }
-            completed++;
-            budget.spend(1);
-            if (!deferredBoundaries.isEmpty()) break;
+        if (permitted <= 0) {
+            drainBoundaries();
+            return 0;
+        }
+        int completed = rewindController.stepBackwardFrames(
+                permitted, () -> !deferredBoundaries.isEmpty());
+        if (completed > 0) {
+            budget.spend(completed);
         }
         drainBoundaries();
         return completed;

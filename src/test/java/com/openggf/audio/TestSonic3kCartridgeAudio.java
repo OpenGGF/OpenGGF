@@ -3,6 +3,8 @@ package com.openggf.audio;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.rewind.AudioLogicalSnapshot;
 import com.openggf.audio.smps.SmpsSequencer;
+import com.openggf.audio.synth.ChipWriteObserver;
+import com.openggf.audio.synth.FastYm2612Chip;
 import com.openggf.audio.synth.NativeCompatiblePcmOutput;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.PhysicalImage;
@@ -12,6 +14,7 @@ import com.openggf.data.RomImageCatalogue;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.tests.RomTestUtils;
@@ -26,8 +29,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -37,7 +42,7 @@ import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Actual production no-device synthesis; audible output is required, waveform parity is not claimed. */
+/** ROM-backed production no-device audio coverage. */
 @RequiresRom(SonicGame.SONIC_3K)
 class TestSonic3kCartridgeAudio {
     private AudioManager audio;
@@ -83,6 +88,61 @@ class TestSonic3kCartridgeAudio {
                 Arguments.of(SONIC_KNUCKLES, 0x25), Arguments.of(SONIC_KNUCKLES, 0x1F),
                 Arguments.of(SONIC_KNUCKLES, 0x0F), Arguments.of(SONIC_KNUCKLES, 0x10),
                 Arguments.of(LOCKED_ON, 0x01));
+    }
+
+    @Test
+    void fastCoreAngelIslandMusicAndDacDrumsMatchBaselinePresentationPcm() throws Exception {
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.REGION, "NTSC");
+        config.setSessionOverride(SonicConfiguration.AUDIO_FM_CORE, "fast");
+        config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, true);
+        audio.setNativeCompatiblePcmCapture(null);
+        audio.setBackend(new HeadlessSmpsAudioBackend(config, GameServices.profiler(), audio, audio));
+        install(LOCKED_ON);
+
+        class MusicWrites implements ChipWriteObserver {
+            int dacBytes;
+            int psgWrites;
+
+            @Override public void onYm2612Write(int port, int register, int value) {}
+            @Override public void onPsgWrite(int value) { psgWrites++; }
+            @Override public boolean observesPhysicalWrites() { return true; }
+
+            @Override
+            public void onYm2612BusWrite(long cycle, int busPort, int value, PhysicalWriteOrigin origin) {
+                if (busPort == 1 && origin == PhysicalWriteOrigin.DAC_STREAM) {
+                    dacBytes++;
+                }
+            }
+        }
+        MusicWrites writes = new MusicWrites();
+        audio.setChipWriteObserver(writes);
+
+        int song = LOCKED_ON.musicId(Sonic3kMusic.AIZ1.id);
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (LiveCaptureAudioHandle capture = audio.attachShadowCaptureForTesting(60)) {
+            short[] packet = new short[capture.maxStereoFramesPerPacket() * 2];
+            audio.playMusic(song);
+            for (int frame = 0; frame < 96; frame++) {
+                present(1);
+                int frames = capture.drainPresentationFrame(packet);
+                assertEquals(800, frames, "48 kHz presentation packet " + frame);
+                for (int sample = 0; sample < frames * 2; sample++) {
+                    digest.update((byte) packet[sample]);
+                    digest.update((byte) (packet[sample] >>> 8));
+                }
+            }
+        } finally {
+            audio.setChipWriteObserver(null);
+        }
+        var presentation = audio.captureLogicalSnapshot().presentation();
+        assertEquals(song, presentation.activeMusic().musicId());
+        assertInstanceOf(FastYm2612Chip.Snapshot.class, presentation.smpsSession().physical().synth().ym());
+        assertTrue(writes.dacBytes > 0, "the song must actually stream drum bytes");
+        assertTrue(writes.psgWrites > 0, "the song must drive the PSG");
+        // SHA-256 of interleaved little-endian shorts from base 3f42f5a5b2.
+        assertEquals("a50efa3950fff9df9099f5b0e151dcf7b0a5fa791cc16896be39c3ae76c5bac7",
+                HexFormat.of().formatHex(digest.digest()));
     }
 
     @ParameterizedTest(name = "{0} native song {1}")

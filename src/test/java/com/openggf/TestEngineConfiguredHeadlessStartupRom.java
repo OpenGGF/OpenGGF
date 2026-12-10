@@ -111,7 +111,11 @@ class TestEngineConfiguredHeadlessStartupRom {
     }
 
     @Test
-    void directLaunchRefusesAnOversizeTeamAndReturnsToTheHub() throws Exception {
+    void directLaunchAdmitsAThousandFollowerTeamOnSharedArt() throws Exception {
+        // 1,024 Tails once exhausted the sidekick range with a private bank each and returned
+        // to the hub. Followers after the first sidekick now share one resident copy of their
+        // art, so the team launches. TestTeamArtAdmission and TestLevelPlayableArtInitializerModArt
+        // keep the refusal path covered with teams that do exceed a limit.
         var config = services.configuration();
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
@@ -121,12 +125,11 @@ class TestEngineConfiguredHeadlessStartupRom {
 
         engine.initializeConfiguredHeadlessSession(new InputHandler(), new NullAudioBackend());
 
-        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
-        assertNull(SessionManager.getCurrentWorldSession());
-        var detail = com.openggf.game.MasterTitleScreen.class.getDeclaredField("launchErrorDetail");
-        detail.setAccessible(true);
-        assertEquals("This team needs more space for character art. Choose fewer sidekicks and try again.",
-                detail.get(engine.getMasterTitleScreen()));
+        assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        var sidekicks = com.openggf.game.GameServices.sprites().getSidekicks();
+        assertEquals(1024, sidekicks.size());
+        assertFalse(com.openggf.sprites.render.SharedPlayableArt.isShared(sidekicks.getFirst().getSpriteRenderer()));
+        assertTrue(com.openggf.sprites.render.SharedPlayableArt.isShared(sidekicks.getLast().getSpriteRenderer()));
     }
 
     private void assertRealConfiguredStartupRetainsOwner(boolean synthesisEnabled) {

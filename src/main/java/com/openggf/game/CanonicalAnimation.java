@@ -2,7 +2,7 @@ package com.openggf.game;
 
 /**
  * Cross-game animation vocabulary covering the union of all player animations
- * across Sonic 1, Sonic 2, and Sonic 3&K.
+ * across Sonic 1, Sonic 2, Sonic 3&amp;K, and Sonic CD.
  *
  * <p>Each entry represents a logical animation state that exists in at least one
  * game in the mainline Sonic series. Game-specific animation ID tables map their
@@ -11,12 +11,13 @@ package com.openggf.game;
  *
  * <p>Groupings:</p>
  * <ul>
- *   <li><b>Core movement</b> - shared across all three games</li>
+ *   <li><b>Core movement</b> - shared across all four games</li>
  *   <li><b>Combat/state</b> - hurt, death, and drowning states</li>
  *   <li><b>S1-specific</b> - animations unique to Sonic 1 (warp, surf, etc.)</li>
  *   <li><b>Shared</b> - float and hang states present in multiple games</li>
  *   <li><b>S2+</b> - animations introduced in Sonic 2 (spindash, skid, fly, etc.)</li>
- *   <li><b>S3K</b> - animations introduced in Sonic 3&K (glide, blink, victory, etc.)</li>
+ *   <li><b>S3K</b> - animations introduced in Sonic 3&amp;K (glide, blink, victory, etc.)</li>
+ *   <li><b>Sonic CD</b> - animations introduced in Sonic CD (peel-out, 3D ramp, mini, booster, etc.)</li>
  *   <li><b>Super</b> - Super Sonic transformation</li>
  * </ul>
  */
@@ -247,5 +248,45 @@ public enum CanonicalAnimation {
     /** Optional forward/down strike pose. */
     HOMING_DIVE_FORWARD_DOWN,
     /** Optional vertical down strike pose. */
-    HOMING_DIVE_DOWN
+    HOMING_DIVE_DOWN,
+
+    // -------------------------------------------------------------------------
+    // S3K & Sonic CD extended poses
+    // -------------------------------------------------------------------------
+
+    /** Active horizontal gliding pose (Knuckles, S3K / KiS2). */
+    GLIDE,
+
+    /** Intro hurt/tumble pose (S3K AniSonic19 / AniTails19 / AniKnuckles19). */
+    HURT_INTRO,
+
+    /** Super Peel-Out high-speed run (Sonic CD). */
+    PEELOUT,
+
+    /** 3-minute boredom give-up sequence (Sonic CD). */
+    GIVE_UP,
+
+    /** Horizontal rotating pole hang (Sonic CD WWZ, static-frame $FC script). */
+    HANG_POLE,
+
+    /** Standing rotation on spinning disc/platform (Sonic CD, static-frame $FC script). */
+    STAND_ROTATE,
+
+    /** Pseudo-3D ramp running (Sonic CD). */
+    RUN_3D,
+
+    /** Pseudo-3D ramp rolling (Sonic CD). */
+    ROLL_3D,
+
+    /** Falling away from a pseudo-3D ramp (Sonic CD). */
+    FALL_AWAY,
+
+    /** Growing back from mini form (Sonic CD MMZ). */
+    GROW,
+
+    /** Shrinking into mini form (Sonic CD MMZ). */
+    SHRINK_MINI,
+
+    /** Launcher boost pose (Sonic CD WWZ). */
+    BOOSTER
 }

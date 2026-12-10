@@ -7,18 +7,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URL;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /** Session-owned exact profiled-load lookup with warn-once immediate fallback. */
 public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
     private static final ObjectMapper MAPPER = new ObjectMapper(
             new JsonFactory().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
+    private static final Map<String, ParsedManifest> RESOURCES = new ConcurrentHashMap<>();
 
     private final String serviceModel;
     private final Map<Key, LoadTimeDecision> decisions;
@@ -26,21 +30,40 @@ public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
     private final Consumer<String> warningSink;
     private final Set<Key> warnedMissing = new HashSet<>();
 
-    private ProfiledLoadTimeManifest(
-            String serviceModel,
-            Map<Key, LoadTimeDecision> decisions,
-            Estimator estimator,
-            Consumer<String> warningSink) {
-        this.serviceModel = serviceModel;
-        this.decisions = Map.copyOf(decisions);
-        this.estimator = estimator;
+    private ProfiledLoadTimeManifest(ParsedManifest manifest, Consumer<String> warningSink) {
+        this.serviceModel = manifest.serviceModel();
+        this.decisions = manifest.decisions();
+        this.estimator = manifest.estimator();
         this.warningSink = warningSink;
+    }
+
+    /** Shares the immutable contents of a static classpath resource across sessions. */
+    public static ProfiledLoadTimeManifest loadResource(
+            URL resource, Consumer<String> warningSink) throws IOException {
+        Objects.requireNonNull(resource, "resource");
+        Objects.requireNonNull(warningSink, "warningSink");
+        try {
+            ParsedManifest manifest = RESOURCES.computeIfAbsent(resource.toExternalForm(), ignored -> {
+                try (InputStream input = resource.openStream()) {
+                    return parse(input);
+                } catch (IOException exception) {
+                    throw new UncheckedIOException(exception);
+                }
+            });
+            return new ProfiledLoadTimeManifest(manifest, warningSink);
+        } catch (UncheckedIOException exception) {
+            throw exception.getCause();
+        }
     }
 
     public static ProfiledLoadTimeManifest load(
             InputStream input, Consumer<String> warningSink) throws IOException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(warningSink, "warningSink");
+        return new ProfiledLoadTimeManifest(parse(input), warningSink);
+    }
+
+    private static ParsedManifest parse(InputStream input) throws IOException {
         JsonNode root;
         try (JsonParser parser = MAPPER.getFactory().createParser(input)) {
             root = MAPPER.readTree(parser);
@@ -104,8 +127,7 @@ public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
                         "duplicate load-time manifest key: " + key);
             }
         }
-        return new ProfiledLoadTimeManifest(
-                serviceModel, decisions, estimator, warningSink);
+        return new ParsedManifest(serviceModel, Map.copyOf(decisions), estimator);
     }
 
     @Override
@@ -226,6 +248,10 @@ public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
                         "unknown " + description + " field: " + field);
             }
         });
+    }
+
+    private record ParsedManifest(
+            String serviceModel, Map<Key, LoadTimeDecision> decisions, Estimator estimator) {
     }
 
     private record Key(HardwareWorkKind kind, String fingerprint) {

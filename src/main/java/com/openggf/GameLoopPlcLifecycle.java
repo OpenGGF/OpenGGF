@@ -68,7 +68,9 @@ final class GameLoopPlcLifecycle {
                 && GameLoopPlcLifecycle.updateTitleCardProvider(
                         frameContext, frame, titleCard, gameplayMode,
                         () -> { if (nativeTitleClockOwned) levelManager.advanceTitleCardVblankOnly(); });
-        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) return new TitleLoadScan(true, false, false, false, null);
+        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) {
+            return new TitleLoadScan(true, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
+        }
 
         return new TitleLoadScan(false, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
     }
@@ -144,6 +146,16 @@ final class GameLoopPlcLifecycle {
             finally { bindFrame.accept(null); }
         }, beforeFade);
         completeMenu.run();
+    }
+
+    static boolean isPreTitleDisplayPending(LevelManager level) {
+        return level != null && com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(level);
+    }
+
+    /** The resumed display wait finished in Level mode and consumed the pending title request. */
+    static boolean releasedPreTitleDisplay(LevelManager level, boolean displayWasPending, GameMode mode) {
+        return displayWasPending && !isPreTitleDisplayPending(level)
+                && mode == GameMode.LEVEL && level.consumeTitleCardRequest();
     }
 
     static boolean resumeNativeInitialization(LevelManager level, boolean beforeTitleMode,

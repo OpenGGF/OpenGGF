@@ -73,11 +73,18 @@ public final class LevelFrameStep {
     public static FrameAdmission admit(
             LevelFrameContext context, LevelManager levelManager,
             boolean startEdgePressed) {
+        return admit(levelManager, () -> {
+            GameStateManager gameState = context.gameStateManager();
+            return gameState != null && gameState.applyPauseToggle(startEdgePressed);
+        }, context);
+    }
+
+    static FrameAdmission admit(LevelManager levelManager, java.util.function.BooleanSupplier holdsPause,
+                                LevelFrameContext context) {
         if (StagePaletteWait.pending(levelManager) != null) {
             return new FrameAdmission(LevelFrameResult.HELD);
         }
-        GameStateManager gameState = context.gameStateManager();
-        if (gameState != null && gameState.applyPauseToggle(startEdgePressed)) {
+        if (holdsPause.getAsBoolean()) {
             return new FrameAdmission(LevelFrameResult.PAUSED);
         }
         if (levelManager.consumePendingInitialProcessSpritesPass()) {
@@ -719,7 +726,12 @@ public final class LevelFrameStep {
             context.runtimeArtCoordinator()
                     .deferProductionSubmissionForHeldLoopTail();
         }
-        serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && frame.defersLoopTailPreparation()) {
+            HardwareBoundaryDispatch.serviceOrdinaryLevelPostObjects(context.runtimeArtCoordinator(),
+                    context.hardwareTiming(), context.hardwareTimingBoundaryObserver());
+        } else {
+            serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        }
 
         // ROM LevelLoop (docs/skdisasm/sonic3k.asm:7919) services the direct queue
         // runs after this iteration's Process_Kos_Module_Queue (7908) and before

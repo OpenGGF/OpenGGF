@@ -3,6 +3,7 @@ package com.openggf.graphics.shaderlib;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -24,6 +25,7 @@ public final class RewindVhsEffectPass {
     static final String SHADER_RESOURCE = "/shaders/shader_vhs_rewind.glsl";
 
     private final DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
+    private final Map<String, Float> dynamicUniforms = new HashMap<>(8);
     private boolean activated;
     private boolean failed;
     private int frameCounter;
@@ -95,9 +97,11 @@ public final class RewindVhsEffectPass {
         // from FrameCount * speed, or a speed change would teleport the bands.
         scrollPhase = advanceScrollPhase(
                 scrollPhase, Math.max(speed, 0.0f) * scrollDirection);
-        pipeline.apply(vpX, vpY, vpW, vpH, frameCounter,
-                Map.of("RewindIntensity", intensity, "RewindSpeed", speed,
-                        "RewindScroll", scrollPhase, "RewindTearBands", tearBands ? 1.0f : 0.0f));
+        dynamicUniforms.put("RewindIntensity", intensity);
+        dynamicUniforms.put("RewindSpeed", speed);
+        dynamicUniforms.put("RewindScroll", scrollPhase);
+        dynamicUniforms.put("RewindTearBands", tearBands ? 1.0f : 0.0f);
+        pipeline.apply(vpX, vpY, vpW, vpH, frameCounter, dynamicUniforms);
         // Wrap well below the int range: the shader's sin-hash needs FrameCount
         // to stay small for float precision, long before a 32-bit wrap would occur.
         frameCounter = (frameCounter + 1) & 0xFFFF;

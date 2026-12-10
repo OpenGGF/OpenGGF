@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -1055,7 +1056,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             int latchedLogicalInput = player.getLogicalInputState();
             visualControlOwners.acquire(player).setControlLocked(true);
             if (defeatWalkFrameCounter == 0) {
-                visualControlOwners.acquire(player).setForcedInputMask(latchedLogicalInput);
+                // The latched word keeps its pressed byte as well as its held byte.
+                PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(player), latchedLogicalInput,
+                        player.isLogicalJumpPressActive() ? AbstractPlayableSprite.INPUT_JUMP : 0);
             } else {
                 visualControlOwners.acquire(player).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
             }
@@ -1172,7 +1175,10 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             // explosions can crowd it out. FixBugs=1 uses PlayMusic instead.
             services().playSfx(0xF9);
             releaseAllEndingSidekicks();
-            services().requestCreditsTransition();
+            // loc_3D9D6 (s2.asm:83196-83225) sets GameModeID_EndingSequence, DEZ's exit;
+            // an isolated act completes here instead.
+            com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                    () -> services().requestCreditsTransition());
             defeatPhase = 10;
             setDestroyed(true);
         }
@@ -2578,7 +2584,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                     : renderManager.getRenderer(Sonic2ObjectArtKeys.DEZ_BOSS);
             if (renderer == null || !renderer.isReady()) return;
             if (detonating) {
-                renderer.drawFrameIndex(detonateFrame, currentX, currentY, false, false);
+                // loc_3DF4C (s2.asm:83809-83814) uses Obj58 mappings with low VDP priority.
+                renderer.drawFrameIndexForcedPriority(detonateFrame, currentX, currentY, false, false, -1, false);
             } else {
                 renderer.drawFrameIndex(FRAME_BOMB, currentX, currentY, false, false);
             }

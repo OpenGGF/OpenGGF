@@ -33,7 +33,7 @@ This documentation review did not rerun those gameplay checks.
 - Per-zone level events (camera boundaries, zone-specific triggers).
 - Ending sequence and credits, including the credits demos.
 - The idle title plays the Green Hill, Marble, Spring Yard and first Special
-  Stage ROM demos. [PR #527](https://github.com/OpenGGF/OpenGGF/pull/527)
+  Stage ROM demos. [PR #527](https://git.openggf.com/OpenGGF/OpenGGF/pulls/527)
 - SMPS audio with S1-specific driver configuration.
 
 ### Known gaps
@@ -82,10 +82,10 @@ This documentation review did not rerun those gameplay checks.
 - The idle title plays the Emerald Hill, Chemical Plant, Aquatic Ruin and
   Casino Night ROM demos. Sonic 2 opens with split-screen Sonic and Tails.
   With the lock-on ROM, Knuckles in Sonic 2 runs the rotation solo.
-  [PR #497](https://github.com/OpenGGF/OpenGGF/pull/497)
+  [PR #497](https://git.openggf.com/OpenGGF/OpenGGF/pulls/497)
 - Native item-placement debug mode with cartridge-specific object lists in
   Sonic 2 and in Knuckles in Sonic 2 with its lock-on ROM.
-  [PR #492](https://github.com/OpenGGF/OpenGGF/pull/492)
+  [PR #492](https://git.openggf.com/OpenGGF/OpenGGF/pulls/492)
 - Two-player Competition: Emerald Hill, Mystic Cave, Casino Night and the
   special stage, with results.
 - SMPS music and sound effects.
@@ -132,7 +132,7 @@ every character, team, donor and viewport remains unqualified.
 - Title, level select and eight-slot Data Select screens, with team selection.
 - The locked-on idle title plays the Angel Island, Hydrocity, Marble Garden,
   Flying Battery, Sandopolis and second Super Emerald stage ROM demos.
-  [PR #527](https://github.com/OpenGGF/OpenGGF/pull/527)
+  [PR #527](https://git.openggf.com/OpenGGF/OpenGGF/pulls/527)
 - Blue Sphere special stages and all three bonus-stage families: Gumball,
   Glowing Spheres and Slot Machine.
 - Shields, underwater state, palette cycling, dynamic art loading and rewind.
@@ -195,7 +195,7 @@ for the remaining startup and gameplay dependencies.
 
 The [first-run setup guide](getting-started.md#first-launch) can find the USA
 disc alongside cartridge games when you scan a folder.
-[PR #525](https://github.com/OpenGGF/OpenGGF/pull/525)
+[PR #525](https://git.openggf.com/OpenGGF/OpenGGF/pulls/525)
 
 Point the engine at the disc image (the `.cue` sheet with all 35 track files
 beside it, or a lossless `.chd` made from that set with MAME's `chdman createcd`)
@@ -254,7 +254,7 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   special-stage attract demos and both endings with credits.
 - The idle title also plays three disc-backed stage demos: Palmtree Panic
   Act 1 Present (R11A), Tidal Tempest Act 3 Good Future (R43C) and Metallic
-  Madness Act 2 Present (R82A). [PR #417](https://github.com/OpenGGF/OpenGGF/pull/417)
+  Madness Act 2 Present (R82A). [PR #417](https://git.openggf.com/OpenGGF/OpenGGF/pulls/417)
 - Clearing Special Stage 8 opens an OpenGGF acknowledgement with the disc's
   ending music. Choose **Back to title** to dismiss it. The visit preserves
   your saves and Time Stones.

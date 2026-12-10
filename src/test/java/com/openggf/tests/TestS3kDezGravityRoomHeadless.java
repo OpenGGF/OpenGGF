@@ -425,6 +425,11 @@ class TestS3kDezGravityRoomHeadless {
 
     @Test
     void sonicOneDonorClearsAllSixPanelsAndExits() {
+        var donorRom = RomTestUtils.ensureSonic1RomAvailable();
+        if (donorRom != null) {
+            SonicConfigurationService.getInstance()
+                    .setSessionOverride(SonicConfiguration.SONIC_1_ROM, donorRom.getAbsolutePath());
+        }
         driveSixPanelRoute("s1");
     }
 

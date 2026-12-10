@@ -13,12 +13,24 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 
 import java.util.List;
 
 /** SKL $4F, Obj_DEZStaircase / loc_47658..loc_47814 (sonic3k.asm:93368-93557). */
 public final class S3kDezStaircaseObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, SolidObjectProvider, SolidObjectListener, ObjectVisualFacing.NonDirectional {
+        implements RewindRecreatable, SolidObjectProvider, SolidObjectListener, ObjectVisualFacing.NonDirectional,
+        RomObjectCodePointerProvider {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_DEZStaircase (sonic3k.asm:93368) installs only
+        // loc_476EA (:93422).
+        // Every routine is $0004xxxx. Its SolidObjectFull rides publish Status_OnObj with this
+        // interact, so sub_13EFC (sonic3k.asm:26856-26883) reads the word for the Tails CPU.
+        return 0x0004;
+    }
+
 
     // Native linked block positions and tilt/height order are terrain geometry without logical horizontal facing.
     private static final SolidObjectParams SOLID = SolidObjectParams.of(0x1B, 0x10, 0x11);

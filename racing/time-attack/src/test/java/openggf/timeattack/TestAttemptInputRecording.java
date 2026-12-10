@@ -30,6 +30,44 @@ class TestAttemptInputRecording {
         assertTrue(bytes.size()<AttemptInputRecording.MAX_ENCODED_BYTES);
         assertThrows(java.io.IOException.class,()->AttemptInputRecording.decodeChecked(bytes.toByteArray()));
     }
+    @Test
+    void arenaOptionsAreRecordedAndHashedWhileVersionThreeStillDecodes() throws Exception {
+        java.util.function.IntFunction<AttemptInputRecording> arena = laps -> {
+            var rec = new AttemptInputRecording(new AttemptStartDescriptor("s3k", 4, 0, "sonic", "fp",
+                    com.openggf.mods.run.TrackKind.ARENA, CompetitionRoomSettings.Mode.COMPETITION,
+                    com.openggf.game.arena.MonitorRule.OFF,
+                    com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT, false,
+                    new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, laps)));
+            rec.appendFrame(3, false);
+            return rec;
+        };
+        var seven = arena.apply(7);
+        var decoded = AttemptInputRecording.decodeChecked(seven.encode());
+        assertEquals(seven.start(), decoded.start());
+        assertEquals(7, decoded.start().arenaOptions().laps());
+        assertFalse(java.util.Arrays.equals(seven.sha256(), arena.apply(5).sha256()), "the lap total is hashed");
+        // A version 3 recording (no arena options) decodes as the native default and re-encodes unchanged.
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(3); out.writeUTF("s3k"); out.writeByte(0); out.writeByte(0); out.writeUTF("sonic");
+            out.writeUTF("fp"); out.writeUTF("ARENA"); out.writeUTF("COMPETITION"); out.writeUTF("COMPETITION_ITEMS");
+            out.writeUTF("FAST_FROM_CHECKPOINT"); out.writeBoolean(false); out.writeInt(1); out.writeByte(0);
+            out.writeShort(0);
+        }
+        var legacy = AttemptInputRecording.decodeChecked(bytes.toByteArray());
+        assertEquals(com.openggf.game.arena.ArenaOptions.DEFAULT, legacy.start().arenaOptions());
+        assertArrayEquals(bytes.toByteArray(), legacy.encode());
+    }
+
+    @Test
+    void actAttemptsCarryNoArenaOptions() {
+        assertThrows(IllegalArgumentException.class, () -> new AttemptStartDescriptor("s3k", 0, 0, "sonic", "fp",
+                com.openggf.mods.run.TrackKind.ACT, CompetitionRoomSettings.Mode.TIME_ATTACK,
+                com.openggf.game.arena.MonitorRule.NORMAL,
+                com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_START, false,
+                new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, 3)));
+    }
+
     private static AttemptStartDescriptor start() {
         return new AttemptStartDescriptor("s3k", 0, 0, "sonic", "0.6:cafe1234");
     }

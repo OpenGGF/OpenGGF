@@ -1801,6 +1801,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		fastVerticalScrollRequested = true;
 	}
 
+	/** Clears the pending request when a later object slot overwrites it. */
+	void clearFastVerticalScrollRequest() {
+		fastVerticalScrollRequested = false;
+	}
+
 	/**
 	 * Requests ROM {@code Scroll_force_positions} behavior for the next camera
 	 * update. Instead of tracking the focused sprite, the camera-position math
@@ -1906,7 +1911,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (mainCode == null || mainCode.isBlank()) {
 			mainCode = "sonic";
 		}
-		Sprite candidate = sm.getSprite(mainCode);
+		Sprite candidate = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(sm, mainCode);
 		if (candidate instanceof AbstractPlayableSprite aps) {
 			focusedSprite = aps;
 		}

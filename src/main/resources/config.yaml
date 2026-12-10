@@ -36,6 +36,10 @@ ui:
 gameplay:
   loadTimeSimulation: "FAST"   # FAST (hand-tuned copy of the measured profile), PROFILED, NONE, or REALISTIC (warns; uses PROFILED)
 
+# ── Objects ──
+objects:
+  slotCapacity: "AUTO"   # ROM, EXTENDED, or AUTO for widescreen EDGE and qualifying mutators
+
 # ── Configuration ──
 config:
   preserveExplicitDefaults: false   # Keep explicitly listed default-valued settings when converting an older full config
@@ -103,6 +107,9 @@ hub:
 characters:
   main: "sonic"   # Sprite code of the main playable character
   sidekick: "tails"   # Sprite code of the CPU sidekick; empty string disables the sidekick
+  heroesMode: false   # Heroes mode: with a sidekick team, the switch keys (gamepad LT/RT) hand control to another team member
+  heroesSwitchBackKey: A   # Heroes mode: hand control to the previous team member (gamepad LT/L2)
+  heroesSwitchForwardKey: S   # Heroes mode: hand control to the next team member (gamepad RT/R2)
   dataSelectExtraCombos: ""   # Semicolon-separated extra player combos for the data select screen
 
 # ── ROMs ──
@@ -190,7 +197,7 @@ launch:
 
 # ── Discord Rich Presence ──
 discord:
-  enabled: false   # Enable Discord Rich Presence updates
+  enabled: true    # Enable Discord Rich Presence updates
   showTimer: true   # Show the level timer in Rich Presence
   showZone: true   # Show the zone and act in Rich Presence
 

@@ -165,4 +165,29 @@ class TestHostRoundEngineCompetition {
         assertEquals(1,engine.page(0,10,"BEST_LAP").getFirst().bestLapFrames());
         engine.setPublishUnverifiedStandings(false); assertEquals(2,engine.standings().size());
     }
+    @Test void arenaFinishesNeedTheRoomsLapTotalNotTheNativeFive() {
+        assertTrue(engine.startRound(new ControlMessage.RoundConfig("s3k", 0, 0, 600, "OPEN", null, "ARENA",
+                "COMPETITION", "ITEMS", 30, 10, 3)));
+        // The bundled profile describes the native five laps; the room's three decide.
+        engine.profile(new TrackValidationProfile(5632, 896, 32, 60, 1024, 0, 5, 12));
+        engine.register(0, "p0", "Player0", "sonic");
+        now = 10_000; engine.onTick();
+        assertTrue(engine.startAttempt("p0", 1));
+        var five = new ControlMessage.AttemptFinish(1,100,240,340,List.of(20,20,20,20,20),List.of(),"ab".repeat(32),"cd".repeat(32),null);
+        assertNull(engine.onAttemptFinish(0,"p0",null,"P","sonic",five,false), "five laps in a three-lap room");
+        var three = new ControlMessage.AttemptFinish(1,100,240,340,List.of(30,30,40),List.of(),"ab".repeat(32),"cd".repeat(32),null);
+        assertNotNull(engine.onAttemptFinish(0,"p0",null,"P","sonic",three,false));
+        assertEquals(List.of(30,30,40), engine.standings().getFirst().lapFrames());
+    }
+    @Test void votedArenaRoundsKeepTheRoomsLapTotal() {
+        engine.startRound(new ControlMessage.RoundConfig("s3k",0,0,600,"OPEN",null,"ARENA","COMPETITION","OFF",30,10,9));
+        assertEquals(9, engine.config().laps());
+    }
+    @Test void swapCapScalesWithTheRoomsLapTotal() {
+        var arena = new TrackValidationProfile(5632, 896, 32, 60, 1024, 0, 5, 12);
+        assertEquals(12, arena.maxSwapSourcesFor(5));
+        assertEquals(4, arena.maxSwapSourcesFor(1));
+        assertEquals(20, arena.maxSwapSourcesFor(9));
+        assertEquals(7, new TrackValidationProfile(4096, 1024, 32, 60, 0, 0, 0, 7).maxSwapSourcesFor(0));
+    }
 }

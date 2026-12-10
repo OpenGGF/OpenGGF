@@ -28,6 +28,10 @@ public final class BackgroundRendererInternalAccess {
         return renderer.beginProjectedTilePass(width, height);
     }
 
+    public static int beginSceneTilePass(BackgroundRenderer renderer, int width, int height, boolean projected) {
+        return renderer.beginSceneTilePass(width, height, projected);
+    }
+
     public static void prepareTileProjection(BackgroundRenderer renderer, TilemapGpuRenderer tilemap,
             IntIndexedView hScroll, ShortIndexedView lineVScroll, ShortIndexedView columnVScroll,
             int period, int sourceHeight, int sourceX, int fineY, int style, float waterline) {

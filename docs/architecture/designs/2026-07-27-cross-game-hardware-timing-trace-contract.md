@@ -368,6 +368,18 @@ parent and rejects their underwater branches. Each later live callback
 must still pass the existing closure check. These are observation
 conditions for the same phase timing stream.
 
+A standalone leaf can end inside this titleless tail. The recording driver
+then continues the held `display_clear` on the row after the fade callback
+loads the destination, as the game loop does. It does not spend that row as
+the playerless boundary used by titled loads. A production zone/act request
+consumed by the source loop counts as the live handoff that
+`verifyStandaloneLeafComplete` requires, alongside a recorded bonus entry.
+When the leaf ends after the destination's initial object pass, the
+`Obj_HPZSSEntryControl` modules (sonic3k.asm:197849-197855) are still queued.
+The leaf declares that terminal handoff by kind, ordinal, ROM source and
+fingerprint, as the AIZ fixture does. The next segment's recorded
+completions confirm each declared handoff.
+
 ### 2026-12-03 approved extension: S3K SpecialStage startup
 
 This approval covers the ROM-backed startup work between the last entry
@@ -1244,6 +1256,42 @@ broader partial-CPU-prefix replay contract requires its own design and review.
 Neither outcome authorizes timing authority to run `Process_Kos_Module_Queue`,
 backdate an edge ad hoc, or prepare the parent.
 
+### 2026-12-03 finished gameplay comparisons after a partial object pass
+
+The S3K `LevelLoop` increments `Level_frame_counter` before
+`Process_Sprites` and continues through camera deformation, screen events
+and rendering before it loops (sonic3k.asm:7916-7953). An interrupt inside
+`sub_246DA` may leave a physical sample with only the first part of that
+object pass visible. `VInt_0_Main` advances `Lag_frame_count` and returns
+to the saved PC to resume that iteration
+(sonic3k.asm:588-604). On the canonical HPZ capture, the next physical
+row resumes inside the sprite scaler at $24760 or $24984, advances the
+lag counter, and retains gameplay clock $1C3B or $1C3C respectively.
+The remaining sprites and camera then publish their finished positions.
+The scaler and its inner copy routine are part of the interrupted
+sprite dispatch (`sub_246DA`, sonic3k.asm:49570-49595,49626-49630,49801-49811).
+
+V5 level metadata advertises `partial_object_pass` in
+`aux_schema_extras` when the recorder emits a
+`partial_object_pass` auxiliary event on the completed row. The event
+identifies its `frame`, the immediately preceding `partial_frame`, and
+the `vint_return_pc` saved by the zero-routine interrupt. Capture requires a
+live `Process_Sprites` dispatch, a saved PC in the audited scaler
+block, a single lag-counter advance with the level counter held, and
+return to `LevelLoop` before the second sample. The three event values are
+integers. The paired rows must be adjacent and distinct within a single
+S3K complete-run level segment. The first row owns a new level iteration.
+The second advances V-int and lag once while holding the level clock.
+An unadvertised event, missing advertised observations, or overlapping
+pairs fail validation.
+
+The comparator validates the event against both rows and uses the
+completed-row gameplay fields, including sidekick state, at the first
+row's comparison position. Unflagged rows use the existing comparison.
+The event's authority ends at gameplay comparison. The raw rows, movie
+inputs, loop admission, and hardware timing edges retain their original
+indices and values.
+
 ## Goals
 
 - Reproduce hardware-dependent scheduling without copying gameplay state from
@@ -1297,6 +1345,44 @@ that selected it.
 Phase evidence must be structural. It may come from mode and lifecycle state
 already recorded for comparison, but must not be inferred from a fixture
 name, route, position, animation, or a convenient row shape.
+
+### 2026-12-03 ordinary S3K LevelLoop module-step hold
+
+`LevelLoop` advances the level counter after `Wait_VSync`, then dispatches
+objects, screen events, and `Process_Kos_Module_Queue`
+(sonic3k.asm:7916-7943). The module step calls `Queue_Kos` for the current
+child (sonic3k.asm:2758-2774). `VInt_0_Main` advances the lag counter and
+returns to the suspended iteration (sonic3k.asm:588-604).
+
+The native observer shares the saved `vint_return_pc` acquisition with
+the partial-object-pass recorder. Its module-step observation requires
+the ordinary LevelLoop call to still be pending at the interrupt and
+return on the held row. The audited returns are `loc_1AB04` in
+`Process_Sprites` (sonic3k.asm:36024-36034) and `loc_5502C` in the
+screen-event palette search (sonic3k.asm:112726-112748).
+
+An S3K V5 complete-run level member may carry one
+`s3k_level_loop_module_hold` record per held physical row in
+`hardware_timing.jsonl`. The exact fields are `event`, `raw_frame` and
+the integer `vint_return_pc`. The record precedes any readiness edges on
+that row. The preceding row advances the level clock. The held row
+retains that clock while VInt and lag advance once. Both rows belong
+to the same member. Unknown or post-step return PCs, duplicate
+observations, and mismatched clocks are rejected.
+
+The timing port offers a boolean for the currently represented ordinary
+level iteration. Production leaves only its module-queue pre-step pending
+on the first row. The existing held closure runs that step after VInt
+without a second object pass. Readiness stays on its original boundaries.
+The record contains no queue identity, state values, or instructions for
+the timing port to run gameplay. The ordinary held-counter rule remains
+the fallback when this structural observation is absent.
+
+ZoneSlice f24523 resumes the palette scan before submitting `$16A926`.
+MHZ9 f3932 resumes the object scan before submitting the same child.
+AIZ f22935 already exposes continuation `$365AA2`. The interrupt on
+f22936 returns to `sub_1B070` (sonic3k.asm:36737-36765) in sprite
+rendering, after the module step.
 
 ### 3. External work completion
 

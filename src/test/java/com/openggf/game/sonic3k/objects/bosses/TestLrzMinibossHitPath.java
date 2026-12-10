@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 
+import com.openggf.game.DamageCause;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
@@ -23,10 +24,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.withSettings;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
@@ -149,6 +153,30 @@ class TestLrzMinibossHitPath {
         for (int i = 1; i <= 5; i++) restored.update(i, player);
         assertEquals(forwardX, restored.getCentreX(), "captured velocity must replay the deflected flight");
         assertTrue(!restored.isDestroyed(), "the replay stays inside the ROM culling window");
+    }
+
+    @Test
+    void handShotTouchesAtItsNativeCentre() {
+        var shot = manager.createDynamicObject(
+                () -> new LrzMinibossProjectileChild(0x2D1E, 0x07A8, 3, false));
+        when(player.getCentreX()).thenReturn((short) 0x2D28);
+        when(player.getRingCount()).thenReturn(1);
+        List<Integer> hurtSources = new ArrayList<>();
+        when(player.applyHurtOrDeath(anyInt(), eq(DamageCause.NORMAL), eq(true))).thenAnswer(call -> {
+            hurtSources.add(call.getArgument(0));
+            return true;
+        });
+
+        manager.snapshotTouchResponseState();
+        when(player.getCentreY()).thenReturn((short) 0x0798);
+        manager.runTouchResponsesForPlayer(player, clock++, true);
+        assertTrue(hurtSources.isEmpty(), "Sonic's bottom is one pixel above the shot's top edge");
+
+        shot.update(clock, player);
+        manager.snapshotTouchResponseState();
+        when(player.getCentreY()).thenReturn((short) 0x079E);
+        manager.runTouchResponsesForPlayer(player, clock, true);
+        assertEquals(List.of(0x2D28), hurtSources, "the next pass hits at the shot's native X");
     }
 
     private void step() {

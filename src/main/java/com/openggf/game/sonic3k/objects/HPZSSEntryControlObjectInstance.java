@@ -497,7 +497,7 @@ public final class HPZSSEntryControlObjectInstance extends AbstractObjectInstanc
         player.setObjectMappingFrameControl(true);
         player.setHighPriority(true);
         player.setMappingFrame(0);
-        player.setAnimationId(0x1C);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.BLANK);
     }
 
     private void applyFreshLockToParticipants(AbstractPlayableSprite primary) {

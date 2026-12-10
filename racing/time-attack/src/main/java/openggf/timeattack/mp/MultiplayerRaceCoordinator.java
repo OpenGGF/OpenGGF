@@ -525,7 +525,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                     player.slot() == session.localSlot()));
         }
         return new ArenaStartCard.Card(track.map(openggf.timeattack.TimeAttackTrackCatalog.Track::label).orElse("ARENA"),
-                track.map(openggf.timeattack.TimeAttackTrackCatalog.Track::lapCount).orElse(5),
+                session.launch().config().laps(),
                 competitionFieldSize, Math.max(0, goAt - hubNow), toRelease, racers,
                 session.chatMode().allowsQuickChat() && !session.chatDisabled() ? quickChatKeyLabel() : "");
     }
@@ -631,7 +631,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         var kind = com.openggf.mods.run.TrackKind.valueOf(config.trackKind());
         return competitionHud(new openggf.timeattack.CompetitionHudState(
                 openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION, kind, 0,
-                kind == com.openggf.mods.run.TrackKind.ARENA ? 5 : 0, 0, List.of(), -1, 0, 0, false, 0,
+                kind == com.openggf.mods.run.TrackKind.ARENA ? config.laps() : 0, 0, List.of(), -1, 0, 0, false, 0,
                 openggf.timeattack.CompetitionHudState.MassStartPhase.LOADING, 0,
                 openggf.timeattack.CompetitionHudState.SwapNotice.none(), List.of(), false));
     }

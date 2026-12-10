@@ -54,7 +54,7 @@ final class ObjectPopulation {
             new IdentityHashMap<>();
     private int nextIdentityOrdinal;
 
-    ObjectPopulation(ObjectCallbackRouter callbacks, ObjectSlotLayout slots,
+    ObjectPopulation(ObjectCallbackRouter callbacks, ObjectSlotLayout slots, int overflowSlots,
                      Runnable invalidateMembership,
                      BiConsumer<ObjectInstance, Boolean> publishNativeIdentity,
                      Supplier<StageplayObjectDirection> directedAdmission) {
@@ -63,9 +63,10 @@ final class ObjectPopulation {
         this.publishNativeIdentity = publishNativeIdentity;
         this.directedAdmission = directedAdmission;
         this.slots = slots;
-        executionOrder = new ObjectInstance[slots.processSlotCount()];
         allocator = new SlotAllocator(slots,
-                slots.twoAxisCursorPlacement() ? SlotEmptyPredicate.ROUTINE_POINTER : SlotEmptyPredicate.ID_BYTE);
+                slots.twoAxisCursorPlacement() ? SlotEmptyPredicate.ROUTINE_POINTER : SlotEmptyPredicate.ID_BYTE,
+                overflowSlots);
+        executionOrder = new ObjectInstance[allocator.executionSlotCount()];
     }
 
     /** Returns whether this admission minted an identity (native publication needs that fact). */
@@ -346,7 +347,7 @@ final class ObjectPopulation {
             ObjectSpawn spawn = callbacks.call(instance, instance::getSpawn);
             if (spawn == null) continue;
             int slot = callbacks.call(instance, object::getSlotIndex);
-            if (slots.isDynamicSlot(slot)) {
+            if (allocator.isAllocatableSlot(slot)) {
                 int liveId = callbacks.call(instance, object::getLiveObjectId);
                 occupancy.put(slot, liveId >= 0 ? liveId : spawn.objectId() & 0xFF);
             }
@@ -359,14 +360,14 @@ final class ObjectPopulation {
         for (int[] childSlots : reservedChildren.values()) {
             if (childSlots == null) continue;
             for (int slot : childSlots) {
-                if (slots.isDynamicSlot(slot)) {
+                if (allocator.isAllocatableSlot(slot)) {
                     occupancy.putIfAbsent(slot, ObjectManager.SLOT_STATE_RESERVED_CHILD);
                 }
             }
         }
-        int lastDynamic = slots.firstDynamicSlot() + slots.dynamicSlotCount();
+        int lastDynamic = allocator.occupiedProcessEnd();
         for (int slot = slots.firstDynamicSlot(); slot < lastDynamic; slot++) {
-            if (slots.isDynamicSlot(slot) && !allocator.isEmpty(slot)) {
+            if (allocator.isAllocatableSlot(slot) && !allocator.isEmpty(slot)) {
                 occupancy.putIfAbsent(slot, ObjectManager.SLOT_STATE_UNATTRIBUTED);
             }
         }
@@ -403,8 +404,10 @@ final class ObjectPopulation {
         }
     }
 
-    long[] captureOwnedUsedSlotBits() {
-        BitSet owned = new BitSet(slots.dynamicSlotCount());
+    record OwnedSlots(long[] nativeBits, long[] overflowBits) { }
+
+    OwnedSlots captureOwnedSlots() {
+        BitSet owned = new BitSet(allocator.occupiedProcessEnd());
         for (ObjectInstance instance : placed.values()) {
             markOwnedSlot(owned, instance);
         }
@@ -416,18 +419,20 @@ final class ObjectPopulation {
                 continue;
             }
             for (int slot : childSlots) {
-                if (slots.isDynamicSlot(slot)) {
-                    owned.set(slots.toExecIndex(slot));
+                if (allocator.isAllocatableSlot(slot)) {
+                    owned.set(slot);
                 }
             }
         }
-        return owned.toLongArray();
+        return new OwnedSlots(
+                owned.get(slots.firstDynamicSlot(), slots.lastDynamicSlotExclusive()).toLongArray(),
+                owned.get(slots.processSlotCount(), allocator.occupiedProcessEnd()).toLongArray());
     }
 
     private void markOwnedSlot(BitSet owned, ObjectInstance instance) {
         if (instance instanceof AbstractObjectInstance object) {
             int slot = callbacks.call(instance, object::getSlotIndex);
-            if (slots.isDynamicSlot(slot)) owned.set(slots.toExecIndex(slot));
+            if (allocator.isAllocatableSlot(slot)) owned.set(slot);
         }
     }
 

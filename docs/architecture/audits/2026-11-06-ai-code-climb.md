@@ -863,7 +863,7 @@ before and after native removal. No manual ROM operation, main-checkout edit,
 branch switch or destination push was performed.
 
 No validation job remains live. Keep `ai-code-climb` and its task worktree for
-[open draft PR 266](https://github.com/OpenGGF/OpenGGF/pull/266) against `develop`.
+[open draft PR 266](https://git.openggf.com/OpenGGF/OpenGGF/pulls/266) against `develop`.
 Delivery remains stage-to-PR, with no merge or task-worktree cleanup.
 
 ### Guard completeness follow-up
@@ -1250,7 +1250,7 @@ across removal. No manual ROM copy/link/rename/delete, main edit, branch switch
 or destination push occurred.
 
 No validation job remains live. Keep `ai-code-climb` and its worktree while
-[PR 266](https://github.com/OpenGGF/OpenGGF/pull/266) remains open and draft
+[PR 266](https://git.openggf.com/OpenGGF/OpenGGF/pulls/266) remains open and draft
 against develop. Final delivery consists of the source commit ce4ae5 and a
 documentation-only evidence commit after the frozen run; there is no merge.
 

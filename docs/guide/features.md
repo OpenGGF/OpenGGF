@@ -126,6 +126,10 @@ See the [audio system guide](contributing/audio-system.md).
   supports 352 and 400 pixel wide modes, and wider modes of 528 and 800 pixels are
   experimental. Our accuracy tests still use the original 320 pixel picture. See
   [wider display aspect](playing/configuration.md#how-do-i-use-a-wider-display-aspect).
+- **Object capacity.** Widescreen EDGE can keep more objects active when the
+  native slots fill. At 4:3 and in widescreen NATIVE the default is the ROM limit,
+  unless a mutator such as full-inventory Ringfall needs more slots. You can
+  choose the capacity for ordinary play in [object slot settings](../../CONFIGURATION.md#object-slots).
 - **Window modes.** Choose windowed, borderless or fullscreen, with whole-number or
   fit scaling.
 - **Colour profiles.** Choose raw RGB, a Mega Drive analog ramp or soft NTSC, plus a
@@ -156,7 +160,7 @@ with a controller or a keyboard.
 
 It does not paint pixel art or edit the games' scripted events and bosses. See the
 [level editor guide](creating/level-editor.md). When you install the optional
-desktop app [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor), it replaces
+desktop app [OpenGGF Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor), it replaces
 the built-in editor interface.
 
 ## Stageplay
@@ -270,7 +274,7 @@ Time Attack comes with every build, including the native packages. See
   [testing](contributing/testing.md) and [headless testing](contributing/headless-testing.md).
 - **Trace replay and visual trace test mode.** Compare the engine with BizHawk
   recordings in tests, or watch a replay in the engine. The recording tools live in
-  [TraceChaser](https://github.com/OpenGGF/TraceChaser), an optional submodule.
+  [TraceChaser](https://git.openggf.com/OpenGGF/TraceChaser), an optional submodule.
 - **ROM tools.** Find and verify ROM offsets, test decompression and inspect art load
   lists. See [tooling](cross-referencing/tooling.md).
 - **Cross-referencing guides.** These guides map the engine to the disassembly. Start

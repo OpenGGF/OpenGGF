@@ -31,7 +31,7 @@ public class EHZBossGroundVehicle extends AbstractBossChild implements RewindRec
     private int renderFlags;
 
     public EHZBossGroundVehicle(Sonic2EHZBossInstance parent) {
-        super(parent, "EHZ Boss Ground Vehicle", 4, Sonic2ObjectIds.EHZ_BOSS);  // Behind Sonic (2) and near-side wheel (3)
+        super(parent, "EHZ Boss Ground Vehicle", 3, Sonic2ObjectIds.EHZ_BOSS);  // Obj56_Init (s2.asm:63416)
         this.routineSecondary = 0;
         this.initialY = parent.getInitialY();
         this.currentX = APPROACH_START_X;

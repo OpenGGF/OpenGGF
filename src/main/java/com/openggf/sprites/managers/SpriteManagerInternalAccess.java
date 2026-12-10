@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 
 /** Engine-only binding, deliberately outside the creator-facing Mod API. */
@@ -176,5 +177,95 @@ public final class SpriteManagerInternalAccess {
     public static void suppressLiveDebugInput(SpriteManager sprites, boolean suppressed) {
         requireEngineCaller();
         sprites.setLiveDebugInputSuppressed(suppressed);
+    }
+
+    // ---- Heroes mode: controlled-leader authority (engine-internal, no Mod API surface) ----
+
+    /** The switched controlled leader, or {@code null} while the roster's built-in main leads. */
+    public static com.openggf.sprites.playable.AbstractPlayableSprite controlledLeaderOverride(SpriteManager manager) {
+        return manager == null ? null : manager.controlledLeaderOverride();
+    }
+
+    /** Code-keyed main consumers resolve the controlled leader through this one owner. */
+    public static com.openggf.sprites.Sprite mainRoleSprite(SpriteManager manager, String mainCode) {
+        return manager == null ? null : manager.mainRoleSprite(mainCode);
+    }
+
+    /** The body the session team made the main, whoever leads now. */
+    public static com.openggf.sprites.playable.AbstractPlayableSprite builtInMainBody(SpriteManager manager) {
+        return manager == null ? null : manager.builtInMainBody();
+    }
+
+    /**
+     * The sidekicks as the session team placed them (chain-slot order), whoever leads now.
+     * Level art and palette banks bind to bodies, not roles, so load-time art uses this list.
+     */
+    public static java.util.List<com.openggf.sprites.playable.AbstractPlayableSprite> sidekicksInTeamOrder(
+            SpriteManager manager) {
+        if (manager.controlledLeaderOverride() == null) return manager.getSidekicks();
+        if (manager.isCpuSidekickSuppressed()) return java.util.List.of();
+        TeamLeaderRoles roles = manager.teamRoles();
+        com.openggf.sprites.playable.AbstractPlayableSprite main = manager.builtInMainBody();
+        return roles.followersFor(main, roles.teamOrder(main));
+    }
+
+    /** The configured team in cycle order (built-in main first, then sidekicks by chain slot). */
+    public static java.util.List<com.openggf.sprites.playable.AbstractPlayableSprite> teamOrder(SpriteManager manager) {
+        return manager.teamRoles().teamOrder(manager.builtInMainBody());
+    }
+
+    /** Moves the leader role to {@code newLeader}; the old leader becomes a NORMAL follower. */
+    public static void commitLeaderRole(SpriteManager manager,
+            com.openggf.sprites.playable.AbstractPlayableSprite oldLeader,
+            com.openggf.sprites.playable.AbstractPlayableSprite newLeader) {
+        requireEngineCaller();
+        manager.teamRoles().commit(oldLeader, newLeader, manager.builtInMainBody());
+    }
+
+    /** Buffered switch request (direction -1/0/+1 and frames left), rewind-captured with the roles. */
+    public static int pendingSwitchDirection(SpriteManager manager) {
+        return manager.teamRoles().pendingDirection();
+    }
+
+    public static int pendingSwitchFrames(SpriteManager manager) {
+        return manager.teamRoles().pendingFrames();
+    }
+
+    public static void setPendingSwitch(SpriteManager manager, int direction, int frames) {
+        requireEngineCaller();
+        manager.teamRoles().setPending(direction, frames);
+    }
+
+    /** Whether a trace, playback, recording or demo session owns input this frame (no live switching). */
+    public static boolean liveInputProtected(SpriteManager manager) {
+        return manager.isLiveDebugInputSuppressed();
+    }
+
+    /** Installs the Heroes-mode owner run at each level frame boundary, before held input publication. */
+    public static void setFrameBoundaryHook(SpriteManager manager,
+            java.util.function.Consumer<com.openggf.control.InputHandler> hook) {
+        requireEngineCaller();
+        manager.setFrameBoundaryHook(hook);
+    }
+
+    /** Heroes mode: the owner that draws each playable's body and any team effect around it. */
+    public static void setPlayableDrawHook(SpriteManager manager,
+            java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> hook) {
+        requireEngineCaller();
+        manager.setPlayableDrawHook(hook);
+    }
+
+    /** Heroes mode: installs the session's answer to whether its team may switch leaders. */
+    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier source) {
+        requireEngineCaller();
+        manager.setTeamSwitchSource(source);
+    }
+
+    /**
+     * Whether this session plays Heroes mode, so the shield and the human role can move between
+     * team members. Team-art admission counts shield owner banks for that case.
+     */
+    public static boolean teamSwitchEnabled(SpriteManager manager) {
+        return manager != null && manager.teamSwitchEnabled();
     }
 }

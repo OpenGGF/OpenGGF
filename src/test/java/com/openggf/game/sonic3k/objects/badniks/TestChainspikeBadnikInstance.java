@@ -154,6 +154,32 @@ class TestChainspikeBadnikInstance {
         }
     }
 
+    @Test
+    void childOutsideItsOwnRangeKeepsItsSlotUntilTheParentRetires() {
+        var fixture = fixture();
+        var sprite = farAwayPlayer(fixture);
+        var body = started(0, sprite);
+        var child = body.childrenForTest().getLast();
+        var manager = GameServices.level().getObjectManager();
+        int childSlot = child.getSlotIndex();
+
+        // Camera coarse back is $0480. The live body is in that block;
+        // its fixed left child at $046C is in the preceding block.
+        short cameraX = 0x500;
+        GameServices.camera().setX(cameraX);
+        manager.update(cameraX, sprite, List.of(), 1, false);
+        assertFalse(body.isDestroyed());
+        assertEquals(OBJECT_X - 0x14, child.getX());
+        assertTrue(manager.getActiveObjects().contains(child));
+        assertEquals(childSlot, child.getSlotIndex());
+        assertTrue(manager.poweredAttacks().targetReadView().contains(child));
+
+        manager.removeDynamicObject(body);
+        manager.update(cameraX, sprite, List.of(), 2, false);
+        assertFalse(manager.getActiveObjects().contains(child));
+        assertFalse(manager.poweredAttacks().targetReadView().contains(child));
+    }
+
     /**
      * {@code word_91EE6} (:199517-199518) gives the spikes {@code $98}, and {@code loc_91E5A}
      * (:199443) gives the fixed pair the same: every child is a hurt box the player cannot

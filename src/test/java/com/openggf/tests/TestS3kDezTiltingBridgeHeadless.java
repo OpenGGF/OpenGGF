@@ -132,6 +132,31 @@ class TestS3kDezTiltingBridgeHeadless {
         registry.restore(before);assertEquals(rows,frames(f,placedRoot(),120));
         assertTrue(GameServices.gameState().isReverseGravityActive());
     }
+    /**
+     * loc_46F54's SolidObjectFull keeps pushing bits in the section's own status(a0), so
+     * they stay with the SST slot while the section falls. loc_1E0A2 (sonic3k.asm:41557-41577)
+     * then finds a pusher's bit on the first frame without contact and writes
+     * move.w #1,anim(a1). A latch keyed on the moving spawn lost that bit (S+T SSZ f24240).
+     */
+    @Test void fallingSectionsKeepTheirSolidBitsOnTheSlotNotTheMovingSpawn() {
+        boot(320,0x100,0x400);var root=create(0x200,0x400);root.update(0,null);
+        var parts=family(root);assertEquals(8,parts.size(),"precondition: the whole bridge allocated");
+        for(var p:parts)assertTrue(p.usesInstanceSolidStateLatchKey(),"part "+p.partIndexForTest());
+    }
+    @Test void walkingOffASectionClearsItsStandingBitInTheSameSolidCall() {
+        // SolidObjectFull_1P (sonic3k.asm:41060-41074) sends a rider outside the
+        // section's width to loc_1DC98 (:41075-41080), which clears d6 in the
+        // section's own status(a0) in the same call. loc_46E4C (:92823-92830) reads
+        // that bit for the next tilt pass, so a bit left set adds one stale frame
+        // of acceleration.
+        var f=boot(320,0x410,0x930);f.sprite().setAir(true);f.stepIdleFrames(40);
+        var manager=GameServices.level().getObjectManager();var root=placedRoot();
+        var part=family(root).stream().filter(p->manager.hasObjectStandingBit(f.sprite(),p)).findFirst().orElseThrow();
+        f.sprite().setCentreX((short)(part.getX()-0x1B-1));
+        f.stepIdleFrames(1);
+        assertTrue(f.sprite().getAir(),"loc_1DC98 sets Status_InAir");
+        assertFalse(manager.hasObjectStandingBit(f.sprite(),part),"loc_1DC98 clears the section's standing bit");
+    }
     @Test void artUsesBridgeBankRatherThanStaircaseBank() throws Exception {
         boot(320,0x100,0x400);
         var maps=S3kSpriteDataLoader.loadMappingFrames(TestEnvironment.objectServices().romReader(),0x46F7A,1);

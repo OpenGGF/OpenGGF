@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "কিছুই বদলাবেন না",
   "menu.setup.style.recommended_caps": "প্রস্তাবিত",
   "menu.setup.style.sets_caps": "যা সেট হবে",
-  "menu.setup.style.stock_caveat": "মূল গেমের সবচেয়ে কাছাকাছি। OpenGGF এমুলেটর নয়; কিছু হার্ডওয়্যার প্রভাব আলাদা।",
+  "menu.setup.style.stock_caveat": "মূল গেমের যতটা কাছাকাছি আমরা পৌঁছাতে পারি।",
   "menu.setup.style.smooth_caveat": "মসৃণ গতির জন্য 60 Hz-এর চেয়ে দ্রুত ডিসপ্লে লাগবে।",
   "menu.setup.style.multiplayer_sets": "কোনো সেটিং বদলায় না; \"একসাথে খেলুন\" খোলে।",
   "menu.setup.style.keep_sets": "আপনার বর্তমান সেটিং ঠিক যেমন আছে তেমনই থাকবে।",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },

@@ -5,6 +5,16 @@ carried by `develop` and `next` after the 0.6 release rollover. No Mod API basel
 has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
 annotation marks its roots.
 
+`GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
+`requestsPresentationInterpolation` admits that render-only picture for unpaused
+forward level play, and `presentationRemainderHundredths` (0..99) is the blend
+phase. An out-of-range remainder, rewind, and a step budget Game Speed
+already owns decline the module phase. The player's saved interpolation
+preference then decides the picture. The request does not change that saved
+preference and does not enable above-rate smoothing. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes
+the two methods.
+
 Creator ergonomics adds `LevelPatch.addObject` for verified owned factory placements on
 native levels, `AuxiliaryObjectCollection` for derived non-rewindable visuals, and
 `SceneMenuChrome`/`MenuTheme` for scene menu drawing. Ownership and placement identities
@@ -12,6 +22,23 @@ remain engine-assigned; native geometry/event owners are retained. Auxiliary col
 reconcile current desired identities after checkpoint removal without restoring model state.
 The descriptor and `ModApiVersion` description remain unpublished candidate `0.7.0`;
 the normalized signature pin includes these additions. No published baseline changes.
+
+Hosted arena runs gain `ArenaOptions` and `ArenaMode` in `com.openggf.game.arena`.
+`RunSpec` appends an `arenaOptions` component: a native solo mode (`MATCH_RACE` or
+`TIME_ATTACK`) and a lap total from 1 to 9. Every previous `RunSpec` constructor remains and
+supplies `ArenaOptions.DEFAULT` (`MATCH_RACE`, five laps); act runs must keep that default.
+`TrackValidationProfile` accepts lap counts up to `MAX_LAP_COUNT` (9) instead of 5.
+The former eight-argument canonical constructor keeps its descriptor as a delegating
+constructor; `equals` and `hashCode` now include the new component. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin is regenerated.
+
+Racing rooms carry their arena lap total. `ControlMessage.RoundConfig` appends an `int laps`
+component (1 to 9, `DEFAULT_ARENA_LAPS` 5, with `MIN_ARENA_LAPS`/`MAX_ARENA_LAPS`); the
+previous 10- and 6-argument constructors remain and the new 11-argument constructor supplies
+five laps. `TrackValidationProfile.maxSwapSourcesFor(int laps)` scales an arena profile's swap
+budget to a room's lap total. Racing protocol 10 carries the field, so protocol 9 peers are
+refused at the handshake. The descriptor and `ModApiVersion` remain unpublished candidate
+`0.7.0`; the signature pin is regenerated. No published baseline changes.
 
 `EndingSpriteSet.Surface` gains four constants, appended to preserve existing ordinals:
 `S2_SOLO_PHOTOS` (a solo lead's companion search photos), `S3K_MINI_TORNADO_PILOT` and
@@ -24,6 +51,20 @@ selectors 14 and 15; it previously addressed selectors 22 and 23, which are that
 flame, so any set authored for those selectors must be redrawn for the rider. The mutable `0.7`
 signature pin and `ModApiVersion` description include the additions; the descriptor remains
 unpublished candidate `0.7.0` with no published baseline.
+
+Heroes mode appends three saved keys to `SonicConfiguration`: `HEROES_MODE`
+(`characters.heroesMode`, off by default), `HEROES_SWITCH_BACK_KEY` and
+`HEROES_SWITCH_FORWARD_KEY` (`characters.heroesSwitchBackKey` and
+`characters.heroesSwitchForwardKey`, A and S). `GameSound` appends `TEAM_SWITCH` and
+`TEAM_SWITCH_REFUSED`, which each game's audio profile maps to one of its own sound effects.
+`GameplayRunPolicy` appends a `teamSwitch` component: `stock()` sets it, `isolatedAct()`,
+`competition()` and every earlier constructor leave it off, and `RunSpec` carries it through.
+`SpriteManagerSnapshot` appends a nullable `teamRoles` component (the new nested `TeamRoles`
+record: the switched leader, follower order, controller owners and the buffered switch); its
+earlier constructors remain and supply `null`, which restores no roles. `InputHandler` adds
+`heroesSwitchPress(int, int)`, the edge-triggered switch press from keys or triggers. Existing ordinals are
+preserved; the mutable `0.7` signature pin and the `ModApiVersion` description include the
+additions, and the descriptor remains unpublished candidate `0.7.0`.
 
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,
@@ -1317,6 +1358,18 @@ positions are unchanged. The Blue Spheres session, stage generator and
 special-stage return route are engine internals outside the creator surface.
 The exact mutable `0.7` pin gains only that field; the candidate remains
 `0.7.0`, and descriptor topology/status and published baselines are unchanged.
+
+### Sonic CD creator presentation and Peel Out (2026-12-06)
+
+Two appended enum values extend the candidate. `CharacterPresentation.Host.SCD`
+lets a character supply Sonic CD's HUD life icon, 1-up face, signpost poses and
+results-name glyphs (`Font(SCD, RESULTS)`); CD's title, special stage, time warp
+and endings stay native. `CanonicalAnimation.PEELOUT` is an optional
+speed-driven sheet key with four slope sets, bound to Sonic CD's top-speed tier;
+other hosts and sheets without it keep `RUN`. Existing enum positions are
+unchanged. The mutable `0.7` pin gains only those two fields; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are
+unchanged.
 
 ### Stageplay unified worlds (2026-10-22)
 

@@ -21,6 +21,11 @@ public record GameplayMutatorPolicy(int ringfallPercent, int ringfallCap, boolea
         }
     }
 
+    /** Ringfall can spill the entire inventory, bounded by the native ring counter. */
+    public int requestedOverflowObjectSlots() {
+        return ringfallFullInventory && ringfallCap == 0 ? 999 : 0;
+    }
+
     /** Native 32-ring scatter ceiling. */
     public GameplayMutatorPolicy(int ringfallPercent, int ringfallCap,
                                  int defeatReboundPercent, int defeatVerticalCap,

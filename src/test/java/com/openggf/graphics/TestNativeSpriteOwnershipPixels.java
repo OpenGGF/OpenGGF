@@ -61,6 +61,65 @@ class TestNativeSpriteOwnershipPixels {
     }
 
     @Test
+    void admittedHostFlushMatchesForeignPathAndDeclinesSplitFramebufferBindings() throws Exception {
+        assumeTrue(PresentationOffscreenTestContext.requested(), "requires owned surfaceless EGL");
+        try (Fixture fixture = new Fixture()) {
+            GraphicsManager graphics = fixture.graphics;
+            SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
+            fixture.terrain(true);
+            short logicalWidth = 352;
+            graphics.setProjectionWidth(logicalWidth);
+            int[] viewport = {7, 5, 303, 211};
+            var mask = new ArenaMaskState(32, 320, 42);
+            Runnable enqueue = () -> {
+                graphics.beginSpriteSatCollection(SpriteSatMaskPostProcessor.Raster.h40(0, 0, 224));
+                fixture.submit(1, false, false);
+                fixture.submit(2, true, false);
+                graphics.endSpriteSatCollectionAndReplay();
+                ArenaMaskRenderer.enqueue(graphics, mask);
+            };
+
+            fixture.clear(0);
+            glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            enqueue.run();
+            graphics.flushWithCamera((short) 0, (short) 0, logicalWidth, (short) 224);
+            ByteBuffer expected = pixels();
+            assertTrue(Byte.toUnsignedInt(expected.get((15 * 320 + 10) * 4 + 2)) < 80,
+                    "The displaced viewport must draw the arena wing over the blue background");
+
+            fixture.clear(0);
+            glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            graphics.noteLevelViewport(viewport, false);
+            graphics.registerCommand((x, y, width, height) ->
+                    assertArrayEquals(viewport, graphics.ownedSceneViewport()));
+            enqueue.run();
+            graphics.flushHostSceneWithCamera((short) 0, (short) 0, logicalWidth, (short) 224);
+            assertEquals(expected, pixels());
+            assertNull(graphics.ownedSceneViewport());
+
+            FboHelper.FboHandle readTarget = FboHelper.createColorOnly(320, 224, GL_CLAMP_TO_EDGE);
+            assertNotNull(readTarget);
+            try {
+                fixture.clear(0);
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, readTarget.fboId());
+                glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+                graphics.noteLevelViewport(viewport, false);
+                graphics.registerCommand((x, y, width, height) ->
+                        assertNull(graphics.ownedSceneViewport()));
+                enqueue.run();
+                List<Integer> before = state();
+                graphics.flushHostSceneWithCamera((short) 0, (short) 0, logicalWidth, (short) 224);
+                assertEquals(before, state());
+                assertEquals(readTarget.fboId(), glGetInteger(GL_READ_FRAMEBUFFER_BINDING));
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+                FboHelper.destroy(readTarget);
+            }
+        }
+    }
+
+    @Test
     void hostOptInStillPreservesNamedFramebufferStencil() throws Exception {
         assumeTrue(PresentationOffscreenTestContext.requested(), "requires owned surfaceless EGL");
         try (Fixture fixture = new Fixture()) {

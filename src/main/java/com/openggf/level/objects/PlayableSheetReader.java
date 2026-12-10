@@ -114,6 +114,9 @@ public final class PlayableSheetReader {
         }
     }
 
+    /** Locomotion cycles with four native slope sets. */
+    private static final Set<String> SLOPE_KEYS = Set.of("WALK", "RUN", "PEELOUT");
+
     private static Map<String, Animation> parseAnimations(byte[] payload, int frames,
                                                            ModInputLimits limits) throws IOException {
         try (DataInputStream in = input(payload)) {
@@ -160,11 +163,11 @@ public final class PlayableSheetReader {
                     }
                     slopes.add(List.copyOf(set));
                 }
-                if (slopeCount != 0 && (!key.equals("WALK") && !key.equals("RUN")
+                if (slopeCount != 0 && (!SLOPE_KEYS.contains(key)
                         || speed == 0 || steps % 2 != 0)) throw invalid("invalid slope animation");
                 if (speed == 1 && values.stream().anyMatch(step -> step.duration() != 1))
                     throw invalid("speed-driven steps require unit duration");
-                boolean nativeSpeed = Set.of("WALK", "RUN", "ROLL", "ROLL2", "PUSH").contains(key);
+                boolean nativeSpeed = Set.of("WALK", "RUN", "PEELOUT", "ROLL", "ROLL2", "PUSH").contains(key);
                 if ((speed == 1) != nativeSpeed)
                     throw invalid("locomotion requires native speed timing; other poses require fixed durations");
                 result.put(key, new Animation(values, speed == 1,

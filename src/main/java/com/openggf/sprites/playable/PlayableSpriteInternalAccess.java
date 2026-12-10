@@ -98,6 +98,76 @@ public final class PlayableSpriteInternalAccess {
         player.nativeSpeedWords.forget();
     }
 
+    /**
+     * Heroes mode: detaches the CPU controller from a body about to take the controlled-leader
+     * role. The body keeps its position and per-body state; only the controller leaves. Returns
+     * the detached controller so the caller can park it until the body follows again.
+     */
+    public static SidekickCpuController detachLeaderController(AbstractPlayableSprite body) {
+        SidekickCpuController detached = body.getCpuController();
+        body.setCpuController(null);
+        body.setCpuControlled(false);
+        body.setForcedJumpPress(false);
+        return detached;
+    }
+
+    /**
+     * Heroes mode: gives a former leader a follower controller entering NORMAL follow toward
+     * {@code leader}. {@code parked} is the body's own previously detached controller, or
+     * {@code null} to build a fresh one.
+     */
+    public static void attachFollowerController(AbstractPlayableSprite body, SidekickCpuController parked,
+            AbstractPlayableSprite leader, int chainLength) {
+        SidekickCpuController controller = bindController(body, parked, leader);
+        controller.adoptFollowerRole(leader, chainLength);
+    }
+
+    /**
+     * Rewind: re-attaches a controller without resetting its state; the per-body restore that
+     * follows writes the captured CPU state into it.
+     */
+    public static void reattachController(AbstractPlayableSprite body, SidekickCpuController parked,
+            AbstractPlayableSprite leader) {
+        bindController(body, parked, leader).setLeader(leader);
+    }
+
+    private static SidekickCpuController bindController(AbstractPlayableSprite body,
+            SidekickCpuController parked, AbstractPlayableSprite leader) {
+        if (parked != null && parked.ownerBody() != body) {
+            throw new IllegalArgumentException("parked controller belongs to another body");
+        }
+        SidekickCpuController controller = parked != null ? parked : new SidekickCpuController(body, leader);
+        body.setCpuController(controller);
+        body.setCpuControlled(true);
+        body.setForcedJumpPress(false);
+        return controller;
+    }
+
+    /**
+     * Heroes mode: the shield follows control. Exchanges the two bodies' shields (either may
+     * have none) without the pickup side effects; a moved bubble shield does not refill air.
+     */
+    public static void exchangeShields(AbstractPlayableSprite oldLeader, AbstractPlayableSprite newLeader) {
+        com.openggf.game.ShieldType oldShield = oldLeader.hasShield() ? oldLeader.getShieldType() : null;
+        com.openggf.game.ShieldType newShield = newLeader.hasShield() ? newLeader.getShieldType() : null;
+        if (oldShield == newShield) return;
+        oldLeader.removeShield();
+        newLeader.removeShield();
+        if (newShield != null) oldLeader.grantShield(newShield, false);
+        if (oldShield != null) newLeader.grantShield(oldShield, false);
+    }
+
+    /**
+     * Heroes mode: the drowning countdown music belongs to the leader (S2
+     * {@code Obj0A_Countdown} tests the P1 identity; S1 {@code Drown_Countdown} addresses only
+     * {@code v_player}). Hands it from the old leader's countdown to the new leader's.
+     */
+    public static void handOverCountdownAudio(AbstractPlayableSprite oldLeader, AbstractPlayableSprite newLeader) {
+        DrowningController from = oldLeader.getDrowningController();
+        DrowningController to = newLeader.getDrowningController();
+        if (to != null) to.takeCountdownAudio(from, newLeader.isInWater());
+    }
+
     /** Actor-only primitive; the world owner validates routines and performs the rest of the table. */
     public static void swapNativeTeleportActors(AbstractPlayableSprite first, AbstractPlayableSprite second) {
         var a = first.captureNativeTeleportState();
@@ -252,9 +322,50 @@ public final class PlayableSpriteInternalAccess {
      * a logical word can retain both horizontal buttons (Sonic_ChgJumpDir,
      * sonic3k.asm:23129-23158).
      */
+    /**
+     * Forces the held and pressed bytes of the logical pad word separately
+     * (Ctrl_*_held_logical / Ctrl_*_pressed_logical). Only the pressed jump bit
+     * is consumed; it supplies the frame's logical jump press.
+     */
+    public static void setForcedInputMasks(AbstractPlayableSprite sprite, int heldMask, int pressedMask) {
+        // The held word goes through the public setter (as restoreForcedInput);
+        // the write that follows replaces only the pressed byte.
+        sprite.setForcedInputMask(heldMask);
+        PlayableForcedInput.write(sprite, heldMask, pressedMask);
+    }
+
+    public static int forcedPressedMask(AbstractPlayableSprite sprite) {
+        return sprite.forcedPressedMask;
+    }
+
+    /**
+     * Saves the forced held/pressed bytes, then clears the forced word and its
+     * one-shot latches (as {@link AbstractPlayableSprite#clearForcedInputMask}).
+     */
+    public static int takeForcedInput(AbstractPlayableSprite sprite) {
+        int packed = sprite.getForcedInputMask() | (sprite.forcedPressedMask << 8);
+        sprite.clearForcedInputMask();
+        return packed;
+    }
+
+    /** Restores the held word through the public setter, then its separate pressed byte. */
+    public static void restoreForcedInput(AbstractPlayableSprite sprite, int packed) {
+        int held = packed & 0xFF;
+        sprite.setForcedInputMask(held);
+        PlayableForcedInput.write(sprite, held, (packed >>> 8) & 0xFF);
+    }
+
     public static void writeScriptedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
         sprite.setForcedInputMask(heldMask);
+        PlayableForcedInput.write(sprite, heldMask, jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
         sprite.forceInputRight = false;
+        sprite.logicalInputStateForScript(heldMask, jumpPress);
+    }
+
+    /** Publishes a logical word that the next ordinary player pass reads under the copy lock. */
+    public static void writeRetainedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
+        lockControllerCopy(sprite);
+        sprite.setForcedInputMask(0);
         sprite.logicalInputStateForScript(heldMask, jumpPress);
     }
 

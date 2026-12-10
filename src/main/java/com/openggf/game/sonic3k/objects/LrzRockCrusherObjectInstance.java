@@ -22,6 +22,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseAttackable;
@@ -96,7 +97,8 @@ import java.util.List;
  * is 0 and this class reproduces the ROM's inert read by not modelling bit 6 at all.
  */
 public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional,
+        SpritePassSubmission {
 
     // Obj_LRZRockCrusher and its rock pieces/explosions form a vertical crushing assembly without horizontal facing.
 
@@ -158,6 +160,8 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     private transient boolean paletteLoaded;
     /** sub_905A8's $20 timer; Touch_Enemy clears collision until it expires. */
     private int hitFlashTimer;
+    /** Whether this dispatch ran {@code loc_901D0}, the only routine that lists the SST. */
+    private boolean mainRoutineDispatched;
     private boolean hitCollisionDisabled;
     private transient S3kBossExplosionController explosionController;
     // Child6_CreateBossExplosion survives its parent's falling phase in the ROM.
@@ -203,6 +207,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!initialised) {
+            mainRoutineDispatched = false;
             if (!cameraInRange()) {
                 return;
             }
@@ -211,6 +216,10 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
             // routine 0 on the next object pass (sonic3k.asm:197151-197170).
             return;
         }
+        // Later passes skip the hit flash and the draw/touch tail of loc_901D0
+        // (sonic3k.asm:197153-197159): loc_90352 (sonic3k.asm:197289-197293)
+        // installs the bare wait as the code pointer.
+        mainRoutineDispatched = !cleanupPhase;
         art.service(services());
         switch (routine) {
             case 0 -> waitForCameraLimits();
@@ -220,7 +229,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
             default -> explodeAndClean();
         }
         updateDynamicSpawn(motion.x, motion.y);
-        if (hitCollisionDisabled && !isDestroyed()) {
+        if (mainRoutineDispatched && hitCollisionDisabled && !isDestroyed()) {
             hitFlashTimer = advanceHitFlash(services(), hitFlashTimer);
             if (hitFlashTimer == 0) hitCollisionDisabled = false;
         }
@@ -630,6 +639,26 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         return hitCollisionDisabled ? 0 : COLLISION_FLAGS;
     }
 
+    /**
+     * Only {@code loc_901D0} ends in {@code Draw_And_Touch_Sprite}. Waiting in
+     * {@code Check_CameraInRange}, the init pass that installs loc_901D0 and the
+     * bare {@code Obj_Wait} pass all return without listing the SST
+     * (sonic3k.asm:197095-197159,197289-197293).
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return mainRoutineDispatched;
+    }
+
+    /**
+     * The bare {@code Obj_Wait} pass queues no sprite, so {@code render_flags}
+     * keeps the bit of the last loc_901D0 pass.
+     */
+    @Override
+    public boolean submitsToSpritePass() {
+        return !initialised || mainRoutineDispatched;
+    }
+
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
         // Touch_Enemy saves/clears collision_flags before sub_905A8 sees the hit.
@@ -681,7 +710,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.LRZ_ROCK_CRUSHER);
-        if (renderer == null) {
+        if (renderer == null || !submitsToSpritePass()) {
             return;
         }
         renderer.drawFrameIndex(0, getX(), getY(), false, false);

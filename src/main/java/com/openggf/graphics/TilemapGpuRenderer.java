@@ -9,6 +9,7 @@ import com.openggf.util.IntIndexedView;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 import org.lwjgl.system.MemoryUtil;
@@ -31,6 +32,11 @@ public class TilemapGpuRenderer {
     }
 
     private TilemapShaderProgram shader;
+    private Supplier<PatternAtlas> atlasSource = () -> null;
+
+    void setAtlasSource(Supplier<PatternAtlas> atlasSource) {
+        this.atlasSource = atlasSource;
+    }
 
     // Package-only diagnostic access keeps GL program ownership out of the Mod API.
     TilemapShaderProgram samplingShaderForDiagnostics() {
@@ -864,6 +870,7 @@ public class TilemapGpuRenderer {
         shader.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
 
         shader.setTextureUnits(0, 1, 2, 3, 4);
+        shader.setSecondAtlasTexture(8);
         shader.setTilemapDimensions(tilemapWidthTiles, tilemapHeightTiles);
         shader.setTilemapRingBase(renderRingBaseX, renderRingBaseY);
         shader.setAtlasDimensions(atlasWidth, atlasHeight);
@@ -897,6 +904,11 @@ public class TilemapGpuRenderer {
             shader.setScreenHeight(perLineScreenHeight);
         }
         shader.setShimmerParams(shimmerFrameCounter, shimmerStyle);
+
+        PatternAtlas atlas = atlasSource.get();
+        int secondPage = atlas != null && atlas.getTextureId() == atlasTextureId ? atlas.getTextureId(1) : 0;
+        glActiveTexture(GL_TEXTURE8);
+        glBindTexture(GL_TEXTURE_2D, secondPage != 0 ? secondPage : dummyTextureId);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, tilemapTexture.getTextureId());

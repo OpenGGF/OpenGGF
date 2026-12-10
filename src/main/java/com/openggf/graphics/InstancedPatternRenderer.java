@@ -33,6 +33,16 @@ public class InstancedPatternRenderer {
     // commands cover typical frames; pooled commands hold native FloatBuffers,
     // hence the hard cap rather than an unbounded pool.
     private static final int COMMAND_POOL_LIMIT = 8;
+    /** Bytes of one full batch in the instance stream. */
+    private static final long MAX_BATCH_BYTES = (long) MAX_PATTERNS_PER_BATCH * FLOATS_PER_INSTANCE * Float.BYTES;
+    /**
+     * Instance stream capacity. Batches append into fresh ranges; on rollover the
+     * store is orphaned once, so the driver never has to wait for queued draws and
+     * every batch is a sub-range write instead of a full re-specification.
+     */
+    static final long INSTANCE_STREAM_BYTES = 4 * MAX_BATCH_BYTES;
+    /** Diagnostic opt-in: drain accumulated GL errors before every instanced batch. */
+    static final String DRAIN_GL_ERRORS_PROPERTY = "openggf.gl.drainInstancedErrors";
     private static final String PRIORITY_FRAGMENT_SHADER_PATH = "shaders/shader_instanced_priority.glsl";
 
     private final GraphicsManager graphicsManager;
@@ -52,6 +62,7 @@ public class InstancedPatternRenderer {
     private int vaoId;
     private int quadVboId;
     private int instanceVboId;
+    private long instanceStreamCursor;
 
     private AttribLocations defaultAttribs;
     private AttribLocations waterAttribs;
@@ -86,7 +97,9 @@ public class InstancedPatternRenderer {
         Objects.requireNonNull(configService, "configService");
         this.screenHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
         this.instanceData = new float[MAX_PATTERNS_PER_BATCH * FLOATS_PER_INSTANCE];
-        this.drainGlErrors = configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED);
+        // glGetError forces a client/driver round trip (a full glthread sync on Mesa),
+        // so the per-batch drain is a diagnostic opt-in rather than tied to debug view.
+        this.drainGlErrors = Boolean.getBoolean(DRAIN_GL_ERRORS_PROPERTY);
     }
 
     // Display height resolved once per batch in beginBatch() and reused by every
@@ -400,6 +413,7 @@ public class InstancedPatternRenderer {
         vaoId = 0;
         quadVboId = 0;
         instanceVboId = 0;
+        instanceStreamCursor = 0;
         if (instancedShader != null) {
             instancedShader.cleanup();
         }
@@ -429,6 +443,7 @@ public class InstancedPatternRenderer {
         vaoId = 0;
         quadVboId = 0;
         instanceVboId = 0;
+        instanceStreamCursor = 0;
         instancedShader = null;
         instancedWaterShader = null;
         instancedPriorityShader = null;
@@ -466,6 +481,9 @@ public class InstancedPatternRenderer {
 
         glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
         glBufferData(GL_ARRAY_BUFFER, quadBuffer, GL_STATIC_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+        glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
+        instanceStreamCursor = 0;
         glBindBuffer(GL_ARRAY_BUFFER, 0);
 
         MemoryUtil.memFree(quadBuffer);
@@ -512,6 +530,35 @@ public class InstancedPatternRenderer {
         enableInstanceAttrib(attribs.instanceUv1, 2, stride, 6L * Float.BYTES);
         enableInstanceAttrib(attribs.instancePalette, 1, stride, 8L * Float.BYTES);
         enableInstanceAttrib(attribs.instanceHighPriority, 1, stride, 9L * Float.BYTES);
+    }
+
+    /** Re-points the bound VAO's instance attributes at a batch's range of the stream. */
+    private static void pointInstanceAttributes(AttribLocations attribs, long base) {
+        if (attribs == null) {
+            return;
+        }
+        int stride = FLOATS_PER_INSTANCE * Float.BYTES;
+        pointInstanceAttrib(attribs.instancePos, 2, stride, base);
+        pointInstanceAttrib(attribs.instanceSize, 2, stride, base + 2L * Float.BYTES);
+        pointInstanceAttrib(attribs.instanceUv0, 2, stride, base + 4L * Float.BYTES);
+        pointInstanceAttrib(attribs.instanceUv1, 2, stride, base + 6L * Float.BYTES);
+        pointInstanceAttrib(attribs.instancePalette, 1, stride, base + 8L * Float.BYTES);
+        pointInstanceAttrib(attribs.instanceHighPriority, 1, stride, base + 9L * Float.BYTES);
+    }
+
+    private static void pointInstanceAttrib(int location, int size, int stride, long offset) {
+        if (location >= 0) {
+            glVertexAttribPointer(location, size, GL_FLOAT, false, stride, offset);
+        }
+    }
+
+    /**
+     * Reserves a fresh range of the instance stream for {@code bytes}, orphaning the
+     * store when the range would run past its end. Ranges are never rewritten while
+     * the current store is live, so no write waits for a queued draw.
+     */
+    static long reserveInstanceRange(long cursor, long bytes, long capacity) {
+        return cursor + bytes > capacity ? -1 : cursor;
     }
 
     private void enableInstanceAttrib(int location, int size, int stride, long offset) {
@@ -818,7 +865,16 @@ public class InstancedPatternRenderer {
             glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
             instanceBuffer.rewind();
             instanceBuffer.limit(floatCount);
-            glBufferData(GL_ARRAY_BUFFER, instanceBuffer, GL_DYNAMIC_DRAW);
+            long bytes = (long) floatCount * Float.BYTES;
+            long base = reserveInstanceRange(instanceStreamCursor, bytes, INSTANCE_STREAM_BYTES);
+            if (base < 0) {
+                // Orphan: queued draws keep the old storage; this batch starts a new one.
+                glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
+                base = 0;
+            }
+            glBufferSubData(GL_ARRAY_BUFFER, base, instanceBuffer);
+            instanceStreamCursor = base + bytes;
+            pointInstanceAttributes(attribs, base);
 
             glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
 

@@ -11,6 +11,7 @@ import com.openggf.game.rewind.snapshot.LevelEventSnapshot;
 import com.openggf.game.sonic3k.S3kCollisionLayoutRewindAdapter;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -146,6 +147,28 @@ class TestSonic3kMHZEvents {
         assertNotNull(level, "MHZ1 level should load for Knuckles");
         assertEquals(0x0000, level.getMinX() & 0xFFFF,
                 "MHZ1 loaded as Knuckles should keep the LevelSizes xstart of 0 (no $00C0 override)");
+    }
+
+    @Test
+    void act1FreshKnucklesFallsOnTheFirstGameplayPass() {
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .withFreshLevelStartLifecycle()
+                .build();
+        var knuckles = fixture.sprite();
+
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertTrue(knuckles.getAir(), "loc_693E sets the airborne bit before Knuckles_Init");
+        assertEquals(Sonic3kAnimationIds.HURT_FALL.id(), knuckles.getAnimationId());
+        assertEquals(0, knuckles.getYSpeed(), "initial assembly does not apply gravity");
+
+        fixture.stepIdleFrames(1);
+
+        assertEquals(0x0038, knuckles.getYSpeed(), "the first LevelLoop pass applies gravity");
+        assertEquals(Sonic3kAnimationIds.HURT_FALL.id(), knuckles.getAnimationId());
     }
 
     @Test
@@ -1157,6 +1180,9 @@ class TestSonic3kMHZEvents {
         assertNotNull(request);
         assertNotNull(request.resourceHandoffId(), "production request carries MhzActTransitionHandoff");
         assertEquals(1, level.getCurrentAct());
+        var runtime = assertInstanceOf(MhzZoneRuntimeState.class, GameServices.zoneRuntimeState());
+        assertEquals(0, runtime.mushroomCapPositionCounter(),
+                "Clear_Switches clears the cap counter before the old loop's Animate_Tiles tail");
         var incoming = getMhzEvents();
         assertNotSame(outgoing, incoming);
         assertEquals(logical, incoming.loopAdjustedCameraX());
@@ -1170,6 +1196,9 @@ class TestSonic3kMHZEvents {
         level.recomputeParallaxOnlyForCurrentFrame();
         level.recomputeParallaxOnlyForCurrentFrame();
         assertArrayEquals(saved, incoming.captureMhzState(), "rebuild cannot consume the carried history");
+        level.getAnimatedPatternManager().update();
+        assertEquals(2, runtime.mushroomCapPositionCounter(),
+                "the first ordinary AnimateTiles_MHZ pass advances from zero");
     }
 
     private SeamlessLevelTransitionRequest captureSynchronousAct2Reload(
@@ -2400,15 +2429,11 @@ class TestSonic3kMHZEvents {
                 .filter(helper -> helper.getRole() == MhzEndBossArenaHelperInstance.Role.TALL_SUPPORT)
                 .findFirst()
                 .orElseThrow();
-        int[] hScroll = new int[M68KMath.VISIBLE_LINES];
-
         camera.setX((short) 0x4080);
         events.update(1, 8);
-        new SwScrlMhz().update(hScroll, 0x4080, 0x0500, 1, 1);
-        tallSupport.update(1, fixture.sprite());
 
         assertEquals(expectedMhzEndBossArenaHelperX(0x4080, 47), tallSupport.getX(),
-                "sub_5550C loc_555D2 should derive the tall support x_pos from H_scroll_buffer+$BE");
+                "loc_555D2 should publish the tall support X from H_scroll_buffer+$BE before object dispatch");
     }
 
     @Test

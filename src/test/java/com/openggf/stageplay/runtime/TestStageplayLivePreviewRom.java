@@ -99,10 +99,13 @@ class TestStageplayLivePreviewRom {
             assertEquals(previewPid,resources.previewProcessId(),"Floor requests reuse the exact preview worker");
             assertSame(parent,SessionManager.getCurrentGameplayMode());
             assertEquals(frame.world(),resources.resolveFrame(document,StageplayTimeline.sample(document,35)).world());
-            var camera=new StageplayTimeline.CameraPose(frame.camera().x()+32,frame.camera().y()+16,1);
+            var camera = new StageplayTimeline.CameraPose(frame.camera().x() + 31.75, frame.camera().y() + 16.25, 1);
             var draft=new StageplayTimeline.Frame(frame.frame(),frame.actors(),camera,frame.captions(),frame.set(),frame.transition(),camera,frame.dialogue(),frame.puppets(),frame.world());
             var panned=resources.resolveFrame(document,draft);
-            assertEquals(camera,panned.camera()); assertEquals(frame.world(),panned.world(),"Unkeyed framing cannot tick the native world");
+            assertEquals(new StageplayTimeline.CameraPose(frame.camera().x() + 32, frame.camera().y() + 16, 1),
+                    panned.camera());
+            assertEquals(camera, panned.baseCamera());
+            assertEquals(frame.world(), panned.world(), "Unkeyed framing cannot tick the native world");
             assertSame(parent,SessionManager.getCurrentGameplayMode());
             boolean nativeSound=false;
             for(int f=0;f<24;f++) {

@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.sonic1.objects.Sonic1JunctionObjectInstance;
 import com.openggf.game.sonic1.objects.Sonic1TeleporterObjectInstance;
 import com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance;
@@ -112,6 +113,8 @@ class TestStageplayNativeStateRelease {
             chopper.update(1, fixture.player);
             verify(fixture.player).setControlLocked(true);
             verify(fixture.player).setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
+            // Ctrl_1 & $8C8C (sonic3k.asm:184361-184365) drops A/B/C, so no jump press is carried.
+            assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(fixture.player));
             var nativeBefore = nativeProgress(chopper);
             clearInvocations(fixture.player, fixture.unrelated);
 
@@ -132,6 +135,7 @@ class TestStageplayNativeStateRelease {
                 when(fixture.player.isRightPressed()).thenReturn(true);
                 chopper.update(2, fixture.player);
                 verify(fixture.player).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+                assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(fixture.player));
                 clearInvocations(fixture.player);
                 var facing = chopper.nativeFacing();
                 direction.direct(chopper, heldTemplate(chopper, facing),

@@ -12,6 +12,9 @@ public final class CameraMotionInternalAccess {
      */
     public static void markBottomBoundaryShifting(Camera camera) { camera.markBottomBoundaryShifting(); }
 
+    /** Clears an earlier slot's pending fast-scroll request during object execution. */
+    public static void clearFastVerticalScrollRequest(Camera camera) { camera.clearFastVerticalScrollRequest(); }
+
     /**
      * For a level whose vertical scroll wraps at row 0 of the top boundary rather than at -$100
      * ({@link com.openggf.game.internal.VerticalScrollWrapAtTop}): set at each level load.

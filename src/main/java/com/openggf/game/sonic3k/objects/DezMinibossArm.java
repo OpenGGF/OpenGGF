@@ -6,7 +6,17 @@ import com.openggf.level.objects.*;
 import com.openggf.physics.TrigLookupTable;
 
 /** loc_7E4CE..7E748: two top-solid arms, initially chained, then cross-linked. */
-final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvider, RewindRecreatable, SolidObjectProvider {
+final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvider, RewindRecreatable, SolidObjectProvider,
+        RomObjectCodePointerProvider {
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // The arm's routines run from loc_7E4CE (sonic3k.asm:168387) to
+        // loc_7E724 (:168623), all $0007xxxx. loc_7EC24 (:169156) rides players
+        // through SolidObjectTop. loc_7EC3C (:169164) displaces its riders and installs
+        // Obj_FlickerMove ($00085102), so sub_13EFC (:26856-26883) reads 8 from debris.
+        return debris ? 0x0008 : 0x0007;
+    }
+
     private DezMinibossSprite parent;
     /** Native $44: root initially; first arm is rewritten to point at the second. */
     private DezMinibossSprite crossLink;

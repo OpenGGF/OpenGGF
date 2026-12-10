@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -416,9 +417,36 @@ class TestS3kIczPathFollowPlatformObject {
             platform.onSolidContact(player, riddenPushingContact(), frame);
             platform.update(frame, player);
         }
+
+        platform.onSolidContact(mock(PlayableEntity.class), standingContact(), 16);
+        verify(camera, never()).requestFastVerticalScroll();
         platform.onSolidContact(player, standingContact(), 16);
 
         verify(camera).requestFastVerticalScroll();
+    }
+
+    @Test
+    void laterStationaryPlatformClearsFastVerticalScroll() {
+        Camera camera = new Camera();
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreY()).thenReturn((short) 200);
+        camera.setFocusedSprite(player);
+        camera.setMaxY((short) 400);
+        camera.setFastScrollCap(24);
+
+        IczPathFollowPlatformObjectInstance platform = create(6);
+        platform.setServices(new StubObjectServices() {
+            @Override
+            public Camera camera() {
+                return camera;
+            }
+        });
+
+        camera.requestFastVerticalScroll();
+        platform.update(0, player);
+        camera.updatePosition();
+
+        assertEquals(6, camera.getY(), "The later platform replaces the earlier slot's fast scroll request");
     }
 
     @Test
@@ -445,6 +473,17 @@ class TestS3kIczPathFollowPlatformObject {
 
         assertEquals(0x0E, platform.getRoutineByteForTesting());
         assertEquals(0x0700, platform.getY());
+
+        platform.onSolidContact(player, standingContact(), 40);
+        platform.update(40, player);
+        platform.onSolidContact(player, standingContact(), 41);
+        platform.update(41, player);
+        platform.update(42, player);
+        platform.update(43, player);
+
+        assertEquals(0x12, platform.getRoutineByteForTesting());
+        assertEquals(0x0701, platform.getY(),
+                "loc_8A1C6 preserves the fraction, so the next $20 rebound step has no integer borrow");
     }
 
     @Test

@@ -64,6 +64,8 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
   relative links and anchors, generated mirrors, and repository policy. Run the
   selected tests and any structural guards that read changed documentation.
   Trace and domain checks are separate.
+- While hosted CI is unavailable, `local-ci/*` statuses from the [local PR gate](tools/testing/README.md#local-pr-gate-on-forgejo)
+  stand in for hosted CI.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.
@@ -125,6 +127,9 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
    resumable load. For a matching phase, it may hold or resume an independently
    prepared ROM-backed production continuation and admit observed zero-routine
    interrupt service. It cannot move interrupts across an unproven clock/RNG read.
+   The ordinary S3K LevelLoop module-hold kind may defer only the pending
+   production module-queue step across a verified zero-routine interrupt.
+   The recorded structural phase carries no queue identity or readiness.
    Timing input supplies no gameplay values, counters or decoder progress.
    The one exception is the Sonic CD stage-load initial-base extension, which
    permits only the observed count of routine-zero interrupts for one matching
@@ -177,7 +182,7 @@ Install the hooks with `tools/testing/install-hooks.sh` (PowerShell: `tools/test
 
 Development prose goes in the `CHANGELOG.<version>.md` named by the branch's `pom.xml` version (develop: `CHANGELOG.0.8.prerelease.md`); the `Changelog: updated` trailer maps only to root `CHANGELOG.md`, the release index. Fold fixes to unreleased features into their existing entry. Use the [staging checklist](docs/agent-workflow/documentation-obligation-checklist.md) for frontier-log, artifact, version and branch obligations, and [release rollover](docs/project/release-rollover.md) for promotions. The README release section changes only when a merge adds or changes a version theme.
 
-Any non-deletion push to `master` publishes a release; PRs and manual dispatch do not. Never tag first or reuse a version. Use the `release-publishing` skill and [guide](docs/project/release-publishing.md), and confirm the release and downloads.
+Any non-deletion push to Forgejo `master` publishes a release; PRs and manual dispatch do not. Never tag first or reuse a version. Use the `release-publishing` skill and [guide](docs/project/release-publishing.md), and confirm the release and downloads.
 
 ## Preserving how the work was done
 

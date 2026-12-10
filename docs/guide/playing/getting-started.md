@@ -78,7 +78,7 @@ Choose one option. Native release packages need no Java install.
 
 ### Option A: Download a Release
 
-1. Download a package for your platform from [GitHub Releases](https://github.com/OpenGGF/OpenGGF/releases):
+1. Download a package for your platform from [OpenGGF Releases](https://git.openggf.com/OpenGGF/OpenGGF/releases):
 
    | Platform | Package | Start it with |
    |---|---|---|
@@ -107,7 +107,7 @@ Source builds also need Git, Python 3 and Maven; see
 terminal. On Windows, use `tools/testing/install-hooks.ps1` and your Python 3 launcher.
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
@@ -236,6 +236,7 @@ defaults. A few settings you might want to change immediately:
 | `display.windowAutosize` | Derive the window size from the aspect preset | `true` |
 | `audio.enabled` | Enable or disable sound | `true` |
 | `characters.sidekick` | CPU sidekicks for direct launches, comma-separated in follow order (edit as a list in Settings > Advanced); hub launches use each game’s Game Setup | `"tails"` |
+| `characters.heroesMode` | Heroes mode: with a sidekick team, `A`/`S` (gamepad LT/RT) hand control to another team member | `false` |
 | `debug.flags.editor` | Allow `Shift+Tab` to open the experimental editor overlay | `false` |
 
 Key bindings can be written as names like `"SPACE"` and `"F9"` instead of raw numeric key codes.

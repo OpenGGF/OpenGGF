@@ -77,6 +77,8 @@ class TestS3kLrzChainedPlatformsHeadless {
         var aspect = java.util.Arrays.stream(WidescreenAspect.values())
                 .filter(a -> a.pixelWidth() == width).findFirst().orElseThrow();
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, "AUTO");
         config.resolveDisplayAspect();
         SessionManager.clear(); TestEnvironment.activeGameplayMode();
         if (!donor.equals("off")) {
@@ -95,6 +97,7 @@ class TestS3kLrzChainedPlatformsHeadless {
                 .startPosition((short)0x15C0, (short)0xA50).startPositionIsCentre()
                 .withCrossGameDonation(donor.equals("off") ? null : donor).build();
         assertEquals(width, GameServices.camera().getWidth() & 0xFFFF);
+        assertEquals(width > 320, GameServices.level().getObjectManager().hasExtendedSlotCapacity());
         assertEquals(character, fixture.sprite().getCode());
         assertEquals(!donor.equals("off"), CrossGameFeatureProvider.isActive());
         for (int i = 0; i < 8; i++) fixture.stepFrame(false, false, false, false, false);

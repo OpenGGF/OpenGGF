@@ -585,6 +585,45 @@ class TestS3kMgzTwistingLoopObject {
                 "MGZ loop should skip the queried main and use the first queried sidekick as native P2");
     }
 
+    @Test
+    void mgzTwistingLoopRollingEntryReleasesAtTheSubtypeThreshold() {
+        // loc_33DFE (sonic3k.asm:70368-70372) compares live y_pos - y_pos(a0)
+        // with $3C(a0) = subtype*$10 for every entry. A rolling entry gets no
+        // extra spiral pitch: subtype 1 releases once the player is $10 below.
+        MGZTwistingLoopObjectInstance loop = new MGZTwistingLoopObjectInstance(
+                new ObjectSpawn(LOOP_X, LOOP_Y, Sonic3kObjectIds.MGZ_TWISTING_LOOP, 0x01, 0, false, 0));
+        TestablePlayableSprite player = createImmediateRollingReleasePlayer();
+
+        loop.update(0, player); // capture at dy = 0
+        player.setCentreY((short) (LOOP_Y + 0x0F));
+        loop.update(1, player);
+        assertTrue(player.isObjectMappingFrameControl(), "dy $0F is below the $10 threshold");
+
+        player.setCentreY((short) (LOOP_Y + 0x10));
+        loop.update(2, player);
+        assertFalse(player.isObjectMappingFrameControl(), "dy $10 reaches the subtype threshold");
+        assertFalse(player.getRolling(), "release clears Status_Roll");
+        assertEquals(LOOP_Y + 0x10, player.getCentreY() & 0xFFFF,
+                "the release branch leaves the live y_pos written by player physics");
+    }
+
+    @Test
+    void mgzTwistingLoopReleaseWritesRomRadiiForTails() {
+        // loc_33E88 (sonic3k.asm:70419-70422) writes y_radius $13 and
+        // x_radius 9 on release for whichever player it carried; Tails does
+        // not get his own standing $0F radius back here.
+        MGZTwistingLoopObjectInstance loop = createImmediateRollingReleaseLoop();
+        TestablePlayableSprite player = createDirectEntryPlayer("tails", LOOP_X + 1);
+
+        loop.update(0, player); // capture
+        loop.update(1, player); // subtype 0: immediate threshold release
+
+        assertFalse(player.isObjectMappingFrameControl(), "subtype 0 releases on the first active frame");
+        assertEquals(0x13, player.getYRadius());
+        assertEquals(9, player.getXRadius());
+    }
+
+
     private static TestablePlayableSprite createDirectEntryPlayer() {
         return createDirectEntryPlayer("sonic", LOOP_X + 1);
     }

@@ -139,7 +139,8 @@ class TestSozCheckpointReloadProduction {
                         reloaded=true;assertEquals(8,GameServices.level().getCurrentZone());assertEquals(act,GameServices.level().getCurrentAct());
                         assertEquals(index,GameServices.level().getCheckpointState().getLastCheckpointIndex());
                         assertEquals(x,GameServices.camera().getFocusedSprite().getCentreX()&65535);
-                        assertEquals(y,GameServices.camera().getFocusedSprite().getCentreY()&65535);
+                        // Saved_Y_pos, then loc_6B42 (sonic3k.asm:8415-8422) adds four for Tails as Player_1.
+                        assertEquals(y+(character.equals("tails")?4:0),GameServices.camera().getFocusedSprite().getCentreY()&65535);
                         assertEquals(lives-1,GameServices.gameState().getLives(),"exact life loss at assembly");
                         assertNotSame(runtime,GameServices.zoneRuntimeRegistry().current());
                         assertTrue(largestOutgoingFrame>10,"actual outgoing history");

@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "아무것도 바꾸지 않음",
   "menu.setup.style.recommended_caps": "추천",
   "menu.setup.style.sets_caps": "설정 내용",
-  "menu.setup.style.stock_caveat": "원작 게임에 가장 가깝습니다. OpenGGF는 에뮬레이터가 아니므로 일부 하드웨어 효과는 다릅니다.",
+  "menu.setup.style.stock_caveat": "원작 게임에 최대한 가깝게 맞춘 설정입니다.",
   "menu.setup.style.smooth_caveat": "부드러운 움직임에는 60Hz보다 빠른 디스플레이가 필요합니다.",
   "menu.setup.style.multiplayer_sets": "설정은 바꾸지 않고 함께 플레이를 엽니다.",
   "menu.setup.style.keep_sets": "현재 설정은 그대로 유지됩니다.",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },

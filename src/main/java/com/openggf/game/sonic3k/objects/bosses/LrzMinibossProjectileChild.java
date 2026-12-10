@@ -125,8 +125,10 @@ final class LrzMinibossProjectileChild extends AbstractObjectInstance
     int getCentreX() { return xFixed >> SUBPIXEL_SHIFT; }
     int getCentreY() { return yFixed >> SUBPIXEL_SHIFT; }
 
-    @Override public int getX() { return getCentreX() - 4; }
-    @Override public int getY() { return getCentreY() - 4; }
+    // Touch_Width (sonic3k.asm:20710-20718) and Touch_Height (sonic3k.asm:20730-20735)
+    // read the shot's centre and subtract the Touch_Sizes radii in the scanner.
+    @Override public int getX() { return getCentreX(); }
+    @Override public int getY() { return getCentreY(); }
     @Override public int getCollisionFlags() { return collisionEnabled ? COLLISION_FLAGS : 0; }
 
     @Override

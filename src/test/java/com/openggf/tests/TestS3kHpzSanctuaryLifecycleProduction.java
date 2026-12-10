@@ -123,9 +123,14 @@ class TestS3kHpzSanctuaryLifecycleProduction {
         assertEquals(row.aspect().pixelWidth() / 2,
                 player.getCentreX() - GameServices.camera().getX(), "resolved free-camera snap center");
         if (row.aspect().pixelWidth() == 320) assertEquals(0x15A0, GameServices.camera().getX() & 0xFFFF);
-        // Fresh Get_LevelSizeStart clamps the $1701 row to $320. The
-        // separate SpecialStage_Results backdrop explicitly writes $240.
-        assertEquals(0x320, GameServices.camera().getY() & 0xFFFF);
+        // Fresh Get_LevelSizeStart focuses $1701's start y=$3AC and clamps to
+        // the $320 row (sonic3k.asm:38108-38134). Level loc_6310's DeformBgLayer
+        // then runs MoveCameraY before LevelSetup (7791-7795): the grounded
+        // $2C error moves six, and with Screen_Y_wrap_value still $FFFF
+        // loc_1C202 keeps $326 past the bound (38601-38613). LevelSetup's $FFF
+        // (102251) clamps it again on the first LevelLoop frame. The separate
+        // SpecialStage_Results backdrop explicitly writes $240.
+        assertEquals(0x326, GameServices.camera().getY() & 0xFFFF);
         assertFalse(GameServices.level().isTitleCardRequested(), "$1701 has no level title");
         var registry = fixture.gameplayMode().getRewindRegistry();
         var unbound = registry.capture();

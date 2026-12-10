@@ -34,7 +34,8 @@ final class DezEndBossEscape extends DezEndBossSprite implements RewindRecreatab
     @Override public void update(int vIntRunCount,PlayableEntity ignored) {
         visible=false;
         if(pendingDelete) { ObjectLifetimeOps.deleteNoRespawn(this); return; }
-        boolean released = (kind==ROBOTNIK && state>=3) || (kind==DOOR && state>=2);
+        boolean released = (kind==ROBOTNIK && state>=3) || (kind==DOOR && state>=2)
+                || (kind==PATH && state>=2);
         if(parent==null && !released) return;
         switch(kind) {
             case ROBOTNIK -> robotnik();
@@ -121,6 +122,11 @@ final class DezEndBossEscape extends DezEndBossSprite implements RewindRecreatab
                 if(spawn.subtype()==0) {
                     var runtime=parent.runtime(); runtime.setBossSignals(runtime.bossSignals()|2);
                 }
+                // loc_7F854 (sonic3k.asm:170383-170393) is the last use of the boss:
+                // subtype 0 sets bit 1 of _unkFAB8 (reached here through the parent's
+                // runtime). loc_7F872 (170395-170408) rises and deletes itself below
+                // y $240 without parent3, so it can outlive the boss's loc_7F2FE delete.
+                parent=null;
             }
         } else {
             writeY(getY()+yVelocity);

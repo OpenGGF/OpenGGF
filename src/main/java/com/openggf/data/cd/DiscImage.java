@@ -56,6 +56,16 @@ public interface DiscImage extends AutoCloseable {
     /** Returns stored frames. Synthetic AUDIO pregaps are silence; raw data gaps are not invented. */
     byte[] readRawFrames(int number, long firstFrame, int frameCount) throws IOException;
 
+    /**
+     * {@link #readRawFrames} into a caller buffer at {@code destOffset}, for callers that stream a whole
+     * track and would otherwise allocate a result per read.
+     */
+    default void readRawFramesInto(int number, long firstFrame, int frameCount, byte[] dest, int destOffset)
+            throws IOException {
+        byte[] frames = readRawFrames(number, firstFrame, frameCount);
+        System.arraycopy(frames, 0, dest, destOffset, frames.length);
+    }
+
     /** Fails when the owner is closed or the track's backing file changed since open. */
     void checkTrack(int number) throws IOException;
 
@@ -69,5 +79,11 @@ public interface DiscImage extends AutoCloseable {
         long bytes();
 
         byte[] read(long offset, int length) throws IOException;
+
+        /** {@link #read} into a caller buffer at {@code targetOffset}. */
+        default void readInto(long offset, byte[] target, int targetOffset, int length) throws IOException {
+            byte[] bytes = read(offset, length);
+            System.arraycopy(bytes, 0, target, targetOffset, length);
+        }
     }
 }

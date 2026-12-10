@@ -25,6 +25,7 @@ import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
+import com.openggf.level.objects.TouchListedBeforeRangeTail;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnNullableReferenceRewindRecreatable;
@@ -60,7 +61,7 @@ import java.util.logging.Logger;
  * Reference: docs/skdisasm/sonic3k.asm lines 40482-41035
  */
 public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
-        implements TouchResponseProvider, TouchResponseListener,
+        implements TouchResponseProvider, TouchResponseListener, TouchListedBeforeRangeTail,
         SolidObjectProvider, SolidObjectListener, RomObjectCodePointerProvider, RewindRecreatable,
         RomWorldPositionedObject, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.homing.HomingTargetSource {
 
@@ -190,6 +191,18 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     @Override
     public boolean isPersistent() {
         return revealed;
+    }
+
+    /**
+     * {@code Obj_MonitorMain} calls {@code Add_SpriteToCollisionResponseList}
+     * and only then reaches {@code Sprite_OnScreen_Test} through loc_1D61A
+     * (sonic3k.asm:40540-40545), so a monitor that leaves range keeps its
+     * list entry for the frame it is deleted. A broken shell runs loc_1D61A
+     * alone and is never listed.
+     */
+    @Override
+    public boolean publishesTouchResponseBeforeRangeTail() {
+        return initialized && !broken;
     }
 
     @Override
@@ -590,6 +603,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     @Override
     public int getCollisionFlags() {
         return broken ? 0 : 0x46;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_MonitorMain (sonic3k.asm:40525-40545) registers the live monitor.
+        // Obj_MonitorAnimate (sonic3k.asm:40548-40556) draws the broken shell.
+        return !broken;
     }
 
     @Override

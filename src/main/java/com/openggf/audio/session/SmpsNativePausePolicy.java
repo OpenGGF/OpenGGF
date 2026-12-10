@@ -21,7 +21,11 @@ public interface SmpsNativePausePolicy {
         throw new UnsupportedOperationException("native resume projection unavailable");
     }
 
-    /** S2 returns to DAC even on resume; S3K continues zUpdateEverything. */
+    default boolean resumeStopsAllSound(SmpsDriverSnapshot logical) {
+        return false;
+    }
+
+    /** S1 and S2 skip sequencing on resume; S3K continues zUpdateEverything. */
     default boolean resumeContinuesService() {
         return true;
     }

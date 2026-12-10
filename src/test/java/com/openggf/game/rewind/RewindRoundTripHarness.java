@@ -115,6 +115,8 @@ public final class RewindRoundTripHarness {
                     "com.openggf.tests.TestS3kMhzCatapultDispatch"),
             Map.entry("com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance$BridgeDisplayGroup",
                     "com.openggf.tests.TestS3kTensionBridgeObject"),
+            Map.entry("com.openggf.game.sonic3k.objects.LrzSwingingSpikeBallObjectInstance$ChainDisplayGroup",
+                    "com.openggf.game.sonic3k.objects.TestLrzSwingingSpikeBall"),
             Map.entry("com.openggf.game.sonic3k.objects.SszCraneClaw",
                     "com.openggf.tests.TestS3kSszCraneRouteHeadless"),
             Map.entry("com.openggf.game.sonic3k.objects.SszCraneClawPart",
@@ -140,6 +142,9 @@ public final class RewindRoundTripHarness {
                     "com.openggf.tests.TestSozBadnikProduction"),
             Map.entry("com.openggf.game.sonic3k.objects.badniks.MadmoleBadnikInstance$MadmoleBodyChild",
                     "com.openggf.game.sonic3k.objects.badniks.TestMadmoleParentChildRewind"),
+            // The head is the pivot's child, so the isolated probe cannot build a stub parent for it.
+            Map.entry("com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance$SpikebonkerMaceHead",
+                    "com.openggf.game.sonic3k.objects.badniks.TestSpikebonkerMaceGraphRewind"),
             Map.entry("com.openggf.game.sonic3k.objects.SozEndBossChild",
                     "com.openggf.game.sonic3k.objects.TestSozEndBossProduction"),
             Map.entry("com.openggf.game.sonic3k.objects.HPZMasterEmeraldGlowObjectInstance",
@@ -1890,6 +1895,8 @@ public final class RewindRoundTripHarness {
         m.put("com.openggf.game.sonic3k.objects.badniks.TunnelbotBadnikInstance$TunnelbotArm",
                 "com.openggf.game.sonic3k.objects.badniks.TunnelbotBadnikInstance");
         m.put("com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance$SpikebonkerMace",
+                "com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance");
+        m.put("com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance$SpikebonkerMaceHead",
                 "com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance");
         m.put("com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance$ChainspikeChild",
                 "com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance");

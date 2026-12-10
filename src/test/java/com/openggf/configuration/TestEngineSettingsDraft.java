@@ -37,6 +37,20 @@ class TestEngineSettingsDraft {
     }
 
     @Test
+    void heroesModeIsAGameplayToggleAndItsSwitchKeysAreShortcuts() {
+        // Heroes mode applies to hub launches too, unlike the direct-launch character lines.
+        assertEquals(EngineSettingsDraft.Category.GAMEPLAY, EngineSettingsDraft.category(HEROES_MODE));
+        assertEquals(EngineSettingsDraft.Category.ADVANCED, EngineSettingsDraft.category(SIDEKICK_CHARACTER_CODE));
+        for (var key : java.util.List.of(HEROES_SWITCH_BACK_KEY, HEROES_SWITCH_FORWARD_KEY)) {
+            assertEquals(EngineSettingsDraft.Category.INPUT, EngineSettingsDraft.category(key), key.name());
+        }
+        var input = EngineSettingsDraft.pageKeys(EngineSettingsDraft.Category.INPUT);
+        assertEquals(input.indexOf(HEROES_SWITCH_BACK_KEY) + 1, input.indexOf(HEROES_SWITCH_FORWARD_KEY));
+        assertTrue(input.indexOf(HEROES_SWITCH_BACK_KEY) > input.indexOf(P2_START),
+                "the switch keys sit with the shortcuts, after the player bindings");
+    }
+
+    @Test
     void legacyDisabledRewindRemainsOffUntilSelectorChanges() throws IOException {
         var config = service();
         config.setConfigValue(LIVE_REWIND_ENABLED, false);

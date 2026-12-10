@@ -122,6 +122,11 @@ public final class HardwareTimingReplayPort
         lastAppliedBoundary = null;
     }
 
+    boolean holdsOrdinaryLevelModuleStep() {
+        return rawFrameLatch != null && !runComplete && !initializationGap
+                && schedule.levelLoopModuleHoldRows().contains(rawFrameLatch + 1);
+    }
+
     /**
      * Deactivates row authority while production crosses a movie frame that
      * has no represented trace row. Production hardware work may continue,

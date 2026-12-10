@@ -35,7 +35,9 @@ public final class S3kStartNewLevelObjectInstance extends AbstractObjectInstance
         // loc_86418 reads a WORD at subtype: fresh SST byte $2D is zero. LSR.W #1
         // then ROL.B #1 decode the high byte's low bit into the destination act.
         int packed = spawn.subtype();
-        services().requestZoneAndAct(packed >>> 1, packed & 1, true);
+        // loc_86418 (sonic3k.asm:181478-181483) leaves the act; an isolated act completes here.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                () -> services().requestZoneAndAct(packed >>> 1, packed & 1, true));
     }
 
     private boolean inRange(PlayableEntity player) {

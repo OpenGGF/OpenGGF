@@ -4,7 +4,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ShieldType;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
@@ -209,7 +208,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 if (!breaking
                         && (behaviorBits & BIT_BREAK_SIDE) != 0
                         && isSideBreakCandidate(result)
-                        && canSideBreak(participantSprite, result.pushingNow())) {
+                        && canSideBreak(participantSprite, participantSprite == player, result.pushingNow())) {
                     breakFromSide(participantSprite, batch);
                     return;
                 }
@@ -220,7 +219,8 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
 
         if (knucklesOnlyStanding && playerStandingOnRock && player != null) {
-            if (isKnuckles()) {
+            // AIZLRZEMZRock_CheckKnucklesStanding (sonic3k.asm:44453-44461) reads Player_1.
+            if (S3kRuntimeStates.touchingKnuckles(services(), player, true)) {
                 enterRollingLaunch(player);
                 player.setYSpeed((short) -0x300);
                 player.setAir(true);
@@ -312,14 +312,21 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 && (result.kind() == ContactKind.SIDE || result.pushingNow());
     }
 
-    private boolean canSideBreak(AbstractPlayableSprite player, boolean pushingNow) {
+    private boolean canSideBreak(AbstractPlayableSprite player, boolean primary, boolean pushingNow) {
+        // Both push legs test the pushing player's character_id: CheckP1PushBreak
+        // (sonic3k.asm:44194-44205), CheckP1PushConditions (44207-44215), CheckP2PushBreak
+        // (44247-44257) and CheckP2PushConditions (44259-44269).
+        boolean knuckles = S3kRuntimeStates.touchingKnuckles(services(), player, false);
         if (knucklesOnly) {
-            return isKnuckles();
+            return knuckles;
         }
-        if (isKnuckles()) {
+        if (knuckles) {
             return true;
         }
-        if (player.isSuperSonic()) {
+        // AIZLRZEMZRock_CheckP1PushConditions (sonic3k.asm:44207-44215)
+        // reads Super_Sonic_Knux_flag. Knuckles already qualifies above, and
+        // Tails_Transform (sonic3k.asm:28712-28722) sets the separate Super_Tails_flag.
+        if (primary && CharacterKey.SONIC.equals(player.characterKey()) && player.isSuperSonic()) {
             return true;
         }
         // Obj_AIZLRZEMZRock_PushBreakMain gates side breaks on anim(a1)==2
@@ -644,12 +651,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
             // (sonic3k.asm:44514-44515).
             currentY += floor.distance();
         }
-    }
-
-    private boolean isKnuckles() {
-        return S3kRuntimeStates.resolvePlayerCharacter(
-                services().zoneRuntimeRegistry(),
-                services().configuration()) == PlayerCharacter.KNUCKLES;
     }
 
     private ZoneVariant resolveVariant() {

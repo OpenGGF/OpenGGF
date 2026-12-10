@@ -37,6 +37,7 @@ a navigation index. Nothing in the list was dropped.
 - [Shared-checkout integration](git/INTEGRATION.md): `integrate.py`
   holds a machine-local checkout lease across fail-fast delivery and preserves
   conflicts/staged work through explicit recovery and handoff (issue #256).
+- [Forgejo rolling release publisher](release/publish-forgejo-rolling.sh) replaces the multiplayer server ZIP in the branch’s rolling Forgejo prerelease. See the [Forgejo rollout](../docs/project/release-publishing.md#forgejo-rollout).
 - [Skill mirror sync](git/sync_skills.py) regenerates the Claude Code
   `.claude/skills/` copy from canonical `.agents/skills/`; `--check` reports drift
   without writing (2026-11-03, single-source agent guidance).

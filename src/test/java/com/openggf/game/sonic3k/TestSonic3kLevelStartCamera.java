@@ -190,6 +190,18 @@ class TestSonic3kLevelStartCamera {
     }
 
     @Test
+    void freshIcz1TailsStartLeavesSpawnPlayersFourForLater() {
+        // loc_1BEC6 writes y_pos=$1E0 (sonic3k.asm:38243-38244); SpawnPlayers'
+        // loc_6B42 adds Tails-alone's four afterwards (sonic3k.asm:8415-8422).
+        var tails = new com.openggf.sprites.playable.Tails("tails", (short) 0, (short) 0);
+        new Sonic3kZoneFeatureProvider().initializeLevelStartCamera(
+                camera, tails, Sonic3kZoneIds.ZONE_ICZ, 0, false);
+        assertEquals(0x3780, tails.getCentreX());
+        assertEquals(0x1E0, tails.getCentreY(), "the start location precedes SpawnPlayers' +4");
+        assertEquals(0x200, camera.getY());
+    }
+
+    @Test
     void unclassifiedPositionedEntryPreservesBothCameraAxes() {
         var tails = new com.openggf.sprites.playable.Tails("tails", (short) 0, (short) 0);
         tails.setCentreX((short) 0x200);

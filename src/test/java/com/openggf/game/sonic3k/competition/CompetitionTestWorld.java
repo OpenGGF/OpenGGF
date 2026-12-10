@@ -44,13 +44,17 @@ final class CompetitionTestWorld implements S3kCompetitionSession.Host,
             S3kCompetitionRingLoss.ART_KEY,ringSparkleOracle());
 
     CompetitionTestWorld(S3kCompetitionSession.Mode mode) {
+        this(mode, S3kCompetitionSession.DEFAULT_LAPS);
+    }
+    CompetitionTestWorld(S3kCompetitionSession.Mode mode, int totalLaps) {
         players.add(new S3kCompetitionPlayer(0, S3kCompetitionPlayer.Character.SONIC, 984, 200));
         if (mode != S3kCompetitionSession.Mode.TIME_ATTACK)
             players.add(new S3kCompetitionPlayer(1, S3kCompetitionPlayer.Character.TAILS, 980, 200));
         java.util.Arrays.fill(occupied,0,4,true);
         java.util.Arrays.fill(occupied,94,occupied.length,true);
         session = new S3kCompetitionSession(new S3kCompetitionSession.Config(mode,
-                S3kCompetitionSession.Arena.AZURE_LAKE, true), this,
+                S3kCompetitionSession.Arena.AZURE_LAKE, true,
+                mode == S3kCompetitionSession.Mode.TIME_ATTACK ? 1 : 2, totalLaps), this,
                 SEQUENCE, ITEM_ANIMATION, GOAL_ANIMATION);
     }
 

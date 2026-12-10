@@ -141,6 +141,11 @@ public final class VerifierWorker {
                 || !recording.start().monitors().name().equals(monitor)
                 || recording.start().swapEnabled()!=policy.swapEnabled()
                 || recording.start().deathRestart()!=restart) return VerdictCodec.RESULT_FAIL_TRACK_MISMATCH;
+        // A room arena races the room's lap total as native Match Race; acts carry no arena options.
+        var arenaOptions = recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA
+                ? new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, policy.laps())
+                : com.openggf.game.arena.ArenaOptions.DEFAULT;
+        if(!recording.start().arenaOptions().equals(arenaOptions)) return VerdictCodec.RESULT_FAIL_TRACK_MISMATCH;
         String recordedTrack = new com.openggf.net.protocol.TrackKey(recording.start().gameId(),
                 recording.start().trackKind().name(), recording.start().zone(), recording.start().act()).format();
         if (!VerifierSwapLog.matches(recording, job.swaps())) return VerdictCodec.RESULT_FAIL_DIVERGENT;

@@ -674,7 +674,7 @@ class TestRoomBroker {
         broker.onText(host, ControlCodec.encode(token, new ControlMessage.RoomCreate(
                 descriptor, "DIRECT", 27888, "0.6:cafe", List.of("s3k:0:1", "s3k:12:0"),
                 DIRECT_CERT_PIN, "fixture-instance", 0, null)));
-        assertEquals("invalid vote track pool: s3k:12:0 is not an eligible Time Attack act",
+        assertEquals("invalid vote track pool: s3k:12:0 is illegal for TIME_ATTACK",
                 ((ControlMessage.RoomCreateRejected) lastMessage(host)).reason());
         assertThrows(com.openggf.net.protocol.ProtocolViolationException.class,
                 () -> new com.openggf.net.protocol.ControlJsonCodec().decodeMasterClient(

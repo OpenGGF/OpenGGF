@@ -2,6 +2,15 @@
 
 set -eu
 
+# Path lists are read line by line. Keep non-ASCII names unquoted so they can be
+# looked up again (core.quotePath would print "Maxim\342\200\231s" instead).
+# Set through the environment so every git call, including those of helper
+# scripts, sees it without changing its argument list.
+policy_git_config_index=${GIT_CONFIG_COUNT:-0}
+export "GIT_CONFIG_KEY_${policy_git_config_index}=core.quotePath"
+export "GIT_CONFIG_VALUE_${policy_git_config_index}=false"
+export GIT_CONFIG_COUNT=$((policy_git_config_index + 1))
+
 GITHUB_FILE_SIZE_LIMIT_BYTES=100000000
 TRACE_COMPRESSION_THRESHOLD_BYTES=1048576
 # Maintainer-approved 0.6 trailer-debt baseline; all later incoming commits are checked.
@@ -593,21 +602,29 @@ stream_sha256() {
     return 2
 }
 
+# Prefix markers in the grandfather manifest:
+#   "# baseline-prefix": the file must keep this verified prefix byte-for-byte.
+#   "# rotated-prefix":  the file was rotated away from its history. Line
+#     allowances apply only while a blob still begins with the verified prefix
+#     (replay of pre-rotation commits); any other blob gets no allowance and
+#     must contain no machine-local path at all.
 grandfather_prefix_field() {
-    field=$1
-    path=$2
-    awk -F '	' -v field="$field" -v path="$path" '
-        $1 == "# baseline-prefix" && $4 == path { print $field }
+    marker=$1
+    field=$2
+    path=$3
+    awk -F '	' -v marker="$marker" -v field="$field" -v path="$path" '
+        $1 == marker && $4 == path { print $field }
     ' "$MACHINE_LOCAL_PATH_GRANDFATHER"
 }
 
 grandfather_prefix_is_valid() {
-    source=$1
-    commit=$2
-    path=$3
+    marker=$1
+    source=$2
+    commit=$3
+    path=$4
     [ -f "$MACHINE_LOCAL_PATH_GRANDFATHER" ] || return 1
-    length=$(grandfather_prefix_field 2 "$path")
-    expected_hash=$(grandfather_prefix_field 3 "$path")
+    length=$(grandfather_prefix_field "$marker" 2 "$path")
+    expected_hash=$(grandfather_prefix_field "$marker" 3 "$path")
     case "$length" in
         ''|*[!0-9]*|0)
             return 1
@@ -633,8 +650,8 @@ grandfather_prefix_is_valid() {
 }
 
 path_has_grandfather_prefix() {
-    awk -F '	' -v path="$1" '
-        $1 == "# baseline-prefix" && $4 == path { found = 1 }
+    awk -F '	' -v marker="$1" -v path="$2" '
+        $1 == marker && $4 == path { found = 1 }
         END { exit(found ? 0 : 1) }
     ' "$MACHINE_LOCAL_PATH_GRANDFATHER"
 }
@@ -867,6 +884,28 @@ append_error() {
     fi
 }
 
+# Reads the caller's $source, $commit and $path.
+whole_blob_machine_local_home_check() {
+    if [ "$source" = "commit" ]; then
+        if commit_blob_has_machine_local_home "$commit" "$path"; then
+            grep_status=0
+        else
+            grep_status=$?
+        fi
+    else
+        if staged_blob_has_machine_local_home "$path"; then
+            grep_status=0
+        else
+            grep_status=$?
+        fi
+    fi
+    if [ "$grep_status" -eq 0 ]; then
+        append_error "\`$path\` contains a machine-local user-home path. Use a repository-relative path, environment variable, or neutral placeholder."
+    elif [ "$grep_status" -gt 1 ]; then
+        append_error "\`$path\` could not be inspected for machine-local paths."
+    fi
+}
+
 validate_content_candidates() {
     files=$1
     source=$2
@@ -917,9 +956,17 @@ validate_content_candidates() {
             fi
         fi
 
+        if baseline_has_path "$baseline" "$path" &&
+                path_has_grandfather_prefix "# rotated-prefix" "$path" &&
+                ! grandfather_prefix_is_valid "# rotated-prefix" "$source" "$commit" "$path"; then
+            # Rotated away from its verified history: no allowance applies.
+            whole_blob_machine_local_home_check
+            continue
+        fi
+
         if baseline_has_path "$baseline" "$path"; then
-            if path_has_grandfather_prefix "$path" &&
-                    ! grandfather_prefix_is_valid "$source" "$commit" "$path"; then
+            if path_has_grandfather_prefix "# baseline-prefix" "$path" &&
+                    ! grandfather_prefix_is_valid "# baseline-prefix" "$source" "$commit" "$path"; then
                 append_error "\`$path\` does not preserve its verified historic prefix byte-for-byte."
                 continue
             fi
@@ -936,24 +983,7 @@ validate_content_candidates() {
                 append_error "\`$path\` contains a machine-local user-home path. Use a repository-relative path, environment variable, or neutral placeholder."
             fi
         else
-            if [ "$source" = "commit" ]; then
-                if commit_blob_has_machine_local_home "$commit" "$path"; then
-                    grep_status=0
-                else
-                    grep_status=$?
-                fi
-            else
-                if staged_blob_has_machine_local_home "$path"; then
-                    grep_status=0
-                else
-                    grep_status=$?
-                fi
-            fi
-            if [ "$grep_status" -eq 0 ]; then
-                append_error "\`$path\` contains a machine-local user-home path. Use a repository-relative path, environment variable, or neutral placeholder."
-            elif [ "$grep_status" -gt 1 ]; then
-                append_error "\`$path\` could not be inspected for machine-local paths."
-            fi
+            whole_blob_machine_local_home_check
         fi
     done
     IFS=$content_candidates_ifs
@@ -1627,7 +1657,9 @@ validate_pre_push() {
         fi
 
         if [ "${remote_oid:-}" = "$ALL_ZERO_OID" ]; then
-            commits=$(git rev-list --reverse "$local_oid" --not --remotes="$remote_name") ||
+            # Commits on any remote-tracking ref are already published there, so
+            # a new remote (such as a mirror) checks only commits no remote has.
+            commits=$(git rev-list --reverse "$local_oid" --not --remotes) ||
                 die "could not enumerate unpublished commits for new ref $remote_ref."
             validate_content_commit_list "$commits" "$local_oid"
             continue

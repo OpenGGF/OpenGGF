@@ -305,6 +305,25 @@ class TestFbzSnakeAndRotatingPlatforms {
         @Override public void draw() { }
     }
 
+    @Test void bentPipeStaysLoadedFarAboveTheCameraWhileItsXIsInRange() {
+        // FBZ1 layout pipe $1E27/$8213: bit 15 loads it regardless of Y.
+        var pipe=new FbzBentPipeObjectInstance(new ObjectSpawn(0x1E27,0x213,0x76,0,0,true,0x8213));
+        Camera camera=mock(Camera.class);
+        when(camera.getX()).thenReturn((short)0x1E4F);
+        when(camera.getY()).thenReturn((short)0x810);
+        pipe.setServices(new TestObjectServices().withCamera(camera));
+        AbstractObjectInstance.updateCameraBounds(0x1E4F,0x810,0x1E4F+320,0x810+224,0);
+        try {
+            pipe.update(0,null);
+            // loc_3B718 (sonic3k.asm:79301-79311) -> Sprite_OnScreen_Test (37302-37307): X only.
+            assertFalse(pipe.isDestroyed());
+            assertFalse(pipe.isCustomOutOfRange(0x1E4F));
+            assertTrue(pipe.isCustomOutOfRange(0x2200));
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
     private static ObjectSpawn spawn(int id, int subtype) {
         return new ObjectSpawn(0x1000, 0x800, id, subtype, 0, true, 3);
     }

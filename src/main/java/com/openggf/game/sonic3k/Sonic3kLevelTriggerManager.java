@@ -93,6 +93,11 @@ public class Sonic3kLevelTriggerManager {
         return index >= 0 && index < TRIGGER_COUNT && triggers[index] != 0;
     }
 
+    /** Tests for the full-byte value produced by the native {@code st} instruction. */
+    public static boolean testAll(int index) {
+        return index >= 0 && index < TRIGGER_COUNT && triggers[index] == 0xFF;
+    }
+
     /**
      * Resets all triggers to zero. Called on level load.
      */

@@ -223,6 +223,28 @@ class TestMhzSwingVineObjectInstance {
     }
 
     @Test
+    void returningHandleContinuesThroughZeroUntilTheAngleIsNegative() {
+        var vine = new MhzSwingVineObjectInstance(new ObjectSpawn(
+                0x2600, 0x0660, MHZ_SWING_VINE, 0, 0, false, 0));
+        var handle = new MhzSwingVineObjectInstance.Handle(vine);
+        var player = new TestablePlayableSprite("sonic", (short) 0x2600, (short) 0x0680);
+        player.setXSpeed((short) 0x0400);
+        vine.update(0, player);
+        player.setJumpInputPressed(true);
+        player.setLogicalInputState(false, false, false, false, true, true);
+        vine.update(1, player);
+        vine.update(2, null); // Enter loc_22748 with zero displacement and velocity -$300.
+
+        for (int pass = 1; pass <= 193; pass++) {
+            vine.update(2 + pass, null);
+        }
+
+        // loc_227AC (sonic3k.asm:47166-47177) continues at zero on pass 188.
+        // By pass 193 the handle's angle rounds to $F0 in sub_22898.
+        assertEquals(0x2606, handle.getX());
+    }
+
+    @Test
     void grabbedPlayerOffscreenRenderFlagClearsControlAndDelaysRecapture() {
         Sonic3kObjectRegistry registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
         ObjectInstance vine = registry.create(new ObjectSpawn(

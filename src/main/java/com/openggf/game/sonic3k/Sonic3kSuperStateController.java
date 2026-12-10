@@ -402,7 +402,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         endingRescueRevertMappingsPending = true;
         player.setSuperSonic(false);
         player.setForcedAnimationId(-1);
-        player.setAnimationId(0xF);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT2);
         paletteState = 2;
         paletteFrame = 0x1E;
         activeFormTier = S3kFormTier.NORMAL;
@@ -592,13 +592,18 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             applyNonSonicRevertPalette();
             return;
         }
+        advanceSonicPaletteRevert();
+    }
+
+    private void advanceSonicPaletteRevert() {
         if (--paletteTimer >= 0) return;
         paletteTimer = 3;
         int frameOffset = paletteFrame;
         paletteFrame -= BYTES_PER_FRAME;
         if (paletteFrame < 0) {
-            // FixBugs=0 clears only the high byte of Palette_frame after
-            // underflow ($FFFA -> $00FA). The fixed branch clears the word.
+            // SuperHyper_PalCycle_Revert (sonic3k.asm:4697-4722), FixBugs=0:
+            // clear only the high byte after underflow ($FFFA -> $00FA).
+            // The fixed branch clears the whole word.
             paletteFrame &= 0xFF;
             paletteState = 0;
         }
@@ -616,7 +621,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!usesSonicFormPresentation()) return;
         if (superAnimSet != null) {
             if (normalAnimSet == null) normalAnimSet = player.getAnimationSet();
-            player.setAnimationSet(superAnimSet);
+            player.setAnimationSet(effectiveSuperAnimSet());
         }
         if (superRenderer != null) {
             if (normalRenderer == null) normalRenderer = player.getSpriteRenderer();
@@ -836,7 +841,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             if (!gameState.hasAllSuperEmeralds()) {
                 return S3kFormTier.NORMAL;
             }
-            return GameServices.sprites().getMainPlayable() == player
+            return isFormLeadTails()
                     ? S3kFormTier.SUPER_TAILS
                     : S3kFormTier.NORMAL;
         }
@@ -993,7 +998,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     @Override
     protected boolean passesGameSpecificTransformGates() {
         if (player instanceof Tails) {
-            return GameServices.sprites().getMainPlayable() == player;
+            return isFormLeadTails();
         }
         if (player instanceof Knuckles) {
             return true;
@@ -1057,6 +1062,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             player.setForcedAnimationId(-1);
             player.setAnimationId(getTransformationAnimationId());
             installPoweredMappingPresentation();
+        } else if (player instanceof Knuckles && !doomsdayForm) {
+            // Knux_Transform (sonic3k.asm:32631-32636) also writes only the
+            // plain anim byte. Knux_Stand_Freespace (sonic3k.asm:30698-30713)
+            // then reaches SonicKnux_DoLevelCollision, and a curled landing's
+            // Knux_TouchFloor (sonic3k.asm:32869-32879) stores anim 0 over $1F
+            // in the same pass; object_control $81 then keeps that Walk byte.
+            player.setForcedAnimationId(-1);
+            player.setAnimationId(getTransformationAnimationId());
         }
         if (activeFormTier == S3kFormTier.HYPER && !(player instanceof Knuckles)) {
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
@@ -1074,12 +1087,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             }
         }
         captureNormalPalette();
+        // Sonic_Transform leaves Palette_frame intact, including the residue
+        // from a previous fade-out (sonic3k.asm:23521-23539).
+        int initialPaletteFrame = usesSonicFormPresentation() && !doomsdayForm ? paletteFrame : 0;
         configurePaletteForActiveTier();
         // Sonic_Transform, Tails_Transform, Knux_Transform and loc_8160A all write
         // Super_palette_status = 1 and Palette_timer = $F (sonic3k.asm:23522-23524,
         // 28673-28674, 32592-32593, 173302-173303).
         paletteState = 1;
-        paletteFrame = 0;
+        paletteFrame = initialPaletteFrame;
         paletteTimer = TRANSFORM_PALETTE_TIMER;
         superTailsCompanionPaletteFrame = 0;
         // The non-Sonic fade-in branch leaves Palette_timer at one before
@@ -1133,13 +1149,28 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 return flickies;
             }
         }
-        return objectManager.createDynamicObject(
-                () -> new SuperTailsFlickyFlockObjectInstance(player));
+        return objectManager.createDynamicObject(() -> {
+            var flock = new SuperTailsFlickyFlockObjectInstance(player);
+            // Tails_Transform starts the four birds at Invincibility_stars.
+            // sonic3k.asm:28713-28719; sonic3k.constants.asm:310-330.
+            flock.setSlotIndex(102);
+            return flock;
+        });
     }
 
     private boolean isMainPlayerTails() {
-        return player instanceof Tails
-                && GameServices.sprites().getMainPlayable() == player;
+        return player instanceof Tails && isFormLeadTails();
+    }
+
+    /**
+     * Tails_Test_For_Flight reaches Tails_Transform only with Player_mode 2, Tails alone
+     * (sonic3k.asm:28669-28678). Heroes mode is an engine feature divergence: a switchable team
+     * member keeps its own form rules wherever it stands, so Tails with the Super Emeralds becomes
+     * Super Tails whoever leads.
+     */
+    private boolean isFormLeadTails() {
+        return GameServices.sprites().getMainPlayable() == player
+                || SuperStateInternalAccess.isTeamFormMember(this);
     }
 
     /**
@@ -1147,7 +1178,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * {@code object_control}. {@code Palette_timer} counts down from {@code $F}; each expiry reloads
      * it with 1. Tails and Knuckles (Player_mode 2 and 3) finish on the first expiry. Sonic applies
      * one {@code PalCycle_SuperSonic} fade frame per expiry and finishes on the one that brings
-     * {@code Palette_frame} to {@code $24}. Native Sonic's fade runs from the level's
+     * {@code Palette_frame} to at least {@code $24}. Native Sonic's fade runs from the level's
      * AnPal phase. The player tick still serves controllers outside that phase.
      */
     @Override
@@ -1175,12 +1206,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     @Override
     protected void onSuperActivated() {
         paletteState = -1;
-        // The native DDZ palette pass already owns the cursor and timer at release.
-        if (!doomsdayForm) {
+        // SuperHyper_PalCycle_FadeIn leaves Sonic's incremented cursor and
+        // timer intact for the first active cycle (sonic3k.asm:4657-4672).
+        if (!usesSonicFormPresentation() && !doomsdayForm) {
             paletteTimer = activeCycleTimer;
-            if (usesSonicFormPresentation()) {
-                paletteFrame = activeCycleStart;
-            }
         }
         // Play invincibility music (S3K Super Sonic uses mus_Invincibility).
         // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
@@ -1203,7 +1232,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             if (normalAnimSet == null) {
                 normalAnimSet = player.getAnimationSet();
             }
-            player.setAnimationSet(superAnimSet);
+            player.setAnimationSet(effectiveSuperAnimSet());
         }
         // Swap to Super Sonic sprite renderer (different mappings/DPLCs)
         if (usesSonicFormPresentation() && superRenderer != null) {
@@ -1258,6 +1287,21 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (superTailsCompanionPaletteFrame >= CYCLE_WRAP_OFFSET) {
             superTailsCompanionPaletteFrame = FADE_COMPLETE_OFFSET;
         }
+    }
+
+    private SpriteAnimationSet effectiveSuperAnimSet() {
+        if (superAnimSet == null) {
+            return null;
+        }
+        if (!CrossGameFeatureProvider.isActive()) {
+            return superAnimSet;
+        }
+        if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
+            normalAnimSet = player.getAnimationSet();
+        }
+        return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+                player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
+                superAnimSet, normalAnimSet);
     }
 
     @Override
@@ -1352,9 +1396,24 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     private void ensurePoweredPatternBank() {
         PlayerSpriteRenderer normal = normalRenderer != null ? normalRenderer : player.getSpriteRenderer();
         var privateBanks = com.openggf.graphics.PatternAtlasRange.SIDEKICK_BANKS;
+        if (superArtSet != null && com.openggf.sprites.render.SharedPlayableArt.isShared(normal)) {
+            // A follower drawing shared art draws the Super art from the same resident tiles
+            // when they are already there (Super Sonic's art is Sonic's); otherwise it takes
+            // a private bank below, as before followers shared art.
+            if (com.openggf.sprites.render.SharedPlayableArt.samePool(normal, superRenderer)) return;
+            PlayerSpriteRenderer derived = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
+            if (derived != null) {
+                superRenderer = derived;
+                if (CrossGameFeatureProvider.isActive()) {
+                    superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
+                }
+                return;
+            }
+        }
         if (superArtSet == null || normal == null
                 || !privateBanks.contains(normal.patternBankBase())
-                || privateBanks.contains(superRenderer.patternBankBase())) {
+                || privateBanks.contains(superRenderer.patternBankBase())
+                        && !com.openggf.sprites.render.SharedPlayableArt.isShared(superRenderer)) {
             return;
         }
         // Native Player_1 keeps ArtTile_Player_1 (0x680), including its Hyper trail.
@@ -1365,7 +1424,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 superArtSet.dplcFrames(), superArtSet.paletteIndex(), base, superArtSet.frameDelay(),
                 superArtSet.bankSize(), superArtSet.animationProfile(), superArtSet.animationSet());
         superRenderer = new PlayerSpriteRenderer(privateArt);
-        if (CrossGameFeatureProvider.isActive()) {
+        if (SuperStateInternalAccess.hasOwnPaletteContext(this) && normal.getRenderContext() != null) {
+            // A sidekick Sonic with its own palette context draws its Super art through the
+            // context its Super palette cycle writes.
+            superRenderer.setRenderContext(normal.getRenderContext());
+        } else if (CrossGameFeatureProvider.isActive()) {
             superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
         }
     }
@@ -1488,40 +1551,22 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private void updatePaletteFade() {
-        if (paletteState == 0) return;
-
-        paletteTimer--;
-        if (paletteTimer >= 0) return;
-
-        if (paletteState == 1) {
-            paletteTimer = 1;
-            int frameOffset = paletteFrame;
-            paletteFrame += BYTES_PER_FRAME;
-
-            if (paletteFrame >= FADE_COMPLETE_OFFSET) {
-                paletteState = -1;
-            }
-
-            applyPaletteFrame(frameOffset, true);
-
-        } else if (paletteState == 2) {
-            paletteTimer = 3;
-            int frameOffset = paletteFrame;
-            paletteFrame -= BYTES_PER_FRAME;
-
-            boolean complete = paletteFrame < 0;
-            if (paletteFrame < 0) {
-                paletteFrame = 0;
-                paletteState = 0;
-            }
-
-            // Sonic and Hyper Sonic both reverse the normal Super-Sonic
-            // transformation ramp, never the Hyper cycle table.
-            applyPaletteFrame(frameOffset, true);
-            if (complete) {
+        if (paletteState == 2) {
+            advanceSonicPaletteRevert();
+            if (paletteState == 0) {
                 restoreNormalPalette();
             }
+            return;
         }
+        if (paletteState != 1 || --paletteTimer >= 0) return;
+
+        paletteTimer = 1;
+        int frameOffset = paletteFrame;
+        paletteFrame += BYTES_PER_FRAME;
+        if (paletteFrame >= FADE_COMPLETE_OFFSET) {
+            paletteState = -1;
+        }
+        applyPaletteFrame(frameOffset, true);
     }
 
     private void applyPaletteFrame(int frameOffset) {
@@ -1533,29 +1578,51 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 ? paletteData : activePaletteData;
         boolean useSonicUnderwaterTable = sonicFadeFrame
                 || (usesSonicFormPresentation() && activeFormTier == S3kFormTier.SUPER);
+        int romBase = 0;
+        if (useSonicUnderwaterTable) {
+            romBase = Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ADDR;
+        } else if (usesSonicFormPresentation() && activeFormTier == S3kFormTier.HYPER) {
+            romBase = Sonic3kConstants.PAL_CYCLE_HYPER_SONIC_ADDR;
+        }
         applyPaletteFrameData(source, frameOffset, activePaletteColorIndices(),
-                useSonicUnderwaterTable);
+                useSonicUnderwaterTable, romBase);
     }
 
     private void applyPaletteFrameData(byte[] source, int frameOffset, int[] indices,
                                        boolean useSonicUnderwaterTable) {
-        if (source == null || source.length == 0
-                || frameOffset < 0 || frameOffset + BYTES_PER_FRAME > source.length) {
-            return;
-        }
+        applyPaletteFrameData(source, frameOffset, indices, useSonicUnderwaterTable, 0);
+    }
+
+    private void applyPaletteFrameData(byte[] source, int frameOffset, int[] indices,
+                                       boolean useSonicUnderwaterTable, int romBase) {
+        byte[] patch = readPaletteFrame(source, frameOffset, romBase);
+        if (patch == null) return;
         PaletteTarget target = resolvePaletteTarget(SONIC_PALETTE_INDEX);
         if (target == null) return;
 
         LevelManager levelManager = GameServices.levelOrNull();
         Level level = levelManager != null ? levelManager.getCurrentLevel() : null;
-        byte[] patch = new byte[BYTES_PER_FRAME];
-        System.arraycopy(source, frameOffset, patch, 0, patch.length);
         applySurfacePalettePatch(target, level, patch, indices);
-        applyUnderwaterPaletteFrameData(source, frameOffset, target.gpuLine(),
+        applyUnderwaterPaletteFrameData(source, frameOffset, romBase, target.gpuLine(),
                 levelManager, level, indices, useSonicUnderwaterTable);
     }
 
-    private void applyUnderwaterPaletteFrameData(byte[] source, int frameOffset, int gpuLine,
+    private byte[] readPaletteFrame(byte[] source, int frameOffset, int romBase) {
+        if (source == null || frameOffset < 0) return null;
+        if (frameOffset + BYTES_PER_FRAME <= source.length) {
+            byte[] patch = new byte[BYTES_PER_FRAME];
+            System.arraycopy(source, frameOffset, patch, 0, patch.length);
+            return patch;
+        }
+        // SuperHyper_PalCycle_SonicApply and _HyperSonicApply read from the
+        // ROM base plus the retained cursor, even past the named table
+        // (sonic3k.asm:4672-4692,4789-4802).
+        int address = romBase + frameOffset;
+        return romBase > 0 && romReader != null && address + BYTES_PER_FRAME <= romReader.size()
+                ? romReader.slice(address, BYTES_PER_FRAME) : null;
+    }
+
+    private void applyUnderwaterPaletteFrameData(byte[] source, int frameOffset, int romBase, int gpuLine,
                                                  LevelManager levelManager, Level level,
                                                  int[] indices,
                                                  boolean useSonicUnderwaterTable) {
@@ -1573,14 +1640,16 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!water.hasWater(zone, act)) {
             return;
         }
-        byte[] underwaterData = useSonicUnderwaterTable
-                ? sonicUnderwaterPaletteTable(zone, act)
-                : source;
-        if (underwaterData == null || frameOffset + BYTES_PER_FRAME > underwaterData.length) {
-            return;
+        if (useSonicUnderwaterTable) {
+            var waterData = GameServices.module().getWaterDataProvider();
+            int waterBase = waterData != null ? waterData.getUnderwaterSuperPaletteCycleAddress(zone, act) : 0;
+            source = sonicUnderwaterPaletteTable(waterBase);
+            if (waterBase > 0) {
+                romBase = waterBase;
+            }
         }
-        byte[] patch = new byte[BYTES_PER_FRAME];
-        System.arraycopy(underwaterData, frameOffset, patch, 0, patch.length);
+        byte[] patch = readPaletteFrame(source, frameOffset, romBase);
+        if (patch == null) return;
         for (int i = 0; i < indices.length; i++) {
             byte[] word = {patch[i * 2], patch[i * 2 + 1]};
             S3kPaletteWriteSupport.applyUnderwaterContiguousPatch(
@@ -1622,11 +1691,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         });
     }
 
-    private byte[] sonicUnderwaterPaletteTable(int zone, int act) {
-        var waterData = GameServices.module().getWaterDataProvider();
-        int addr = waterData != null
-                ? waterData.getUnderwaterSuperPaletteCycleAddress(zone, act)
-                : 0;
+    private byte[] sonicUnderwaterPaletteTable(int addr) {
         if (addr <= 0 || romReader == null) {
             return paletteData;
         }
@@ -1739,6 +1804,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                     GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics(),
                     target.palette(), target.gpuLine(), S3kPaletteOwners.SUPER_PALETTE,
                     S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE, indices[i], word);
+        }
+        if (SuperStateInternalAccess.hasOwnPaletteContext(this)) {
+            // The underwater line the restores below write is the main character's line 0.
+            return;
         }
         if (usesSonicFormPresentation()) {
             restoreNormalUnderwaterSonicPalette(levelManager, level);

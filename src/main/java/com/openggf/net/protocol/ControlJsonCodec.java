@@ -460,7 +460,7 @@ public final class ControlJsonCodec {
                 validateAttempt(finish.attemptId());
                 if (finish.timeFrames() <= 0 || finish.clockStartFrame() < 0
                         || finish.finishFrame() < finish.clockStartFrame()) invalid("attempt finish");
-                validateFrames(finish.lapFrames(), 5);
+                validateFrames(finish.lapFrames(), ControlMessage.RoundConfig.MAX_ARENA_LAPS);
                 validateFrames(finish.splitFrames(), 32);
                 validateHash(finish.inputRecordingHashHex());
                 validateHash(finish.ghostStreamHashHex());
@@ -885,6 +885,8 @@ public final class ControlJsonCodec {
         token(config.mode(), "TIME_ATTACK", "COMPETITION");
         token(config.monitors(), "NORMAL", "RANDOM", "ITEMS", "OFF");
         if (config.cutoffSeconds() < 1 || config.cutoffSeconds() > 3600) invalid("cutoff");
+        if (config.laps() < ControlMessage.RoundConfig.MIN_ARENA_LAPS
+                || config.laps() > ControlMessage.RoundConfig.MAX_ARENA_LAPS) invalid("arena laps");
         if (config.windowSeconds() <= 0 || config.windowSeconds() > 3600
                 || (!"OPEN".equals(config.characterPolicy())
                 && !"LOCKED".equals(config.characterPolicy()))) {
@@ -926,7 +928,7 @@ public final class ControlJsonCodec {
             requireText(row.character(), "standing character");
             token(row.verifyState(), "NONE", "PENDING", "VERIFIED", "UNVERIFIED");
             token(row.outcome(), "FINISHED", "DNF", "DNS");
-            nonnegative(row.bestLapFrames()); validateFrames(row.lapFrames(), 5);
+            nonnegative(row.bestLapFrames()); validateFrames(row.lapFrames(), ControlMessage.RoundConfig.MAX_ARENA_LAPS);
         }
     }
 

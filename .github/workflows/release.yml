@@ -1,7 +1,6 @@
 name: Release
 
-# Full CI for master: every master push is validated, packaged on all three
-# platforms and published. Pull requests (including those into master) get bounded
+# Full CI for master: every master push is validated, packaged and published. Pull requests (including those into master) get bounded
 # smoke CI from ci.yml, without native packaging. A manual release-preparation
 # run validates and packages the chosen ref without publishing, and adds ROM-fixture validation only
 # when validate_roms is ticked. TestBuildToolingGuard pins these triggers.
@@ -14,6 +13,12 @@ on:
         description: 'Also run ROM-backed validation on a configured fixture runner'
         type: boolean
         default: false
+
+# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
+# this file also runs on the project's Forgejo Actions backend. This is the one host
+# test; steps that need GitHub-only services gate on env.ON_GITHUB.
+env:
+  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
 
 jobs:
   # Validates from the head of the last master push whose policy job succeeded,
@@ -42,9 +47,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
-            --workflow release.yml --job policy --branch "$REF_NAME" \
-            --head "$GITHUB_SHA" --before "$BEFORE_SHA")
+          if [[ "$ON_GITHUB" == true ]]; then
+            base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
+              --workflow release.yml --job policy --branch "$REF_NAME" \
+              --head "$GITHUB_SHA" --before "$BEFORE_SHA")
+          else
+            # Gitea has no GitHub run-history API: check this push's own range.
+            base="$BEFORE_SHA"
+          fi
           bash .githooks/validate-policy.sh ci-push "$base" "$GITHUB_SHA" "$REF_NAME"
 
   # Cloud builds must not depend on private ROM fixtures or a personal runner.
@@ -104,8 +114,15 @@ jobs:
           PYTEST
 
       - name: Preserve ordinary test evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: cloud-test-evidence
+          path: target/surefire-reports/
+
+      - name: Preserve ordinary test evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: cloud-test-evidence
           path: target/surefire-reports/
@@ -114,8 +131,15 @@ jobs:
         run: mvn -Dmse=off -Pguards test -B -Dopenggf.surefire.reports=target/guard-reports
 
       - name: Preserve guard evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: cloud-guard-evidence
+          path: target/guard-reports/
+
+      - name: Preserve guard evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: cloud-guard-evidence
           path: target/guard-reports/
@@ -255,8 +279,18 @@ jobs:
           fi
 
       - name: Upload release validation evidence
-        if: always()
+        if: always() && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: release-validation-evidence
+          path: |
+            target/release-evidence/
+            target/surefire-reports/
+            target/trace-reports/
+
+      - name: Upload release validation evidence (Gitea)
+        if: always() && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: release-validation-evidence
           path: |
@@ -274,16 +308,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-          # Standard Apple Silicon runner. The 0.7 code-mod image does not fit its 7 GiB:
-          # the builder pages and stalls (docs/project/release-publishing.md). The leg runs
-          # but cannot block publication; the release attaches its package only if it built.
-          - os: macos-15
-            platform: macos
-          - os: ubuntu-latest
-            platform: linux
+        # Forgejo has Linux and Windows runners. James builds macOS from the release tag.
+        include: >-
+          ${{ fromJSON(github.server_url == 'https://github.com'
+            && '[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"},{"os":"macos-15","platform":"macos"}]'
+            || '[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"}]') }}
 
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.platform == 'macos' }}
@@ -525,7 +554,19 @@ jobs:
           PY
 
       - name: Upload artifacts
+        if: env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-${{ matrix.platform }}
+          path: |
+            target/OpenGGF-windows.zip
+            target/OpenGGF-macos.zip
+            target/OpenGGF-linux.tar.gz
+          retention-days: 30
+
+      - name: Upload artifacts (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-${{ matrix.platform }}
           path: |
@@ -575,8 +616,16 @@ jobs:
           fi
 
       - name: Upload release creator kit
-        if: steps.creator-kit.outputs.published == 'true'
+        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: target/OpenGGF-creator-kit.zip
+          if-no-files-found: error
+
+      - name: Upload release creator kit (Gitea)
+        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-creator-kit
           path: target/OpenGGF-creator-kit.zip
@@ -693,7 +742,17 @@ jobs:
           PY
 
       - name: Upload universal JVM jar
+        if: env.ON_GITHUB == 'true'
         uses: actions/upload-artifact@v4
+        with:
+          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
+          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload universal JVM jar (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/upload-artifact@v3
         with:
           name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
           path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
@@ -728,7 +787,15 @@ jobs:
           fi
 
       - name: Download Windows distribution
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-windows
+          path: artifacts/openggf-windows
+
+      - name: Download Windows distribution (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-windows
           path: artifacts/openggf-windows
@@ -736,6 +803,7 @@ jobs:
       # The macOS leg cannot block publication (see the build matrix); attach it only if it built.
       - name: Download macOS distribution
         id: macos
+        if: env.ON_GITHUB == 'true'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -743,19 +811,43 @@ jobs:
           path: artifacts/openggf-macos
 
       - name: Download Linux distribution
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
         with:
           name: openggf-linux
           path: artifacts/openggf-linux
 
+      - name: Download Linux distribution (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-linux
+          path: artifacts/openggf-linux
+
       - name: Download universal JVM jar
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
         with:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
 
+      - name: Download universal JVM jar (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
+        with:
+          name: openggf-universal-jar
+          path: artifacts/openggf-universal-jar
+
       - name: Download universal JVM jar with all first-party mods
+        if: env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-universal-jar-all-mods
+          path: artifacts/openggf-universal-jar-all-mods
+
+      - name: Download universal JVM jar with all first-party mods (Gitea)
+        if: env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
@@ -769,8 +861,15 @@ jobs:
           fi
 
       - name: Download release creator kit
-        if: steps.mod-api.outputs.published == 'true'
+        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB == 'true'
         uses: actions/download-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: artifacts/openggf-creator-kit
+
+      - name: Download release creator kit (Gitea)
+        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB != 'true'
+        uses: actions/download-artifact@v3
         with:
           name: openggf-creator-kit
           path: artifacts/openggf-creator-kit
@@ -784,15 +883,12 @@ jobs:
         env:
           PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
         run: |
-          macos=artifacts/openggf-macos/OpenGGF-macos.zip
-          if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
-            echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
-            macos=
-          fi
           {
             echo 'list<<EOF'
             echo artifacts/openggf-windows/OpenGGF-windows.zip
-            [[ -n "$macos" ]] && echo "$macos"
+            if [[ "${{ env.ON_GITHUB }}" == true && "${{ steps.macos.outcome }}" == success ]]; then
+              echo artifacts/openggf-macos/OpenGGF-macos.zip
+            fi
             echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
             echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
             echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
@@ -803,6 +899,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Create Release
+        if: env.ON_GITHUB == 'true'
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ steps.version.outputs.version }}
@@ -815,20 +912,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  notify-website:
-    # A separate job can be retried without trying to publish the same tag again.
-    needs: release
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Notify website
+      - name: Stage Forgejo release assets
+        if: env.ON_GITHUB != 'true'
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.WEBZONE_DISPATCH_PAT }}
+          VERSION: ${{ steps.version.outputs.version }}
+          FILES: ${{ steps.files.outputs.list }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error ::WEBZONE_DISPATCH_PAT is missing. The engine release is published; configure the secret and rerun this failed job, or refresh the website manually."
-            exit 1
-          fi
-          gh api --method POST repos/OpenGGF/OpenGGF-WebZone/dispatches \
-            -H 'Accept: application/vnd.github+json' \
-            -f event_type=engine-release
+          set -euo pipefail
+          mkdir -p target/forgejo-release
+          while IFS= read -r file; do
+            cp -- "$file" target/forgejo-release/
+          done <<< "$FILES"
+          git archive --format=tar.gz --prefix="OpenGGF-${VERSION}/" \
+            -o "target/forgejo-release/OpenGGF-${VERSION}-source.tar.gz" "$GITHUB_SHA"
+          (cd target/forgejo-release && sha256sum -- * > ../SHA256SUMS)
+          mv target/SHA256SUMS target/forgejo-release/
+
+      - name: Publish Forgejo release
+        if: env.ON_GITHUB != 'true'
+        uses: https://code.forgejo.org/actions/forgejo-release@v2.7.3
+        with:
+          direction: upload
+          tag: v${{ steps.version.outputs.version }}
+          sha: ${{ github.sha }}
+          token: ${{ github.token }}
+          release-dir: target/forgejo-release
+          release-notes: See CHANGELOG.md in the release source for changes.

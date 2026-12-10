@@ -71,6 +71,51 @@ class TestHostedArenaEquivalence {
         }
     }
 
+    @Test void runSpecArenaOptionsReachTheNativeSessionAndTheReportedGeometry() throws Exception {
+        try (var fixture = new HostedArenaFixture()) {
+            var base = GameplayRunPolicy.competition();
+            var policy = new GameplayRunPolicy(false,false,base.actCompletion(),false,false,base.deathRestart(),
+                    false,false,MonitorRule.OFF);
+            var spec = new RunSpec("s3k",3,0,"tails",policy,null,TrackKind.ARENA,false,
+                    new ArenaOptions(ArenaMode.TIME_ATTACK,7));
+            var starts = new ArrayList<RunLevelStart>();
+            var loop = new GameLoop(fixture.input);
+            loop.beginHostedRun(spec,new RunHost() {
+                @Override public void onLevelReady(RunLevelStart start) { starts.add(start); }
+            },ignored -> { });
+            HostedArenaLaunch.open(loop,spec,new NativeMenuHostContext(EngineServices.current(),
+                    new Sonic3kGameModule(),fixture.input,loop::setGameplayMode));
+            fixture.host = (S3kCompetitionNativeHost) NativeCompetitionRoster.from(
+                    SessionManager.getCurrentGameplayMode().getWorldSession());
+            var session = fixture.host.session();
+            assertEquals(S3kCompetitionSession.Mode.TIME_ATTACK,session.config().mode());
+            assertEquals(S3kCompetitionSession.Arena.DESERT_PALACE,session.arena());
+            assertFalse(session.config().itemsEnabled());
+            assertEquals(7,session.totalLaps());
+            assertTrue(fixture.host.hostedRun());
+            assertEquals(1,starts.size());
+            assertEquals(7,starts.getFirst().geometry().lapCount());
+            assertEquals(2*(7+1),starts.getFirst().maxSwapSources());
+        }
+    }
+
+    @Test void timeAttackArenaRunsRejectItemsAndActRunsRejectArenaOptions() throws Exception {
+        var base = GameplayRunPolicy.competition();
+        var items = new GameplayRunPolicy(false,false,base.actCompletion(),false,false,base.deathRestart(),
+                false,false,MonitorRule.COMPETITION_ITEMS);
+        var timeAttack = new ArenaOptions(ArenaMode.TIME_ATTACK,3);
+        assertThrows(IllegalArgumentException.class,
+                () -> new RunSpec("s3k",0,0,"sonic",base,null,TrackKind.ACT,false,timeAttack));
+        var spec = new RunSpec("s3k",0,0,"sonic",items,null,TrackKind.ARENA,false,timeAttack);
+        try (var fixture = new HostedArenaFixture()) {
+            var loop = new GameLoop(fixture.input);
+            assertThrows(IllegalArgumentException.class, () -> HostedArenaLaunch.open(loop,spec,
+                    new NativeMenuHostContext(EngineServices.current(),new Sonic3kGameModule(),
+                            fixture.input,loop::setGameplayMode)));
+        }
+        assertEquals(ArenaOptions.DEFAULT,new RunSpec("s3k",0,0,"sonic",items,null,TrackKind.ARENA).arenaOptions());
+    }
+
     @Test void aHeldArenaPresentsNothingUntilItsFirstStep() throws Exception {
         try (var fixture = new HostedArenaFixture()) {
             var base = GameplayRunPolicy.competition();

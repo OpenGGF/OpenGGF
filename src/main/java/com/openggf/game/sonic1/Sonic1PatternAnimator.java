@@ -60,6 +60,9 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
 
     @Override
     public void update() {
+        // AnimateLevelGfx (_inc/AnimateLevelGfx.asm:6-8) returns with f_pause set.
+        var state = com.openggf.game.GameServices.gameStateOrNull();
+        if (state != null && state.isGamePaused()) return;
         advancePasses(1);
     }
 

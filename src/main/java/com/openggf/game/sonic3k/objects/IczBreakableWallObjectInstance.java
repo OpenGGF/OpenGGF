@@ -3,7 +3,6 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.PlayerCharacter;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
@@ -119,18 +118,10 @@ public class IczBreakableWallObjectInstance extends AbstractObjectInstance
         if (player == null || result == null || result.kind() != ContactKind.SIDE) {
             return;
         }
-        if (resolvePlayerCharacter() == PlayerCharacter.KNUCKLES) {
+        // loc_8A280 (sonic3k.asm:187798-187808) tests Player_1's character_id and only the
+        // Player_1 side-contact bit.
+        if (S3kRuntimeStates.touchingKnuckles(services(), player, true)) {
             breakWall();
-        }
-    }
-
-    private PlayerCharacter resolvePlayerCharacter() {
-        try {
-            return S3kRuntimeStates.resolvePlayerCharacter(
-                    services().zoneRuntimeRegistry(),
-                    services().configuration());
-        } catch (Exception e) {
-            return PlayerCharacter.SONIC_AND_TAILS;
         }
     }
 

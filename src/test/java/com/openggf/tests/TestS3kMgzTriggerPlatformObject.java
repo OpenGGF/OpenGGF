@@ -20,6 +20,7 @@ import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.SolidContactActorFixture;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.Test;
@@ -95,7 +96,7 @@ class TestS3kMgzTriggerPlatformObject {
         instance.update(0, null);
         assertEquals(0x0600, instance.getY());
 
-        Sonic3kLevelTriggerManager.setAll(0);
+        Sonic3kLevelTriggerManager.setBit(0, 0);
         instance.update(1, null);
         assertEquals(0x0600, instance.getY(),
                 "A later-slot vertical trigger becomes visible on the following pass");
@@ -105,6 +106,23 @@ class TestS3kMgzTriggerPlatformObject {
 
         assertEquals(0x0600 + 0x40, instance.getY());
         assertFalse(instance.isDestroyed(), "Vertical variant stays in place after moving");
+    }
+
+    @Test
+    void verticalPlatformsConsumeTunnelbotReleaseDuringTheCurrentPass() {
+        Sonic3kLevelTriggerManager.reset();
+        var fast = new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x1200, 0x0600, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM, 0x28, 0, false, 0));
+        var slow = new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x1240, 0x0600, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM, 0x18, 0, false, 0));
+
+        // Tunnelbot_SetTriggerAndDelete publishes $FF before either platform dispatch.
+        Sonic3kLevelTriggerManager.setAll(8);
+        fast.update(0, null);
+        slow.update(0, null);
+
+        assertEquals(0x0602, fast.getY());
+        assertEquals(0x0601, slow.getY());
     }
 
     @Test
@@ -144,6 +162,31 @@ class TestS3kMgzTriggerPlatformObject {
     }
 
     @Test
+    void slowVerticalSubtypeConsumesEarlierDashTriggerWriteImmediately() {
+        Sonic3kLevelTriggerManager.reset();
+        MGZTriggerPlatformObjectInstance platform = new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x34A0, 0x0694, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
+                        0x1A, 0x01, false, 0));
+        MGZDashTriggerObjectInstance dash = new MGZDashTriggerObjectInstance(
+                new ObjectSpawn(0x34D0, 0x0700, Sonic3kObjectIds.MGZ_DASH_TRIGGER,
+                        0x0A, 0x00, false, 0));
+        platform.setSlotIndex(12);
+        dash.setSlotIndex(11);
+        ObjectServices services = mock(ObjectServices.class);
+        ObjectManager objectManager = mock(ObjectManager.class);
+        when(services.objectManager()).thenReturn(objectManager);
+        when(objectManager.activeObjectsOfType(MGZDashTriggerObjectInstance.class))
+                .thenReturn(List.of(dash));
+        platform.setServices(services);
+
+        Sonic3kLevelTriggerManager.setBit(0x0A, 0);
+        platform.update(0, null);
+
+        assertEquals(0x0693, platform.getY(),
+                "The slow platform consumes the earlier dash slot write before moving");
+    }
+
+    @Test
     void slowVerticalSubtypeConsumesPriorPassWriteFromLaterDashTriggerSlot() {
         Sonic3kLevelTriggerManager.reset();
         MGZTriggerPlatformObjectInstance platform = new MGZTriggerPlatformObjectInstance(
@@ -167,6 +210,46 @@ class TestS3kMgzTriggerPlatformObject {
         platform.update(0, null);
 
         assertEquals(0x0E53, platform.getY());
+    }
+
+    @Test
+    void movingVerticalPlatformClearsPushWhenPlayerLeavesItsSide() {
+        Sonic3kLevelTriggerManager.reset();
+        var configuration = SonicConfigurationService.createStandalone();
+        var camera = new Camera(configuration);
+        camera.setX((short) 0x1160);
+        camera.setY((short) 0x0600);
+        var services = new TestObjectServices().withConfiguration(configuration).withCamera(camera)
+                .withGameModule(new Sonic3kGameModule());
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(camera.getX());
+        var platform = manager.createDynamicObjectAtSlot(() -> new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x122B, 0x0610, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
+                        0x28, 0, false, 0)), 9);
+
+        var player = SolidContactActorFixture.construct(() -> new Knuckles("knuckles", (short) 0, (short) 0));
+        player.setAir(false);
+        player.setDirection(Direction.LEFT);
+        player.setCentreX((short) 0x1200);
+        player.setCentreY((short) 0x065F);
+        player.setXSpeed((short) -0x9B);
+        player.setGSpeed((short) -0x9C);
+        Sonic3kLevelTriggerManager.setAll(8);
+        manager.refreshPostCameraRenderState();
+
+        manager.update(camera.getX(), player, List.of(), 1, false, true, true);
+        assertTrue(player.getPushing(), "The edge establishes Push on the first contact");
+        assertEquals(0x0612, platform.getY());
+
+        player.setCentreX((short) 0x11FF);
+        manager.update(camera.getX(), player, List.of(), 2, false, true, true);
+        assertEquals(0x0614, platform.getY());
+        assertFalse(player.getPushing(), "The moving slot must release its previous Push bit on the miss");
+        assertEquals(0x11FF, player.getCentreX());
+        assertEquals(-0x9B, player.getXSpeed());
+        assertEquals(-0x9C, player.getGSpeed());
     }
 
     @Test

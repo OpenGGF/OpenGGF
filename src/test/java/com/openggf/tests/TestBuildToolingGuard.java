@@ -66,6 +66,10 @@ class TestBuildToolingGuard {
     // unchanged and only its reachability differs.
     private static final String FRONTIER_GRANDFATHER_BASELINE = "9fb9f4011";
     private static final String FRONTIER_LOG_PATH = "docs/status/trace-frontier-log.md";
+    // The pre-rotation develop commit that keeps the complete ledger history.
+    // The live ledger names it and must begin with no grandfathered prefix.
+    private static final String FRONTIER_ROTATION_ARCHIVE = "7e8a3a0337e1fca64d2bbce995bc57f60abfb379";
+    private static final String ROTATED_PREFIX_MARKER = "# rotated-prefix";
     private static final List<String> SESSION_DOCUMENTATION_FILES = List.of(
             "AGENTS.md", "README.md",
             "docs/guide/contributing/dev-setup.md",
@@ -1707,6 +1711,22 @@ class TestBuildToolingGuard {
     }
 
     @Test
+    void forgejoOverflowRunnerShouldOnlyReceiveLightweightPolicyChecks() throws Exception {
+        Path workflows = Path.of(".github/workflows");
+        String ordinaryRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
+                + " && 'ubuntu-latest' || 'openggf-ci-linux' }}";
+        Map<String, String> ci = yamlJobBlocks(Files.readString(workflows.resolve("ci.yml")));
+
+        assertTrue(ci.get("policy").contains(ordinaryRunner));
+        assertTrue(Files.readString(workflows.resolve("push-policy.yml")).contains(ordinaryRunner));
+        for (String job : List.of("smoke", "guards", "test", "deploy-multiplayer")) {
+            assertTrue(ci.get(job).contains("runs-on: ubuntu-latest"), job);
+        }
+        assertTrue(Files.readString(workflows.resolve("creator-kit.yml")).contains("runs-on: ubuntu-latest"));
+        assertFalse(Files.readString(workflows.resolve("release.yml")).contains("openggf-ci-linux"));
+    }
+
+    @Test
     void nativeReleaseBuildsShouldUseHostedValidationWithoutPrivateFixtures() throws Exception {
         String workflow = Files.readString(Path.of(".github/workflows/release.yml"));
         Map<String, String> jobs = yamlJobBlocks(workflow);
@@ -1725,7 +1745,7 @@ class TestBuildToolingGuard {
             assertFalse(build.contains("rom-validation"), name);
         }
         for (String os : List.of("windows-latest", "macos-15", "ubuntu-latest")) {
-            assertTrue(jobs.get("build").contains("os: " + os), os);
+            assertTrue(jobs.get("build").contains("\"os\":\"" + os + "\""), os);
         }
         assertFalse(jobs.get("build").contains("macos-15-intel"),
                 "GraalVM 25 native macOS builds require Apple Silicon");
@@ -2484,10 +2504,14 @@ class TestBuildToolingGuard {
         String macos = release.substring(release.indexOf("- name: Download macOS distribution"),
                 release.indexOf("- name: Download Linux distribution"));
         assertTrue(macos.contains("continue-on-error: true"), "a missing macOS package must not stop publication");
+        assertTrue(macos.contains("if: env.ON_GITHUB == 'true'"), "only GitHub downloads a macOS job artifact");
         assertEquals(1, release.split("continue-on-error", -1).length - 1,
                 "Windows, Linux and universal-jar downloads must fail the release when missing");
-        assertTrue(release.contains("if [[ \"${{ steps.macos.outcome }}\" != \"success\" ]]; then"),
+        assertTrue(release.contains("\"${{ steps.macos.outcome }}\" == success"),
                 "attach the macOS package only when it was downloaded");
+        assertTrue(build.contains("|| '[{\"os\":\"windows-latest\",\"platform\":\"windows\"},"
+                        + "{\"os\":\"ubuntu-latest\",\"platform\":\"linux\"}]')"),
+                "Forgejo must queue only Windows and Linux while macOS is built manually");
     }
 
     @Test
@@ -2502,7 +2526,7 @@ class TestBuildToolingGuard {
                 "Maven preparation must end in a separate step before the image compiler starts");
         assertTrue(build.contains("python tools/native-image/toolchain.py --output"),
                 "all targets must use the shared checksum-pinned Community installer");
-        assertTrue(build.contains("os: macos-15\n"), "retain the standard Apple Silicon runner");
+        assertTrue(build.contains("\"os\":\"macos-15\""), "retain the standard Apple Silicon runner");
         assertFalse(build.contains("macos-15-xlarge"), "native builds must not silently select a paid runner");
     }
 
@@ -4000,7 +4024,7 @@ class TestBuildToolingGuard {
         }
 
         Map<String, Integer> actual = new TreeMap<>();
-        String expectedPrefix = "# baseline-prefix\t" + baselineBytes.length + "\t"
+        String expectedPrefix = ROTATED_PREFIX_MARKER + "\t" + baselineBytes.length + "\t"
                 + sha256(baselineBytes) + "\t" + FRONTIER_LOG_PATH;
         int prefixEntries = 0;
         for (String line : Files.readAllLines(MACHINE_LOCAL_PATH_GRANDFATHER)) {
@@ -4008,6 +4032,8 @@ class TestBuildToolingGuard {
                 prefixEntries++;
                 continue;
             }
+            assertFalse(line.startsWith("# baseline-prefix\t") && line.endsWith("\t" + FRONTIER_LOG_PATH),
+                    "the rotated frontier log must not also pin a must-preserve baseline prefix");
             if (line.isBlank() || line.startsWith("#")) {
                 continue;
             }
@@ -4022,6 +4048,22 @@ class TestBuildToolingGuard {
 
         assertEquals(1, prefixEntries, "grandfather manifest must pin one exact verified prefix");
         assertEquals(expected, actual, "grandfather manifest must have no missing or extra baseline entries");
+
+        // The rotated ledger points at the commit that keeps its full history,
+        // that history still begins with the verified prefix, and the live
+        // ledger itself carries no machine-local path.
+        byte[] archived = gitOutput(Path.of(".").toAbsolutePath(), "show",
+                FRONTIER_ROTATION_ARCHIVE + ":" + FRONTIER_LOG_PATH).getBytes(StandardCharsets.UTF_8);
+        assertTrue(archived.length > baselineBytes.length, "the archived ledger must extend the verified prefix");
+        assertEquals(sha256(baselineBytes), sha256(java.util.Arrays.copyOf(archived, baselineBytes.length)),
+                "the archived ledger must begin with the verified prefix");
+        String live = Files.readString(Path.of(FRONTIER_LOG_PATH));
+        assertTrue(live.contains("git show " + FRONTIER_ROTATION_ARCHIVE + ":" + FRONTIER_LOG_PATH),
+                "the live ledger must name the commit that keeps its history");
+        assertFalse(live.startsWith(new String(baselineBytes, StandardCharsets.UTF_8)),
+                "the live ledger must be rotated, not the grandfathered history");
+        assertEquals(List.of(), live.lines().filter(TestBuildToolingGuard::containsMachineLocalHome).toList(),
+                "the live ledger must contain no machine-local path");
 
         String baseline = new String(baselineBytes, StandardCharsets.UTF_8);
         for (Map.Entry<String, Integer> entry : expected.entrySet()) {
@@ -4144,6 +4186,100 @@ class TestBuildToolingGuard {
         if (powershell != null) {
             assertPolicyRejects(runPowerShellPolicy(newFileRepository, powershell, powerShellPolicy, "pre-commit"), FRONTIER_LOG_PATH);
         }
+
+        // Rotation: pre-rotation commits still replay under the historic
+        // prefix, the clean rotated ledger passes, and after rotation neither
+        // a new machine-local path nor a restored historic line is allowed.
+        Path rotationRepository = newRepository(temporaryDirectory, "grandfather-rotation");
+        writeAndStage(rotationRepository, FRONTIER_LOG_PATH, "portable baseline\n");
+        commit(rotationRepository, "neutralized frontier");
+        String rotationBase = gitOutput(rotationRepository, "rev-parse", "HEAD").trim();
+        writeAndStage(rotationRepository, FRONTIER_LOG_PATH, baseline + "portable append\n");
+        commit(rotationRepository, "historic frontier");
+        writeAndStage(rotationRepository, FRONTIER_LOG_PATH, baseline + "portable append\nlater append\n");
+        commit(rotationRepository, "historic frontier append");
+        String rotatedLedger = "# Rotated ledger\nportable entry\n";
+        writeAndStage(rotationRepository, FRONTIER_LOG_PATH, rotatedLedger);
+        assertPolicyAccepts(runPolicy(rotationRepository, shellPolicy, "pre-commit"));
+        if (powershell != null) {
+            assertPolicyAccepts(runPowerShellPolicy(rotationRepository, powershell, powerShellPolicy, "pre-commit"));
+        }
+        commit(rotationRepository, "rotate frontier");
+        String rotatedTip = gitOutput(rotationRepository, "rev-parse", "HEAD").trim();
+        assertPolicyAccepts(runContentRange(rotationRepository, shellPolicy, powershell, powerShellPolicy,
+                rotationBase, rotatedTip, false));
+
+        String newHome = "new checkout: " + "/" + "home" + "/new-user/checkout";
+        for (String added : List.of(newHome, historicLine)) {
+            writeAndStage(rotationRepository, FRONTIER_LOG_PATH, rotatedLedger + added + "\n");
+            assertPolicyRejects(runPolicy(rotationRepository, shellPolicy, "pre-commit"), FRONTIER_LOG_PATH);
+            if (powershell != null) {
+                assertPolicyRejects(runPowerShellPolicy(
+                        rotationRepository, powershell, powerShellPolicy, "pre-commit"), FRONTIER_LOG_PATH);
+            }
+        }
+        writeAndStage(rotationRepository, FRONTIER_LOG_PATH, rotatedLedger + historicLine + "\n");
+        commit(rotationRepository, "restore archived line");
+        String restoredTip = gitOutput(rotationRepository, "rev-parse", "HEAD").trim();
+        assertPolicyRejects(runContentRange(rotationRepository, shellPolicy, powershell, powerShellPolicy,
+                rotatedTip, restoredTip, false), FRONTIER_LOG_PATH);
+        assertPolicyRejects(runContentRange(rotationRepository, shellPolicy, powershell, powerShellPolicy,
+                rotatedTip, restoredTip, true), FRONTIER_LOG_PATH);
+    }
+
+    @Test
+    void shellAndPowerShellStillRequireAnyBaselinePrefixByteForByte(
+            @TempDir Path temporaryDirectory) throws Exception {
+        // No path uses the must-preserve marker today, but both hooks keep it
+        // for append-only histories, and disasm_citations reads the same marker.
+        String historicLine = "historic checkout: " + "/" + "home" + "/historic-user/checkout";
+        String baseline = "portable header\n" + historicLine + "\n";
+        Path policies = Files.createDirectories(temporaryDirectory.resolve("baseline-prefix-policy"));
+        Files.copy(POLICY_SCRIPT, policies.resolve("validate-policy.sh"));
+        Files.copy(POWERSHELL_POLICY_SCRIPT, policies.resolve("validate-policy.ps1"));
+        String path = "docs/architecture/audits/append-only.md";
+        Files.writeString(policies.resolve(MACHINE_LOCAL_PATH_GRANDFATHER.getFileName()),
+                "# baseline-prefix\t" + baseline.getBytes(StandardCharsets.UTF_8).length + "\t"
+                        + sha256(baseline) + "\t" + path + "\n"
+                        + sha256(historicLine) + "\t1\t" + path + "\n");
+        Path shellPolicy = policies.resolve("validate-policy.sh");
+        Path powerShellPolicy = policies.resolve("validate-policy.ps1");
+        String powershell = availablePowerShell();
+
+        Path repository = newRepository(temporaryDirectory, "baseline-prefix");
+        writeAndStage(repository, path, baseline);
+        commit(repository, "append-only history");
+        writeAndStage(repository, path, baseline + "portable append\n");
+        assertPolicyAccepts(runPolicy(repository, shellPolicy, "pre-commit"));
+        if (powershell != null) {
+            assertPolicyAccepts(runPowerShellPolicy(repository, powershell, powerShellPolicy, "pre-commit"));
+        }
+
+        // Unlike a rotated prefix, removing the history is still rejected.
+        writeAndStage(repository, path, "portable rewrite\n");
+        ProcessResult shell = runPolicy(repository, shellPolicy, "pre-commit");
+        assertPolicyRejects(shell, path);
+        assertTrue(shell.output().contains("does not preserve its verified historic prefix"), shell.output());
+        if (powershell != null) {
+            ProcessResult result = runPowerShellPolicy(repository, powershell, powerShellPolicy, "pre-commit");
+            assertPolicyRejects(result, path);
+            assertTrue(result.output().contains("does not preserve its verified historic prefix"), result.output());
+        }
+    }
+
+    /**
+     * Replays a commit range through the content policy only (a non-integration
+     * ref skips trailer checks). Runs the PowerShell policy when requested and
+     * available; otherwise the shell policy.
+     */
+    private static ProcessResult runContentRange(
+            Path repository, Path shellPolicy, String powershell, Path powerShellPolicy,
+            String base, String tip, boolean usePowerShell) throws Exception {
+        String ref = "feature/frontier-rotation";
+        if (usePowerShell && powershell != null) {
+            return runPowerShellPolicy(repository, powershell, powerShellPolicy, "ci-push", base, tip, ref);
+        }
+        return run(repository, List.of("sh", shellPolicy.toString(), "ci-push", base, tip, ref), null);
     }
 
     @Test
@@ -4174,16 +4310,47 @@ class TestBuildToolingGuard {
         }
     }
 
+    @Test
+    void shellAndPowerShellAcceptTheRealRotationAndRejectLaterMachineLocalPaths(
+            @TempDir Path temporaryDirectory) throws Exception {
+        String archived = gitOutput(Path.of(".").toAbsolutePath(), "show",
+                FRONTIER_ROTATION_ARCHIVE + ":" + FRONTIER_LOG_PATH);
+        String historicLine = archived.lines()
+                .filter(TestBuildToolingGuard::containsMachineLocalHome).findFirst().orElseThrow();
+        String live = Files.readString(Path.of(FRONTIER_LOG_PATH));
+        String powershell = availablePowerShell();
+        Path repository = newRepository(temporaryDirectory, "rotated-frontier");
+        writeAndStage(repository, FRONTIER_LOG_PATH, archived);
+        commit(repository, "pre-rotation frontier");
+
+        // The real rotation commit, from the archived ledger to the live one.
+        writeAndStage(repository, FRONTIER_LOG_PATH, live);
+        assertPolicyAccepts(runPolicy(repository, "pre-commit"));
+        if (powershell != null) {
+            assertPolicyAccepts(runPowerShellPolicy(repository, powershell, "pre-commit"));
+        }
+        commit(repository, "rotate frontier");
+
+        String newHome = "new checkout: " + "/" + "home" + "/new-user/checkout";
+        for (String added : List.of(newHome, historicLine)) {
+            writeAndStage(repository, FRONTIER_LOG_PATH, live + added + "\n");
+            assertPolicyRejects(runPolicy(repository, "pre-commit"), FRONTIER_LOG_PATH);
+            if (powershell != null) {
+                assertPolicyRejects(runPowerShellPolicy(repository, powershell, "pre-commit"), FRONTIER_LOG_PATH);
+            }
+        }
+    }
+
     private static Path writeCompactGrandfatherPolicy(
             Path temporaryDirectory, String publishedBaseline, String compactBaseline) throws Exception {
         Path policies = Files.createDirectories(temporaryDirectory.resolve("compact-policy"));
         Files.copy(POLICY_SCRIPT, policies.resolve("validate-policy.sh"));
         Files.copy(POWERSHELL_POLICY_SCRIPT, policies.resolve("validate-policy.ps1"));
         String manifest = Files.readString(MACHINE_LOCAL_PATH_GRANDFATHER);
-        String publishedPrefix = "# baseline-prefix\t"
+        String publishedPrefix = ROTATED_PREFIX_MARKER + "\t"
                 + publishedBaseline.getBytes(StandardCharsets.UTF_8).length + "\t"
                 + sha256(publishedBaseline) + "\t" + FRONTIER_LOG_PATH;
-        String compactPrefix = "# baseline-prefix\t"
+        String compactPrefix = ROTATED_PREFIX_MARKER + "\t"
                 + compactBaseline.getBytes(StandardCharsets.UTF_8).length + "\t"
                 + sha256(compactBaseline) + "\t" + FRONTIER_LOG_PATH;
         assertTrue(manifest.contains(publishedPrefix), "fixture must start from the verified published prefix");
@@ -4310,7 +4477,7 @@ class TestBuildToolingGuard {
         String developerSetup = Files.readString(Path.of("docs/guide/contributing/dev-setup.md"));
         assertFalse(developerSetup.contains("git clone --recurse-submodules"),
                 "the default developer clone must not initialize optional disassembly references");
-        assertTrue(Pattern.compile("(?m)^git clone(?: --branch develop)? https://github\\.com/OpenGGF/OpenGGF\\.git\\s*$")
+        assertTrue(Pattern.compile("(?m)^git clone(?: --branch develop)? https://git\\.openggf\\.com/OpenGGF/OpenGGF\\.git\\s*$")
                         .matcher(developerSetup).find(),
                 "the default developer setup must use an ordinary clone, optionally selecting develop");
         assertTrue(developerSetup.contains("git submodule update --init"),
@@ -4572,6 +4739,58 @@ class TestBuildToolingGuard {
         String ciTip = gitOutput(ciRepository, "rev-parse", "HEAD").trim();
         assertPolicyAccepts(runPolicy(
                 ciRepository, "ci-push", ALL_ZERO_OID, ciTip, "feature/clean-from-cutover"));
+    }
+
+    @Test
+    void prePushToNewRemoteSkipsHistoryPublishedOnAnotherRemote(@TempDir Path temporaryDirectory) throws Exception {
+        Path origin = newBareRemote(temporaryDirectory, "published-origin");
+        Path mirror = newBareRemote(temporaryDirectory, "empty-mirror");
+        Path repository = newRepository(temporaryDirectory, "mirror-local");
+        createInitialCommit(repository);
+        stageSymlink(repository, "docs/skdisasm", "../../shared/skdisasm", true);
+        commit(repository, "old bad link");
+        deleteAndStage(repository, "docs/skdisasm");
+        commit(repository, "remediate old link");
+        addRemoteAndPush(repository, origin, "main");
+        git(repository, "remote", "add", "mirror", mirror.toString());
+        String publishedOid = gitOutput(repository, "rev-parse", "HEAD").trim();
+
+        // Everything is already on origin, so a first push to the mirror rescans nothing.
+        assertPolicyAccepts(runPolicyWithInput(repository, "refs/heads/main " + publishedOid
+                + " refs/heads/main " + ALL_ZERO_OID + "\n", "pre-push", "mirror", mirror.toString()));
+
+        // A bad commit that no remote has is still checked on its way to the mirror.
+        git(repository, "switch", "-c", "feature/unpublished");
+        stageSymlink(repository, "docs/skdisasm", "../../shared/skdisasm", true);
+        commit(repository, "new bad link");
+        deleteAndStage(repository, "docs/skdisasm");
+        commit(repository, "remove new link");
+        String unpublishedOid = gitOutput(repository, "rev-parse", "HEAD").trim();
+        assertPolicyRejects(runPolicyWithInput(repository, "refs/heads/feature/unpublished " + unpublishedOid
+                + " refs/heads/feature/unpublished " + ALL_ZERO_OID + "\n", "pre-push", "mirror", mirror.toString()),
+                "docs/skdisasm");
+    }
+
+    @Test
+    void policyReadsNonAsciiPathNames(@TempDir Path temporaryDirectory) throws Exception {
+        Path remote = newBareRemote(temporaryDirectory, "non-ascii-remote");
+        Path repository = newRepository(temporaryDirectory, "non-ascii-local");
+        createInitialCommit(repository);
+        addRemoteAndPush(repository, remote, "main");
+        git(repository, "switch", "-c", "feature/non-ascii");
+        String path = "docs/architecture/audits/Maxim\u2019s notes.md";
+        writeAndStage(repository, path, "clean notes\n");
+
+        assertPolicyAccepts(runPolicy(repository, "pre-commit"));
+        String powershell = availablePowerShell();
+        if (powershell != null) {
+            assertPolicyAccepts(runPowerShellPolicy(repository, powershell, "pre-commit"));
+        }
+
+        commit(repository, "add notes with a non-ASCII name");
+        String localOid = gitOutput(repository, "rev-parse", "HEAD").trim();
+        assertPolicyAccepts(runPolicyWithInput(repository, "refs/heads/feature/non-ascii " + localOid
+                + " refs/heads/feature/non-ascii " + ALL_ZERO_OID + "\n", "pre-push", "origin", remote.toString()));
     }
 
     @Test

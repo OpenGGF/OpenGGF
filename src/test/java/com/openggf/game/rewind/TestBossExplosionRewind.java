@@ -1,10 +1,13 @@
 package com.openggf.game.rewind;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.boss.BossExplosionObjectInstance;
+import com.openggf.level.render.PatternSpriteRenderer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -12,6 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /** Native explosion spawn identity must survive fresh generic recreation. */
 class TestBossExplosionRewind {
@@ -23,6 +30,30 @@ class TestBossExplosionRewind {
     @AfterEach
     void tearDown() {
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void obj58FirstDisplayFollowsInitialization() {
+        var renderer = mock(PatternSpriteRenderer.class);
+        var renderManager = mock(ObjectRenderManager.class);
+        when(renderer.isReady()).thenReturn(true);
+        when(renderManager.getBossExplosionRenderer()).thenReturn(renderer);
+        var services = new StubObjectServices() {
+            @Override
+            public ObjectRenderManager renderManager() {
+                return renderManager;
+            }
+        }.withIsolatedObjectManager();
+        var explosion = services.objectManager().createDynamicObject(
+                () -> new BossExplosionObjectInstance(0x29D0, 0x426, 0x58, 0xC4));
+
+        explosion.update(0, null);
+        explosion.appendRenderCommands(List.of());
+        verifyNoInteractions(renderer);
+
+        explosion.update(1, null);
+        explosion.appendRenderCommands(List.of());
+        verify(renderer).drawFrameIndex(0, 0x29D0, 0x426, false, false);
     }
 
     @ParameterizedTest

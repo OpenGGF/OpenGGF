@@ -82,6 +82,7 @@ Use a task directory outside the repository for captures the user should keep.
 | `--game s1\|s2\|s3k` | `s3k` | Host game; ROM from configuration unless `--rom <path>` |
 | `--mod <jar>` | none | Apply a packaged patch mod (as an enabled, trusted mod would be) before boot, to film mod gameplay |
 | `--mutator <id>[:opt=val,...]` | none | Repeatable, needs `--mod`: enable one of that package's mutators for this capture with the given options, unsaved, admitted at launch like the mutator title's Start. Fails if the id/option/value is invalid or the launch did not admit it. Mutator Lab ids: `start-rings:rings=85,delay=0`, `start-time:seconds=270` (4:30), `start-score:score=25000`, `start-lives:lives=7`, `hungry-for-rings:grace=30,loss=1,period=1,threshold=0,starve=5` |
+| `--switch FRAME:fwd\|back` | none | Repeatable: press the Heroes-mode switch (forward or back) before capture frame `FRAME`, and turn Heroes mode on for this capture. Needs a team (`--sidekick`). The press commits at that frame boundary or waits up to 18 frames, then drops with the refusal sound. |
 | `--zone <name\|n>` | required | Zone constant name (`aiz`, `fbz`, `ghz`, `ehz`) or number |
 | `--act <n>` | required | One-based act |
 | `--x`, `--y` | level start | Teleport the leader (ROM `x_pos`/`y_pos`, hex `0x`/`$` ok) |

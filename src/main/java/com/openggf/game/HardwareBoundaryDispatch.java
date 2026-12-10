@@ -37,6 +37,25 @@ public final class HardwareBoundaryDispatch {
             RuntimeArtCoordinator runtimeArtCoordinator,
             HardwareTimingService hardwareTiming,
             HardwareTimingBoundaryObserver observer) {
+        serviceBoundary(boundary, runtimeArtCoordinator, hardwareTiming, observer, false);
+    }
+
+    /** Offers the ordinary level loop's module step to its recorded tail cut. */
+    public static void serviceOrdinaryLevelPostObjects(
+            RuntimeArtCoordinator runtimeArtCoordinator,
+            HardwareTimingService hardwareTiming,
+            HardwareTimingBoundaryObserver observer) {
+        boolean holdModuleStep = observer != null && observer.holdsOrdinaryLevelModuleStep();
+        serviceBoundary(HardwareServiceBoundary.POST_OBJECTS, runtimeArtCoordinator,
+                hardwareTiming, observer, holdModuleStep);
+    }
+
+    private static void serviceBoundary(
+            HardwareServiceBoundary boundary,
+            RuntimeArtCoordinator runtimeArtCoordinator,
+            HardwareTimingService hardwareTiming,
+            HardwareTimingBoundaryObserver observer,
+            boolean holdModuleStep) {
         Objects.requireNonNull(boundary, "boundary");
         Objects.requireNonNull(runtimeArtCoordinator, "runtimeArtCoordinator");
         Objects.requireNonNull(hardwareTiming, "hardwareTiming");
@@ -48,7 +67,7 @@ public final class HardwareBoundaryDispatch {
             case VINT_SERVICE, POST_OBJECTS, PRE_MAIN_LOOP -> true;
             case DISC_PROGRAM_ENTRY, DISC_DATA_READY -> false;
         };
-        if (servicesRuntimeArt) {
+        if (servicesRuntimeArt && !holdModuleStep) {
             runtimeArtCoordinator.beforeTimingService(boundary);
         }
         hardwareTiming.service(boundary);

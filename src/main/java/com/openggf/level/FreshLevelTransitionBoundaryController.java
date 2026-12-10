@@ -262,7 +262,7 @@ final class FreshLevelTransitionBoundaryController {
     }
 
     private static AbstractPlayableSprite mainPlayable(LevelManager level) {
-        Sprite player = level.spriteManager.getSprite(level.transitionMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(level.spriteManager, level.transitionMainCharacterCode());
         return player instanceof AbstractPlayableSprite playable ? playable : null;
     }
 

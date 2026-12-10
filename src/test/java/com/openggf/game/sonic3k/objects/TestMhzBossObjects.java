@@ -61,6 +61,7 @@ import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.sprites.playable.Sonic;
@@ -83,6 +84,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -604,12 +606,10 @@ class TestMhzBossObjects {
         assertEquals(-1, miniboss.getSlotIndex(), "the obsolete boss cannot free the transferred SST");
         verify(objectManager).addDynamicObjectAtSlot(flow, 12);
         verify(gameState).setEndOfLevelActive(true);
-        assertEquals(1, readIntField(flow, "signpostResultsTimerCatchUpEntries"),
-                "the slot-replacing MHZ handoff has already consumed the signpost's first results-timer entry");
-        // The retire-dispatch count is derived from the catch-up entries now rather
-        // than passed in, so the observable is the boundary flag that survives.
-        assertEquals(false, readBooleanField(flow, "preservesGroundedResultsDispatchBoundary"),
-                "MHZ's native results parent transforms as soon as its final child retires");
+        assertEquals(0, readIntField(flow, "signpostResultsTimerCatchUpEntries"),
+                "loc_838AA starts the full $40 countdown when the signpost lands");
+        assertTrue(readBooleanField(flow, "preservesGroundedResultsDispatchBoundary"),
+                "Obj_EndSignResults applies the grounded pose on its allocation pass");
         assertTrue(readBooleanField(flow, "changeAct2SizesOnTitleComplete"),
                 "Obj_EndSignControlDoStart must create MHZ's gradual Act 2 size worker");
         assertEquals(Sonic3kSfx.BOSS_HIT.id, lastSfx[0],
@@ -3425,6 +3425,7 @@ class TestMhzBossObjects {
         player.setYSpeed((short) -0x200);
         player.setGSpeed((short) 0x280);
         player.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+        player.setLogicalInputState(false, false, false, true, true, true);
         endBoss.setServices(services);
         endBoss.getState().defeated = true;
         endBoss.getState().xVel = 0x400;
@@ -3456,7 +3457,10 @@ class TestMhzBossObjects {
         assertEquals(0, player.getGSpeed(),
                 "Stop_Object clears ground_vel during the MHZ2 walkoff handoff");
         assertEquals(0, player.getForcedInputMask(),
+                "the stopped player has no forced directions");
+        assertEquals(0, player.getLogicalInputState(),
                 "loc_763C4 clears Ctrl_1_logical before stopping Player_1");
+        assertFalse(player.isLogicalJumpPressActive(), "clearing the word also clears the press");
     }
 
     @Test
@@ -3698,6 +3702,8 @@ class TestMhzBossObjects {
         endBoss.update(8, player);
         mhzEvents.setShipControllerSignalFlag(true); // ship reaches its later launch signal
         endBoss.update(9, player);
+        assertNotEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(player) & AbstractPlayableSprite.INPUT_JUMP,
+                "loc_763D8 writes C held and pressed for the launch jump");
         player.setYSpeed((short) -1);
         lastSfx[0] = -1;
 
@@ -3705,6 +3711,8 @@ class TestMhzBossObjects {
 
         assertEquals(AbstractPlayableSprite.INPUT_JUMP, player.getForcedInputMask(),
                 "loc_76404 keeps C held while y_vel is still negative");
+        assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(player) & AbstractPlayableSprite.INPUT_JUMP,
+                "loc_76404 writes button_C_mask<<8: held with no pressed byte, so no air ability");
         assertEquals(0x200, player.getXSpeed(),
                 "loc_76404 returns without Stop_Object while Player_1.y_vel is negative");
         assertEquals(-1, lastSfx[0],
@@ -3955,7 +3963,7 @@ class TestMhzBossObjects {
     }
 
     @Test
-    void mhzEndBossRobotnikShipCameraFlagForcesRightUntilWalkoffThreshold() {
+    void mhzEndBossPostShipWalkoffHoldsJumpAndPressesOnPush() {
         ObjectManager objectManager = mocks.mock(ObjectManager.class);
         GameStateManager gameState = mocks.mock(GameStateManager.class);
         LevelState levelState = mocks.mock(LevelState.class);
@@ -4016,8 +4024,33 @@ class TestMhzBossObjects {
         endBoss.update(7, player);
         endBoss.update(8, player);
 
-        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, player.getForcedInputMask(),
-                "loc_763B2 writes Ctrl_1_logical=RIGHT while Player_1.x_pos is still below $4778");
+        int right = AbstractPlayableSprite.INPUT_RIGHT;
+        int jumpRight = AbstractPlayableSprite.INPUT_JUMP | right;
+        assertEquals(0xFFFE, endBoss.getCustomFlag(0x2E),
+                "loc_86334 decrements the nonzero word left by loc_76310");
+        assertEquals(jumpRight, player.getLogicalInputState());
+        assertFalse(player.isLogicalJumpPressActive(), "the countdown holds A without pressing it");
+
+        player.setPushing(true);
+        endBoss.update(9, player);
+        assertEquals(0x1F, endBoss.getCustomFlag(0x2E));
+        assertEquals(jumpRight, player.getLogicalInputState());
+        assertTrue(player.isLogicalJumpPressActive(), "pushing presses A even while it is already held");
+
+        player.setLogicalInputState(false, false, false, false, false, false);
+        assertEquals(jumpRight, player.getLogicalInputState(),
+                "physical pad sampling leaves the scripted held byte intact");
+        assertTrue(player.isLogicalJumpPressActive(), "the copy lock also retains the press byte");
+
+        player.setPushing(false);
+        for (int i = 0; i < 0x1F; i++) {
+            endBoss.update(10 + i, player);
+            assertEquals(jumpRight, player.getLogicalInputState());
+            assertFalse(player.isLogicalJumpPressActive());
+        }
+        endBoss.update(10 + 0x1F, player);
+        assertEquals(0, endBoss.getCustomFlag(0x2E));
+        assertEquals(right, player.getLogicalInputState(), "an expired timer returns to Right alone");
     }
 
     @Test

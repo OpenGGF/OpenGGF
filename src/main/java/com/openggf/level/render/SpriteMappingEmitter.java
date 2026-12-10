@@ -76,8 +76,17 @@ public final class SpriteMappingEmitter {
                     paletteIndex, pieceHFlip, pieceVFlip, priority, globalHighPriority, role);
         } else if (tiles != null) {
             SpritePiece.validateSourceWindow(widthTiles, heightTiles, 0, widthTiles, 0, heightTiles);
-            SpritePiece.forEachTile(tiles::render, pieceX, pieceY, widthTiles, heightTiles, pattern, paletteIndex,
-                    pieceHFlip, pieceVFlip, 0, widthTiles, 0, heightTiles);
+            // The whole-piece window of SpritePiece.forEachTile, expanded inline:
+            // adapting this consumer to that one bound a fresh method reference
+            // for every mapping piece of every sprite every frame.
+            for (int sourceRow = 0; sourceRow < heightTiles; sourceRow++) {
+                int drawRow = pieceVFlip ? heightTiles - 1 - sourceRow : sourceRow;
+                for (int sourceCol = 0; sourceCol < widthTiles; sourceCol++) {
+                    int drawCol = pieceHFlip ? widthTiles - 1 - sourceCol : sourceCol;
+                    tiles.render(pattern + sourceCol * heightTiles + sourceRow, pieceHFlip, pieceVFlip,
+                            paletteIndex, pieceX + drawCol * 8, pieceY + drawRow * 8);
+                }
+            }
         } else {
             prepared.render(new PreparedPiece(
                     pieceX,

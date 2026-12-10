@@ -313,7 +313,7 @@ The [detailed 0.8 roadmap](docs/project/v0.8-roadmap.md) owns these workstreams:
 ## v0.8 Tooling Ask: Actworks (historical, outside OpenGGF releases)
 
 Agent worktree and scratch-lifecycle research continues in the public
-[`OpenGGF/Actworks`](https://github.com/OpenGGF/Actworks) project. Slipmat and
+[`OpenGGF/Actworks`](https://git.openggf.com/OpenGGF/Actworks) project. Slipmat and
 the lifecycle tools live there; [cowtree](https://github.com/raiscan/cowtree)
 remains its own repository. Neither is an OpenGGF 0.8 release workstream or a
 runtime, build, test or contributor-workflow dependency. Any future

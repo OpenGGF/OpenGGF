@@ -93,6 +93,30 @@ class TestChdCodecs {
         assertEquals(0x29B1, Crc16.of("123456789".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, 9));
     }
 
+    @Test
+    void slicedCrcsMatchBitwiseChecksWithUnalignedRanges() {
+        byte[] data = new byte[271];
+        new Random(9639).nextBytes(data);
+        for (int offset = 0; offset < 8; offset++) {
+            for (int length = 0; length <= data.length - offset; length++) {
+                assertEquals(bitwiseCrc16(data, offset, length, 0x1021, 0xFFFF), Crc16.of(data, offset, length));
+                assertEquals(bitwiseCrc16(data, offset, length, 0x8005, 0), Crc16.ofFlac(data, offset, length));
+            }
+        }
+    }
+
+    private static int bitwiseCrc16(byte[] data, int offset, int length, int polynomial, int initial) {
+        int crc = initial;
+        for (int i = offset; i < offset + length; i++) {
+            crc ^= (data[i] & 0xFF) << 8;
+            for (int bit = 0; bit < 8; bit++) {
+                boolean feedback = (crc & 0x8000) != 0;
+                crc = ((crc << 1) & 0xFFFF) ^ (feedback ? polynomial : 0);
+            }
+        }
+        return crc;
+    }
+
     /**
      * The uncompressed fixture stores its sectors verbatim, with parity from the fixture generator's
      * independent ECMA-130 encoder; stripping and regenerating must reproduce them, and a changed

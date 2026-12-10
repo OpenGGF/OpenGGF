@@ -3,8 +3,10 @@ package com.openggf.game.rewind;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.GameMode;
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.internal.NativeStagePacingOwners;
 import com.openggf.game.mutators.GameplayMutatorPacing;
@@ -18,13 +20,20 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
                              SpecialStageProvider special, long specialEpoch,
                              BonusStageProvider bonus, long bonusEpoch,
                              GameplayMutatorPacing pacing, PlayerInputState player1, PlayerInputState player2,
-                             GameplayMutatorPacing.Snapshot afterTick,Object policyHistory) {
+                             GameplayMutatorPacing.Snapshot afterTick, Object policyHistory, boolean campaignPauseWait,
+                             boolean campaignPaused, Continuation campaignContinuation) {
     static LiveRewindPacingFrame capture(GameMode mode, GameplayModeContext context,
                                          SpecialStageProvider special, InputHandler input) {
+        return capture(mode, context, special, input, false);
+    }
+
+    static LiveRewindPacingFrame capture(GameMode mode, GameplayModeContext context,
+                                         SpecialStageProvider special, InputHandler input, boolean campaignPauseWait) {
         if (context == null || !context.isGameplayRuntimeReady()) return null;
         var world = context.getWorldSession();
         var pacing = WorldSessionPolicyAccess.getService(world, GameplayMutatorPacing.class);
-        if (pacing == null || world.getGameModule().gameplayFrameController() != null) return null;
+        if ((pacing == null && mode != GameMode.LEVEL)
+                || world.getGameModule().gameplayFrameController() != null) return null;
         var specialOwner = NativeStagePacingOwners.special(special);
         var bonus = mode == GameMode.BONUS_STAGE ? context.getActiveBonusStageProvider() : null;
         var bonusOwner = NativeStagePacingOwners.bonus(bonus);
@@ -32,10 +41,13 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
                 || mode == GameMode.BONUS_STAGE && bonusOwner == null
                 || mode != GameMode.LEVEL && mode != GameMode.SPECIAL_STAGE && mode != GameMode.BONUS_STAGE)
             return null;
+        var state = mode == GameMode.LEVEL ? context.getGameStateManager() : null;
         return new LiveRewindPacingFrame(context, world, context.getLevelManager().getCurrentLevel(),
                 special, specialOwner == null ? 0 : specialOwner.pacingState().entryEpoch(),
                 bonus, bonusOwner == null ? 0 : bonusOwner.pacingEntryEpoch(), pacing,
-                input.logical().player1(), input.logical().player2(), pacing.capture(),WorldSessionPolicyAccess.captureHistory(world));
+                input.logical().player1(), input.logical().player2(), pacing == null ? null : pacing.capture(),
+                WorldSessionPolicyAccess.captureHistory(world), campaignPauseWait,
+                state != null && state.isGamePaused(), state == null ? null : NativeGameStateOps.campaignPauseContinuation(state));
     }
 
     LogicalInputSnapshot admitted(LogicalInputSnapshot recorded, GameplayModeContext current,
@@ -48,7 +60,13 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
     }
 
     void restoreBeforeTick(GameplayModeContext current,SpecialStageProvider provider) {
-        if(matches(current,provider))WorldSessionPolicyAccess.restoreHistoryBefore(world,policyHistory);
+        if (!matches(current, provider)) return;
+        WorldSessionPolicyAccess.restoreHistoryBefore(world, policyHistory);
+        if (campaignContinuation != null && !campaignPauseWait) {
+            // Admission already happened. The recorded B/C body runs with
+            // the native pause flag armed, including its HUD and art gates.
+            restoreCampaignPause(current);
+        }
     }
     void endReplay(GameplayModeContext current) {
         if(current!=null)WorldSessionPolicyAccess.endHistoryReplay(current.getWorldSession());
@@ -56,9 +74,20 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
 
     void restoreAfterTick(GameplayModeContext current, SpecialStageProvider provider) {
         if (matches(current, provider)) {
-            pacing.restore(afterTick);
+            if (campaignContinuation != null) restoreCampaignPause(current);
+            if (pacing != null) pacing.restore(afterTick);
             WorldSessionPolicyAccess.restoreHistoryAfter(world,policyHistory);
         }
+    }
+
+    private void restoreCampaignPause(GameplayModeContext current) {
+        var state = current.getGameStateManager();
+        state.setGamePaused(campaignPaused);
+        NativeGameStateOps.setCampaignPauseContinuation(state, campaignContinuation);
+    }
+
+    boolean isCampaignPauseWait(GameplayModeContext current) {
+        return campaignPauseWait && matches(current, null);
     }
 
     private boolean matches(GameplayModeContext current, SpecialStageProvider provider) {

@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.Sonic3kSuperStateController;
 import com.openggf.level.objects.ObjectManager;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /** Real manager hydration, including the generic probe and captured PLAYER_REF owner. */
+@RequiresRom(SonicGame.SONIC_3K)
 class TestSuperTailsFlockManagerRewind {
     @BeforeEach void setUp() { TestEnvironment.resetAll(); }
     @AfterEach void tearDown() { TestEnvironment.resetAll(); }

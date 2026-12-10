@@ -907,7 +907,7 @@ public abstract class AbstractTraceReplayTest {
                     driveFrame,
                     driveTraceIndex + 1 < trace.frameCount()
                             ? trace.getFrame(driveTraceIndex + 1) : null);
-            boolean alreadyDrivingDestination = initialization != null && fixture.drivesRecordedBonusEntry();
+            boolean alreadyDrivingDestination = initialization != null && fixture.drivesProductionDestination();
             int validationTraceIndex = driveTraceIndex;
             int bk2Input = TraceReplayFrameClosureDriver.driveS3k(
                     phase,
@@ -937,7 +937,7 @@ public abstract class AbstractTraceReplayTest {
                         }
                     });
 
-            if (initialization != null && !alreadyDrivingDestination && fixture.drivesRecordedBonusEntry()) {
+            if (initialization != null && !alreadyDrivingDestination && fixture.drivesProductionDestination()) {
                 destinationSourceRow = driveFrame.frame();
             }
 
@@ -989,10 +989,18 @@ public abstract class AbstractTraceReplayTest {
                 String secondaryCharacterLabel = meta.recordedSidekicks().isEmpty()
                         ? "sidekick"
                         : meta.recordedSidekicks().getFirst();
+                TraceFrame completedPass = trace.completedObjectPassFrame(driveFrame.frame());
+                int sidekickSample = completedPass == null ? driveFrame.frame() : completedPass.frame();
                 TraceEvent.CpuState expectedSidekickCpu =
-                        trace.cpuStateForFrame(driveFrame.frame(), secondaryCharacterLabel);
+                        trace.cpuStateForFrame(sidekickSample, secondaryCharacterLabel);
+                // The normal-step hook reports execution, so keep an event
+                // already observed before the interrupted object pass resumed.
                 TraceEvent.TailsCpuNormalStep expectedSidekickNormalStep =
                         trace.tailsCpuNormalStepForFrame(driveFrame.frame(), secondaryCharacterLabel);
+                if (expectedSidekickNormalStep == null && completedPass != null) {
+                    expectedSidekickNormalStep =
+                            trace.tailsCpuNormalStepForFrame(sidekickSample, secondaryCharacterLabel);
+                }
                 EngineSidekickCpuState actualSidekickCpu = captureFirstSidekickCpuState();
                 binder.compareFrame(comparisonExpected,
                         actualPrimary.x(), actualPrimary.y(),
@@ -1052,7 +1060,7 @@ public abstract class AbstractTraceReplayTest {
             initialization.abort();
             fixture.clearInitializationTimingReplay();
         } else if (initialization != null) {
-            if (destinationSourceRow >= 0 && fixture.drivesRecordedBonusEntry()) {
+            if (destinationSourceRow >= 0 && fixture.drivesProductionDestination()) {
                 initialization.verifyStandaloneLeafComplete(destinationSourceRow, meta.traceFrameCount() - 1);
             } else {
                 initialization.verifyRunComplete();

@@ -176,7 +176,7 @@ class TestS3kCnzAct1EventFlow {
         assertEquals(Sonic3kCNZEvents.BG_FG_REFRESH_2, events.getBackgroundRoutine());
         assertFalse(manager.isAct2TransitionRequested());
 
-        advanceCnzPostBossRefresh(events, 16, 16);
+        advanceCnzPostBossRefresh(events, 16, 15);
         assertEquals(Sonic3kCNZEvents.BG_DO_TRANSITION, events.getBackgroundRoutine());
         assertFalse(manager.isAct2TransitionRequested());
 
@@ -186,6 +186,31 @@ class TestS3kCnzAct1EventFlow {
         assertTrue(events.isAct2TransitionRequested());
         assertTrue(manager.isAct2TransitionRequested());
         assertEquals(0x0301, events.getPendingZoneActWord());
+    }
+
+    @Test
+    void firstRefreshCompletionFallsThroughIntoTheSecondPassSameFrame() {
+        Sonic3kCNZEvents events = initCnzEvents(0);
+        events.forceBackgroundRoutine(Sonic3kCNZEvents.BG_AFTER_BOSS);
+        events.forceBossBackgroundMode(Sonic3kCNZEvents.BossBackgroundMode.ACT1_POST_BOSS);
+        events.setEventsFg5(true);
+
+        // loc_51D6E arms $F rows and falls into CNZ1BGE_FGRefresh on frame 0;
+        // its 16th Draw_PlaneVertSingleBottomUp call (frame 15) goes negative.
+        advanceCnzPostBossRefresh(events, 0, 15);
+        assertEquals(Sonic3kCNZEvents.BG_FG_REFRESH, events.getBackgroundRoutine());
+        events.update(0, 15);
+        assertEquals(Sonic3kCNZEvents.BG_FG_REFRESH_2, events.getBackgroundRoutine());
+
+        // loc_51DAE falls through into CNZ1BGE_FGRefresh2, whose first row is
+        // drawn on frame 15, so its 16th call and the Obj_EndSign allocation
+        // land on frame 30 (docs/skdisasm/sonic3k.asm:107593-107651).
+        advanceCnzPostBossRefresh(events, 16, 14);
+        assertEquals(Sonic3kCNZEvents.BG_FG_REFRESH_2, events.getBackgroundRoutine());
+        events.update(0, 30);
+        assertEquals(Sonic3kCNZEvents.BG_DO_TRANSITION, events.getBackgroundRoutine(),
+                "CNZ1BGE_FGRefresh2 allocates Obj_EndSign 30 frames after the first "
+                        + "Events_fg_5, not 31");
     }
 
     @Test

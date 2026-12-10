@@ -35,12 +35,8 @@ public class EHZBossSpike extends AbstractBossChild implements TouchResponseProv
     private boolean collisionEnabled;
 
     public EHZBossSpike(Sonic2EHZBossInstance parent) {
-        // ROM: s2.asm:63194 Obj56_Init sets the spike's priority(a0) = 2 (same as the
-        // front wheels), one in front of the ground vehicle's priority = 3. Lower priority
-        // draws on top, so the drillcone renders in front of the car body. Mirror that with
-        // engine bucket 3 (the front wheels' bucket); sharing the vehicle's bucket 4 left the
-        // spike behind it on the within-bucket slot tiebreak.
-        super(parent, "EHZ Boss Spike", 3, Sonic2ObjectIds.EHZ_BOSS);
+        // loc_2F098 (s2.asm:63524) places the spike in the near-side wheel bucket.
+        super(parent, "EHZ Boss Spike", 2, Sonic2ObjectIds.EHZ_BOSS);
         this.animationState = new ObjectAnimationState(
                 EHZBossAnimations.getVehicleAnimations(),
                 0,
@@ -212,7 +208,9 @@ public class EHZBossSpike extends AbstractBossChild implements TouchResponseProv
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        // BuildSprites (s2.asm:30567-30580) culls the whole sprite before
+        // charging its pieces to the sprite table, even while the drill is active.
+        if (isDestroyed() || !isWithinBuildSpritesBounds(currentX, currentY, 0x20, 32)) {
             return;
         }
 

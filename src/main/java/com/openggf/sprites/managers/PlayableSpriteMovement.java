@@ -213,6 +213,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	/** ROM next_tilt/tilt bytes copied from Primary/Secondary_Angle after player dispatch. */
 	private int latchedNextTilt;
 	private int latchedTilt;
+	/** This frame's dispatch entered the hurt routine, which has no next_tilt/tilt copy. */
+	private boolean hurtRoutineDispatch;
 
 	@EngineOnly
 	public PlayableSpriteMovement(AbstractPlayableSprite sprite,
@@ -600,6 +602,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
             return;
         }
 		if (motionMutators != null) motionMutators.beginFluidMovement(sprite);
+		boolean outerHurtRoutineDispatch = hurtRoutineDispatch;
+		hurtRoutineDispatch = sprite.isHurt();
 		try {
 			handleMovementDispatch(up, down, left, right, jump, testKey, speedUp, slowDown);
 		} finally {
@@ -611,6 +615,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			if (collisionSystem != null) {
 				captureTiltAnglesFromCollisionSystem(collisionSystem);
 			}
+			hurtRoutineDispatch = outerHurtRoutineDispatch;
 		}
 	}
 
@@ -704,7 +709,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				// old ability's raw frames; a pole/cage may now own the mapping.
 				sprite.setAbilityMappingFrameControl(false);
 				int forced = sprite.getForcedAnimationId();
-				if (forced == 0x20 || forced == 0x21) {
+				int glideId = resolveGlideAnimation(CanonicalAnimation.GLIDE, 0x20);
+				int dropId = resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21);
+				if (forced == glideId || forced == dropId) {
 					sprite.setForcedAnimationId(-1);
 				}
 			}
@@ -905,6 +912,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				sprite.setYSpeed((short) (sprite.getYSpeed() - reduction));
 			}
 			com.openggf.sprites.playable.PlayableHurtRecovery.completeGroundedLanding(sprite);
+			// Tails loc_15700 (sonic3k.asm:29247-29251) still checks the
+			// bounds after sub_15716 clears the hurt routine and recoil.
+			doLevelBoundary(hurtAtDispatch);
 		} else if (sprite.getAir()) {
 			modeAirborne();
 		} else if (sprite.getRolling()) {
@@ -1269,7 +1279,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				if (adjusted == 0) {
 					sprite.setMoveLockTimer(0x0F);   // ROM: move.w #$F,move_lock(a0)
 					sprite.setForcedAnimationId(-1);
-					sprite.setAnimationId(0x23); // ROM: one-shot move.b #$23,anim(a0)
+					sprite.setAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_SLIDE, 0x23)); // ROM: one-shot move.b #$23,anim(a0)
 				}
 			}
 			return;
@@ -1301,7 +1311,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// (AIZ Mini-boss F7552: ROM x=0x1208 vs engine x=0x1207).
 		boolean hurt = sprite.isHurt();
 		if (!hurt) {
-			doJumpHeight();
+			// Tails_Stand_Freespace (sonic3k.asm:27593-27595) tests double_jump_flag
+			// first and branches to Tails_FlyingSwimming, which never calls
+			// Tails_JumpHeight, so established flight keeps its upward impulse.
+			if (!isTailsFlightActive()) {
+				doJumpHeight();
+			}
 			updateTailsFlight();
 			if (!tailsFlightVerticalUpdatedThisFrame
 					&& sidekickCpu != null
@@ -1437,7 +1452,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				// Flat surface: crouch with move_lock
 				sprite.setMoveLockTimer(0x0F);
 				sprite.setForcedAnimationId(-1);
-				sprite.setAnimationId(0x23); // one-shot fall-from-glide landing pose
+				sprite.setAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_SLIDE, 0x23)); // one-shot fall-from-glide landing pose
 			}
 		}
 	}
@@ -1801,10 +1816,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			// Shield ability: re-press jump after release while airborne (docs/skdisasm/sonic3k.asm:23432).
 			PlayerMovementRules movementRules = playerMovementRulesOrNull();
-			// KiS2 Sonic_JumpHeight -> Sonic_CheckGoSuper reads Ctrl_1_Press_Logical:
-			// a fresh B edge is valid while A remains held.
-			boolean acceptsOverlappingPress = movementRules != null
-					&& movementRules.air().airAbilityAcceptsOverlappingJumpPress();
+			PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
+			// Tails_Test_For_Flight (sonic3k.asm:28663-28679) tests each newly
+			// pressed ABC bit even when another action button is already held.
+			boolean nativeTailsFlight = capabilityRules != null && capabilityRules.tailsFlightEnabled()
+					&& sprite.getSecondaryAbility() == SecondaryAbility.FLY;
+			// KiS2 Sonic_CheckGoSuper also admits overlapping action presses.
+			boolean acceptsOverlappingPress = nativeTailsFlight || (movementRules != null
+					&& movementRules.air().airAbilityAcceptsOverlappingJumpPress());
 			if ((jumpReleasedSinceJump || acceptsOverlappingPress)
 					&& inputJumpPress && isAirAbilityWindowOpen()) {
 				if (com.openggf.sprites.playable.CharacterRuntimeHooks.activateAbility(
@@ -1832,7 +1851,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					inputJumpPress = false;
 					return;
 				}
-				PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
 				if (capabilityRules != null && capabilityRules.jumpRepressClearsRollJumpBeforeAbility()
 						&& sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
 					// ROM: S3K Sonic_ShieldMoves clears Status_RollJump before
@@ -2333,7 +2351,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setAbilityMappingFrameControl(false);
 
 		// Set fall-from-glide animation (GLIDE_DROP = 0x21)
-		sprite.setForcedAnimationId(0x21);
+		sprite.setForcedAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21));
 	}
 
 	/**
@@ -2448,7 +2466,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					restoreTemporaryRadii = false;
 					sprite.restoreDefaultRadii();
 					sprite.setAbilityMappingFrameControl(false);
-					sprite.setForcedAnimationId(0x21);  // GLIDE_DROP
+					sprite.setForcedAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21));  // GLIDE_DROP
 					sprite.setAir(true);
 					return;
 				}
@@ -2525,7 +2543,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// those writes from loc_8FE50, preventing Toxomister spindash escape.
 		// Release the preceding glide override and publish the native byte.
 		sprite.setForcedAnimationId(-1);
-		sprite.setAnimationId(0x22);
+		sprite.setAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_LAND, 0x22));
 	}
 
 	/**
@@ -2805,11 +2823,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setDoubleJumpFlag(2);
 		sprite.restoreDefaultRadii();
 		sprite.setAbilityMappingFrameControl(false);
-		sprite.setForcedAnimationId(0x21);  // GLIDE_DROP
+		int dropAnim = resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21);
+		sprite.setForcedAnimationId(dropAnim);  // GLIDE_DROP
 		// KiS2/S3K Knuckles_LetGoOfWall writes anim and prev_anim together,
 		// then resumes at the second falling frame instead of restarting at CA.
-		sprite.setAnimationId(0x21);
-		sprite.getAnimationManager().publishPreviousAnimationId(0x21);
+		sprite.setAnimationId(dropAnim);
+		sprite.getAnimationManager().publishPreviousAnimationId(dropAnim);
 		sprite.setMappingFrame(0xCB);
 		sprite.setAnimationTick(7);
 		sprite.setAnimationFrameIndex(1);
@@ -3188,7 +3207,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.setDoubleJumpFlag(2);
 			sprite.restoreDefaultRadii();
 			sprite.setAbilityMappingFrameControl(false);
-			sprite.setForcedAnimationId(0x21);
+			sprite.setForcedAnimationId(resolveGlideAnimation(CanonicalAnimation.GLIDE_DROP, 0x21));
 			sprite.setAir(true);
 			return;
 		}
@@ -3253,9 +3272,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// Knuckles_DoGlidingAnimation / S3K's equivalent writes anim and prev_anim
 		// together, plus the script cursor, before publishing its direct mapping.
 		// Retain the forced ID so the velocity resolver preserves that native write.
-		sprite.setForcedAnimationId(0x20);
-		sprite.setAnimationId(0x20);
-		sprite.getAnimationManager().publishPreviousAnimationId(0x20);
+		int glideAnim = resolveGlideAnimation(sprite, CanonicalAnimation.GLIDE, 0x20);
+		sprite.setForcedAnimationId(glideAnim);
+		sprite.setAnimationId(glideAnim);
+		sprite.getAnimationManager().publishPreviousAnimationId(glideAnim);
 		sprite.setAnimationTick(0x20);
 		sprite.setAnimationFrameIndex(0);
 		// Enable direct mapping frame control (bypasses animation manager)
@@ -3277,6 +3297,16 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 
 		sprite.setMappingFrame(frame);
+	}
+
+	private int resolveGlideAnimation(CanonicalAnimation canonical, int fallbackId) {
+		return resolveGlideAnimation(sprite, canonical, fallbackId);
+	}
+
+	private static int resolveGlideAnimation(AbstractPlayableSprite target,
+											 CanonicalAnimation canonical, int fallbackId) {
+		int resolved = target.resolveAnimationId(canonical);
+		return resolved >= 0 ? resolved : fallbackId;
 	}
 
 	// ========================================
@@ -4506,10 +4536,13 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 	/** Sonic_LevelBound: Check level boundaries (s2.asm:37233) */
 	private void doLevelBoundary() {
-		// ROM: When object_control is set, level boundary checks are skipped
-		// (Obj01_Control skips movement routines entirely).
+		doLevelBoundary(sprite.isHurt());
+	}
+
+	private void doLevelBoundary(boolean hurtRoutine) {
+		// Obj01_Control skips movement routines when object_control is set.
 		// Obj01_Hurt_Normal calls Sonic_LevelBound outside that normal-control gate.
-		if (sprite.isObjectControlSuppressesMovement() && !sprite.isHurt()) {
+		if (sprite.isObjectControlSuppressesMovement() && !hurtRoutine) {
 			return;
 		}
 		Camera camera = camera();
@@ -4809,10 +4842,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 		int angle = sprite.getAngle() & 0xFF;
 		boolean s3kSlipKick = movementRules != null && movementRules.slopeRepelUsesS3kSlipKick();
-		if (s3kSlipKick) {
-			if (((angle + 0x18) & 0xFF) < 0x30) return;
-			if (Math.abs(sprite.getGSpeed()) >= SLOPE_REPEL_MIN_SPEED) return;
+		boolean angleAllowsSlip = s3kSlipKick ? ((angle + 0x18) & 0xFF) >= 0x30 : !isOnFlatGround();
+		if (!angleAllowsSlip || Math.abs(sprite.getGSpeed()) >= SLOPE_REPEL_MIN_SPEED) return;
 
+		// Tails_Stand_Path calls directional acceleration before Player_SlopeRepel
+		// (sonic3k.asm:27558-27568). Preserve that pose when the later slip
+		// arms a new lock or makes the player airborne.
+		// ObjSonic_MdGround follows the same order (Level/_Objects/Sonic/Main.asm:694-704).
+		if (pendingDirectionalPose) {
+			sprite.getAnimationManager().publishGroundPoseAnimation(romVisibleLevelFrameCounter());
+		}
+		if (s3kSlipKick) {
 			sprite.setMoveLockTimer(MOVE_LOCK_FRAMES);
 			int slipAngle = (angle + 0x30) & 0xFF;
 			if (slipAngle >= 0x60) {
@@ -4826,17 +4866,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			return;
 		}
 
-		if (isOnFlatGround()) return;
-		if (Math.abs(sprite.getGSpeed()) >= SLOPE_REPEL_MIN_SPEED) return;
-
-		// ObjSonic_MdGround (Level/_Objects/Sonic/Main.asm:694-704) runs the
-		// directional writes in ObjSonic_MoveGndLeft (Level/_Objects/Sonic/Main.asm:1235-1262)
-		// and ObjSonic_MoveGndRight (Level/_Objects/Sonic/Main.asm:1291-1315)
-		// before ObjSonic_CheckFallOff (Level/_Objects/Sonic/Main.asm:1974-2000).
-		// Publish the pending pose while the new lock cannot suppress it.
-		if (pendingDirectionalPose) {
-			sprite.getAnimationManager().publishGroundPoseAnimation(romVisibleLevelFrameCounter());
-		}
 		sprite.setGSpeed((short) 0);
 		sprite.setAir(true);
 		sprite.setSlopeRepelJustSlipped(true);
@@ -6324,13 +6353,33 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// airborne collision publishes directly through CollisionSystem. Sample before doAnglePos can
 		// snap the player: the ROM globals retain the angles produced by that
 		// routine's probes.
-		SensorResult right = groundSensors[1].scan();
-		SensorResult left = groundSensors[0].scan();
-		collisionSystem.publishGroundAngleOutputs(false, left, right);
+		// Floor and ceiling AnglePos probe x + x_radius into Primary_Angle; both wall
+		// modes probe the upper edge, y - x_radius, into Primary_Angle and the lower
+		// edge into Secondary_Angle: S3K Player_WalkVertR (sonic3k.asm:18920-18949) and
+		// Player_WalkVertL (19079-19109); S2 Sonic_WalkVertR (s2.asm:43156-43182) and
+		// Sonic_WalkVertL (43289-43315); S1 Sonic_WalkVertR (Sonic AnglePos.asm:215-242)
+		// and Sonic_WalkVertL (360-388). The wall rotations place groundSensors[0] on
+		// that upper edge, so it is the Primary probe there.
+		com.openggf.game.GroundMode mode = sprite.getGroundMode();
+		boolean wallMode = mode == com.openggf.game.GroundMode.RIGHTWALL
+				|| mode == com.openggf.game.GroundMode.LEFTWALL;
+		SensorResult primary = groundSensors[wallMode ? 0 : 1].scan();
+		SensorResult secondary = groundSensors[wallMode ? 1 : 0].scan();
+		collisionSystem.publishGroundAngleOutputs(false, secondary, primary);
 		captureTiltAnglesFromCollisionSystem(collisionSystem);
 	}
 
 	private void captureTiltAnglesFromCollisionSystem(CollisionSystem collisionSystem) {
+		if (hurtRoutineDispatch) {
+			// The copy sits in the control routine only: S3K Tails_Control loc_138AA
+			// (sonic3k.asm:26283-26284), Sonic_Control (25758-25759); S2 Obj01_Control
+			// (s2.asm:36252-36253) and Obj02_Control (38988-38989); S1 Sonic_Control
+			// (01 Sonic.asm:83-84); Sonic CD PlayerMain (src/objects/player.asm:318-319). The hurt routine,
+			// S3K Tails loc_1569C (sonic3k.asm:29214-29226), lands through sub_15716 ->
+			// Tails_DoLevelCollision and returns without it, so the first control frame
+			// after a hurt landing balances on the pair from before the hit.
+			return;
+		}
 		latchedNextTilt = collisionSystem.getPrimaryAngleOutput();
 		latchedTilt = collisionSystem.getSecondaryAngleOutput();
 	}

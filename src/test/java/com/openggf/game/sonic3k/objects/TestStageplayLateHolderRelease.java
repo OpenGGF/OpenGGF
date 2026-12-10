@@ -95,7 +95,7 @@ class TestStageplayLateHolderRelease {
             // The corkscrew keeps its native standing byte; bit 3 is Player 1.
             case "lrz-corkscrew" -> set(object, "standingBits", 0x08);
             case "dez-hang" -> ((boolean[]) get(object, "grabbed"))[0] = true;
-            case "dez-tube" -> set(get(object, "playerOneState"), "riding", true);
+            case "dez-tube" -> set(get(object, "playerOneState"), "standingBits", 0x08);
             case "dez-hub" -> set(get(object, "playerOneState"), "state", 2);
             case "dez-room" -> set(get(object, "playerOneState"), "captured", true);
             case "dez-teleporter" -> setEnum(get(object, "playerOneState"), "routine", "SPIN_UP");

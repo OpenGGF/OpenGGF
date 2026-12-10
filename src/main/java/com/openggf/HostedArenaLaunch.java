@@ -34,14 +34,17 @@ final class HostedArenaLaunch implements NativeMenuScreen {
         if (spec.act()!=0 || spec.area()!=null || spec.policy().monitors()!=MonitorRule.OFF
                 && spec.policy().monitors()!=MonitorRule.COMPETITION_ITEMS)
             throw new IllegalArgumentException("Arena needs act zero, no area and COMPETITION_ITEMS or OFF");
+        if (spec.arenaOptions().mode()==ArenaMode.TIME_ATTACK && spec.policy().monitors()==MonitorRule.COMPETITION_ITEMS)
+            throw new IllegalArgumentException("Native Time Attack arenas run with monitors OFF");
         loop.openHostedArenaScreen(new HostedArenaLaunch(loop,spec,provider,context));
         loop.setGameMode(GameMode.COMPETITION);
         return true;
     }
     @Override public GameMode mode() { return GameMode.COMPETITION; }
     @Override public void initialize() {
+        // Items stay with the run policy; native mode and lap total come from the spec's arena options.
         session = provider.open(new HostedArenaRequest(spec.zone(),spec.character(),
-                spec.policy().monitors()==MonitorRule.COMPETITION_ITEMS),context);
+                spec.policy().monitors()==MonitorRule.COMPETITION_ITEMS,spec.arenaOptions()),context);
         loop.resolveGameplayModeContext().beginGameplayRun(spec.policy(),spec.zone(),spec.act());
         loop.hostedRuns.bindArena(session);
         loop.hostedRuns.onArenaReady(session.geometry());

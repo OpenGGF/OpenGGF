@@ -185,7 +185,9 @@ class TestS3kHpzCompatibilityMatrix {
         assertScenario(row);
         boolean knuckles = row.main().equals("knuckles");
         assertEquals(knuckles ? 0x10 : 0x30, fixture.sprite().getCentreX() & 0xFFFF);
-        assertEquals(knuckles ? 0x2EC : 0xAEC, fixture.sprite().getCentreY() & 0xFFFF);
+        // loc_6B42 (sonic3k.asm:8415-8422) adds four to the table Y when Tails is Player_1.
+        int tailsSpawn = row.main().equals("tails") ? 4 : 0;
+        assertEquals(knuckles ? 0x2EC : 0xAEC + tailsSpawn, fixture.sprite().getCentreY() & 0xFFFF);
         fixture.stepIdleFrames(90);
         assertFalse(fixture.sprite().getDead());
         assertFalse(fixture.sprite().isControlLocked(), "actual profile reaches intro control release");
@@ -325,7 +327,9 @@ class TestS3kHpzCompatibilityMatrix {
         boolean knuckles = row.main().equals("knuckles");
         // Knuckles' HPZ start is ($10,$2EC); Sonic/Tails start at ($30,$AEC).
         assertEquals(knuckles ? 0x010 : 0x030, player.getCentreX() & 0xFFFF);
-        assertEquals(knuckles ? 0x2EC : 0xAEC, player.getCentreY() & 0xFFFF, "ROM start Y");
+        // loc_6B42 (sonic3k.asm:8415-8422) then adds four when Tails is Player_1.
+        int tailsSpawn = row.main().equals("tails") ? 4 : 0;
+        assertEquals(knuckles ? 0x2EC : 0xAEC + tailsSpawn, player.getCentreY() & 0xFFFF, "ROM start Y");
 
         for (int i = 0; i < 90; i++) {
             fixture.stepFrame(false, false, false, false, false);

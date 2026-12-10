@@ -188,6 +188,24 @@ public class PlayableSpriteAnimation {
      */
     private int levelFrameCounterThisTick;
 
+    private java.util.function.Consumer<Runnable> initialDplcPreparation;
+
+    /** Run the real player pass, retaining only its prepared DPLC submission. */
+    Runnable prepareInitialNativeDplc(Runnable playerPass) {
+        if (initialDplcPreparation != null) throw new IllegalStateException("Initial DPLC preparation cannot nest");
+        Runnable[] pending = {null};
+        initialDplcPreparation = command -> {
+            if (pending[0] != null) throw new IllegalStateException("Player prepared DPLC twice in one initial pass");
+            pending[0] = command;
+        };
+        try {
+            playerPass.run();
+        } finally {
+            initialDplcPreparation = null;
+        }
+        return pending[0];
+    }
+
     public void update(int frameCounter) {
         levelFrameCounterThisTick = frameCounter;
         if (sprite != null && !sprite.isNativeSlotPresent()) {
@@ -202,6 +220,8 @@ public class PlayableSpriteAnimation {
         if (dynamicArtDecisionOwner != null) {
             if (bootstrapDynamicArtPrime) {
                 dynamicArtDecisionOwner.prime(sprite.getMappingFrame());
+            } else if (initialDplcPreparation != null) {
+                initialDplcPreparation.accept(dynamicArtDecisionOwner.prepareInitialSubmission(sprite.getMappingFrame()));
             } else {
                 dynamicArtDecisionOwner.observe(sprite.getMappingFrame());
             }

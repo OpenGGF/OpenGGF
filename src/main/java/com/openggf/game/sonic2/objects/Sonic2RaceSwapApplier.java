@@ -40,8 +40,10 @@ public final class Sonic2RaceSwapApplier extends AbstractRaceSwapApplier
     @Override public void afterVBlank(GameplayModeContext context) {
         // Vint_Level (s2.asm:702-711): the old timer is serviced before the new
         // externally queued command is installed ahead of this row's gameplay owners.
-        if (teleportTimer>0) teleportTimer--;
-        white=teleportTimer>=0x10;
+        if (!context.getGameStateManager().isGamePaused()) {
+            if (teleportTimer > 0) teleportTimer--;
+            white = teleportTimer >= 0x10;
+        }
         executeQueued(context);
     }
     @Override public boolean freezesObjects() { return teleportTimer>0; }

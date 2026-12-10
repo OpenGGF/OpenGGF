@@ -821,26 +821,42 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             return;
         }
         if (Integer.compareUnsigned(Short.toUnsignedInt(player.getCentreX()), 0x4778) < 0) {
-            forceWalkoffRight(player);
+            publishPostShipWalkoffInput(player);
             return;
         }
         finalDefeatPhase = FINAL_PHASE_PLAYER_STOPPED_FOR_WALKOFF;
         stopPlayerForWalkoff(player);
     }
 
-    private void forceWalkoffRight(PlayableEntity player) {
+    private void publishPostShipWalkoffInput(PlayableEntity player) {
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+            // loc_86334 (sonic3k.asm:181382-181397) tests the whole timer word.
+            // Negative values from the ship timer still hold A. Only pushing supplies its press bit.
+            int timer = getCustomFlag(TIMER_OFFSET) & 0xFFFF;
+            boolean jumpPress = sprite.getPushing();
+            int heldMask = AbstractPlayableSprite.INPUT_RIGHT;
+            if (timer != 0 || jumpPress) {
+                heldMask |= AbstractPlayableSprite.INPUT_JUMP;
+            }
+            if (jumpPress) {
+                setCustomFlag(TIMER_OFFSET, 0x1F);
+            } else if (timer != 0) {
+                setCustomFlag(TIMER_OFFSET, timer - 1);
+            }
+            PlayableSpriteInternalAccess.writeRetainedLogicalInput(
+                    visualControlOwners.acquire(sprite), heldMask, jumpPress);
         }
     }
 
     private void stopPlayerForWalkoff(PlayableEntity player) {
+        if (player instanceof AbstractPlayableSprite sprite) {
+            sprite.setForcedInputMask(0);
+            // loc_763C4 (sonic3k.asm:157297-157301) clears the retained word before Stop_Object.
+            sprite.clearLogicalInputState();
+        }
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
-        if (player instanceof AbstractPlayableSprite sprite) {
-            sprite.setForcedInputMask(0);
-        }
     }
 
     private void updatePlayerStoppedForWalkoff(PlayableEntity player) {
@@ -877,7 +893,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
         player.setXSpeed((short) 0x200);
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+            // loc_763D8 (sonic3k.asm:157304-157314) writes $2020: C held and pressed.
+            PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite),
+                    AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
         }
     }
 
@@ -885,7 +903,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_JUMP);
+        // loc_76404 (sonic3k.asm:157316-157317) writes $2000 every frame: C held,
+        // empty pressed byte, so Sonic_ShieldMoves sees no fresh press.
+        PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite), AbstractPlayableSprite.INPUT_JUMP, 0);
         if (player.getYSpeed() < 0) {
             return;
         }

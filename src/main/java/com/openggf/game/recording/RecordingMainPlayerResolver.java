@@ -13,7 +13,7 @@ public final class RecordingMainPlayerResolver {
     public static AbstractPlayableSprite resolve(SonicConfigurationService configService,
                                                  SpriteManager spriteManager) {
         String mainCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
-        Sprite sprite = spriteManager.getSprite(mainCode);
+        Sprite sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         if (sprite instanceof AbstractPlayableSprite playable) {
             return playable;
         }

@@ -1375,7 +1375,9 @@ public final class RoomHost {
                         throw new IllegalArgumentException("swap outside enabled running attempt");
                     var observations = swapObservations();
                     swaps.request(member.slot, request.attemptId(), request.requestFrame(),
-                            round.roundId(), now, hub.profile() == null ? 0 : hub.profile().maxSwapSources(), observations, this::sendSwap);
+                            round.roundId(), now, hub.profile() == null ? 0 : hub.profile().maxSwapSourcesFor(
+                                    "ARENA".equals(round.config().trackKind()) ? round.config().laps() : 0),
+                            observations, this::sendSwap);
 
                 } catch (IllegalArgumentException invalid) { recordAttemptViolation(member, invalid.getMessage()); }
             }

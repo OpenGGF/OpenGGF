@@ -131,6 +131,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     // Wall bounce margins relative to camera
     private static final int WALL_RIGHT_MARGIN = 0x128;
     private static final int WALL_LEFT_MARGIN = 0x18;
+    private static final int WALL_PROBE_OFFSET = 0x20;
 
     // Landing Y threshold relative to camera
     private static final int LAND_Y_THRESHOLD = 0x50;
@@ -153,9 +154,6 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     private boolean mainEndingPosePending;
     private boolean sidekickEndingPoseApplied;
     private boolean sidekickEndingPoseCheckArmed;
-    private boolean landingSparklePending;
-    private boolean bumpedFromBelow;
-    private boolean preservesPostLandingSparkleGate;
     private boolean preservesPostObjectResultDispatchBoundary;
     private boolean preservesGroundedResultsDispatchBoundary;
     private boolean usesShortResultsChildRetireTail;
@@ -172,14 +170,13 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     }
 
     /**
-     * Creates an end sign whose native post-object screen-event allocation
-     * leaves one final sparkle gate visible after the engine's landing pass.
+     * Creates an end sign allocated by a post-object screen event, whose
+     * results owner keeps that allocation's later dispatch boundary.
      */
     public S3kSignpostInstance(int spawnX, int apparentAct,
-            boolean preservesPostLandingSparkleGate) {
+            boolean preservesPostObjectResultDispatchBoundary) {
         this(spawnX, apparentAct);
-        this.preservesPostLandingSparkleGate = preservesPostLandingSparkleGate;
-        this.preservesPostObjectResultDispatchBoundary = preservesPostLandingSparkleGate;
+        this.preservesPostObjectResultDispatchBoundary = preservesPostObjectResultDispatchBoundary;
     }
 
     S3kSignpostInstance(int spawnX, int apparentAct, int resultsTimerCatchUpEntries,
@@ -273,11 +270,6 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         if (isDestroyed()) {
             return;
         }
-        if (landingSparklePending && isRomSparkleFrame(vIntRunCount)) {
-            spawnRomSparkle();
-            landingSparklePending = false;
-        }
-
         switch (state) {
             case INIT -> updateInit(player);
             case FALLING -> updateFalling(vIntRunCount, player);
@@ -342,14 +334,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         worldY += subY >> 8;
         subY &= 0xFF;
 
-        // Wall bounce
         var camera = services().camera();
-        int camX = camera.getX();
-        if (worldX > camX + WALL_RIGHT_MARGIN) {
-            xVel = -Math.abs(xVel);
-        } else if (worldX < camX + WALL_LEFT_MARGIN) {
-            xVel = Math.abs(xVel);
-        }
+        bounceFromWall(camera.getX());
 
         // Animate spin
         advanceAnimation();
@@ -365,10 +351,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
                 return; // No floor contact yet — keep falling
             }
             landed = true;
-            postLandTimer = initialPostLandTimer(
-                    resultsTimerCatchUpEntries,
-                    preservesPostObjectResultDispatchBoundary,
-                    bumpedFromBelow);
+            postLandTimer = initialPostLandTimer(resultsTimerCatchUpEntries);
             // ROM loc_838AA (docs/skdisasm/sonic3k.asm:176282-176285) is the whole
             // landing branch: it writes routine, $38 bit 0 and the $40 timer, and
             // touches NEITHER velocity nor either sub-pixel. The velocities are
@@ -383,9 +366,26 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             // the bounce while the ROM's drifted, and the two were ~40px apart by
             // the time the player's next bump-box test ran.
             state = State.LANDED;
-            landingSparklePending = preservesPostLandingSparkleGate
-                    && isRomSparkleFrame(vIntRunCount + 1);
             LOG.fine("S3K Signpost FALLING -> LANDED at Y=" + worldY);
+        }
+    }
+
+    private void bounceFromWall(int cameraX) {
+        // EndSign_CheckWall (sonic3k.asm:176507-176533) tests the camera edge
+        // in the direction of travel, then probes the wall from the new position.
+        boolean movingLeft = xVel < 0;
+        int x = worldX & 0xFFFF;
+        int cameraEdge = (cameraX + (movingLeft ? WALL_LEFT_MARGIN : WALL_RIGHT_MARGIN)) & 0xFFFF;
+        boolean hitWall = movingLeft ? x < cameraEdge : x > cameraEdge;
+        var level = services().levelManager();
+        if (!hitWall && level != null) {
+            var probe = movingLeft
+                    ? ObjectTerrainUtils.checkLeftWallDist(level, x - WALL_PROBE_OFFSET, worldY)
+                    : ObjectTerrainUtils.checkRightWallDist(level, x + WALL_PROBE_OFFSET, worldY);
+            hitWall = probe.distance() < 0;
+        }
+        if (hitWall) {
+            xVel = (short) -xVel;
         }
     }
 
@@ -492,7 +492,6 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         // xVel/yVel are 8.8 fixed-point
         xVel = kickX;
         yVel = -0x200;
-        bumpedFromBelow = true;
 
         try {
             services().playSfx(Sonic3kSfx.SIGNPOST.id);
@@ -590,16 +589,12 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         return (short) timerAfterDecrement < 0;
     }
 
-    static int initialPostLandTimer(int configuredCatchUpEntries,
-            boolean postObjectAllocationBoundary, boolean bumpedFromBelow) {
-        // CNZ's post-object screen event publishes Obj_EndSign after the
-        // engine object walk, so an unbumped sign has already consumed one
-        // native falling/countdown boundary by the time the engine lands it.
-        // A real EndSign_CheckPlayerHit bounce re-phases the falling owner and
-        // retains the full $40 countdown instead (sonic3k.asm:176316-176344,
-        // 176342-176387, 107590-107601).
-        int nativeAllocationCatchUp = postObjectAllocationBoundary && !bumpedFromBelow ? 1 : 0;
-        return Math.max(0, POST_LAND_TIMER - configuredCatchUpEntries - nativeAllocationCatchUp);
+    static int initialPostLandTimer(int configuredCatchUpEntries) {
+        // loc_838AA writes the full $40 countdown on the landing frame
+        // (sonic3k.asm:176282-176285). A screen-event allocation such as
+        // CNZ1BGE_FGRefresh2 still lands on the native frame, so it needs no
+        // allocation catch-up (107593-107651).
+        return Math.max(0, POST_LAND_TIMER - configuredCatchUpEntries);
     }
 
     // =========================================================================

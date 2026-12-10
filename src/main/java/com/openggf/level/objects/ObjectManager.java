@@ -103,8 +103,10 @@ public class ObjectManager {
      */
     @EngineOnly
     public void overrideRemainingObjectLoopSlots(ObjectInstance source, int remainingSlots) {
-        if (source instanceof AbstractObjectInstance aoi) objectLoopBudget.overrideFrom(
-                executionSlotIndex(aoi), remainingSlots);
+        if (source instanceof AbstractObjectInstance aoi) {
+            int slot = executionSlotIndex(aoi);
+            if (!population.allocator.isOverflowSlot(slot)) objectLoopBudget.overrideFrom(slot, remainingSlots);
+        }
     }
 
     /**
@@ -128,6 +130,7 @@ public class ObjectManager {
     final StageplayActivationPolicy stageplayActivation;
     final ObjectCallbackRouter objectCallbacks;
     private final ObjectPopulation population;
+    private final ObjectSlotCapacityPolicy capacity;
     private final ObjectRewindLifecycle rewind;
     private final NativeChildReservationLedger childReservationLedger;
     @EngineOnly
@@ -188,9 +191,12 @@ public class ObjectManager {
             if (replacement == null) {
                 collisionResponseList.addAttractedRingToCurrentBuild(slot);
             } else {
-                publishInitialCollisionResponse(replacement);
+                publishCollisionResponseAfterDispatch(replacement);
             }
         } else if (touchUsesPreviousCollisionResponseList() && currentNativeSstOwner(slot) == null) {
+            // The ring's tail adds its word in slot order (sonic3k.asm:35780-35787),
+            // so FindTarget in a later slot already counts it (35333-35360).
+            collisionResponseList.addAttractedRingToCurrentBuild(slot);
             attractedRingTouchSlotsThisPass.add(slot);
         }
     }
@@ -211,7 +217,11 @@ public class ObjectManager {
     private final List<ObjectInstance> cachedActiveObjects = new ArrayList<>();
     private final List<ObjectInstance> cachedSolidProviderObjects = new ArrayList<>();
     private final List<ObjectInstance> cachedTouchResponseObjects = new ArrayList<>();
-    private final ObjectCollisionResponseList collisionResponseList = new ObjectCollisionResponseList();
+    private final ObjectCollisionResponseList collisionResponseList;
+    // Game rule: Collision_response_list is an SST-word list built during the object
+    // pass and read by the next frame's player slots. The runtime read-view flag is
+    // also raised by every game's initial ProcessSprites assembly, so it cannot gate this.
+    private final boolean collisionListCarriesSstWords;
     private boolean activeObjectsCacheDirty = true;
     private final NativeObjectIndex nativeObjectIndex = new NativeObjectIndex();
     final Set<ObjectInstance> deferredDynamicExecThisFrame =
@@ -243,6 +253,16 @@ public class ObjectManager {
             int planeSwitcherObjectId, PlaneSwitcherConfig planeSwitcherConfig,
             TouchResponseTable touchResponseTable, GraphicsManager graphicsManager,
             Camera camera, ObjectServices objectServices) {
+        this(spawns, registry, planeSwitcherObjectId, planeSwitcherConfig, touchResponseTable,
+                graphicsManager, camera, objectServices, null);
+    }
+
+    /** Seamless rebuilds retain the capacity of the table they can carry by exact address. */
+    @EngineOnly
+    public ObjectManager(List<ObjectSpawn> spawns, ObjectRegistry registry,
+            int planeSwitcherObjectId, PlaneSwitcherConfig planeSwitcherConfig,
+            TouchResponseTable touchResponseTable, GraphicsManager graphicsManager,
+            Camera camera, ObjectServices objectServices, ObjectManager previousManager) {
         this.registry = registry;
         this.graphicsManager = graphicsManager;
         this.camera = camera;
@@ -264,12 +284,31 @@ public class ObjectManager {
         ObjectSlotLayout slots = registry != null ? registry.objectSlotLayout() : ObjectSlotLayout.SONIC_1;
         this.allocationLayout = registry instanceof ObjectManagerInternalAccess.AllocationSemantics semantics
                 ? semantics.allocationLayout() : slots;
-        this.population = new ObjectPopulation(objectCallbacks, slots,
+        this.capacity = previousManager == null
+                ? ObjectSlotCapacityPolicy.resolve(objectServices,
+                        camera == null ? com.openggf.configuration.WidescreenAspect.NATIVE_4_3.pixelWidth()
+                                : camera.getWidth())
+                : previousManager.capacity;
+        this.population = new ObjectPopulation(objectCallbacks, slots, capacity.overflowSlots(),
                 this::markActiveObjectCachesDirty, this::projectPublishedPopulationIdentity,
                 () -> stageplayDirection);
         this.rewind = new ObjectRewindLifecycle(this, population);
         this.liveObjectQuery = ObjectInstanceQueries.liveQuery(this, population.identities);
-        this.nativeSstWord2C = new ObjectNativeSstWord2C(population.slots.lastProcessSlotExclusive(), this::currentNativeSstOwner, objectCallbacks, () -> rewind.capturesConstructionChildren());
+        this.nativeSstWord2C = new ObjectNativeSstWord2C(population.executionOrder.length,
+                this::currentNativeSstOwner, objectCallbacks, rewind::capturesConstructionChildren);
+        this.collisionResponseList = new ObjectCollisionResponseList(
+                capacity.maxTouchEntries(population.executionOrder.length));
+        this.collisionListCarriesSstWords = collisionResponseListCarriesSstWords(objectServices);
+        if (collisionListCarriesSstWords) {
+            // The carried Collision_response_list holds SST words, which the next
+            // frame's Touch_Loop dereferences, skipping an SST whose collision_flags
+            // are zero (sonic3k.asm:20695-20700). An occupant with no touch response
+            // has none, so a reused slot holding one leaves nothing to touch.
+            collisionResponseList.configureSlotAddressedEntries(slot -> {
+                ObjectInstance occupant = isProcessedSstSlot(slot) ? currentNativeSstOwner(slot) : null;
+                return occupant instanceof TouchResponseProvider ? occupant : null;
+            });
+        }
         this.windowingStrategy = registry != null
                 ? registry.objectWindowingStrategy()
                 : ObjectWindowingStrategy.LEGACY;
@@ -282,7 +321,7 @@ public class ObjectManager {
         // Indexed by execution slot, which spans the process slots (next's fixed
         // SST slots sit above the dynamic range), not just the dynamic count.
 
-        this.slotRetirement = new ObjectSlotRetirementController(population.slots.processSlotCount());
+        this.slotRetirement = new ObjectSlotRetirementController(population.executionOrder.length);
         this.playerCentreXAtSlotStart = new int[population.executionOrder.length];
         this.playerCentreYAtSlotStart = new int[population.executionOrder.length];
         this.playerCentreAtSlotStartValid = new boolean[population.executionOrder.length];
@@ -293,7 +332,7 @@ public class ObjectManager {
                     bucketsDirty = true;
                     activeObjectsCacheDirty = true;
                 });
-        this.childReservationLedger = new NativeChildReservationLedger(objectCallbacks, population.slots,
+        this.childReservationLedger = new NativeChildReservationLedger(objectCallbacks, population.allocator,
                 population.reservedChildren, population.spawnByInstance, population.placed, population.dynamic,
                 population.identities::containsKey, this::managedSpawn, this::allocateSlotAfter,
                 this::releaseChildSlotAtItsOwnExecPosition);
@@ -350,7 +389,7 @@ public class ObjectManager {
      * window and must still execute in global slot order.
      */
     private boolean isManagedDynamicSlot(int slotIndex) {
-        return population.slots.isDynamicSlot(slotIndex);
+        return population.allocator.isAllocatableSlot(slotIndex);
     }
 
     void runObjectCallback(ObjectInstance instance, Runnable callback) { objectCallbacks.run(instance, callback); }
@@ -401,7 +440,14 @@ public class ObjectManager {
     }
 
     private boolean isProcessedSstSlot(int slotIndex) {
-        return slotIndex >= 0 && slotIndex < population.slots.lastProcessSlotExclusive();
+        return population.slots.isExecutableSlot(slotIndex) || population.allocator.isOverflowSlot(slotIndex);
+    }
+
+    private int nextObjectExecSlot(int nextSlot) {
+        int nativeEnd = population.slots.processSlotCount();
+        // A ROM counter rewrite can end its native walk early. Overflow still runs
+        // after that walk, in its own order, without extending the ROM counter.
+        return nextSlot < nativeEnd && objectLoopBudget.walkEndedBefore(nextSlot) ? nativeEnd : nextSlot;
     }
 
     // Identity: next's fixed SST slots can sit below the dynamic window, so an
@@ -411,7 +457,7 @@ public class ObjectManager {
     }
 
     private int executionSlotIndex(AbstractObjectInstance instance) {
-        return objectCallbacks.call(instance, instance::getExecutionSlotIndex);
+        return objectCallbacks.executionSlotIndex(instance);
     }
 
     private int slotIndexForExec(int execIndex) {
@@ -419,7 +465,7 @@ public class ObjectManager {
     }
 
     private void indexOwnSlotRetirement(AbstractObjectInstance object) {
-        int ownSlot = objectCallbacks.call(object, object::getSlotIndex);
+        int ownSlot = objectCallbacks.slotIndex(object);
         int execSlot = executionSlotIndex(object);
         slotRetirement.index(object, ownSlot, execSlot, isManagedDynamicSlot(ownSlot));
     }
@@ -431,7 +477,7 @@ public class ObjectManager {
             return false;
         }
         if (!(owner instanceof AbstractObjectInstance object)
-                || objectCallbacks.call(owner, owner::isDestroyed)) {
+                || objectCallbacks.isDestroyed(owner)) {
             return false;
         }
         int execSlot = executionSlotIndex(object);
@@ -439,7 +485,7 @@ public class ObjectManager {
             return false;
         }
         ObjectSpawn spawn = population.spawnByInstance.get(owner);
-        int ownSlot = objectCallbacks.call(object, object::getSlotIndex);
+        int ownSlot = objectCallbacks.slotIndex(object);
         if (!unloadIfOutsideLifetimeWindow(owner, spawn, ownSlot, cameraX)) {
             return false;
         }
@@ -628,6 +674,12 @@ public class ObjectManager {
         // Prefix-only construction had no layout; size state before restoring it.
         placement.setTwoAxisCursorPlacement(population.slots.twoAxisCursorPlacement());
         placement.reset(cameraX, respawn, competitionStreaming.upfrontActive());
+        // ObjectsManager_Init falls through to ObjectsManager_Main, publishing
+        // Camera_X_pos_coarse before Level_FromCheckpoint's first RunObjects
+        // (s2.asm:33027-33036, 5003-5008). The empty prefix held the old camera.
+        if (allocationLayout == ObjectSlotLayout.SONIC_2) {
+            s2LatchedObjectManagerCameraX = cameraX;
+        }
         twoAxisCameraYCoarse = Integer.MIN_VALUE;
         syncActiveSpawnsLoad(skipVerticalSpawnLoadFilterForGame);
     }
@@ -770,7 +822,7 @@ public class ObjectManager {
         // it. Collision flags are unaffected: the previous-list path reads them live at
         // the touch site rather than from this cache.
         if (!ObjectDirectionAccess.suspended(this, inst))
-            objectCallbacks.run(inst, inst::snapshotTouchResponseState);
+            objectCallbacks.snapshotTouchResponseState(inst);
     }
 
     /**
@@ -790,6 +842,12 @@ public class ObjectManager {
         }
     }
 
+    private static final ObjectCallbackRouter.BoundCallback<AbstractObjectInstance, Void>
+            CAPTURE_RENDER_FLAG_ON_SCREEN = (object, unused, heightPixels) ->
+                    object.captureRenderFlagOnScreen(heightPixels != 0);
+    private static final ObjectCallbackRouter.BoundCallback<ObjectInstance, Void>
+            REFRESH_POST_CAMERA_RENDER_STATE = (object, unused, ignored) -> object.refreshPostCameraRenderState();
+
     private void refreshPostCameraRenderState(ObjectInstance inst, boolean heightPixelsTest) {
         if (ObjectDirectionAccess.suspended(this, inst)) {
             return;
@@ -797,10 +855,11 @@ public class ObjectManager {
         boolean displayOnly = usesDisplayOnlyDynamicWindow(inst);
         if (inst instanceof AbstractObjectInstance aoi
                 && (!displayOnly || aoi.wasVisibleInCompletedSpritePass())) {
-            objectCallbacks.run(inst, () -> aoi.captureRenderFlagOnScreen(heightPixelsTest));
+            // Non-capturing callbacks: native objects bind no lambda per frame.
+            objectCallbacks.run(inst, aoi, null, heightPixelsTest ? 1 : 0, CAPTURE_RENDER_FLAG_ON_SCREEN);
         }
         if (!displayOnly) {
-            objectCallbacks.run(inst, inst::refreshPostCameraRenderState);
+            objectCallbacks.run(inst, inst, null, 0, REFRESH_POST_CAMERA_RENDER_STATE);
         }
     }
 
@@ -960,7 +1019,18 @@ public class ObjectManager {
                 syncActiveSpawnsLoad(true);
             }
         }
-        captureCollisionResponseListForNextFrame();
+        if (carriesSstWordCollisionListThisFrame()) {
+            // Each routine's tail added its own word while this pass ran
+            // (Add_SpriteToCollisionResponseList, sonic3k.asm:21236-21246), and
+            // the next frame's Touch_Loop dereferences those words as written
+            // (sonic3k.asm:20694-20699). A later slot that deletes or retypes an
+            // earlier SST (HyperTouch_DestroyEnemy, sonic3k.asm:21395-21424)
+            // leaves that SST's word in place, so the list is not re-derived.
+            collisionResponseList.captureCompletedBuild();
+            attractedRingTouchSlotsThisPass.clear();
+        } else {
+            captureCollisionResponseListForNextFrame();
+        }
     }
 
     @EngineOnly
@@ -1050,10 +1120,10 @@ public class ObjectManager {
         if (object == null) return false;
         return objectCallbacks.call(object, () -> {
             if (ObjectDirectionAccess.suspended(this, object)
-                    || objectCallbacks.call(object, object::isDestroyed)
-                    || objectCallbacks.call(object, object::getSlotIndex) < 0
+                    || objectCallbacks.isDestroyed(object)
+                    || objectCallbacks.slotIndex(object) < 0
                     || objectQuery().identityOf(object).isEmpty()) return false;
-            objectCallbacks.run(object, object::snapshotTouchResponseState);
+            objectCallbacks.snapshotTouchResponseState(object);
             return collisionResponseList.admitBeforePlayer(object, objectCallbacks);
         });
     }
@@ -1076,8 +1146,8 @@ public class ObjectManager {
     void executeObjectWithSolidContext(ObjectInstance instance, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks,
             boolean inlineSolidResolution, boolean solidPostMovement) {
-        objectCallbacks.run(instance, () -> execution.execute(
-                instance, player, sidekicks, inlineSolidResolution, solidPostMovement));
+        objectCallbacks.executeSolid(execution, instance, player, sidekicks,
+                inlineSolidResolution, solidPostMovement);
     }
 
     SolidExecutionRegistry solidExecutionRegistry() {
@@ -1108,14 +1178,36 @@ public class ObjectManager {
                 instance, player, sidekicks, solidPostMovement, registers);
     }
 
-    // Initial dispatch callers publish only after their native delete/range tail.
+    /** See {@link ObjectCollisionResponseList#addRetypedSstToCurrentBuild}. */
+    void publishRetypedSstTail(ObjectInstance replacement) {
+        if (initialDispatch.isActive() || touchUsesPreviousCollisionResponseList()) {
+            collisionResponseList.addRetypedSstToCurrentBuild(replacement, objectCallbacks);
+        }
+    }
+
+    /**
+     * Publishes a routine that adds itself ahead of its own off-screen delete
+     * tail ({@link TouchListedBeforeRangeTail}):
+     * the list keeps that SST's word even when the tail then deletes it.
+     */
+    private boolean publishCollisionResponseBeforeRangeTail(ObjectInstance instance) {
+        if (objectCallbacks.call(instance, instance::isDestroyed)
+                || !(instance instanceof TouchListedBeforeRangeTail early)
+                || !objectCallbacks.call(instance, early::publishesTouchResponseBeforeRangeTail)) {
+            return false;
+        }
+        publishCollisionResponseAfterDispatch(instance);
+        return true;
+    }
+
+    // Publish after the native delete/range tail.
     // Sprite_CheckDeleteTouch3 (loc_1B666) rejects range before Add_SpriteToCollisionResponseList.
-    void publishInitialCollisionResponse(ObjectInstance instance) {
-        if (initialDispatch.isActive()) {
+    void publishCollisionResponseAfterDispatch(ObjectInstance instance) {
+        if (initialDispatch.isActive() || touchUsesPreviousCollisionResponseList()) {
             // Touch publication records the physical SST, even if its routine
             // replaced the Java code owner during this dispatch.
             if (NativeCompetitionRoster.from(objectServices.worldSession()) != null && instance instanceof AbstractObjectInstance object) {
-                int slot = objectCallbacks.call(object, object::getSlotIndex);
+                int slot = objectCallbacks.slotIndex(object);
                 if (!isProcessedSstSlot(slot)) return;
                 instance = currentNativeSstOwner(slot);
                 if (instance == null) return;
@@ -1156,9 +1248,10 @@ public class ObjectManager {
         boolean objectsRemoved = false;
         objectLoopBudget.reset();
         try {
-            for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
+            for (currentExecSlot = nextObjectExecSlot(0);
+                    currentExecSlot < population.allocator.occupiedProcessEnd();
+                    currentExecSlot = nextObjectExecSlot(currentExecSlot + 1)) {
                 int slot = slotIndexForExec(currentExecSlot);
-                if (objectLoopBudget.walkEndedBefore(slot)) break;
                 if (displaysSlotWithoutExecuting(slot)) continue;
                 objectsRemoved |= prepareExecutionSlot(player, cameraX);
                 ObjectInstance instance = population.executionOrder[currentExecSlot];
@@ -1239,6 +1332,7 @@ public class ObjectManager {
         private final InitialObjectDispatchController.Reservation original;
         private final boolean resumable;
         private int nextIndex;
+        private PreparedObjectSlot pendingCallback;
         private boolean objectsRemoved;
         private boolean closed;
 
@@ -1257,6 +1351,12 @@ public class ObjectManager {
             this.solidPostMovement = solidPostMovement;
             this.original = original;
             this.resumable = resumable;
+            if (initialDispatch.currentReservation() == null && touchUsesPreviousCollisionResponseList()) {
+                // Reserved_object_3 runs after the player slots and before dynamic SSTs:
+                // SpawnLevelMainSprites (sonic3k.asm:8144) and Obj_ResetCollisionResponseList
+                // (sonic3k.asm:8499-8501).
+                collisionResponseList.resetCurrentBuild();
+            }
             prepareExecutionOrder();
             activeObjectSlotWalk = this;
             updating = true;
@@ -1287,27 +1387,111 @@ public class ObjectManager {
         }
 
         private boolean dispatchNextSlot() {
-            if (nextIndex >= population.executionOrder.length
-                    || objectLoopBudget.walkEndedBefore(slotIndexForExec(nextIndex))) {
+            if (!beginNextSlot()) return false;
+            if (prepareSlotBody()) executeSlotBody(population.executionOrder[currentExecSlot]);
+            requirePassStillOwned();
+            return true;
+        }
+
+        private boolean beginNextSlot() {
+            nextIndex = nextObjectExecSlot(nextIndex);
+            if (nextIndex >= population.allocator.occupiedProcessEnd()) {
                 return false;
             }
             currentExecSlot = nextIndex++;
             updating = true;
-            if (!displaysSlotWithoutExecuting(slotIndexForExec(currentExecSlot))) {
-                objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
-                ObjectInstance instance = population.executionOrder[currentExecSlot];
-                if (instance == null) {
-                    dispatchExternalSpriteSlot(cameraX, player);
-                } else if (!ObjectDirectionAccess.suspended(ObjectManager.this, instance)) {
-                    objectsRemoved |= executeNonCounterSlot(
-                            instance, player, sidekicks, inlineSolidResolution, solidPostMovement, unloadCameraX);
+            return true;
+        }
+
+        private boolean prepareSlotBody() {
+            if (displaysSlotWithoutExecuting(slotIndexForExec(currentExecSlot))) return false;
+            objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
+            return true;
+        }
+
+        private void executeSlotBody(ObjectInstance instance) {
+            if (instance == null) {
+                dispatchExternalSpriteSlot(cameraX, player);
+            } else if (!ObjectDirectionAccess.suspended(ObjectManager.this, instance)) {
+                objectsRemoved |= executeNonCounterSlot(instance, player, sidekicks, inlineSolidResolution,
+                        solidPostMovement, unloadCameraX);
+            }
+        }
+
+        /**
+         * Selects the next independently ready ROM callback. Empty/skipped
+         * slots never acquire a timing phase, and a later allocation remains
+         * visible until the cursor reaches it.
+         */
+        PreparedObjectSlot prepareNextNativeCallback() {
+            requireCurrent();
+            if (!resumable) throw new IllegalStateException("Cannot park an immediate object pass");
+            try {
+                while (beginNextSlot()) {
+                    if (prepareSlotBody()) {
+                        ObjectInstance instance = population.executionOrder[currentExecSlot];
+                        if (instance instanceof AbstractObjectInstance actor
+                                && !ObjectDirectionAccess.suspended(ObjectManager.this, actor)) {
+                            int objectId = objectCallbacks.call(actor, actor::getLiveObjectId);
+                            if (objectId > 0) {
+                                requirePassStillOwned();
+                                pendingCallback = new PreparedObjectSlot(currentExecSlot, actor, objectId);
+                                return pendingCallback;
+                            }
+                        }
+                        executeSlotBody(instance);
+                    }
+                    requirePassStillOwned();
+                }
+                return null;
+            } catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            } finally {
+                updating = false;
+                currentExecSlot = -1;
+            }
+        }
+
+        final class PreparedObjectSlot {
+            private final int index;
+            private final ObjectInstance instance;
+            private final int objectId;
+
+            private PreparedObjectSlot(int index, ObjectInstance instance, int objectId) {
+                this.index = index;
+                this.instance = instance;
+                this.objectId = objectId;
+            }
+
+            int objectId() { return objectId; }
+
+            void execute() {
+                requireAvailable();
+                if (pendingCallback != this || population.executionOrder[index] != instance) {
+                    throw ObjectManagerInternalAccess.supersededInitialDispatch();
+                }
+                pendingCallback = null;
+                currentExecSlot = index;
+                updating = true;
+                try {
+                    executeSlotBody(instance);
+                    requirePassStillOwned();
+                } catch (RuntimeException | Error failure) {
+                    close();
+                    throw failure;
+                } finally {
+                    updating = false;
+                    currentExecSlot = -1;
                 }
             }
+        }
+
+        private void requirePassStillOwned() {
             InitialObjectDispatchController.requireCurrent(original);
             if (resumable && activeObjectSlotWalk != this) {
                 throw ObjectManagerInternalAccess.supersededInitialDispatch();
             }
-            return true;
         }
 
         void finish() {
@@ -1343,6 +1527,11 @@ public class ObjectManager {
         }
 
         private void requireCurrent() {
+            requireAvailable();
+            if (pendingCallback != null) throw new IllegalStateException("A selected object callback is pending");
+        }
+
+        private void requireAvailable() {
             if (closed || activeObjectSlotWalk != this || updating) {
                 throw new IllegalStateException("Object slot walk is not available for dispatch");
             }
@@ -1385,11 +1574,11 @@ public class ObjectManager {
         // ROM parity: Snapshot all objects' positions BEFORE their updates run.
         for (ObjectInstance inst : population.placed.values()) {
             if (!ObjectDirectionAccess.suspended(this, inst))
-                objectCallbacks.run(inst, inst::snapshotPreUpdatePosition);
+                objectCallbacks.snapshotPreUpdatePosition(inst);
         }
         for (ObjectInstance inst : population.dynamic) {
             if (!ObjectDirectionAccess.suspended(this, inst))
-                objectCallbacks.run(inst, inst::snapshotPreUpdatePosition);
+                objectCallbacks.snapshotPreUpdatePosition(inst);
         }
 
         // Use the pre-update population to seed the live slot walk.
@@ -1401,7 +1590,7 @@ public class ObjectManager {
             if (excludesFromOrdinaryDynamicPass(inst)) {
                 continue;
             }
-            if (inst instanceof AbstractObjectInstance aoi && population.slots.isExecutableSlot(executionSlotIndex(aoi))) {
+            if (inst instanceof AbstractObjectInstance aoi && isProcessedSstSlot(executionSlotIndex(aoi))) {
                 population.executionOrder[execIndexForSlot(executionSlotIndex(aoi))] = inst;
                 indexOwnSlotRetirement(aoi);
             }
@@ -1410,7 +1599,7 @@ public class ObjectManager {
             if (excludesFromOrdinaryDynamicPass(inst)) {
                 continue;
             }
-            if (inst instanceof AbstractObjectInstance aoi && population.slots.isExecutableSlot(executionSlotIndex(aoi))) {
+            if (inst instanceof AbstractObjectInstance aoi && isProcessedSstSlot(executionSlotIndex(aoi))) {
                 population.executionOrder[execIndexForSlot(executionSlotIndex(aoi))] = inst;
                 indexOwnSlotRetirement(aoi);
             }
@@ -1425,7 +1614,7 @@ public class ObjectManager {
         // before the replacement executes, but do not free them ahead of the walk.
         for (var entry : population.placed.entrySet()) {
             ObjectInstance instance = entry.getValue();
-            if (objectCallbacks.call(instance, instance::isDestroyed)) {
+            if (objectCallbacks.isDestroyed(instance)) {
                 freeAllReservedChildSlots(entry.getKey());
             }
         }
@@ -1458,21 +1647,21 @@ public class ObjectManager {
         // (S1 LZ2 Jaws f196 -> f1068 slot cascade).
         // Capture placement before callbacks, as in the counter-based pass.
         ObjectSpawn spawn = population.spawnByInstance.get(instance);
-        boolean checksOutOfRangeAfter = objectCallbacks.call(instance, instance::checksOutOfRangeAfterRoutine);
+        boolean checksOutOfRangeAfter = objectCallbacks.checksOutOfRangeAfterRoutine(instance);
         if (!checksOutOfRangeAfter && unloadExecutionSlotIfOutOfRange(instance, spawn, cameraX)) {
             return true;
         }
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
-        if (checksOutOfRangeAfter && !objectCallbacks.call(instance, instance::isDestroyed)
+        if (checksOutOfRangeAfter && !objectCallbacks.isDestroyed(instance)
                 && unloadExecutionSlotIfOutOfRange(instance, spawn, cameraX)) {
             return true;
         }
-        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+        if (objectCallbacks.isDestroyed(instance)) {
             var removalCallback = unloadDestroyedExecutionSlot(instance);
             finishDestroyedExecutionSlot(instance, spawn, removalCallback);
             return true;
         }
-        publishInitialCollisionResponse(instance);
+        publishCollisionResponseAfterDispatch(instance);
         return false;
     }
 
@@ -1482,18 +1671,21 @@ public class ObjectManager {
         // Keep placed objects that lose their slot out of the fallback pass.
         processedInExecLoopScratch.add(instance);
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        boolean publishedBeforeRangeTail = publishCollisionResponseBeforeRangeTail(instance);
 
         // S2/S3K check lifetime on the updated reference coordinate.
-        if (!objectCallbacks.call(instance, instance::isDestroyed)
+        if (!objectCallbacks.isDestroyed(instance)
                 && unloadExecutionSlotIfOutOfRange(instance, population.spawnByInstance.get(instance), unloadCameraX)) {
             return true;
         }
-        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+        if (objectCallbacks.isDestroyed(instance)) {
             var removalCallback = unloadDestroyedExecutionSlot(instance);
             finishDestroyedExecutionSlot(instance, population.spawnByInstance.get(instance), removalCallback);
             return true;
         }
-        publishInitialCollisionResponse(instance);
+        if (!publishedBeforeRangeTail) {
+            publishCollisionResponseAfterDispatch(instance);
+        }
         return false;
     }
 
@@ -1508,7 +1700,7 @@ public class ObjectManager {
     private ObjectCallbackRouter.RemovalCallback unloadDestroyedExecutionSlot(ObjectInstance instance) {
         int slotIndex = slotIndexForExec(currentExecSlot);
         if (instance instanceof AbstractObjectInstance object
-                && objectCallbacks.call(instance, object::getSlotIndex) == slotIndex) {
+                && objectCallbacks.slotIndex(object) == slotIndex) {
             releaseSlot(slotIndex);
         }
         var removalCallback = unloadDestroyedObject(instance);
@@ -1533,21 +1725,24 @@ public class ObjectManager {
     private boolean executeFallbackObject(ObjectInstance instance, ObjectSpawn spawn, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks, boolean inlineSolidResolution,
             boolean solidPostMovement, int cameraX, boolean counterBased) {
-        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+        if (objectCallbacks.isDestroyed(instance)) {
             retireDestroyedFallbackObject(instance, spawn);
             return true;
         }
         executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        boolean publishedBeforeRangeTail = !counterBased && publishCollisionResponseBeforeRangeTail(instance);
         // The counter pass attempts fallback range retirement before testing destruction.
-        if ((counterBased || !objectCallbacks.call(instance, instance::isDestroyed))
+        if ((counterBased || !objectCallbacks.isDestroyed(instance))
                 && unloadIfOutsideLifetimeWindow(instance, spawn, -1, cameraX)) {
             return true;
         }
-        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+        if (objectCallbacks.isDestroyed(instance)) {
             retireDestroyedFallbackObject(instance, spawn);
             return true;
         }
-        publishInitialCollisionResponse(instance);
+        if (!publishedBeforeRangeTail) {
+            publishCollisionResponseAfterDispatch(instance);
+        }
         return false;
     }
 
@@ -1667,7 +1862,7 @@ public class ObjectManager {
         if (instance != null) {
             if (instance instanceof AbstractObjectInstance aoi) {
                 objectCallbacks.run(aoi, () -> bindObjectServices(aoi));
-                if (objectCallbacks.call(aoi, aoi::getSlotIndex) < 0) {
+                if (objectCallbacks.slotIndex(aoi) < 0) {
                     objectCallbacks.run(aoi, () -> aoi.setSlotIndex(preSlot));
                 }
                 if (counterValue >= 0) {
@@ -1949,6 +2144,11 @@ public class ObjectManager {
 
     boolean touchUsesPreviousCollisionResponseList() { return collisionResponseList.usesPrevious(); }
 
+    /** The S3K SST-word list is in use for this frame's player read. */
+    boolean carriesSstWordCollisionListThisFrame() {
+        return collisionListCarriesSstWords && collisionResponseList.usesPrevious();
+    }
+
     List<ObjectManagerSnapshot.AttractedRingTouchEntry> retainedAttractedRingTouchEntries() {
         return collisionResponseList.playerRingReadView();
     }
@@ -2147,6 +2347,14 @@ public class ObjectManager {
 
     ObjectNativeSstWord2C nativeSstWord2C() { return nativeSstWord2C; }
 
+    private static boolean collisionResponseListCarriesSstWords(ObjectServices services) {
+        GameModule module = services != null ? services.gameModule() : null;
+        var policies = module != null ? module.getPolicies() : null;
+        var rules = policies != null ? policies.rules() : null;
+        return rules != null && rules.objectInteraction() != null
+                && rules.objectInteraction().touchResponseUsesPreviousCollisionResponseList();
+    }
+
     AbstractObjectInstance currentNativeSstOwner(int slot) {
         return ObjectNativeSstOverwrite.currentOwner(population.placed.values(), population.dynamic, objectCallbacks, slot);
     }
@@ -2168,7 +2376,7 @@ public class ObjectManager {
     @EngineOnly
     public ObjectRewindDynamicCodecs.ExactAdoptionSurface exactRewindAdoptionSurface() {
         return new ObjectRewindDynamicCodecs.ExactAdoptionSurface(
-                objectServices, population.slots, population.allocator, population.identities,
+                objectServices, population.allocator, population.identities,
                 population.dynamic, population.dynamicOwnership.nonRewindableObjects(),
                 population.executionOrder, this::execIndexForSlot, slot -> objectIdInSlot(slot) >= 0,
                 this::markRewindAdoptionDirty);
@@ -2218,7 +2426,7 @@ public class ObjectManager {
         }
         deferredDynamicExecThisFrame.remove(object);
         if (object instanceof AbstractObjectInstance aoi) {
-            int slot = objectCallbacks.call(object, aoi::getSlotIndex);
+            int slot = objectCallbacks.slotIndex(aoi);
             if (isManagedDynamicSlot(slot)) {
                 releaseSlot(slot);
                 int execIdx = execIndexForSlot(slot);
@@ -2424,7 +2632,7 @@ public class ObjectManager {
             // slots in the allocator, causing subsequent OPL allocations to get lower
             // slot numbers than the ROM, shifting d7 values and breaking timing
             // gates like (v_vbla_byte + d7) & 7.
-            if (objectCallbacks.call(object, aoi::getSlotIndex) < 0) {
+            if (objectCallbacks.slotIndex(aoi) < 0) {
                 int slot;
                 if (allocateAfterCurrent && explicitParentSlot >= 0) {
                     slot = allocateSlotAfter(explicitParentSlot);
@@ -2443,7 +2651,7 @@ public class ObjectManager {
                 // Pre-assigned slot (e.g. from addDynamicObjectAtSlot for badnik
                 // replacement). Ensure the slot is marked as used in the allocator —
                 // it may have been released when the original object was destroyed.
-                int slot = objectCallbacks.call(object, aoi::getSlotIndex);
+                int slot = objectCallbacks.slotIndex(aoi);
                 population.allocator.reserveOrMarkUsed(slot);
             }
         }
@@ -2455,15 +2663,15 @@ public class ObjectManager {
                 }
             }
             if (allowSameFrameExec && updating && object instanceof AbstractObjectInstance aoi2
-                    && isProcessedSstSlot(objectCallbacks.call(object, aoi2::getSlotIndex))) {
+                    && isProcessedSstSlot(objectCallbacks.slotIndex(aoi2))) {
                 // ROM parity: FindFreeObj places the child directly into the SST.
                 // The ExecuteObjects loop processes slots sequentially, so a child
                 // at a HIGHER slot than the parent will be reached and updated in
                 // the same frame. A child at a LOWER slot (already processed) won't
                 // run until the next frame.
-                int execIdx = execIndexForSlot(objectCallbacks.call(object, aoi2::getSlotIndex));
+                int execIdx = execIndexForSlot(objectCallbacks.slotIndex(aoi2));
                 if (execIdx < population.executionOrder.length && execIdx > currentExecSlot) {
-                    objectCallbacks.run(object, object::snapshotPreUpdatePosition);
+                    objectCallbacks.snapshotPreUpdatePosition(object);
                     objectCallbacks.run(object, () -> aoi2.setSkipTouchThisFrame(true));
                     population.executionOrder[execIdx] = object;
                 } else {
@@ -2551,14 +2759,17 @@ public class ObjectManager {
         return allocateSlot();
     }
 
+    int allocateLostRingSpillSlot(int previousSlot) {
+        return lostRingRemainderAllocatesAfterOwnerSlot() ? allocateSlotAfter(previousSlot) : allocateSlot();
+    }
+
     /**
      * Returns whether a newly reserved SST slot is behind the live object-loop
      * cursor and therefore cannot execute until the next Process_Sprites pass.
      */
     @EngineOnly
     public boolean reservedSlotWaitsForNextObjectPass(int slotIndex) {
-        return placement.reservedSlotWaitsForNextObjectPass(
-                slotIndex, updating, currentExecSlot, population.slots);
+        return updating && isManagedDynamicSlot(slotIndex) && slotIndex <= currentExecSlot;
     }
 
     boolean isDispatchingObjectSlots() {
@@ -2641,7 +2852,7 @@ public class ObjectManager {
             if (updating && isManagedDynamicSlot(reservedSlot)) {
                 int execIdx = execIndexForSlot(reservedSlot);
                 if (execIdx >= 0 && execIdx < population.executionOrder.length && execIdx > currentExecSlot) {
-                    objectCallbacks.run(ring, ring::snapshotPreUpdatePosition);
+                    objectCallbacks.snapshotPreUpdatePosition(ring);
                     objectCallbacks.run(ring, () -> ring.setSkipTouchThisFrame(true));
                     population.executionOrder[execIdx] = ring;
                 }
@@ -2651,11 +2862,10 @@ public class ObjectManager {
     }
 
     /**
-     * Registers an Obj37 continuation that has no distinct Java allocator slot.
-     * S3K's after-current spill ordering can outlive the engine's managed-slot
-     * projection when other native SST occupants are represented by consolidated
-     * Java objects. The ring remains ordered logically by the caller, executes in
-     * the slotless fallback, and neither consumes nor releases a physical slot.
+     * Registers an object with no SST slot in the slotless execution fallback;
+     * it neither consumes nor releases a physical slot. Lost-ring spills no longer
+     * use it: every spill entry truncates at
+     * {@link ObjectManagerInternalAccess#allocateLostRingSpillSlot} instead.
      */
     @EngineOnly
     public void spawnLogicalLostRingOverflow(AbstractObjectInstance ring) {
@@ -2736,7 +2946,7 @@ public class ObjectManager {
 
     void releaseSlotIfManaged(ObjectInstance instance) {
         if (instance instanceof AbstractObjectInstance aoi) {
-            int slot = objectCallbacks.call(instance, aoi::getSlotIndex);
+            int slot = objectCallbacks.slotIndex(aoi);
             if (isManagedDynamicSlot(slot)) {
                 releaseSlot(slot);
             }
@@ -2855,7 +3065,7 @@ public class ObjectManager {
     @EngineOnly
     public void releaseSlot(ObjectInstance object) {
         if (object instanceof AbstractObjectInstance aoi) {
-            int slot = objectCallbacks.call(object, aoi::getSlotIndex);
+            int slot = objectCallbacks.slotIndex(aoi);
             if (isManagedDynamicSlot(slot)) {
                 releaseSlot(slot);
                 // Clear population.executionOrder so the slot can be reused
@@ -2888,7 +3098,7 @@ public class ObjectManager {
      */
     @EngineOnly
     public void releaseParentSlot(AbstractObjectInstance instance) {
-        int slot = objectCallbacks.call(instance, instance::getSlotIndex);
+        int slot = objectCallbacks.slotIndex(instance);
         if (isManagedDynamicSlot(slot)) {
             releaseSlot(slot);
             objectCallbacks.run(instance, () -> instance.setSlotIndex(-1));
@@ -2950,7 +3160,7 @@ public class ObjectManager {
                     if (updating) {
                         int execIdx = execIndexForSlot(reservedSlot);
                         if (execIdx >= 0 && execIdx < population.executionOrder.length && execIdx > currentExecSlot) {
-                            objectCallbacks.run(object, object::snapshotPreUpdatePosition);
+                            objectCallbacks.snapshotPreUpdatePosition(object);
                             population.executionOrder[execIdx] = object;
                         }
                     }
@@ -3051,6 +3261,11 @@ public class ObjectManager {
     @EngineOnly
     public int getLastProcessSlotExclusive() {
         return population.slots.lastProcessSlotExclusive();
+    }
+
+    @EngineOnly
+    public boolean hasExtendedSlotCapacity() {
+        return capacity.overflowSlots() > 0;
     }
 
     @EngineOnly
@@ -3625,7 +3840,7 @@ public class ObjectManager {
         // Authoring may bind a placed actor outside the primary window between ticks.
         // Its already-published native kill must reach the destruction dispatcher; a
         // geometric pre-routine unload must not clear its respawn byte first.
-        if (stageplayActivation != null && objectCallbacks.call(instance, instance::isDestroyed)) return false;
+        if (stageplayActivation != null && objectCallbacks.isDestroyed(instance)) return false;
         if (stageplayActivation != null && objectCallbacks.call(instance, () -> stageplayActivation.keepsOutsideNativeView(instance, camera))) return false;
         ObjectSpawn positionSpawn = spawn != null ? spawn
                 : objectCallbacks.call(instance, instance::getSpawn);
@@ -3648,7 +3863,7 @@ public class ObjectManager {
             return false;
         }
         if (instance instanceof AbstractObjectInstance aoi) {
-            int slotIndex = objectCallbacks.call(instance, aoi::getSlotIndex);
+            int slotIndex = objectCallbacks.slotIndex(aoi);
             if (isManagedDynamicSlot(slotIndex)
                     && (expectedSlotIndex < 0 || slotIndex == expectedSlotIndex)) {
                 releaseSlot(slotIndex);
@@ -3801,7 +4016,7 @@ public class ObjectManager {
                         objectCallbacks.run(aoi, () -> bindObjectServices(aoi));
                         // Slot already set by constructor via PRE_ALLOCATED_SLOT.
                         // Ensure it's set (defensive, in case constructor didn't consume it).
-                        if (objectCallbacks.call(aoi, aoi::getSlotIndex) < 0 && preSlot >= 0) {
+                        if (objectCallbacks.slotIndex(aoi) < 0 && preSlot >= 0) {
                             objectCallbacks.run(aoi, () -> aoi.setSlotIndex(preSlot));
                         }
                         // ROM: S1 OPL_MakeItem stores the counter value as
@@ -3878,7 +4093,7 @@ public class ObjectManager {
         if (instance != null) {
             if (instance instanceof AbstractObjectInstance aoi) {
                 objectCallbacks.run(aoi, () -> bindObjectServices(aoi));
-                if (objectCallbacks.call(aoi, aoi::getSlotIndex) < 0 && preSlot >= 0) {
+                if (objectCallbacks.slotIndex(aoi) < 0 && preSlot >= 0) {
                     objectCallbacks.run(aoi, () -> aoi.setSlotIndex(preSlot));
                 }
                 if (placement.isCounterBasedRespawn()) {
@@ -3948,13 +4163,7 @@ public class ObjectManager {
             nextSlot[0] = preSlot;
             return true;
         }
-        nextSlot[0] = -1;
-        for (int slot = preSlot + 1; slot < population.slots.lastDynamicSlotExclusive(); slot++) {
-            if (population.allocator.isEmpty(slot)) {
-                nextSlot[0] = slot;
-                break;
-            }
-        }
+        nextSlot[0] = population.allocator.firstFreeAfter(preSlot);
         return true;
     }
 
@@ -4144,7 +4353,7 @@ public class ObjectManager {
                 ObjectManagerSnapshot.SolidContactState solidContactState =
                         solidContacts.captureRewindState(rewindContext);
                 return new ObjectManagerSnapshot(
-                        actors.usedSlotsBits(), actors.slots(), frameCounter, vblaCounter, currentExecSlot,
+                        actors.occupancy().nativeBits(), actors.slots(), frameCounter, vblaCounter, currentExecSlot,
                         population.allocator.peakSlotCount(), bucketsDirty,
                         actors.childSpawns(), actors.dynamicObjects(),
                         placement.captureRewindState(twoAxisCameraYCoarse, s2LatchedObjectManagerCameraX),
@@ -4155,7 +4364,7 @@ public class ObjectManager {
                                 : ObjectManagerSnapshot.TouchResponseOverlapState.empty(),
                         population.nextIdentityOrdinal(),
                         collisionResponseList.captureRewindState(population.identities::get),
-                        sineCosineInputFraction);
+                        sineCosineInputFraction, actors.occupancy().overflowBits());
             }
 
             @Override
@@ -4479,4 +4688,8 @@ public class ObjectManager {
     }
 
 
+
+    void handOverTouchResponseMainRole(PlayableEntity oldLeader, PlayableEntity newLeader) {
+        if (touchResponses != null) touchResponses.handOverMainRole(oldLeader, newLeader);
+    }
 }

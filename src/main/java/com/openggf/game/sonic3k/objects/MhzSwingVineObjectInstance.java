@@ -359,7 +359,8 @@ public final class MhzSwingVineObjectInstance extends AbstractObjectInstance
             velocity -= step;
             returnVelocity = velocity;
             returnAccumulator = asSigned16(returnAccumulator + velocity);
-            crossed = returnAccumulator <= 0;
+            // loc_227AC (sonic3k.asm:47166-47177) skips damping at zero.
+            crossed = returnAccumulator < 0;
             if (crossed) {
                 returnPhase = 0;
             }

@@ -768,15 +768,25 @@ public final class FastYm2612Dsp implements FmDsp {
         int releasedSlots = ~scalar[S_EG_ACTIVE_MASK];
         int silentChannels = scalar[S_CHANNEL_SILENT_MASK];
         for (int channel = 0; channel < 6; channel++) {
-            if ((silentChannels & (1 << channel)) != 0 && ((releasedSlots >> (channel * 4)) & 0xF) == 0xF) {
+            int channelBit = 1 << channel;
+            int base = channel * 4;
+            if ((silentChannels & channelBit) != 0 && ((releasedSlots >> base) & 0xF) == 0xF) {
                 // The last evaluation zeroed this channel's histories and delayed
-                // output and every operator is fully released: renderChannel
-                // would rewrite zeros and return zero, so skip it.
+                // output and every operator is fully released.
                 out[channel] = 0;
-                continue;
+            } else if (attenuation[base] == MAX_ATTENUATION && attenuation[base + 1] == MAX_ATTENUATION
+                    && attenuation[base + 2] == MAX_ATTENUATION && attenuation[base + 3] == MAX_ATTENUATION
+                    && egState[base] != EG_ATTACK && egState[base + 1] != EG_ATTACK
+                    && egState[base + 2] != EG_ATTACK && egState[base + 3] != EG_ATTACK) {
+                // Key-on resets the phase. Only the histories and delayed output need updating.
+                silentChannels |= channelBit;
+                out[channel] = renderSilentChannel(channel, base);
+            } else {
+                silentChannels &= ~channelBit;
+                out[channel] = renderChannel(channel, sampledEgFrame, amTriangle0, amTriangle1);
             }
-            out[channel] = renderChannel(channel, sampledEgFrame, amTriangle0, amTriangle1);
         }
+        scalar[S_CHANNEL_SILENT_MASK] = silentChannels;
         if (dacOutputSlots[6] != 0) {
             int sum = 0;
             for (int sample = 0; sample < 3; sample++) {
@@ -801,24 +811,19 @@ public final class FastYm2612Dsp implements FmDsp {
         scalar[S_WRITE_PIPELINE_CURSOR] = (scalar[S_WRITE_PIPELINE_CURSOR] + 1) % WRITE_PIPELINE_FRAMES;
     }
 
+    private int renderSilentChannel(int channel, int base) {
+        olderOp1[channel] = 0;
+        feedbackHistory[channel * 2] = 0;
+        feedbackHistory[channel * 2 + 1] = 0;
+        output[base] = 0;
+        output[base + 1] = 0;
+        output[base + 2] = 0;
+        output[base + 3] = 0;
+        return channelOutput(channel, 0);
+    }
+
     private int renderChannel(int channel, boolean sampledEgFrame, int amTriangle0, int amTriangle1) {
         int base = channel * 4;
-        if (attenuation[base] == MAX_ATTENUATION && attenuation[base + 1] == MAX_ATTENUATION
-                && attenuation[base + 2] == MAX_ATTENUATION && attenuation[base + 3] == MAX_ATTENUATION
-                && egState[base] != EG_ATTACK && egState[base + 1] != EG_ATTACK
-                && egState[base + 2] != EG_ATTACK && egState[base + 3] != EG_ATTACK) {
-            // Silent channel: key-on resets the phase, so it need not advance here.
-            scalar[S_CHANNEL_SILENT_MASK] |= 1 << channel;
-            olderOp1[channel] = 0;
-            feedbackHistory[channel * 2] = 0;
-            feedbackHistory[channel * 2 + 1] = 0;
-            output[base] = 0;
-            output[base + 1] = 0;
-            output[base + 2] = 0;
-            output[base + 3] = 0;
-            return channelOutput(channel, 0);
-        }
-        scalar[S_CHANNEL_SILENT_MASK] &= ~(1 << channel);
         int fb = feedback[channel];
         int feedbackInput = fb == 0 ? 0
                 : (feedbackHistory[channel * 2] + feedbackHistory[channel * 2 + 1]) >> (10 - fb);

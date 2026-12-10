@@ -423,3 +423,37 @@ the nine rewind spots in each of the five products. The Java 25 run
 selected the class alongside the strict CNZ release and slice classes, the
 standalone CNZ replay and the component and rewind witnesses. The fixed
 inputs and comparisons retain the positioned-inlet coverage scope.
+## Balloon contact after the hover fan
+
+`loc_103FA` (sonic3k.asm:21222-21230) publishes a balloon contact in
+`collision_property`. The balloon's own `loc_31754` dispatch
+(sonic3k.asm:66809-66824) consumes it before animation and
+`sub_317AE` (sonic3k.asm:66849-66870) writes the launch.
+An earlier hover fan can still clear Y speed through `loc_31EDE`
+(sonic3k.asm:67441-67450), so the object order decides the final velocity.
+
+The original Knuckles replay exercises the earlier fan and later balloon
+on the same pass. `TestCnzBalloonInstance` checks the deferred launch, the
+underwater child path, and the queued player reference through rewind.
+Wider roster, donor and viewport coverage retain their existing
+obligations. See the [paired replay](../../../status/trace-frontier-log.md#2026-12-03--carnival-night-balloon-contact-in-object-order).
+
+## End-sign allocation frame — 2026-12-04
+
+`loc_51DAE` rearms `Draw_delayed_rowcount` and falls through into
+`CNZ1BGE_FGRefresh2` in the same frame, so the second refresh draws its
+first row on the frame the first one finishes. `loc_51E42` therefore
+allocates `Obj_EndSign` 30 frames after the first `Events_fg_5`
+(sonic3k.asm:107593-107651). The engine now takes that fall-through. It
+no longer needs the sign's extra landing sparkle or its one-entry
+post-land catch-up, which made up for the late allocation. The sign
+always arms the full `$40` countdown in `loc_838AA`
+(sonic3k.asm:176282-176285).
+
+`TestS3kCnzAct1EventFlow#firstRefreshCompletionFallsThroughIntoTheSecondPassSameFrame`
+pins the 30-frame allocation, and
+`TestS3kSignpostInstance#landingAlwaysArmsTheFullRomCountdown` pins the
+countdown. The solo Tails CNZ segment matches the native end-sign
+trajectory and `Random_Number` sequence through the underwater balloons.
+The Sonic complete run, Sonic and Tails segment and zone slice remain
+green with identical reports.

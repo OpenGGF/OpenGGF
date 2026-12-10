@@ -74,6 +74,109 @@ qualifies the accepted remaining semantic mechanisms, including the repaired
 pause clock, while preserving historical evidence and full-route limits. The
 authorized S2 sideways-platform exception remains unchanged.
 
+## Hosted S3K arena lap totals above five (2026-12-04)
+
+**Kind:** Engine feature
+
+A hosted S3K arena may run 1 to 9 laps (`ArenaOptions.laps`). The session holds
+the value as the `Competition_total_laps` byte, which `Obj_2PGoalMarker` init
+writes (`sonic3k.asm:74006`) and every reader reads: the lap counter
+`loc_37092 (sonic3k.asm:74360-74384)`, the finish and result-wait checks in
+`sub_371BE`, and `CGZ_BackgroundInit (s3.asm:69343-69357)`. Totals of 1 to 5
+follow the shipped code exactly. The native menu always writes 5.
+
+The ROM's per-lap time table holds five longs per player. Both `sub_36DFC`
+(`cmpi.b #5,d0`, `sonic3k.asm:74149-74150`) and the HUD timer `loc_37DB0`
+(`cmpi.w #5,d1`, `sonic3k.asm:74839-74843`) stop booking at that index, so
+with a larger byte the ROM would freeze the displayed time after lap five and
+never reach the 9'59"99 limit. OpenGGF extends the table to the configured
+total instead: laps six to nine are timed and summed like the first five, and
+the time limit still applies.
+
+BizHawk 2.11 runs of the native Desert Palace Time Attack route (2026-12-05),
+with `Competition_total_laps` (`$FFFEDA`) overwritten after the goal marker's
+init, confirm totals of 3 and 1. The race finishes on the crossing that lifts
+the lap counter to total + 1, the lap digit holds at the total, results follow
+`$78` frames later, and the results screen lists the run's laps with zero times
+in the unused slots. The ROM also saves that short race into the five-lap
+records table (`sub_37430`), which is why hosted runs keep their own bests.
+Totals of six to nine have no native capture.
+
+## Heroes mode team switching (2026-12-06)
+
+**Kind:** Engine feature
+
+Heroes mode (`HEROES_MODE`, off by default) lets the player hand control to
+another member of the sidekick team. No shipped game gives Player 1's role to
+the follower AI's body. The closest native operation, the S2 two-player
+teleport swap (`swap_players`, `s2.asm:26003-26190`), exchanges body state
+between fixed slots instead. OpenGGF keeps every body where it is and moves
+only control: the new leader takes the human input, camera focus, the touch
+response main role and the follow trail; the old leader joins the chain as a
+CPU follower. The setting is read once, when a game session starts, so changing
+it applies from the next game. With the setting off, switching, team Super and
+the gold shield never run; two shared fixes listed below also apply then.
+
+Character checks: objects that test the controlled character, such as
+Knuckles-only walls, test the body touching them or the controlled leader,
+not the session's `Player_mode`. With the setting off they read `Player_mode`
+as before, except the MGZ miniboss, which now tests the body through the
+character archetype as the ROM does (`Player_1+character_id`). This also
+matches a creator character declared as behaving like Knuckles, which the old
+character-code test did not. The HCZ end boss places its capsule by the body
+the session made Player 1 (`sonic3k.asm:141033-141034`), not by a switched
+leader, because the capsule must sit in the arena locked at the fight's start.
+Load-time choices (layout, palette, 1-up icon) follow the team chosen at level
+start; `Player_mode` never changes mid-level.
+
+Status: the elemental shield moves to the new leader; invincibility and speed
+shoes stay with their body. Super is a team state: when the controlled leader
+transforms, every member takes its own Super or Hyper form under that body's
+own emerald rules. A CPU follower's own triggers (jump, air ability, Super
+monitor) do not start a form. Super Tails joins from any team position. This is
+a feature divergence: the ROM allows Super Tails only when Tails plays alone
+(the `Player_mode` gate in `Tails_Test_For_Flight`, `sonic3k.asm:28669-28678`).
+The shared rings drain once per frame and the team reverts together. When
+switching becomes unavailable mid-Super (a recording, demo or playback starts,
+or a bonus stage), the team's grants end: members without a form lose the
+invincibility, followers leave the forms the team gave them, and the leader
+keeps its own form and drains the rings normally.
+
+Each form's palette cycle writes the palette its body renders through: the main
+character keeps line 0, and a sidekick with its own palette writes its own
+context. This applies with the setting off too. Before, a CPU sidekick that
+transformed (for example Knuckles in a Sonic, Tails and Knuckles team) wrote
+its Super colours to line 0 and recoloured Sonic.
+
+A member without a form (Tails with only the Chaos Emeralds, Sonic 2 Tails, a
+donor body without Super art) gets Super invincibility and a gold-tinted shield
+while the team is Super. No game draws this. The shield uses ROM art and ROM
+colours: in Sonic 3&K the Bubble Shield (`Obj_BubbleShield`,
+`sonic3k.asm:34917-34956`) with colours $C and $D taken from Super Sonic's
+palette-cycle frame 8 (`PalCycle_SuperSonic`, `sonic3k.asm:4874`); in Sonic 2
+the Obj38 shield (`s2.asm:42382-42410`, `Ani_obj38` `s2.asm:42682`) with colours
+2-5 from `CyclingPal_SSTransformation` frame 13 (`s2.asm:3240-3241`). It is drawn
+over the body and never changes the body's real shield state.
+
+The HUD life icon follows the controlled member where the ROM has that icon:
+Sonic, Tails and Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2
+(`PlrList_TailsLife`, `s2.asm:89488-89490`). Sonic 2 Knuckles and mod characters
+keep the starting character's icon. The 1-up monitor icon stays the load-time
+icon.
+
+The fixed air-countdown slots (S3K `Breathing_bubbles` and
+`Breathing_bubbles_P2`, the Sonic 2 pair, the Sonic 1 single slot) move their
+countdown state with their body when a switch reassigns the slots. A body that
+enters a slot from outside them starts a fresh countdown with full air, as a
+water entry does; this applies to Sonic 1's single slot and to the third member
+of a Sonic 2 or Sonic 3&K team, which has no native countdown.
+
+Switching is refused for trace replay and recording, demos, Competition, Time
+Attack and bonus or special stages. Presses are physical controls outside the
+recorded Genesis input rows; the rewind tape logs them by sprite frame so a
+replayed frame applies the same press. See the
+[player guide](../guide/playing/controls.md#heroes-mode).
+
 ## TAS hardware-level limits
 
 **Kind:** Hardware limit
@@ -160,6 +263,9 @@ no discrepancy entry was added or reclassified by the cutover.
 56. [Audio Harness Startup and Compatibility Fade Boundaries](#audio-harness-startup-and-compatibility-fade-boundaries) — Other
 57. [Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window) — Hardware limit
 58. [Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera](#held-native-widescreen-picture-draws-the-background-from-its-centred-camera) — Engine feature
+59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
+60. [Extended Object Slot Capacity](#extended-object-slot-capacity) — Engine feature
+61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
 
 ---
 
@@ -3368,7 +3474,7 @@ without it. See D19 in the [NATIVE draw-mode design](../architecture/designs/202
 
 **Kind:** Hardware limit
 
-The disc-backed [dust fix](https://github.com/OpenGGF/OpenGGF/pull/448)
+The disc-backed [dust fix](https://git.openggf.com/OpenGGF/OpenGGF/pulls/448)
 models FM1's replacement and preserves its key state at admission. The
 shipped driver then reads the second track from the Z80 bank window at
 $80E0. See `ParseNextTrackCmd` (Sound Drivers/FM/_Driver.asm:267-278).
@@ -3391,3 +3497,13 @@ and `WriteYM2Trk` (Sound Drivers/FM/_Driver.asm:703-707) select the part and
 add the channel offset. Key-offs write `0,1,2,4,5,6` to `$28`. OpenGGF has no boot-ROM
 stream and omits both BIOS-driven effects. The engine holds FM1 until
 another FM1 request replaces the track and leaves other FM effects playing.
+
+## Extended Object Slot Capacity
+
+Extended capacity admits objects to an overflow range after a native allocation
+fails. Overflow objects execute in address order after the native table. The
+collision response list admits entries beyond the ROM's 63-entry limit. Once
+either limit is exceeded, later object admission, contact and RNG draws can
+diverge from the ROM. The native slots
+keep their addresses and lost-ring probe phases. Trace replays and timed or
+Competition runs use ROM capacity. See [object slots](../../CONFIGURATION.md#object-slots).

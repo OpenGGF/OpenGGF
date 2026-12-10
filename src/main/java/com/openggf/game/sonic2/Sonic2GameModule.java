@@ -125,6 +125,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private final TitleScreenManager titleScreenProvider = new TitleScreenManager();
     private final com.openggf.game.sonic2.options.Sonic2NativeModeProvider nativeModes =
             new com.openggf.game.sonic2.options.Sonic2NativeModeProvider();
+    private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls =
+            new com.openggf.game.internal.CampaignPauseControls(nativeModes.optionsState()::isSlowMotionUnlocked, true);
     private final Sonic2LevelSelect levelSelectProvider = new Sonic2LevelSelect();
     private final Sonic2LevelDebugPlacement levelDebugPlacement = new Sonic2LevelDebugPlacement();
     private final S2DataSelectProfile dataSelectHostProfile = new S2DataSelectProfile(this::getZoneRegistry);
@@ -135,6 +137,15 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private Sonic2ObjectArtProvider objectArtProvider;
     private Sonic2ZoneFeatureProvider zoneFeatureProvider;
     private PhysicsProvider physicsProvider;
+    private final WaterDataProvider waterDataProvider = new Sonic2WaterDataProvider();
+    private final ZoneArtProvider zoneArtProvider = new Sonic2ZoneArtProvider();
+    private final Sonic2ModLevelSettingsProvider modLevelSettingsProvider = new Sonic2ModLevelSettingsProvider();
+    private final com.openggf.game.preview.TitlePreviewProvider titlePreviewProvider =
+            new com.openggf.game.sonic2.titlescreen.Sonic2TitlePreviewProvider();
+    private final S2SaveSnapshotProvider saveSnapshotProvider = new S2SaveSnapshotProvider();
+    private ScrollHandlerProvider scrollHandlerProvider;
+    private Sonic2RomOffsetProvider romOffsetProvider;
+    private com.openggf.data.RetailRomRevision romOffsetRevision;
     private ObjectRegistry objectRegistry;
     private Rom activeRom;
     private com.openggf.game.sonic2.attract.Sonic2AttractProgram attractProgram;
@@ -225,7 +236,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new Sonic2ModLevelSettingsProvider();
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -326,10 +337,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return 7;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public ScrollHandlerProvider getScrollHandlerProvider() {
-        return new Sonic2ScrollHandlerProvider();
+        if (scrollHandlerProvider == null) {
+            scrollHandlerProvider = new Sonic2ScrollHandlerProvider();
+        }
+        return scrollHandlerProvider;
     }
 
     // Lazily cached — same instance across level loads. Reset via module replacement.
@@ -341,16 +354,19 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return zoneFeatureProvider;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public WaterDataProvider getWaterDataProvider() {
-        return new Sonic2WaterDataProvider();
+        return waterDataProvider;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public RomOffsetProvider getRomOffsetProvider() {
-        return new Sonic2RomOffsetProvider(retailRevision());
+        var revision = retailRevision();
+        if (romOffsetProvider == null || romOffsetRevision != revision) {
+            romOffsetProvider = new Sonic2RomOffsetProvider(revision);
+            romOffsetRevision = revision;
+        }
+        return romOffsetProvider;
     }
 
     // Module-owned instance so special-stage debug/controller state stays coherent.
@@ -366,10 +382,9 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return null;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public ZoneArtProvider getZoneArtProvider() {
-        return new Sonic2ZoneArtProvider();
+        return zoneArtProvider;
     }
 
     private static void resetFloorAnimation(AbstractPlayableSprite player) {
@@ -383,6 +398,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.CampaignPauseControls.class) {
+            // PauseGame (s2.asm:1571-1617) uses Slow_motion_flag and Start from either pad.
+            return type.cast(campaignPauseControls);
+        }
         if (type == com.openggf.game.internal.StageRingTouchOrder.class) {
             // TouchResponse (s2.asm:85174-85185) and the lock-on TouchResponse
             // (docs/kis2disasm/s2.asm:88424-88434) call Touch_Rings first.
@@ -508,6 +527,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     public void resetModuleScopedState() {
         plcService = null;
         attractProgram = null;
+        // A new parallax owner needs fresh handlers, background camera and dynamic HTZ art.
+        scrollHandlerProvider = null;
     }
 
     @Override
@@ -517,7 +538,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
     @Override
     public com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
-        return new com.openggf.game.sonic2.titlescreen.Sonic2TitlePreviewProvider();
+        return titlePreviewProvider;
     }
 
     @Override
@@ -615,7 +636,6 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             || zoneId == Sonic2ZoneConstants.ZONE_DEZ;
     }
 
-    // Fresh instance per call. Callers store for the level's lifetime. Stateless.
     @Override
     public EndingProvider getEndingProvider() {
         return new Sonic2EndingProvider();
@@ -623,7 +643,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
     @Override
     public com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return new S2SaveSnapshotProvider();
+        return saveSnapshotProvider;
     }
 
     private S2DataSelectImageCacheManager getDataSelectImageCacheManager() {
@@ -727,37 +747,92 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return tails ? TAILS_FAMILIES : FAMILIES;
         }
 
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS =
-                buildFallbacks();
+        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_FALLBACKS =
+                buildSonicFallbacks();
+        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> TAILS_FALLBACKS =
+                buildTailsFallbacks();
 
-        private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildFallbacks() {
+        private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildSonicFallbacks() {
             return DonorCapabilities.buildFallbackMap(
                     Sonic2AnimationIds.values(), Sonic2AnimationIds::toCanonical,
                     java.util.Map.ofEntries(
-                            // S1-specific animations -> nearest S2 native fallback
+                            // S1-specific animations -> nearest S2 Sonic native fallback
                             java.util.Map.entry(CanonicalAnimation.STOP,        CanonicalAnimation.SKID),
                             java.util.Map.entry(CanonicalAnimation.WARP1,       CanonicalAnimation.ROLL),
                             java.util.Map.entry(CanonicalAnimation.WARP2,       CanonicalAnimation.ROLL),
                             java.util.Map.entry(CanonicalAnimation.WARP3,       CanonicalAnimation.ROLL),
                             java.util.Map.entry(CanonicalAnimation.WARP4,       CanonicalAnimation.ROLL),
-                            java.util.Map.entry(CanonicalAnimation.FLOAT3,      CanonicalAnimation.SPRING),
-                            java.util.Map.entry(CanonicalAnimation.FLOAT4,      CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.FLOAT3,      CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.FLOAT4,      CanonicalAnimation.FLOAT2),
                             java.util.Map.entry(CanonicalAnimation.LEAP1,       CanonicalAnimation.SPRING),
                             java.util.Map.entry(CanonicalAnimation.LEAP2,       CanonicalAnimation.SPRING),
                             java.util.Map.entry(CanonicalAnimation.SURF,        CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.GET_AIR,     CanonicalAnimation.BUBBLE),
-                            java.util.Map.entry(CanonicalAnimation.BURNT,       CanonicalAnimation.HURT),
                             java.util.Map.entry(CanonicalAnimation.SHRINK,      CanonicalAnimation.DEATH),
                             java.util.Map.entry(CanonicalAnimation.WATER_SLIDE, CanonicalAnimation.SLIDE),
-                            java.util.Map.entry(CanonicalAnimation.NULL_ANIM,   CanonicalAnimation.WAIT),
-                            // S3K-specific animations -> nearest S2 native fallback
+                            java.util.Map.entry(CanonicalAnimation.NULL_ANIM,   CanonicalAnimation.BLANK),
+                            // S3K-specific animations -> nearest S2 Sonic native fallback
                             java.util.Map.entry(CanonicalAnimation.VICTORY,     CanonicalAnimation.WAIT),
+                            java.util.Map.entry(CanonicalAnimation.GLIDE,       CanonicalAnimation.FLOAT2),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_DROP,  CanonicalAnimation.SPRING),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_LAND,  CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_SLIDE, CanonicalAnimation.SLIDE),
-                            java.util.Map.entry(CanonicalAnimation.BLANK,       CanonicalAnimation.WAIT),
-                            java.util.Map.entry(CanonicalAnimation.HURT_FALL,   CanonicalAnimation.HURT)
+                            java.util.Map.entry(CanonicalAnimation.HURT_FALL,   CanonicalAnimation.SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT_INTRO,  CanonicalAnimation.SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_CARRIED, CanonicalAnimation.HANG),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY,   CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM,  CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.FLOAT2),
+                            // CD-specific animations -> nearest S2 Sonic native fallback
+                            java.util.Map.entry(CanonicalAnimation.PEELOUT,     CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.GIVE_UP,     CanonicalAnimation.WAIT),
+                            java.util.Map.entry(CanonicalAnimation.HANG_POLE,   CanonicalAnimation.HANG2),
+                            java.util.Map.entry(CanonicalAnimation.STAND_ROTATE, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.RUN_3D,      CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.ROLL_3D,     CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.FALL_AWAY,   CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.GROW,        CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.SHRINK_MINI, CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.BOOSTER,     CanonicalAnimation.RUN),
+                            // Creator homing strike fallbacks
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_UP, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_UP, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_DOWN, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_DOWN, CanonicalAnimation.ROLL)
                     ));
+        }
+
+        private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildTailsFallbacks() {
+            // S2 Tails lacks BALANCE2/3/4 (slots 0x0C/0x1D/0x1E are Dummy3/4/5)
+            // and SUPER_TRANSFORM (0x1F is HaulAss). Slot 0x0B (Dummy2, frames 7,8,8,9 -> $FD,5)
+            // is bound to family GET_UP in s2-tails.json and resolves directly.
+            var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
+            map.putAll(SONIC_FALLBACKS);
+            map.put(CanonicalAnimation.BALANCE2,        CanonicalAnimation.BALANCE);
+            map.put(CanonicalAnimation.BALANCE3,        CanonicalAnimation.BALANCE);
+            map.put(CanonicalAnimation.BALANCE4,        CanonicalAnimation.BALANCE);
+            map.put(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT);
+            map.put(CanonicalAnimation.BLANK,           CanonicalAnimation.BLANK);
+            map.put(CanonicalAnimation.NULL_ANIM,       CanonicalAnimation.BLANK);
+            map.put(CanonicalAnimation.FLY,             CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_FLY,       CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_SWIM,      CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.TAILS_FLY);
+            map.put(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.TAILS_FLY);
+            return java.util.Collections.unmodifiableMap(map);
         }
 
         @Override
@@ -786,16 +861,15 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            return com.openggf.game.AnimationFamilies.fallbacks(getAnimationFamilies(), FALLBACKS);
+            return com.openggf.game.AnimationFamilies.fallbacks(
+                    getAnimationFamilies(), tails ? TAILS_FALLBACKS : SONIC_FALLBACKS);
         }
 
         @Override
         public int resolveNativeId(CanonicalAnimation canonical) {
             // CPU recovery asks for the generic flying pose before art is bound.
             if (tails && canonical == CanonicalAnimation.FLY) canonical = CanonicalAnimation.TAILS_FLY;
-            int familyId = com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
-            if (familyId >= 0) return familyId;
-            return tails ? -1 : Sonic2AnimationIds.fromCanonical(canonical);
+            return com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
         }
 
         @Override

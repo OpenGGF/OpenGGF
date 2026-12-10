@@ -2,7 +2,11 @@ package com.openggf.tests;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidContact;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -110,6 +114,27 @@ public class TestS3kHcz1IntroState {
                 "Player_TouchFloor_Check_Spindash releases the intro animation on the landing tick");
         assertEquals(Sonic3kAnimationIds.WALK.id(), player.getAnimationId(),
                 "the landing routine publishes anim=Walk before the same-frame animator");
+    }
+
+    @Test
+    public void springLaunchSupersedesTheIntroAnimationWhileStillAirborne() {
+        runner.stepFrame(false, false, false, false, false);
+        assertEquals(Sonic3kAnimationIds.HURT_FALL.id(), player.getAnimationId());
+        var spring = new Sonic3kSpringObjectInstance(new ObjectSpawn(
+                player.getCentreX(), player.getCentreY(), Sonic3kObjectIds.SPRING,
+                0x01, 0, false, player.getCentreY()));
+        spring.setServices(GameServices.level().getObjectManager().getObjectServices());
+
+        int fallingMapping = player.getMappingFrame();
+        spring.onSolidContact(player, new SolidContact(true, false, false, true, false), 0);
+        assertTrue(player.getAir());
+        assertEquals(Sonic3kAnimationIds.WALK.id(), player.getAnimationId());
+        assertEquals(fallingMapping, player.getMappingFrame());
+
+        runner.stepFrame(false, false, false, false, false);
+        assertTrue(player.getAir());
+        assertEquals(-1, player.getForcedAnimationId());
+        assertEquals(Sonic3kAnimationIds.WALK.id(), player.getAnimationId());
     }
 
     @Test

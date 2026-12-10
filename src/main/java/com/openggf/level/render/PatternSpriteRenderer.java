@@ -2,6 +2,7 @@ package com.openggf.level.render;
 
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.SpriteMaskReplayRole;
 import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.PatternDesc;
@@ -26,6 +27,7 @@ public class PatternSpriteRenderer {
     private final GraphicsManager graphicsManager;
     private SpriteSatInternalAccess.Engine sat;
     private int patternBase = -1;
+    private Object levelResidency;
     private final FrameBounds[] frameBoundsCache;
     private final PatternBounds[] patternBoundsCache;
     private final byte[] frameValidationCache;
@@ -52,11 +54,14 @@ public class PatternSpriteRenderer {
     }
 
     public void ensurePatternsCached(GraphicsManager graphicsManager, int basePatternIndex) {
-        if (patternBase == basePatternIndex) {
+        Object residency = graphicsManager == null ? null
+                : PatternAtlasInternalAccess.levelResidency(graphicsManager.getPatternAtlas(), basePatternIndex);
+        if (patternBase == basePatternIndex && levelResidency == residency) {
             return;
         }
         cachePatterns(graphicsManager, basePatternIndex);
         patternBase = basePatternIndex;
+        levelResidency = residency;
     }
 
     public void updatePatternRange(GraphicsManager graphicsManager, int startIndex, int count) {

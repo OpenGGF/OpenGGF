@@ -286,6 +286,7 @@ class TestSonic3kMonitorObjectInstance {
     @Test
     void touchFromAboveBreaksMonitorWhenRollAnimationIsActive() {
         Sonic3kMonitorObjectInstance monitor = monitor();
+        assertTrue(monitor.publishesTouchResponseListEntryThisFrame());
         DummyPlayer player = new DummyPlayer();
         player.setRolling(true);
         player.setAnimationId(Sonic3kAnimationIds.ROLL);
@@ -294,6 +295,7 @@ class TestSonic3kMonitorObjectInstance {
         monitor.onTouchResponse(player, TOUCH_RESULT, 1);
 
         assertEquals(0, monitor.getCollisionFlags());
+        assertFalse(monitor.publishesTouchResponseListEntryThisFrame());
         assertEquals(0xFA60, player.getYSpeed() & 0xFFFF,
                 "Breaking the monitor should negate the player's downward Y speed");
         assertFalse(monitor.isSolidFor(player));

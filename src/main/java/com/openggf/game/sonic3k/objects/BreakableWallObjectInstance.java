@@ -3,8 +3,8 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ShieldType;
+import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
@@ -260,7 +260,14 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
 
     private void applyCheckpointContact(AbstractPlayableSprite player, PlayerSolidContactResult result,
             boolean playerOneLeg) {
-        if (player == null || result == null || broken || result.kind() == com.openggf.game.solid.ContactKind.NONE) {
+        if (player == null || result == null || broken || result.kind() == ContactKind.NONE) {
+            return;
+        }
+
+        // loc_215A4/loc_215B2 (sonic3k.asm:45715-45737) admit the primary
+        // break leg only from SolidObjectFull's side bit. The character and
+        // shield bypasses apply to the subsequent pushing-bit test.
+        if (config.breakMode == BreakMode.STANDARD && playerOneLeg && result.kind() != ContactKind.SIDE) {
             return;
         }
 
@@ -271,14 +278,14 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         // MGZ spin-break walls key off side-contact feedback instead of the
         // generic push flag. The other modes still require a pushing contact.
         if (config.breakMode == BreakMode.MGZ_SPIN_BREAK) {
-            if (result.kind() != com.openggf.game.solid.ContactKind.SIDE) {
+            if (result.kind() != ContactKind.SIDE) {
                 return;
             }
         } else if (config.breakMode == BreakMode.KNUCKLES_ONLY && playerOneLeg) {
             // loc_21862 tests SolidObjectFull's Player_1 side-touch bit (swap d6),
             // which loc_1E094 also sets for an airborne player without Status_Push.
             // Only the Player_2 leg (loc_218B0) consults the wall's pushing bit.
-            if (result.kind() != com.openggf.game.solid.ContactKind.SIDE) {
+            if (result.kind() != ContactKind.SIDE) {
                 return;
             }
         } else if (!result.pushingNow() && !bypassesStandardPushGate(player)) {
@@ -287,7 +294,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
 
         boolean shouldBreak = switch (config.breakMode) {
             case STANDARD -> checkStandardBreak(player);
-            case KNUCKLES_ONLY -> isKnuckles();
+            case KNUCKLES_ONLY -> isKnuckles(player, false);
             case MGZ_SPIN_BREAK -> checkMgzSpinBreak(player, result.sideDistX());
         };
 
@@ -300,7 +307,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         if (player.isSuperSonic()) {
             return true;
         }
-        if (isKnuckles()) {
+        if (isKnuckles(player, true)) {
             return true;
         }
         // Obj_BreakableWall gates standard spin breaks on anim(a1)==2 after saving x_vel,
@@ -324,7 +331,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         // The homing-attack mutator's strike arrives as if spindashed in: like a grounded push,
         // the roll-animation and speed gates still decide the break.
         return player.isSuperSonic()
-                || isKnuckles()
+                || isKnuckles(player, true)
                 || player.hasShield() && player.getShieldType() == ShieldType.FIRE
                 || com.openggf.game.mutators.HomingAttackRuntime.striking(services().worldSession(), player);
     }
@@ -347,7 +354,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         if (player.isWallCling() && sideDistX != 0) {
             return true;
         }
-        return isKnuckles() && player.getDoubleJumpFlag() == GLIDE_ACTIVE;
+        return isKnuckles(player, false) && player.getDoubleJumpFlag() == GLIDE_ACTIVE;
     }
 
     boolean wouldBreakFromSideContact(AbstractPlayableSprite player) {
@@ -356,15 +363,15 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         }
         return switch (config.breakMode) {
             case STANDARD -> player.isSuperSonic()
-                    || isKnuckles()
+                    || isKnuckles(player, true)
                     || player.getAnimationId() == ANIM_ROLL
                             && Math.abs(player.getXSpeed()) >= BREAK_SPEED_THRESHOLD;
-            case KNUCKLES_ONLY -> isKnuckles();
+            case KNUCKLES_ONLY -> isKnuckles(player, false);
             // The projection guard runs before SolidObjectFull can raise the
             // transient side-contact bit, so the active MGZ grab/cling state
             // predicts that the resolving side pass is eligible to break.
             case MGZ_SPIN_BREAK -> player.isWallCling()
-                    || isKnuckles() && player.getDoubleJumpFlag() == GLIDE_ACTIVE;
+                    || isKnuckles(player, false) && player.getDoubleJumpFlag() == GLIDE_ACTIVE;
         };
     }
 
@@ -406,7 +413,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         player.setPushing(false);
 
         if (config.breakMode == BreakMode.KNUCKLES_ONLY
-                && isKnuckles() && player.getDoubleJumpFlag() == GLIDE_ACTIVE) {
+                && isKnuckles(player, false) && player.getDoubleJumpFlag() == GLIDE_ACTIVE) {
             player.setDoubleJumpFlag(GLIDE_FALLING);
             player.setAnimationId(KNUCKLES_FALL_FROM_GLIDE_ANIM);
             if (player.getXSpeed() >= 0) {
@@ -534,10 +541,15 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         return RenderPriority.clamp(PRIORITY);
     }
 
-    private boolean isKnuckles() {
-        return S3kRuntimeStates.resolvePlayerCharacter(
-                services().zoneRuntimeRegistry(),
-                services().configuration()) == PlayerCharacter.KNUCKLES;
+    /**
+     * {@code cmpi.b #2,character_id(a1)} on the touching player. The standard wall tests it on
+     * the Player_1 leg only (loc_215B2, sonic3k.asm:45724-45748; the Player_2 leg loc_2162A,
+     * sonic3k.asm:45765-45779, has none); Knuckles-only walls test it on both legs (loc_21862,
+     * sonic3k.asm:45965-45985, and loc_218B0, sonic3k.asm:45987-45995), and the glide end on
+     * a break reads the breaking body (loc_218EE, sonic3k.asm:46009-46024).
+     */
+    private boolean isKnuckles(AbstractPlayableSprite player, boolean playerOneLegOnly) {
+        return S3kRuntimeStates.touchingKnuckles(services(), player, playerOneLegOnly);
     }
 
     protected SolidCheckpointBatch checkpointAll() {

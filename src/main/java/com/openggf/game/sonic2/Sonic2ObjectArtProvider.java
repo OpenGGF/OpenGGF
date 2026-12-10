@@ -47,6 +47,8 @@ import java.util.logging.Logger;
 public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.presentation.RomSceneArtSource,
+        com.openggf.game.internal.TeamSuperShieldArt,
+        com.openggf.game.internal.TeamLifeIconArt,
         com.openggf.game.rewind.RewindSnapshottable<PlcProgressSnapshot> {
     private static final Logger LOGGER = Logger.getLogger(Sonic2ObjectArtProvider.class.getName());
     /** HUD_MapUnc_40A9A, World REV01; word counts and eight-byte pieces. */
@@ -338,8 +340,9 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         hudHexDigits = artData.getDebugFontPatterns();
         livesNameUsesIconPalette = false;
 
-        // Game patch first (KiS2 lives counter), then cross-game donation.
-        if (!overrideLivesArtFromPatch()) {
+        // Game patch first (KiS2 lives counter), then the native Tails-alone
+        // counter, then cross-game donation.
+        if (!overrideLivesArtFromPatch() && !overrideLivesArtForNativeTails()) {
             overrideLivesArtFromDonor();
         }
         hudLivesPatterns = Sonic2CharacterPresentation.hud(GameServices.rom().getRom(), hudLivesPatterns, characterPresentation);
@@ -622,6 +625,41 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return renderers.get(key);
     }
 
+    /** Obj38's Ani_obj38 sequence (s2.asm:42682), one mapping frame per frame. */
+    private static final int[] TEAM_SHIELD_SEQUENCE = {5, 0, 5, 1, 5, 2, 5, 3, 5, 4};
+
+    /**
+     * Heroes mode's team shield is Obj38's shield (s2.asm:42382-42410), whose art draws with
+     * line 0 entries 2-6. Its four blues (2-5) take the deepest gold frame of
+     * CyclingPal_SSTransformation, words $0EE/$4EE/$8EE/$CEE (frame 13, s2.asm:3240-3241);
+     * the white (6) stays.
+     */
+    @Override
+    public com.openggf.game.internal.TeamSuperShieldArt.Tint teamSuperShieldTint() {
+        if (getRenderer(ObjectArtKeys.SHIELD) == null) return null;
+        RomByteReader reader;
+        try {
+            reader = RomByteReader.fromRom(GameServices.rom().getRom());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        int frame = Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_ADDR + 13 * 8;
+        int[] words = new int[4];
+        for (int i = 0; i < words.length; i++) words[i] = reader.readU16BE(frame + i * 2);
+        return new com.openggf.game.internal.TeamSuperShieldArt.Tint(new int[] {2, 3, 4, 5}, words,
+                "CyclingPal_SSTransformation frame 13 (s2.asm:3240-3241)");
+    }
+
+    @Override
+    public void drawTeamSuperShield(com.openggf.sprites.playable.AbstractPlayableSprite body, int frameCounter,
+                                    com.openggf.graphics.RenderContext context) {
+        PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.SHIELD);
+        if (renderer == null || !renderer.isReady()) return;
+        int frame = TEAM_SHIELD_SEQUENCE[Math.floorMod(frameCounter, TEAM_SHIELD_SEQUENCE.length)];
+        renderer.drawFrameIndexWithPaletteBase(frame, body.getCentreX(), body.getCentreY(), false, false,
+                context.getPaletteLineBase());
+    }
+
     @Override
     public ObjectSpriteSheet getSheet(String key) {
         return sheets.get(key);
@@ -747,6 +785,34 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return true;
     }
 
+    /**
+     * Level loads the Tails life counter over {@code ArtTile_ArtNem_life_counter}
+     * when {@code Player_mode} is 2 (Tails alone) outside two-player mode
+     * (s2.asm:4793-4803, {@code PlrList_TailsLife} s2.asm:89488-89490). The ROM
+     * picks {@code ArtNem_MilesLife} instead on a domestic console
+     * ({@code Graphics_Flags} bit 7 clear); the engine runs the overseas art set
+     * throughout, as the 1-up monitor face already does.
+     */
+    private boolean overrideLivesArtForNativeTails() throws IOException {
+        Pattern[] tailsLife = nativeTailsLifeArt();
+        if (tailsLife == null || tailsLife.length == 0) {
+            return false;
+        }
+        hudLivesPatterns = tailsLife;
+        LOGGER.info("Overrode lives icon with native Tails life art (" + tailsLife.length + " tiles)");
+        return true;
+    }
+
+    /** {@code ArtNem_TailsLife} when the lead character is Tails, otherwise {@code null}. */
+    private Pattern[] nativeTailsLifeArt() throws IOException {
+        String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
+        if (!"tails".equalsIgnoreCase(mainChar)) {
+            return null;
+        }
+        return com.openggf.util.PatternDecompressor.nemesis(
+                GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
+    }
+
     private void overrideLivesArtFromDonor() {
         if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
             return;
@@ -761,6 +827,30 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
             livesNameUsesIconPalette = true;
             rebuildHudStaticArt();
             LOGGER.info("Overrode lives icon with Knuckles art from S3K donor (" + knuxLife.length + " tiles)");
+        }
+    }
+
+    /**
+     * Heroes mode: the ROM's two life icons, ArtNem_Sonic_life_counter and ArtNem_TailsLife
+     * (PlrList_TailsLife loads the latter over the same VRAM, s2.asm:89488-89490). Knuckles has none
+     * in this ROM (only a donor's), so it returns null and the HUD keeps its icon.
+     */
+    @Override
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
+        int addr;
+        if ("sonic".equalsIgnoreCase(characterCode)) {
+            addr = Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR;
+        } else if ("tails".equalsIgnoreCase(characterCode)) {
+            addr = Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR;
+        } else {
+            return null;
+        }
+        if (hudTextPatterns == null) return null;
+        try {
+            return Sonic2HudStaticArtFactory.create(hudTextPatterns,
+                    com.openggf.util.PatternDecompressor.nemesis(GameServices.rom().getRom(), addr), false);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -808,19 +898,13 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * or {@code null} to keep the Sonic default. Tails uses native S2 art; Knuckles
      * uses the palette-remapped S3K donor art (only when the donor is active).
      */
-    private Pattern[] resolveMonitorIconLifeArt(String mainChar) {
+    private Pattern[] resolveMonitorIconLifeArt(String mainChar) throws IOException {
         Pattern[] patchIcon = patchLifeIcon();
         if (patchIcon != null) {
             return patchIcon;
         }
         if ("tails".equalsIgnoreCase(mainChar)) {
-            try {
-                return com.openggf.util.PatternDecompressor.nemesis(
-                        GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
-            } catch (Exception e) {
-                LOGGER.warning("Failed to load Tails life icon for monitor: " + e.getMessage());
-                return null;
-            }
+            return nativeTailsLifeArt();
         }
         if ("knuckles".equalsIgnoreCase(mainChar)
                 && com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {

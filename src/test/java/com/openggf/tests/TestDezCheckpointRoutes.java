@@ -226,7 +226,9 @@ class TestDezCheckpointRoutes {
                             var player = GameServices.sprites().getMainPlayable();
                             assertEquals(lives - 1, GameServices.gameState().getLives(), "one actual life per death");
                             assertEquals(savedX, player.getCentreX() & 0xFFFF);
-                            assertEquals(savedY, player.getCentreY() & 0xFFFF);
+                            // Load_Starpost_Settings restores the raw Saved_Y_pos, then
+                            // loc_6B42 adds four when Tails is Player_1 (sonic3k.asm:8415-8422).
+                            assertEquals(savedY + (team.main().equals("tails") ? 4 : 0), player.getCentreY() & 0xFFFF);
                             // loc_60DE clears $F700-$F7FF, including gravity at $F7C6;
                             // the starpost save bank does not reinstate that flag.
                             assertFalse(GameServices.gameState().isReverseGravityActive());

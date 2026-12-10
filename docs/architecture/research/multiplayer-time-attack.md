@@ -1,7 +1,7 @@
 # Multiplayer Time Attack: architecture and lifecycle
 
 This reference describes room discovery, gameplay, verification, results and
-teardown. Network review: 2026-11-07, racing protocol **9**. Competition adds a
+teardown. Network review: 2026-11-07, racing protocol **10** (2026-12-04: round configs carry the arena lap total). Competition adds a
 host-scheduled mass start, one attempt, DNS/DNF rows, lap validation and a
 first-finish cutoff. Unverified placement boards are explicitly UNVERIFIED.
 Track identity includes arena keys; server-mediated swaps use validated poses

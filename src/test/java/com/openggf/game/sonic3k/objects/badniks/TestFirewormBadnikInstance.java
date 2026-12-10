@@ -55,6 +55,19 @@ class TestFirewormBadnikInstance {
                 "collision_flags 0: Obj_Fireworm never publishes a touch region");
     }
 
+    /**
+     * {@code ObjSlot_Fireworm}: {@code dc.b $C,$C,0,$1A} (sonic3k.asm:196543-196549). Render_Sprites
+     * reads these extents for the head's render_flags bit 7, so a head 14px above the camera
+     * top is still off-screen.
+     */
+    @Test
+    void theHeadUsesItsSlotTableRenderExtents() {
+        FirewormHeadInstance head = new FirewormHeadInstance(
+                new ObjectSpawn(BASE_X, BASE_Y, OBJECT_ID, 0, 0, false, 0));
+        assertEquals(0x0C, head.getOnScreenHalfWidth(), "width_pixels");
+        assertEquals(0x0C, head.getOnScreenHalfHeight(), "height_pixels");
+    }
+
     /** {@code loc_8F77A}: {@code cmpi.w #$80,d2} on the nearer player's X distance. */
     @Test
     void theHeadIsNotCreatedUntilAPlayerIsWithin80Pixels() {
@@ -63,16 +76,39 @@ class TestFirewormBadnikInstance {
         spawner.setServices(services);
 
         TestablePlayableSprite far = player(BASE_X + 0x80);
-        spawner.update(1, far);            // Obj_WaitOffscreen's release frame
-        spawner.update(2, far);
+        spawner.update(1, far);            // Submit Map_Offscreen.
+        spawner.refreshPostCameraRenderState();
+        spawner.update(2, far);            // Consume the previous render flag and return.
+        spawner.update(3, far);            // loc_8F770 installs the real spawner.
+        spawner.update(4, far);
         assertFalse(spawner.spawned(), "$80 exactly is not below $80: blo, not bls");
         assertEquals(0, heads(services).size());
 
-        spawner.update(3, player(BASE_X + 0x7F));
+        spawner.update(5, player(BASE_X + 0x7F));
         assertTrue(spawner.spawned(), "routine 4");
         assertEquals(1, heads(services).size(), "ChildObjDat_8FA0E creates exactly one child");
         assertEquals(BASE_Y - 8, heads(services).get(0).getCentreY(), "dc.b 0,-8");
         assertEquals(BASE_X, heads(services).get(0).getCentreX(), "no X offset");
+    }
+
+    @Test
+    void waitingSpriteReleasesFromItsWiderRenderBoundsBeforeSpawnerInitialization() {
+        AbstractObjectInstance.updateCameraBounds(BASE_X - 160, BASE_Y + 0x18,
+                BASE_X + 160, BASE_Y + 0x18 + 224, 0);
+        TestObjectServices services = services();
+        FirewormBadnikInstance spawner = spawner();
+        spawner.setServices(services);
+        TestablePlayableSprite nearby = player(BASE_X - 0x20);
+
+        spawner.update(1, nearby);
+        spawner.refreshPostCameraRenderState();
+        spawner.update(2, nearby);
+        assertFalse(spawner.awake(), "loc_85B02 restores the routine and returns");
+        spawner.update(3, nearby);
+        assertTrue(spawner.awake(), "Map_Offscreen is visible with its $20 half-height");
+        assertEquals(0, heads(services).size(), "loc_8F770 only initializes");
+        spawner.update(4, nearby);
+        assertEquals(1, heads(services).size(), "loc_8F77A may now spawn the head");
     }
 
     /** {@code ObjSlot_Fireworm}: {@code dc.b $C,$C,0,$1A}. */
@@ -232,15 +268,19 @@ class TestFirewormBadnikInstance {
         }
         FirewormSegmentInstance segment = segments(services).get(0);
         assertEquals(0x98, segment.getCollisionFlags(), "while the head lives");
+        assertTrue(segment.publishesTouchResponseListEntryThisFrame(), "listed while the head lives");
         head.setDestroyed(true);
         assertEquals(0, segment.getCollisionFlags(), "once status bit 7 is set on the parent");
         segment.update(5, p1);
+        assertFalse(segment.publishesTouchResponseListEntryThisFrame(),
+                "loc_849D8 skips Add_SpriteToCollisionResponseList");
         // A deleted head is absent when the surviving retired segment is
         // recreated. Retirement belongs to the segment, not the old reference.
         segment.attachHead(null);
         assertEquals(0, segment.getCollisionFlags(), "loc_849D8 clears collision permanently");
         segment.update(6, p1);
         assertEquals(0, segment.getCollisionFlags());
+        assertFalse(segment.publishesTouchResponseListEntryThisFrame(), "Obj_FlickerMove never lists");
     }
 
     /**

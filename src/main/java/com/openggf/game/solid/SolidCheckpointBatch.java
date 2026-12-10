@@ -3,8 +3,6 @@ package com.openggf.game.solid;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectInstance;
 
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Map;
 
 @com.openggf.game.ModApi
@@ -17,34 +15,26 @@ public record SolidCheckpointBatch(
     }
 
     /**
-     * Identity-keyed defensive copy that does not allocate per entry.
+     * Identity-keyed immutable view of the caller's results.
      *
      * <p>A batch is built for every solid object every frame, so this sits in
-     * the steady-state allocation path. The obvious spelling —
-     * {@code new IdentityHashMap<>(source)} — routes through {@code putAll},
-     * whose iterator allocates a fresh {@code Map.Entry} for <em>every</em>
-     * element: {@code IdentityHashMap}'s entry iterator hands back a new object
-     * per {@code next()} rather than reusing a cursor. {@code forEach} walks the
-     * table directly, so a copy costs one lambda instead of one object per
-     * player, plus the iterator.
-     *
-     * <p>An empty map short-circuits to {@link Map#of()} — the common case, for
-     * every object that resolves no contact this frame — which avoids both the
-     * map and the unmodifiable wrapper. Identity-versus-equality semantics are
-     * immaterial for a map with no entries.
-     *
-     * <p>The copy itself is kept: callers hand over a map they built and the
-     * batch outlives the call, so trusting the caller not to mutate it would
-     * trade a real correctness guarantee for two allocations.
+     * the steady-state allocation path. An empty map short-circuits to
+     * {@link Map#of()} — the common case, for every object that resolves no
+     * contact this frame. The engine's resolver hands over a
+     * {@link SolidContactResultMap}, which this constructor seals in place:
+     * every later mutation throws, so the batch is as immutable as a copy
+     * without building a second table. Any other map is copied into a sealed
+     * identity-keyed map, because callers hand over a map they built and the
+     * batch outlives the call.
      */
     private static Map<PlayableEntity, PlayerSolidContactResult> defensiveCopy(
             Map<PlayableEntity, PlayerSolidContactResult> source) {
         if (source.isEmpty()) {
             return Map.of();
         }
-        IdentityHashMap<PlayableEntity, PlayerSolidContactResult> copy =
-                new IdentityHashMap<>(source.size());
-        source.forEach(copy::put);
-        return Collections.unmodifiableMap(copy);
+        if (source instanceof SolidContactResultMap compact) {
+            return compact.seal();
+        }
+        return SolidContactResultMap.sealedCopyOf(source);
     }
 }

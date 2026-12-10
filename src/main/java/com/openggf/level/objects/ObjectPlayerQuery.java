@@ -242,7 +242,7 @@ public final class ObjectPlayerQuery {
         if (spriteManager == null || mainCode == null || mainCode.isBlank()) {
             return null;
         }
-        Sprite sprite = spriteManager.getSprite(mainCode);
+        Sprite sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         if (sprite instanceof AbstractPlayableSprite playable && !playable.isCpuControlled()) {
             return playable;
         }

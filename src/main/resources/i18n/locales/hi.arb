@@ -23532,7 +23532,7 @@
   "menu.setup.style.keep_note": "कुछ न बदलें",
   "menu.setup.style.recommended_caps": "सुझाया गया",
   "menu.setup.style.sets_caps": "यह सेट होगा",
-  "menu.setup.style.stock_caveat": "मूल गेम के सबसे करीब। OpenGGF एमुलेटर नहीं है; कुछ हार्डवेयर प्रभाव अलग हैं।",
+  "menu.setup.style.stock_caveat": "मूल गेम के जितना करीब हम पहुँच सकते हैं।",
   "menu.setup.style.smooth_caveat": "स्मूद मोशन के लिए 60 Hz से तेज़ डिस्प्ले चाहिए।",
   "menu.setup.style.multiplayer_sets": "कोई सेटिंग नहीं बदलता; \"साथ खेलें\" खोलता है।",
   "menu.setup.style.keep_sets": "आपकी मौजूदा सेटिंग बिल्कुल वैसी ही रहेंगी।",
@@ -24020,7 +24020,7 @@
   "@menu.setup.style.stock_caveat": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "06ab83aaa24b674fcb1654a958af844395636d75d0cb2c25ae2931615294868a",
+      "sourceHash": "4d1b7d33d343336c7cdb6d242b24151c0a6af6ee78f5d7a95804d2385d9ec9e9",
       "reviewed": false
     }
   },
