@@ -2249,7 +2249,9 @@ under the matching area heading; see the
   it can install the next act in place without waiting on the worker. Player supplies and screen
   position carry through and retries start in the new act. The tile planes
   dissolve over 22 frames while live sprites keep their normal opacity and
-  tile priority beneath the HUD.
+  tile priority beneath the HUD. Hosts that provide the arrival when preparing a
+  runway encounter can crossfade to the next background during the run. The
+  foreground then dissolves on install.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

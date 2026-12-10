@@ -27,6 +27,7 @@ public final class ScenePresentationPass {
     private int vao, worldFbo, worldTexture, terrainFbo, terrainTexture, sceneryTexture;
     private int width, height;
     private int retainedTerrainTexture, retainedWidth, retainedHeight;
+    private int retainedForegroundFbo;
 
     /** Immutable draw input. Resolving or drawing it never advances the presentation clock. */
     public record Frame(boolean negative, boolean mirrorX, boolean mirrorY, float scaleX, float scaleY,
@@ -110,23 +111,10 @@ public final class ScenePresentationPass {
             this.graphics = graphics; this.frame = frame; this.scenery = scenery;
             this.logicalWidth = logicalWidth; this.logicalHeight = logicalHeight;
         }
-        public GLCommandable beginCommand() { return command(this::begin); }
-        public GLCommandable beginTerrainCommand() { return command(this::beginTerrain); }
-        public GLCommandable endTerrainCommand() { return command(this::endTerrain); }
-        public GLCommandable endCommand() { return command(this::end); }
-        private GLCommandable command(Runnable action) {
-            return new GLCommandable() {
-                @Override public void execute(int cx, int cy, int cw, int ch) {
-                    try { action.run(); }
-                    catch (RuntimeException | Error failure) {
-                        try { abort(); } catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
-                        throw failure;
-                    }
-                }
-                @Override public void unwindAfterFailure(int cx, int cy, int cw, int ch) { abort(); }
-                @Override public void discard() { abort(); }
-            };
-        }
+        public GLCommandable beginCommand() { return guardedCommand(this::begin, this::abort); }
+        public GLCommandable beginTerrainCommand() { return guardedCommand(this::beginTerrain, this::abort); }
+        public GLCommandable endTerrainCommand() { return guardedCommand(this::endTerrain, this::abort); }
+        public GLCommandable endCommand() { return guardedCommand(this::end, this::abort); }
         private void begin() {
             saved = new State(graphics);
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
@@ -144,7 +132,7 @@ public final class ScenePresentationPass {
             glViewport(0, 0, width, height);
             graphics.setViewport(0, 0, width, height);
             if (scenery != null) {
-                drawScenery(scenery, logicalWidth, logicalHeight);
+                drawScenery(scenery, logicalWidth, logicalHeight, 1f);
             }
             PatternRenderCommand.resetFrameState();
         }
@@ -196,6 +184,21 @@ public final class ScenePresentationPass {
         }
     }
 
+    private static GLCommandable guardedCommand(Runnable action, Runnable restore) {
+        return new GLCommandable() {
+            @Override public void execute(int x, int y, int w, int h) {
+                try { action.run(); }
+                catch (RuntimeException | Error failure) {
+                    try { restore.run(); }
+                    catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+                    throw failure;
+                }
+            }
+            @Override public void unwindAfterFailure(int x, int y, int w, int h) { restore.run(); }
+            @Override public void discard() { restore.run(); }
+        };
+    }
+
     /** Immediate equivalent for offscreen clients; production native commands use queued scopes. */
     public void render(GraphicsManager graphics, Frame frame, ZonePictureSource.Picture scenery,
                        Runnable terrain, Runnable sprites, int cameraX, int cameraY, int logicalWidth, int logicalHeight) {
@@ -235,6 +238,7 @@ public final class ScenePresentationPass {
         if (viewport[2] <= 0 || viewport[3] <= 0) return;
         int binding = glGetInteger(GL_TEXTURE_BINDING_2D);
         int readFbo = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
+        if (retainedForegroundFbo != 0) releaseRetainedTerrain();
         if (retainedTerrainTexture == 0) retainedTerrainTexture = glGenTextures();
         glBindFramebuffer(GL_READ_FRAMEBUFFER, glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING));
         glBindTexture(GL_TEXTURE_2D, retainedTerrainTexture);
@@ -255,6 +259,77 @@ public final class ScenePresentationPass {
         } finally {
             glBindTexture(GL_TEXTURE_2D, binding);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+        }
+    }
+
+    /** Captures foreground colour and alpha while drawing it to the live picture. */
+    public final class ForegroundCapture {
+        private final GraphicsManager graphics;
+        private State saved;
+
+        public ForegroundCapture(GraphicsManager graphics) { this.graphics = graphics; }
+
+        public GLCommandable beginCommand() { return guardedCommand(this::begin, this::restore); }
+        public GLCommandable endCommand() { return guardedCommand(this::end, this::restore); }
+
+        private void begin() {
+            saved = new State(graphics);
+            int[] view = saved.viewport;
+            if (retainedForegroundFbo == 0 || retainedWidth != view[2] || retainedHeight != view[3]) {
+                releaseRetainedTerrain();
+                retainedWidth = view[2];
+                retainedHeight = view[3];
+                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+                retainedTerrainTexture = texture(retainedWidth, retainedHeight);
+                retainedForegroundFbo = framebuffer(retainedTerrainTexture);
+            } else {
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, retainedForegroundFbo);
+            }
+            glDisable(GL_SCISSOR_TEST);
+            glColorMask(true, true, true, true);
+            glClearBufferfv(GL_COLOR, 0, new float[]{0, 0, 0, 0});
+        }
+
+        private void end() {
+            if (saved == null) return;
+            restore();
+            blendRetainedTerrain(graphics, 1f);
+        }
+
+        private void restore() {
+            if (saved == null) return;
+            State state = saved;
+            saved = null;
+            state.restore(graphics);
+            PatternRenderCommand.resetFrameState();
+        }
+    }
+
+    public void releaseRetainedForeground() {
+        if (retainedForegroundFbo != 0) releaseRetainedTerrain();
+    }
+
+    public void releaseRetainedTerrain() {
+        if (retainedForegroundFbo != 0) glDeleteFramebuffers(retainedForegroundFbo);
+        if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
+        retainedForegroundFbo = retainedTerrainTexture = retainedWidth = retainedHeight = 0;
+    }
+
+    public void blendPicture(GraphicsManager graphics, ZonePictureSource.Picture picture, float opacity) {
+        if (opacity <= 0) return;
+        var saved = new State(graphics);
+        try {
+            ensureShader();
+            if (sceneryTexture == 0) sceneryTexture = glGenTextures();
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+            drawScenery(picture, picture.width(), picture.height(), opacity);
+        } finally {
+            saved.restore(graphics);
+            PatternRenderCommand.resetFrameState();
         }
     }
 
@@ -295,7 +370,7 @@ public final class ScenePresentationPass {
         } catch (RuntimeException | Error failure) { glDeleteFramebuffers(fbo); throw failure; }
     }
 
-    private void drawScenery(ZonePictureSource.Picture picture, int logicalWidth, int logicalHeight) {
+    private void drawScenery(ZonePictureSource.Picture picture, int logicalWidth, int logicalHeight, float opacity) {
         ByteBuffer pixels = BufferUtils.createByteBuffer(picture.width() * picture.height() * 4);
         // CPU pictures are top-to-bottom; OpenGL textures are bottom-to-top.
         for (int y = picture.height() - 1; y >= 0; y--) for (int x = 0; x < picture.width(); x++) {
@@ -306,7 +381,8 @@ public final class ScenePresentationPass {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width(), picture.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-        drawTexture(sceneryTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1, false, new float[]{0, 0, 0, 1});
+        drawTexture(sceneryTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1, opacity < 1f,
+                new float[]{0, 0, 0, 1}, opacity);
     }
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
@@ -342,8 +418,7 @@ public final class ScenePresentationPass {
 
     public void cleanup() {
         destroyBuffers();
-        if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
-        retainedTerrainTexture = retainedWidth = retainedHeight = 0;
+        releaseRetainedTerrain();
         if (shader != null) {
             int program = glGetInteger(GL_CURRENT_PROGRAM), ownedProgram = shader.getProgramId();
             shader.cleanup(); shader = null;

@@ -22,6 +22,7 @@ import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.LevelResourcePlan;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.level.render.PreparedRunwayBackground;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.art.SpriteArtSet;
 
@@ -142,6 +143,11 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
 
     @Override
     public Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey) {
+        return prepareHostedEncounter(levelIndex, false);
+    }
+
+    @Override
+    public Callable<PreparedLevelBuild> prepareHostedEncounter(int levelIndex, boolean preview) {
         // Patched games can override the synchronous placement and palette sources.
         if (getClass() != Sonic2.class) {
             return null;
@@ -155,8 +161,11 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
         return () -> {
             try (Rom buildRom = Rom.fromReader(source, "Sonic 2 prepared level")) {
                 // Own the placement and ring-art helpers on the worker as well.
-                Sonic2Level level = new Sonic2(buildRom).buildLevel(levelIndex, false);
-                return new PreparedSonic2LevelBuild(levelIndex, level, source);
+                Sonic2 game = new Sonic2(buildRom);
+                Sonic2Level level = game.buildLevel(levelIndex, false);
+                PreparedRunwayBackground background = preview
+                        ? Sonic2RunwayBackground.prepare(buildRom, source, level) : null;
+                return new PreparedSonic2LevelBuild(levelIndex, level, source, background);
             }
         };
     }
@@ -183,11 +192,12 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
         if (!(build instanceof PreparedSonic2LevelBuild prepared)) {
             throw new IllegalArgumentException("Expected a Sonic 2 prepared level build");
         }
-        prepared.level().finishPreparedLoad();
+        prepared.level().finishPreparedLoad(rom);
         return prepared.level();
     }
 
-    private record PreparedSonic2LevelBuild(int levelIndex, Sonic2Level level, RomByteReader source)
+    private record PreparedSonic2LevelBuild(int levelIndex, Sonic2Level level, RomByteReader source,
+                                            PreparedRunwayBackground runwayBackground)
             implements PreparedLevelBuild {
         @Override
         public boolean hasPostMutationLayout() {

@@ -224,6 +224,15 @@ whole viewport fits and subtracting one repeat stays inside the strip. The engin
 shifts the team and its position history with the camera and keeps the outgoing
 background moving through each wrap.
 
+After starting the runway, call `prepareEncounter(encounter)` to provide the
+arrival early enough for a background crossfade. On a loader that supplies a
+preview, the engine starts the fade when it samples a completed build and reports
+`encounterReady()` after 22 level frames of crossfade. Keep stepping the run
+until the sample is ready. Pass the same encounter to `advanceEncounter`.
+The preview uses the destination's prepared art and scroll handler under the
+running foreground and sprites. Installation then dissolves the foreground.
+Preparing by zone and act keeps the original installation dissolve.
+
 Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
 when the player reaches your departure condition and the matching destination is ready.
 The command returns false if the sampled build is unavailable, belongs to another

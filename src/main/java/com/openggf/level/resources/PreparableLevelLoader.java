@@ -42,6 +42,11 @@ public interface PreparableLevelLoader {
      */
     Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey);
 
+    /** A hosted build may carry separate draw-only presentation data. */
+    default Callable<PreparedLevelBuild> prepareHostedEncounter(int levelIndex, boolean preview) {
+        return prepareLevelBuildTask(levelIndex, null);
+    }
+
     /** Whether a seamless install uses the synchronous path if preparation is still running. */
     default boolean isActTransitionBuildReadyOnly() {
         return false;

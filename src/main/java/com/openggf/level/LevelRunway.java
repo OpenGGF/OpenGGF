@@ -30,8 +30,14 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private LevelPreparedLoads.EncounterTarget preparation;
     @RewindTransient(reason = "The host observes only this step's completed build")
     private LevelPreparedLoads.EncounterBuild sampledBuild;
+    @RewindTransient(reason = "Availability is held through the hosted step")
+    private boolean sampledAdvanceReady;
     @RewindTransient(reason = "Worker-dependent host commands cannot be replayed from a rewind snapshot")
     private Advance pendingAdvance;
+    @RewindTransient(reason = "Arrival is supplied by a hosted worker-dependent command")
+    private Encounter previewArrival;
+    @RewindTransient(reason = "Draw-only resources and worker-dependent crossfade clock")
+    private RunwayBackground background;
     @RewindTransient(reason = "Request identity is used only during the frame-boundary dispatch")
     private SeamlessLevelTransitionRequest dispatch;
 
@@ -179,25 +185,45 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     boolean prepare(int zone, int act) {
+        return prepare(zone, act, null);
+    }
+
+    boolean prepare(int zone, int act, Encounter arrival) {
         validateTarget(zone, act);
+        if (arrival != null && state.strip() == null) return false;
         if (pendingAdvance != null) return false;
         retirePreparation();
-        preparation = manager.preparedLoads.prepareHostedEncounter(manager, zone, act);
+        preparation = manager.preparedLoads.prepareHostedEncounter(manager, zone, act, arrival != null);
         if (preparation == null) return false;
+        previewArrival = arrival;
         state = new State(state.strip(), state.distance(), true, -1);
         return true;
     }
 
     void sampleReadiness(boolean allowed) {
-        sampledBuild = allowed && pendingAdvance == null
+        if (preparation == null) return;
+        var player = manager.camera.getFocusedSprite();
+        if (!allowed || player == null || player.getDead()) {
+            retirePreparation();
+            return;
+        }
+        sampledBuild = pendingAdvance == null
                 ? manager.preparedLoads.readyHostedEncounter(manager, preparation) : null;
+        if (previewArrival != null && sampledBuild != null && background == null) {
+            var prepared = sampledBuild.build().runwayBackground();
+            if (prepared != null) background = new RunwayBackground(manager, previewArrival, prepared);
+        }
+        sampledAdvanceReady = sampledBuild != null && (background == null || background.complete());
     }
 
-    boolean encounterReady() { return sampledBuild != null; }
+    boolean encounterReady() { return sampledAdvanceReady; }
+
+    RunwayBackground background() { return background; }
 
     boolean advance(Encounter target) {
         Objects.requireNonNull(target, "target");
-        if (pendingAdvance != null || sampledBuild == null
+        if (pendingAdvance != null || !encounterReady()
+                || previewArrival != null && !previewArrival.equals(target)
                 || sampledBuild.target().zone() != target.zone() || sampledBuild.target().act() != target.act()) {
             return false;
         }
@@ -252,7 +278,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @Override public void restore(Snapshot saved) {
         state = saved.phase();
         retryTarget = saved.retryTarget();
-        sampledBuild = null;
+        retirePreparation();
         pendingAdvance = null;
         dispatch = null;
         var mode = SessionManager.getCurrentGameplayMode();
@@ -264,6 +290,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @Override public void resetForMissingSnapshot() {
         retryTarget = null;
         resetPhase();
+        manager.spritePresentationRenderer().releaseRunwayTerrain();
     }
 
     void resetPhase() {
@@ -277,5 +304,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         if (preparation != null) manager.preparedLoads.retireHostedEncounter();
         preparation = null;
         sampledBuild = null;
+        sampledAdvanceReady = false;
+        previewArrival = null;
+        if (background != null) {
+            background.close();
+            background = null;
+        }
     }
 }

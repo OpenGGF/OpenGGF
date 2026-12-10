@@ -15,6 +15,7 @@ import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.PreparedLevelWorkerTestSync;
+import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
@@ -90,6 +91,129 @@ class TestS2BossRushRunwayAdvance {
             assertTrue(controller.admitStep(input));
             fixture.stepFrame(false, false, false, right, false);
         }, name -> null, levelStarts, false);
+    }
+
+    @Test
+    void crossfadesTheBackgroundBeforeTheLiveEncounterIsInstalled() throws Exception {
+        runBackgroundRoute(false);
+    }
+
+    @Test
+    void leavingDuringTheFadeRetiresThePreviewTexture() throws Exception {
+        runBackgroundRoute(true);
+    }
+
+    private static void runBackgroundRoute(boolean leave) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested(),
+                "The rendered runway route requires the configured surfaceless backend");
+        var fence = new RunArea(EHZ_X, EHZ_Y, 0x28F0, 0x2940, 0x388, 0x390);
+        var spec = new RunSpec("s2", 0, ACT_2, "sonic", GameplayRunPolicy.isolatedAct(), fence);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, EHZ_X, EHZ_Y);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, ACT_2, settings);
+            beginPolicy(spec);
+            RunHandle handle = session.loop().beginHostedRun(spec, new RunHost() { }, reason -> { });
+            session.loop().announceHostedRunLevelReady(false);
+            var level = GameServices.level();
+            var player = session.player();
+            Consumer<Boolean> step = right -> session.step(new Bk2FrameInput(level.getFrameCounter(),
+                    right ? AbstractPlayableSprite.INPUT_RIGHT : 0, 0, false, ""));
+            defeatEhzBoss(player, step);
+            int floorDelta = flatTileAdjustment(player);
+            handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
+            NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
+            player.setGSpeed((short) SPEED);
+            player.setXSpeed((short) SPEED);
+            var probe = new RunwayBackgroundProbe();
+            probe.register();
+            var encounter = new RunHandle.Encounter(CPZ, ACT_2, CPZ_X, CPZ_Y, Sonic2Music.CHEMICAL_PLANT.id);
+            var output = TestSessionOutputPaths.diagnostics("boss-rush-background-crossfade");
+            Files.createDirectories(output);
+            try (var worker = PreparedLevelWorkerTestSync.holdWorker()) {
+                assertTrue(handle.prepareEncounter(encounter));
+                for (int frame = 0; frame < 25; frame++) step.accept(true);
+                assertFalse(handle.encounterReady());
+                assertFalse(probe.hasPreview());
+                var before = session.render();
+                if (!leave) ScreenshotCapture.savePNG(before, output.resolve("runway-before.png"));
+                assertSameRgb(probe.outgoing(), probe.last(), "held worker leaves pure EHZ");
+            }
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            assertFalse(handle.encounterReady());
+            for (int frame = 1; frame <= (leave ? 11 : 22); frame++) {
+                step.accept(true);
+                assertTrue(probe.hasPreview(), "ready worker starts before install");
+                assertFalse(handle.encounterReady(), "mid-step readiness is held");
+                var state = probe.liveState();
+                var image = session.render();
+                assertEquals(state, probe.liveState(), "drawing cannot change live pattern, palette or scroll state");
+                var mixed = probe.last();
+                var outgoing = probe.outgoing();
+                var incoming = probe.incoming();
+                assertCrossfade(outgoing, incoming, mixed, frame);
+                if (frame == 11) {
+                    assertThrows(AssertionFailedError.class, () -> assertCrossfade(outgoing, incoming, outgoing, 11));
+                    if (!leave) ScreenshotCapture.savePNG(image, output.resolve("runway-midpoint.png"));
+                }
+                if (!leave && frame == 22) ScreenshotCapture.savePNG(image, output.resolve("runway-complete.png"));
+            }
+
+            int texture = probe.previewTexture();
+            assertTrue(org.lwjgl.opengl.GL11.glIsTexture(texture));
+            if (leave) {
+                handle.leave();
+                step.accept(false);
+                assertFalse(handle.isActive());
+                assertFalse(probe.hasPreview());
+                assertFalse(org.lwjgl.opengl.GL11.glIsTexture(texture));
+                session.render();
+                assertSameRgb(probe.outgoing(), probe.last(), "leave restores the live EHZ background");
+                return;
+            }
+
+            step.accept(true);
+            assertTrue(handle.encounterReady());
+            session.render();
+            var complete = probe.last();
+            assertTrue(handle.advanceEncounter(encounter));
+            step.accept(true);
+            assertEquals(CPZ, level.getCurrentZone());
+            assertFalse(probe.hasPreview());
+            assertFalse(org.lwjgl.opengl.GL11.glIsTexture(texture));
+            probe.register();
+            var install = session.render();
+            ScreenshotCapture.savePNG(install, output.resolve("install.png"));
+            assertSameRgb(complete, probe.last(), "first live CPZ background matches the final preview");
+            for (int frame = 1; frame <= 11; frame++) step.accept(true);
+            ScreenshotCapture.savePNG(session.render(), output.resolve("install-plus-11.png"));
+        }
+    }
+
+    private static void assertSameRgb(RgbaImage expected, RgbaImage actual, String label) {
+        int differences = 0;
+        for (int i = 0; i < expected.pixels().length; i++) {
+            if (((expected.pixels()[i] ^ actual.pixels()[i]) & 0xffffff) != 0) differences++;
+        }
+        assertEquals(0, differences, label);
+    }
+
+    private static void assertCrossfade(RgbaImage outgoing, RgbaImage incoming, RgbaImage mixed, int frame) {
+        int separated = 0;
+        int mismatches = 0;
+        // The measured contribution travels monotonically from 0 to 1, against
+        // each frame's two endpoints (both native cameras keep moving).
+        float opacity = frame / 22f;
+        for (int i = 0; i < mixed.pixels().length; i++) {
+            for (int shift = 0; shift <= 16; shift += 8) {
+                int a = (outgoing.pixels()[i] >>> shift) & 255;
+                int b = (incoming.pixels()[i] >>> shift) & 255;
+                int c = (mixed.pixels()[i] >>> shift) & 255;
+                if (Math.abs(a - b) > 6) separated++;
+                if (Math.abs(c - (a * (1 - opacity) + b * opacity)) > 1.01) mismatches++;
+            }
+        }
+        assertTrue(separated > 500, "comparison includes visibly distinct backgrounds, frame " + frame);
+        assertEquals(0, mismatches, "linear blend at frame " + frame);
     }
 
     private static void runWithCapture(RunSpec spec, RunHost host, List<Entry> levelStarts) throws Exception {
