@@ -20,6 +20,7 @@ import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.smps.SmpsSequencerHost;
 import com.openggf.audio.synth.Synthesizer;
 import com.openggf.audio.synth.VirtualSynthesizer;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -55,17 +56,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TestAudioPresentationArchitectureGuard {
-    private JavaClasses productionClasses;
-
     private JavaClasses productionClasses() {
-        // The bytecode is fixed for this test class. Keep fixture imports separate
-        // so negative examples cannot contaminate the production graph.
-        if (productionClasses == null) {
-            productionClasses = new ClassFileImporter()
-                    .withImportOption(new ImportOption.DoNotIncludeTests())
-                    .importPackages("com.openggf");
-        }
-        return productionClasses;
+        return SharedArchUnitClasses.production();
     }
 
     private static final Path AUDIO_ROOT =

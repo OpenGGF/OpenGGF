@@ -204,6 +204,22 @@ class CatalogToolTests(unittest.TestCase):
         self.assertIn('action.new', output)
         self.assertEqual(before, path.read_bytes())
 
+    def test_warn_gaps_applies_parent_fallback_and_emits_non_blocking_warnings(self):
+        es = self.init('es', 'Español')
+        self.translate(es, 'action.save', 'Guardar')
+        self.translate(es, 'item.count', '{count, plural, one {# elemento} other {# elementos}}')
+        es_419 = self.init('es-419', 'Español (Latinoamérica)')
+        doc = catalogs.read_json(es_419)
+        doc['@@parents'] = ['es']
+        doc['action.save'] = 'Grabar'
+        self.write(es_419, doc)
+        code, output, error = self.command('warn-gaps', '--ci-annotations')
+        self.assertEqual(0, code, error)
+        self.assertIn('::warning title=Translation gaps::', output)
+        # es-419 inherits item.count from es, so both only miss legal.notice (1 missing, not 2).
+        self.assertIn('es-419  :    2/3', output)
+        self.assertIn('missing=1', output)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -36,6 +36,7 @@ import com.openggf.trace.replay.runs.TraceRunPlaybackCoordinator;
 import com.openggf.trace.replay.runs.TraceRunReplayWalker;
 import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
 import com.openggf.trace.replay.runs.TraceRunSpecialStageRows;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
@@ -184,8 +185,12 @@ class TestActiveSegmentPayloadAuthorityGuard {
 
     @Test
     void compiledPayloadAcquisitionHasOnlyTheExactCallerAllowlist() {
-        List<String> violations = unauthorizedPayloadCalls(importProjectClasses(),
-                CONTROLLED_BYTECODE_MUTATIONS);
+        List<String> violations = new ArrayList<>();
+        violations.addAll(unauthorizedPayloadCalls(SharedArchUnitClasses.production(),
+                CONTROLLED_BYTECODE_MUTATIONS));
+        violations.addAll(unauthorizedPayloadCalls(SharedArchUnitClasses.testsOnly(),
+                CONTROLLED_BYTECODE_MUTATIONS));
+        violations = violations.stream().sorted().distinct().toList();
 
         assertEquals(List.of(), violations,
                 "active payload access must stay at the exact approved owners");
@@ -214,8 +219,12 @@ class TestActiveSegmentPayloadAuthorityGuard {
 
     @Test
     void transitionalEagerApisAndNonBenchmarkPlanCallersAreAbsent() {
-        List<String> planViolations = eagerPlanCalls(
-                importProjectClasses(), CONTROLLED_BYTECODE_MUTATIONS);
+        List<String> planViolations = new ArrayList<>();
+        planViolations.addAll(eagerPlanCalls(
+                SharedArchUnitClasses.production(), CONTROLLED_BYTECODE_MUTATIONS));
+        planViolations.addAll(eagerPlanCalls(
+                SharedArchUnitClasses.testsOnly(), CONTROLLED_BYTECODE_MUTATIONS));
+        planViolations = planViolations.stream().sorted().distinct().toList();
         assertEquals(List.of(), planViolations,
                 "only the exact benchmark classes may call the eager reference planner");
 
@@ -1914,16 +1923,6 @@ class TestActiveSegmentPayloadAuthorityGuard {
                 () -> assertNoRelayViolation(UnrelatedFieldRelayControl.class));
     }
 
-    private JavaClasses importProjectClasses() {
-        // Same compiled inputs and import scope for each rule in this class.
-        // Adversarial fixture imports remain independent.
-        if (importedClasses == null) {
-            importedClasses = new ClassFileImporter()
-                    .withImportOption(new ImportOption.DoNotIncludeArchives())
-                    .importPackages("com.openggf");
-        }
-        return importedClasses;
-    }
 
     private static List<String> unauthorizedPayloadCalls(
             JavaClasses classes, Set<String> ignoredOrigins) {
@@ -1969,6 +1968,25 @@ class TestActiveSegmentPayloadAuthorityGuard {
                 || (WALKER.equals(owner) && "openActiveSegment".equals(method));
     }
 
+    private static final List<String> REFLECTIVE_SCAN_TOKENS = List.of(
+            "reflect", "MethodHandle", "MethodHandles", "VarHandle", "Lookup",
+            "getDeclared", "getMethod", "getField", "forName", "setAccessible",
+            "findVirtual", "findStatic", "findGetter", "findSpecial", "unreflect",
+            "ActiveSegmentPayload", "TraceRunReplayWalker", "openActiveSegment",
+            "loadSegmentPayload");
+
+    private static boolean mayUseReflectiveAcquisition(Path path) {
+        try {
+            String text = Files.readString(path);
+            for (String token : REFLECTIVE_SCAN_TOKENS) {
+                if (text.contains(token)) return true;
+            }
+            return false;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private static void scanSourceTree(
             Path root, List<String> violations) throws Exception {
         List<Callable<List<String>>> scans = new ArrayList<>();
@@ -1978,6 +1996,7 @@ class TestActiveSegmentPayloadAuthorityGuard {
                     .sorted()
                     .filter(path -> !(root.equals(TEST_SOURCES) && SELF_SOURCE.equals(
                             root.relativize(path).toString().replace(path.getFileSystem().getSeparator(), "/"))))
+                    .filter(TestActiveSegmentPayloadAuthorityGuard::mayUseReflectiveAcquisition)
                     .toList();
             for (int offset = 0; offset < selected.size(); offset += SOURCE_PARSE_BATCH_SIZE) {
                 List<Path> batch = selected.subList(offset,

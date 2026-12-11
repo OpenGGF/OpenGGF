@@ -1340,6 +1340,17 @@
                 </includes>
             </resource>
         </resources>
+        <!-- Trace fixtures (689 MiB) are read directly from src/test/resources/traces/
+             on disk; copying them into target/test-classes/ on every clean build wastes
+             disk I/O and runner time with zero classpath consumers. -->
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+                <excludes>
+                    <exclude>traces/**</exclude>
+                </excludes>
+            </testResource>
+        </testResources>
         <pluginManagement>
             <plugins>
                 <!-- Scripts such as racing/server/build.py invoke the short dependency:build-classpath
