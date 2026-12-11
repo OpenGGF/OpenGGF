@@ -5,14 +5,17 @@ import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.render.ScenePresentationPass;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.opengl.GL11.*;
 
 /** Background-only readback and state observations for the hosted runway route. */
 public final class RunwayBackgroundProbe implements SpecialRenderEffect {
@@ -51,6 +54,70 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         var texture = ScenePresentationPass.class.getDeclaredField("sceneryTexture");
         texture.setAccessible(true);
         return texture.getInt(pass.get(level.runway.background()));
+    }
+
+    public PlayerHudReference drawPlayerHudReference(AbstractPlayableSprite player, int rings) {
+        var graphics = GameServices.graphics();
+        var camera = GameServices.camera();
+        int cameraX = camera.getXWithShake();
+        int cameraY = camera.getYWithShake();
+        level.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // Keep the actual foreground dissolve, zone features and other sprites.
+        level.drawWithRenderOptions(GameServices.sprites(),
+                new LevelManager.LevelRenderOptions(false, true, true, false, true, true, true));
+        GraphicsSceneInternalAccess.flushHostScene(graphics);
+        var withoutPlayerOrHud = ScreenshotCapture.captureFramebuffer(320, 224);
+
+        // Draw the current native mapping once with the terrain priority mask
+        // from the filtered scene. The flowers cover parts of the running pose.
+        graphics.setUseSpritePriorityShader(true);
+        graphics.setCurrentSpriteHighPriority(player.isHighPriority());
+        try {
+            player.getSpriteRenderer().drawFrame(player.getMappingFrame(),
+                    player.getRenderCentreX(), player.getRenderCentreY(), player.getRenderHFlip(), player.getRenderVFlip());
+            graphics.flushWithCamera((short) cameraX, (short) cameraY, (short) 320, (short) 224);
+        } finally {
+            graphics.setUseSpritePriorityShader(false);
+            graphics.setCurrentSpriteHighPriority(false);
+        }
+
+        var digits = Integer.toString(rings);
+        int palette = GameServices.module().getObjectArtProvider().getHudTextPaletteLine();
+        var desc = new PatternDesc(0x8000 | palette << 13);
+        for (int digit = 0; digit < digits.length(); digit++) {
+            // Stock S2 RINGS counter is right-aligned in three 8x16 cells.
+            int x = 88 - 8 * (digits.length() - digit) + cameraX;
+            int tile = PatternAtlasRange.HUD.base() + 2 * (digits.charAt(digit) - '0');
+            graphics.renderPatternWithId(tile, desc, x, 40 + cameraY);
+            graphics.renderPatternWithId(tile + 1, desc, x, 48 + cameraY);
+        }
+        graphics.flushWithCamera((short) cameraX, (short) cameraY, (short) 320, (short) 224);
+        return new PlayerHudReference(withoutPlayerOrHud, ScreenshotCapture.captureFramebuffer(320, 224), rings);
+    }
+
+    public record PlayerHudReference(RgbaImage withoutPlayerOrHud, RgbaImage once, int rings) {
+        public void assertPlayer(RgbaImage actual, String frame) {
+            assertTrue(differences(once, withoutPlayerOrHud, 0, 56, 320, 200) > 50,
+                    frame + " reference contains visible Sonic pixels");
+            assertEquals(0, differences(once, actual, 0, 56, 320, 200), frame + " single opaque Sonic");
+        }
+
+        public void assertHud(RgbaImage actual, String frame) {
+            assertTrue(differences(once, withoutPlayerOrHud, 64, 40, 88, 56) > 20,
+                    frame + " reference contains ring digits");
+            assertEquals(0, differences(once, actual, 64, 40, 88, 56), frame + " HUD reads " + rings);
+        }
+
+        private static int differences(RgbaImage a, RgbaImage b, int left, int top, int right, int bottom) {
+            int count = 0;
+            for (int y = top; y < bottom; y++) {
+                for (int x = left; x < right; x++) {
+                    if (((a.argb(x, y) ^ b.argb(x, y)) & 0xffffff) != 0) count++;
+                }
+            }
+            return count;
+        }
     }
 
     public record LiveState(int tiles, int palette, int scroll, int backgroundY) { }

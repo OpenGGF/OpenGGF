@@ -40,6 +40,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,6 +60,7 @@ class TestS2BossRushRunwayAdvance {
     private static final int CPZ_LOCK = 0x2A20;
     private static final int SPEED = 0x0600;
     private static final int FRACTION = 0x9A00;
+    private static final int CARRIED_RINGS = 17;
 
     @Test
     void staysGroundedAcrossWrapsAndAdvancesTheSameRunIntoTheNativeCpzBoss() throws Exception {
@@ -112,7 +114,12 @@ class TestS2BossRushRunwayAdvance {
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, ACT_2, settings);
             beginPolicy(spec);
-            RunHandle handle = session.loop().beginHostedRun(spec, new RunHost() { }, reason -> { });
+            var holdStep = new AtomicBoolean();
+            RunHandle handle = session.loop().beginHostedRun(spec, new RunHost() {
+                @Override public boolean admitStep(com.openggf.mods.run.RunInput input) {
+                    return !holdStep.get();
+                }
+            }, reason -> { });
             session.loop().announceHostedRunLevelReady(false);
             var level = GameServices.level();
             var player = session.player();
@@ -122,6 +129,10 @@ class TestS2BossRushRunwayAdvance {
             int floorDelta = flatTileAdjustment(player);
             handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
             NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
+            // The boss setup grants a long hurt timer. End that setup before
+            // photographing the runway so native Sonic_Display doesn't blink.
+            player.setInvulnerableFrames(0);
+            handle.setPlayerLoadout(CARRIED_RINGS, null);
             player.setGSpeed((short) SPEED);
             player.setXSpeed((short) SPEED);
             var probe = new RunwayBackgroundProbe();
@@ -134,12 +145,25 @@ class TestS2BossRushRunwayAdvance {
                 for (int frame = 0; frame < 25; frame++) step.accept(true);
                 assertFalse(handle.encounterReady());
                 assertFalse(probe.hasPreview());
-                var before = session.render();
-                if (!leave) ScreenshotCapture.savePNG(before, output.resolve("runway-before.png"));
+                session.renderFrame();
                 assertSameRgb(probe.outgoing(), probe.last(), "held worker leaves pure EHZ");
             }
             PreparedLevelWorkerTestSync.awaitSubmittedWork();
             assertFalse(handle.encounterReady());
+            // Sample the ready build while holding the level clock so the actual
+            // preview path renders its zero-opacity frame as well.
+            int fadeStart = level.getFrameCounter();
+            holdStep.set(true);
+            step.accept(true);
+            holdStep.set(false);
+            assertEquals(fadeStart, level.getFrameCounter());
+            assertTrue(probe.hasPreview());
+            if (!leave) {
+                var before = session.render();
+                assertPlayerAndHud(probe, handle, player, before, "preview 0");
+                ScreenshotCapture.savePNG(before, output.resolve("runway-before.png"));
+            }
+
             for (int frame = 1; frame <= (leave ? 11 : 22); frame++) {
                 step.accept(true);
                 assertTrue(probe.hasPreview(), "ready worker starts before install");
@@ -153,9 +177,18 @@ class TestS2BossRushRunwayAdvance {
                 assertCrossfade(outgoing, incoming, mixed, frame);
                 if (frame == 11) {
                     assertThrows(AssertionFailedError.class, () -> assertCrossfade(outgoing, incoming, outgoing, 11));
-                    if (!leave) ScreenshotCapture.savePNG(image, output.resolve("runway-midpoint.png"));
+                    if (!leave) {
+                        var reference = assertPlayerAndHud(probe, handle, player, image, "preview 11");
+                        var failure = assertThrows(AssertionFailedError.class,
+                                () -> reference.assertPlayer(reference.withoutPlayerOrHud(), "preview 11 without Sonic"));
+                        assertTrue(failure.getMessage().contains("single opaque Sonic"), failure::getMessage);
+                        ScreenshotCapture.savePNG(image, output.resolve("runway-midpoint.png"));
+                    }
                 }
-                if (!leave && frame == 22) ScreenshotCapture.savePNG(image, output.resolve("runway-complete.png"));
+                if (!leave && frame == 22) {
+                    assertPlayerAndHud(probe, handle, player, image, "preview 22");
+                    ScreenshotCapture.savePNG(image, output.resolve("runway-complete.png"));
+                }
             }
 
             int texture = probe.previewTexture();
@@ -182,11 +215,23 @@ class TestS2BossRushRunwayAdvance {
             assertFalse(org.lwjgl.opengl.GL11.glIsTexture(texture));
             probe.register();
             var install = session.render();
-            ScreenshotCapture.savePNG(install, output.resolve("install.png"));
             assertSameRgb(complete, probe.last(), "first live CPZ background matches the final preview");
+            assertPlayerAndHud(probe, handle, player, install, "install");
+            ScreenshotCapture.savePNG(install, output.resolve("install.png"));
             for (int frame = 1; frame <= 11; frame++) step.accept(true);
             ScreenshotCapture.savePNG(session.render(), output.resolve("install-plus-11.png"));
         }
+    }
+
+    private static RunwayBackgroundProbe.PlayerHudReference assertPlayerAndHud(
+            RunwayBackgroundProbe probe, RunHandle handle, AbstractPlayableSprite player, RgbaImage image, String frame) {
+        assertEquals(0, player.getInvulnerableFrames(), frame + " should not be blinking");
+        assertFalse(player.isHurt() || player.getDead(), frame + " should show the running player");
+        assertEquals(CARRIED_RINGS, handle.playerRings(), frame + " carries the runway ring count");
+        var reference = probe.drawPlayerHudReference(player, CARRIED_RINGS);
+        reference.assertPlayer(image, frame);
+        reference.assertHud(image, frame);
+        return reference;
     }
 
     private static void assertSameRgb(RgbaImage expected, RgbaImage actual, String label) {
@@ -259,7 +304,7 @@ class TestS2BossRushRunwayAdvance {
             handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
             NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
             player.setInvulnerableFrames(0);
-            handle.setPlayerLoadout(17, ShieldType.BASIC);
+            handle.setPlayerLoadout(CARRIED_RINGS, ShieldType.BASIC);
             player.setGSpeed((short) SPEED);
             player.setXSpeed((short) SPEED);
             player.setSubpixelRaw(FRACTION, player.getYSubpixelRaw());
@@ -328,7 +373,7 @@ class TestS2BossRushRunwayAdvance {
         assertEquals(sy, player.getCentreY() - camera.getYCopy());
         assertEquals(SPEED, player.getGSpeed());
         assertEquals(FRACTION, player.getXSubpixelRaw());
-        assertEquals(17, handle.playerRings());
+        assertEquals(CARRIED_RINGS, handle.playerRings());
         assertEquals(ShieldType.BASIC, handle.playerShield());
         assertFalse(GameServices.gameState().isBossDefeatedFlag());
         assertEquals(CPZ, SessionManager.getCurrentGameplayMode().getRunZone());
