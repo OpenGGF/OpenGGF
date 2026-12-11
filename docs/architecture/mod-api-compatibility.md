@@ -1478,8 +1478,8 @@ declarations in the effective source budget.
 The 0.7 candidate audit uses the bundled mod declarations in `pom.xml`,
 maintained example projects, SDK starters and the creator handbook as the evidence
 for supported consumption. The
-[maintained-project guard](../../src/test/java/com/openggf/mods/TestOfficialModsSupportedSurface.java)
-recompiles those projects and checks source and bytecode admission. The
+[API signature surface guard](../../src/test/java/com/openggf/mods/TestModApiSignatureSurface.java)
+checks the compiled `@ModApi` surface against the versioned signature pin. The
 [pending migration list](../../tools/modding/supported-consumption-pending.txt)
 tracks the existing expert-legacy examples.
 

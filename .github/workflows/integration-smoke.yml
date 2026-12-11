@@ -48,6 +48,8 @@ jobs:
     if: github.event_name == 'push'
     environment: ci-quiet-period
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
+    env:
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -66,18 +68,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
 
-      - name: Verify test category selection and retention
-        run: python3 -m unittest discover -s tools/testing -p 'test_run_categor*.py'
-
-      - name: Verify translation authoring tools and catalog metadata
+      - name: Verify local test runner and translation catalogs
         run: |
+          python3 -m unittest discover -s tools/testing -p 'test_maven_queue.py'
           python3 -m unittest discover -s tools/i18n -p 'test_*.py'
           python3 tools/i18n/catalogs.py check
+          python3 tools/i18n/catalogs.py warn-gaps --ci-annotations
 
-      - name: Run smoke suite (push)
+      - name: Compile once and run main suite + structural guards (push)
         if: github.event_name == 'push'
         shell: bash
-        run: mvn -Dmse=off -Psmoke test -B -DmodApi.destinationBranch="${{ github.ref_name }}" -Dopenggf.multiplayer.channel="${{ github.ref_name }}"
+        run: |
+          mvn -Dmse=off test-compile -B
+          env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Psmoke -Dopenggf.headless.gl=surfaceless-egl surefire:test -B -DmodApi.destinationBranch="${{ github.ref_name }}" -Dopenggf.multiplayer.channel="${{ github.ref_name }}"
+          env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Pguards surefire:test -B -Dopenggf.surefire.reports=target/guard-reports
 
       - name: Assert smoke coverage
         shell: bash
@@ -99,7 +103,7 @@ jobs:
           # The full suite executes about 14,300. A smoke run that drops below
           # this is excluding far more than the tagged oracle sweeps -- most
           # likely a profile or tag typo that quietly selected almost nothing.
-          minimum = 10000
+          minimum = 12000
           if executed < minimum:
               print(
                   f"Smoke CI executed too few tests: executed={executed} "

@@ -16,17 +16,17 @@ public final class ChaosModelChecks {
     }
     public static void emptyPoolPreservesRandomnessAndRarePoolCannotEscalate() {
         var catalogue=new ChaosCatalog();
-        var empty=new ChaosSchedule(catalogue,new ChaosSettings(5,4,Set.of(),true,1),17,DecisionSource.local());
+        var empty=new ChaosSchedule(catalogue,new ChaosSettings(5,4,2,Set.of(),true,1),17,DecisionSource.local());
         long seed=empty.capture().random();Port port=new Port();
         for(int n=0;n<10000;n++) empty.presentation(port);
         check(seed==empty.capture().random() && port.id==0,"Empty pool consumed RNG or activated an effect");
-        var rare=new ChaosSchedule(catalogue,new ChaosSettings(5,4,Set.of("gravity-roulette"),true,1),17,DecisionSource.local());
+        var rare=new ChaosSchedule(catalogue,new ChaosSettings(5,4,2,Set.of("gravity-roulette"),true,1),17,DecisionSource.local());
         for(int n=0;n<150000;n++) rare.presentation(port);
         check(port.id>0 && port.id<15,"Rare-only selection renormalized upwards or never ran");
     }
     public static void capturedScheduleReplaysChoicesAndExpiry() {
         var c=new ChaosCatalog();Port port=new Port();
-        var schedule=new ChaosSchedule(c,new ChaosSettings(5,1,Set.of("moon-gravity","heavy-gravity","bobble-head"),true,1),77,DecisionSource.local());
+        var schedule=new ChaosSchedule(c,new ChaosSettings(5,1,2,Set.of("moon-gravity","heavy-gravity","bobble-head"),true,1),77,DecisionSource.local());
         for(int n=0;n<1700;n++) schedule.presentation(port);
         var snapshot=schedule.capture();long id=port.id;Set<Long> alive=Set.copyOf(port.alive);
         port.log.clear();for(int n=0;n<8000;n++) schedule.presentation(port);
@@ -38,9 +38,58 @@ public final class ChaosModelChecks {
         check(schedule.active().size()<=2,"Overlap exceeded the budget");
         schedule.edit(schedule.settings().enabled(false),port);
         check(schedule.active().isEmpty() && port.alive.isEmpty(),"Pause left an owned policy active");
-        var grace=new ChaosSchedule(c,new ChaosSettings(30,4,Set.of("brake-check"),true,1),77,DecisionSource.local());
+        var grace=new ChaosSchedule(c,new ChaosSettings(30,4,2,Set.of("brake-check"),true,1),77,DecisionSource.local());
         grace.edit(grace.settings().interval(5),port);
         check(grace.countdown()==600,"Editing interval erased initial five-second grace");
+    }
+    /** Largest overlap a schedule reaches; every step must keep one lease per family and one nonvisual lease. */
+    private static int peakOverlap(ChaosCatalog c,ChaosSchedule schedule,Port port,int presentations,Set<String> families) {
+        int peak=0;
+        for(int n=0;n<presentations;n++) {
+            schedule.presentation(port);
+            var active=schedule.active();
+            var seen=new HashSet<String>();int nonVisual=0;
+            for(var value:active) {
+                var effect=c.effect(value.effect());
+                check(seen.add(effect.family()),"Two leases shared the "+effect.family()+" family");
+                if(effect.category()!=ChaosCatalog.Category.VISUAL)nonVisual++;
+            }
+            check(nonVisual<=1,"More than one nonvisual effect ran at once: "+active);
+            check(active.size()<=schedule.settings().maxActive(),"Overlap exceeded MAX ACTIVE: "+active.size());
+            if(active.size()>peak) {peak=active.size();families.clear();families.addAll(seen);}
+        }
+        return peak;
+    }
+    /** MAX ACTIVE 5 with a one-second interval piles five effects from five families on screen within seconds. */
+    public static void maxActiveFiveStacksDistinctFamiliesAtOneSecond() {
+        var c=new ChaosCatalog();Port port=new Port();
+        var settings=ChaosSettings.defaults(c).enabled(true).interval(1).maxActive(5);
+        var schedule=new ChaosSchedule(c,settings,91,DecisionSource.local());
+        var families=new HashSet<String>();
+        // Five seconds of grace, then one draw a second: the fifth draw lands at presentation 600.
+        int peak=peakOverlap(c,schedule,port,600,families);
+        check(peak==5 && families.size()==5,"MAX ACTIVE 5 at 1s reached "+peak+" effects from "+families);
+        peak=Math.max(peak,peakOverlap(c,schedule,port,36000,families));
+        check(peak==5,"MAX ACTIVE 5 lost its stack: "+peak);
+        check(ChaosSettings.stepInterval(5,-1)==3 && ChaosSettings.stepInterval(3,-1)==2 && ChaosSettings.stepInterval(2,-1)==1
+                && ChaosSettings.stepInterval(1,-1)==1 && ChaosSettings.stepInterval(3,1)==5 && ChaosSettings.stepInterval(5,1)==10
+                && ChaosSettings.stepInterval(120,1)==120,"Interval steps are not 1,2,3,5,10..120");
+    }
+    /** Defaults keep the original pacing: a 30-second interval and at most two effects, even when draws come every second. */
+    public static void defaultSettingsStillCapAtTwo() {
+        var c=new ChaosCatalog();var defaults=ChaosSettings.defaults(c);
+        check(defaults.maxActive()==2 && defaults.intervalSeconds()==30 && defaults.durationQuarters()==4,"Default pacing changed: "+defaults);
+        var families=new HashSet<String>();
+        int peak=peakOverlap(c,new ChaosSchedule(c,defaults.enabled(true),91,DecisionSource.local()),new Port(),36000,families);
+        check(peak<=2,"Default settings exceeded two effects: "+peak);
+        peak=peakOverlap(c,new ChaosSchedule(c,defaults.enabled(true).interval(1),91,DecisionSource.local()),new Port(),36000,families);
+        check(peak==2,"Default MAX ACTIVE did not cap a one-second interval at two: "+peak);
+        boolean rejected=false;
+        try {defaults.maxActive(6);} catch(IllegalArgumentException expected) {rejected=true;}
+        check(rejected,"MAX ACTIVE accepted six");
+        rejected=false;
+        try {defaults.interval(0);} catch(IllegalArgumentException expected) {rejected=true;}
+        check(rejected,"Interval accepted zero seconds");
     }
     private static final class Storage implements ModStorage {
         final Map<String,String> files=new HashMap<>(); boolean writable=true;
@@ -53,7 +102,7 @@ public final class ChaosModelChecks {
     }
     public static void settingsPreserveRejectedBytesAndRetryWithoutApplyingGameplay() {
         var c=new ChaosCatalog();var store=new Storage();var prefs=new ChaosPreferences(store,c);
-        var wanted=ChaosSettings.defaults(c).enabled(true).interval(5).multiplier(3).select("ring-pong",true,c);
+        var wanted=ChaosSettings.defaults(c).enabled(true).interval(1).multiplier(3).maxActive(5).select("ring-pong",true,c);
         check(prefs.save(wanted),"Valid preference publication failed");
         check(new ChaosPreferences(store,c).saved().equals(wanted),"Preferences did not round trip");
         String original=store.files.get("settings.txt");store.writable=false;
@@ -67,6 +116,16 @@ public final class ChaosModelChecks {
         store.files.remove("settings-backup.txt");
         store.files.put("settings.txt",original+"interval=5\n");
         check(!new ChaosPreferences(store,c).save(wanted),"Ambiguous duplicate fields were accepted and overwritten");
+        // A file written before MAX ACTIVE existed has no maxActive key: it loads with the default of 2.
+        String legacy=original.lines().filter(line->!line.startsWith("maxActive=")).collect(java.util.stream.Collectors.joining("\n","","\n"));
+        check(!legacy.contains("maxActive") && original.contains("maxActive=5"),"Fixture did not drop the maxActive key");
+        var fresh=new Storage();fresh.files.put("settings.txt",legacy);var loaded=new ChaosPreferences(fresh,c);
+        check(loaded.error().isEmpty() && loaded.saved().equals(wanted.maxActive(2)),"Pre-MAX ACTIVE settings did not load with 2: "+loaded.saved()+" "+loaded.error());
+        for(String bad:new String[]{"maxActive=0","maxActive=6","maxActive=two","maxActive="}) {
+            var broken=new Storage();broken.files.put("settings.txt",legacy+bad+"\n");
+            var rejected=new ChaosPreferences(broken,c);
+            check(!rejected.error().isEmpty() && rejected.saved().equals(ChaosSettings.defaults(c)),"Malformed "+bad+" was accepted");
+        }
     }
     /** Every catalogue string uses CompactFont glyphs, and each description fits two 320-wide card lines. */
     public static void catalogueCopyIsGlyphSafeAndFitsTheDetailCard() {
