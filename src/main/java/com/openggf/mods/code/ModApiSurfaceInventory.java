@@ -139,6 +139,7 @@ public final class ModApiSurfaceInventory {
             "com.openggf.mods.ui.TextLayout",
             "com.openggf.mods.ui.UiPrimitives",
             "com.openggf.mods.ui.MenuTheme",
+            "com.openggf.mods.ui.MenuSounds",
             "com.openggf.mods.ui.SceneMenuChrome",
             "com.openggf.mods.objects.AuxiliaryObjectCollection",
             "com.openggf.mods.ui.FocusRegions",

@@ -2237,6 +2237,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **S3K Chaos Mode** menus play the native S3K cursor click (`sfx_Switch`, $5B)
+  when the cursor moves or a setting changes, on the title menu and the pause
+  menu. Title-menu cues (Back, launch, refused save) now play at once instead of
+  waiting for gameplay to start. Creator menus use the new Mod API
+  `MenuSounds.playNative(int)` (native IDs 1..255) and `MenuSounds.play(GameSound)`.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 

@@ -60,7 +60,7 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
     public void requestClear() {clearRequested=true;}
     public void cue(boolean error) {cueRequested=true;errorCue=error;}
     /** The S3K sound table has no ERROR entry; a skid is the mapped native refusal cue. */
-    private static GameSound refusal() {return GameSound.SKID;}
+    static GameSound refusal() {return GameSound.SKID;}
     public String qualification(ChaosCatalog.Effect effect) {
         if(unavailable.containsKey(effect.family()))return unavailable.get(effect.family());
         // Art is prepared lazily inside a world; only an attempted, missing or rejected decode is a reason.

@@ -102,6 +102,8 @@ public final class ModApiVersion {
      * with continuous music. Drowning rules state whether running out of air installs
      * a dedicated player routine that skips the water check (S3K routine $C). Owned patch scenes can play their validated audio-manifest
      * SFX by local name without numeric ids or creator-supplied ownership.
+     * Creator title and overlay menus can play a validated native sound ID (1..255) or a
+     * semantic GameSound through MenuSounds without receiving the audio manager.
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.

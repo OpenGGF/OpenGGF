@@ -2,6 +2,7 @@ package chaos;
 
 import com.openggf.control.*;
 import com.openggf.configuration.*;
+import com.openggf.audio.GameSound;
 import com.openggf.game.LevelInputOverlay;
 import com.openggf.mods.ui.*;
 import java.util.*;
@@ -22,6 +23,24 @@ public final class ChaosMenu implements LevelInputOverlay {
     private long age,messageAt;
     private String search="",message="",confirm="Enter",back="Esc",directions="Arrows",sideways="Left/Right";
     private Command command=Command.NONE;
+    /** S3K sfx_Switch ($5B), the native menu cursor sound (MICA settings and the shared mutator screen use it too). */
+    static final int SFX_SWITCH=0x5B;
+    /** Native sound sink; the title runs outside a gameplay world, so cursor cues cannot wait for an observation callback. */
+    private java.util.function.IntConsumer sound=MenuSounds::playNative;
+    /** Semantic sink for the title's ring/skid cues, which the controller only plays inside gameplay. */
+    private java.util.function.Consumer<GameSound> titleCue=MenuSounds::play;
+    void sound(java.util.function.IntConsumer value) {sound=Objects.requireNonNull(value);}
+    void titleCue(java.util.function.Consumer<GameSound> value) {titleCue=Objects.requireNonNull(value);}
+    /** Same cue choices as the controller; on the title there is no observation callback, so play them now. */
+    private void cue(boolean error) {
+        if(title)titleCue.accept(error?ChaosController.refusal():GameSound.RING);
+        else controller.cue(error);
+    }
+    /** One cursor click when Up/Down/Left/Right visibly moved the cursor or changed a value. */
+    private void navigated(long before) {if(cursor()!=before)sound.accept(SFX_SWITCH);}
+    private long cursor() {
+        return Objects.hash(row,panel,availableRow,selectedRow,filter,draft.intervalSeconds(),draft.durationQuarters());
+    }
     public ChaosMenu(ChaosController controller,ChaosCatalog catalogue,ChaosPreferences preferences) {
         this.controller=controller;this.catalogue=catalogue;this.preferences=preferences;draft=preferences.saved();
     }
@@ -42,7 +61,7 @@ public final class ChaosMenu implements LevelInputOverlay {
                 || configuration!=null && input.isKeyPressed(configuration.getInt(SonicConfiguration.PAUSE_KEY)));
         if(!open) {
             if(!pause || controller.sidegameActive()) return false;
-            open=true;configure=false;row=0;draft=preferences.saved();message=preferences.error();controller.cue(false);return true;
+            open=true;configure=false;row=0;draft=preferences.saved();message=preferences.error();cue(false);return true;
         }
         if(!waiting) handle(input);
         return true;
@@ -111,7 +130,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         if(configure && searchEditing) {
             // Only Esc/Enter or a physical pad end typing: Space (A), Backspace (Start)
             // and letters bound to game buttons stay text.
-            if(MenuInput.textBack(input)) {searchEditing=false;controller.cue(false);return;}
+            if(MenuInput.textBack(input)) {searchEditing=false;cue(false);return;}
             String typed=MenuInput.consumeText(input);
             for(int i=0;i<typed.length() && search.length()<24;i++) if(!Character.isISOControl(typed.charAt(i)))search+=typed.charAt(i);
             if(MenuInput.textKeyRepeated(input,259) && !search.isEmpty())search=search.substring(0,search.length()-1);
@@ -123,8 +142,9 @@ public final class ChaosMenu implements LevelInputOverlay {
             if(configure) {configure=false;row=title?2:1;message="";}
             else if(title) {message="Choose Play normally or Return to hub.";}
             else message="Choose Resume play to apply settings.";
-            controller.cue(false);return;
+            cue(false);return;
         }
+        long before=cursor();
         if(configure) {
             int horizontal=(MenuInput.right(input)?1:0)-(MenuInput.left(input)?1:0);
             int vertical=(MenuInput.down(input)?1:0)-(MenuInput.up(input)?1:0);
@@ -136,6 +156,7 @@ public final class ChaosMenu implements LevelInputOverlay {
                     else if(row==FILTER) {filter=Math.floorMod(filter+horizontal,4);availableRow=selectedRow=availableFirst=selectedFirst=0;}
                     else panel=horizontal>0?1:2;
                 }
+                navigated(before);
                 if(MenuInput.accept(input)) activateControl(row);
             } else {
                 boolean selected=panel==2;List<ChaosCatalog.Effect> entries=list(selected);
@@ -145,7 +166,8 @@ public final class ChaosMenu implements LevelInputOverlay {
                 follow(selected,focus,entries.size());
                 // Settings, Available and Selected form one Left/Right cycle.
                 if(horizontal!=0)panel=Math.floorMod(panel+horizontal,3);
-                else if(MenuInput.accept(input) && !entries.isEmpty()) move(entries.get(Math.min(focus,entries.size()-1)),!selected);
+                navigated(before);
+                if(horizontal==0 && MenuInput.accept(input) && !entries.isEmpty()) move(entries.get(Math.min(focus,entries.size()-1)),!selected);
             }
             pointerConfigure(MenuInput.pointer(input,width,height));
             return;
@@ -153,6 +175,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         List<String> rows=homeRows();
         if(MenuInput.down(input))row=Math.floorMod(row+1,rows.size());
         if(MenuInput.up(input))row=Math.floorMod(row-1,rows.size());
+        navigated(before);
         if(MenuInput.accept(input)) activateHome();
         var pointer=MenuInput.pointer(input,width,height);
         if(pointer.leftPressed()) for(int i=0;i<rows.size();i++) if(pointer.over(homeLeft(),homeTop()+i*HOME_ROW,homeWidth(),HOME_ROW)) {row=i;activateHome();break;}
@@ -192,13 +215,13 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     private boolean save() {
-        if(!preferences.save(draft)) {message=preferences.error();messageAt=age;controller.cue(true);return false;}
+        if(!preferences.save(draft)) {message=preferences.error();messageAt=age;cue(true);return false;}
         controller.requestSettings(draft);return true;
     }
     private void activateHome() {
         if(row==1 && !title || row==2 && title) {configure=true;searchEditing=false;panel=0;row=0;message="";return;}
         if(title) {
-            if(row==0 || row==1) {draft=draft.enabled(row==0);if(save()){open=false;launch=true;controller.cue(false);}}
+            if(row==0 || row==1) {draft=draft.enabled(row==0);if(save()){open=false;launch=true;cue(false);}}
             else if(row==3) {if(preferences.reset()){draft=preferences.saved();controller.requestSettings(draft);message="Defaults restored and saved.";}else message=preferences.error();}
             else if(row==4 && save()) {command=Command.RETURN_TO_HUB;waiting=true;}
         } else {
