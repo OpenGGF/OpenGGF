@@ -77,9 +77,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * string literals stay in {@link TestArchitecturalReviewGuard}.
  */
 @AnalyzeClasses(
-        packages = "com.openggf",
-        cacheMode = CacheMode.FOREVER,
-        importOptions = ImportOption.DoNotIncludeTests.class)
+        locations = SharedArchUnitClasses.ProductionLocations.class,
+        cacheMode = CacheMode.FOREVER)
 class TestArchUnitRules {
     private static final String GAME_SERVICES = GameServices.class.getName();
     private static final String SESSION_MANAGER = SessionManager.class.getName();

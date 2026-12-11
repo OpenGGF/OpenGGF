@@ -11,7 +11,11 @@ under the matching area heading; see the
   The Angel Island rewind benchmarks allocated 26–28% less.
 - **Audio and loading:** The PSG emits level changes as they occur, FM resampling
   processes ready samples in pairs, and cartridge decompression and Sonic CD media
-  decoding do less work. Level object art loads on first use.
+  decoding do less work. Level object art loads on first use. S3K prepared act
+  transitions and death/zone-entry reloads now also decode registry-driven standalone
+  object/boss art (and reload level-art sheets) off the frame thread via
+  `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
+  registration and falling back synchronously on miss.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
   level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
   the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the
@@ -57,6 +61,14 @@ under the matching area heading; see the
   bit-identical output.
 
 ## Gameplay and presentation
+
+- **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
+  takes effect live without restarting the game. `SwitchableFmChip` tracks the
+  live register image with zero steady-state buffering, primes a standby core in
+  canonical register order on switch, warms it up until outputs correlate (or a
+  500 ms timeout), crossfades over 20 ms, and drops the old core. Rewind
+  snapshots carry the active core identity and restore whichever core was live.
+  Physical audio parity captures remain locked to the accurate core.
 
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the
@@ -2314,6 +2326,7 @@ under the matching area heading; see the
   - **Underwater colours:** below the water line the player takes the host's underwater player palette. Sonic turns the teal Labyrinth gives him, Tails keeps Hydrocity's underwater orange and Knuckles turns Hydrocity's purple. Rings, badniks, shots, animals, explosions, monitors and the Star Post switch to the underwater palette at the line, as Labyrinth does, instead of keeping their dry colours under a translucent wash. The water line shows Labyrinth's own flickering surface.
   - **Rings:** chambers use Sonic 1's own rings in each zone's ring palette. Before, Labyrinth chamber rings were olive.
   - **Doorways:** the entrance is a Star Post instead of a grey light column.
+  - **No dead ends:** a hit or a misstep can no longer leave the player in a pocket with no way out. Chamber 5, The Broken Temple, began on a pillar beside a lava pit that the room's edge had walled in, and a badnik's knockback dropped Sonic in with no way out but fainting. Generation now plays every chamber from its entry, including where a hit's knockback lands and lava's floor, and checks that the doorway, the hatch or the elevator can still be reached from everywhere. A pocket gets a spring out of it, and a cut that can't be saved is replaced. The Broken Temple and The Pillared Shrine move one block east to leave their walled-in pits out.
   - **Valley:** the floating diagonal log stairs over the totem ledge and the loop are gone. Neighbours walk the ground, and a pit would get a level Green Hill bridge that sags under Sonic.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
@@ -3214,3 +3227,23 @@ under the matching area heading; see the
   bank before a pickup during those passes. Sky Chase initializes the
   Tornado's velocity before the first object pass, and Wing Fortress moves
   the plane on the last tick of its opening countdown.
+
+- **Test suite overhaul, translation gap warnings, and Linux `agent-run` tooling:**
+  trimmed redundant per-object mock/reflection, heavy soak, and generated per-segment
+  trace classes across the test suite (~59% fewer test files, ~60% fewer lines) while
+  preserving regression coverage across all subsystems, structural guards (`-Pguards`),
+  and canonical clean-boot trace accuracy proofs. Shared ArchUnit class-graph caching
+  and excluding the 689 MiB `traces/` directory from `<testResources>` cut cold
+  test-compile and guard runtimes sharply. `TraceData` now defers parsing high-volume
+  diagnostic-only aux events until a divergence or diagnostic getter needs them, cutting
+  complete-run memory footprint so trace chains run at `-Xmx2g` and parallelize cleanly;
+  a single parameterized `TestTraceSegmentLocalizer` (`-Ptrace-segment`) replaces 334
+  per-segment/slice debug classes, and an opt-in full-fleet torture suite
+  (`--suite trace-torture` / `-Ptrace-torture`, `TestTraceFleetTorture` +
+  `tools/testing/summarize_trace_torture.py`) replays every committed chain and
+  standalone fixture (442 fixtures / 3.31M frames) with a compared-frame ledger. Added non-blocking UI translation gap warnings
+  (`tools/i18n/catalogs.py warn-gaps`) to CI, consolidated Linux CI into a single
+  compile-once workflow under `surfaceless-egl`, and replaced the custom category/queue
+  machinery with a lean Linux `agent-run` wrapper in `tools/testing/maven_queue.py`.
+  Also fixed pre-existing headless palette upload (`PaletteTextureOwner`) and main-leader
+  sprite lookup (`SpriteManagerInternalAccess`) test-isolation bugs.

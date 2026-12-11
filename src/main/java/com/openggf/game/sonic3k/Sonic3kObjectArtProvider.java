@@ -261,7 +261,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         issueRuntimeArtAdmissionLease(RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
                 Sonic3kPlcArtRegistry.getPlan(zoneIndex, currentActIndex);
-        loadStandaloneFromRegistry(plan);
+        loadStandaloneFromRegistry(plan, zoneIndex);
         // PLC-based boss art stays separate for now
         if (zoneIndex == 0x00) {
             loadAizMinibossArtFromPlc();
@@ -296,7 +296,57 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         LOG.info("Sonic3kObjectArtProvider initialized for zone " + zoneIndex);
     }
 
-    private void loadStandaloneFromRegistry(Sonic3kPlcArtRegistry.ZoneArtPlan plan) {
+    private int preparedStandaloneArtConsumeCount;
+
+    /** Number of times this provider installed worker-prepared standalone art sheets on the frame thread. */
+    public int getPreparedStandaloneArtConsumeCount() {
+        return preparedStandaloneArtConsumeCount;
+    }
+
+    /** One standalone object/boss sheet built ahead of registration, without touching provider state. */
+    public record PreparedStandaloneSheet(String key, ObjectSpriteSheet sheet) {
+    }
+
+    /**
+     * Registry-driven standalone object/boss art sheets for one zone/act, decoded from an immutable
+     * ROM reference off the frame thread. Consumed at most once when ROM, zone, and act match.
+     */
+    public record PreparedStandaloneArt(Rom rom, int zoneIndex, int actIndex, List<PreparedStandaloneSheet> sheets) {
+        public PreparedStandaloneArt {
+            sheets = sheets == null ? List.of() : List.copyOf(sheets);
+        }
+    }
+
+    /**
+     * Builds the registry-driven standalone object/boss art sheets for {@code zoneIndex}/{@code actIndex}
+     * from {@code rom}. Pure: reads immutable ROM bytes only, so it may run off the frame thread.
+     */
+    public static PreparedStandaloneArt buildStandaloneArtSheets(Rom rom, int zoneIndex, int actIndex) {
+        if (rom == null || zoneIndex < 0 || actIndex < 0) {
+            return new PreparedStandaloneArt(rom, zoneIndex, actIndex, List.of());
+        }
+        RomByteReader reader;
+        try {
+            reader = RomByteReader.fromRom(rom);
+        } catch (IOException e) {
+            LOG.warning("Failed to create RomByteReader for prepared standalone art: " + e.getMessage());
+            return new PreparedStandaloneArt(rom, zoneIndex, actIndex, List.of());
+        }
+        Sonic3kPlcArtRegistry.ZoneArtPlan plan = Sonic3kPlcArtRegistry.getPlan(zoneIndex, actIndex);
+        Sonic3kObjectArt art = new Sonic3kObjectArt(null, reader);
+        List<PreparedStandaloneSheet> built = new ArrayList<>(plan.standaloneArt().size());
+        for (Sonic3kPlcArtRegistry.StandaloneArtEntry entry : plan.standaloneArt()) {
+            try {
+                ObjectSpriteSheet sheet = art.loadStandaloneSheet(rom, entry);
+                built.add(new PreparedStandaloneSheet(entry.key(), sheet));
+            } catch (IOException e) {
+                LOG.warning("Failed to prepare standalone art '" + entry.key() + "': " + e.getMessage());
+            }
+        }
+        return new PreparedStandaloneArt(rom, zoneIndex, actIndex, built);
+    }
+
+    private void loadStandaloneFromRegistry(Sonic3kPlcArtRegistry.ZoneArtPlan plan, int zoneIndex) {
         Rom rom;
         try {
             rom = GameServices.rom().getRom();
@@ -305,6 +355,22 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
             return;
         }
         if (rom == null) return;
+
+        Level current = GameServices.levelOrNull() != null ? GameServices.level().getCurrentLevel() : null;
+        PreparedStandaloneArt prepared = current instanceof Sonic3kLevel s3kLevel
+                ? s3kLevel.takePreparedStandaloneArt()
+                : null;
+        if (prepared != null
+                && prepared.rom() == rom
+                && prepared.zoneIndex() == zoneIndex
+                && prepared.actIndex() == currentActIndex) {
+            for (PreparedStandaloneSheet entry : prepared.sheets()) {
+                registerSheet(entry.key(), entry.sheet());
+                registerStandaloneAnimations(entry.key());
+            }
+            preparedStandaloneArtConsumeCount++;
+            return;
+        }
 
         RomByteReader reader;
         try {
@@ -1197,7 +1263,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         // and will simply be re-registered with the same key, which is harmless.
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
                 Sonic3kPlcArtRegistry.getPlan(zoneIndex, currentActIndex);
-        loadStandaloneFromRegistry(plan);
+        loadStandaloneFromRegistry(plan, zoneIndex);
         if (zoneIndex == Sonic3kZoneIds.ZONE_CNZ) {
             loadCnzTraversalArt();
         }

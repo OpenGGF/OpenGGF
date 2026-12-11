@@ -398,8 +398,8 @@ final class PaletteTextureOwner {
 	}
 
 	private void uploadPaletteRow(PaletteView palette, int paletteId, int fadeLineId) {
-		if (graphics.paletteHeadlessMode()) {
-			// In headless mode, just record that the palette was cached
+		if (graphics.paletteHeadlessMode() || !graphics.paletteGlInitialized()) {
+			// In headless mode (or before GL initialization), record that the palette was cached
 			paletteTextureMap.put("palette_" + paletteId, -1);
 			return;
 		}

@@ -27,27 +27,61 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestNativeHolderReleaseGuard {
     private record Holder(String name, Set<String> writes) { }
 
+    private static final List<String> ACQUISITION_TOKENS = List.of(
+            "applyTo", "setControlLocked", "setObjectControlled",
+            "setObjectControlSuppressesMovement", "setForceInputRight",
+            "setForcedJumpPress", "setController2SignedLocked",
+            "setForcedInputMask", "setMovementSuppressionPreservingOwnership",
+            "setController2Input", "setLogicalInputState",
+            "setDirectionalInputPressed", "setJumpInputPressed",
+            "queueNativeEndingPoseForNextPlayerSlot");
+
     @Test void everyNativeObjectAcquiringPlayerControlHasAReleaseHook() throws Exception {
         var missing = new ArrayList<String>();
         var audited = new ArrayList<String>();
-        List<Callable<List<Holder>>> scans;
+        List<Path> candidates;
         try (var paths = Files.walk(Path.of("src/main/java/com/openggf/game"))) {
-            scans = paths.filter(p -> p.toString().endsWith(".java")).sorted()
-                    .<Callable<List<Holder>>>map(path -> () -> holders(Files.readString(path)))
+            candidates = paths.filter(p -> p.toString().endsWith(".java")).sorted()
+                    .filter(TestNativeHolderReleaseGuard::mentionsAnyAcquisitionToken)
                     .toList();
         }
-        for (List<Holder> owners : SourceScanExecutor.invokeOrdered(scans, 2)) {
-            for (Holder holder : owners) {
-                Class<?> type = Class.forName(holder.name(), false, getClass().getClassLoader());
-                if (!ObjectInstance.class.isAssignableFrom(type)) continue;
-                audited.add(holder.name());
-                if (type.getMethod("releasePlayersForVisualDirection").getDeclaringClass() == ObjectInstance.class)
-                    missing.add(holder.name() + " " + holder.writes());
-            }
+        for (Holder holder : holdersFromFiles(candidates)) {
+            Class<?> type = Class.forName(holder.name(), false, getClass().getClassLoader());
+            if (!ObjectInstance.class.isAssignableFrom(type)) continue;
+            audited.add(holder.name());
+            if (type.getMethod("releasePlayersForVisualDirection").getDeclaringClass() == ObjectInstance.class)
+                missing.add(holder.name() + " " + holder.writes());
         }
         System.out.println("Native holder audit: " + String.join(", ", audited));
         assertTrue(audited.size() > 100, "The audit must see the native object population, including nested owners");
         assertEquals(List.of(), missing, "Native acquisition writers need an owned player-only release hook");
+    }
+
+    private static boolean mentionsAnyAcquisitionToken(Path path) {
+        try {
+            String text = Files.readString(path);
+            for (String token : ACQUISITION_TOKENS) {
+                if (text.contains(token)) return true;
+            }
+            return false;
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static List<Holder> holdersFromFiles(List<Path> paths) throws Exception {
+        if (paths.isEmpty()) return List.of();
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        assertNotNull(compiler, "Holder audit requires the repository JDK");
+        var result = new ArrayList<Holder>();
+        try (var files = compiler.getStandardFileManager(null, null, null)) {
+            var task = (JavacTask) compiler.getTask(null, files, null, List.of("-proc:none"), null,
+                    files.getJavaFileObjectsFromPaths(paths));
+            for (var unit : task.parse()) {
+                collectHolders(unit, result);
+            }
+        }
+        return List.copyOf(result);
     }
 
     @Test void scannerSeparatesNestedWritersFromOuterHooksAndIgnoresCommentsAndClears() throws Exception {
@@ -80,30 +114,36 @@ class TestNativeHolderReleaseGuard {
         try (var files = compiler.getStandardFileManager(null, null, null)) {
             var task = (JavacTask) compiler.getTask(null, files, null, List.of("-proc:none"), null, List.of(input));
             var result = new ArrayList<Holder>();
-            for (var unit : task.parse()) new TreeScanner<Void, Void>() {
-                String owner = unit.getPackageName().toString();
-                Set<String> writes;
-                @Override public Void visitClass(ClassTree tree, Void ignored) {
-                    String previous = owner;
-                    var previousWrites = writes;
-                    // Anonymous callbacks execute on their lexical object's ownership surface.
-                    if (tree.getSimpleName().isEmpty()) return super.visitClass(tree, ignored);
-                    owner = previous + (writes == null ? "." : "$") + tree.getSimpleName();
-                    writes = new LinkedHashSet<>();
-                    super.visitClass(tree, ignored);
-                    if (!writes.isEmpty()) result.add(new Holder(owner, Set.copyOf(writes)));
-                    owner = previous;
-                    writes = previousWrites;
-                    return null;
-                }
-                @Override public Void visitMethodInvocation(MethodInvocationTree call, Void ignored) {
-                    if (writes != null && acquires(call))
-                        writes.add(((MemberSelectTree) call.getMethodSelect()).getIdentifier().toString());
-                    return super.visitMethodInvocation(call, ignored);
-                }
-            }.scan(unit, null);
+            for (var unit : task.parse()) {
+                collectHolders(unit, result);
+            }
             return List.copyOf(result);
         }
+    }
+
+    private static void collectHolders(CompilationUnitTree unit, List<Holder> result) {
+        new TreeScanner<Void, Void>() {
+            String owner = unit.getPackageName().toString();
+            Set<String> writes;
+            @Override public Void visitClass(ClassTree tree, Void ignored) {
+                String previous = owner;
+                var previousWrites = writes;
+                // Anonymous callbacks execute on their lexical object's ownership surface.
+                if (tree.getSimpleName().isEmpty()) return super.visitClass(tree, ignored);
+                owner = previous + (writes == null ? "." : "$") + tree.getSimpleName();
+                writes = new LinkedHashSet<>();
+                super.visitClass(tree, ignored);
+                if (!writes.isEmpty()) result.add(new Holder(owner, Set.copyOf(writes)));
+                owner = previous;
+                writes = previousWrites;
+                return null;
+            }
+            @Override public Void visitMethodInvocation(MethodInvocationTree call, Void ignored) {
+                if (writes != null && acquires(call))
+                    writes.add(((MemberSelectTree) call.getMethodSelect()).getIdentifier().toString());
+                return super.visitMethodInvocation(call, ignored);
+            }
+        }.scan(unit, null);
     }
 
     private static boolean acquires(MethodInvocationTree call) {

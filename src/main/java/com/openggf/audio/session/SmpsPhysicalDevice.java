@@ -276,6 +276,21 @@ public final class SmpsPhysicalDevice {
         synth.setMixGains(musicGain, sfxGain);
     }
 
+    /**
+     * Requests a live FM core switch on the underlying synthesizer. Ignored when
+     * native-compatible PCM capture is active (which requires the accurate core).
+     */
+    void setFmCore(FmCoreSelection target) {
+        requireActive();
+        Objects.requireNonNull(target, "target");
+        if (settings.nativePcmOutput() != null) {
+            return;
+        }
+        if (synth.targetFmCore() != target) {
+            synth.setFmCore(target);
+        }
+    }
+
     void markFmChannelRole(int channel, boolean sfx) {
         requireActive();
         synth.markFmChannelRole(channel, sfx);

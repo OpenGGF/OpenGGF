@@ -278,8 +278,9 @@ release for that tag and publish its SHA-256 alongside it as
 the checksum.
 
 Check the exact build SHA, the release tag and each download on Forgejo after
-a master push. The [local PR gate](../../tools/testing/README.md#local-pr-gate-on-forgejo)
-can post bounded checks while Forgejo Actions runners are unavailable.
+a master push. Local Linux verification uses
+`python3 tools/testing/maven_queue.py --suite all --forks 2` (see the
+[testing guide](../../tools/testing/README.md)).
 
 ## When `release` is skipped
 
