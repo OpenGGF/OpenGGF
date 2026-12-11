@@ -88,7 +88,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Architectural ratchet for the one-active-segment payload lease. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TestActiveSegmentPayloadAuthorityGuard {
-    private JavaClasses importedClasses;
+    private List<String> cachedPayloadViolations;
+    private List<String> cachedEagerPlanViolations;
+
+    private void ensureBytecodeViolationsComputed() {
+        if (cachedPayloadViolations != null) {
+            return;
+        }
+        List<String> payload = new ArrayList<>();
+        List<String> eagerPlan = new ArrayList<>();
+        JavaClasses production = SharedArchUnitClasses.production();
+        payload.addAll(unauthorizedPayloadCalls(production, CONTROLLED_BYTECODE_MUTATIONS));
+        eagerPlan.addAll(eagerPlanCalls(production, CONTROLLED_BYTECODE_MUTATIONS));
+        JavaClasses tests = SharedArchUnitClasses.testsOnly();
+        payload.addAll(unauthorizedPayloadCalls(tests, CONTROLLED_BYTECODE_MUTATIONS));
+        eagerPlan.addAll(eagerPlanCalls(tests, CONTROLLED_BYTECODE_MUTATIONS));
+        cachedPayloadViolations = payload.stream().sorted().distinct().toList();
+        cachedEagerPlanViolations = eagerPlan.stream().sorted().distinct().toList();
+    }
     private static final int SOURCE_PARSE_BATCH_SIZE = 32;
     private static final Path MAIN_SOURCES = Path.of("src/main/java");
     private static final Path TEST_SOURCES = Path.of("src/test/java");
@@ -185,14 +202,8 @@ class TestActiveSegmentPayloadAuthorityGuard {
 
     @Test
     void compiledPayloadAcquisitionHasOnlyTheExactCallerAllowlist() {
-        List<String> violations = new ArrayList<>();
-        violations.addAll(unauthorizedPayloadCalls(SharedArchUnitClasses.production(),
-                CONTROLLED_BYTECODE_MUTATIONS));
-        violations.addAll(unauthorizedPayloadCalls(SharedArchUnitClasses.testsOnly(),
-                CONTROLLED_BYTECODE_MUTATIONS));
-        violations = violations.stream().sorted().distinct().toList();
-
-        assertEquals(List.of(), violations,
+        ensureBytecodeViolationsComputed();
+        assertEquals(List.of(), cachedPayloadViolations,
                 "active payload access must stay at the exact approved owners");
     }
 
@@ -219,13 +230,8 @@ class TestActiveSegmentPayloadAuthorityGuard {
 
     @Test
     void transitionalEagerApisAndNonBenchmarkPlanCallersAreAbsent() {
-        List<String> planViolations = new ArrayList<>();
-        planViolations.addAll(eagerPlanCalls(
-                SharedArchUnitClasses.production(), CONTROLLED_BYTECODE_MUTATIONS));
-        planViolations.addAll(eagerPlanCalls(
-                SharedArchUnitClasses.testsOnly(), CONTROLLED_BYTECODE_MUTATIONS));
-        planViolations = planViolations.stream().sorted().distinct().toList();
-        assertEquals(List.of(), planViolations,
+        ensureBytecodeViolationsComputed();
+        assertEquals(List.of(), cachedEagerPlanViolations,
                 "only the exact benchmark classes may call the eager reference planner");
 
         List<String> catalogNestedTypes = Arrays.stream(

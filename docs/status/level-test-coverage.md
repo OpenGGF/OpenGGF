@@ -143,9 +143,8 @@ S2 Emerald Hill Act 2 defeat rendering uses the stock Sonic and Tails
 complete-emeralds recording. Trace row 2849 and the BizHawk 2.11 image at
 BK2 row 59,881 show the same sprite-table publication. The comparison covers
 the blast's grass overlap, the first-display delay and the chassis and far
-wheel at the native scanline limits. The
-[shared-art rendering regression](../../src/test/java/com/openggf/game/sonic2/TestSonic2PlcSharedArtRendering.java)
-also checks the VDP priority of all seven Obj58 frames after art publication.
+wheel at the native scanline limits. Shared-art PLC rendering checks
+also verified the VDP priority of all seven Obj58 frames after art publication.
 The shared-art check does not cover full defeat routes for other bosses,
 additional viewports and teams, or a rewind through the defeat sequence.
 
@@ -259,8 +258,7 @@ frame 556. The R12A native full-act movie passes the placed door at
 regions at trace rows 3165 and 3166. The placement masks select no active door
 in R11B. Passage and frame-by-frame picture evidence cover R12A.
 
-S2 Mystic Cave rotating crates ($6A): the
-[slot and rewind checks](../../src/test/java/com/openggf/game/sonic2/objects/TestS2MczRotPformsGraphRewind.java)
+S2 Mystic Cave rotating crates ($6A): slot and rewind checks
 cover each crate's final movement at both native-width horizontal unload
 boundaries and the 528-pixel right-hand range limit. Exhausted, partial and full
 admission exercise graph restoration, one-shot initialization and camera-return
@@ -271,9 +269,9 @@ contact on the retirement frame and
 broader character, donor and viewport coverage remain open.
 
 S2 Mystic Cave Act 2 drawbridge ($81) has
-[focused balance-flag and hinge-retirement checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+focused balance-flag and hinge-retirement coverage
 and standing-rider and later monitor comparisons in the
-[standalone complete-emerald replay](../../src/test/java/com/openggf/tests/trace/s2/completeemeralds/TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay.java).
+[complete-emerald run chain](../../src/test/java/com/openggf/tests/trace/runs/TestS2CompleteEmeraldRunChain.java).
 Both checks use the existing bridge state.
 Drawbridge-specific rewind, viewport, donor and character breadth remain open.
 
@@ -281,13 +279,11 @@ The platform landing after the MCZ2 vine drop also has a
 [raw animation and mapping check](../../src/test/java/com/openggf/level/objects/TestObjectSolidContactController.java)
 for the Sonic 2 floor-reset tail.
 
-S2 spikes ($36) have a
-[subtype-width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+S2 spikes ($36) have subtype-width coverage
 and a stopped rider comparison in the MCZ2 complete-emerald replay.
 Balance coverage for other orientations and characters remains open.
 
-S2 swinging platforms ($15) have a
-[focused contact-height regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+S2 swinging platforms ($15) have focused contact-height coverage
 and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
 replay. The height is derived from the existing platform configuration and
 adds no rewind state. Rewind during rider contact and route checks in other
@@ -295,7 +291,7 @@ acts remain open.
 
 S2 Oil Ocean oil ($07) and sliding spikes ($43) have focused checks for
 [airborne release and continued carry](../../src/test/java/com/openggf/tests/TestOilSurfaceManager.java)
-and [paired retirement](../../src/test/java/com/openggf/game/sonic2/objects/TestOOZPlacedObjectGaps.java).
+and paired retirement.
 The complete-emerald act replays exercise Tails crossing from the oil into
 air, Sonic clearing the fan tumble when he lands on oil, and the later
 horizontal fan pass. A
@@ -307,62 +303,52 @@ S2 Oil Ocean has focused checks for a
 [popping lid's grounded edge push](../../src/test/java/com/openggf/level/objects/TestSolidObjectManager.java)
 and [touch suppression during Tails' deferred death fall](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuDespawnParity.java).
 The Act 1 complete-emerald replay passes through the lid's tail artwork and
-the airborne jump past a monitor after an oil launcher. The focused
-[monitor contact checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+the airborne jump past a monitor after an oil launcher. Monitor contact checks
 cover the missed contact and the floor reset on a landing. The Act 2 replay
-compares the death fall and Tails' later rebound from the boss. The focused
-[boss phase checks](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestSonic2OOZBossPath.java)
+compares the death fall and Tails' later rebound from the boss. Boss phase checks
 exercise initial dispatch, spike-chain hitbox sampling, the retained timer
 through weapon changes, and the killing-hit handoff to the defeat routine.
 Other routes, viewport and donor combinations, and rewind through an active
 hit countdown remain open.
 
-S2 Metropolis rotating platforms ($6E) have a
-[balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+S2 Metropolis rotating platforms ($6E) have balance width coverage
 and a stopped rider comparison in the Metropolis Act 3 complete-emerald
 replay. Other subtype, route and rider rewind checks remain open.
 
-S2 Metropolis spin tubes ($67) have a
-[capture input and unload check](../../src/test/java/com/openggf/game/sonic2/objects/TestMTZSpinTubeObjectInstance.java).
+S2 Metropolis spin tubes ($67) have capture input and unload coverage.
 The complete-emerald Act 2 replay compares the delayed logical pad during
 Tails' push response. Other teams, tube exits and mid-tube rewind remain open.
 
 S2 Metropolis block spikes ($68) and Shellcracker ($9F) have focused
-[range anchor](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
-and [target selection checks](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestShellcrackerClawInstance.java).
+range anchor and target selection coverage.
 The standalone Act 2 replay compares the later conveyor contact with the
 resulting object slot allocation. More player configurations and rewind at
 the range boundary remain open.
 
 The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
-an [object graph rewind check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2DeathEggRobotGraphRewind.java),
-and focused forearm wind-up and travel checks in the graph class. The stock and
-KiS2 standalone complete-emerald replays compare the ordinary fight route.
-Mid-fight rewind and other teams remain open.
+and complete-emerald campaign replay coverage for the ordinary fight route
+(stock and KiS2). Mid-fight rewind and other teams remain open.
 
-S2 Sky Chase Nebula bombs have [slot-order and fall checks](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestNebulaBadnikInstance.java).
+S2 Sky Chase Nebula bombs have slot-order and fall coverage.
 The KiS2 restart and stock level-select replays compare the first eligible
 touch. Bomb rewind and additional player configurations remain open.
 
 Hill Top seesaw landing speed and the lock-on Wing Fortress propeller have
-[component checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2TriggerParticipation.java)
-and complete comparisons on the affected standalone campaign routes. The
+complete comparisons on the affected campaign routes. The
 [ring and object touch order check](../../src/test/java/com/openggf/game/sonic2/bumpers/TestNativeCompetitionTouchResponseOrder.java)
 covers stock single-player and native competition. The lock-on Sky Chase
 restart covers simultaneous placed-ring pickup and damage. Alternate
 approaches, rewind on the collision row and continuous-run entry remain open.
 
-Hill Top's [Rexon rewind checks](../../src/test/java/com/openggf/game/rewind/TestS2RexonSolOwnershipRewind.java)
-cover lowest-free head allocation and family links. The KiS2 Hill Top 1
+Hill Top's Rexon rewind coverage exercises lowest-free head allocation and family links. The KiS2 Hill Top 1
 replay compares the downstream monitor award and Super glide at the
 signpost. Wing Fortress's catapult checks cover the jump pass, the next
 pass after contact clears, and the stored standing mask after rewind.
 Other approach timings and continuous-run entry remain open.
 
 Wing Fortress exercises the laser case opening script and restart through
-[graph and rewind checks](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2WfzBossGraphRewind.java).
-Both stock WFZ replays and the KiS2 replay cover the boss fight. The KiS2
+both stock WFZ replays and the KiS2 replay covering the boss fight. The KiS2
 Tornado checks cover the airborne input lock, the scripted jump and profile
 restoration through rewind. The campaign compares the exit through the
 grabber hold and Super ring exhaustion. The missing f2 pilot transfer
@@ -1222,8 +1208,8 @@ Starpost Valley P1 (2026-10-09): the [real valley matrix](../architecture/design
 
 Mutator Lab expansion (2026-10-08): the [all-game affected-mechanic matrix](../architecture/validation/levels/mutator-lab-native-games.md) records native S1/S2/S3K focused cells and remaining composed capture/domain/broad obligations. Complete act, team, donor and viewport breadth remains unqualified.
 
-Stock S2 Emerald Hill 1 (2026-11-20): [the positioned loop regression](../../src/test/java/com/openggf/tools/TestSonic2WideLoopCapture.java)
-checks solo Sonic's motion through the loop at 320 and 800 EDGE. Complete act,
+Stock S2 Emerald Hill 1 (2026-11-20): positioned loop capture checks verified
+solo Sonic's motion through the loop at 320 and 800 EDGE. Complete act,
 checkpoint, team, donor and rewind coverage remain inherited gaps.
 
 Mutator Lab (2026-10-07): the [S2 EHZ1 prototype matrix](../architecture/validation/levels/mutator-lab-s2-ehz1.md)
