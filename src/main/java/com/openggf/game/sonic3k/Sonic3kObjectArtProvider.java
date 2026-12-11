@@ -69,6 +69,15 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         com.openggf.game.internal.TeamLifeIconArt,
         com.openggf.sprites.render.ShieldOwnerBankSource,
         com.openggf.game.rewind.RewindSnapshottable<com.openggf.game.rewind.snapshot.PlcProgressSnapshot> {
+    /**
+     * The S3K provider behind {@code provider}, looking through mod art overlays, which add
+     * sheets but keep every S3K art bank (shields, PLC queue, star posts) on this provider; or
+     * null when the module is not S3K.
+     */
+    public static Sonic3kObjectArtProvider of(ObjectArtProvider provider) {
+        return com.openggf.game.ObjectArtOverlayProvider.owner(provider) instanceof Sonic3kObjectArtProvider s3k ? s3k : null;
+    }
+
     private static final Logger LOG = Logger.getLogger(Sonic3kObjectArtProvider.class.getName());
     /** Map_HUD, locked-on S&K half; six-byte pieces, including bonus frames four and five. */
     private static final int HUD_SAT_MAPPING_ADDR = 0xDBB6;

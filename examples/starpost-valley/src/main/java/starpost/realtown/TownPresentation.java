@@ -52,9 +52,16 @@ public final class TownPresentation {
         for (var place:town.layout().doors) door(canvas,town,place);
         if (!walkways) return;
         var route=town.walkRoute();
-        for (int n=0;n<route.size();n++) if (route.deck(n)) {
-            int x=route.x(n)-canvas.worldX();
-            if (x>-24 && x<canvas.width()+24) stand(canvas,art.bridge.frame(0),x,route.floor(route.x(n))-canvas.worldY());
+        var log=art.bridge.frame(0);
+        var bridges=route.bridges();
+        for (int n=0;n<bridges.size();n++) {
+            var span=bridges.get(n); var walkway=bridgeWalkways.get(n);
+            for (int i=0;i<span.logs();i++) {
+                int x=span.left()+i*TownWalkRoute.STEP+8-canvas.worldX();
+                if (x<-24 || x>canvas.width()+24) continue;
+                int top=span.surface()+(walkway==null?0:walkway.offset(i));
+                canvas.draw(log,x,top+log.originY()-canvas.worldY(),SceneDraw.plain());
+            }
         }
     }
     private void door(LevelPictureCanvas canvas,TownSession town,Valley.Place place) {
@@ -119,6 +126,15 @@ public final class TownPresentation {
             SceneSprite idle=peopleArt.pose(body,Bodies.IDLE,0);
             starpost.ui.Prompt.draw(canvas,x,y-(idle==null?24:idle.height())-Bodies.lift(body,town.ticks())-2,town.ticks());
         }
+    }
+    private final java.util.Map<Integer,TownWalkway> bridgeWalkways=new java.util.HashMap<>();
+    /** The live solid bridge for route bridge {@code n}, so the scenery pass draws its logs where they have sunk. */
+    void walkway(int n,TownWalkway walkway) { bridgeWalkways.put(n,walkway); }
+    private BridgeBend bend;
+    /** The bend tables, read once from the player's Sonic 1 ROM. */
+    public BridgeBend bridgeBend() {
+        if (bend==null) bend=new BridgeBend(art.s1.read(BridgeBend.Y_MAX,17*16),art.s1.read(BridgeBend.ALIGN,16*16));
+        return bend;
     }
     public void pickup(ObjectServices services,TownSession town,Pickups.Pickup pickup) {
         var canvas=canvas(services);

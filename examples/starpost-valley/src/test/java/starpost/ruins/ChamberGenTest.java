@@ -2,6 +2,7 @@ package starpost.ruins;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import starpost.valley.Ground;
 
@@ -162,6 +163,36 @@ class ChamberGenTest {
         Reach reach = new Reach(c);
         assertTrue(reach.hazard(reach.spotAt(128, 200)), "standing on the lava is a hazard");
         assertFalse(reach.hazard(reach.spotAt(24, 192)));
+    }
+
+    @Test
+    void stockLavaCellsFillThePitFlushAndLooseLavaIsNoticed() {
+        class StockPool implements Kit {
+            final int top, bottom;
+            StockPool(int top, int bottom) { this.top = top; this.bottom = bottom; }
+            public int size() { return 256; }
+            public int columns() { return 1; }
+            public int rows() { return 1; }
+            public int block(int c, int r) { return TestKit.LAVA; }
+            public int blockCount() { return kit.blockCount(); }
+            public byte[] solidity(int b) { return kit.solidity(b); }
+            public int[] area() { return new int[] {0, 0, 256, 256}; }
+            public boolean opaque(int b, int x, int y) { return kit.opaque(b, x, y); }
+            public boolean knowsLava() { return true; }
+            public boolean lava(int b, int x, int y) { return x >= 64 && x < 192 && y >= top && y < bottom; }
+        }
+        // The pit (64..192, 192..240) is filled from its surface to its bed, wall to wall.
+        Chamber pit = new Chamber(3, 1, 0, new StockPool(192, 240), 1, 1, new int[] {TestKit.LAVA});
+        pit.findLava();
+        assertEquals(List.of(new Chamber.Lava(64, 192, 128, 48)), pit.lava);
+        assertFalse(pit.looseLava(), "lava that meets stone on every side but its surface");
+        Reach reach = new Reach(pit);
+        assertTrue(reach.hazard(reach.spotAt(128, 200)), "standing on the lava is a hazard");
+        assertFalse(reach.hazard(reach.spotAt(24, 192)));
+        // Lava cut out of the air above the floor hangs over the background: generation avoids it.
+        Chamber hanging = new Chamber(3, 1, 0, new StockPool(120, 160), 1, 1, new int[] {TestKit.LAVA});
+        hanging.findLava();
+        assertTrue(hanging.looseLava());
     }
 
     @Test

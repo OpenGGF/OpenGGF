@@ -32,6 +32,12 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
                 Objects.requireNonNull(overlays, "overlays")));
     }
 
+    /** The innermost provider under any stacked overlays. */
+    public static ObjectArtProvider owner(ObjectArtProvider provider) {
+        while (provider instanceof ObjectArtOverlayProvider overlay) provider = overlay.base;
+        return provider;
+    }
+
     @Override public void onTitleCardArtRetired() { base.onTitleCardArtRetired(); }
     @Override public void onTitleCardPresentationSkipped() { base.onTitleCardPresentationSkipped(); }
     @Override public void onInLevelTitleCardCompleted(RuntimeArtAdmissionLease lease) {

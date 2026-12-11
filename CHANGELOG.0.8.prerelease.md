@@ -2237,6 +2237,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
+  S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
+  coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
+  and valley), and S3K star posts, special-stage rings, Super and Hyper stars, boss
+  art and PLC loads behind the mod's art also missed S3K's art banks.
+
 - **S3K Chaos Mode** menus play the native S3K cursor click (`sfx_Switch`, $5B)
   when the cursor moves or a setting changes, on the title menu and the pause
   menu. Title-menu cues (Back, launch, refused save) now play at once instead of
@@ -2278,15 +2284,30 @@ under the matching area heading; see the
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 
+- **Starpost Valley** runs Green Hill's loop all the way round. The town gave every ring and forage find its own object, which filled Sonic 3 & Knuckles' 90 object slots, so the loop's path swappers, the totem ledge's spring, the Star Post, the last rings and the day's forage never loaded. One object now holds all the pickups. The loop's rings sit where Sonic 1 puts them round the same loop in Green Hill act 3, along Sonic's path from the left wall over the top to the right wall.
+
 - **Starpost Valley** feedback: a pickup card shows each harvest's item, icon and count; a
   small yellow arrow marks the neighbour, sign or doorway in reach; Robotnik laughs at his
   Robomart when Sonic comes near, as Sonic 1's Scrap Brain Eggman does; past 2:00 on the
   farm Sonic yawns, dozes under a "zzz" and keels over before the fade; and night deepens
-  with a partial fade to black over the night tint. Reaching 2:00 in the valley now costs the
+  in steps of a partial fade to black over the night tint, on the farm and in the town and
+  valley act, while the HUD, prompts and bubbles stay bright. Sunset and night come earliest
+  in winter, then autumn, then spring and summer, and a short summer night never reaches the
+  darkest step. Reaching 2:00 in the valley now costs the
   pass-out's rings and Momentum, and the night screen lists the rings dropped without
   repeating the day's toasts. Leaving a valley doorway no longer flashes the scene's own
   valley before the act returns.
 - **Starpost Valley** fits widescreen. Town buildings, signs and weather cover the whole picture in NATIVE draw mode instead of stopping at 320 pixels, and sit at their real positions. Sonic, neighbours and pickups pass in front of buildings and bridge decks, the Emerald Aurora stays behind the terrain, and rings and badniks pass under the HUD. The HUD, the Ruins chamber label and the festival readouts follow the HUD anchor setting: centred by default, at the screen edges with `LEFT_EDGE`. On the Snowboard Run, Sonic rides in Ice Cap's own snowboarding poses instead of running on top of a separate board. Mods can draw over the whole level picture with `LevelOverlayCanvas.levelPicture` and read the HUD anchor with `SceneContext.hudEdgeAnchored`.
+
+- **Starpost Valley** draws the Marble Ruins from Sonic 1's own art.
+  - **Lava:** the magma animates as Marble Zone's does, rather than showing its source art as red and yellow noise.
+  - **Background:** chambers show the zone's dungeon-interior background rather than the blue backdrop through every gap.
+  - **Pools:** lava fills each pit and basin where Marble Zone draws it, down to the bed and across to the stone, with no background showing between lava and stone. Chambers are generated around that lava, so doorways, rings and the route stay clear of it, and chamber layouts that would leave lava hanging over the background are avoided.
+  - **Labyrinth chambers:** underwater areas use Labyrinth's water palette. Before, at 16:9 they were drawn as an empty void.
+  - **Underwater colours:** below the water line the player takes the host's underwater player palette. Sonic turns the teal Labyrinth gives him, Tails keeps Hydrocity's underwater orange and Knuckles turns Hydrocity's purple. Rings, badniks, shots, animals, explosions, monitors and the Star Post switch to the underwater palette at the line, as Labyrinth does, instead of keeping their dry colours under a translucent wash. The water line shows Labyrinth's own flickering surface.
+  - **Rings:** chambers use Sonic 1's own rings in each zone's ring palette. Before, Labyrinth chamber rings were olive.
+  - **Doorways:** the entrance is a Star Post instead of a grey light column.
+  - **Valley:** the floating diagonal log stairs over the totem ledge and the loop are gone. Neighbours walk the ground, and a pit would get a level Green Hill bridge that sags under Sonic.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 

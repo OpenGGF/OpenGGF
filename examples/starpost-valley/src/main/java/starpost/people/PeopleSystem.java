@@ -303,6 +303,11 @@ public final class PeopleSystem implements Actor {
             canvas.fill(Math.round(fx) - 4, Math.round(fy) + 6, 9, 6, 0xFFFFFFFF);
             canvas.fill(Math.round(fx) - 4, Math.round(fy) + 6, 9, 1, 0xFFB6B6B6);
         }
+    }
+
+    /** The farmer's bubble (an event's emote, the pass-out zzz) is an overlay: over the night shade. */
+    @Override
+    public void drawOver(Shell shell, SceneCanvas canvas, int cx, int cy) {
         if (farmerEmote != null && shell.ticks < farmerEmoteUntil) {
             drawEmote(canvas, farmerEmote, farmerX() - cx, farmerFeet() - cy - farmerEmoteAbove);
         }

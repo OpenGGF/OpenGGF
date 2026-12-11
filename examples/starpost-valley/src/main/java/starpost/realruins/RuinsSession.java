@@ -17,6 +17,10 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     private starpost.scene.Shell shell;
     private boolean preserveLoad;
     private Chamber chamber;
+    /** The loaded chamber's underwater palette lines (Sega words), or null without Labyrinth water. */
+    private transient int[][] underwater;
+    /** The loaded chamber's lava cells, merged; empty outside Marble Ruins. */
+    private transient java.util.List<LavaPiece> lava=java.util.List.of();
     private int number=1;
     private boolean active, up, down, action, menu;
     private long ticks;
@@ -46,9 +50,32 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         this.game=game; this.town=town; this.art=art; this.number=number;
         active=true; exit=null; target=null; if(!preserveLoad) ticks=0; clearInput(); regenerate();
     }
+    /** Reads an act's stock lava cells (Marble Zone acts 0-2), or null; set by {@link RuinsPatch}. */
+    private transient java.util.function.IntFunction<java.util.BitSet[]> stockLava;
+    void stockLava(java.util.function.IntFunction<java.util.BitSet[]> reader) { stockLava=reader; }
+    /** The host game's authored-water capability, which owns each character's underwater player line. */
+    private transient com.openggf.game.modzone.ModLevelSettingsProvider hostWater;
+    void hostWater(com.openggf.game.modzone.ModLevelSettingsProvider provider) { hostWater=provider; }
+    com.openggf.game.modzone.ModLevelSettingsProvider hostWater() { return hostWater; }
+    /** Sonic's underwater line, which the chamber's own S3K sprites recolour to (0xFFRRGGBB), or null. */
+    private transient int[] waterPlayerLine;
+    public int[] waterPlayerLine() { return waterPlayerLine; }
+    void waterPlayerLine(int[] line) { waterPlayerLine=line; }
+    /**
+     * Marble chambers are generated around the stock act's own lava, so the same chamber comes out
+     * when the scene picks the entry and when the act loads: both see these cells.
+     */
+    private void knowStockLava() {
+        if(stockLava==null || art==null || RuinsRules.band(number)!=RuinsRules.MARBLE) return;
+        for(int act=0;act<3;act++) {
+            var kit=art.romKit(RuinsRules.zone(RuinsRules.MARBLE),act);
+            if(kit!=null && !kit.knowsLava()) kit.lava(stockLava.apply(act));
+        }
+    }
     /** Every load gets the seed/day's fresh generated chamber. No saved collision/layout data. */
     public Chamber regenerate() {
         Snapshot retained=preserveLoad?capture():null;
+        knowStockLava();
         chamber=new ChamberGen(art).generate(number,RuinsRules.chamberSeed(RuinsSystem.section(game).seed,
                 game.calendar.dayNumber(),number));
         if(chamber==null) throw new IllegalStateException("No Sonic 1 kit for chamber "+number);
@@ -66,6 +93,10 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     public Game game() { return game; }
     public RuinsArt art() { return art; }
     public Chamber chamber() { return chamber; }
+    public int[][] underwater() { return underwater; }
+    void underwater(int[][] lines) { underwater=lines; }
+    public java.util.List<LavaPiece> lava() { return lava==null?java.util.List.of():lava; }
+    void lava(java.util.List<LavaPiece> pieces) { lava=pieces; }
     public boolean active() { return active; }
     public long ticks() { return ticks; }
     public SnapshotRandom rng() { return rng; }

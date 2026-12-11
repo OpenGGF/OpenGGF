@@ -184,7 +184,14 @@ Pure `timeline` remains authored and leaves puppets `UNRESOLVED`. A selected sce
 simulation is bounded evidence, not certification of a full level or ROM parity. Confirm dimensions, scene/mode, nonblank pixels, and the playable
 sprite when expected. Compare relevant pixels or a deliberately cleared target to reject stale framebuffer
 success; a PNG file's existence is insufficient. Distinguish capture correctness
-from gameplay/trace parity and from coverage of other modes or routes.
+from gameplay/trace parity and from coverage of other modes or routes. When
+comparing offscreen engine pixels against BizHawk/GPGX, force
+`DISPLAY_COLOR_PROFILE` (`display.colorProfile: RAW_RGB`),
+`DISPLAY_COLOR_EXPANSION` (`display.colorExpansion: LIMITED`), and
+`DISPLAY_SPRITE_SCANLINE_LIMIT` (`display.spriteScanlineLimit: true`) in an
+isolated capture configuration or pre-boot session override and restore caller
+preferences afterward (`HeadlessGameBoot` otherwise applies the caller's saved
+color profile and `FULL`-default expansion).
 
 On macOS/Windows, the production default is a hidden GLFW context with native
 window-system prerequisites. On macOS run capture tools in a standalone

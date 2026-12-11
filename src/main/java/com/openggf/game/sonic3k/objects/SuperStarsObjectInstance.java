@@ -149,7 +149,7 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
         if (!drawing || isDestroyed()) return;
         var renderManager = getRenderManager();
         if (!isDoomsday() && renderManager != null
-                && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             // The port uses a ROM-backed sheet for the raw shield-tile DMA, shared with DDZ.
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.DDZ_SUPER_STARS);
         }

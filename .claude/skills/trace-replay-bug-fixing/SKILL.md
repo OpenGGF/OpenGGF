@@ -5,12 +5,20 @@ description: Diagnose or fix OpenGGF trace replay divergences, bootstrap mismatc
 
 # Trace replay bug fixing
 
-For ROM image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
-(`display.spriteScanlineLimit: true`): normal play defaults to false.
-`TraceCaptureTool` enables it for its capture scope and restores the caller's
-preference on completion or failure. For other engine screenshot/probe paths,
-set it explicitly in the isolated capture configuration and restore it afterward.
-Physics/aux comparisons do not require this presentation setting.
+For ROM/BizHawk image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
+(`display.spriteScanlineLimit: true`) and force `DISPLAY_COLOR_PROFILE`
+(`display.colorProfile: RAW_RGB`) and `DISPLAY_COLOR_EXPANSION`
+(`display.colorExpansion: LIMITED`): normal play defaults scanline limits to
+`false`, defaults color expansion to `FULL`, and may have a saved non-raw
+color profile (`MD_ANALOG`/`NTSC_SOFT`). `RAW_RGB` + `LIMITED` matches
+BizHawk/GPGX digital RGB channel levels. `TraceCaptureTool` enables scanline
+limits for its capture scope and restores the caller's preference on completion
+or failure, but does not override saved color settings; for any engine capture
+or probe compared against BizHawk, force `display.colorProfile: RAW_RGB` and
+`display.colorExpansion: LIMITED` (and `display.spriteScanlineLimit: true`
+outside `TraceCaptureTool`) via an isolated capture configuration or pre-boot
+session override and restore caller preferences afterward. Physics/aux
+comparisons do not require these presentation settings.
 
 Find the earliest causal disagreement between the engine, recorder, and shipped
 ROM. A passing fixture proves only the fields and rows it actually compares.
