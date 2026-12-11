@@ -30,6 +30,12 @@ public final class ActivityPresentation {
         var canvas=canvas(services);
         canvas.draw(s.shell().art.ring.frame(s.ticks()/8%4),x-canvas.worldX(),y-canvas.worldY(),SceneDraw.plain());
     }
+    /** A collected ring's sparkle (RingSparkle): Map_Ring frame 4-7. */
+    public void sparkle(ObjectServices services,ActivitySession s,int x,int y,int frame) {
+        var ring=s.shell().art.ring; if(ring==null || frame>=ring.frameCount()) return;
+        var canvas=canvas(services);
+        canvas.draw(ring.frame(frame),x-canvas.worldX(),y-canvas.worldY(),SceneDraw.plain());
+    }
     public void rock(ObjectServices services,ActivitySession s,int x,int feet) {
         var rock=s.shell().art.purpleRock.frame(0); var canvas=canvas(services);
         canvas.draw(rock,x-canvas.worldX(),feet-canvas.worldY()-(rock.height()-rock.originY()),SceneDraw.plain());
@@ -53,7 +59,12 @@ public final class ActivityPresentation {
             return;
         }
         if(s.kind().equals("hunt") && s.town().presentation()!=null) s.town().presentation().decoration(services,s.town());
-        if(s.kind().equals("snowboard")) board(canvas,s,player,cx,cy);
+        if(s.kind().equals("snowboard")) {
+            board(canvas,s,player,cx,cy);
+            // Winter dressing over the native ROM terrain: the world's snowfall, scrolled with the
+            // camera, under the HUD band. On a snowy day the act's weather already draws it.
+            if(s.game().weather!=starpost.core.Game.SNOW) starpost.scene.WorldWeather.snowfall(s.ticks(),canvas,cx,cy);
+        }
         // The activity HUD band spans the picture; its readouts follow the player's HUD anchor.
         var frame=starpost.ui.HudFrame.of(canvas,s.shell());
         canvas.fill(0,0,canvas.width(),28,0xFF000000);
@@ -81,8 +92,6 @@ public final class ActivityPresentation {
             Text.right(canvas,"CHAMP "+c.score,frame.right()-8,17,Text.YELLOW);
         } else if(s.kind().equals("snowboard")) {
             Text.right(canvas,"TRICKS "+s.tricks(),frame.right()-8,17,Text.YELLOW);
-            // Winter dressing leaves the native ROM terrain and collision intact.
-            for(int i=0;i<32;i++) canvas.fill((i*131+s.ticks()/2)%canvas.width(),(i*71+s.ticks())%canvas.height(),1,2,0xD0FFFFFF);
         }
     }
 
