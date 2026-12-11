@@ -35,6 +35,7 @@ final class BossRushRun implements RunHost {
     private int totalFrames;
     private Phase phase = Phase.APPROACH;
     private RunHandle handle;
+    private int playerCentreY;
     private int previousRunwayX;
     private int wrappedDistance;
     private int departureX;
@@ -100,6 +101,7 @@ final class BossRushRun implements RunHost {
 
     @Override
     public void afterStep(RunStep step) {
+        playerCentreY = step.player().centreY();
         var encounter = route.get(encounterIndex);
         switch (phase) {
             case APPROACH -> {
@@ -134,7 +136,10 @@ final class BossRushRun implements RunHost {
         }
 
         if (phase == Phase.FIGHT && encounter.finished(step)) {
-            splits.add(new Split(encounter, attemptFrames));
+            int target = previousBests.split(encounter);
+            Long splitDelta = target == BossRushRecords.NO_BEST ? null : (long) attemptFrames - target;
+            Long totalDelta = previousBests.prefixDelta(splits, encounter, totalFrames);
+            splits.add(new Split(encounter, attemptFrames, totalFrames, splitDelta, totalDelta));
             clearedBestSplits.merge(encounter, attemptFrames, Math::min);
             if (encounterIndex + 1 == route.size()) {
                 finish(true);
@@ -218,13 +223,27 @@ final class BossRushRun implements RunHost {
 
     @Override
     public void drawOverlay(LevelOverlayCanvas canvas) {
-        if (phase == Phase.FIGHT) {
-            var encounter = route.get(encounterIndex);
-            BossRushPresentation.drawSplits(canvas, encounter, attemptFrames, totalFrames, previousBests);
-        } else if (restStop != null && !restStop.continued()) {
+        if (restStop != null && !restStop.continued()) {
+            int playerScreenY = playerCentreY - handle.viewport().top();
             BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits,
-                    handle.playerRings(), handle.playerShield());
+                    handle.playerRings(), handle.playerShield(), playerScreenY);
+            return;
         }
+        var rows = hudRows();
+        if (rows != null) {
+            BossRushPresentation.drawSplits(canvas, rows);
+        }
+    }
+
+    BossRushPresentation.HudRows hudRows() {
+        var latest = splits.isEmpty() ? null : splits.getLast();
+        return switch (phase) {
+            case FIGHT -> BossRushPresentation.liveRows(route.get(encounterIndex), attemptFrames, totalFrames,
+                    previousBests, latest);
+            case ESCAPE, START_RUNWAY, RUNWAY -> BossRushPresentation.completedRows(latest);
+            case DONE -> result.cleared() ? BossRushPresentation.completedRows(latest) : null;
+            default -> null;
+        };
     }
 
     BossRushRestStop restStop() {
@@ -248,7 +267,7 @@ final class BossRushRun implements RunHost {
         return List.copyOf(splits);
     }
 
-    record Split(BossRushEncounter encounter, int frames) { }
+    record Split(BossRushEncounter encounter, int frames, int totalFrames, Long splitDelta, Long totalDelta) { }
 
     private record Loadout(int rings, ShieldType shield) { }
 

@@ -66,8 +66,6 @@ final class BossRushRestStop {
 
     boolean shieldAvailable(ShieldType shield) { return !shieldTaken && shield == null; }
 
-    boolean shieldTaken() { return shieldTaken; }
-
     boolean ringsAvailable() { return !ringsTaken; }
 
     int ringGrant() { return supplies.rings; }

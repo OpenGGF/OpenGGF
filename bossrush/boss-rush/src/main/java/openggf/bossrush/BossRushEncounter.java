@@ -8,7 +8,7 @@ import com.openggf.mods.run.RunStep;
 
 import java.util.List;
 
-record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departure departure, Tier tier) {
+record BossRushEncounter(String id, String name, int zone, int act, Arrival arrival, Departure departure, Tier tier) {
     // S2's foreground layout columns are 128 px wide and the native viewport is 320 px.
     static final int REPEAT_WIDTH = 0x80;
     private static final int NATIVE_SCREEN_WIDTH = 320;
@@ -22,27 +22,27 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
     // The native arena events own the camera throughout the run.
     static List<BossRushEncounter> sonic2() {
         return List.of(
-                zone("EHZ", 0, 1, new Arrival(0x2980, 0x042C, 0x28E0, 0x81),
+                zone("EHZ", "Emerald Hill", 0, 1, new Arrival(0x2980, 0x042C, 0x28E0, 0x81),
                         exit(0x28F0, 0x2940, 0x2900)),
-                zone("CPZ", 1, 1, new Arrival(0x2AA8, 0x04EC, 0x2A08, 0x8C),
+                zone("CPZ", "Chemical Plant", 1, 1, new Arrival(0x2AA8, 0x04EC, 0x2A08, 0x8C),
                         exit(0x2A20, 0x2A20, 0x2AD0)),
-                zone("ARZ", 2, 1, new Arrival(0x2898, 0x0463, 0x27F8, 0x86),
+                zone("ARZ", "Aquatic Ruin", 2, 1, new Arrival(0x2898, 0x0463, 0x27F8, 0x86),
                         exit(0x2A40, 0x2A40, 0x2AC0)),
-                zone("CNZ", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83),
+                zone("CNZ", "Casino Night", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83),
                         exit(0x2860, 0x28E0, 0x2970)),
                 // Stitch once the player reaches the right bank of the lava trench. The
                 // $0504 grass surface suits the native arena's $0478-$0480 camera bounds.
-                zone("HTZ", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
+                zone("HTZ", "Hill Top", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
                         exit(0x2EE0, 0x2F5E, HTZ_EXIT_BANK_X, HTZ_EXIT_BANK_X)),
-                zone("MCZ", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
+                zone("MCZ", "Mystic Cave", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
                         exit(0x20F0, 0x20F0, 0x21C0)),
-                zone("OOZ", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),
+                zone("OOZ", "Oil Ocean", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),
                         exit(0x2880, 0x28C0, 0x2980)),
-                zone("MTZ", 7, 2, new Arrival(0x2B08, 0x04AC, 0x2A68, 0x82), null));
+                zone("MTZ", "Metropolis", 7, 2, new Arrival(0x2B08, 0x04AC, 0x2A68, 0x82), null));
     }
 
-    private static BossRushEncounter zone(String id, int zone, int act, Arrival arrival, Departure departure) {
-        return new BossRushEncounter(id, zone, act, arrival, departure, Tier.ZONE);
+    private static BossRushEncounter zone(String id, String name, int zone, int act, Arrival arrival, Departure departure) {
+        return new BossRushEncounter(id, name, zone, act, arrival, departure, Tier.ZONE);
     }
 
     private static Departure exit(int arenaMin, int arenaMax, int sourceX) {

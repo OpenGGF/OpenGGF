@@ -70,6 +70,18 @@ final class BossRushRecords {
         int split(BossRushEncounter encounter) {
             return splits.getOrDefault(encounter, NO_BEST);
         }
+
+        Long prefixDelta(List<BossRushRun.Split> previous, BossRushEncounter encounter, int totalFrames) {
+            int best = split(encounter);
+            if (best == NO_BEST) return null;
+            long target = best;
+            for (var completed : previous) {
+                int priorBest = split(completed.encounter());
+                if (priorBest == NO_BEST) return null;
+                target += priorBest;
+            }
+            return totalFrames - target;
+        }
     }
 
     private record StoredTime(int frames, boolean writable) { }

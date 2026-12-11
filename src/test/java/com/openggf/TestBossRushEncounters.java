@@ -34,6 +34,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ShieldObjectInstance;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.mods.ModRuntimeFindingStore;
 import com.openggf.mods.ModStateSaveResult;
@@ -209,13 +210,19 @@ class TestBossRushEncounters {
                     Files.createDirectories(captureDirectory);
                     initRulesCaptureDirectory();
                 }
-                open(new BossRushTestDriver(3, 3, false, false, 0, 1, 2, 3, 4, 5, 6, 7));
+                open(new BossRushTestDriver(3, 3, false, false, 0, 1, 2, 3, 4, 5, 6, 7)
+                        .withComparisonTimes(1_500, 455, 100, 260, 240, 97, 100, 100, 100));
                 assertEntry(0, false, 0);
                 var run = driver.handle;
                 int elapsed = 0;
                 for (int zone = 0; zone < IDS.length; zone++) {
                     approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
                     advanceUntil(() -> dissolve == null, DISSOLVE_END, "finish checking the arrival dissolve");
+                    if (zone == 1) {
+                        assertTrue(driver.hudRows().getFirst().endsWith("PB 0:01.66"));
+                        assertTrue(driver.hudRows().getLast().endsWith("EHZ -0:00.10  RUN -0:00.10"));
+                        saveOverlayCapture("splits-after-completed");
+                    }
                     if (zone == 3) {
                         killPlayer();
                         elapsed = loop.hostedRuns.hudTimeFrames();
@@ -232,6 +239,10 @@ class TestBossRushEncounters {
                         run.setPlayerLoadout(14, null);
                     }
                     elapsed += defeat(elapsed);
+                    if (zone == 0) {
+                        assertEquals(List.of("EHZ 0:07.48  PB -0:00.10", "TOTAL 0:07.48  RUN -0:00.10"),
+                                driver.hudRows(), "deltas are available on the killing hit");
+                    }
                     if (zone < IDS.length - 1) {
                         var world = SessionManager.getCurrentGameplayMode();
                         advanceSeamlessly(zone, elapsed, zone == 0 ? 17 : 20, ShieldType.BASIC);
@@ -360,6 +371,8 @@ class TestBossRushEncounters {
                 assertTrue(driver.restStopOffersRings(), route + " Restock offers rings");
                 if (holdingForContinue) {
                     assertTrue(driver.restStopOffersShield());
+                    assertEquals(List.of("EHZ 0:07.48  PB -0:00.10", "TOTAL 0:07.48  RUN -0:00.10"),
+                            driver.hudRows(), "completed deltas stay fixed on the runway");
                     saveOverlayCapture("rest-default");
                 }
             }
@@ -423,7 +436,10 @@ class TestBossRushEncounters {
         pressPad(GLFW_GAMEPAD_BUTTON_X);
         assertSupplies(14, ShieldType.BASIC, route + " shield grant");
         assertFalse(driver.restStopOffersShield());
-        saveOverlayCapture("rest-after-shield");
+        assertShieldAwardDraws();
+        if (rulesCaptureDirectory != null) {
+            captureShieldAward();
+        }
         pressPad(GLFW_GAMEPAD_BUTTON_X);
         assertSupplies(14, ShieldType.BASIC, route + " second shield accept");
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
@@ -436,6 +452,52 @@ class TestBossRushEncounters {
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         assertEquals("CONTINUE", driver.restStopFocus());
         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "clock stays frozen through supply actions");
+    }
+
+    private void assertShieldAwardDraws() {
+        assertBodyVisible("shield award");
+        assertEquals(0, player().getInvulnerableFrames(), "the shield award frame has no fixture blink");
+        assertTrue(GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(ShieldObjectInstance.class::isInstance).map(ShieldObjectInstance.class::cast)
+                .anyMatch(shield -> shield.isShieldFor(player(), ShieldType.BASIC) && !shield.isDestroyed()),
+                "the native shield object is active for Sonic");
+    }
+
+    private void captureShieldAward() throws Exception {
+        // Sonic 2's plain shield alternates an opaque expanded frame with a smaller frame.
+        // Both frames should draw the shield. Capture the one where Sonic also contributes pixels.
+        for (int sample = 0; sample < 2; sample++) {
+            var view = driver.handle.viewport();
+            int x = player().getCentreX() - view.left();
+            int y = player().getCentreY() - view.top();
+            var complete = drawAwardFrame(true, true);
+            var withoutShield = drawAwardFrame(true, false);
+            assertTrue(differentPixelsNear(complete, withoutShield, x, y), "the native shield contributes pixels");
+            var withoutSonic = drawAwardFrame(false, true);
+            if (differentPixelsNear(complete, withoutSonic, x, y)) {
+                saveRulesCapture("rest-after-shield", complete);
+                return;
+            }
+            if (sample == 0) {
+                tick();
+            }
+        }
+        fail("Sonic and the native shield must both contribute pixels within two animation frames");
+    }
+
+    private RgbaImage drawAwardFrame(boolean includePlayer, boolean includeObjects) {
+        drawGameplay(new LevelManager.LevelRenderOptions(includePlayer, includeObjects, true, true, true, true, true));
+        loop.renderHostedRunOverlay();
+        return ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+    }
+
+    private static boolean differentPixelsNear(RgbaImage actual, RgbaImage control, int x, int y) {
+        for (int py = Math.max(0, y - 24); py < Math.min(actual.height(), y + 24); py++) {
+            for (int px = Math.max(0, x - 24); px < Math.min(actual.width(), x + 24); px++) {
+                if (actual.argb(px, py) != control.argb(px, py)) return true;
+            }
+        }
+        return false;
     }
 
     private void assertSupplies(int rings, ShieldType shield, String label) {
@@ -530,10 +592,14 @@ class TestBossRushEncounters {
     }
 
     private RgbaImage drawGameplay() {
+        return drawGameplay(LevelManager.LevelRenderOptions.gameplay());
+    }
+
+    private RgbaImage drawGameplay(LevelManager.LevelRenderOptions options) {
         var graphics = GameServices.graphics();
         GameServices.level().setClearColor();
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        GameServices.level().drawWithRenderOptions(GameServices.sprites(), LevelManager.LevelRenderOptions.gameplay());
+        GameServices.level().drawWithRenderOptions(GameServices.sprites(), options);
         GraphicsSceneInternalAccess.flushHostScene(graphics);
         assertEquals(GL_NO_ERROR, glGetError(), "headless gameplay draw");
         return ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
@@ -606,6 +672,8 @@ class TestBossRushEncounters {
                 assertEquals(frames, driver.previousBestTotal());
                 assertEquals(frames, driver.previousBestSplit(0));
                 approach(ARENA_MIN[0], ARENA_MAX[0], 0);
+                assertTrue(driver.hudRows().getFirst().endsWith("PB 0:07.48"), "live split shows the target");
+                assertTrue(driver.hudRows().getLast().endsWith("PB 0:07.48"), "live total shows the target");
                 runHudAnchor("DEFAULT", 40, "splits-default");
                 runHudAnchor("LEFT_EDGE", 0, "splits-left-edge");
             } finally {

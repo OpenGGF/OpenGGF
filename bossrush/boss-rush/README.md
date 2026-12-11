@@ -21,8 +21,10 @@ run** returns to Emerald Hill with the original supplies and remaining lives.
 
 Fight time runs from the arena trigger to the killing hit or death. The
 approach, escape, runway, death animation, reload and fades are untimed.
-Failed attempts stay in the run total. The fight HUD shows the current split,
-the run total and the difference from any existing personal best. The results
+Failed attempts stay in the run total. The fight HUD shows the current split
+and its personal-best target. A killing hit locks in the split delta and the
+run delta against the sum of personal-best splits through that encounter.
+Those comparisons stay visible on the runway and on the next fight's HUD. The results
 screen shows completed splits, the total, deaths, retries and ending supplies
 after Metropolis or game over. Choose **Retry run** to play the same rules
 again or **Back** to return to setup.

@@ -16,6 +16,7 @@ import com.openggf.mods.scene.SceneGameplay;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.mods.ui.SceneMenuChrome;
 
+import java.util.HashMap;
 import java.util.List;
 
 /** Observes the real mod's host through the same API a title-entry scene receives. */
@@ -26,6 +27,8 @@ public final class BossRushTestDriver implements ModScene {
     private BossRushRecords records;
     private BossRushRecords.Bests previousBests;
     private boolean saved;
+    private int comparisonTotal;
+    private int[] comparisonSplits;
     private SceneGameplay launcher;
     private boolean launched;
     public RunHandle handle;
@@ -44,9 +47,24 @@ public final class BossRushTestDriver implements ModScene {
         route = java.util.Arrays.stream(zones).mapToObj(catalogue::get).toList();
     }
 
+    public BossRushTestDriver withComparisonTimes(int total, int... splits) {
+        comparisonTotal = total;
+        comparisonSplits = splits.clone();
+        return this;
+    }
+
     @Override
     public void enter(SceneContext ctx) {
         records = new BossRushRecords(ctx.storage());
+        if (comparisonSplits != null) {
+            var frames = new HashMap<BossRushEncounter, Integer>();
+            for (int index = 0; index < comparisonSplits.length; index++) {
+                frames.put(route.get(index), comparisonSplits[index]);
+            }
+            if (!records.save(settings, new BossRushRun.Result(true, List.of(), comparisonTotal, 0, 0, 0, null, frames))) {
+                throw new IllegalStateException("Could not seed the fixture's previous times");
+            }
+        }
         previousBests = records.load(settings, route);
         run = new BossRushRun(settings, route, previousBests);
         launcher = new SceneGameplay() {
@@ -132,6 +150,11 @@ public final class BossRushTestDriver implements ModScene {
 
     public boolean restStopOffersRings() {
         return run.restStop().ringsAvailable();
+    }
+
+    public List<String> hudRows() {
+        var rows = run.hudRows();
+        return rows == null ? List.of() : List.of(rows.split(), rows.total());
     }
 
     public int previousBestTotal() {
