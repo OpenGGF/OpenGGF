@@ -2260,6 +2260,13 @@ under the matching area heading; see the
   menu. Title-menu cues (Back, launch, refused save) now play at once instead of
   waiting for gameplay to start. Creator menus use the new Mod API
   `MenuSounds.playNative(int)` (native IDs 1..255) and `MenuSounds.play(GameSound)`.
+  Configure Chaos adds **MAX ACTIVE** (1 to 5 effects at once, default 2) beside
+  Interval and Duration, and Interval now also offers 1, 2 and 3 seconds. With
+  MAX ACTIVE 5 and a 1-second interval, five effects pile up within seconds; the
+  one-lease-per-family and one-nonvisual-effect rules still apply. The Chaos
+  panel packs its rows for four or five effects so it stays above the player, and
+  the top bar flashes for the last third of intervals under nine seconds. Settings
+  saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

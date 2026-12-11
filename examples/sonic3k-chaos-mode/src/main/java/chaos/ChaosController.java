@@ -259,31 +259,39 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         int width=canvas.width();
         if(clock<quietUntil) {canvas.fill(0,0,width,3,ChaosUi.fade(ChaosUi.CYAN,0.45+0.4*ChaosUi.pulse(clock,60)));return;}
         long interval=schedule.settings().intervalSeconds()*60L,countdown=schedule.countdown();
-        int colour=countdown<=180?ChaosUi.mix(ChaosUi.GOLD,ChaosUi.WHITE,ChaosUi.pulse(clock,20)):ChaosUi.GOLD;
+        int colour=countdown<=warning()?ChaosUi.mix(ChaosUi.GOLD,ChaosUi.WHITE,ChaosUi.pulse(clock,20)):ChaosUi.GOLD;
         ChaosUi.bar(canvas,0,0,width,3,Math.max(0,interval-countdown),interval,0x90000000,colour);
     }
+    /**
+     * The bar and NEXT readout flash through the final three seconds; at intervals of a few seconds that would be the
+     * whole interval, so short intervals flash for their final third instead.
+     */
+    private long warning() {return Math.min(180,schedule.settings().intervalSeconds()*20L);}
     private static int panelWidth(PixelCanvas canvas) {return Math.min(canvas.width()-8,168);}
     private void drawActive(PixelCanvas canvas,long clock) {
         var active=schedule.active();
+        // Up to three rows keep a gap under each lease bar; four or five pack the rows so the panel ends by row 66,
+        // above the player the camera holds at screen y 96, as the activation card does.
+        boolean compact=active.size()>3;int row=compact?9:13,first=compact?14:16;
         int width=panelWidth(canvas),left=canvas.width()-width-4,top=6;
-        ChaosUi.panel(canvas,left,top,width,15+active.size()*13,0xD80C1A33,ChaosUi.EDGE);
+        ChaosUi.panel(canvas,left,top,width,first+active.size()*row-(compact?-1:1),0xD80C1A33,ChaosUi.EDGE);
         ChaosUi.text(canvas,"CHAOS",left+5,top+4,1,ChaosUi.GOLD);
         if(schedule.settings().selected().isEmpty())ChaosUi.right(canvas,"NO EFFECTS",left+width-5,top+4,1,ChaosUi.DIM);
         else if(clock<quietUntil)ChaosUi.right(canvas,"BREATHER "+ChaosUi.seconds(quietUntil-clock),left+width-5,top+4,1,ChaosUi.CYAN);
         else {
             long countdown=schedule.countdown();
             ChaosUi.right(canvas,"NEXT "+ChaosUi.seconds(countdown),left+width-5,top+4,1,
-                    countdown<=180?ChaosUi.mix(ChaosUi.WHITE,ChaosUi.GOLD,ChaosUi.pulse(clock,20)):ChaosUi.WHITE);
+                    countdown<=warning()?ChaosUi.mix(ChaosUi.WHITE,ChaosUi.GOLD,ChaosUi.pulse(clock,20)):ChaosUi.WHITE);
         }
-        int y=top+16;
+        int y=top+first;
         for(var value:active) {
             var effect=catalogue.effect(value.effect());
             String remaining=value.expires()==0?"...":ChaosUi.seconds(Math.max(0,value.expires()-clock));
             ChaosUi.text(canvas,ChaosUi.fit(effect.name(),width-36,1),left+5,y,1,ChaosUi.WHITE);
             ChaosUi.right(canvas,remaining,left+width-5,y,1,ChaosUi.TEXT);
-            if(value.expires()>0)ChaosUi.bar(canvas,left+5,y+9,width-10,2,value.expires()-clock,value.expires()-value.started(),
+            if(value.expires()>0)ChaosUi.bar(canvas,left+5,y+(compact?7:9),width-10,2,value.expires()-clock,value.expires()-value.started(),
                     0x60000000,ChaosUi.severity(effect.severity()));
-            y+=13;
+            y+=row;
         }
     }
     private static String tagline(String description) {
