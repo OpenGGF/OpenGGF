@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.camera.Camera;
+import com.openggf.control.InputActionMasks;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.PowerUpObject;
@@ -176,6 +177,7 @@ class TestS2BossRushRunwayAdvance {
                 var incoming = probe.incoming();
                 assertCrossfade(outgoing, incoming, mixed, frame);
                 if (frame == 11) {
+                    assertFalse(handle.advanceEncounter(encounter), "advance requires a completed crossfade");
                     assertThrows(AssertionFailedError.class, () -> assertCrossfade(outgoing, incoming, outgoing, 11));
                     if (!leave) {
                         var reference = assertPlayerAndHud(probe, handle, player, image, "preview 11");
@@ -204,22 +206,40 @@ class TestS2BossRushRunwayAdvance {
                 return;
             }
 
-            step.accept(true);
+            // Match the Boss Rush integration route's airborne handoff. The hop
+            // exposes incoming foreground pixels below a gap in the old plane.
+            for (int frame = 0; frame < 12; frame++) {
+                session.step(new Bk2FrameInput(level.getFrameCounter(), AbstractPlayableSprite.INPUT_RIGHT,
+                        InputActionMasks.ACTION_B, false, ""));
+            }
+            assertTrue(player.getAir(), "install follows the runway hop");
             assertTrue(handle.encounterReady());
-            session.render();
+            var lastRunwayTerrain = probe.drawDissolveTerrain();
             var complete = probe.last();
+            ScreenshotCapture.savePNG(lastRunwayTerrain, output.resolve("last-runway-terrain.png"));
             assertTrue(handle.advanceEncounter(encounter));
             step.accept(true);
             assertEquals(CPZ, level.getCurrentZone());
             assertFalse(probe.hasPreview());
             assertFalse(org.lwjgl.opengl.GL11.glIsTexture(texture));
             probe.register();
+            var frameZeroTerrain = probe.drawDissolveTerrain();
+            ScreenshotCapture.savePNG(frameZeroTerrain, output.resolve("install-frame-0.png"));
+            assertSameRgb(lastRunwayTerrain, frameZeroTerrain, "frame 0 matches the entire last runway terrain");
             var install = session.render();
             assertSameRgb(complete, probe.last(), "first live CPZ background matches the final preview");
             assertPlayerAndHud(probe, handle, player, install, "install");
             ScreenshotCapture.savePNG(install, output.resolve("install.png"));
-            for (int frame = 1; frame <= 11; frame++) step.accept(true);
-            ScreenshotCapture.savePNG(session.render(), output.resolve("install-plus-11.png"));
+            for (int frame = 1; frame <= 22; frame++) {
+                step.accept(true);
+                if (frame == 11) ScreenshotCapture.savePNG(session.render(), output.resolve("install-plus-11.png"));
+            }
+            var frame22Terrain = probe.drawDissolveTerrain();
+            var liveDestination = session.render(false);
+            assertFalse(java.util.Arrays.equals(lastRunwayTerrain.pixels(), liveDestination.pixels()),
+                    "the destination has different terrain pixels");
+            assertSameRgb(liveDestination, frame22Terrain, "frame 22 matches the live destination");
+            ScreenshotCapture.savePNG(frame22Terrain, output.resolve("install-frame-22.png"));
         }
     }
 
@@ -236,10 +256,19 @@ class TestS2BossRushRunwayAdvance {
 
     private static void assertSameRgb(RgbaImage expected, RgbaImage actual, String label) {
         int differences = 0;
+        int firstMismatch = -1;
         for (int i = 0; i < expected.pixels().length; i++) {
-            if (((expected.pixels()[i] ^ actual.pixels()[i]) & 0xffffff) != 0) differences++;
+            if (((expected.pixels()[i] ^ actual.pixels()[i]) & 0xffffff) != 0) {
+                if (firstMismatch < 0) firstMismatch = i;
+                differences++;
+            }
         }
-        assertEquals(0, differences, label);
+        if (firstMismatch >= 0) {
+            int x = firstMismatch % expected.width();
+            int y = firstMismatch / expected.width();
+            assertEquals(0, differences, "%s (first at %d,%d: expected #%06X, got #%06X)".formatted(
+                    label, x, y, expected.argb(x, y) & 0xffffff, actual.argb(x, y) & 0xffffff));
+        }
     }
 
     private static void assertCrossfade(RgbaImage outgoing, RgbaImage incoming, RgbaImage mixed, int frame) {

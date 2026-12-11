@@ -1693,22 +1693,18 @@ public final class LevelRenderer {
         if (sceneFrame.sceneryIndex() >= 0 && scenery == null) sceneFrame = sceneFrame.withoutScenery();
         if (sceneFrame.active() && runtime != null) runtime.registerRenderResource(scenePresentationPass, scenePresentationPass::cleanup);
         var runway = cinematicDraw || lm.graphicsManager.isHeadlessMode() ? null : lm.runway.background();
-        boolean captureRunwayForeground = runway != null && options.hasGameplayPass()
-                && sceneFrame.outline() < 0 && !currentAdvancedRenderFrameState.reversePlaneAssignment();
-        boolean localViewport = captureRunwayForeground && (viewportBuffer[0] != 0 || viewportBuffer[1] != 0);
-        ScenePresentationPass.Scope sceneScope = (sceneFrame.active() || localViewport) && !lm.graphicsManager.isHeadlessMode()
+        ScenePresentationPass.Scope sceneScope = sceneFrame.active() && !lm.graphicsManager.isHeadlessMode()
                 ? scenePresentationPass.open(lm.graphicsManager, sceneFrame, scenery, lm.cachedScreenWidth, lm.cachedScreenHeight) : null;
         GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer,
-                sceneScope != null || captureRunwayForeground || cinematicDraw || cinematicFullScroll != null);
+                sceneScope != null || cinematicDraw || cinematicFullScroll != null);
         int viewportX = viewportBuffer[0], viewportY = viewportBuffer[1];
         if (sceneScope != null) {
             lm.graphicsManager.registerCommand(sceneScope.beginCommand());
             viewportBuffer[0] = 0; viewportBuffer[1] = 0;
         }
         try {
-            drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope,
-                    runway, captureRunwayForeground);
-            if (!captureRunwayForeground) enqueueRunwayTerrainDissolve(options);
+            drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope, runway);
+            enqueueRunwayTerrainDissolve(options);
             drawSceneSprites(spriteManager, options, camera);
             if (sceneScope != null) lm.graphicsManager.registerCommand(sceneScope.endCommand());
         } finally {
@@ -1751,8 +1747,9 @@ public final class LevelRenderer {
     }
 
     /**
-     * Tile colors are already composited here. The sprite pass still reads the live
-     * tile priority mask, so the outgoing colors cannot change sprite occlusion.
+     * Both planes and the runway preview are already composited here. Retain
+     * that picture before sprites draw. The sprite pass reads the live priority
+     * mask, which stays independent of the retained colors.
      */
     private void enqueueRunwayTerrainDissolve(LevelManager.LevelRenderOptions options) {
         if (cinematicDraw || !options.hasGameplayPass() || lm.graphicsManager.isHeadlessMode()) return;
@@ -1762,7 +1759,6 @@ public final class LevelRenderer {
             float opacity = lm.runway.opacity();
             if (opacity > 0) lm.graphicsManager.registerCommand(
                     (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
-            else scenePresentationPass.releaseRetainedForeground();
         }
     }
 
@@ -1772,7 +1768,7 @@ public final class LevelRenderer {
 
     private void drawSceneTerrain(Camera camera, List<GLCommand> collisionCommands,
                                   ScenePresentationPass.Frame sceneFrame, ScenePresentationPass.Scope sceneScope,
-                                  RunwayBackground runway, boolean captureRunwayForeground) {
+                                  RunwayBackground runway) {
         PerformanceProfiler profiler = lm.profiler;
         // Update water shader state before rendering level
         profiler.beginSection("render.water_setup");
@@ -1800,9 +1796,6 @@ public final class LevelRenderer {
         if (lm.zoneFeatureProvider != null) lm.zoneFeatureProvider.renderAfterBackground(camera, lm.frameCounter);
         if (runway != null) runway.enqueue(lm.frameCounter, lm.cachedScreenWidth, lm.cachedScreenHeight);
         dispatchSpecialRenderEffects(SpecialRenderEffectStage.AFTER_BACKGROUND, lm.frameCounter);
-        var foreground = captureRunwayForeground
-                ? scenePresentationPass.new ForegroundCapture(lm.graphicsManager) : null;
-        if (foreground != null) lm.graphicsManager.registerCommand(foreground.beginCommand());
         if (sceneScope != null && !currentAdvancedRenderFrameState.reversePlaneAssignment())
             lm.graphicsManager.registerCommand(sceneScope.beginTerrainCommand());
         boolean replaceFrontScenery = sceneFrame != null && sceneFrame.sceneryIndex() >= 0
@@ -1875,7 +1868,6 @@ public final class LevelRenderer {
         if (!replaceFrontScenery) enqueueForegroundTilemapPass(1);
         if (sceneScope != null && !currentAdvancedRenderFrameState.reversePlaneAssignment())
             lm.graphicsManager.registerCommand(sceneScope.endTerrainCommand());
-        if (foreground != null) lm.graphicsManager.registerCommand(foreground.endCommand());
     }
 
     private void drawSceneSprites(SpriteManager spriteManager, LevelManager.LevelRenderOptions options, Camera camera) {

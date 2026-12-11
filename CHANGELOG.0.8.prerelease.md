@@ -2251,7 +2251,7 @@ under the matching area heading; see the
   dissolve over 22 frames while live sprites keep their normal opacity and
   tile priority beneath the HUD. Hosts that provide the arrival when preparing a
   runway encounter can crossfade to the next background during the run. The
-  foreground then dissolves on install.
+  displayed terrain then dissolves into the new act on install.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

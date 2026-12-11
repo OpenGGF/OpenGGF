@@ -19,6 +19,11 @@ import static org.lwjgl.opengl.GL11.*;
 
 /** Background-only readback and state observations for the hosted runway route. */
 public final class RunwayBackgroundProbe implements SpecialRenderEffect {
+    // Keep the same gameplay terrain lane as the full run while excluding its
+    // player and object passes. The isolated route has no rings in the viewport.
+    private static final LevelManager.LevelRenderOptions DISSOLVE_TERRAIN =
+            new LevelManager.LevelRenderOptions(false, false, true, false, false, false, false);
+
     private RgbaImage last;
     private final LevelManager level = GameServices.level();
 
@@ -54,6 +59,14 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         var texture = ScenePresentationPass.class.getDeclaredField("sceneryTexture");
         texture.setAccessible(true);
         return texture.getInt(pass.get(level.runway.background()));
+    }
+
+    public RgbaImage drawDissolveTerrain() {
+        level.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        level.drawWithRenderOptions(GameServices.sprites(), DISSOLVE_TERRAIN);
+        GraphicsSceneInternalAccess.flushHostScene(GameServices.graphics());
+        return ScreenshotCapture.captureFramebuffer(320, 224);
     }
 
     public PlayerHudReference drawPlayerHudReference(AbstractPlayableSprite player, int rings) {

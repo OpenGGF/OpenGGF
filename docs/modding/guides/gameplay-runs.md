@@ -230,7 +230,8 @@ preview, the engine starts the fade when it samples a completed build and report
 `encounterReady()` after 22 level frames of crossfade. Keep stepping the run
 until the sample is ready. Pass the same encounter to `advanceEncounter`.
 The preview uses the destination's prepared art and scroll handler under the
-running foreground and sprites. Installation then dissolves the foreground.
+running foreground and sprites. Installation dissolves from the displayed
+background and outgoing foreground into the live destination terrain.
 Preparing by zone and act keeps the original installation dissolve.
 
 Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
