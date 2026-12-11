@@ -2278,6 +2278,8 @@ under the matching area heading; see the
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 
+- **Starpost Valley** runs Green Hill's loop all the way round. The town gave every ring and forage find its own object, which filled Sonic 3 & Knuckles' 90 object slots, so the loop's path swappers, the totem ledge's spring, the Star Post, the last rings and the day's forage never loaded. One object now holds all the pickups. The loop's rings sit where Sonic 1 puts them round the same loop in Green Hill act 3, along Sonic's path from the left wall over the top to the right wall.
+
 - **Starpost Valley** feedback: a pickup card shows each harvest's item, icon and count; a
   small yellow arrow marks the neighbour, sign or doorway in reach; Robotnik laughs at his
   Robomart when Sonic comes near, as Sonic 1's Scrap Brain Eggman does; past 2:00 on the

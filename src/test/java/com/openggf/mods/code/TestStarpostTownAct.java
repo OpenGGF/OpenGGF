@@ -231,6 +231,23 @@ class TestStarpostTownAct {
         assertEquals(1,GameServices.level().getLevelGamestate().getRings());
         fixture.stepIdleFrames(15); assertEquals(wallet+1,field(game,"rings"));
     }
+    /** One object holds every pickup, so the town leaves the act's slots for its Star Post, spring and loop swappers. */
+    @Test void pickupsShareOneSlotAndTheLastLoopRingIsCollectable() throws Exception {
+        launch("sonic");
+        var objects=GameServices.level().getObjectManager();
+        long pickupObjects=objects.getActiveObjects().stream()
+            .filter(o->o.getClass().getName().equals("starpost.realtown.TownPickup")).count();
+        assertEquals(1,pickupObjects,"every ring and forage find is drawn and collected by one object");
+        assertTrue(objects.getActiveObjectSlotCount()<=objects.getObjectSlotCapacity()/2,
+            "town uses "+objects.getActiveObjectSlotCount()+" of "+objects.getObjectSlotCapacity()+" slots");
+        @SuppressWarnings("unchecked") List<Object> today=(List<Object>)call(call(town,"pickups"),"today",game,
+            field(call(town,"layout"),"ground"),field(call(town,"layout"),"springX"),field(call(town,"layout"),"loopX"));
+        Object last=null;
+        for (Object pickup:today) if (call(pickup,"item")==null) last=pickup;
+        int wallet=(int)field(game,"rings");
+        moveTo(Math.round((float)call(last,"x")),Math.round((float)call(last,"y"))); fixture.stepIdleFrames(1);
+        assertEquals(wallet+1,field(game,"rings"),"the day's last ring (the loop's) is live");
+    }
     @Test void fullRegistryRewindRestoresTownObjectsRewardsAndForwardReplay() throws Exception {
         launch("sonic"); moveTo(320,173);
         var registry=fixture.runtime().getRewindRegistry();

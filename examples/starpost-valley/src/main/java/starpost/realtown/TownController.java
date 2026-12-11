@@ -51,9 +51,7 @@ public final class TownController extends AbstractObjectInstance implements ModR
                 var door = town.layout().doors.get(i);
                 services().objectManager().addDynamicObject(new TownDoor(TownContent.spawn(TownContent.DOOR,i,door.x(),town.layout().ground.floorBelow(door.x(),0))));
             }
-            for (var pickup : town.pickups().today(town.game(),town.layout().ground,town.layout().springX,town.layout().loopX))
-                services().objectManager().addDynamicObject(new TownPickup(TownContent.spawn(TownContent.PICKUP,
-                    pickup.index(),Math.round(pickup.x()),Math.round(pickup.y()))));
+            services().objectManager().addDynamicObject(new TownPickup(TownContent.spawn(TownContent.PICKUP,0,spawn.x(),spawn.y())));
         }
         int x=entity.getCentreX(), y=entity.getCentreY();
         if (entity.getDead()) town.request("fainted",null,x,y);
