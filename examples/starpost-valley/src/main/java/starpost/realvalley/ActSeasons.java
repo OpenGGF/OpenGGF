@@ -16,6 +16,7 @@ import starpost.scene.WorldWeather;
 /** Seasons own only the encoder's terrain claims; characters, HUD and Ruins retain their palettes. */
 public final class ActSeasons {
     private Game game;
+    private boolean nightShade;
     private PaletteOwnershipRegistry registry;
     private final starpost.realtown.ActLayers layers = new starpost.realtown.ActLayers();
     private final Map<String,List<ModPaletteClaim>> sources = new HashMap<>();
@@ -24,6 +25,9 @@ public final class ActSeasons {
     public void bind(PaletteOwnershipRegistry registry, Game game) {
         this.registry = registry; this.game = game;
     }
+
+    /** Darken this act with the farm's night shade (NightShade): the town and valley, not activities. */
+    public void shadeAtNight(boolean shade) { nightShade = shade; }
 
     /** The admitted director's scenery and overlay for this act; cleared whenever a new act runtime starts. */
     public starpost.realtown.ActLayers layers() { return layers; }
@@ -35,7 +39,7 @@ public final class ActSeasons {
 
     public ModZoneRuntimeServices create(ModZoneRuntimeContext context) {
         List<ModPaletteClaim> claims = sources.getOrDefault(context.destination().localName(), List.of());
-        registry = null; game = null; layers.clear();
+        registry = null; game = null; nightShade = false; layers.clear();
         var images = LevelPictureCanvas.cache();
         return ModZoneRuntimeServices.builder()
             .paletteAnimation(() -> {
@@ -60,6 +64,9 @@ public final class ActSeasons {
                     if (current == null) return;
                     var canvas = LevelPictureCanvas.level(frame.graphicsManager(), images);
                     WorldWeather.drawWeather(current, frame.frameCounter(), canvas);
+                    // Night's partial fade: over terrain, sprites and weather, under the overlay's HUD.
+                    int shade = nightShade ? starpost.core.NightShade.alpha(current.calendar) : 0;
+                    if (shade > 0) canvas.fill(0, 0, canvas.width(), canvas.height(), shade << 24);
                 }
             })
             // The director's HUD and dialogue, over the weather and every sprite.

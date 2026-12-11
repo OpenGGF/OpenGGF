@@ -495,8 +495,10 @@ class TestModSceneActBridge {
         var colour=loader.loadClass("starpost.realvalley.ActSeasons").getMethod("colour",int.class,tone,int.class,boolean.class);
         var hud=level.getPalette(1).getColor(5); int host=sega(hud);
         var snapshot=loop.resolveGameplayModeContext().getRewindRegistry().capture();
+        // Dusk and night begin at the season's times (NightShade's schedule: step 0 sunset, 1 night).
+        var start=loader.loadClass("starpost.core.NightShade").getMethod("start",int.class,int.class);
         for(int season=0;season<4;season++) for(int light=0;light<3;light++) {
-            call(calendar,"set",1,season,10,light==0?720:light==1?1080:1200);
+            call(calendar,"set",1,season,10,light==0?720:(int)start.invoke(null,season,light-1));
             runner.stepIdleFrames(1);
             com.openggf.game.palette.PaletteWriteSupport.resolvePendingFrameWrites(registry,level,null,null);
             Object map=tone.getConstructor(int.class).newInstance(season);

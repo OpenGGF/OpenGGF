@@ -67,9 +67,9 @@ public final class Calendar {
         return minutes >= DAY_END;
     }
 
-    /** The light: 0 day, 1 dusk (18:00-20:00), 2 night (20:00 on). */
+    /** The light: 0 day, 1 dusk, 2 night, at the season's times (NightShade's schedule). */
     public int light() {
-        return minutes >= 20 * 60 ? 2 : minutes >= 18 * 60 ? 1 : 0;
+        return NightShade.light(season, minutes);
     }
 
     /** The next morning. */

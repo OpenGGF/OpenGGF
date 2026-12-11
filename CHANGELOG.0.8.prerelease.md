@@ -2282,7 +2282,10 @@ under the matching area heading; see the
   small yellow arrow marks the neighbour, sign or doorway in reach; Robotnik laughs at his
   Robomart when Sonic comes near, as Sonic 1's Scrap Brain Eggman does; past 2:00 on the
   farm Sonic yawns, dozes under a "zzz" and keels over before the fade; and night deepens
-  with a partial fade to black over the night tint. Reaching 2:00 in the valley now costs the
+  in steps of a partial fade to black over the night tint, on the farm and in the town and
+  valley act, while the HUD, prompts and bubbles stay bright. Sunset and night come earliest
+  in winter, then autumn, then spring and summer, and a short summer night never reaches the
+  darkest step. Reaching 2:00 in the valley now costs the
   pass-out's rings and Momentum, and the night screen lists the rings dropped without
   repeating the day's toasts. Leaving a valley doorway no longer flashes the scene's own
   valley before the act returns.

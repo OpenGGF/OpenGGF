@@ -177,6 +177,32 @@ class TestStarpostTownAct {
         call(field(game,"calendar"),"set",1,0,2,19*60); fixture.stepIdleFrames(400);
         assertFalse((boolean)call(dandel,"visible"),"enters seed-stall doorway");
     }
+    /** The town's night shade: four strengths, half-hour ramps, winter darkest earliest, summer never darkest. */
+    @Test void nightShadeRisesThroughSeasonalTiers() throws Exception {
+        var alpha=loader.loadClass("starpost.core.NightShade").getMethod("alpha",int.class,int.class);
+        int spring=0, summer=1, fall=2, winter=3;
+        assertEquals(0,alpha.invoke(null,winter,17*60));
+        assertEquals(32,alpha.invoke(null,winter,17*60+15),"ramps, not steps");
+        assertEquals(64,alpha.invoke(null,winter,17*60+30));
+        assertEquals(104,alpha.invoke(null,winter,19*60));
+        assertEquals(144,alpha.invoke(null,winter,20*60+30));
+        int summerMax=0;
+        for (int m=6*60; m<=26*60; m++) {
+            int w=(int)alpha.invoke(null,winter,m), f=(int)alpha.invoke(null,fall,m);
+            int sp=(int)alpha.invoke(null,spring,m), su=(int)alpha.invoke(null,summer,m);
+            assertTrue(w>=f && f>=sp && sp>=su,"nightfall order winter, fall, spring, summer at "+m);
+            if (m>6*60) for (int s=0; s<4; s++) assertTrue((int)alpha.invoke(null,s,m)>=(int)alpha.invoke(null,s,m-1),"rises only");
+            summerMax=Math.max(summerMax,su);
+        }
+        assertEquals(104,summerMax,"a short summer night never reaches the darkest strength");
+        assertEquals(144,alpha.invoke(null,spring,25*60));
+        var light=loader.loadClass("starpost.core.NightShade").getMethod("light",int.class,int.class);
+        assertEquals(1,light.invoke(null,winter,16*60),"winter sunset");
+        assertEquals(2,light.invoke(null,winter,17*60),"winter night comes with the first rise");
+        assertEquals(0,light.invoke(null,summer,18*60+59));
+        assertEquals(1,light.invoke(null,summer,19*60+30),"summer is still dusk at 19:30");
+        assertEquals(2,light.invoke(null,summer,20*60));
+    }
     @Test void padActionOpensPicturesFreezesPlayerAndGiftingUsesExistingInventory() throws Exception {
         launch("sonic"); Object dandel=villager("dandel");
         moveTo(Math.round((float)call(dandel,"x")),173); action();

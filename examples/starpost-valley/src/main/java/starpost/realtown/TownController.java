@@ -23,6 +23,7 @@ public final class TownController extends AbstractObjectInstance implements ModR
         var seasons=services().gameService(starpost.realvalley.ActSeasons.class);
         if(seasons!=null) {
             seasons.bind(services().paletteOwnershipRegistryOrNull(),town.game());
+            seasons.shadeAtNight(true);
             seasons.layers().bindScenery((graphics,camera)->{
                 if (town.active() && town.presentation()!=null) town.presentation().scenery(graphics,camera,town,true);
             });
