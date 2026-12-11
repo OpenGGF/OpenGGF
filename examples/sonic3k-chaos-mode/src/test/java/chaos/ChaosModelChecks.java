@@ -116,6 +116,16 @@ public final class ChaosModelChecks {
         store.files.remove("settings-backup.txt");
         store.files.put("settings.txt",original+"interval=5\n");
         check(!new ChaosPreferences(store,c).save(wanted),"Ambiguous duplicate fields were accepted and overwritten");
+        // A file written before MAX ACTIVE existed has no maxActive key: it loads with the default of 2.
+        String legacy=original.lines().filter(line->!line.startsWith("maxActive=")).collect(java.util.stream.Collectors.joining("\n","","\n"));
+        check(!legacy.contains("maxActive") && original.contains("maxActive=5"),"Fixture did not drop the maxActive key");
+        var fresh=new Storage();fresh.files.put("settings.txt",legacy);var loaded=new ChaosPreferences(fresh,c);
+        check(loaded.error().isEmpty() && loaded.saved().equals(wanted.maxActive(2)),"Pre-MAX ACTIVE settings did not load with 2: "+loaded.saved()+" "+loaded.error());
+        for(String bad:new String[]{"maxActive=0","maxActive=6","maxActive=two","maxActive="}) {
+            var broken=new Storage();broken.files.put("settings.txt",legacy+bad+"\n");
+            var rejected=new ChaosPreferences(broken,c);
+            check(!rejected.error().isEmpty() && rejected.saved().equals(ChaosSettings.defaults(c)),"Malformed "+bad+" was accepted");
+        }
     }
     /** Every catalogue string uses CompactFont glyphs, and each description fits two 320-wide card lines. */
     public static void catalogueCopyIsGlyphSafeAndFitsTheDetailCard() {

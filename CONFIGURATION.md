@@ -1439,7 +1439,8 @@ base duration. Five optional sidegames and five demanding context effects start
 unselected; an empty selected pool is valid.
 
 The versioned `settings.txt` and `settings-backup.txt` contain `interval`,
-`durationQuarters`, `maxActive`, stable selected effect IDs, `enabled` and `seed`. A seed of zero
+`durationQuarters`, `maxActive` (optional; a file without it loads with 2), stable
+selected effect IDs, `enabled` and `seed`. A seed of zero
 picks a fresh seed for each run; a nonzero seed starts every run from the same random
 state. Unrecoverable corrupt or incompatible
 preferences remain preserved until explicit Reset defaults; a valid backup can be

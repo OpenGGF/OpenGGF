@@ -2254,7 +2254,7 @@ under the matching area heading; see the
   one-lease-per-family and one-nonvisual-effect rules still apply. The Chaos
   panel packs its rows for four or five effects so it stays above the player, and
   the top bar flashes for the last third of intervals under nine seconds. Settings
-  saved before MAX ACTIVE existed need **Reset defaults**.
+  saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
