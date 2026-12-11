@@ -186,9 +186,16 @@ public final class SpriteManagerInternalAccess {
         return manager == null ? null : manager.controlledLeaderOverride();
     }
 
-    /** Code-keyed main consumers resolve the controlled leader through this one owner. */
+    /**
+     * Code-keyed main consumers resolve the controlled leader through this one owner: the switched
+     * leader, else the body registered under {@code mainCode}. Composed from the manager's own
+     * {@code controlledLeaderOverride()} and public {@code getSprite(String)} so that, with no switch
+     * in effect, callers keep the exact code-keyed lookup they made before Heroes mode.
+     */
     public static com.openggf.sprites.Sprite mainRoleSprite(SpriteManager manager, String mainCode) {
-        return manager == null ? null : manager.mainRoleSprite(mainCode);
+        if (manager == null) return null;
+        AbstractPlayableSprite leader = manager.controlledLeaderOverride();
+        return leader != null ? leader : manager.getSprite(mainCode);
     }
 
     /** The body the session team made the main, whoever leads now. */

@@ -188,12 +188,6 @@ public class SpriteManager implements PlayableSstDispatcher {
 		return teamRoles.leader();
 	}
 
-	/** Role lookup for code-keyed main consumers: the switched leader, else the body registered under {@code mainCode}. */
-	Sprite mainRoleSprite(String mainCode) {
-		AbstractPlayableSprite leader = teamRoles.leader();
-		return leader != null ? leader : getSprite(mainCode);
-	}
-
 	/** The body the configured/session team made the main, regardless of who leads now. */
 	AbstractPlayableSprite builtInMainBody() {
 		var roster = nativeCompetitionRoster();

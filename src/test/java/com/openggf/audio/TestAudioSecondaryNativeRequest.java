@@ -157,7 +157,10 @@ class TestAudioSecondaryNativeRequest {
         }
         assertEquals(1, profile.classifications, "the native classifier must run once");
         assertEquals(List.of("intent:SFX:" + nativeId, "request:SFX:" + nativeId), observations);
-        assertNull(audio.captureLogicalSnapshot().forwardServiceSnapshot());
+        // With no request service, the only forward owner is S2's native pause mailbox
+        // (Sonic2NativePausePolicy); the music request bypassed it and left no pause pending.
+        assertEquals(new NativePauseForwardService().snapshot(),
+                audio.captureLogicalSnapshot().forwardServiceSnapshot());
         assertEquals(1, audio.commandTimeline().entryCount());
         var music = assertInstanceOf(AudioCommand.PlayMusic.class, lastCommand());
         assertEquals(musicId, music.musicId());
