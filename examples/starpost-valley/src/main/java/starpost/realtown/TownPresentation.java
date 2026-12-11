@@ -62,6 +62,11 @@ public final class TownPresentation {
             int width=canvas.textWidth(label)+8;
             canvas.fill(x-width/2,labelY,width,11,0xFF240000);
             canvas.text(label,x-width/2+4,labelY+2,Text.YELLOW);
+            // TownDoor.enter's reach: up would go in now.
+            var player=services.camera().getFocusedSprite();
+            if (player!=null&&!town.modal()&&Math.abs(player.getCentreX()-place.x())<=place.halfWidth()
+                    &&Math.abs(player.getCentreY()-floor)<=48)
+                starpost.ui.Prompt.draw(canvas,x,labelY-1,town.ticks());
         }
     }
     private static void stand(SceneCanvas canvas,SceneSprite sprite,int x,int feet) {
@@ -71,12 +76,22 @@ public final class TownPresentation {
         SceneCanvas canvas=canvas(services);
         int x=v.getX()-services.camera().getX(), y=v.feet()-services.camera().getY();
         if (x<-60||x>canvas.width()+60) return;
-        Bodies.draw(peopleArt,canvas,v.definition().body(),v.walking()?Bodies.WALK:Bodies.IDLE,
-            v.animation(),x,y,v.facingLeft(),0,SceneDraw.plain());
         var player=services.camera().getFocusedSprite();
+        String body=v.definition().body();
+        // Standing poses run on the town clock, which keeps going while a doorway's fade holds the act.
+        int pose=v.walking()?Bodies.WALK:player==null?Bodies.IDLE
+            :Bodies.idlePose(body,town.ticks(),Math.abs(player.getCentreX()-v.getX()));
+        Bodies.draw(peopleArt,canvas,body,pose,pose==Bodies.WALK?v.animation():town.ticks(),
+            x,y,v.facingLeft(),0,SceneDraw.plain());
         if (player!=null&&Math.abs(player.getCentreX()-v.getX())<=40
                 && Math.abs(player.getCentreY()+player.getYRadius()-v.feet())<=40)
             canvas.text(v.definition().name,x-canvas.textWidth(v.definition().name)/2,y+3,Text.YELLOW);
+        // TownController's talk reach: the action button would reach this neighbour now.
+        if (player!=null&&!town.modal()&&Math.abs(player.getCentreX()-v.getX())<=22
+                && Math.abs(player.getCentreY()+player.getYRadius()-v.feet())<=32) {
+            SceneSprite idle=peopleArt.pose(body,Bodies.IDLE,0);
+            starpost.ui.Prompt.draw(canvas,x,y-(idle==null?24:idle.height())-Bodies.lift(body,town.ticks())-2,town.ticks());
+        }
     }
     public void walkway(ObjectServices services,int x,int feet) {
         var canvas=canvas(services); stand(canvas,art.bridge.frame(0),x-services.camera().getX(),feet-services.camera().getY());
