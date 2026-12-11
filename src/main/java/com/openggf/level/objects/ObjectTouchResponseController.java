@@ -1376,7 +1376,7 @@ final class ObjectTouchResponseController {
             }
             boolean consumed = false;
             if (replaced.consumeObject() && instance instanceof AbstractObjectInstance aoi) {
-                aoi.setDestroyed(true);
+                ObjectLifetimeOps.deleteNoRespawn(aoi);
                 consumed = true;
             }
             boolean finalConsumed = consumed;
@@ -1407,7 +1407,7 @@ final class ObjectTouchResponseController {
             }
             boolean consumed = false;
             if (pickup.consumeObject() && instance instanceof AbstractObjectInstance aoi) {
-                aoi.setDestroyed(true);
+                ObjectLifetimeOps.deleteNoRespawn(aoi);
                 consumed = true;
             }
             boolean finalConsumed = consumed;
