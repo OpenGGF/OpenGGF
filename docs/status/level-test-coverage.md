@@ -1150,8 +1150,7 @@ remain open. These bounded checks expand the previous delivery's evidence;
 composed validation, integration/push and broader parity/products are pending.
 
 AIZ1/HCZ1 executable pilot (2026-10-15, candidate):
-[`check_route_obligations.py`](../../tools/testing/check_route_obligations.py)
-joins an explicit [26-case inventory](../../tools/testing/aiz-hcz-route-obligations.json)
+the retired `check_route_obligations.py` pilot joined a 26-case inventory
 to exact Surefire identities for six independent native Sonic + CPU Tails route,
 rewind and act-reload classes. Its explicit `--run` mode verifies the original
 S3&K SHA-1 and required fixtures before queued execution, rejects missing,

@@ -1,48 +1,32 @@
 name: CI
 
-# Which events run what (TestBuildToolingGuard pins this). Each event has its
-# own workflow file, so an event only creates the jobs it runs: Forgejo Actions
-# does not skip a job whose `if:` is false until a runner with its labels picks
-# it up, and a job no runner can take stays a pending commit status forever.
+# Linux-only PR and manual CI sized for reserve Forgejo/overflow runners:
 #
-#   non-draft PR         ci.yml (this file): branch policy, the bounded smoke
-#                         suite and the structural guards. Draft PRs run nothing
-#                         until they are marked ready for review.
-#   manual dispatch       ci.yml: the bounded smoke suite and the structural
-#                         guards on the chosen ref.
-#   develop / next push   integration-smoke.yml: the bounded smoke suite, once the
-#                         branch has had no push for 30 minutes, then the
-#                         multiplayer testbed redeploy. Branch policy runs in
-#                         push-policy.yml.
-#   master push           release.yml: full validation, the native packages and
-#                         publication.
-#   feature/bugfix push   nothing. Open a PR, or run this workflow by hand.
-#   ROM-fixture replay    trace-replay.yml, by manual dispatch only: replays the
-#                         develop traces on the self-hosted fixture runner.
-#
-# Native packaging is not built here; release.yml builds it on master pushes.
+#   non-draft PR         ci.yml (this file): branch policy (`openggf-ci-linux`),
+#                        plus ONE single `test` job (`openggf-ci-maven`) that
+#                        compiles once, runs the lean Main Suite under
+#                        surfaceless EGL, runs structural guards (-Pguards)
+#                        against the same compiled classes, and emits
+#                        non-blocking i18n translation gap warnings.
+#                        Draft PRs run nothing until marked ready for review.
+#   manual dispatch      ci.yml: same single `test` job on the chosen ref.
+#   develop / next push  integration-smoke.yml: Main Suite + guards + i18n +
+#                        multiplayer testbed redeploy.
+#   master push          release.yml: full validation, native packages, publish.
+#   ROM-fixture replay   trace-replay.yml, manual dispatch only.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, closed]
   workflow_dispatch:
 
-# A new push supersedes the pending or running check for the same pull request.
-# The event name keeps manual runs and pull request runs from cancelling each
-# other.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
-# this file also runs on the project's Forgejo Actions backend. This is the one
-# host test; steps gate on it.
 env:
   ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
 
 jobs:
-  # Branch/trailer/changelog policy for the proposed range. The .githooks enforce
-  # the same policy at commit time; push-policy.yml covers develop/next pushes and
-  # release.yml's ci-push step covers master pushes.
   policy:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed'
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-linux' }}
@@ -94,8 +78,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Refs arrive through the environment: a fork names its own head branch,
-      # and an expression expanded into the script would run as shell.
       - name: Validate pull request branch policy
         if: steps.pr_state.outputs.skip != 'true'
         env:
@@ -105,93 +87,9 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: bash .githooks/validate-policy.sh ci-pr "$BASE_SHA" "$HEAD_SHA" "$BASE_REF" "$HEAD_REF"
 
-  # Structural guards: the invariants no trace fixture can prove. PR/manual CI only
-  # (non-draft pull requests and manual dispatch); release.yml runs them again
-  # before publishing.
-  guards:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
-    env:
-      LUA_BIN: lua5.4
-    steps:
-      - name: Skip if pull request is closed or merged
-        id: pr_state
-        if: github.event_name == 'pull_request'
-        env:
-          API_URL: ${{ github.api_url }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json, os, sys, urllib.error, urllib.request
-          url = f"{os.environ['API_URL']}/repos/{os.environ['REPO']}/pulls/{os.environ['PR_NUMBER']}"
-          token = os.environ.get("TOKEN", "")
-          def fetch(use_auth):
-              headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
-              if use_auth and token:
-                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
-                  headers["Authorization"] = f"{scheme} {token}"
-              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
-                  return json.load(resp)
-          skip = False
-          try:
-              try:
-                  pr = fetch(True)
-              except urllib.error.HTTPError as err:
-                  if err.code in (401, 403) and token:
-                      pr = fetch(False)
-                  else:
-                      raise
-              state = pr.get("state")
-              merged = bool(pr.get("merged"))
-              if merged or (state is not None and state != "open"):
-                  print(f"PR #{os.environ['PR_NUMBER']} is {state} (merged={merged}); skipping job.")
-                  skip = True
-          except Exception as exc:
-              print(f"PR state check failed ({exc}); continuing with CI.", file=sys.stderr)
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"skip={'true' if skip else 'false'}\n")
-          PY
-
-      - name: Checkout code
-        if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/checkout@v4
-        with:
-          # TestBuildToolingGuard replays real history against the policy script
-          # -- `git show 53de63da2:...` for the machine-local-path grandfather
-          # baseline, and `git switch -c <branch> ccdd33edf4...` to rebuild the
-          # cutover repositories its branch-policy cases need. actions/checkout
-          # defaults to a depth-1 clone, so those commits are absent and eight
-          # cases fail in CI while passing on any developer clone. The policy
-          # job above already takes full history for the same reason.
-          fetch-depth: 0
-
-      - name: Set up Java 25
-        if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/setup-java@v4
-        with:
-          java-version: '25'
-          distribution: 'temurin'
-          cache: maven
-
-      - name: Install Lua 5.4
-        if: steps.pr_state.outputs.skip != 'true'
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes lua5.4
-          "$LUA_BIN" -e 'assert(_VERSION == "Lua 5.4")'
-
-      - name: Run structural guards
-        if: steps.pr_state.outputs.skip != 'true'
-        run: mvn -Dmse=off -Pguards test -B
-
-  # Maven defaults to the bounded smoke suite for PRs and manual dispatch.
-  # Exhaustive ordinary sweeps are reserved for the Release workflow.
-  #
-  # ROM-free either way: ROM-gated classes error only when a path is supplied.
+  # Single Maven runner job: compiles once, runs Main Suite under surfaceless
+  # EGL, runs structural guards (-Pguards) in a fresh Surefire JVM against the
+  # same compiled classes, and emits non-blocking i18n gap warnings.
   test:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
@@ -240,6 +138,8 @@ jobs:
       - name: Checkout code
         if: steps.pr_state.outputs.skip != 'true'
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 25
         if: steps.pr_state.outputs.skip != 'true'
@@ -257,32 +157,52 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
 
-      - name: Verify test category selection and retention
+      - name: Verify local test runner and translation catalogs
         if: steps.pr_state.outputs.skip != 'true'
-        run: python3 -m unittest discover -s tools/testing -p 'test_run_categor*.py'
+        shell: bash
+        run: |
+          python3 -m unittest discover -s tools/testing -p 'test_maven_queue.py'
+          python3 -m unittest discover -s tools/i18n -p 'test_*.py'
+          python3 tools/i18n/catalogs.py check
 
-      - name: Run tests (pull request)
+      - name: Warn on UI translation gaps
+        if: steps.pr_state.outputs.skip != 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            python3 tools/i18n/catalogs.py warn-gaps --base "$BASE_SHA" --ci-annotations
+          else
+            python3 tools/i18n/catalogs.py warn-gaps --ci-annotations
+          fi
+
+      - name: Compile production and test sources once
+        if: steps.pr_state.outputs.skip != 'true'
+        shell: bash
+        run: mvn -Dmse=off test-compile -B
+
+      - name: Run main test suite (pull request)
         if: github.event_name == 'pull_request' && steps.pr_state.outputs.skip != 'true'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
-        # Integration PRs can target feature branches without claiming a release destination.
         run: |
           case "$BASE_REF" in
             master|develop|next)
-              mvn -Dmse=off test -B -DmodApi.destinationBranch="$BASE_REF" -Dopenggf.multiplayer.channel="$BASE_REF"
+              env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Dopenggf.headless.gl=surfaceless-egl surefire:test -B -DmodApi.destinationBranch="$BASE_REF" -Dopenggf.multiplayer.channel="$BASE_REF"
               ;;
             *)
-              mvn -Dmse=off test -B -Dopenggf.multiplayer.channel=develop
+              env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Dopenggf.headless.gl=surfaceless-egl surefire:test -B -Dopenggf.multiplayer.channel=develop
               ;;
           esac
 
-      - name: Run tests (manual)
+      - name: Run main test suite (manual)
         if: github.event_name == 'workflow_dispatch'
         shell: bash
-        run: mvn -Dmse=off test -B
+        run: env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Dopenggf.headless.gl=surfaceless-egl surefire:test -B
 
-      - name: Assert default test coverage
+      - name: Assert main suite coverage
         if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         run: |
@@ -300,7 +220,7 @@ jobs:
               skipped += int(root.attrib.get("skipped", "0"))
 
           executed = total - skipped
-          minimum = 10000
+          minimum = 12000
           if executed < minimum:
               print(
                   f"Default CI executed too few tests: executed={executed} "
@@ -308,5 +228,10 @@ jobs:
                   file=sys.stderr)
               sys.exit(1)
 
-          print(f"Default CI coverage: executed={executed} total={total} skipped={skipped}")
+          print(f"Main suite coverage: executed={executed} total={total} skipped={skipped}")
           PY
+
+      - name: Run structural and architectural guards
+        if: steps.pr_state.outputs.skip != 'true'
+        shell: bash
+        run: env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Pguards surefire:test -B -Dopenggf.surefire.reports=target/guard-reports
