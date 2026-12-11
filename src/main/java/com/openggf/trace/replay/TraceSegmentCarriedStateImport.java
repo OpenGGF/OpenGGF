@@ -1028,15 +1028,43 @@ public final class TraceSegmentCarriedStateImport {
      * contact. At import each break is confirmed against the loaded level's
      * monitor placements (same position).
      */
-    static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
-            Path segmentDir, String dirName) {
+    private record AuxObjectScanKey(Path path, long lastModifiedMillis, long sizeBytes, String dirName) {}
+
+    private record AuxObjectScan(
+            List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors,
+            List<TraceSegmentCarriedState.ConsumedGiantRing> giantRingTouches) {}
+
+    private static final int MAX_AUX_SCAN_CACHE_ENTRIES = 512;
+    private static final java.util.concurrent.ConcurrentHashMap<AuxObjectScanKey, AuxObjectScan>
+            AUX_OBJECT_SCAN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static AuxObjectScan scanRecordedAuxObjects(Path segmentDir, String dirName) {
         Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
         if (aux == null) {
-            return List.of();
+            return new AuxObjectScan(List.of(), List.of());
+        }
+        Path normalized = aux.toAbsolutePath().normalize();
+        AuxObjectScanKey key;
+        try {
+            key = new AuxObjectScanKey(
+                    normalized,
+                    Files.getLastModifiedTime(normalized).toMillis(),
+                    Files.size(normalized),
+                    dirName);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        AuxObjectScan cached = AUX_OBJECT_SCAN_CACHE.get(key);
+        if (cached != null) {
+            return cached;
         }
         java.util.Map<String, TraceSegmentCarriedState.BrokenMonitor> breaks =
                 new java.util.LinkedHashMap<>();
         java.util.Map<Integer, String> mainAt = new java.util.HashMap<>();
+        java.util.Map<String, TraceSegmentCarriedState.ConsumedGiantRing> touches =
+                new java.util.LinkedHashMap<>();
+        java.util.Map<String, Set<Integer>> slotsThisFrame = new java.util.HashMap<>();
+        int currentFrame = Integer.MIN_VALUE;
         try (BufferedReader reader = TraceFiles.openReader(aux)) {
             String line;
             while ((line = reader.readLine()) != null) {
@@ -1046,25 +1074,53 @@ public final class TraceSegmentCarriedStateImport {
                 int slot = parseHex(stringValue(line, "slot"));
                 int x = parseHex(stringValue(line, "x"));
                 int y = parseHex(stringValue(line, "y"));
-                int routine = parseHex(stringValue(line, "routine"));
-                if (slot < 0 || x < 0 || y < 0 || routine < 0) {
+                if (slot < 0 || x < 0 || y < 0) {
                     continue;
                 }
-                String position = x + ":" + y;
-                if (routine == 0x04 && position.equals(mainAt.get(slot))) {
-                    breaks.putIfAbsent(position, new TraceSegmentCarriedState.BrokenMonitor(
-                            dirName, x, y, leadingFrame(line)));
+                int frame = leadingFrame(line);
+                if (frame != currentFrame) {
+                    slotsThisFrame.clear();
+                    currentFrame = frame;
                 }
-                if (routine == 0x02) {
-                    mainAt.put(slot, position);
-                } else {
-                    mainAt.remove(slot);
+                int routine = parseHex(stringValue(line, "routine"));
+                if (routine >= 0) {
+                    String position = x + ":" + y;
+                    if (routine == 0x04 && position.equals(mainAt.get(slot))) {
+                        breaks.putIfAbsent(position, new TraceSegmentCarriedState.BrokenMonitor(
+                                dirName, x, y, frame));
+                    }
+                    if (routine == 0x02) {
+                        mainAt.put(slot, position);
+                    } else {
+                        mainAt.remove(slot);
+                    }
+                }
+                int subtype = parseHex(stringValue(line, "subtype"));
+                if (subtype >= 0) {
+                    String keyStr = x + ":" + y + ":" + subtype;
+                    Set<Integer> slots = slotsThisFrame.computeIfAbsent(keyStr, k -> new LinkedHashSet<>());
+                    if (slots.add(slot) && slots.size() == 2) {
+                        touches.putIfAbsent(keyStr, new TraceSegmentCarriedState.ConsumedGiantRing(
+                                dirName, x, y, subtype, frame));
+                    }
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return List.copyOf(breaks.values());
+        AuxObjectScan scanned = new AuxObjectScan(
+                List.copyOf(breaks.values()),
+                List.copyOf(touches.values()));
+        if (AUX_OBJECT_SCAN_CACHE.size() >= MAX_AUX_SCAN_CACHE_ENTRIES) {
+            AUX_OBJECT_SCAN_CACHE.clear();
+        }
+        AUX_OBJECT_SCAN_CACHE.put(key, scanned);
+        return scanned;
+    }
+
+    static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
+            Path segmentDir, String dirName) {
+        return scanRecordedAuxObjects(segmentDir, dirName).brokenMonitors();
     }
 
     /**
@@ -1084,43 +1140,7 @@ public final class TraceSegmentCarriedStateImport {
      */
     static List<TraceSegmentCarriedState.ConsumedGiantRing> recordedGiantRingTouches(
             Path segmentDir, String dirName) {
-        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
-        if (aux == null) {
-            return List.of();
-        }
-        java.util.Map<String, TraceSegmentCarriedState.ConsumedGiantRing> touches =
-                new java.util.LinkedHashMap<>();
-        java.util.Map<String, Set<Integer>> slotsThisFrame = new java.util.HashMap<>();
-        int currentFrame = Integer.MIN_VALUE;
-        try (BufferedReader reader = TraceFiles.openReader(aux)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (!line.contains("\"object_state\"")) {
-                    continue;
-                }
-                int frame = leadingFrame(line);
-                if (frame != currentFrame) {
-                    slotsThisFrame.clear();
-                    currentFrame = frame;
-                }
-                int slot = parseHex(stringValue(line, "slot"));
-                int x = parseHex(stringValue(line, "x"));
-                int y = parseHex(stringValue(line, "y"));
-                int subtype = parseHex(stringValue(line, "subtype"));
-                if (slot < 0 || x < 0 || y < 0 || subtype < 0) {
-                    continue;
-                }
-                String key = x + ":" + y + ":" + subtype;
-                Set<Integer> slots = slotsThisFrame.computeIfAbsent(key, k -> new LinkedHashSet<>());
-                if (slots.add(slot) && slots.size() == 2) {
-                    touches.putIfAbsent(key, new TraceSegmentCarriedState.ConsumedGiantRing(
-                            dirName, x, y, subtype, frame));
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return List.copyOf(touches.values());
+        return scanRecordedAuxObjects(segmentDir, dirName).giantRingTouches();
     }
 
     /** A top-level scalar of one aux JSON line, unquoted, or {@code null}. */

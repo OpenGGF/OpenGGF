@@ -6,6 +6,7 @@ import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.mods.code.ModApiSignatureSurface;
 import com.openggf.mods.code.ModApiSurfaceInventory;
 import com.openggf.physics.GroundSensor;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import org.junit.jupiter.api.Test;
@@ -125,8 +126,7 @@ class TestModApiSignatureSurface {
 
     @Test
     void annotatedClasspathInventoryExactlyMatchesRecursiveSurface() {
-        Set<String> annotated = new ClassFileImporter()
-                .importPath(TestSessionOutputPaths.compiledClasses())
+        Set<String> annotated = SharedArchUnitClasses.production()
                 .stream()
                 .filter(type -> type.isAnnotatedWith(ModApi.class))
                 .map(type -> type.getName())

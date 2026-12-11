@@ -1130,6 +1130,14 @@ public final class AudioPresentationProducer {
         }
     }
 
+    /** Requests a live FM core switch on the active SMPS session, if present. */
+    public void setFmCore(com.openggf.audio.synth.FmCoreSelection target) {
+        Objects.requireNonNull(target, "target");
+        if (smpsSession != null) {
+            smpsSession.setFmCore(target);
+        }
+    }
+
     public void close() {
         assertOwnerThread();
         if (closed) {

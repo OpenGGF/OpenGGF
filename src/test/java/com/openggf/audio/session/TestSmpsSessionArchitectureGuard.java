@@ -7,6 +7,7 @@ import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.synth.Synthesizer;
 import com.openggf.audio.synth.VirtualSynthesizer;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -173,14 +174,7 @@ class TestSmpsSessionArchitectureGuard {
     }
 
     private JavaClasses production() {
-        // Same compiled inputs and import scope for each rule in this class.
-        // Adversarial fixture imports remain independent.
-        if (importedClasses == null) {
-            importedClasses = new ClassFileImporter()
-                    .withImportOption(new ImportOption.DoNotIncludeTests())
-                    .importPackages("com.openggf");
-        }
-        return importedClasses;
+        return SharedArchUnitClasses.production();
     }
 
     private static boolean isAllowedPhysicalOwner(String ownerName) {

@@ -299,7 +299,7 @@ public final class PlayScreen implements Screen {
         } else {
             valley.draw(canvas, look, light, tint);
         }
-        WorldWeather.draw(game, shell.ticks, canvas);
+        WorldWeather.draw(game, shell.ticks, canvas, onFarm ? farm.camera() : 0);
         // Night's partial fade (NightShade's seasonal schedule): over the world, under the HUD.
         int shade = starpost.core.NightShade.alpha(game.calendar);
         if (shade > 0) {

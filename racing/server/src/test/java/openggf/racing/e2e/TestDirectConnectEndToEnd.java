@@ -147,7 +147,7 @@ class TestDirectConnectEndToEnd {
                         "OPEN", null, 8, FP,
                         List.of("s3k:0:0", "s3k:0:1", "s3k:1:0"), true),
                 hostIdentity, TrackValidationProfileSource.none());
-        proxy = new LatencyProxy("127.0.0.1", server.port(), 120);
+        proxy = new LatencyProxy("127.0.0.1", server.port(), 15);
 
         RaceClient host = RaceClient.connect(
                         URI.create("ws://127.0.0.1:" + server.port() + "/race"),
