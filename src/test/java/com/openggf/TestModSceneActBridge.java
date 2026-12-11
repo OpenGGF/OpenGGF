@@ -483,6 +483,9 @@ class TestModSceneActBridge {
         com.openggf.game.palette.PaletteWriteSupport.resolvePendingFrameWrites(registry,level,null,null);
         assertNotNull(GameServices.level().getAnimatedPaletteManager(),"contributed palette animation survives load");
         assertTrue(harness.findings().isEmpty(),harness.findings().toString());
+        // Midday: the claims' unlit colours (the act opens at 06:00, under the dawn glow).
+        call(calendar,"set",1,0,10,720); runner.stepIdleFrames(1);
+        com.openggf.game.palette.PaletteWriteSupport.resolvePendingFrameWrites(registry,level,null,null);
         List<int[]> originals=new ArrayList<>();
         for(int line=0;line<4;line++) for(int color=0;color<16;color++)
             if("starpost-valley:seasons".equals(registry.ownerAt(com.openggf.game.palette.PaletteSurface.NORMAL,line,color))) {
@@ -495,10 +498,10 @@ class TestModSceneActBridge {
         var colour=loader.loadClass("starpost.realvalley.ActSeasons").getMethod("colour",int.class,tone,int.class,boolean.class);
         var hud=level.getPalette(1).getColor(5); int host=sega(hud);
         var snapshot=loop.resolveGameplayModeContext().getRewindRegistry().capture();
-        // Dusk and night begin at the season's times (NightShade's schedule: step 0 sunset, 1 night).
-        var start=loader.loadClass("starpost.core.NightShade").getMethod("start",int.class,int.class);
+        // Minutes where each season's light is exactly one palette (Daylight: midday, sunset peak, night).
+        var plateau=loader.loadClass("starpost.core.Daylight").getMethod("plateau",int.class,int.class);
         for(int season=0;season<4;season++) for(int light=0;light<3;light++) {
-            call(calendar,"set",1,season,10,light==0?720:(int)start.invoke(null,season,light-1));
+            call(calendar,"set",1,season,10,(int)plateau.invoke(null,season,light));
             runner.stepIdleFrames(1);
             com.openggf.game.palette.PaletteWriteSupport.resolvePendingFrameWrites(registry,level,null,null);
             Object map=tone.getConstructor(int.class).newInstance(season);

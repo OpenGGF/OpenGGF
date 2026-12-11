@@ -43,6 +43,19 @@ public final class NightShade {
         };
     }
 
+    /**
+     * Sunrise: the clock minute a season's dawn glow peaks before fading to neutral daylight
+     * (Daylight). The day starts at 06:00, so winter and autumn begin it still in the dark.
+     */
+    public static int sunrise(int season) {
+        return switch (season) {
+            case Calendar.SPRING -> 6 * 60 + 30;
+            case Calendar.SUMMER -> 6 * 60;
+            case Calendar.FALL -> 7 * 60;
+            default -> 7 * 60 + 30;  // winter
+        };
+    }
+
     /** The palette light for a season at a clock minute: 0 day, 1 dusk (from sunset), 2 night. */
     public static int light(int season, int minutes) {
         return minutes >= start(season, 1) ? 2 : minutes >= start(season, 0) ? 1 : 0;
@@ -50,7 +63,12 @@ public final class NightShade {
 
     /** The shade's alpha for a season at a clock minute (minutes run past 24:00 after midnight). */
     public static int alpha(int season, int minutes) {
-        int shade = level(0);
+        return alpha(season, (float) minutes);
+    }
+
+    /** The shade's alpha between clock steps, so each ramp rises a little every frame. */
+    public static int alpha(int season, float minutes) {
+        float shade = level(0);
         for (int rise = 1; rise <= RISES; rise++) {
             int begins = start(season, rise);
             if (begins == NEVER || minutes <= begins) {
@@ -59,12 +77,12 @@ public final class NightShade {
             int from = level(rise - 1), to = level(rise);
             shade = minutes >= begins + RAMP ? to : from + (to - from) * (minutes - begins) / RAMP;
         }
-        return shade;
+        return (int) shade;
     }
 
-    /** The current shade for a game's calendar. */
+    /** The current shade for a game's calendar, between its ten-minute steps. */
     public static int alpha(Calendar calendar) {
-        return alpha(calendar.season(), calendar.minutes());
+        return alpha(calendar.season(), calendar.exactMinutes());
     }
 
     private static int pick(int step, int sunset, int first, int second, int third) {

@@ -289,7 +289,10 @@ public final class PlayScreen implements Screen {
         Game game = shell.game;
         Art.Seasonal look = shell.art.season(game.calendar.season());
         int light = game.calendar.light();
-        SceneDraw tint = lightTint(light);
+        // The day's light (Daylight): continuous weights, so sky and tint never cut.
+        float dusk = starpost.core.Daylight.dusk(game.calendar), night = starpost.core.Daylight.night(game.calendar);
+        look.relight(dusk, night);
+        SceneDraw tint = lightTint(dusk, night);
         if (awaitingAct && !onFarm) {
             canvas.fill(0, 0, canvas.width(), canvas.height(), 0xFF000000);
             return;
@@ -319,6 +322,15 @@ public final class PlayScreen implements Screen {
     /** The world's tint at a light (0 day, 1 dusk, 2 night), for anything drawn into the valley from outside it. */
     public static SceneDraw lightTint(int light) {
         return SceneDraw.plain().withTint(light == 0 ? 0xFFFFFFFF : light == 1 ? 0xFFFFC8A0 : 0xFF6D80C8);
+    }
+
+    /** The world's tint under Daylight's weights: white, the dusk tint and the night tint, mixed. */
+    public static SceneDraw lightTint(float dusk, float night) {
+        float day = Math.max(0, 1 - dusk - night);
+        int r = Math.round(day * 0xFF + dusk * 0xFF + night * 0x6D);
+        int g = Math.round(day * 0xFF + dusk * 0xC8 + night * 0x80);
+        int b = Math.round(day * 0xFF + dusk * 0xA0 + night * 0xC8);
+        return SceneDraw.plain().withTint(0xFF000000 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b));
     }
 
     /** The fold: Green Hill's checker closes from top and bottom like a shutter, then opens on the other view. */

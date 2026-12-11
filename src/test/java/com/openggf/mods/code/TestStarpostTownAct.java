@@ -203,6 +203,47 @@ class TestStarpostTownAct {
         assertEquals(1,light.invoke(null,summer,19*60+30),"summer is still dusk at 19:30");
         assertEquals(2,light.invoke(null,summer,20*60));
     }
+    /**
+     * The valley's light never cuts: at 42 frames a game minute, from 06:00 to 02:00 in every
+     * season, no palette colour moves more than one Mega Drive level (0x24-0x25) between frames,
+     * the world tint and the shade move by at most a step of rounding, and the old three-light
+     * model would have jumped (so the comparison can fail).
+     */
+    @Test void dayLightingIsContinuousAcrossTheWholeDay() throws Exception {
+        var daylight=loader.loadClass("starpost.core.Daylight");
+        var dusk=daylight.getMethod("dusk",int.class,float.class);
+        var night=daylight.getMethod("night",int.class,float.class);
+        var lit=loader.loadClass("starpost.art.Tone").getMethod("lit",int.class,float.class,float.class,boolean.class);
+        var sky=loader.loadClass("starpost.art.Tone").getMethod("sky",int.class,int.class);
+        var alpha=loader.loadClass("starpost.core.NightShade").getMethod("alpha",int.class,float.class);
+        int[] colours={0xFF2449FF,0xFF6D92FF,0xFFB6DBFF,0xFFFFFFFF,0xFF24B600,0xFF006D00,0xFFB66D24,0xFF6D2400,0xFF0049DB};
+        int oldModelJump=0;
+        for (int season=0; season<4; season++) {
+            int[] previous=null; int previousShade=-1; float previousDusk=-1, previousNight=-1;
+            for (int frame=0; frame<=(26*60-6*60)*42; frame++) {
+                float minute=6*60+frame/42f;
+                float d=(float)dusk.invoke(null,season,minute), n=(float)night.invoke(null,season,minute);
+                assertTrue(d>=0 && n>=0 && d+n<=1.0001f,"weights at "+minute);
+                if (previousDusk>=0) {
+                    assertTrue(Math.abs(d-previousDusk)<0.002f && Math.abs(n-previousNight)<0.002f,"weights jump at "+season+":"+minute);
+                }
+                int[] now=new int[colours.length];
+                for (int c=0; c<colours.length; c++) now[c]=(int)lit.invoke(null,colours[c],d,n,false);
+                if (previous!=null) for (int c=0; c<colours.length; c++) for (int shift=0; shift<=16; shift+=8) {
+                    int step=Math.abs((now[c]>>>shift&255)-(previous[c]>>>shift&255));
+                    assertTrue(step<=0x25,"colour "+Integer.toHexString(colours[c])+" jumps "+step+" at season "+season+" minute "+minute);
+                }
+                int shade=(int)alpha.invoke(null,season,minute);
+                if (previousShade>=0) assertTrue(Math.abs(shade-previousShade)<=1,"shade jumps at "+season+":"+minute);
+                previous=now; previousShade=shade; previousDusk=d; previousNight=n;
+            }
+        }
+        // The old model switched straight from day to sunset: the comparison above must be able to fail.
+        for (int c:colours) oldModelJump=Math.max(oldModelJump,Math.abs(((int)sky.invoke(null,c,1)&255)-(c&255)));
+        assertTrue(oldModelJump>0x25,"a day-to-sunset cut moves a colour by more than one level");
+        assertEquals(0f,(float)dusk.invoke(null,0,12*60f)); assertEquals(0f,(float)night.invoke(null,0,12*60f));
+        assertEquals(1f,(float)night.invoke(null,3,25*60f),"winter's small hours are full night");
+    }
     @Test void padActionOpensPicturesFreezesPlayerAndGiftingUsesExistingInventory() throws Exception {
         launch("sonic"); Object dandel=villager("dandel");
         moveTo(Math.round((float)call(dandel,"x")),173); action();
