@@ -45,8 +45,9 @@ class TestFbzToSandopolisTransition {
 
         boss.updateExitReadyForTest();
         verify(main).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
-        // loc_86334 presses A only on a pushing frame; the plain RIGHT word has no pressed byte.
-        assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(main));
+        // loc_86334 writes (right<<8)|right (sonic3k.asm:181383): RIGHT is held and
+        // pressed, A is neither. The engine consumes only the pressed jump bit.
+        assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(main) & AbstractPlayableSprite.INPUT_JUMP);
         verify(main).setLogicalInputState(false, false, false, true, false, false);
         verify(main, never()).writeLogicalInputAndCurrentFollowerHistory(anyInt(), anyBoolean());
         verify(services, never()).requestZoneAndAct(anyInt(), anyInt(), anyBoolean());
@@ -54,6 +55,35 @@ class TestFbzToSandopolisTransition {
         boss.updateExitReadyForTest();
         verify(services).requestZoneAndAct(Sonic3kZoneIds.ZONE_SOZ, 0, true);
         assertTrue(boss.isDestroyed());
+    }
+
+    @Test void heldAAfterAPushingFrameCarriesNoJumpPressThroughThePublicSetter() {
+        AbstractPlayableSprite main = mock(AbstractPlayableSprite.class);
+        // Run the real public setter, which writes pressed = held. A regression that
+        // published the word through it alone would leave A pressed on the hold frame.
+        doCallRealMethod().when(main).setForcedInputMask(anyInt());
+        doCallRealMethod().when(main).getForcedInputMask();
+        when(main.getPushing()).thenReturn(true, false);
+        Camera camera = mock(Camera.class);
+        ObjectServices services = mock(ObjectServices.class);
+        when(services.playerQuery()).thenReturn(new ObjectPlayerQuery(() -> main, List::of));
+        when(services.camera()).thenReturn(camera);
+        when(camera.getY()).thenReturn((short) 0x0700);
+        FbzEndBossInstance boss = new FbzEndBossInstance(
+                new ObjectSpawn(0x307C, 0x648, FbzEndBossInstance.OBJECT_ID, 0, 0, false, 0));
+        boss.setServices(services);
+        boss.clearExitInputTimerForTest();
+        int aRight = AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP;
+
+        // loc_86346 (sonic3k.asm:181389-181393): pushing writes A|right to both bytes.
+        boss.updateExitReadyForTest();
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP,
+                PlayableSpriteInternalAccess.forcedPressedMask(main) & AbstractPlayableSprite.INPUT_JUMP);
+
+        // loc_86334's $1F hold (181384-181387): A|right held, only right pressed.
+        boss.updateExitReadyForTest();
+        assertEquals(aRight, main.getForcedInputMask());
+        assertEquals(0, PlayableSpriteInternalAccess.forcedPressedMask(main) & AbstractPlayableSprite.INPUT_JUMP);
     }
 
     @Test void exactThresholdTransitionsBeforeAnyInputOrFollowerHistoryWrite() {

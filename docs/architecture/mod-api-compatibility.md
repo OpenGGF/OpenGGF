@@ -826,6 +826,15 @@ and `AbstractPlayableSprite.hasLatchedSolidObjectBinding()` exposes
 it to restore reconciliation. This updates the unpublished 0.7 candidate pin in
 place; the descriptor and runtime version remain 0.7.0, with no published baseline.
 
+`PlayerRewindExtra.forcedInputMask()` keeps its `int` signature but now carries
+two bytes of the forced logical pad word: the held byte (`Ctrl_*_held_logical`)
+in bits 0-7, as before, and the separate pressed byte (`Ctrl_*_pressed_logical`)
+in bits 8-15. Scripted objects such as loc_86334 can hold a button without
+pressing it, so the two bytes differ. A creator reading the value as a held mask
+should mask it with `0xFF`. The signature pin is unchanged; the descriptor and
+`ModApiVersion` description remain unpublished candidate `0.7.0`, and no published
+baseline changes.
+
 Player raw-frame ownership now separates object scripts from player abilities.
 `AbstractPlayableSprite.setAbilityMappingFrameControl(boolean)` and
 `PlayerRewindExtra.abilityMappingFrameControl` preserve that distinction through

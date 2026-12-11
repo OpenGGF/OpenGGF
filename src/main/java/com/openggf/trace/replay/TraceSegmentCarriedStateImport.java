@@ -1111,6 +1111,11 @@ public final class TraceSegmentCarriedStateImport {
                 return null;
             }
             firstLevelRow = false;
+            if (counter.wrapped()) {
+                unresolved.add("AIZ_vine_angle: " + s.dir() + " drops Level_frame_counter from $FFFF;"
+                        + " a 16-bit wrap and a reload are indistinguishable there");
+                return null;
+            }
             if (counter.first() != 1) {
                 unresolved.add("AIZ_vine_angle: " + s.dir() + " starts at Level_frame_counter "
                         + counter.first() + ", not its load's first iteration");
@@ -1137,10 +1142,13 @@ public final class TraceSegmentCarriedStateImport {
      * One segment's recorded {@code Level_frame_counter} column: the first value,
      * ChangeRingFrame calls in the epochs that a reload closed inside the
      * segment (maximum - 1 each), and the maximum of the epoch still open at its
-     * last row.
+     * last row. {@code Level_frame_counter} is a word ({@code addq.w},
+     * sonic3k.asm:7921), so after $FFFF iterations it wraps to 0, which a reload
+     * also shows; {@code wrapped} flags any drop from $FFFF so the caller reports
+     * the count as unresolved instead of closing an epoch on it.
      */
     record LevelLoopCounter(int first, int firstVblankCounter, long closedEpochIterations,
-            int openEpochMax) { }
+            int openEpochMax, boolean wrapped) { }
 
     static LevelLoopCounter recordedLevelLoopCounter(Path segmentDir) {
         Path physics = TraceFiles.resolve(segmentDir, "physics.csv");
@@ -1163,6 +1171,7 @@ public final class TraceSegmentCarriedStateImport {
             int previous = 0;
             int epochMax = 0;
             long closed = 0;
+            boolean wrapped = false;
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] cells = line.split(",");
@@ -1171,6 +1180,7 @@ public final class TraceSegmentCarriedStateImport {
                     first = value;
                     firstVblank = Integer.parseInt(cells[vblankColumn].trim(), 16);
                 } else if (value < previous) {
+                    wrapped |= previous == 0xFFFF;
                     closed += Math.max(0, epochMax - 1);
                     epochMax = 0;
                 }
@@ -1178,7 +1188,7 @@ public final class TraceSegmentCarriedStateImport {
                 previous = value;
             }
             return first == null ? null
-                    : new LevelLoopCounter(first, firstVblank, closed, epochMax);
+                    : new LevelLoopCounter(first, firstVblank, closed, epochMax, wrapped);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -1235,8 +1245,10 @@ public final class TraceSegmentCarriedStateImport {
      * break, which sets its respawn bit 0 (sonic3k.asm:40710); a monitor that
      * loads broken stays at routine $02 (sonic3k.asm:40510-40518). The
      * recorder samples slots near the player, and a break needs player
-     * contact. At import each break is confirmed against the loaded level's
-     * monitor placements (same position).
+     * contact. This scan does not filter by object type: any slot stepping
+     * from $02 to $04 in place is collected. The monitor filter is applied at
+     * import, where each break is confirmed against the loaded level's monitor
+     * placements (same position).
      */
     static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
             Path segmentDir, String dirName) {
