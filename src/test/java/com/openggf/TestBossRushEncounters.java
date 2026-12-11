@@ -30,6 +30,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.LevelHudCoverAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.PreparedLevelWorkerTestSync;
+import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
@@ -88,6 +89,9 @@ class TestBossRushEncounters {
     private static final int NATIVE_CAMERA_Y_HALF_WINDOW = 0x20;
     private static final int DISSOLVE_MIDPOINT = 11;
     private static final int DISSOLVE_END = 22;
+    // Leave the gameplay terrain pass enabled while filtering out player and object sprites.
+    private static final LevelManager.LevelRenderOptions DISSOLVE_TERRAIN =
+            new LevelManager.LevelRenderOptions(false, false, true, false, false, false, false);
     private static final List<GamepadStateSource.DeviceState> NEUTRAL_PAD = connectedPad(-1);
 
     @TempDir Path temp;
@@ -101,6 +105,8 @@ class TestBossRushEncounters {
     private int screenWidth = WIDTH;
     private Path rulesCaptureDirectory;
     private Path captureDirectory;
+    private Path integrationCaptureDirectory;
+    private Handoff handoff;
     private Dissolve dissolve;
     private int nextDissolveCheckpoint;
     private String previousSaveRoot;
@@ -208,6 +214,9 @@ class TestBossRushEncounters {
                 if (render) {
                     captureDirectory = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-seamless-chain");
                     Files.createDirectories(captureDirectory);
+                    integrationCaptureDirectory = TestSessionOutputPaths.diagnostics(
+                            Path.of("target"), "boss-rush-mvp-integration");
+                    Files.createDirectories(integrationCaptureDirectory);
                     initRulesCaptureDirectory();
                 }
                 open(new BossRushTestDriver(3, 3, false, false, 0, 1, 2, 3, 4, 5, 6, 7)
@@ -258,7 +267,9 @@ class TestBossRushEncounters {
                 if (rulesCaptureDirectory != null) {
                     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
                     loop.modSceneHost.draw(SceneSurface.projection(WIDTH, HEIGHT), new int[]{0, 0, WIDTH, HEIGHT});
-                    saveRulesCapture("results", ScreenshotCapture.captureFramebuffer(WIDTH, HEIGHT));
+                    var results = ScreenshotCapture.captureFramebuffer(WIDTH, HEIGHT);
+                    saveRulesCapture("results", results);
+                    saveIntegrationCapture("results", results);
                 }
                 assertNull(dissolve, "the last transition completed its dissolve");
             } finally {
@@ -271,7 +282,6 @@ class TestBossRushEncounters {
     }
 
     private void advanceSeamlessly(int source, int elapsed, int rings, ShieldType shield) throws Exception {
-        PreparedLevelWorkerTestSync.awaitSubmittedWork();
         var level = GameServices.level();
         var camera = GameServices.camera();
         var runway = BossRushTestDriver.runway(source);
@@ -291,7 +301,6 @@ class TestBossRushEncounters {
             case 5 -> 0x30; // Hop later so the first wrap samples below the top of the follow window.
             default -> 0;
         };
-        RgbaImage outgoing = null;
         advanceUntil(() -> camera.getMaxX() > ARENA_MAX[source] || driver.step.playerDead(),
                 850, route + " native escape widens the bounds");
         assertFalse(driver.step.playerDead(), route + " alive at escape: " + driver.step);
@@ -302,6 +311,7 @@ class TestBossRushEncounters {
             // Sonic through the alternating native shield animation.
             tick();
         }
+        handoff = new Handoff(source, route, elapsed, runway.left());
         input.handleKeyEvent(right, GLFW_PRESS);
         for (int frame = 0; frame < 1100; frame++) {
             int previousCameraX = camera.getX();
@@ -322,6 +332,8 @@ class TestBossRushEncounters {
             assertTrue(driver.handle.isActive(), route + " keeps the hosted run alive");
             if (level.getCurrentZone() != source) {
                 assertTrue(wrapped, route + " completes its first runway wrap before install");
+                assertTrue(handoff.previewComplete, route + " completes the background crossfade before install");
+                assertFalse(driver.restStopVisible(), route + " dismisses the rest stop before install");
                 assertEquals(source + 1, level.getCurrentZone());
                 assertEquals(installCount + 1, level.preparedLevelInstallCount(), route + " uses the prepared build");
                 assertEquals(screenX, player().getCentreX() - camera.getXCopy(), route + " preserves screen X");
@@ -335,14 +347,30 @@ class TestBossRushEncounters {
                 assertEquals(elapsed, HudProfileAccess.hostTimeFrames(hud), route + " rendered clock");
                 assertSupplies(rings, shield, route + " dissolve frame 0");
                 assertFalse(GameServices.gameState().isBossFightActive(), route + " awaits the native arena");
-                dissolve = new Dissolve(source + 1, level.getCurrentAct(), level.getFrameCounter(), route, rings, shield);
+                dissolve = new Dissolve(source + 1, level.getCurrentAct(), level.getFrameCounter(), route,
+                        rings, shield, handoff.background);
                 nextDissolveCheckpoint = DISSOLVE_MIDPOINT;
                 Scroll installScroll = scrollOutput();
                 if (captureDirectory != null) {
-                    assertNotNull(outgoing);
-                    var firstPicture = drawGameplay();
-                    assertEquals(outgoing.argb(160, 120), firstPicture.argb(160, 120),
+                    assertNotNull(handoff.lastGameplay);
+                    handoff.background.register();
+                    var firstTerrain = drawGameplay(DISSOLVE_TERRAIN);
+                    var liveBackground = handoff.background.last();
+                    handoff.background.captureInstallDifference(route, handoff.lastPreview, liveBackground);
+                    RunwayBackgroundProbe.assertSameRgb(handoff.lastPreview, liveBackground,
+                            route + " installs the final preview background without a pop");
+                    if (source == 0) {
+                        var pixels = liveBackground.pixels().clone();
+                        pixels[0] ^= 1;
+                        var brokenBackground = new RgbaImage(WIDTH, HEIGHT, pixels);
+                        var mismatch = assertThrows(AssertionFailedError.class,
+                                () -> RunwayBackgroundProbe.assertSameRgb(handoff.lastPreview, brokenBackground,
+                                        route + " deliberately corrupt install background"));
+                        System.out.println("Background-pop negative control failed as expected. " + mismatch.getMessage());
+                    }
+                    assertEquals(handoff.lastTerrainPixel, firstTerrain.argb(160, 120),
                             route + " starts with the retained world");
+                    assertDissolvePlayer(dissolve, route + " dissolve frame 0");
                 }
                 input.handleKeyEvent(right, GLFW_RELEASE);
                 // Rebuild at the same destination camera and counter, after observing
@@ -358,6 +386,7 @@ class TestBossRushEncounters {
                 driver.arenaStep = -1;
                 System.out.printf("%s installed at camera %04X after %d frames with clock %d%n",
                         route, (int) camera.getXCopy(), frame + 1, elapsed);
+                handoff = null;
                 return;
             }
             pads = NEUTRAL_PAD;
@@ -369,6 +398,10 @@ class TestBossRushEncounters {
                 assertTrue(driver.restStopVisible(), route + " opens a rest stop");
                 assertEquals("CONTINUE", driver.restStopFocus(), route + " defaults to Continue");
                 assertTrue(driver.restStopOffersRings(), route + " Restock offers rings");
+                if (integrationCaptureDirectory != null) {
+                    loop.renderHostedRunOverlay();
+                    saveIntegrationCapture(route + "-rest-card", ScreenshotCapture.captureFramebuffer(WIDTH, HEIGHT));
+                }
                 if (holdingForContinue) {
                     assertTrue(driver.restStopOffersShield());
                     assertEquals(List.of("EHZ 0:07.48  PB -0:00.10", "TOTAL 0:07.48  RUN -0:00.10"),
@@ -383,9 +416,6 @@ class TestBossRushEncounters {
                 assertSupplies(currentRings, currentShield, route + " runway");
                 assertFalse(player().isHurt(), route + " runway stays safe");
                 assertEquals(0, player().getInvulnerableFrames(), route + " runway runs without invulnerability");
-            }
-            if (onRunway && captureDirectory != null) {
-                outgoing = drawGameplay();
             }
             boolean justWrapped = onRunway && camera.getX() < previousCameraX;
             if (justWrapped && ++wraps == 2 && holdingForContinue) {
@@ -407,8 +437,8 @@ class TestBossRushEncounters {
                     assertTrue(player().getGSpeed() > 0, route + " player runs across the grass");
                     assertFeetClear(route);
                 }
-                if (outgoing != null) {
-                    ScreenshotCapture.savePNG(outgoing, captureDirectory.resolve(route + "-first-wrap.png"));
+                if (handoff.lastGameplay != null) {
+                    ScreenshotCapture.savePNG(handoff.lastGameplay, captureDirectory.resolve(route + "-first-wrap.png"));
                 }
                 // The original wrap framing probe needs an uninterrupted approach. Use the
                 // card after sampling that wrap, while the arena clearance is still in progress.
@@ -711,6 +741,10 @@ class TestBossRushEncounters {
         ScreenshotCapture.savePNG(frame, rulesCaptureDirectory.resolve(name + ".png"));
     }
 
+    private void saveIntegrationCapture(String name, RgbaImage frame) throws Exception {
+        ScreenshotCapture.savePNG(frame, integrationCaptureDirectory.resolve(name + ".png"));
+    }
+
     private void saveOverlayCapture(String name) throws Exception {
         if (rulesCaptureDirectory != null) {
             drawGameplay();
@@ -921,9 +955,62 @@ class TestBossRushEncounters {
     }
 
     private void tick() throws Exception {
+        int previousFrame = handoff == null ? -1 : GameServices.level().getFrameCounter();
         if (!loop.ownsGameplayFadeLifecycle()) loop.resolveFadeManager().update();
         loop.step();
+        if (handoff != null) handoff.observe(previousFrame);
         checkDissolve();
+    }
+
+    private final class Handoff {
+        private final int source;
+        private final String route;
+        private final int elapsed;
+        private final int runwayLeft;
+        private final RunwayBackgroundProbe background = new RunwayBackgroundProbe();
+        private boolean started;
+        private int fadeStart = -1;
+        private boolean previewComplete;
+        private RgbaImage lastPreview;
+        private RgbaImage lastGameplay;
+        private int lastTerrainPixel;
+
+        private Handoff(int source, String route, int elapsed, int runwayLeft) {
+            this.source = source;
+            this.route = route;
+            this.elapsed = elapsed;
+            this.runwayLeft = runwayLeft;
+        }
+
+        private void observe(int previousFrame) throws Exception {
+            var level = GameServices.level();
+            if (level.getCurrentZone() != source || !LevelFrameRuntimeAccess.excludesRunwayPlacement(level, runwayLeft)) {
+                return;
+            }
+            assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), route + " runway and rest-card clock");
+            if (!started) {
+                // This overload submits on runway entry. Keep the unpaced script
+                // from racing the worker while leaving readiness to the next live step.
+                PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                started = true;
+                if (integrationCaptureDirectory != null) background.register();
+            }
+            if (fadeStart < 0 && background.hasPreview()) fadeStart = previousFrame;
+            previewComplete = background.previewComplete();
+            if (driver.handle.encounterReady()) {
+                assertTrue(previewComplete, route + " readiness includes the background crossfade");
+            }
+            if (integrationCaptureDirectory != null) {
+                lastGameplay = drawGameplay();
+                if (previewComplete) lastPreview = background.last();
+                if (fadeStart >= 0 && level.getFrameCounter() - fadeStart == DISSOLVE_MIDPOINT) {
+                    saveIntegrationCapture(route + "-crossfade-midpoint", lastGameplay);
+                }
+                if (previewComplete && !driver.restStopVisible() && driver.handle.encounterReady()) {
+                    lastTerrainPixel = drawGameplay(DISSOLVE_TERRAIN).argb(160, 120);
+                }
+            }
+        }
     }
 
     private void checkDissolve() throws Exception {
@@ -943,11 +1030,14 @@ class TestBossRushEncounters {
         assertFalse(player().getDead(), label + " player is alive");
         assertFalse(loop.resolveFadeManager().isActive(), label + " is in the live scene");
         assertSupplies(dissolve.rings(), dissolve.shield(), label);
+        if (captureDirectory != null) assertDissolvePlayer(dissolve, label);
         if (age == DISSOLVE_MIDPOINT) {
             assertBodyVisible(label);
             if (captureDirectory != null) {
-                ScreenshotCapture.savePNG(drawGameplay(),
-                        captureDirectory.resolve(dissolve.route() + "-dissolve-midpoint.png"));
+                var picture = drawGameplay();
+                String name = dissolve.route() + "-dissolve-midpoint";
+                ScreenshotCapture.savePNG(picture, captureDirectory.resolve(name + ".png"));
+                saveIntegrationCapture(name, picture);
             }
             nextDissolveCheckpoint = DISSOLVE_END;
         } else {
@@ -955,7 +1045,13 @@ class TestBossRushEncounters {
         }
     }
 
-    private record Dissolve(int zone, int act, int installFrame, String route, int rings, ShieldType shield) { }
+    private void assertDissolvePlayer(Dissolve current, String label) {
+        var playerOnly = new LevelManager.LevelRenderOptions(true, false, true, false, true, true, true);
+        current.background().assertOpaquePlayer(player(), drawGameplay(playerOnly), label);
+    }
+
+    private record Dissolve(int zone, int act, int installFrame, String route, int rings, ShieldType shield,
+                            RunwayBackgroundProbe background) { }
 
     private void advanceUntil(BooleanSupplier done, int limit, String phase) throws Exception {
         for (int i = 0; i < limit && !done.getAsBoolean(); i++) tick();

@@ -60,9 +60,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways
-  and seamless dissolves. Choose Sonic or Tails, starting rings, lives and whether
-  a death retries the current arrival or starts the route again. Rings, shield
+- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways,
+  background crossfades and seamless foreground dissolves. Choose Sonic or Tails,
+  starting rings, lives and whether a death retries the current arrival or starts
+  the route again. Rings, shield
   and lives carry between encounters. Each runway has an untimed rest stop
   offering a plain shield and three rings. The fight HUD shows current times,
   personal-best targets and deltas for completed splits. Clear and game-over

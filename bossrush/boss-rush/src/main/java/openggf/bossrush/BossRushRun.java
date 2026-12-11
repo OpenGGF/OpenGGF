@@ -79,6 +79,7 @@ final class BossRushRun implements RunHost {
         if (phase == Phase.START_RUNWAY) {
             // Retire the outgoing arena before the next native collision list is built.
             handle.startRunway(route.get(encounterIndex).departure().runway());
+            handle.prepareEncounter(route.get(encounterIndex + 1).destination());
             restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size());
             phase = Phase.RUNWAY;
         }
@@ -144,8 +145,6 @@ final class BossRushRun implements RunHost {
             if (encounterIndex + 1 == route.size()) {
                 finish(true);
             } else {
-                var next = route.get(encounterIndex + 1);
-                handle.prepareEncounter(next.zone(), next.act());
                 phase = Phase.ESCAPE;
             }
         } else if (step.playerDead()) {

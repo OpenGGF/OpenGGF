@@ -38,6 +38,7 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     }
 
     public boolean hasPreview() { return level.runway.background() != null; }
+    public boolean previewComplete() { return hasPreview() && level.runway.background().complete(); }
     public RgbaImage last() { return assertNotNullPicture(last); }
 
     private static RgbaImage assertNotNullPicture(RgbaImage image) {
@@ -90,30 +91,12 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     }
 
     public PlayerHudReference drawPlayerHudReference(AbstractPlayableSprite player, int rings) {
+        var withoutPlayerOrHud = drawWithoutPlayer(true);
+        drawPlayerOnce(player);
         var graphics = GameServices.graphics();
         var camera = GameServices.camera();
         int cameraX = camera.getXWithShake();
         int cameraY = camera.getYWithShake();
-        level.setClearColor();
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        // Keep the actual foreground dissolve, zone features and other sprites.
-        level.drawWithRenderOptions(GameServices.sprites(),
-                new LevelManager.LevelRenderOptions(false, true, true, false, true, true, true));
-        GraphicsSceneInternalAccess.flushHostScene(graphics);
-        var withoutPlayerOrHud = ScreenshotCapture.captureFramebuffer(320, 224);
-
-        // Draw the current native mapping once with the terrain priority mask
-        // from the filtered scene. The flowers cover parts of the running pose.
-        graphics.setUseSpritePriorityShader(true);
-        graphics.setCurrentSpriteHighPriority(player.isHighPriority());
-        try {
-            player.getSpriteRenderer().drawFrame(player.getMappingFrame(),
-                    player.getRenderCentreX(), player.getRenderCentreY(), player.getRenderHFlip(), player.getRenderVFlip());
-            graphics.flushWithCamera((short) cameraX, (short) cameraY, (short) 320, (short) 224);
-        } finally {
-            graphics.setUseSpritePriorityShader(false);
-            graphics.setCurrentSpriteHighPriority(false);
-        }
 
         var digits = Integer.toString(rings);
         int palette = GameServices.module().getObjectArtProvider().getHudTextPaletteLine();
@@ -127,6 +110,46 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         }
         graphics.flushWithCamera((short) cameraX, (short) cameraY, (short) 320, (short) 224);
         return new PlayerHudReference(withoutPlayerOrHud, ScreenshotCapture.captureFramebuffer(320, 224), rings);
+    }
+
+    public void assertOpaquePlayer(AbstractPlayableSprite player, RgbaImage actual, String frame) {
+        // Omit other objects from both pictures so the alternating shield mapping
+        // cannot hide the body. Keep rings enabled to retain the gameplay terrain pass.
+        var withoutPlayer = drawWithoutPlayer(false);
+        drawPlayerOnce(player);
+        var once = ScreenshotCapture.captureFramebuffer(320, 224);
+        assertTrue(PlayerHudReference.differences(once, withoutPlayer, 0, 0, 320, 224) > 50,
+                frame + " reference contains visible Sonic pixels");
+        assertSameRgb(once, actual, frame + " single opaque Sonic");
+    }
+
+    public static void assertSameRgb(RgbaImage expected, RgbaImage actual, String frame) {
+        assertEquals(0, PlayerHudReference.differences(expected, actual, 0, 0, 320, 224), frame);
+    }
+
+    private RgbaImage drawWithoutPlayer(boolean includeObjects) {
+        level.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        level.drawWithRenderOptions(GameServices.sprites(),
+                new LevelManager.LevelRenderOptions(false, includeObjects, true, false, true, true, true));
+        GraphicsSceneInternalAccess.flushHostScene(GameServices.graphics());
+        return ScreenshotCapture.captureFramebuffer(320, 224);
+    }
+
+    private void drawPlayerOnce(AbstractPlayableSprite player) {
+        var graphics = GameServices.graphics();
+        var camera = GameServices.camera();
+        // The filtered scene has already rendered the native terrain priority mask.
+        graphics.setUseSpritePriorityShader(true);
+        graphics.setCurrentSpriteHighPriority(player.isHighPriority());
+        try {
+            player.getSpriteRenderer().drawFrame(player.getMappingFrame(),
+                    player.getRenderCentreX(), player.getRenderCentreY(), player.getRenderHFlip(), player.getRenderVFlip());
+            graphics.flushWithCamera(camera.getXWithShake(), camera.getYWithShake(), (short) 320, (short) 224);
+        } finally {
+            graphics.setUseSpritePriorityShader(false);
+            graphics.setCurrentSpriteHighPriority(false);
+        }
     }
 
     public record PlayerHudReference(RgbaImage withoutPlayerOrHud, RgbaImage once, int rings) {
