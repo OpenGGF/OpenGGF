@@ -2,7 +2,6 @@ package com.openggf.level;
 
 import com.openggf.graphics.color.DisplayColorConverter;
 import com.openggf.level.render.PreparedRunwayBackground;
-import com.openggf.level.render.SceneBackgroundPreparation;
 import com.openggf.level.render.ScenePresentationPass;
 import com.openggf.level.render.ZonePictureSource;
 
@@ -42,10 +41,8 @@ final class RunwayBackground {
         int remaining = (travel() - startTravel) * (LevelRunway.DISSOLVE_FRAMES - elapsed) / Math.max(elapsed, 1);
         int x = target.centreX() + camera.getX() - player.getCentreX() - remaining;
         int y = target.centreY() + camera.getY() - player.getCentreY();
-        var background = prepared.open(target.zone(), target.act(), x, y);
         // A queued install consumes the next boundary and publishes its scroll there.
-        background.update(x, y, frame + 1L);
-        var picture = SceneBackgroundPreparation.sample(background, width, height);
+        var picture = prepared.sample(target.zone(), target.act(), x, y, frame + 1L, width, height);
         var graphics = manager.graphicsManager;
         var profile = graphics.getDisplayColorProfile();
         var expansion = graphics.getDisplayColorExpansion();

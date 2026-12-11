@@ -10,7 +10,10 @@ import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.render.ScenePresentationPass;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.TestSessionOutputPaths;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -51,6 +54,23 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     public RgbaImage incoming() {
         var picture = level.runway.background().picture(level.getFrameCounter(), 320, 224);
         return new RgbaImage(picture.width(), picture.height(), picture.argb());
+    }
+
+    public void captureInstallDifference(String route, RgbaImage preview, RgbaImage live) throws IOException {
+        var diff = new RgbaImage(preview.width(), preview.height(), new int[preview.pixels().length]);
+        boolean mismatch = false;
+        for (int i = 0; i < diff.pixels().length; i++) {
+            boolean changed = ((preview.pixels()[i] ^ live.pixels()[i]) & 0xffffff) != 0;
+            diff.pixels()[i] = changed ? 0xffffffff : 0xff000000;
+            mismatch |= changed;
+        }
+        if (mismatch) {
+            var output = TestSessionOutputPaths.diagnostics("boss-rush-background-install");
+            Files.createDirectories(output);
+            ScreenshotCapture.savePNG(preview, output.resolve(route + "-preview.png"));
+            ScreenshotCapture.savePNG(live, output.resolve(route + "-live.png"));
+            ScreenshotCapture.savePNG(diff, output.resolve(route + "-diff.png"));
+        }
     }
 
     public int previewTexture() throws ReflectiveOperationException {

@@ -35,6 +35,8 @@ import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.opentest4j.AssertionFailedError;
 
 import java.io.IOException;
@@ -104,6 +106,92 @@ class TestS2BossRushRunwayAdvance {
     @Test
     void leavingDuringTheFadeRetiresThePreviewTexture() throws Exception {
         runBackgroundRoute(true);
+    }
+
+    // BossRushEncounter.sonic2() at a89c978a79. The mod derives the strip
+    // bounds and wrap point from the native escape camera and a 128 px block.
+    record BossEntry(String name, int zone, int act, int x, int y, int music,
+                     int arenaMin, int arenaMax, int runwaySource) {
+        RunHandle.Encounter encounter() { return new RunHandle.Encounter(zone, act, x, y, music); }
+
+        RunHandle.Runway runway() {
+            int left = arenaMin & -PERIOD;
+            int wrap = arenaMax + 2 * PERIOD;
+            int right = (wrap + 800 + PERIOD - 1) & -PERIOD;
+            return new RunHandle.Runway(runwaySource, 16, left, right, wrap);
+        }
+    }
+
+    record BossHandoff(BossEntry source, BossEntry target) {
+        @Override public String toString() { return source.name() + "-" + target.name(); }
+    }
+
+    private static List<BossHandoff> bossHandoffs() {
+        var entries = List.of(
+                new BossEntry("EHZ", 0, 1, 0x2980, 0x042C, 0x81, 0x28F0, 0x2940, 0x2900),
+                new BossEntry("CPZ", 1, 1, 0x2AA8, 0x04EC, 0x8C, 0x2A20, 0x2A20, 0x2AD0),
+                new BossEntry("ARZ", 2, 1, 0x2898, 0x0463, 0x86, 0x2A40, 0x2A40, 0x2AC0),
+                new BossEntry("CNZ", 3, 1, 0x2918, 0x06EC, 0x83, 0x2860, 0x28E0, 0x2970),
+                new BossEntry("HTZ", 4, 1, 0x2EC0, 0x0510, 0x94, 0x2EE0, 0x2F5E, 0x3090),
+                new BossEntry("MCZ", 5, 1, 0x2178, 0x066C, 0x84, 0x20F0, 0x20F0, 0x21C0),
+                new BossEntry("OOZ", 6, 1, 0x28C0, 0x024C, 0x8F, 0x2880, 0x28C0, 0x2980),
+                new BossEntry("MTZ", 7, 2, 0x2B08, 0x04AC, 0x82, 0, 0, 0));
+        return java.util.stream.IntStream.range(1, entries.size())
+                .mapToObj(i -> new BossHandoff(entries.get(i - 1), entries.get(i))).toList();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("bossHandoffs")
+    void installsTheDisplayedRunwayAndDestinationBackground(BossHandoff handoff) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested(),
+                "The rendered runway route requires the configured surfaceless backend");
+        var source = handoff.source();
+        var encounter = handoff.target().encounter();
+        var spec = new RunSpec("s2", source.zone(), source.act(), "sonic", GameplayRunPolicy.isolatedAct(), null);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, source.x(), source.y());
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), source.zone(), source.act(), settings);
+            beginPolicy(spec);
+            var handle = session.loop().beginHostedRun(spec, new RunHost() { }, reason -> { });
+            session.loop().announceHostedRunLevelReady(false);
+            var level = GameServices.level();
+            var camera = GameServices.camera();
+            var player = session.player();
+            var runway = source.runway();
+            // Begin at the departure strip, after the stock arena has opened.
+            camera.setX((short) (runway.wrapCameraX() - 64));
+            NativePositionOps.writeXPosResetSubpixel(player, camera.getX() + camera.getWidth() / 2);
+            handle.startRunway(runway);
+            handle.setPlayerLoadout(CARRIED_RINGS, ShieldType.BASIC);
+            player.setGSpeed((short) SPEED);
+            player.setXSpeed((short) SPEED);
+            Runnable step = () -> session.step(new Bk2FrameInput(level.getFrameCounter(),
+                    AbstractPlayableSprite.INPUT_RIGHT, 0, false, ""));
+            var probe = new RunwayBackgroundProbe();
+            probe.register();
+            assertTrue(handle.prepareEncounter(encounter));
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            for (int frame = 0; frame < 30 && !handle.encounterReady(); frame++) step.run();
+            assertTrue(handle.encounterReady(), "destination completed its preview");
+            assertTrue(probe.hasPreview());
+            var liveState = probe.liveState();
+            var outgoingTerrain = probe.drawDissolveTerrain();
+            assertEquals(liveState, probe.liveState(), "preview drawing leaves live patterns, palette and scroll intact");
+            var preview = probe.last();
+            assertTrue(handle.advanceEncounter(encounter));
+            step.run();
+            assertEquals(encounter.zone(), level.getCurrentZone());
+            assertEquals(encounter.act(), level.getCurrentAct());
+            assertEquals(encounter.centreX(), player.getCentreX());
+            assertEquals(encounter.centreY(), player.getCentreY());
+            assertEquals(encounter.centreX() - camera.getWidth() / 2, camera.getX());
+            probe.register();
+            var firstTerrain = probe.drawDissolveTerrain();
+            var live = probe.last();
+            probe.captureInstallDifference(handoff.toString(), preview, live);
+            assertSameRgb(preview, live, handoff + " installs the final preview background without a pop");
+            assertSameRgb(outgoingTerrain, firstTerrain, handoff + " starts the dissolve at the last runway frame");
+        }
     }
 
     private static void runBackgroundRoute(boolean leave) throws Exception {

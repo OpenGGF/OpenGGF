@@ -38,9 +38,21 @@ final class Sonic2RunwayBackground {
                                                   int width, int height) throws IOException {
         int backdrop = level.getZoneIndex() == Sonic2ZoneConstants.ROM_ZONE_MCZ
                 ? 0xff000000 : PlaneRasterizer.argb(level.getBackdropColor());
-        int[] pixels = PlaneRasterizer.rasterize(level, PlaneRasterizer.TileSource.of(patterns),
+        var tiles = PlaneRasterizer.TileSource.of(patterns);
+        var plane = rasterize(level, tiles, width, height, backdrop);
+        var scroll = Sonic2ScrollHandlerProvider.detached(rom);
+        var stream = scroll.prepareDetachedDynamicArt(rom, level.getZoneIndex(), patterns);
+        if (stream == null) return new PreparedRunwayBackground(plane, height, scroll, null);
+        return new PreparedRunwayBackground(plane, height, scroll, cameraX -> {
+            stream.accept(cameraX);
+            return rasterize(level, tiles, width, height, backdrop);
+        });
+    }
+
+    private static ZonePictureSource.Picture rasterize(Sonic2Level level, PlaneRasterizer.TileSource tiles,
+                                                        int width, int height, int backdrop) {
+        int[] pixels = PlaneRasterizer.rasterize(level, tiles,
                 PlaneRasterizer.BACKGROUND, 0, 0, width, height, backdrop);
-        return new PreparedRunwayBackground(new ZonePictureSource.Picture(width, height, pixels), height,
-                Sonic2ScrollHandlerProvider.detached(rom));
+        return new ZonePictureSource.Picture(width, height, pixels);
     }
 }

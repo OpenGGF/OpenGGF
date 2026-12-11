@@ -64,8 +64,8 @@ class TestSonic2PreparedLevelLoads {
             assertTrue(background.plane().argb().length > 0, "resolved background patterns");
             int zone = act.ordinal();
             int actIndex = act == BossAct.MTZ3 ? 2 : 1;
-            var preview = background.open(zone, actIndex, build.level().getMaxX() - 320, build.level().getMaxY() - 224);
-            assertDoesNotThrow(() -> preview.update(build.level().getMaxX() - 320, build.level().getMaxY() - 224, 0));
+            assertDoesNotThrow(() -> background.sample(zone, actIndex,
+                    build.level().getMaxX() - 320, build.level().getMaxY() - 224, 0, 320, 224));
             assertTrue(game.transitionInputsStillMatch(build, DeferredLevelResourceTracker.none()));
             Level prepared = game.installPreparedLevel(build);
             assertSame(build.level(), prepared);

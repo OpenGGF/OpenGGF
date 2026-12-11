@@ -6,9 +6,11 @@ import com.openggf.game.GameServices;
 import com.openggf.game.ScrollHandlerProvider;
 import com.openggf.game.sonic2.DynamicHtz;
 import com.openggf.level.Level;
+import com.openggf.level.Pattern;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.io.IOException;
+import java.util.function.IntConsumer;
 import java.util.logging.Logger;
 
 /**
@@ -189,6 +191,15 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
                 && dynamicHtz != null && level != null && htzHandler != null) {
             dynamicHtz.update(level, cameraX, htzHandler);
         }
+    }
+
+    /** A preview owns its ROM art stream alongside its private scroll handler, if the zone streams tiles. */
+    public IntConsumer prepareDetachedDynamicArt(Rom rom, int romZone, Pattern[] patterns)
+            throws IOException {
+        if (!detached) throw new IllegalStateException("Background preview requires a detached scroll provider");
+        if (romZone != Sonic2ZoneConstants.ROM_ZONE_HTZ) return null;
+        var art = DynamicHtz.fromRom(rom);
+        return cameraX -> art.updateDetached(patterns, cameraX, htzHandler);
     }
 
     @Override
