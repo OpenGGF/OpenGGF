@@ -310,6 +310,18 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return titleCardProvider;
     }
 
+    @Override
+    public com.openggf.level.objects.ObjectInstance createNativeSpring(
+            com.openggf.level.objects.ObjectSpawn spawn,
+            String name,
+            com.openggf.level.objects.mod.NativeSpringRecipe recipe) {
+        return switch (recipe.sideEntry()) {
+            case NATIVE_ONLY -> new com.openggf.game.sonic2.objects.SpringObjectInstance(spawn, name);
+            case ROLLING_APPROACH_PRESERVE_MOMENTUM ->
+                    new com.openggf.game.sonic2.objects.Sonic2RollingSideEntryUpSpring(spawn, name);
+        };
+    }
+
     private final GameOverFlowProvider gameOverFlowProvider = new Sonic2GameOverFlowProvider();
 
     @Override

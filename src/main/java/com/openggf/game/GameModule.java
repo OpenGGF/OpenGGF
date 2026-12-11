@@ -348,6 +348,14 @@ public interface GameModule {
         return null;
     }
 
+    /** Creates a native spring instance for the requested recipe on modules that support native springs. */
+    default com.openggf.level.objects.ObjectInstance createNativeSpring(
+            com.openggf.level.objects.ObjectSpawn spawn,
+            String name,
+            com.openggf.level.objects.mod.NativeSpringRecipe recipe) {
+        throw new UnsupportedOperationException("Native springs are not supported by module " + getGameCode());
+    }
+
     /** Returns an additive-zone background scroll override, or {@code null} for stock behavior. */
     default int[] getBackgroundScrollOverride(int levelIndex, int cameraX, int cameraY) {
         return null;

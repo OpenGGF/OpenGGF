@@ -233,6 +233,14 @@ public class DelegatingGameModule implements GameModule {
     }
 
     @Override
+    public com.openggf.level.objects.ObjectInstance createNativeSpring(
+            com.openggf.level.objects.ObjectSpawn spawn,
+            String name,
+            com.openggf.level.objects.mod.NativeSpringRecipe recipe) {
+        return base.createNativeSpring(spawn, name, recipe);
+    }
+
+    @Override
     public int[] getBackgroundScrollOverride(int levelIndex, int cameraX, int cameraY) {
         return base.getBackgroundScrollOverride(levelIndex, cameraX, cameraY);
     }

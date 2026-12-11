@@ -6279,6 +6279,7 @@ METHOD com.openggf.game.GameModule public  com.openggf.game.timing.LoadTimeProfi
 METHOD com.openggf.game.GameModule public  com.openggf.level.InitialFixedSstDispatcher createInitialFixedSstDispatcher(com.openggf.sprites.managers.SpriteManager,com.openggf.level.objects.ObjectManager,com.openggf.game.ZoneFeatureProvider)
 METHOD com.openggf.game.GameModule public  com.openggf.level.Level loadLevelOverride(int) THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public  com.openggf.level.Level transformDecodedLevel(com.openggf.level.Level)
+METHOD com.openggf.game.GameModule public  com.openggf.level.objects.ObjectInstance createNativeSpring(com.openggf.level.objects.ObjectSpawn,java.lang.String,com.openggf.level.objects.mod.NativeSpringRecipe)
 METHOD com.openggf.game.GameModule public  com.openggf.level.objects.TouchResponseTable createTouchResponseTable(com.openggf.game.GameDataSource) THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public  com.openggf.level.rings.RingSpriteSheet getAdditiveLevelRingSpriteSheet() THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public  com.openggf.sprites.art.SpriteArtSet loadTailsTailArt()
@@ -7853,6 +7854,7 @@ METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.game.timi
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.InitialFixedSstDispatcher createInitialFixedSstDispatcher(com.openggf.sprites.managers.SpriteManager,com.openggf.level.objects.ObjectManager,com.openggf.game.ZoneFeatureProvider)
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.Level loadLevelOverride(int) THROWS java.io.IOException
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.Level transformDecodedLevel(com.openggf.level.Level)
+METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.ObjectInstance createNativeSpring(com.openggf.level.objects.ObjectSpawn,java.lang.String,com.openggf.level.objects.mod.NativeSpringRecipe)
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.ObjectPlacementEncoding getObjectPlacementEncoding()
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.ObjectRegistry createObjectRegistry()
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.PlaneSwitcherConfig getPlaneSwitcherConfig()
