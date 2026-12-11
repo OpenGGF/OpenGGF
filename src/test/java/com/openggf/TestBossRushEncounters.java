@@ -46,6 +46,7 @@ import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.physics.Direction;
 import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -744,10 +745,12 @@ class TestBossRushEncounters {
     }
 
     private void boot(boolean render) throws Exception {
-        // The ROM extension supplies the verified ROM, but this title entry starts without a world.
+        // The cold title launch opens its ROM through this standalone configuration.
         var roms = RomManager.getInstance();
         SessionManager.clear();
         var config = SonicConfigurationService.createStandalone(temp);
+        config.setConfigValue(SonicConfiguration.SONIC_2_ROM,
+                RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath());
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : "WIDE_16_9");
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
