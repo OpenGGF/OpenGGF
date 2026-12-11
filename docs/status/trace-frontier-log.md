@@ -3497,3 +3497,117 @@ recorded before the corrected loc_64DC observer, numbers that pair
 run-wide Knuckles recapture, which in turn waits on the Gumball-cut
 timing kind.
 
+### 2026-12-04 — S3K complete run: the Super Emerald rounds keep the V-int clock
+
+The four-tick seed error at the second Gumball return comes from the four
+Super Emerald rounds. Each loses one `V_int_run_count` tick. The walk got
+two things wrong in each `SpecialStage_Results` gap:
+
+- It serviced a V-int on the two rows that `j_LevelSetup` spends masked
+  (sonic3k.asm:63224-63226). That added two ticks per round.
+- It lost the tick of the `loc_2E0C4` wait (sonic3k.asm:63143-63152) on the row where
+  the engine rebuilds the Hidden Palace backdrop. The reload swaps the
+  object manager and carries the counter through unchanged, and
+  `suppressedRowOwesVint` refused every swapped row. That lost one tick per
+  round.
+
+The new recorder field `gap_unserviced_vint_runs` (TraceChaser `a4408cc`)
+marks the masked rows. Where it is present, a serviced row owes its tick
+across a counter-carrying reload. The BizHawk 2.11 recapture matched every
+decoded payload in the canonical fixture. Only the manifest field was
+installed. Each Super Emerald results gap reads `[87, 2, 1705, 2, 2]`.
+
+The native and Java clocks now agree at the first and last compared row of
+every level segment from AIZ through `dez23_5`. Before the change they
+agreed only through `dez23` and fell one tick further behind on each round.
+This was measured with the lane branch plus L11's unbundled ICZ/LBZ branch
+(`bugfix/ai-trace-s3k-icz-lbz-fbz`); without it the walk still stops at
+ICZ f12930 and the LBZ exit (BK2 226307). Second Gumball and MHZ6 now
+compare clean. The next walk failure is unconsumed initialization timing
+before raw frame 277591 in `mhz_7`. Segments 28 (`mhz_3` f172
+`sidekick_x`) and 31 (`mhz_4` f100) diverge as before, with identical
+error counts.
+
+Per-row clock probes mislead inside a special stage. The interior drive
+and suppressed gap rows service their V-int after the production hook,
+while engine rows service it before. A probe therefore reads one tick
+low through each special stage. Chaos rounds show a compensating +2 at
+the engine hand-back. Compare compared level rows instead.
+
+### 2026-12-04 — L10 reds on the S3K run-chain lane: guards, Mega MGZ and Tails HPZ22
+
+L10 merged run-chain head `d218a0c4a6` and reported three reds. The lane
+fixes or attributes each one. The matched pair compares develop
+`7e8a3a0337` (the lane's merge base) with the lane branch.
+
+- **Guards.** The lane had moved the `tools/tracechaser` gitlink without the
+  `TestTraceChaserBoundaryGuard` pin. The lane now pins TraceChaser `a4408cc`,
+  which records the V-int census. A broad `catch (Throwable)` in
+  `TraceSessionLauncher.finishRunReplayLaunch` also became a new,
+  uninventoried site. Its only caller already catches the same failures
+  and runs `abortLaunchFailure`, so the inner catch is gone.
+  `TestTraceChaserBoundaryGuard`, `TestBuildToolingGuard` and
+  `TestBroadCatchSwallowingGuard` pass in both arms.
+- **Mega MGZ.** The segment diverges at f1516 on develop (529 errors). The
+  lane added its initialization companion, and the diverged engine never
+  starts the starpost bonus load that the ROM's `Level:` entry
+  (`loc_6000`, sonic3k.asm:7531-7573) begins at f8592. The strict port then
+  aborted with "unconsumed initialization timing before raw frame 8593".
+  An unstarted load is now recorded as `initialization_timing.unbegun_load`
+  on its row, and the port detaches. The engine never asked for admission,
+  so nothing was held or released. The lane reports 530 errors: the same
+  529 groups plus that row, still first at f1516.
+- **Tails HPZ22.** The FIFO error is identical on develop. `Obj_SuperTailsBirds`
+  (sonic3k.asm:35045-35059) submits `ArtKosM_SuperTailsBirds` as module 710;
+  the engine's flock never does, so the LRZ end boss art takes ordinal 710
+  and waits forever. L7's `93e227db82` adds the submission, but Bundle 4
+  deferred it until the native Flicky contact order lands (see the
+  2026-12-03 Super Tails Flicky entry). The lane does not take it alone.
+
+### 2026-12-05 — S3K initial object pass splits at its first clock read
+
+The Knuckles complete run's Gumball load (BK2 row 63809) takes routine zero
+inside slot 17's `Obj_GumballTriangleBumper` init, between its `lea` and
+its attribute-setup call (sonic3k.asm:127693-127695). The recorder at
+TraceChaser `055bf65` aborted there. A diagnostic recapture listed the
+remaining heads: more bumper inits, then `Obj_GumballMachine` in slot
+`$B65C`, which had not yet run. The machine copies `V_int_run_count` into
+`RNG_seed` at `$60C7A` (127458-127466). The interrupt therefore precedes the
+seed, and moving it to the end of the pass would raise the seed by one.
+
+The lead ruled on 2026-12-04 under the user's timing ruling. The fix is
+generic and keyed on the clock read. The pass now splits into two
+`initial_objects` operations at the dispatch of a reviewed clock reader.
+Production prepares the read in the second operation (`NativeInitialClockRead`,
+`Sonic3kLevelInitProfile.initialClockReadOperation`). The recorder at
+TraceChaser `b3b7ccc` admits a dry cut before the read only when every
+callback dispatched before the reader is reviewed clock- and RNG-free. An
+unreviewed callback, a wet cut, or a reader that is never dispatched rejects
+the capture. The bumper suffix reads ROM attributes, `$FF2020` and the
+players, and dry `VInt_0_NoWater` (633-670) changes none of them.
+
+Both committed run-wide initialization streams that contain Gumball loads
+were recaptured at `b3b7ccc`: `s3-knux-multibonus-ss` in 9 minutes 27
+seconds, and `s3k-sonic-tails-complete-emeralds` in 50 minutes 24 seconds.
+In each, the Gumball loads gain one `initial_objects` boundary at the
+machine's dispatch. Their interrupts stay after the seed. Every other
+decoded payload and both hardware streams are byte-identical, so only the
+two `initialization_timing.jsonl.gz` files changed. The second-Gumball seed
+drift (`$3FC4D` against `$3FC49`) is not explained by this split: those
+loads service after the seed. The gap V-int census already closed that
+drift. Only the Knuckles load serves the seed one earlier interrupt.
+
+Matched pair (lane `ce0f52615a` against the amended lane at TraceChaser pin
+`4f535a3`):
+
+- All ten Gumball segment replays (Sonic and Tails, Mega, Knuckles super and
+  Tails full chain) pass in both arms.
+- `TestS3kMegaRunChain`'s failure is identical in both arms: segment 8 loses
+  production ownership at BK2 cursor 27480.
+- `TestS3kSonicTailsCompleteEmeraldRunChain`'s two findings are identical in
+  both arms: the walk failure at raw frame 226307, and segment 18 diverging
+  first at f12930 `rings` with 11353 errors.
+- `TestTraceChaserBoundaryGuard` and `TestBuildToolingGuard` pass at the new
+  pin.
+
+Not yet run: the Knuckles recapture itself. L10 owns it.

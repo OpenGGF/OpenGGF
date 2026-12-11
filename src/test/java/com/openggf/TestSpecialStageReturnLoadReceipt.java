@@ -54,4 +54,26 @@ class TestSpecialStageReturnLoadReceipt {
         assertEquals(0, tails.getXSubpixelRaw());
         assertEquals(0, tails.getYSubpixelRaw());
     }
+
+    /**
+     * The return restores the leader's saved solid bits (S3K loc_2D2C2,
+     * sonic3k.asm:61847) before the sidekick's init copies that word
+     * (Tails_Init loc_1375E, sonic3k.asm:26175-26176). A sidekick left on the
+     * primary path probes walls the native one never meets.
+     */
+    @Test
+    void returnedSidekickCopiesTheRestoredLeaderSolidBits() {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var sonic = new Sonic("sonic", (short) 0, (short) 0);
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        sonic.setTopSolidBit((byte) 0x0E);
+        sonic.setLrbSolidBit((byte) 0x0F);
+        tails.setTopSolidBit((byte) 0x0C);
+        tails.setLrbSolidBit((byte) 0x0D);
+
+        SpecialStageReturnSpawn.respawnSidekicks(sonic, List.of(tails), GameServices.level());
+
+        assertEquals(0x0E, tails.getTopSolidBit());
+        assertEquals(0x0F, tails.getLrbSolidBit());
+    }
 }

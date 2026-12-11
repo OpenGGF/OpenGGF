@@ -202,26 +202,55 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_PLACEMENT,
                     selected::initialObjectInputs, () -> true, assembly, List.of()));
             var presentation = new com.openggf.level.NativeLevelLoadAccess.InitialPresentation[1];
-            sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
+            var tail = new java.util.ArrayList<com.openggf.game.internal.NativeLevelLoadPlan.Section>();
+            tail.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_OBJECTS,
                     selected::initialObjectInputs, () -> true,
-                    List.of(new InitStep("PrepareNativeInitialObjectState", "$647E Process_Sprites: Gumball seed precedes CreateChild1_Normal", () -> {
-                        // Placement's zero-routine services precede this real clock read.
-                        for (var machine : manager.getObjectManager().activeObjectsOfType(
-                                com.openggf.game.sonic3k.objects.GumballMachineObjectInstance.class)) machine.prepareInitialMachineState();
-                    })),
+                    List.of(new InitStep("PrepareNativeInitialClockReads", "$647E Process_Sprites: an initial clock read precedes the reader's children", () ->
+                            // Placement's and the pre-read operation's services precede this real read.
+                            prepareInitialClockReads(manager.getObjectManager()))),
                     List.of(new InitStep("ProcessNativeInitialSprites", "loc_6468 initial Process_Sprites, before $6484 Render_Sprites", () ->
                             presentation[0] = com.openggf.level.NativeLevelLoadAccess.completeInitialObjects(manager, ctx)))));
-            sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
+            tail.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_PRESENTATION,
                     selected::initialObjectInputs, () -> true,
                     List.of(new InitStep("PrepareNativeInitialSpriteTable", "$6484: CPU Render_Sprites before initial Animate_Tiles", () ->
                             presentation[0].prepare())),
                     List.of(new InitStep("AnimateNativeInitialTiles", "$648A: initial Animate_Tiles after Render_Sprites", () ->
                             presentation[0].complete()), step.apply("FinishFreshTitleCardSstInstallation"))));
+            // Evaluated after placement commits, when the initial objects exist.
             return new com.openggf.game.internal.NativeLevelLoadPlan(sections,
+                    initialClockReadOperation(manager::getObjectManager, selected::initialObjectInputs), tail,
                     titleless ? () -> terrainWaitServiced[0] = true : null);
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    }
+
+    /**
+     * The initial Process_Sprites pass (loc_647E) splits before the first
+     * callback that reads V_int_run_count or the RNG, when one is live. The
+     * returned operation does no work: services admitted in it are the ones
+     * the ROM takes before that read. Obj_GumballMachine is the reviewed
+     * reader (move.l V_int_run_count,RNG_seed at $60C7A, sonic3k.asm:127458-127466).
+     * The supplier yields the operation at most once, then null.
+     */
+    static java.util.function.Supplier<com.openggf.game.internal.NativeLevelLoadPlan.Section> initialClockReadOperation(
+            java.util.function.Supplier<com.openggf.level.objects.ObjectManager> objects,
+            java.util.function.Supplier<com.openggf.game.internal.NativeLevelLoadInputs> inputs) {
+        boolean[] offered = {false};
+        return () -> {
+            if (offered[0]) return null;
+            offered[0] = true;
+            if (objects.get().activeObjectsOfType(com.openggf.game.internal.NativeInitialClockRead.class).isEmpty()) return null;
+            return new com.openggf.game.internal.NativeLevelLoadPlan.Section(
+                    com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_OBJECTS,
+                    inputs, () -> true, List.of(), List.of());
+        };
+    }
+
+    /** Performs each live initial reader's clock or RNG read, in slot order. */
+    static void prepareInitialClockReads(com.openggf.level.objects.ObjectManager objects) {
+        for (var reader : objects.activeObjectsOfType(com.openggf.game.internal.NativeInitialClockRead.class))
+            reader.prepareInitialClockRead();
     }
 
     private com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager title() {
@@ -470,6 +499,75 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         return List.copyOf(steps);
     }
 
+    /** True only while {@link #loadResultsBackdrop} runs its synchronous reload. */
+    private static boolean resultsBackdropLoad;
+
+    /**
+     * Runs the engine's $1701 reload behind a Super Emerald results screen.
+     * SpecialStage_Results' loc_2E16C (sonic3k.asm:63214-63225) rebuilds the
+     * sanctuary through Load_Sprites and the level setup, without
+     * SpawnLevelMainSprites, so it restores no powerup.
+     */
+    public static void loadResultsBackdrop(Runnable load) {
+        boolean previous = resultsBackdropLoad;
+        resultsBackdropLoad = true;
+        try {
+            load.run();
+        } finally {
+            resultsBackdropLoad = previous;
+        }
+    }
+
+    /**
+     * The Saved2 arm of SpawnLevelMainSprites_SpawnPowerup on a fresh $1701 load.
+     * SSEntryFlash_GoSS runs Save_Level_Data2, which stores Player 1's
+     * status_secondary in Saved2_status_secondary (sonic3k.asm:61792), and then
+     * loc_618AC restarts into $1701 with Last_star_post_hit zero
+     * (128465-128471). loc_63B4 clears Saved2 on such a load except for $1600,
+     * $1700 and $1701 (7826-7849), and zone $17 reaches loc_69E0 (8303-8310).
+     * There Saved_status_secondary is zero, so the Saved2 elemental bits give
+     * the shield and the byte is cleared (8311-8355). A return with
+     * Last_star_post_hit set restores the shield through BigRingReturnState
+     * instead. The shrine refills Saved2 from Player 1 before it leaves:
+     * the Super Emerald pedestal's loc_90926 (197843) and the exit pad's
+     * loc_90C58 (198155).
+     */
+    static void restoreSaved2ShieldOnFreshSanctuaryLoad(
+            com.openggf.level.LevelTransitionCoordinator transitions, AbstractPlayableSprite player) {
+        var saved = transitions.getBigRingReturn();
+        if (saved == null || transitions.isLastStarPostHitSet() || saved.savedShieldType() == null) {
+            return;
+        }
+        if (player != null) {
+            player.giveShield(saved.savedShieldType());
+        }
+        // clr.b (Saved2_status_secondary).w (sonic3k.asm:8318).
+        setSaved2Shield(transitions, null);
+    }
+
+    /**
+     * {@code move.b (Player_1+status_secondary).w,(Saved2_status_secondary).w}
+     * outside Save_Level_Data2: the shrine's loc_90926 (sonic3k.asm:197843) and
+     * loc_90C58 (198155). The engine keeps only the elemental shield the byte
+     * carries, the bits loc_69E0 reads (8311-8322).
+     */
+    public static void saveSaved2StatusSecondary(
+            com.openggf.level.LevelTransitionCoordinator transitions,
+            com.openggf.game.PlayableEntity mainPlayer) {
+        com.openggf.game.ShieldType shield = mainPlayer instanceof AbstractPlayableSprite player
+                && player.hasShield() ? player.getShieldType() : null;
+        setSaved2Shield(transitions, shield == com.openggf.game.ShieldType.BASIC ? null : shield);
+    }
+
+    static void setSaved2Shield(com.openggf.level.LevelTransitionCoordinator transitions,
+                                com.openggf.game.ShieldType shield) {
+        var saved = transitions.getBigRingReturn();
+        if (saved != null) {
+            transitions.saveBigRingReturn(saved.withSavedShieldType(shield),
+                    transitions.getBigRingReturnRespawnState());
+        }
+    }
+
     // BEGIN HCZ1_DIRECT_FF_SELECTED_CANCEL: existing load-failure lifecycle revokes pending/committed authority.
     @Override
     public void cancelPendingLevelLoadWork() {
@@ -509,6 +607,11 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 boolean savedEntry = ctx.hasCheckpoint() || level.hasBigRingReturn() || level.isBonusStageReturn();
                 int zone = level.getCurrentZone();
                 int act = level.getCurrentAct();
+                if (Sonic3kLevelResourceProfile.isHpzSanctuary(zone, act)
+                        && !resultsBackdropLoad && !isSanctuaryResultsBackdrop(ctx, zone, act)) {
+                    restoreSaved2ShieldOnFreshSanctuaryLoad(level.getTransitions(),
+                            GameServices.sprites().getMainPlayable());
+                }
                 if (ctx.permitsInitialProcessSpritesRequest()
                         && !isSanctuaryResultsBackdrop(ctx, zone, act)
                         && !com.openggf.game.LevelLoadRuntimeAccess.hasSceneSpawnYOverride(ctx)

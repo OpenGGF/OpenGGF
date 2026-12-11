@@ -62,7 +62,8 @@ final class S3kSanctuaryResultsBackdrop {
         }
         // SpecialStage_Results plays mus_GotThroughAct itself; the rebuilt level has no music.
         level.setSuppressNextMusicChange(true);
-        level.loadCurrentLevel(LevelLoadMode.FULL, false);
+        com.openggf.game.sonic3k.Sonic3kLevelInitProfile.loadResultsBackdrop(
+                () -> level.loadCurrentLevel(LevelLoadMode.FULL, false));
         // The results panel has drained loc_2E0C4. SpecialStage_Results now
         // queues the backdrop terrain before the sanctuary's first object pass
         // (sonic3k.asm:63143-63152,63205-63218).

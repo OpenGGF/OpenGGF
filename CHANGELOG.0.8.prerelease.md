@@ -103,6 +103,14 @@ under the matching area heading; see the
   Flying Battery leaves that end in the titleless Hidden Palace load now follow it row by row.
   A replay that diverges before it reaches that load reports the missed
   load as a mismatch on its row and keeps its earlier first difference.
+  A load interrupt the cartridge takes before the Gumball machine seeds
+  its RNG from the frame clock is serviced before that seed, so the
+  machine starts from the same seed. The Knuckles complete run now records
+  its level initialization timing from start to finish.
+- Sonic 3 & Knuckles traces can record which layout ring was taken on each
+  frame, so a standalone replay can rebuild the kept ring table. The Mega,
+  Tails full-chain, Sonic & Tails and Knuckles complete runs now carry those
+  records.
 
 - In Death Egg's vertical gravity tubes, a CPU Tails can be caught far
   from the tube on the frames Sonic's ride loads new sprite art, and is
@@ -641,6 +649,16 @@ under the matching area heading; see the
   so the lightning shield attracts them on the original player pass.
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
+
+- After a special-stage return, the CPU sidekick takes the collision path the
+  leader's saved state restored, as it does on the cartridge. Before, Tails
+  stayed on the primary path when Sonic returned to the secondary one, and in
+  Sonic 3 & Knuckles' Mushroom Hill Act 2 he could stop against walls the
+  original never puts in his way.
+
+- In Sonic 3 & Knuckles, a Fire, Lightning or Bubble shield carried into a
+  giant ring now survives the trip to the Hidden Palace Super Emerald shrine, as
+  on the cartridge. Before, the player arrived without it.
 
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried
@@ -2257,6 +2275,11 @@ under the matching area heading; see the
   retail object cursor stops at the first stored record beyond the camera
   window, which only suits cartridge layouts; a creator layout listing a far
   signpost before a nearer star post left the star post unspawned.
+
+- Run-chain manifests can record which transition rows the console spent with
+  interrupts masked. The Sonic 3 & Knuckles complete run now keeps its
+  vertical-interrupt clock in step through each Super Emerald round, including
+  the row where the Hidden Palace results backdrop is rebuilt.
 
 - Creator starters now declare the matching engine's Mod API contract. SDK verification compiles and runs a supported consumer from packaged artifacts and checks the Javadoc jar. The first published API release will include a matching creator kit download.
 
