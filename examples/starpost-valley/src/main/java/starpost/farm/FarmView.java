@@ -712,7 +712,7 @@ public final class FarmView {
         Game game = shell.game;
         int w = canvas.width(), h = canvas.height();
         int cx = Math.round(camera);
-        canvas.drawBackdrop(look.backdrop(light), 0, 0, w, WALL_FLOOR + 8, 40, cx, shell.ticks);
+        canvas.drawBackdrop(look.lit(), 0, 0, w, WALL_FLOOR + 8, 40, cx, shell.ticks);
         for (int column = 0; column < wall.length; column++) {
             int x = column * Art.BLOCK - cx;
             if (x > w || x + Art.BLOCK < 0) {

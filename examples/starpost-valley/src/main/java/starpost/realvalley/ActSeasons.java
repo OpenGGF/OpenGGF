@@ -76,23 +76,28 @@ public final class ActSeasons {
     /** Stateless per-frame derivation makes restored calendar/weather authoritative immediately. */
     public static void submit(PaletteOwnershipRegistry registry, List<ModPaletteClaim> claims, Game game) {
         Tone tone = new Tone(game.calendar.season());
+        float dusk = starpost.core.Daylight.dusk(game.calendar), night = starpost.core.Daylight.night(game.calendar);
         for (ModPaletteClaim claim : claims) {
-            int word = colour(claim.segaColor(), tone, game.calendar.light(), game.raining);
+            int word = colour(claim.segaColor(), tone, dusk, night, game.raining);
             registry.submit(PaletteWrite.normal("starpost-valley:seasons", 20, claim.line(), claim.color(),
                 new byte[] {(byte)(word >>> 8), (byte)word}));
         }
     }
 
-    /** Same nine-bit Tone palette map as the scene; rainy daylight uses its cool night tint. */
+    /** One palette word at a single light (0 day, 1 sunset, 2 night). */
     public static int colour(int source, Tone tone, int light, boolean rain) {
+        return colour(source, tone, light == 1 ? 1 : 0, light == 2 ? 1 : 0, rain);
+    }
+
+    /**
+     * Same nine-bit Tone palette map as the scene, under Daylight's weights: day, sunset and night
+     * palettes mixed per entry and snapped to nine-bit colour; rainy daylight is dimmed.
+     */
+    public static int colour(int source, Tone tone, float dusk, float night, boolean rain) {
         Palette.Color color = new Palette.Color();
         color.fromSegaFormat(source);
         int rgb = tone.apply(0xFF000000 | (color.r & 255) << 16 | (color.g & 255) << 8 | color.b & 255);
-        rgb = Tone.sky(rgb, light);
-        if (rain && light == 0) {
-            rgb = Tone.genesis(0xFF000000 | (rgb >>> 16 & 255) * 3 / 4 << 16
-                | (rgb >>> 8 & 255) * 3 / 4 << 8 | (rgb & 255));
-        }
+        rgb = Tone.lit(rgb, dusk, night, rain);
         return Math.round((rgb >>> 16 & 255) * 7 / 255f) << 1
             | Math.round((rgb >>> 8 & 255) * 7 / 255f) << 5
             | Math.round((rgb & 255) * 7 / 255f) << 9;

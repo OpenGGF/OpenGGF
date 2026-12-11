@@ -24,7 +24,9 @@ public final class WorldWeather {
 
     /** The night sky's aurora; acts draw it behind their terrain. */
     public static void drawSky(Game game, long ticks, SceneCanvas canvas) {
-        if (game.aurora && game.calendar.light() == 2) drawAurora(ticks, canvas);
+        // The aurora fades in with the night palette's weight rather than switching on.
+        float night = starpost.core.Daylight.night(game.calendar);
+        if (game.aurora && night > 0) drawAurora(ticks, canvas, night);
     }
 
     private static void drawRain(long ticks, SceneCanvas canvas, boolean storm) {
@@ -94,13 +96,14 @@ public final class WorldWeather {
     }
 
     /** The Emerald Aurora: green and cyan curtains rippling over the night sky. */
-    private static void drawAurora(long ticks, SceneCanvas canvas) {
+    private static void drawAurora(long ticks, SceneCanvas canvas, float strength) {
         int w = canvas.width();
         for (int x = 0; x < w; x += 4) {
             double wave = Math.sin((x + ticks * 0.8) / 37.0) + Math.sin((x - ticks * 0.5) / 23.0);
             int top = 18 + (int) (wave * 8);
             int height = 40 + (int) (Math.sin((x + ticks) / 51.0) * 14);
-            int colour = (x / 4 % 3 == 0 ? 0x5049FF92 : 0x4024DBDB);
+            int colour = (x / 4 % 3 == 0 ? Math.round(0x50 * strength) << 24 | 0x49FF92
+                    : Math.round(0x40 * strength) << 24 | 0x24DBDB);
             canvas.fill(x, top, 4, height, colour);
         }
     }
