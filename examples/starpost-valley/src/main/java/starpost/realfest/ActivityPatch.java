@@ -29,7 +29,7 @@ public final class ActivityPatch implements GamePatch {
                     !List.of("race","hunt","snowboard","lake").contains(contribution.localKey())) return super.loadLevelOverride(index);
                 if(!session.active() || !session.kind().equals(contribution.localKey())) throw new IOException("Activity needs its retained scene session");
                 if(terrain==null) try(var rom=Rom.fromReader(context.openLogicalRom(LogicalRom.S1),"Starpost activities S1")) {
-                    var module=RomDetectionService.getInstance().detectAndCreateModule(rom).orElseThrow();
+                    var module=context.detectModule(rom).orElseThrow();
                     terrain=S1TerrainReader.read(module.createGame(rom).loadLevel(0x80));
                 }
                 var data=CourseLevel.build(contribution.levelData(),terrain,session);

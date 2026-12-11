@@ -17,6 +17,7 @@ package com.openggf.graphics;
  * The art word's bit 15 (sprite-versus-plane priority, {@code make_art_tile(..,1)})
  * is a different property and maps to {@code isHighPriority()}, never to a bucket.
  */
+@com.openggf.game.ModApi
 public final class RenderPriority {
     public static final int MIN = 0;
     public static final int MAX = 7;
