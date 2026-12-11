@@ -118,7 +118,7 @@ public final class StockTitleBackground {
                     titleGame = new Sonic1(GameServices.rom().getRom());
                 }
                 return Optional.of(titleGame.loadLevel(zoneRegistry.getLevelDataForZone(z).get(0).levelIndex()));
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException e) {
                 Logger.getLogger(StockTitleBackground.class.getName())
                         .log(java.util.logging.Level.WARNING, "No title background for zone " + z, e);
                 return Optional.empty();
