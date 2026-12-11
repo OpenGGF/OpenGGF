@@ -1,7 +1,6 @@
 package typinghog.play;
 
 import com.openggf.game.CanonicalAnimation;
-import com.openggf.control.InputActionMasks;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameServices;
@@ -215,9 +214,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         boolean railed = (phase == Phase.RUN || phase == Phase.ENTRY || phase == Phase.COUNTDOWN)
                 && intent.mode() != LaunchIntent.Mode.BOSS_RUSH;
         int mask = railed ? cursor.next() & PAD_BITS : 0;
-        int action = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0;
-        int previousAction = (previousMask & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0;
-        var p1 = PlayerInputState.of(mask, mask & ~previousMask, action, action & ~previousAction, false, false);
+        boolean jumpHeld = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0;
+        boolean jumpPrev = (previousMask & AbstractPlayableSprite.INPUT_JUMP) != 0;
+        var p1 = PlayerInputState.of(mask, mask & ~previousMask, 0, 0, false, false)
+                .withAction(PlayerInputState.Action.A, jumpHeld, jumpHeld && !jumpPrev);
         previousMask = mask;
         return LogicalInputSnapshot.ofPlayers(p1, PlayerInputState.neutral());
     }

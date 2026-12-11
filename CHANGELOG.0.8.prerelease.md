@@ -11,7 +11,11 @@ under the matching area heading; see the
   The Angel Island rewind benchmarks allocated 26–28% less.
 - **Audio and loading:** The PSG emits level changes as they occur, FM resampling
   processes ready samples in pairs, and cartridge decompression and Sonic CD media
-  decoding do less work. Level object art loads on first use.
+  decoding do less work. Level object art loads on first use. S3K prepared act
+  transitions and death/zone-entry reloads now also decode registry-driven standalone
+  object/boss art (and reload level-art sheets) off the frame thread via
+  `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
+  registration and falling back synchronously on miss.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
   level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
   the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the
@@ -57,6 +61,14 @@ under the matching area heading; see the
   bit-identical output.
 
 ## Gameplay and presentation
+
+- **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
+  takes effect live without restarting the game. `SwitchableFmChip` tracks the
+  live register image with zero steady-state buffering, primes a standby core in
+  canonical register order on switch, warms it up until outputs correlate (or a
+  500 ms timeout), crossfades over 20 ms, and drops the old core. Rewind
+  snapshots carry the active core identity and restore whichever core was live.
+  Physical audio parity captures remain locked to the accurate core.
 
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the
@@ -2307,6 +2319,36 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
+  S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
+  coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
+  and valley), and S3K star posts, special-stage rings, Super and Hyper stars, boss
+  art and PLC loads behind the mod's art also missed S3K's art banks.
+
+- **S3K Chaos Mode** menus play the native S3K cursor click (`sfx_Switch`, $5B)
+  when the cursor moves or a setting changes, on the title menu and the pause
+  menu. Title-menu cues (Back, launch, refused save) now play at once instead of
+  waiting for gameplay to start. Creator menus use the new Mod API
+  `MenuSounds.playNative(int)` (native IDs 1..255) and `MenuSounds.play(GameSound)`.
+  Configure Chaos adds **MAX ACTIVE** (1 to 5 effects at once, default 2) beside
+  Interval and Duration, and Interval now also offers 1, 2 and 3 seconds. With
+  MAX ACTIVE 5 and a 1-second interval, five effects pile up within seconds; the
+  one-lease-per-family and one-nonvisual-effect rules still apply. The Chaos
+  panel packs its rows for four or five effects so it stays above the player, and
+  the top bar flashes for the last third of intervals under nine seconds. Settings
+  saved before MAX ACTIVE existed load with MAX ACTIVE 2.
+
+- **Supported Mod API vocabulary:** Added `PlayerInputState.Action` action queries
+  and immutable edits, `PatchContext.detectModule(Rom)`, `GameMusic` boss and
+  ending cues (`BOSS`, `FINAL_BOSS`, `ENDING`), `GameRules.withPowerUp`,
+  `SpriteAnimationProfile.withVelocityAnimation(VelocityAnimationEdit)`, and
+  promoted stateless `RenderPriority`, `TrigLookupTable` and `ObjectArtKeys`
+  helpers into the candidate contract. **Starpost Valley** now builds cleanly
+  under the strict supported-consumption guard and leaves the pending-migration
+  list; the remaining pending examples migrated off `InputActionMasks`,
+  `Sonic2Music`, `GameRules` terminal constructors, and `ScriptedVelocityAnimationProfile`
+  downcasts.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 
@@ -2346,6 +2388,33 @@ under the matching area heading; see the
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
+
+- **Starpost Valley** runs Green Hill's loop all the way round. The town gave every ring and forage find its own object, which filled Sonic 3 & Knuckles' 90 object slots, so the loop's path swappers, the totem ledge's spring, the Star Post, the last rings and the day's forage never loaded. One object now holds all the pickups. The loop's rings sit where Sonic 1 puts them round the same loop in Green Hill act 3, along Sonic's path from the left wall over the top to the right wall. Collected rings sparkle with the games' own ring sparkle (Map_Ring frames 4 to 7, six frames each) in the town, the Marble Ruins and the festival activities; before, they vanished.
+
+- **Starpost Valley** feedback: a pickup card shows each harvest's item, icon and count; a
+  small yellow arrow marks the neighbour, sign or doorway in reach; Robotnik laughs at his
+  Robomart when Sonic comes near, as Sonic 1's Scrap Brain Eggman does; past 2:00 on the
+  farm Sonic yawns, dozes under a "zzz" and keels over before the fade; and night deepens
+  in steps of a partial fade to black over the night tint, on the farm and in the town and
+  valley act, while the HUD, prompts and bubbles stay bright. The light changes a little every
+  frame from a dawn glow through neutral midday, a warming afternoon and sunset into night,
+  with no sudden cuts; sunrise is later and sunset earlier in winter, then autumn, then spring
+  and summer, and a short summer night never reaches the darkest step. Reaching 2:00 in the valley now costs the
+  pass-out's rings and Momentum, and the night screen lists the rings dropped without
+  repeating the day's toasts. Leaving a valley doorway no longer flashes the scene's own
+  valley before the act returns.
+- **Starpost Valley** fits widescreen. Town buildings, signs and weather cover the whole picture in NATIVE draw mode instead of stopping at 320 pixels, and sit at their real positions. Sonic, neighbours and pickups pass in front of buildings and bridge decks, the Emerald Aurora stays behind the terrain, and rings and badniks pass under the HUD. The HUD, the Ruins chamber label and the festival readouts follow the HUD anchor setting: centred by default, at the screen edges with `LEFT_EDGE`. On the Snowboard Run, Sonic rides in Ice Cap's own snowboarding poses instead of running on top of a separate board. Mods can draw over the whole level picture with `LevelOverlayCanvas.levelPicture` and read the HUD anchor with `SceneContext.hudEdgeAnchored`. Snow falls through the world in three parallax layers, each flake with its own place, speed and sway, instead of a fixed pattern that rode along with the camera; the Snowboard Run no longer adds a second screen-fixed snow over its HUD.
+
+- **Starpost Valley** draws the Marble Ruins from Sonic 1's own art.
+  - **Lava:** the magma animates as Marble Zone's does, rather than showing its source art as red and yellow noise.
+  - **Background:** chambers show the zone's dungeon-interior background rather than the blue backdrop through every gap.
+  - **Pools:** lava fills each pit and basin where Marble Zone draws it, down to the bed and across to the stone, with no background showing between lava and stone. Chambers are generated around that lava, so doorways, rings and the route stay clear of it, and chamber layouts that would leave lava hanging over the background are avoided.
+  - **Labyrinth chambers:** underwater areas use Labyrinth's water palette. Before, at 16:9 they were drawn as an empty void.
+  - **Underwater colours:** below the water line the player takes the host's underwater player palette. Sonic turns the teal Labyrinth gives him, Tails keeps Hydrocity's underwater orange and Knuckles turns Hydrocity's purple. Rings, badniks, shots, animals, explosions, monitors and the Star Post switch to the underwater palette at the line, as Labyrinth does, instead of keeping their dry colours under a translucent wash. The water line shows Labyrinth's own flickering surface.
+  - **Rings:** chambers use Sonic 1's own rings in each zone's ring palette. Before, Labyrinth chamber rings were olive.
+  - **Doorways:** the entrance is a Star Post instead of a grey light column.
+  - **No dead ends:** a hit or a misstep can no longer leave the player in a pocket with no way out. Chamber 5, The Broken Temple, began on a pillar beside a lava pit that the room's edge had walled in, and a badnik's knockback dropped Sonic in with no way out but fainting. Generation now plays every chamber from its entry, including where a hit's knockback lands and lava's floor, and checks that the doorway, the hatch or the elevator can still be reached from everywhere. A pocket gets a spring out of it, and a cut that can't be saved is replaced. The Broken Temple and The Pillared Shrine move one block east to leave their walled-in pits out.
+  - **Valley:** the floating diagonal log stairs over the totem ledge and the loop are gone. Neighbours walk the ground, and a pit would get a level Green Hill bridge that sags under Sonic.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
@@ -3248,3 +3317,23 @@ under the matching area heading; see the
   bank before a pickup during those passes. Sky Chase initializes the
   Tornado's velocity before the first object pass, and Wing Fortress moves
   the plane on the last tick of its opening countdown.
+
+- **Test suite overhaul, translation gap warnings, and Linux `agent-run` tooling:**
+  trimmed redundant per-object mock/reflection, heavy soak, and generated per-segment
+  trace classes across the test suite (~59% fewer test files, ~60% fewer lines) while
+  preserving regression coverage across all subsystems, structural guards (`-Pguards`),
+  and canonical clean-boot trace accuracy proofs. Shared ArchUnit class-graph caching
+  and excluding the 689 MiB `traces/` directory from `<testResources>` cut cold
+  test-compile and guard runtimes sharply. `TraceData` now defers parsing high-volume
+  diagnostic-only aux events until a divergence or diagnostic getter needs them, cutting
+  complete-run memory footprint so trace chains run at `-Xmx2g` and parallelize cleanly;
+  a single parameterized `TestTraceSegmentLocalizer` (`-Ptrace-segment`) replaces 334
+  per-segment/slice debug classes, and an opt-in full-fleet torture suite
+  (`--suite trace-torture` / `-Ptrace-torture`, `TestTraceFleetTorture` +
+  `tools/testing/summarize_trace_torture.py`) replays every committed chain and
+  standalone fixture (442 fixtures / 3.31M frames) with a compared-frame ledger. Added non-blocking UI translation gap warnings
+  (`tools/i18n/catalogs.py warn-gaps`) to CI, consolidated Linux CI into a single
+  compile-once workflow under `surfaceless-egl`, and replaced the custom category/queue
+  machinery with a lean Linux `agent-run` wrapper in `tools/testing/maven_queue.py`.
+  Also fixed pre-existing headless palette upload (`PaletteTextureOwner`) and main-leader
+  sprite lookup (`SpriteManagerInternalAccess`) test-isolation bugs.

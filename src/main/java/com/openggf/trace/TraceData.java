@@ -28,11 +28,44 @@ import java.util.Set;
  */
 public class TraceData {
 
+    private static final ObjectMapper AUX_MAPPER = new ObjectMapper();
+    private static final int LAZY_DIAGNOSTIC_WINDOW_RADIUS = 8;
+    private static final Map<String, Class<? extends TraceEvent>> DEFERRED_DIAGNOSTIC_EVENTS = Map.ofEntries(
+            Map.entry("air_countdown_state", TraceEvent.AirCountdownState.class),
+            Map.entry("sidekick_interact_object", TraceEvent.SidekickInteractObjectState.class),
+            Map.entry("interact_state", TraceEvent.InteractState.class),
+            Map.entry("oscillation_state", TraceEvent.OscillationState.class),
+            Map.entry("v_objstate", TraceEvent.VObjState.class),
+            Map.entry("v_oscillate", TraceEvent.VOscillate.class),
+            Map.entry("camera_boundary", TraceEvent.CameraBoundary.class),
+            Map.entry("s1_obj64_state", TraceEvent.S1Obj64State.class),
+            Map.entry("cage_state", TraceEvent.CageState.class),
+            Map.entry("cage_execution", TraceEvent.CageExecution.class),
+            Map.entry("velocity_write", TraceEvent.VelocityWrite.class),
+            Map.entry("position_write", TraceEvent.PositionWrite.class),
+            Map.entry("aiz_ship_loop", TraceEvent.AizShipLoop.class),
+            Map.entry("sonic_record_pos", TraceEvent.SonicRecordPos.class),
+            Map.entry("cnz_cylinder_state", TraceEvent.CnzCylinderState.class),
+            Map.entry("cnz_cylinder_execution", TraceEvent.CnzCylinderExecution.class),
+            Map.entry("cnz_event_ram", TraceEvent.CnzEventRamState.class),
+            Map.entry("rng_call", TraceEvent.RngCall.class),
+            Map.entry("aiz_boundary_state", TraceEvent.AizBoundaryState.class),
+            Map.entry("aiz_fire_transition", TraceEvent.AizFireTransition.class),
+            Map.entry("aiz_transition_floor_solid", TraceEvent.AizTransitionFloorSolidState.class),
+            Map.entry("aiz_handoff_terrain_state", TraceEvent.AizHandoffTerrainState.class),
+            Map.entry("slot_dump", TraceEvent.StateSnapshot.class)
+    );
+
     private final TraceMetadata metadata;
     private final HardwareTimingSchedule hardwareTimingSchedule;
     private final List<TraceFrame> frames;
     private final Map<Integer, List<TraceEvent>> eventsByFrame;
     private final Set<Class<? extends TraceEvent>> observedEventTypes;
+    private final Path sourceAuxPath;
+    private final boolean diagnosticEventsDeferred;
+    private Map<Integer, List<TraceEvent>> lazyDiagnosticWindow;
+    private int lazyDiagnosticWindowStart = Integer.MAX_VALUE;
+    private int lazyDiagnosticWindowEnd = Integer.MIN_VALUE;
     private final List<Integer> checkpointFramesAscending;
     private final Map<Integer, TraceEvent.Checkpoint> checkpointsByFrame;
     private final List<Integer> zoneActStateFramesAscending;
@@ -56,15 +89,26 @@ public class TraceData {
     TraceData(TraceMetadata metadata, List<TraceFrame> frames,
               Map<Integer, List<TraceEvent>> eventsByFrame,
               HardwareTimingSchedule hardwareTimingSchedule) {
+        this(metadata, frames, eventsByFrame, hardwareTimingSchedule, null, false, Set.of());
+    }
+
+    private TraceData(TraceMetadata metadata, List<TraceFrame> frames,
+                      Map<Integer, List<TraceEvent>> eventsByFrame,
+                      HardwareTimingSchedule hardwareTimingSchedule,
+                      Path sourceAuxPath,
+                      boolean diagnosticEventsDeferred,
+                      Set<Class<? extends TraceEvent>> deferredObservedTypes) {
         this.metadata = metadata;
         this.hardwareTimingSchedule = hardwareTimingSchedule;
         this.frames = frames;
         this.eventsByFrame = eventsByFrame;
+        this.sourceAuxPath = sourceAuxPath;
+        this.diagnosticEventsDeferred = diagnosticEventsDeferred;
         this.checkpointsByFrame = new HashMap<>();
         this.checkpointFramesAscending = new ArrayList<>();
         this.zoneActStatesByFrame = new HashMap<>();
         this.zoneActStateFramesAscending = new ArrayList<>();
-        this.observedEventTypes = buildLatestEventIndexes();
+        this.observedEventTypes = buildLatestEventIndexes(deferredObservedTypes);
         this.unobservedDirectChildrenByFrame = buildUnobservedDirectChildren();
     }
 
@@ -90,13 +134,15 @@ public class TraceData {
             throw new NoSuchFileException(traceDirectory.resolve("physics.csv").toString());
         }
         List<TraceFrame> frames = loadPhysicsCsv(physicsPath, metadata);
-        Map<Integer, List<TraceEvent>> events = auxPath != null
-            ? loadAuxEvents(auxPath, metadata)
-            : Collections.emptyMap();
+        ReplayAuxLoadResult auxLoad = auxPath != null
+            ? loadAuxEventsForReplay(auxPath, metadata)
+            : ReplayAuxLoadResult.EMPTY;
         HardwareTimingSchedule hardwareTimingSchedule = HardwareTimingStreamLoader.load(traceDirectory, metadata);
         validateLevelLoopModuleHolds(frames, hardwareTimingSchedule);
 
-        TraceData trace = new TraceData(metadata, frames, events, hardwareTimingSchedule);
+        TraceData trace = new TraceData(
+                metadata, frames, auxLoad.eventsByFrame(), hardwareTimingSchedule,
+                auxPath, auxLoad.deferredAny(), auxLoad.deferredObservedTypes());
         trace.sourceDirectory = traceDirectory;
         trace.validateAdvertisedLoadQueueStates();
         trace.indexCompletedObjectPassFrames();
@@ -154,14 +200,15 @@ public class TraceData {
         Path auxPath = TraceFiles.resolve(traceDirectory, "aux_state.jsonl");
 
         TraceMetadata metadata = TraceMetadata.load(metadataPath);
-        Map<Integer, List<TraceEvent>> events = auxPath != null
-            ? loadAuxEvents(auxPath, metadata)
-            : Collections.emptyMap();
+        ReplayAuxLoadResult auxLoad = auxPath != null
+            ? loadAuxEventsForReplay(auxPath, metadata)
+            : ReplayAuxLoadResult.EMPTY;
         HardwareTimingSchedule hardwareTimingSchedule = HardwareTimingStreamLoader.load(traceDirectory, metadata);
         validateLevelLoopModuleHolds(List.of(), hardwareTimingSchedule);
 
         TraceData trace = new TraceData(
-                metadata, Collections.emptyList(), events, hardwareTimingSchedule);
+                metadata, Collections.emptyList(), auxLoad.eventsByFrame(), hardwareTimingSchedule,
+                auxPath, auxLoad.deferredAny(), auxLoad.deferredObservedTypes());
         trace.sourceDirectory = traceDirectory;
         trace.validatePartialObjectPassCapability();
         Path physicsPath = TraceFiles.resolve(traceDirectory, "physics.csv");
@@ -847,9 +894,36 @@ public class TraceData {
         return rings;
     }
 
+    private List<TraceEvent> diagnosticEventsForFrame(int frame) {
+        if (!diagnosticEventsDeferred || frame <= 0 || sourceAuxPath == null) {
+            return eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        }
+        if (lazyDiagnosticWindow == null
+                || frame < lazyDiagnosticWindowStart
+                || frame > lazyDiagnosticWindowEnd) {
+            int start = Math.max(1, frame - LAZY_DIAGNOSTIC_WINDOW_RADIUS);
+            int end = frame + LAZY_DIAGNOSTIC_WINDOW_RADIUS;
+            lazyDiagnosticWindow = loadDiagnosticAuxWindow(sourceAuxPath, metadata, start, end);
+            lazyDiagnosticWindowStart = start;
+            lazyDiagnosticWindowEnd = end;
+        }
+        List<TraceEvent> lazy = lazyDiagnosticWindow.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> eager = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        if (lazy.isEmpty()) {
+            return eager;
+        }
+        if (eager.isEmpty()) {
+            return lazy;
+        }
+        List<TraceEvent> merged = new ArrayList<>(eager.size() + lazy.size());
+        merged.addAll(eager);
+        merged.addAll(lazy);
+        return merged;
+    }
+
     public List<TraceEvent.CageState> cageStatesForFrame(int frame) {
         List<TraceEvent.CageState> states = new ArrayList<>();
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.CageState state) {
                 states.add(state);
             }
@@ -858,7 +932,7 @@ public class TraceData {
     }
 
     public TraceEvent.CageExecution cageExecutionForFrame(int frame) {
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.CageExecution execution) {
                 return execution;
             }
@@ -873,7 +947,7 @@ public class TraceData {
      */
     public List<TraceEvent.StateSnapshot> stateSnapshotsForFrame(int frame) {
         List<TraceEvent.StateSnapshot> snapshots = new ArrayList<>();
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.StateSnapshot snapshot) {
                 snapshots.add(snapshot);
             }
@@ -887,7 +961,7 @@ public class TraceData {
      */
     public List<TraceEvent.S1Obj64State> s1Obj64StatesForFrame(int frame) {
         List<TraceEvent.S1Obj64State> states = new ArrayList<>();
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.S1Obj64State state) {
                 states.add(state);
             }
@@ -905,8 +979,9 @@ public class TraceData {
         return index >= 0 ? zoneActStatesByFrame.get(zoneActStateFramesAscending.get(index)) : null;
     }
 
-    private Set<Class<? extends TraceEvent>> buildLatestEventIndexes() {
-        Set<Class<? extends TraceEvent>> eventTypes = new HashSet<>();
+    private Set<Class<? extends TraceEvent>> buildLatestEventIndexes(
+            Set<Class<? extends TraceEvent>> deferredObservedTypes) {
+        Set<Class<? extends TraceEvent>> eventTypes = new HashSet<>(deferredObservedTypes);
         for (Map.Entry<Integer, List<TraceEvent>> entry : eventsByFrame.entrySet()) {
             int frame = entry.getKey();
             for (TraceEvent event : entry.getValue()) {
@@ -1019,7 +1094,7 @@ public class TraceData {
      * these values; it must produce the correct phase natively.
      */
     public TraceEvent.OscillationState oscillationStateForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.OscillationState state) {
                 return state;
@@ -1039,7 +1114,7 @@ public class TraceData {
      * placement/respawn state from these bytes.
      */
     public TraceEvent.VObjState vObjStateForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.VObjState state) {
                 return state;
@@ -1060,7 +1135,7 @@ public class TraceData {
      * state from these bytes.
      */
     public TraceEvent.VOscillate vOscillateForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.VOscillate state) {
                 return state;
@@ -1116,7 +1191,7 @@ public class TraceData {
      * camera-boundary frontier; never engine write-back.
      */
     public TraceEvent.CameraBoundary cameraBoundaryForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.CameraBoundary boundary) {
                 return boundary;
@@ -1141,7 +1216,7 @@ public class TraceData {
         if (characterCode == null || characterCode.isBlank()) {
             return null;
         }
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.VelocityWrite vw
                     && characterCode.equalsIgnoreCase(vw.character())) {
@@ -1163,7 +1238,7 @@ public class TraceData {
         if (characterCode == null || characterCode.isBlank()) {
             return null;
         }
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.PositionWrite pw
                     && characterCode.equalsIgnoreCase(pw.character())) {
@@ -1178,7 +1253,7 @@ public class TraceData {
      * frame, or {@code null} when absent.
      */
     public TraceEvent.AizShipLoop aizShipLoopForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.AizShipLoop shipLoop) {
                 return shipLoop;
@@ -1196,7 +1271,7 @@ public class TraceData {
      * hydrate state from it.
      */
     public TraceEvent.SonicRecordPos sonicRecordPosForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.SonicRecordPos recordPos) {
                 return recordPos;
@@ -1239,7 +1314,7 @@ public class TraceData {
         if (characterCode == null || characterCode.isBlank()) {
             return null;
         }
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.SidekickInteractObjectState state
                     && characterCode.equalsIgnoreCase(state.character())) {
@@ -1251,7 +1326,7 @@ public class TraceData {
 
     public List<TraceEvent.CnzCylinderState> cnzCylinderStatesForFrame(int frame) {
         List<TraceEvent.CnzCylinderState> states = new ArrayList<>();
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.CnzCylinderState state) {
                 states.add(state);
             }
@@ -1260,7 +1335,7 @@ public class TraceData {
     }
 
     public TraceEvent.CnzCylinderExecution cnzCylinderExecutionForFrame(int frame) {
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.CnzCylinderExecution execution) {
                 return execution;
             }
@@ -1269,7 +1344,7 @@ public class TraceData {
     }
 
     public TraceEvent.CnzEventRamState cnzEventRamStateForFrame(int frame) {
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.CnzEventRamState state) {
                 return state;
             }
@@ -1287,7 +1362,7 @@ public class TraceData {
      */
     public List<TraceEvent.AirCountdownState> airCountdownStatesForFrame(int frame) {
         List<TraceEvent.AirCountdownState> states = new ArrayList<>();
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.AirCountdownState state) {
                 states.add(state);
             }
@@ -1300,7 +1375,7 @@ public class TraceData {
      * Diagnostic-only; callers must not hydrate engine RNG state from it.
      */
     public TraceEvent.RngCall rngCallForFrame(int frame) {
-        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+        for (TraceEvent event : diagnosticEventsForFrame(frame)) {
             if (event instanceof TraceEvent.RngCall call) {
                 return call;
             }
@@ -1320,7 +1395,7 @@ public class TraceData {
         if (characterCode == null || characterCode.isBlank()) {
             return null;
         }
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.AizBoundaryState state
                     && characterCode.equalsIgnoreCase(state.character())) {
@@ -1340,7 +1415,7 @@ public class TraceData {
      */
     public TraceEvent.AizTransitionFloorSolidState aizTransitionFloorSolidStateForFrame(
             int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.AizTransitionFloorSolidState state) {
                 return state;
@@ -1358,7 +1433,7 @@ public class TraceData {
      * replay code must not hydrate state from it.
      */
     public TraceEvent.AizFireTransition aizFireTransitionForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.AizFireTransition state) {
                 return state;
@@ -1376,7 +1451,7 @@ public class TraceData {
      * from it.
      */
     public TraceEvent.AizHandoffTerrainState aizHandoffTerrainStateForFrame(int frame) {
-        List<TraceEvent> events = eventsByFrame.getOrDefault(frame, Collections.emptyList());
+        List<TraceEvent> events = diagnosticEventsForFrame(frame);
         for (TraceEvent event : events) {
             if (event instanceof TraceEvent.AizHandoffTerrainState state) {
                 return state;
@@ -1415,11 +1490,153 @@ public class TraceData {
         return loadAuxEvents(auxPath, null);
     }
 
+    private record ReplayAuxLoadResult(
+            Map<Integer, List<TraceEvent>> eventsByFrame,
+            Set<Class<? extends TraceEvent>> deferredObservedTypes,
+            boolean deferredAny) {
+        static final ReplayAuxLoadResult EMPTY = new ReplayAuxLoadResult(
+                Collections.emptyMap(), Set.of(), false);
+    }
+
+    private static ReplayAuxLoadResult loadAuxEventsForReplay(
+            Path auxPath, TraceMetadata metadata) throws IOException {
+        Map<Integer, List<TraceEvent>> map = new HashMap<>();
+        Set<Class<? extends TraceEvent>> deferredObserved = new HashSet<>();
+        boolean deferredAny = false;
+        boolean strictAdvertisedEvents = metadata != null
+                && metadata.hasPerFrameDynamicArtTransferState();
+        try (BufferedReader reader = TraceFiles.openReader(auxPath)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) {
+                    continue;
+                }
+                Class<? extends TraceEvent> deferredType =
+                        deferredDiagnosticType(trimmed, strictAdvertisedEvents);
+                if (deferredType != null) {
+                    deferredObserved.add(deferredType);
+                    deferredAny = true;
+                    continue;
+                }
+                TraceEvent event = TraceEvent.parseJsonLine(
+                        trimmed, AUX_MAPPER, strictAdvertisedEvents);
+                map.computeIfAbsent(event.frame(), k -> new ArrayList<>()).add(event);
+            }
+        }
+        return new ReplayAuxLoadResult(map, deferredObserved, deferredAny);
+    }
+
+    private static Map<Integer, List<TraceEvent>> loadDiagnosticAuxWindow(
+            Path auxPath, TraceMetadata metadata, int startFrame, int endFrame) {
+        Map<Integer, List<TraceEvent>> map = new HashMap<>();
+        boolean strictAdvertisedEvents = metadata != null
+                && metadata.hasPerFrameDynamicArtTransferState();
+        try (BufferedReader reader = TraceFiles.openReader(auxPath)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) {
+                    continue;
+                }
+                int frame = quickParseIntField(trimmed, "\"frame\":");
+                if (frame < startFrame || frame > endFrame) {
+                    continue;
+                }
+                if (deferredDiagnosticType(trimmed, strictAdvertisedEvents) == null) {
+                    continue;
+                }
+                TraceEvent event = TraceEvent.parseJsonLine(
+                        trimmed, AUX_MAPPER, strictAdvertisedEvents);
+                map.computeIfAbsent(event.frame(), k -> new ArrayList<>()).add(event);
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Failed to lazily read diagnostic aux window", e);
+        }
+        return map;
+    }
+
+    private static Class<? extends TraceEvent> deferredDiagnosticType(
+            String line, boolean strictAdvertisedEvents) {
+        int frame = quickParseIntField(line, "\"frame\":");
+        if (frame <= 0) {
+            return null;
+        }
+        String eventName = quickParseStringField(line, "\"event\":");
+        if (eventName == null) {
+            return null;
+        }
+        Class<? extends TraceEvent> known = DEFERRED_DIAGNOSTIC_EVENTS.get(eventName);
+        if (known != null) {
+            return known;
+        }
+        if (!strictAdvertisedEvents
+                && ("object_state".equals(eventName) || eventName.startsWith("0x"))) {
+            return TraceEvent.StateSnapshot.class;
+        }
+        return null;
+    }
+
+    private static int quickParseIntField(String line, String key) {
+        int at = line.indexOf(key);
+        if (at < 0) {
+            return Integer.MIN_VALUE;
+        }
+        int i = at + key.length();
+        int len = line.length();
+        while (i < len && line.charAt(i) == ' ') {
+            i++;
+        }
+        if (i >= len) {
+            return Integer.MIN_VALUE;
+        }
+        boolean negative = false;
+        if (line.charAt(i) == '-') {
+            negative = true;
+            i++;
+        }
+        int digits = 0;
+        int value = 0;
+        while (i < len) {
+            char c = line.charAt(i);
+            if (c < '0' || c > '9') {
+                break;
+            }
+            value = value * 10 + (c - '0');
+            digits++;
+            i++;
+        }
+        if (digits == 0) {
+            return Integer.MIN_VALUE;
+        }
+        return negative ? -value : value;
+    }
+
+    private static String quickParseStringField(String line, String key) {
+        int at = line.indexOf(key);
+        if (at < 0) {
+            return null;
+        }
+        int i = at + key.length();
+        int len = line.length();
+        while (i < len && line.charAt(i) == ' ') {
+            i++;
+        }
+        if (i >= len || line.charAt(i) != '"') {
+            return null;
+        }
+        int start = i + 1;
+        int end = line.indexOf('"', start);
+        if (end < 0) {
+            return null;
+        }
+        return line.substring(start, end);
+    }
+
     public static Map<Integer, List<TraceEvent>> loadAuxEvents(
             Path auxPath, TraceMetadata metadata)
             throws IOException {
         Map<Integer, List<TraceEvent>> map = new HashMap<>();
-        ObjectMapper mapper = new ObjectMapper();
         boolean strictAdvertisedEvents = metadata != null
                 && metadata.hasPerFrameDynamicArtTransferState();
         try (BufferedReader reader = TraceFiles.openReader(auxPath)) {
@@ -1428,7 +1645,7 @@ public class TraceData {
                 String trimmed = line.trim();
                 if (!trimmed.isEmpty()) {
                     TraceEvent event = TraceEvent.parseJsonLine(
-                            trimmed, mapper, strictAdvertisedEvents);
+                            trimmed, AUX_MAPPER, strictAdvertisedEvents);
                     map.computeIfAbsent(event.frame(), k -> new ArrayList<>()).add(event);
                 }
             }

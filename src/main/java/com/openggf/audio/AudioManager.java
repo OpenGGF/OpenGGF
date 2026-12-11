@@ -3450,6 +3450,10 @@ public class AudioManager implements MusicRestoreSink {
             int music = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_MUSIC_VOLUME);
             int sfx = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
             shadowProducer.setMixGains(volumeGain(music), volumeGain(sfx));
+            if (config != null) {
+                shadowProducer.setFmCore(com.openggf.audio.synth.FmCoreSelection.fromConfig(
+                        config.getString(SonicConfiguration.AUDIO_FM_CORE)));
+            }
             // A game's own sample sources mix outside the producer's voices and SMPS chips.
             if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.setMixGains(volumeGain(music), volumeGain(sfx));

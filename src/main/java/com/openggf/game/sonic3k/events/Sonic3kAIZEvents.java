@@ -3107,7 +3107,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * ({@code sonic3k.asm:65042-65044}), and the loop-tail module step sees them.
      */
     private void admitAct2EnemyArt() {
-        if (!(module().getObjectArtProvider()
+        if (!(Sonic3kObjectArtProvider.of(module().getObjectArtProvider())
                 instanceof Sonic3kObjectArtProvider provider)) {
             return;
         }

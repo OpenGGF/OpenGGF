@@ -1190,7 +1190,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     private void refreshLbzKnuxPillarSheet(Level level) {
         if (levelManager() == null
                 || levelManager().getObjectRenderManager() == null
-                || !(levelManager().getObjectRenderManager().getArtProvider()
+                || !(Sonic3kObjectArtProvider.of(levelManager().getObjectRenderManager().getArtProvider())
                         instanceof Sonic3kObjectArtProvider provider)) {
             return;
         }
