@@ -1,0 +1,178 @@
+package com.openggf.level;
+
+import com.openggf.game.GameServices;
+import com.openggf.game.render.SpecialRenderEffect;
+import com.openggf.game.render.SpecialRenderEffectContext;
+import com.openggf.game.render.SpecialRenderEffectStage;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.render.ScenePresentationPass;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.TestSessionOutputPaths;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.opengl.GL11.*;
+
+/** Background-only readback and state observations for the hosted runway route. */
+public final class RunwayBackgroundProbe implements SpecialRenderEffect {
+    // Keep the same gameplay terrain lane as the full run while excluding its
+    // player and object passes. The isolated route has no rings in the viewport.
+    private static final LevelManager.LevelRenderOptions DISSOLVE_TERRAIN =
+            new LevelManager.LevelRenderOptions(false, false, true, false, false, false, false);
+
+    private RgbaImage last;
+    private final LevelManager level = GameServices.level();
+
+    public void register() { GameServices.specialRenderEffectRegistry().register(this); }
+    @Override public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.AFTER_BACKGROUND; }
+    @Override public void render(SpecialRenderEffectContext context) {
+        context.graphicsManager().registerCommand((x, y, w, h) ->
+                last = ScreenshotCapture.captureFramebuffer(320, 224));
+    }
+
+    public boolean hasPreview() { return level.runway.background() != null; }
+    public RgbaImage last() { return assertNotNullPicture(last); }
+
+    private static RgbaImage assertNotNullPicture(RgbaImage image) {
+        assertNotNull(image, "AFTER_BACKGROUND readback must run");
+        return image;
+    }
+
+    public RgbaImage outgoing() {
+        level.spritePresentationRenderer().renderBackgroundShader(new ArrayList<>());
+        GraphicsSceneInternalAccess.flushHostScene(GameServices.graphics());
+        return ScreenshotCapture.captureFramebuffer(320, 224);
+    }
+
+    public RgbaImage incoming() {
+        var picture = level.runway.background().picture(level.getFrameCounter(), 320, 224);
+        return new RgbaImage(picture.width(), picture.height(), picture.argb());
+    }
+
+    public void captureInstallDifference(String route, RgbaImage preview, RgbaImage live) throws IOException {
+        var diff = new RgbaImage(preview.width(), preview.height(), new int[preview.pixels().length]);
+        boolean mismatch = false;
+        for (int i = 0; i < diff.pixels().length; i++) {
+            boolean changed = ((preview.pixels()[i] ^ live.pixels()[i]) & 0xffffff) != 0;
+            diff.pixels()[i] = changed ? 0xffffffff : 0xff000000;
+            mismatch |= changed;
+        }
+        if (mismatch) {
+            var output = TestSessionOutputPaths.diagnostics("boss-rush-background-install");
+            Files.createDirectories(output);
+            ScreenshotCapture.savePNG(preview, output.resolve(route + "-preview.png"));
+            ScreenshotCapture.savePNG(live, output.resolve(route + "-live.png"));
+            ScreenshotCapture.savePNG(diff, output.resolve(route + "-diff.png"));
+        }
+    }
+
+    public int previewTexture() throws ReflectiveOperationException {
+        var pass = RunwayBackground.class.getDeclaredField("pass");
+        pass.setAccessible(true);
+        var texture = ScenePresentationPass.class.getDeclaredField("sceneryTexture");
+        texture.setAccessible(true);
+        return texture.getInt(pass.get(level.runway.background()));
+    }
+
+    public RgbaImage drawDissolveTerrain() {
+        level.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        level.drawWithRenderOptions(GameServices.sprites(), DISSOLVE_TERRAIN);
+        GraphicsSceneInternalAccess.flushHostScene(GameServices.graphics());
+        return ScreenshotCapture.captureFramebuffer(320, 224);
+    }
+
+    public PlayerHudReference drawPlayerHudReference(AbstractPlayableSprite player, int rings) {
+        var graphics = GameServices.graphics();
+        var camera = GameServices.camera();
+        int cameraX = camera.getXWithShake();
+        int cameraY = camera.getYWithShake();
+        level.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // Keep the actual foreground dissolve, zone features and other sprites.
+        level.drawWithRenderOptions(GameServices.sprites(),
+                new LevelManager.LevelRenderOptions(false, true, true, false, true, true, true));
+        GraphicsSceneInternalAccess.flushHostScene(graphics);
+        var withoutPlayerOrHud = ScreenshotCapture.captureFramebuffer(320, 224);
+
+        // Draw the current native mapping once with the terrain priority mask
+        // from the filtered scene. The flowers cover parts of the running pose.
+        graphics.setUseSpritePriorityShader(true);
+        graphics.setCurrentSpriteHighPriority(player.isHighPriority());
+        try {
+            player.getSpriteRenderer().drawFrame(player.getMappingFrame(),
+                    player.getRenderCentreX(), player.getRenderCentreY(), player.getRenderHFlip(), player.getRenderVFlip());
+            graphics.flushWithCamera((short) cameraX, (short) cameraY, (short) 320, (short) 224);
+        } finally {
+            graphics.setUseSpritePriorityShader(false);
+            graphics.setCurrentSpriteHighPriority(false);
+        }
+
+        var digits = Integer.toString(rings);
+        int palette = GameServices.module().getObjectArtProvider().getHudTextPaletteLine();
+        var desc = new PatternDesc(0x8000 | palette << 13);
+        for (int digit = 0; digit < digits.length(); digit++) {
+            // Stock S2 RINGS counter is right-aligned in three 8x16 cells.
+            int x = 88 - 8 * (digits.length() - digit) + cameraX;
+            int tile = PatternAtlasRange.HUD.base() + 2 * (digits.charAt(digit) - '0');
+            graphics.renderPatternWithId(tile, desc, x, 40 + cameraY);
+            graphics.renderPatternWithId(tile + 1, desc, x, 48 + cameraY);
+        }
+        graphics.flushWithCamera((short) cameraX, (short) cameraY, (short) 320, (short) 224);
+        return new PlayerHudReference(withoutPlayerOrHud, ScreenshotCapture.captureFramebuffer(320, 224), rings);
+    }
+
+    public record PlayerHudReference(RgbaImage withoutPlayerOrHud, RgbaImage once, int rings) {
+        public void assertPlayer(RgbaImage actual, String frame) {
+            assertTrue(differences(once, withoutPlayerOrHud, 0, 56, 320, 200) > 50,
+                    frame + " reference contains visible Sonic pixels");
+            assertEquals(0, differences(once, actual, 0, 56, 320, 200), frame + " single opaque Sonic");
+        }
+
+        public void assertHud(RgbaImage actual, String frame) {
+            assertTrue(differences(once, withoutPlayerOrHud, 64, 40, 88, 56) > 20,
+                    frame + " reference contains ring digits");
+            assertEquals(0, differences(once, actual, 64, 40, 88, 56), frame + " HUD reads " + rings);
+        }
+
+        private static int differences(RgbaImage a, RgbaImage b, int left, int top, int right, int bottom) {
+            int count = 0;
+            for (int y = top; y < bottom; y++) {
+                for (int x = left; x < right; x++) {
+                    if (((a.argb(x, y) ^ b.argb(x, y)) & 0xffffff) != 0) count++;
+                }
+            }
+            return count;
+        }
+    }
+
+    public record LiveState(int tiles, int palette, int scroll, int backgroundY) { }
+
+    public LiveState liveState() {
+        var current = level.getCurrentLevel();
+        var scratch = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        int tiles = 1;
+        var graphics = GameServices.graphics();
+        for (int i = 0; i < current.getPatternCount(); i++) {
+            current.getPattern(i).copyInto(scratch, 0);
+            tiles = 31 * tiles + Arrays.hashCode(scratch);
+            tiles = 31 * tiles + java.util.Objects.hashCode(graphics.getPatternAtlas().getEntry(i));
+        }
+        int palette = 1;
+        for (int line = 0; line < current.getPaletteCount(); line++) {
+            for (int i = 0; i < 16; i++) {
+                var c = current.getPalette(line).getColor(i);
+                palette = 31 * palette + (c.r & 255) * 65536 + (c.g & 255) * 256 + (c.b & 255);
+            }
+        }
+        return new LiveState(tiles, palette, Arrays.hashCode(GameServices.parallax().getHScroll()),
+                GameServices.parallax().getVscrollFactorBG());
+    }
+}

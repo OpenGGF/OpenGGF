@@ -5,6 +5,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.Sonic2;
 import com.openggf.game.sonic2.Sonic2Level;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.level.rings.RingSpriteSheet;
@@ -49,7 +50,7 @@ class TestSonic2PreparedLevelLoads {
     @EnumSource(BossAct.class)
     void preparedInstallEqualsSynchronousLoad(BossAct act) throws Exception {
         Sonic2 game = (Sonic2) GameServices.level().getGame();
-        var task = game.prepareLevelBuildTask(act.levelIndex, null);
+        var task = game.prepareHostedEncounter(act.levelIndex, true);
         try (var worker = Executors.newSingleThreadExecutor()) {
             PreparedLevelBuild build = worker.submit(() -> {
                 try (var services = mockStatic(GameServices.class)) {
@@ -59,10 +60,27 @@ class TestSonic2PreparedLevelLoads {
                 }
             }).get(10, TimeUnit.SECONDS);
             assertEquals(act.levelIndex, build.levelIndex());
+            var background = assertDoesNotThrow(() -> java.util.Objects.requireNonNull(build.runwayBackground()));
+            assertTrue(background.plane().argb().length > 0, "resolved background patterns");
+            int zone = act.ordinal();
+            int actIndex = act == BossAct.MTZ3 ? 2 : 1;
+            assertDoesNotThrow(() -> background.sample(zone, actIndex,
+                    build.level().getMaxX() - 320, build.level().getMaxY() - 224, 0, 320, 224));
             assertTrue(game.transitionInputsStillMatch(build, DeferredLevelResourceTracker.none()));
             Level prepared = game.installPreparedLevel(build);
             assertSame(build.level(), prepared);
-            assertLevelDataEquals(game.loadLevel(act.levelIndex), prepared);
+            Level synchronous = game.loadLevel(act.levelIndex);
+            assertLevelDataEquals(synchronous, prepared);
+
+            // Compare the live install and synchronous entry after their native
+            // first-frame priming, then compare those pixels to the worker copy.
+            game.loadAnimatedPatternManager(prepared, prepared.getZoneIndex());
+            game.loadAnimatedPatternManager(synchronous, synchronous.getZoneIndex());
+            assertLevelDataEquals(synchronous, prepared);
+            int backdrop = act == BossAct.MCZ2 ? 0xff000000 : PlaneRasterizer.argb(synchronous.getBackdropColor());
+            var plane = background.plane();
+            assertArrayEquals(PlaneRasterizer.rasterize(synchronous, (layer, index, x) -> synchronous.getPattern(index),
+                    PlaneRasterizer.BACKGROUND, 0, 0, plane.width(), plane.height(), backdrop), plane.argb());
         }
     }
 

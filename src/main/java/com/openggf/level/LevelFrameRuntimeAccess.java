@@ -60,6 +60,11 @@ public final class LevelFrameRuntimeAccess {
         return level.runway.prepare(zone, act);
     }
 
+    public static boolean prepareEncounter(LevelManager level, int zone, int act,
+                                           int centreX, int centreY, int musicId) {
+        return level.runway.prepare(zone, act, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
+    }
+
     public static void sampleEncounterReadiness(LevelManager level, boolean allowed) {
         if (level != null && level.runway != null) level.runway.sampleReadiness(allowed);
     }

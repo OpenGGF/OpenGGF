@@ -80,10 +80,11 @@ public class TestActTransitionHeadless {
     }
 
     @Test
-    public void executeActTransitionPreservesGlobalVintClock() throws Exception {
+    public void executeActTransitionPreservesGlobalVintClockAndShake() throws Exception {
         LevelManager lm = GameServices.level();
         ObjectManager beforeOM = lm.getObjectManager();
         beforeOM.initVblaCounter(0x4567);
+        GameServices.gameState().setScreenShakeActive(true);
 
         SeamlessLevelTransitionRequest request = SeamlessLevelTransitionRequest
                 .builder(TransitionType.RELOAD_TARGET_LEVEL)
@@ -95,6 +96,7 @@ public class TestActTransitionHeadless {
 
         assertEquals(0x4567, lm.getObjectManager().getVblaCounter(),
                 "Load_Level rebuilds object RAM but must not reset global V_int_run_count");
+        assertTrue(GameServices.gameState().isScreenShakeActive(), "in-place Load_Level skips LevelSizeLoad");
     }
 
     @Test

@@ -12251,6 +12251,7 @@ METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.Run
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason[] values()
 METHOD com.openggf.mods.run.RunHandle public  boolean advanceEncounter(com.openggf.mods.run.RunHandle$Encounter)
 METHOD com.openggf.mods.run.RunHandle public  boolean encounterReady()
+METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(com.openggf.mods.run.RunHandle$Encounter)
 METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(int,int)
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.game.ShieldType playerShield()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$Viewport viewport()

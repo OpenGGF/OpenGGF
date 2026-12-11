@@ -2256,8 +2256,12 @@ under the matching area heading; see the
 - Hosted runs can repeat a strip of native foreground terrain between
   encounters while the next act builds. Once the run observes a ready build,
   it can install the next act in place without waiting on the worker. Player supplies and screen
-  position carry through, retries start in the new act, and the incoming
-  scene appears under a 22-frame dissolve with a live HUD.
+  position carry through and retries start in the new act. The tile planes
+  dissolve over 22 frames while live sprites keep their normal opacity and
+  tile priority beneath the HUD. Hosts that provide the arrival when preparing a
+  runway encounter can crossfade to the next background during the run, including
+  the destination's camera-driven art and entry deformation. Installing the next
+  act clears the previous act's screen shake and dissolves from the displayed terrain.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

@@ -84,8 +84,15 @@ public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjec
             0x01, 0x02
     };
 
+    private final boolean projectsEntry;
+
     public SwScrlOoz(ParallaxTables tables) {
+        this(tables, false);
+    }
+
+    SwScrlOoz(ParallaxTables tables, boolean projectsEntry) {
         this.tables = tables;
+        this.projectsEntry = projectsEntry;
         this.heatHazePhaseCounter = 0;
         this.bgXPos = 0;
         this.lastCameraX = 0;
@@ -272,9 +279,10 @@ public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjec
      * @param frameCounter Current frame number (Vint_runcount equivalent)
      */
     private void updateHeatHazePhase(int frameCounter) {
-        if (!phaseAnchored) {
+        if (projectsEntry || !phaseAnchored) {
             // Anchor one frame back so the first sampled frame can itself trigger
-            // a decrement, matching the original per-frame decrement timing.
+            // SwScrl_OOZ's every-eight-frame decrement (s2.asm:16350-16360).
+            // Each preview draw projects entry at its own proposed install frame.
             phaseAnchorFrame = frameCounter - 1;
             phaseAnchored = true;
         }
