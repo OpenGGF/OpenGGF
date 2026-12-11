@@ -432,7 +432,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (services == null || services.renderManager() == null) {
             return;
         }
-        if (services.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
+        if (Sonic3kObjectArtProvider.of(services.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider artProvider) {
             artProvider.ensureStandaloneArtLoaded(artKey);
         }
     }
@@ -442,7 +442,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (services == null || services.renderManager() == null) {
             return;
         }
-        if (services.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
+        if (Sonic3kObjectArtProvider.of(services.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider artProvider) {
             artProvider.ensureBossExplosionArtLoaded();
         }
     }

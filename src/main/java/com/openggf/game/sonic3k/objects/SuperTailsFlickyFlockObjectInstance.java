@@ -428,7 +428,7 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
 
     private void ensureRomArtLoaded() {
         if (getRenderManager() != null
-                && getRenderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(getRenderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.SUPER_TAILS_BIRDS);
         }
     }
