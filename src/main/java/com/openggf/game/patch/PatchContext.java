@@ -4,7 +4,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameModule;
-import com.openggf.game.RomDetectionService;
+import com.openggf.game.GameServices;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -35,7 +35,7 @@ public final class PatchContext {
 
     /** Detects and creates a stock module for an already-opened ROM. */
     public Optional<GameModule> detectModule(Rom rom) {
-        return RomDetectionService.getInstance().detectAndCreateModule(rom);
+        return GameServices.romDetection().detectAndCreateModule(rom);
     }
 
     public SonicConfigurationService configService() {
