@@ -129,7 +129,7 @@ jobs:
   smoke:
     if: github.event_name == 'push'
     environment: ci-quiet-period
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -280,7 +280,7 @@ jobs:
   # before publishing.
   guards:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
     env:
       LUA_BIN: lua5.4
     steps:
@@ -364,7 +364,7 @@ jobs:
   # ROM-free either way: ROM-gated classes error only when a path is supplied.
   test:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
     steps:
       - name: Skip if pull request is closed or merged
         id: pr_state

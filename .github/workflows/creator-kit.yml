@@ -30,7 +30,7 @@ env:
 jobs:
   creator-kit:
     if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && github.event.action != 'closed')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
     steps:
       - name: Skip if pull request is closed or merged
         id: pr_state

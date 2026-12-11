@@ -1712,19 +1712,25 @@ class TestBuildToolingGuard {
     }
 
     @Test
-    void forgejoOverflowRunnerShouldOnlyReceiveLightweightPolicyChecks() throws Exception {
+    void forgejoOverflowRunnersShouldReceiveCiButNeverReleaseOrPublishingJobs() throws Exception {
         Path workflows = Path.of(".github/workflows");
-        String ordinaryRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
+        String policyRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
                 + " && 'ubuntu-latest' || 'openggf-ci-linux' }}";
+        String mavenRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
+                + " && 'ubuntu-latest' || 'openggf-ci-maven' }}";
         Map<String, String> ci = yamlJobBlocks(Files.readString(workflows.resolve("ci.yml")));
 
-        assertTrue(ci.get("policy").contains(ordinaryRunner));
-        assertTrue(Files.readString(workflows.resolve("push-policy.yml")).contains(ordinaryRunner));
-        for (String job : List.of("smoke", "guards", "test", "deploy-multiplayer")) {
-            assertTrue(ci.get(job).contains("runs-on: ubuntu-latest"), job);
+        assertTrue(ci.get("policy").contains(policyRunner));
+        assertTrue(Files.readString(workflows.resolve("push-policy.yml")).contains(policyRunner));
+        for (String job : List.of("smoke", "guards", "test")) {
+            assertTrue(ci.get(job).contains(mavenRunner), job);
         }
-        assertTrue(Files.readString(workflows.resolve("creator-kit.yml")).contains("runs-on: ubuntu-latest"));
-        assertFalse(Files.readString(workflows.resolve("release.yml")).contains("openggf-ci-linux"));
+        assertTrue(Files.readString(workflows.resolve("creator-kit.yml")).contains(mavenRunner));
+        // Publishing jobs stay on ubuntu-latest, which only the VPS runner advertises.
+        assertTrue(ci.get("deploy-multiplayer").contains("runs-on: ubuntu-latest"));
+        String release = Files.readString(workflows.resolve("release.yml"));
+        assertFalse(release.contains("openggf-ci-linux"));
+        assertFalse(release.contains("openggf-ci-maven"));
     }
 
     @Test
