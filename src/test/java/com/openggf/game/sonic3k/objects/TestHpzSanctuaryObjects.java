@@ -27,6 +27,21 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TestHpzSanctuaryObjects {
+    /**
+     * Pedestal selection (loc_90926, sonic3k.asm:197843) and the exit pad
+     * (loc_90C58, 198155) save Player 1's status_secondary into Saved2 through
+     * the level's transition coordinator before their requests.
+     */
+    private static com.openggf.level.LevelTransitionCoordinator stubSaved2Refill(ObjectServices services) {
+        var levelManager = mock(com.openggf.level.LevelManager.class);
+        var transitions = mock(com.openggf.level.LevelTransitionCoordinator.class);
+        when(services.levelManager()).thenReturn(levelManager);
+        when(levelManager.getTransitions()).thenReturn(transitions);
+        when(services.playerQuery()).thenReturn(
+                new com.openggf.level.objects.ObjectPlayerQuery(() -> null, List::of));
+        return transitions;
+    }
+
     private static final int[][] POSITIONS = {
             {0x1640, 0x368}, {0x15E0, 0x3A0}, {0x16A0, 0x3A0},
             {0x15A0, 0x350}, {0x16E0, 0x350}, {0x1550, 0x390},
@@ -80,6 +95,7 @@ class TestHpzSanctuaryObjects {
         S3kSanctuaryRuntimeState runtime = new S3kSanctuaryRuntimeState(progression, true);
         HPZSuperEmeraldObjectInstance pedestal = pedestal(4, progression, runtime);
         ObjectServices services = mock(ObjectServices.class);
+        var transitions = stubSaved2Refill(services);
         pedestal.setServices(services);
 
         assertTrue(pedestal.beginSelection());
@@ -92,6 +108,9 @@ class TestHpzSanctuaryObjects {
                 new SpecialStageEntryRequest(4, EmeraldRewardKind.SUPER_EMERALD));
         pedestal.updateSelection();
         verify(services, times(3)).worldSession();
+        verify(services).levelManager();
+        verify(services).playerQuery();
+        verify(transitions).getBigRingReturn();
         verifyNoMoreInteractions(services);
     }
 
@@ -126,6 +145,7 @@ class TestHpzSanctuaryObjects {
         when(services.objectManager()).thenReturn(mock(com.openggf.level.objects.ObjectManager.class));
         when(solid.resolveSolidNowAll()).thenReturn(
                 new com.openggf.game.solid.SolidCheckpointBatch(null, java.util.Map.of()));
+        stubSaved2Refill(services);
         selected.setServices(services);
         neighbor.setServices(services);
         assertTrue(selected.beginSelection());
@@ -812,6 +832,7 @@ class TestHpzSanctuaryObjects {
         S3kSanctuaryRuntimeState runtime = new S3kSanctuaryRuntimeState(progression, true);
         HPZSSEntryControlObjectInstance controller = controller(progression, true);
         ObjectServices services = mock(ObjectServices.class);
+        var transitions = stubSaved2Refill(services);
         controller.setServices(services);
         controller.attachRuntimeForTest(runtime);
 
@@ -825,6 +846,9 @@ class TestHpzSanctuaryObjects {
         verify(services).requestSanctuaryExit();
         controller.updateExitBand(0x1660, true);
         controller.updateExitBand(0x1640, true);
+        verify(services).levelManager();
+        verify(services).playerQuery();
+        verify(transitions).getBigRingReturn();
         verifyNoMoreInteractions(services);
     }
 
@@ -836,6 +860,7 @@ class TestHpzSanctuaryObjects {
         S3kSanctuaryRuntimeState runtime = new S3kSanctuaryRuntimeState(progression, true);
         HPZSuperEmeraldObjectInstance pedestal = pedestal(2, progression, runtime);
         ObjectServices services = mock(ObjectServices.class);
+        stubSaved2Refill(services);
         pedestal.setServices(services);
         assertTrue(pedestal.beginSelection());
         for (int i = 0; i < 5; i++) pedestal.updateSelection();
