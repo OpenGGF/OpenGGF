@@ -188,7 +188,11 @@ public final class SpriteManagerInternalAccess {
 
     /** Code-keyed main consumers resolve the controlled leader through this one owner. */
     public static com.openggf.sprites.Sprite mainRoleSprite(SpriteManager manager, String mainCode) {
-        return manager == null ? null : manager.mainRoleSprite(mainCode);
+        if (manager == null) {
+            return null;
+        }
+        var leader = manager.controlledLeaderOverride();
+        return leader != null ? leader : manager.getSprite(mainCode);
     }
 
     /** The body the session team made the main, whoever leads now. */

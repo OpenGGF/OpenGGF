@@ -41,7 +41,7 @@
         <surefire.runOrder>alphabetical</surefire.runOrder>
         <!-- Routine test/package runs use the bounded smoke suite. Exhaustive
              ordinary validation is explicit and reserved for public releases. -->
-        <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route</surefire.excludedGroups>
+        <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment,trace-torture</surefire.excludedGroups>
         <!-- Escape hatch for the validate-phase build-JDK check; see the antrun
              verify-build-jdk execution. -->
         <openggf.jdk.check.skip>false</openggf.jdk.check.skip>
@@ -227,7 +227,7 @@
         <profile>
             <id>smoke</id>
             <properties>
-                <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route</surefire.excludedGroups>
+                <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment,trace-torture</surefire.excludedGroups>
             </properties>
         </profile>
 
@@ -236,7 +236,7 @@
         <profile>
             <id>full-suite</id>
             <properties>
-                <surefire.excludedGroups>tracechaser-integration,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route</surefire.excludedGroups>
+                <surefire.excludedGroups>tracechaser-integration,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment,trace-torture</surefire.excludedGroups>
             </properties>
         </profile>
 
@@ -409,44 +409,15 @@
         <profile>
             <id>trace-replay</id>
             <!--
-              The trace-replay suite needs more heap than the shared 1g default,
-              because a run-chain test holds every segment of its run at once:
-              TraceRunReplayWalker.plan() loads all segments eagerly into one
-              TraceData[] and returns a List<SegmentPlan> that retains them for
-              the whole walk. Measured live heap after plan(), per run fixture:
-
-                s3k-knuckles-complete-superemeralds   67 segments   1041 MB
-                s2-sonic-tails-complete-emeralds      35 segments    449 MB
-                s1-sonic-complete-withemeralds        34 segments    322 MB
-                s3-knux-multibonus-ss                 25 segments   286 MB
-
-              Only the Knuckles super-emerald run exceeded 1g, which is why it
-              alone died with "Java heap space" and wrote no report while every
-              other chain passed. Its measured peak live heap including the
-              engine was 1245 MB, which is what took this profile from 1g to 2g.
-
-              2g in turn stopped being enough once the 63-segment
-              s3k-sonic-tails-complete-emeralds run landed. Measured on this
-              worktree with -Xlog:gc* over the whole profile at -Xmx2500m
-              (forkCount=1, 834 tests, no OOM): four Full GCs, the largest
-              post-Full-GC live set 2069 MB, just above 2g's 2048 MB, so the
-              fork died mid-suite after 41 report files with every class
-              alphabetically after TestS3kMegaRunChain unexecuted, and reported
-              a truncated 401 tests that looked healthier than the real run.
-              The same profile completes all 834 tests at both 3g and 4g with
-              an identical red set, so 3g is the landed value: ~48% headroom
-              over the 2069 MB measured live set. The shared fork count now
-              defaults to 1, so this profile reuses that same 3 GiB fork.
-
-              The cost is aux events, not physics rows: across the Knuckles run,
-              aux_state.jsonl is 1476 MB uncompressed against 56 MB of
-              physics.csv, and a heap histogram puts TraceFrame at 3% of the
-              retained bytes. Streaming the rows would not have helped; streaming
-              the aux events would, and is the durable fix if a future capture
-              pushes past this ceiling again.
+              Canonical ROM/disc accuracy-proof suite: continuous clean-boot run
+              chains, ratcheting prefixes, round-trips, standalone non-campaign
+              modes, Sonic CD canonical traces, and trace-harness unit tests.
+              TraceData defers high-volume diagnostic-only aux events (lazily
+              reloading only the failing window on divergence), keeping peak
+              heap comfortably within 2 GiB per fork.
             -->
             <properties>
-                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx3g</surefire.argLine>
+                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx2g</surefire.argLine>
             </properties>
             <build>
                 <plugins>
@@ -477,40 +448,17 @@
                                 <include>**/tests/trace/**/*TraceReplay.java</include>
                                 <include>**/tests/trace/**/*ReplayBootstrap.java</include>
                                 <include>**/tests/trace/s2/*Regression.java</include>
+                                <include>**/game/soniccd/TestSonicCdRunChain.java</include>
+                                <include>**/game/soniccd/TestSonicCdStageTraceReplay.java</include>
                             </includes>
-                            <!--
-                              Release scope is carried by a JUnit tag as well as by the
-                              file-name lists below. A zone-per-file trace class holds
-                              several character sets, and the release-6 split cuts
-                              between characters, not between files: the Sonic+Tails
-                              Slots replay is in scope while the Knuckles one is not,
-                              and both now live in TestS3kSlotsBonusTraceReplay. Nested
-                              classes tagged trace-scope-r7 are dropped here and picked
-                              up by -Ptrace-replay-r7; the file-name lists still gate the
-                              trace classes that have not been converted yet.
-                            -->
-                            <excludedGroups>performance-measurement,trace-scope-r7</excludedGroups>
+                            <excludedGroups>performance-measurement,trace-scope-r7,trace-segment,trace-torture</excludedGroups>
                             <excludes>
                                 <exclude>**/Debug*.java</exclude>
                                 <exclude>**/*Debug*.java</exclude>
                                 <exclude>**/*Probe.java</exclude>
                                 <exclude>**/*Probe*.java</exclude>
                                 <exclude>**/TestGraphicsManagerHeadless.java</exclude>
-                                <exclude>**/VisualRegressionTest.java</exclude>
-                                <exclude>**/VisualReferenceGenerator.java</exclude>
-                                <exclude>**/TestAizFireCurtainGpuDiag.java</exclude>
-                                <exclude>**/TestS3kSpecialStageResultsVisual.java</exclude>
-                                <exclude>**/TestInstaShieldVisual.java</exclude>
-                                <!--
-                                  Release-6 scope gate. Release 6 is the Sonic path through
-                                  S1, S2 and S3; the S&K-half zones (ids 7-13, MHZ onward)
-                                  and every Knuckles route are expected red and run in
-                                  -Ptrace-replay-r7 instead. Kept in one place and mirrored
-                                  by that profile's includes — if you add a trace class for
-                                  an out-of-scope zone or run, add it to BOTH lists.
-                                  Rationale and the measured split:
-                                  docs/status/trace-scope-release-6.md
-                                -->
+                                <!-- Out-of-scope R7 zones/runs live in -Ptrace-replay-r7. -->
                                 <exclude>**/tests/trace/s3k/**/*Mhz*.java</exclude>
                                 <exclude>**/tests/trace/s3k/**/*Fbz*.java</exclude>
                                 <exclude>**/tests/trace/s3k/**/*Ssz*.java</exclude>
@@ -525,24 +473,6 @@
                                 <exclude>**/tests/trace/s3k/TestS3kSpecialStageTraceReplay.java</exclude>
                                 <exclude>**/tests/trace/runs/TestS3kKnucklesSuperEmeraldRunChain.java</exclude>
                                 <exclude>**/tests/trace/runs/TestS3kMegaRunChain.java</exclude>
-                                <!--
-                                  Segment gate. A per-zone or per-act segment RESUMES a
-                                  playthrough: it inherits progression state (emeralds above
-                                  all) that it cannot earn, so a green segment proves only
-                                  "given this boundary state, do frames 1..N evolve
-                                  correctly". That is instrumentation, not parity evidence.
-                                  The run chains earn everything by playing and are the gate.
-                                  Segments run in -Ptrace-segments.
-                                  Note the *CompleteRunTraceReplay classes are ALSO per-zone
-                                  slices despite the name — each covers one zone's two acts
-                                  plus the handoff, all sliced from one movie. They differ
-                                  from the sonictails/ set only in that their source movie
-                                  never collects emeralds, so they miss the boundary rather
-                                  than clearing it.
-                                  See docs/status/trace-scope-release-6.md.
-                                -->
-                                <exclude>**/tests/trace/s3k/sonictails/*.java</exclude>
-                                <exclude>**/tests/trace/s3k/*ZoneSliceTraceReplay.java</exclude>
                             </excludes>
                         </configuration>
                     </plugin>
@@ -551,27 +481,18 @@
         </profile>
 
         <!--
-          Segment traces: instrumentation, not the release gate.
+          On-demand single-segment localizer (replaces hundreds of per-segment
+          wrapper classes):
 
-          A per-zone or per-act segment resumes a playthrough mid-flight. It is
-          seeded with position/zone/act from metadata but inherits progression
-          state — emeralds above all — that it has no way to earn, so its
-          comparison answers only "given this boundary state, do frames 1..N
-          evolve correctly". Useful for localisation (a chain red says "somewhere
-          after cursor N"; a segment red names the zone) and cheap to iterate on,
-          but not evidence of parity.
+            mvn -Dmse=off -Ptrace-segment \
+              -Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz test
 
-            python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
-              -Dsurefire.forkCount=1 \
-              '-Dtest=TestS3kSonicTailsHczSegmentTraceReplay' test
-
-          The run chains are the gate: they play through and earn every piece of
-          run state, so their greens are parity claims.
+          Instrumentation for localizing a run-chain failure; not parity proof.
         -->
         <profile>
-            <id>trace-segments</id>
+            <id>trace-segment</id>
             <properties>
-                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx3g</surefire.argLine>
+                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx2g</surefire.argLine>
             </properties>
             <build>
                 <plugins>
@@ -597,51 +518,21 @@
                                 <openggf.artifact.root>${openggf.artifact.root}</openggf.artifact.root>
                                 <openggf.distribution.root>${openggf.distribution.root}</openggf.distribution.root>
                             </systemPropertyVariables>
+                            <groups>trace-segment</groups>
                             <includes>
-                                <include>**/tests/trace/s3k/sonictails/*.java</include>
-                                <include>**/tests/trace/s3k/*ZoneSliceTraceReplay.java</include>
+                                <include>**/tests/trace/TestTraceSegmentLocalizer.java</include>
                             </includes>
-                            <excludedGroups>performance-measurement</excludedGroups>
-                            <excludes>
-                                <exclude>**/Debug*.java</exclude>
-                                <exclude>**/*Probe*.java</exclude>
-                            </excludes>
                         </configuration>
                     </plugin>
                 </plugins>
             </build>
         </profile>
 
-        <!--
-          Release-7 trace scope: the traces deliberately outside release 6.
-
-          Release 6 is the Sonic path through S1, S2 and S3. S3K is only partly
-          implemented past Launch Base, and the Knuckles routes are not a release-6
-          deliverable, so these classes are EXPECTED red and would otherwise dominate
-          the blocking sweep by error count — 30 S&K-half classes carried 49,261 of
-          the 80,236 measured S3K errors at 9900b3114, against 30,975 in scope.
-
-          Nothing here is deleted, weakened or made advisory. These classes assert
-          exactly what they asserted before and still fail if they regress; they are
-          gated out of the release-blocking suite, not silenced.
-
-            mvn -Ptrace-replay-r7 test
-
-          RUN THIS ANYWAY when a change touches shared runtime rather than one
-          release-6 zone — the sidekick CPU/despawn path, the bonus-stage runtime,
-          the hardware-timing port, PLC/Kosinski queues, the camera, or
-          AbstractTraceReplayTest. The three GREEN Knuckles bonus classes are the best
-          cross-check available for slot-runtime changes, and a ROM-cited sidekick fix
-          landed earlier moved both FBZ and SSZ, which live here.
-
-          The include list below mirrors the exclude list in the trace-replay profile.
-          Add a new out-of-scope class to BOTH.
-          See docs/status/trace-scope-release-6.md.
-        -->
+        <!-- Release-7 trace scope: S&K-half and Knuckles/Tails full-chain frontiers. -->
         <profile>
             <id>trace-replay-r7</id>
             <properties>
-                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx3g</surefire.argLine>
+                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx2g</surefire.argLine>
             </properties>
             <build>
                 <plugins>
@@ -683,34 +574,75 @@
                                 <include>**/tests/trace/s3k/TestS3kSpecialStageTraceReplay.java</include>
                                 <include>**/tests/trace/runs/TestS3kKnucklesSuperEmeraldRunChain.java</include>
                                 <include>**/tests/trace/runs/TestS3kMegaRunChain.java</include>
-                                <include>**/tests/trace/s3k/tailsfullchain/*.java</include>
-                                <include>**/tests/trace/s3k/knucklessuper/*.java</include>
-                                <include>**/tests/trace/s3k/megarun/*.java</include>
                                 <include>**/tests/trace/runs/TestS3kTailsFullChainRunChain.java</include>
                                 <include>**/tests/trace/runs/TestS3kTailsFullChainRunPrefix.java</include>
                             </includes>
-                            <!--
-                              Companion to the tag gate in -Ptrace-replay. A converted
-                              zone-per-file class is included by name below, and its
-                              in-scope character sets (tagged trace-scope-r6) are
-                              dropped here so only the out-of-scope ones run.
-
-                              NOT a strict mirror, and do not "repair" it into one.
-                              TestS3kSlotsBonusTraceReplay is included here by name but
-                              is deliberately ABSENT from the exclude list in
-                              -Ptrace-replay, because tags do the r6-side gating for
-                              converted classes. Adding it there would exclude the
-                              r6-tagged nested class by file name in -Ptrace-replay while
-                              the r7 tag filter already excludes it here, and the
-                              in-scope Slots tests would then run in NEITHER profile,
-                              silently.
-                            -->
-                            <excludedGroups>performance-measurement,trace-scope-r6</excludedGroups>
+                            <excludedGroups>performance-measurement,trace-scope-r6,trace-segment,trace-torture</excludedGroups>
                             <excludes>
                                 <exclude>**/Debug*.java</exclude>
                                 <exclude>**/*Debug*.java</exclude>
                                 <exclude>**/*Probe.java</exclude>
                                 <exclude>**/*Probe*.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+          Full trace fleet torture sweep across ALL games (S1, S2, KiS2, S3K,
+          Sonic CD), BOTH R6 and R7 chains, and every standalone zone-slice
+          fixture via TestTraceFleetTorture (all 442 fixtures / 3.31M frames):
+
+            mvn -Dmse=off -Ptrace-torture -Dsurefire.forkCount=2 test
+
+          Optional narrowing: -Dtrace.torture.filter=<regex>
+        -->
+        <profile>
+            <id>trace-torture</id>
+            <properties>
+                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx2g</surefire.argLine>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <version>3.2.5</version>
+                        <configuration combine.self="override">
+                            <argLine>${surefire.argLine} -Djava.io.tmpdir="${openggf.test.tmpdir}" -Dorg.lwjgl.system.SharedLibraryExtractPath="${openggf.test.tmpdir}/lwjgl-${surefire.forkNumber}"</argLine>
+                            <reportsDirectory>${openggf.surefire.reports}</reportsDirectory>
+                            <tempDir>${project.build.directory}/surefire</tempDir>
+                            <forkCount>${surefire.forkCount}</forkCount>
+                            <reuseForks>${surefire.reuseForks}</reuseForks>
+                            <runOrder>${surefire.runOrder}</runOrder>
+                            <systemPropertyVariables>
+                                <java.util.logging.config.file>${test.logging.config.file}</java.util.logging.config.file>
+                                <slf4j.internal.verbosity>${test.slf4j.verbosity}</slf4j.internal.verbosity>
+                                <project.basedir>${project.basedir}</project.basedir>
+                                <openggf.test.tmpdir>${openggf.test.tmpdir}</openggf.test.tmpdir>
+                                <openggf.surefire.reports>${openggf.surefire.reports}</openggf.surefire.reports>
+                                <openggf.trace.reports>${openggf.trace.reports}</openggf.trace.reports>
+                                <openggf.test.diagnostics>${openggf.test.diagnostics}</openggf.test.diagnostics>
+                                <openggf.artifact.root>${openggf.artifact.root}</openggf.artifact.root>
+                                <openggf.distribution.root>${openggf.distribution.root}</openggf.distribution.root>
+                            </systemPropertyVariables>
+                            <includes>
+                                <include>**/tests/trace/**/*.java</include>
+                                <include>**/tests/trace/**/*TraceReplay.java</include>
+                                <include>**/tests/trace/**/*ReplayBootstrap.java</include>
+                                <include>**/tests/trace/s2/*Regression.java</include>
+                                <include>**/game/soniccd/TestSonicCdRunChain.java</include>
+                                <include>**/game/soniccd/TestSonicCdStageTraceReplay.java</include>
+                            </includes>
+                            <excludedGroups>performance-measurement,trace-segment</excludedGroups>
+                            <excludes>
+                                <exclude>**/Debug*.java</exclude>
+                                <exclude>**/*Debug*.java</exclude>
+                                <exclude>**/*Probe.java</exclude>
+                                <exclude>**/*Probe*.java</exclude>
+                                <exclude>**/TestGraphicsManagerHeadless.java</exclude>
                             </excludes>
                         </configuration>
                     </plugin>
@@ -777,51 +709,12 @@
                                      picked up automatically. -->
                                 <include>**/TestNo*.java</include>
                                 <include>**/TestArchUnit*.java</include>
-                                <!-- This boundary test performs a whole-production ArchUnit
-                                     import but predates the structural-guard naming convention. -->
+                                <!-- These boundary tests perform whole-production ArchUnit
+                                     imports and share the warm SharedArchUnitClasses cache. -->
                                 <include>**/TestAudioPresentationBoundary.java</include>
+                                <include>**/TestModApiSignatureSurface.java</include>
                             </includes>
                             <excludedGroups>performance-measurement,exhaustive-audit</excludedGroups>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-
-        <!-- Known-red trace probes are excluded from blocking suites and run
-             only when explicitly requested:
-               mvn -Ptrace-diagnostics -Dtest=<DebugOrProbeClass> test
-        -->
-        <profile>
-            <id>trace-diagnostics</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-surefire-plugin</artifactId>
-                        <version>3.2.5</version>
-                        <configuration combine.self="override">
-                            <argLine>${surefire.argLine} -Djava.io.tmpdir="${openggf.test.tmpdir}" -Dorg.lwjgl.system.SharedLibraryExtractPath="${openggf.test.tmpdir}/lwjgl-${surefire.forkNumber}"</argLine>
-                            <reportsDirectory>${openggf.surefire.reports}</reportsDirectory>
-                            <tempDir>${project.build.directory}/surefire</tempDir>
-                            <forkCount>${surefire.forkCount}</forkCount>
-                            <reuseForks>${surefire.reuseForks}</reuseForks>
-                            <runOrder>${surefire.runOrder}</runOrder>
-                            <systemPropertyVariables>
-                                <java.util.logging.config.file>${test.logging.config.file}</java.util.logging.config.file>
-                                <slf4j.internal.verbosity>${test.slf4j.verbosity}</slf4j.internal.verbosity>
-                                <project.basedir>${project.basedir}</project.basedir>
-                                <openggf.test.tmpdir>${openggf.test.tmpdir}</openggf.test.tmpdir>
-                                <openggf.surefire.reports>${openggf.surefire.reports}</openggf.surefire.reports>
-                                <openggf.trace.reports>${openggf.trace.reports}</openggf.trace.reports>
-                                <openggf.test.diagnostics>${openggf.test.diagnostics}</openggf.test.diagnostics>
-                                <openggf.artifact.root>${openggf.artifact.root}</openggf.artifact.root>
-                                <openggf.distribution.root>${openggf.distribution.root}</openggf.distribution.root>
-                            </systemPropertyVariables>
-                            <includes>
-                                <include>**/tests/trace/**/Debug*.java</include>
-                                <include>**/tests/trace/**/*Probe*.java</include>
-                            </includes>
                         </configuration>
                     </plugin>
                 </plugins>
@@ -1340,6 +1233,17 @@
                 </includes>
             </resource>
         </resources>
+        <!-- Trace fixtures (689 MiB) are read directly from src/test/resources/traces/
+             on disk; copying them into target/test-classes/ on every clean build wastes
+             disk I/O and runner time with zero classpath consumers. -->
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+                <excludes>
+                    <exclude>traces/**</exclude>
+                </excludes>
+            </testResource>
+        </testResources>
         <pluginManagement>
             <plugins>
                 <!-- Scripts such as racing/server/build.py invoke the short dependency:build-classpath
@@ -1787,17 +1691,15 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                         <exclude>**/TestNo*.java</exclude>
                         <exclude>**/TestArchUnit*.java</exclude>
                         <exclude>**/TestAudioPresentationBoundary.java</exclude>
+                        <exclude>**/TestModApiSignatureSurface.java</exclude>
                         <exclude>**/*$*</exclude>
                         <exclude>**/TestGraphicsManagerHeadless.java</exclude>
-                        <exclude>**/VisualRegressionTest.java</exclude>
-                        <exclude>**/VisualReferenceGenerator.java</exclude>
-                        <exclude>**/TestAizFireCurtainGpuDiag.java</exclude>
-                        <exclude>**/TestS3kSpecialStageResultsVisual.java</exclude>
-                        <exclude>**/TestInstaShieldVisual.java</exclude>
                         <exclude>**/tests/trace/**/*.java</exclude>
                         <exclude>**/tests/trace/**/*TraceReplay.java</exclude>
                         <exclude>**/tests/trace/**/*ReplayBootstrap.java</exclude>
                         <exclude>**/tests/trace/s2/*Regression.java</exclude>
+                        <exclude>**/game/soniccd/TestSonicCdRunChain.java</exclude>
+                        <exclude>**/game/soniccd/TestSonicCdStageTraceReplay.java</exclude>
                     </excludes>
                 </configuration>
             </plugin>

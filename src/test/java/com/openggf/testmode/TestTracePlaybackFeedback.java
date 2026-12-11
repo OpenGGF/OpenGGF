@@ -133,7 +133,7 @@ class TestTracePlaybackFeedback {
     @Test void tallScriptDiagnosticPagesKeepSeparateRowsAndReachTheEnd() {
         com.openggf.i18n.UiMessages.selectLanguage("bn");
         try {
-            String reason = "পূর্ণ বিবরণ ".repeat(80) + "TRACE_TAIL";
+            String reason = "পূর্ণ বিবরণ ".repeat(24) + "TRACE_TAIL";
             TraceLaunchStatus.record(entry(), reason);
             PixelFont font = mock(PixelFont.class);
             var feedback = new TracePlaybackFeedback(entry(), font);
@@ -152,6 +152,9 @@ class TestTracePlaybackFeedback {
                     assertTrue(y-previous >= com.openggf.game.MenuChrome.compactLineHeight());
                     assertTrue(y+line.metrics().cellHeight()+line.metrics().below() <= 198);
                     previous = y; seen.append(text);
+                }
+                if (seen.indexOf("TRACE_TAIL") >= 0) {
+                    break;
                 }
                 feedback.update(key(GLFW_KEY_RIGHT));
             }

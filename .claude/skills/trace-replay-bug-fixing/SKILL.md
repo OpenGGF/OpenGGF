@@ -40,9 +40,27 @@ which starts with the first HCZ Sonic/Tails leaf and names HCZ2 as its act-spann
 neighbour. It gives the queued fresh-output command, fixture/movie lookup and
 printed triage route.
 
-The ordinary suite excludes replay tests. `trace-replay` covers the release-6
-gate, `trace-replay-r7` the deferred gate, and `trace-segments` standalone run
-segments such as the Sonic/Tails HCZ leaves. Check
+The ordinary suite excludes replay tests. Run trace lanes through
+`tools/testing/maven_queue.py` (Linux `agent-run`, `surfaceless-egl`, automatic
+ROM/CHD discovery):
+
+- `--suite trace` (`-Ptrace-replay`): canonical release-6 accuracy gate
+  (clean-boot run chains, prefixes, round-trips, standalone canonical modes, and
+  Sonic CD traces).
+- `-Ptrace-replay-r7`: deferred R7 S&K/Knuckles/Tails full-chain frontiers.
+- `--suite segment <relative-dir>` (`-Ptrace-segment -Dtrace.segment=<dir>`):
+  on-demand single-segment localizer (`TestTraceSegmentLocalizer`, replacing
+  hundreds of per-segment wrapper classes; instrumentation only, not parity
+  proof). Do not create new per-segment wrapper classes.
+- `--suite trace-torture [--forks 2] [--filter REGEX]` (`-Ptrace-torture`):
+  opt-in full-fleet torture sweep across all games (S1, S2, KiS2, S3K, Sonic CD),
+  both R6 and R7 chains, and every standalone fixture via `TestTraceFleetTorture`
+  (442 fixtures / 3.31M frames), printing a compared-frame ledger via
+  `tools/testing/summarize_trace_torture.py`.
+
+`TraceData` defers parsing high-volume diagnostic-only aux events on `frame > 0`
+and lazily loads `[frame - 8, frame + 8]` on divergence/diagnostic access, so
+trace forks run within `-Xmx2g` and parallelize cleanly (`--forks 2`). Check
 `pom.xml` for current profile membership; the
 [scope record](../../../docs/status/trace-scope-release-6.md) retains release policy
 and historical coverage. Run affected lanes separately when shared behavior

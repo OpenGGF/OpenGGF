@@ -3207,3 +3207,23 @@ under the matching area heading; see the
   bank before a pickup during those passes. Sky Chase initializes the
   Tornado's velocity before the first object pass, and Wing Fortress moves
   the plane on the last tick of its opening countdown.
+
+- **Test suite overhaul, translation gap warnings, and Linux `agent-run` tooling:**
+  trimmed redundant per-object mock/reflection, heavy soak, and generated per-segment
+  trace classes across the test suite (~59% fewer test files, ~60% fewer lines) while
+  preserving regression coverage across all subsystems, structural guards (`-Pguards`),
+  and canonical clean-boot trace accuracy proofs. Shared ArchUnit class-graph caching
+  and excluding the 689 MiB `traces/` directory from `<testResources>` cut cold
+  test-compile and guard runtimes sharply. `TraceData` now defers parsing high-volume
+  diagnostic-only aux events until a divergence or diagnostic getter needs them, cutting
+  complete-run memory footprint so trace chains run at `-Xmx2g` and parallelize cleanly;
+  a single parameterized `TestTraceSegmentLocalizer` (`-Ptrace-segment`) replaces 334
+  per-segment/slice debug classes, and an opt-in full-fleet torture suite
+  (`--suite trace-torture` / `-Ptrace-torture`, `TestTraceFleetTorture` +
+  `tools/testing/summarize_trace_torture.py`) replays every committed chain and
+  standalone fixture (442 fixtures / 3.31M frames) with a compared-frame ledger. Added non-blocking UI translation gap warnings
+  (`tools/i18n/catalogs.py warn-gaps`) to CI, consolidated Linux CI into a single
+  compile-once workflow under `surfaceless-egl`, and replaced the custom category/queue
+  machinery with a lean Linux `agent-run` wrapper in `tools/testing/maven_queue.py`.
+  Also fixed pre-existing headless palette upload (`PaletteTextureOwner`) and main-leader
+  sprite lookup (`SpriteManagerInternalAccess`) test-isolation bugs.

@@ -52,8 +52,8 @@ not arbitrary movement, deletion or rewriting of stock objects. Expert
 level assembly. Such a snapshot is not a guarantee of native zone scripts or every concrete-level
 service; verify host events, camera, water, collision and load/respawn before claiming support.
 
-**Verify:** use [TestNativeDecodedPlacementPatchHost](../../src/test/java/com/openggf/mods/code/TestNativeDecodedPlacementPatchHost.java) and
-[TestNativeDecodedPlacementPatchRom](../../src/test/java/com/openggf/mods/code/TestNativeDecodedPlacementPatchRom.java) as boundary references; add your own packed-mod
+**Verify:** use [TestNativeDecodedPlacementPatchHost](../../src/test/java/com/openggf/mods/code/TestNativeDecodedPlacementPatchHost.java)
+as a boundary reference; add your own packed-mod
 registration, selected/unselected act, collision/defeat, respawn and full-session
 capture/restore/replay checks. Test the target ROM with an absolute path. A factory
 registration pass alone proves neither placement nor a playable encounter.
@@ -107,8 +107,7 @@ controller is required for arbitrary original scene content.
 **Minimal source:** the bundle setup in
 [TypingHedgehogMod](../../examples/typing-of-the-hedgehog/src/main/java/typinghog/TypingHedgehogMod.java)
 shows shared ownership; read the controller interface before its larger game.
-**Verify:** [TestOwnerFrameDisposition](../../src/test/java/com/openggf/mods/code/TestOwnerFrameDisposition.java) covers owner dispatch and legacy mapping;
-[TestControlledFrameRuntime](../../src/test/java/com/openggf/game/mode/TestControlledFrameRuntime.java) covers runtime admission. Add menu open/held/close
+**Verify:** [TestOwnerFrameDisposition](../../src/test/java/com/openggf/mods/code/TestOwnerFrameDisposition.java) covers owner dispatch and legacy mapping. Add menu open/held/close
 input tests, unchanged world state during HOLD, native input after closing, and
 full-session rewind/replay across the menu. Test audio and pixels separately;
 module-state snapshots alone do not cover them. Expert module controllers and
@@ -161,7 +160,7 @@ or reference the namespaced object in an authored level. Native code owns AI,
 child allocation, touch behavior and reconstruction of the linked graph; retain
 that ownership rather than cloning internal children or subclassing native AI.
 
-**Verify:** [TestSecondStrikeCaterkillerModRewind](../../src/test/java/com/openggf/mods/code/TestSecondStrikeCaterkillerModRewind.java) checks the owned native graph;
+**Verify:** [TestCampaignNativeFactories](../../src/test/java/com/openggf/mods/objects/TestCampaignNativeFactories.java) checks the owned native factories;
 add encounter tests for the chosen recipe, child retirement, re-entry and
 capture/restore/forward replay in the claimed donor/viewport/team. A longer body
 is not proof that every route is completable. For parameters outside the facade,
@@ -188,8 +187,7 @@ Use host-supplied act/context metadata, and retire old adapters at replacement.
 The original finish gate demonstrates `ObjectServices.advanceToNextLevel()` after
 its captured tally; do not assume later-act stock signposts always survive.
 
-**Verify:** [TestTwoActModCampaign](../../src/test/java/com/openggf/mods/code/TestTwoActModCampaign.java) exercises the production path with supplied S2
-ROM, tagged saves, checkpoint reload and physical progression. Give each act and
+**Verify:** [TestModZoneLoader](../../src/test/java/com/openggf/mods/code/TestModZoneLoader.java) exercises mod zone loading, tagged saves and progression contracts. Give each act and
 supported character/team/viewport/donor route its own obligations under the
 [level testing standard](../guide/contributing/level-test-standard.md), including
 short independent goal checks, load/respawn, rewind and forward replay. See the

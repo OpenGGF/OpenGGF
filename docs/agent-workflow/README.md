@@ -122,8 +122,8 @@ delivered-tree checks on every branch push.
 
 ## Direct Maven output
 
-Local Maven tests run through `tools/testing/maven_queue.py`; category runs
-queue themselves. Each worktree owns its
+Local Maven tests run through `tools/testing/maven_queue.py` (backed by
+`agent-run` on Linux). Each worktree owns its
 `target/` tree, including Surefire reports, trace reports, diagnostics,
 temporary files, and per-fork LWJGL extraction. Do not redirect these outputs
 into shared session storage. Put durable captures in an explicit external task
@@ -137,7 +137,7 @@ Run `AgentWorkflowTool` for a preflight, read the matching runbook, scaffold wit
 [`runbooks/runbook-jvm-benchmark.md`](runbooks/runbook-jvm-benchmark.md) rather
 than the benchmark CLIs directly — the numbers are easy to misread.
 
-Local Maven tests: [`tools/testing/maven_queue.py`](../../tools/testing/maven_queue.py) waits automatically for a shared execution slot across linked worktrees; category runs use it too; `--stats` summarises test wait/hold/memory telemetry. Recognized build-only commands bypass shared test admission, protect their own worktree, and hold an activity lease that permits isolated measurements to drain builds. Direct Maven builds are allowed when that worktree is otherwise idle; see the [build and test guide](../../tools/testing/README.md#build-only-maven-execution-and-queued-tests).
+Local Maven tests: [`tools/testing/maven_queue.py`](../../tools/testing/maven_queue.py) schedules Linux Maven work through `agent-run`, guards the current worktree's `target/` directory with an `fcntl.flock`, strips display variables for `surfaceless-egl`, and discovers verified ROMs/CHD automatically; see the [build and test guide](../../tools/testing/README.md#build-only-maven-execution-and-queued-tests).
 
 ## Preserving how the work was done
 
