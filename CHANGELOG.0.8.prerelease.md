@@ -2278,6 +2278,15 @@ under the matching area heading; see the
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 
+- **Starpost Valley** feedback: a pickup card shows each harvest's item, icon and count; a
+  small yellow arrow marks the neighbour, sign or doorway in reach; Robotnik laughs at his
+  Robomart when Sonic comes near, as Sonic 1's Scrap Brain Eggman does; past 2:00 on the
+  farm Sonic yawns, dozes under a "zzz" and keels over before the fade; and night deepens
+  with a partial fade to black over the night tint. Reaching 2:00 in the valley now costs the
+  pass-out's rings and Momentum, and the night screen lists the rings dropped without
+  repeating the day's toasts. Leaving a valley doorway no longer flashes the scene's own
+  valley before the act returns.
+
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
