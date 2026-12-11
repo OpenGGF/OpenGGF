@@ -444,6 +444,32 @@ class TestAutomaticTunnelObjectInstance {
     }
 
     @Test
+    void smokeControllerSurvivesTheCameraClimbingAwayAndDeletesOnlyOnCoarseX() {
+        // Obj_TunnelExSmoke ends in Delete_Sprite_If_Not_In_Range
+        // (sonic3k.asm:57736-57737; 37341-37347), which tests only the coarse X
+        // distance from Camera_X_pos_coarse_back. The camera leaving it far
+        // below must not end its $30 lifetime early.
+        try {
+            AbstractObjectInstance.updateCameraBounds(0x0CC0, 0x0300, 0x0E00, 0x03E0, 0);
+            RecordingServices below = new RecordingServices();
+            TunnelExhaustControlObjectInstance stillInX = new TunnelExhaustControlObjectInstance(
+                    new ObjectSpawn(0x0D70, 0x0688, 0, 0, 0, false, 0), 0, 0, -0x0400);
+            stillInX.setServices(below);
+            stillInX.update(0, new TestPlayableSprite());
+            assertFalse(stillInX.isDestroyed(), "a Y-only off-screen controller stays alive");
+
+            RecordingServices farRight = new RecordingServices();
+            TunnelExhaustControlObjectInstance outOfX = new TunnelExhaustControlObjectInstance(
+                    new ObjectSpawn(0x1400, 0x0340, 0, 0, 0, false, 0), 0, 0, -0x0400);
+            outOfX.setServices(farRight);
+            outOfX.update(0, new TestPlayableSprite());
+            assertTrue(outOfX.isDestroyed(), "the coarse X window still deletes");
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @Test
     void actTwoTunnelExhaustControlStillSpraysWaterExhaust() {
         RecordingServices services = new RecordingServices();
         services.act = 1;
