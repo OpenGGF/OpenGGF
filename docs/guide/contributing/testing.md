@@ -114,11 +114,11 @@ preserves the earlier component-evidence assessment.
 
 | Event | What runs |
 |---|---|
-| Push to `develop` or `next` | Basic CI: the `smoke` profile, once the branch has had no push for 30 minutes. Branch policy runs at once in its own workflow and checks every commit since its last successful run. |
+| Push to `develop` or `next` | Basic CI in the Integration smoke workflow (`integration-smoke.yml`): the `smoke` profile, once the branch has had no push for 30 minutes. Branch policy runs at once in its own workflow and checks every commit since its last successful run. |
 | Non-draft pull request, any base | Routine CI: branch policy, the bounded smoke suite and `-Pguards`. Draft PRs run nothing until marked ready; a newer push cancels the older run. |
 | Push to `master` | The Release workflow below: full validation, native packaging, publication. |
 | Push to a feature or bugfix branch | Nothing. Open a pull request, or run CI by hand. |
-| Manual dispatch | Smoke and guards on the chosen ref. `trace_replay` adds the ROM-fixture develop trace replay on the self-hosted runner. |
+| Manual dispatch | The CI workflow (`ci.yml`) runs smoke and guards on the chosen ref. The ROM-fixture develop trace replay is its own manual workflow, Develop trace replay (`trace-replay.yml`), on the self-hosted runner. |
 
 <details>
 <summary>How the 30-minute quiet period works</summary>

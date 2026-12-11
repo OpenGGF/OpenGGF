@@ -238,7 +238,8 @@ that deployment job.
 | Runner label | Used by |
 |---|---|
 | `openggf-ci-linux` | Lightweight pull-request and push policy checks |
-| `ubuntu-latest` | Maven CI, candidate creator kits, Linux releases, publishing, multiplayer and older workflow revisions |
+| `openggf-ci-maven` | Maven CI (`smoke`, `guards`, `test`) and candidate creator kits |
+| `ubuntu-latest` | Linux releases, publishing, multiplayer and older workflow revisions |
 | `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
 | `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
 
@@ -247,10 +248,14 @@ native-image and the OS. The Windows and Linux builds can run concurrently, and
 the Linux release runner also handles both universal JARs. Account for
 that overlap and reserve capacity for Forgejo if the guests share its host.
 Register the runners for this repository and give each a job capacity of one.
-The VPS advertises both Linux labels in one runner slot. BigDaddy advertises
-only `openggf-ci-linux` and reserves 10 GiB through `agent-run` before booting
-its 8 GiB guest. Keep `ubuntu-latest` off that guest so it cannot claim a
-release job, including a rerun defined by an older revision.
+The VPS advertises all three Linux labels in two runner slots, each limited
+to 4 CPUs and 9 GiB. BigDaddy's overflow instances advertise only
+`openggf-ci-linux` and `openggf-ci-maven`. Each one reserves memory through
+`agent-run` before booting its guest, so they yield to local work. Keep
+`ubuntu-latest` off those guests so they cannot claim a release or publishing
+job, including a rerun defined by an older revision. A pull request whose
+branch predates `openggf-ci-maven` still asks for `ubuntu-latest` and runs
+only on the VPS until it merges the current base.
 
 The Ubuntu runner needs Git, Bash, Node.js, Maven, PowerShell, a C toolchain,
 and the permissions required for the workflow's apt steps. The Windows runner
