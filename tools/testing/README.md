@@ -23,6 +23,7 @@ tools/testing/install-hooks.sh
 | `python3 tools/testing/maven_queue.py --suite main --forks 2` | Same main suite across 2 Surefire JVM forks (~2 min wall clock) |
 | `python3 tools/testing/maven_queue.py --suite guards` | Structural/architectural guards (`-Pguards`, shared ArchUnit class graph, bytecode & policy invariants) |
 | `python3 tools/testing/maven_queue.py --suite trace` | Canonical clean-boot trace replay chains, prefixes, round-trips and Sonic CD traces (`-Ptrace-replay`) |
+| `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2` | Full trace fleet torture sweep across ALL games (S1, S2, KiS2, S3K, Sonic CD), R6+R7 chains, and all standalone fixtures (`-Ptrace-torture`, 442 fixtures / 3.31M frames) plus compared-frame ledger |
 | `python3 tools/testing/maven_queue.py --suite segment --segment <dir>` | On-demand single-segment trace localizer (`TestTraceSegmentLocalizer`, `-Ptrace-segment`) |
 | `python3 tools/testing/maven_queue.py --suite i18n` | UI i18n catalog unit tests, integrity check (`catalogs.py check`), and non-blocking translation gap warnings (`catalogs.py warn-gaps`) |
 | `python3 tools/testing/maven_queue.py --suite all --forks 2` | Compile once, then run `main`, `guards`, and `i18n` |
@@ -68,6 +69,10 @@ discovery for that invocation.
 - `tools/testing/assert_release_trace_coverage.py` + `tools/testing/compare_release_traces.py`:
   verifies that canonical `-Ptrace-replay` runs execute without errors/skips
   and compares candidate evidence against `release-trace-baseline.txt`.
+- `tools/testing/summarize_trace_torture.py`: reports the full committed trace
+  fleet inventory (`--inventory`: 442 fixtures / 3.31M frames) and summarizes
+  compared and zero-error frame counts in millions from `target/trace-reports/`
+  (`--reports target/trace-reports [--json summary.json]`).
 - `tools/testing/validate-trace-reports.py`: validates V5 trace report JSON.
 - `tools/testing/checked_commit.py`: verifies staged scope, seven policy
   trailers, and `Co-authored-by` lines before running `git commit`.

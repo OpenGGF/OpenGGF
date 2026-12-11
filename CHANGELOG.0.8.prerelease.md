@@ -3197,7 +3197,10 @@ under the matching area heading; see the
   diagnostic-only aux events until a divergence or diagnostic getter needs them, cutting
   complete-run memory footprint so trace chains run at `-Xmx2g` and parallelize cleanly;
   a single parameterized `TestTraceSegmentLocalizer` (`-Ptrace-segment`) replaces 334
-  per-segment/slice debug classes. Added non-blocking UI translation gap warnings
+  per-segment/slice debug classes, and an opt-in full-fleet torture suite
+  (`--suite trace-torture` / `-Ptrace-torture`, `TestTraceFleetTorture` +
+  `tools/testing/summarize_trace_torture.py`) replays every committed chain and
+  standalone fixture (442 fixtures / 3.31M frames) with a compared-frame ledger. Added non-blocking UI translation gap warnings
   (`tools/i18n/catalogs.py warn-gaps`) to CI, consolidated Linux CI into a single
   compile-once workflow under `surfaceless-egl`, and replaced the custom category/queue
   machinery with a lean Linux `agent-run` wrapper in `tools/testing/maven_queue.py`.

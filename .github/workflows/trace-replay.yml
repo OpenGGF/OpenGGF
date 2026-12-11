@@ -95,7 +95,7 @@ jobs:
               if is_diagnostic(source):
                   continue
               header = re.split(r"\b(?:public\s+)?(?:final\s+)?class\s+", source.read_text(encoding="utf-8"), maxsplit=1)[0]
-              if re.search(r'@Tag\("(?:trace-scope-r7|performance-measurement|trace-segment)"\)', header):
+              if re.search(r'@Tag\("(?:trace-scope-r7|performance-measurement|trace-segment|trace-torture)"\)', header):
                   continue
               rel = source.relative_to(Path("src/test/java")).with_suffix("")
               report_name = f"TEST-{'.'.join(rel.parts)}.xml"

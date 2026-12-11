@@ -13,6 +13,7 @@ Pick the check from what you changed:
 | Structural rules (guards) | `python3 tools/testing/maven_queue.py --suite guards` |
 | UI localization & translation gaps | `python3 tools/testing/maven_queue.py --suite i18n` |
 | Canonical trace accuracy | `python3 tools/testing/maven_queue.py --suite trace` |
+| Full trace fleet torture (442 fixtures / 3.31M frames) | `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2` |
 | A public release | `-Pfull-suite`, through the [release workflow](#release-builds-in-github) only |
 
 ## Running Tests

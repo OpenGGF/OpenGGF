@@ -10,6 +10,7 @@ Usage:
   python3 tools/testing/maven_queue.py --suite main [--forks 2] [--no-roms]
   python3 tools/testing/maven_queue.py --suite guards
   python3 tools/testing/maven_queue.py --suite trace [--forks 2]
+  python3 tools/testing/maven_queue.py --suite trace-torture [--forks 2] [--filter REGEX]
   python3 tools/testing/maven_queue.py --suite segment s3k/runs/.../hcz
   python3 tools/testing/maven_queue.py --suite i18n [--base origin/develop]
   python3 tools/testing/maven_queue.py --suite all [--forks 2]
@@ -39,6 +40,7 @@ SUITE_DEFAULTS = {
     'main': {'cores': 4, 'mem': '4G', 'est': '5m'},
     'guards': {'cores': 3, 'mem': '4G', 'est': '3m'},
     'trace': {'cores': 4, 'mem': '4G', 'est': '10m'},
+    'trace-torture': {'cores': 4, 'mem': '5G', 'est': '30m'},
     'segment': {'cores': 3, 'mem': '3G', 'est': '2m'},
     'i18n': {'cores': 1, 'mem': '512M', 'est': '30s'},
     'all': {'cores': 4, 'mem': '4500M', 'est': '7m'},
@@ -236,6 +238,7 @@ def parse_wrapper_args(argv):
     opts = {
         'suite': None,
         'segment': None,
+        'filter': None,
         'forks': None,
         'cores': None,
         'mem': None,
@@ -254,7 +257,7 @@ def parse_wrapper_args(argv):
         if arg == '--':
             mvn_args.extend(argv[i + 1:])
             break
-        if arg in ('--suite', '--forks', '--cores', '--mem', '--est', '--base', '--rom-dir'):
+        if arg in ('--suite', '--forks', '--cores', '--mem', '--est', '--base', '--rom-dir', '--filter'):
             if i + 1 >= len(argv):
                 raise SystemExit(f'Missing value for {arg}')
             key = arg[2:].replace('-', '_')
@@ -315,7 +318,7 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
 
     if suite is None:
         if not extra_mvn_args:
-            raise SystemExit('Provide --suite <main|guards|trace|segment|i18n|all> or Maven arguments.')
+            raise SystemExit('Provide --suite <main|guards|trace|trace-torture|segment|i18n|all> or Maven arguments.')
         cmd = ['mvn']
         if not has_flag_prefix(extra_mvn_args, '-Dmse'):
             cmd.append('-Dmse=off')
@@ -335,6 +338,12 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
                         include_roms=False, include_egl=False, include_forks=False)]
     if suite == 'trace':
         return [mvn_cmd('-Ptrace-replay', 'test-compile', 'surefire:test')]
+    if suite == 'trace-torture':
+        filter_flags = [f'-Dtrace.torture.filter={opts["filter"]}'] if opts['filter'] else []
+        return [
+            mvn_cmd('-Ptrace-torture', *filter_flags, 'test-compile', 'surefire:test'),
+            [sys.executable, 'tools/testing/summarize_trace_torture.py', '--reports', 'target/trace-reports'],
+        ]
     if suite == 'segment':
         segment = opts['segment']
         if not segment:
@@ -358,7 +367,7 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
             [sys.executable, 'tools/i18n/catalogs.py', 'check'],
             [sys.executable, 'tools/i18n/catalogs.py', 'warn-gaps', '--base', opts['base']],
         ]
-    raise SystemExit(f'Unknown --suite: {suite} (expected main, guards, trace, segment, i18n, all)')
+    raise SystemExit(f'Unknown --suite: {suite} (expected main, guards, trace, trace-torture, segment, i18n, all)')
 
 
 def choose_resources(opts, extra_mvn_args):
@@ -389,7 +398,7 @@ def main(argv=None):
     env = build_headless_env(os.environ, keep_display=opts['display'])
 
     need_roms = (
-        opts['suite'] in ('main', 'trace', 'segment', 'all')
+        opts['suite'] in ('main', 'trace', 'trace-torture', 'segment', 'all')
         or (opts['suite'] is None and is_test_invocation(extra_mvn_args))
     )
     if need_roms:
@@ -412,13 +421,25 @@ def main(argv=None):
     else:
         # Run multi-step suites inside a single agent-run reservation so the
         # reservation stays continuous across compile -> main -> guards -> i18n.
-        script = (
-            'import json, subprocess, sys\n'
-            'for cmd in json.loads(sys.argv[1]):\n'
-            '    r = subprocess.run(cmd)\n'
-            '    if r.returncode != 0:\n'
-            '        sys.exit(r.returncode)\n'
-        )
+        # For trace-torture, always emit the frame ledger summary even if some
+        # frontier tests fail, while preserving Maven's exit code.
+        if opts['suite'] == 'trace-torture':
+            script = (
+                'import json, subprocess, sys\n'
+                'cmds = json.loads(sys.argv[1])\n'
+                'rc = subprocess.run(cmds[0]).returncode\n'
+                'for post in cmds[1:]:\n'
+                '    subprocess.run(post)\n'
+                'sys.exit(rc)\n'
+            )
+        else:
+            script = (
+                'import json, subprocess, sys\n'
+                'for cmd in json.loads(sys.argv[1]):\n'
+                '    r = subprocess.run(cmd)\n'
+                '    if r.returncode != 0:\n'
+                '        sys.exit(r.returncode)\n'
+            )
         import json
         batch = [sys.executable, '-c', script, json.dumps(steps)]
         wrapped = wrap_with_agent_run(

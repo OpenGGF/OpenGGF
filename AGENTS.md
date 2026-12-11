@@ -39,6 +39,7 @@ python3 tools/testing/maven_queue.py --suite guards
 python3 tools/testing/maven_queue.py --suite i18n
 python3 tools/testing/maven_queue.py --suite all --forks 2 --no-roms
 python3 tools/testing/maven_queue.py --suite trace
+python3 tools/testing/maven_queue.py --suite trace-torture --forks 2
 python3 tools/testing/maven_queue.py --suite segment --segment <relative-trace-dir>
 python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
 ```

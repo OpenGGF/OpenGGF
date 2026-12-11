@@ -70,9 +70,8 @@ public class TestTraceSegmentLocalizer extends AbstractTraceReplayTest {
         }
     }
 
-    @Override
-    protected SonicGame game() {
-        String game = requireMetadata().game();
+    static SonicGame resolveGame(TraceMetadata meta) {
+        String game = meta.game();
         if (game == null) {
             throw new IllegalArgumentException("metadata.json missing 'game' field");
         }
@@ -84,13 +83,14 @@ public class TestTraceSegmentLocalizer extends AbstractTraceReplayTest {
         };
     }
 
-    @Override
-    protected int zone() {
-        TraceMetadata meta = requireMetadata();
+    static int resolveZone(TraceMetadata meta) {
         int romZoneId = meta.zoneId() != null ? meta.zoneId() : 0;
         if ("s1".equalsIgnoreCase(meta.game())) {
             if (romZoneId == 1 && meta.act() == 4) {
                 return 5; // SBZ3 is stored as LZ act 4 in ROM, progression zone 5 in engine
+            }
+            if (romZoneId == 5 && meta.act() == 3) {
+                return 6; // FZ is stored as SBZ act 3 in ROM, progression zone 6 in engine
             }
             return switch (romZoneId) {
                 case 0 -> 0; // GHZ
@@ -106,14 +106,32 @@ public class TestTraceSegmentLocalizer extends AbstractTraceReplayTest {
         return romZoneId;
     }
 
-    @Override
-    protected int act() {
-        TraceMetadata meta = requireMetadata();
+    static int resolveAct(TraceMetadata meta) {
         int romZoneId = meta.zoneId() != null ? meta.zoneId() : 0;
-        if ("s1".equalsIgnoreCase(meta.game()) && romZoneId == 1 && meta.act() == 4) {
-            return 2; // SBZ3 engine act index
+        if ("s1".equalsIgnoreCase(meta.game())) {
+            if (romZoneId == 1 && meta.act() == 4) {
+                return 2; // SBZ3 engine act index
+            }
+            if (romZoneId == 5 && meta.act() == 3) {
+                return 0; // FZ engine act index
+            }
         }
         return Math.max(0, meta.act() - 1);
+    }
+
+    @Override
+    protected SonicGame game() {
+        return resolveGame(requireMetadata());
+    }
+
+    @Override
+    protected int zone() {
+        return resolveZone(requireMetadata());
+    }
+
+    @Override
+    protected int act() {
+        return resolveAct(requireMetadata());
     }
 
     @Override

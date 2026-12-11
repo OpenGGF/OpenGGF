@@ -71,6 +71,38 @@ class MavenQueueTests(unittest.TestCase):
         self.assertIn('-Ptrace-segment', steps[0])
         self.assertIn('-Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz', steps[0])
 
+    def test_suite_trace_torture_uses_profile_filter_and_frame_summary(self):
+        opts, extra = maven_queue.parse_wrapper_args(
+            ['--suite', 'trace-torture', '--forks', '2', '--filter', '^s1/'])
+        steps = maven_queue.build_suite_steps(opts, extra, ['-Dsonic1.rom.path=/roms/s1.gen'])
+        self.assertEqual(len(steps), 2)
+        self.assertIn('-Ptrace-torture', steps[0])
+        self.assertIn('-Dtrace.torture.filter=^s1/', steps[0])
+        self.assertIn('-Dsurefire.forkCount=2', steps[0])
+        self.assertIn('-Dsonic1.rom.path=/roms/s1.gen', steps[0])
+        self.assertIn('tools/testing/summarize_trace_torture.py', steps[1])
+
+    def test_summarize_trace_torture_counts_committed_fleet_and_reports(self):
+        import summarize_trace_torture
+        root = Path(__file__).resolve().parents[2]
+        inv = summarize_trace_torture.scan_inventory(root / 'src/test/resources/traces')
+        self.assertGreaterEqual(inv['total_fixtures'], 400)
+        self.assertGreaterEqual(inv['total_frames'], 3_000_000)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp)
+            trace_dir = reports / 'trace'
+            trace_dir.mkdir(parents=True)
+            (trace_dir / 's1_ghz1.json').write_text(
+                '{"total_frames": 5598, "error_count": 0, "bootstrap_error_count": 0, '
+                '"replay_gate": {"comparison_gate_reached": true}}\n',
+                encoding='utf-8')
+            summary = summarize_trace_torture.summarize_reports(reports, traces_root=root / 'src/test/resources/traces')
+            self.assertEqual(summary['executed_reports'], 1)
+            self.assertEqual(summary['passed_reports'], 1)
+            self.assertEqual(summary['compared_frames'], 5598)
+            self.assertEqual(summary['zero_error_frames'], 5598)
+
     def test_suite_all_compiles_once_then_runs_main_guards_and_i18n(self):
         opts, extra = maven_queue.parse_wrapper_args(
             ['--suite', 'all', '--forks', '2', '--base', 'origin/next'])

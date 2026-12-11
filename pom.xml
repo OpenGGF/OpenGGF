@@ -41,7 +41,7 @@
         <surefire.runOrder>alphabetical</surefire.runOrder>
         <!-- Routine test/package runs use the bounded smoke suite. Exhaustive
              ordinary validation is explicit and reserved for public releases. -->
-        <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment</surefire.excludedGroups>
+        <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment,trace-torture</surefire.excludedGroups>
         <!-- Escape hatch for the validate-phase build-JDK check; see the antrun
              verify-build-jdk execution. -->
         <openggf.jdk.check.skip>false</openggf.jdk.check.skip>
@@ -227,7 +227,7 @@
         <profile>
             <id>smoke</id>
             <properties>
-                <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment</surefire.excludedGroups>
+                <surefire.excludedGroups>tracechaser-integration,performance-measurement,slow-suite,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment,trace-torture</surefire.excludedGroups>
             </properties>
         </profile>
 
@@ -236,7 +236,7 @@
         <profile>
             <id>full-suite</id>
             <properties>
-                <surefire.excludedGroups>tracechaser-integration,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment</surefire.excludedGroups>
+                <surefire.excludedGroups>tracechaser-integration,exhaustive-audit,audio-reference,audio-stress,audio-local-wave,fbz-route,trace-segment,trace-torture</surefire.excludedGroups>
             </properties>
         </profile>
 
@@ -451,7 +451,7 @@
                                 <include>**/game/soniccd/TestSonicCdRunChain.java</include>
                                 <include>**/game/soniccd/TestSonicCdStageTraceReplay.java</include>
                             </includes>
-                            <excludedGroups>performance-measurement,trace-scope-r7,trace-segment</excludedGroups>
+                            <excludedGroups>performance-measurement,trace-scope-r7,trace-segment,trace-torture</excludedGroups>
                             <excludes>
                                 <exclude>**/Debug*.java</exclude>
                                 <exclude>**/*Debug*.java</exclude>
@@ -577,12 +577,72 @@
                                 <include>**/tests/trace/runs/TestS3kTailsFullChainRunChain.java</include>
                                 <include>**/tests/trace/runs/TestS3kTailsFullChainRunPrefix.java</include>
                             </includes>
-                            <excludedGroups>performance-measurement,trace-scope-r6,trace-segment</excludedGroups>
+                            <excludedGroups>performance-measurement,trace-scope-r6,trace-segment,trace-torture</excludedGroups>
                             <excludes>
                                 <exclude>**/Debug*.java</exclude>
                                 <exclude>**/*Debug*.java</exclude>
                                 <exclude>**/*Probe.java</exclude>
                                 <exclude>**/*Probe*.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+          Full trace fleet torture sweep across ALL games (S1, S2, KiS2, S3K,
+          Sonic CD), BOTH R6 and R7 chains, and every standalone zone-slice
+          fixture via TestTraceFleetTorture (all 442 fixtures / 3.31M frames):
+
+            mvn -Dmse=off -Ptrace-torture -Dsurefire.forkCount=2 test
+
+          Optional narrowing: -Dtrace.torture.filter=<regex>
+        -->
+        <profile>
+            <id>trace-torture</id>
+            <properties>
+                <surefire.argLine>${native.access.argLine} ${test.cds.argLine} ${mockito.agent.argLine} -Xmx2g</surefire.argLine>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <version>3.2.5</version>
+                        <configuration combine.self="override">
+                            <argLine>${surefire.argLine} -Djava.io.tmpdir="${openggf.test.tmpdir}" -Dorg.lwjgl.system.SharedLibraryExtractPath="${openggf.test.tmpdir}/lwjgl-${surefire.forkNumber}"</argLine>
+                            <reportsDirectory>${openggf.surefire.reports}</reportsDirectory>
+                            <tempDir>${project.build.directory}/surefire</tempDir>
+                            <forkCount>${surefire.forkCount}</forkCount>
+                            <reuseForks>${surefire.reuseForks}</reuseForks>
+                            <runOrder>${surefire.runOrder}</runOrder>
+                            <systemPropertyVariables>
+                                <java.util.logging.config.file>${test.logging.config.file}</java.util.logging.config.file>
+                                <slf4j.internal.verbosity>${test.slf4j.verbosity}</slf4j.internal.verbosity>
+                                <project.basedir>${project.basedir}</project.basedir>
+                                <openggf.test.tmpdir>${openggf.test.tmpdir}</openggf.test.tmpdir>
+                                <openggf.surefire.reports>${openggf.surefire.reports}</openggf.surefire.reports>
+                                <openggf.trace.reports>${openggf.trace.reports}</openggf.trace.reports>
+                                <openggf.test.diagnostics>${openggf.test.diagnostics}</openggf.test.diagnostics>
+                                <openggf.artifact.root>${openggf.artifact.root}</openggf.artifact.root>
+                                <openggf.distribution.root>${openggf.distribution.root}</openggf.distribution.root>
+                            </systemPropertyVariables>
+                            <includes>
+                                <include>**/tests/trace/**/*.java</include>
+                                <include>**/tests/trace/**/*TraceReplay.java</include>
+                                <include>**/tests/trace/**/*ReplayBootstrap.java</include>
+                                <include>**/tests/trace/s2/*Regression.java</include>
+                                <include>**/game/soniccd/TestSonicCdRunChain.java</include>
+                                <include>**/game/soniccd/TestSonicCdStageTraceReplay.java</include>
+                            </includes>
+                            <excludedGroups>performance-measurement,trace-segment</excludedGroups>
+                            <excludes>
+                                <exclude>**/Debug*.java</exclude>
+                                <exclude>**/*Debug*.java</exclude>
+                                <exclude>**/*Probe.java</exclude>
+                                <exclude>**/*Probe*.java</exclude>
+                                <exclude>**/TestGraphicsManagerHeadless.java</exclude>
                             </excludes>
                         </configuration>
                     </plugin>
