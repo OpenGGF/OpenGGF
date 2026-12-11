@@ -2210,15 +2210,7 @@ public class GameLoop {
      * ActiveGameplayTeamResolver path the rest of GameLoop uses.
      */
     AbstractPlayableSprite getMainPlayableSprite() {
-        if (spriteManager == null) {
-            return null;
-        }
-        String mainCode = resolveMainCharacterCode();
-        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
-        if (sprite instanceof AbstractPlayableSprite playable) {
-            return playable;
-        }
-        return null;
+        return spriteManager == null ? null : resolveMainPlayableSprite();
     }
 
     String resolveMainCharacterCode() {
