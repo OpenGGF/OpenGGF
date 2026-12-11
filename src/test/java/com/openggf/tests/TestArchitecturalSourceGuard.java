@@ -690,7 +690,7 @@ class TestArchitecturalSourceGuard {
             BONUS_SESSION_PATH, 357,
             SPECIAL_STAGE_LIFECYCLE_PATH, 571,
             TITLE_CARD_LIFECYCLE_PATH, 253,
-            GAME_LOOP_PATH, 2367
+            GAME_LOOP_PATH, 2360
     );
     private static final List<String> ENGINE_LARGE_METHOD_OWNERS = List.of(
             "Engine#init()", "Engine#renderAdvancedFrame(FrameAdvance,boolean,boolean)");
