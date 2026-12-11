@@ -1,14 +1,23 @@
 package openggf.bossrush;
 
 import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.control.PlayerInputState;
 import com.openggf.game.ShieldType;
 import com.openggf.mods.run.RunHandle;
+
+import static com.openggf.control.InputActionMasks.ACTION_A;
+import static com.openggf.control.InputActionMasks.ACTION_C;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 final class BossRushRestStop {
     enum Choice { CONTINUE, SHIELD, RINGS }
 
     private final BossRushSettings.RestStopSupplies supplies;
     private final int splitCount;
+    private PlayerInputState previousInput;
     private Choice selected = Choice.CONTINUE;
     private int splitIndex;
     private boolean shieldTaken;
@@ -21,19 +30,29 @@ final class BossRushRestStop {
         splitIndex = splitCount - 1;
     }
 
-    void update(LogicalInputSnapshot input, RunHandle handle) {
-        if (input.menuLeft()) {
+    boolean update(LogicalInputSnapshot input, RunHandle handle) {
+        var player = input.player1();
+        var previous = previousInput;
+        previousInput = player;
+        // The first scene sample can still carry a gameplay press from runway entry.
+        if (previous == null) return false;
+
+        int directions = player.pressedMask() & ~previous.heldMask();
+        int actions = player.actionPressedMask() & ~previous.actionHeldMask();
+        boolean start = player.startPressed() && !previous.startHeld();
+
+        if ((directions & INPUT_LEFT) != 0) {
             splitIndex = Math.floorMod(splitIndex - 1, splitCount);
-        } else if (input.menuRight()) {
+        } else if ((directions & INPUT_RIGHT) != 0) {
             splitIndex = (splitIndex + 1) % splitCount;
         }
-        if (input.menuUp()) {
+        if ((directions & INPUT_UP) != 0) {
             move(-1, handle);
-        } else if (input.menuDown()) {
+        } else if ((directions & INPUT_DOWN) != 0) {
             move(1, handle);
         }
-        if (!input.menuAccept()) {
-            return;
+        if (!input.menuAccept() || ((actions & (ACTION_A | ACTION_C)) == 0 && !start)) {
+            return false;
         }
         switch (selected) {
             case CONTINUE -> continued = true;
@@ -50,6 +69,7 @@ final class BossRushRestStop {
                 }
             }
         }
+        return true;
     }
 
     private void move(int direction, RunHandle handle) {

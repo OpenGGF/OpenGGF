@@ -397,6 +397,8 @@ class TestBossRushEncounters {
                         route + " starts only after the native boundary opens");
                 assertTrue(driver.restStopVisible(), route + " opens a rest stop");
                 assertEquals("CONTINUE", driver.restStopFocus(), route + " defaults to Continue");
+                assertEquals(IDS[source], driver.restStopSplitId(),
+                        route + " opens on the just-cleared split while Right is held");
                 assertTrue(driver.restStopOffersRings(), route + " Restock offers rings");
                 if (integrationCaptureDirectory != null) {
                     loop.renderHostedRunOverlay();
