@@ -32,8 +32,6 @@ TRACE_REPLAY_PROFILE_EXCLUDES = (
     "**/tests/trace/s3k/TestS3kSpecialStageTraceReplay.java",
     "**/tests/trace/runs/TestS3kKnucklesSuperEmeraldRunChain.java",
     "**/tests/trace/runs/TestS3kMegaRunChain.java",
-    "**/tests/trace/s3k/sonictails/*.java",
-    "**/tests/trace/s3k/*ZoneSliceTraceReplay.java",
 )
 
 def is_diagnostic_trace_source(source):
@@ -70,7 +68,7 @@ for source in sorted(source_root.rglob("Test*.java")):
         continue
     text = source.read_text()
     class_header = re.split(r"\b(?:public\s+)?(?:final\s+)?class\s+", text, maxsplit=1)[0]
-    if re.search(r'@Tag\("(?:trace-scope-r7|performance-measurement)"\)', class_header):
+    if re.search(r'@Tag\("(?:trace-scope-r7|performance-measurement|trace-segment)"\)', class_header):
         continue
     rel = source.relative_to(Path("src/test/java")).with_suffix("")
     class_name = ".".join(rel.parts)
