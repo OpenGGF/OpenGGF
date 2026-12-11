@@ -2288,6 +2288,13 @@ under the matching area heading; see the
   valley before the act returns.
 - **Starpost Valley** fits widescreen. Town buildings, signs and weather cover the whole picture in NATIVE draw mode instead of stopping at 320 pixels, and sit at their real positions. Sonic, neighbours and pickups pass in front of buildings and bridge decks, the Emerald Aurora stays behind the terrain, and rings and badniks pass under the HUD. The HUD, the Ruins chamber label and the festival readouts follow the HUD anchor setting: centred by default, at the screen edges with `LEFT_EDGE`. On the Snowboard Run, Sonic rides in Ice Cap's own snowboarding poses instead of running on top of a separate board. Mods can draw over the whole level picture with `LevelOverlayCanvas.levelPicture` and read the HUD anchor with `SceneContext.hudEdgeAnchored`.
 
+- **Starpost Valley** draws the Marble Ruins from Sonic 1's own art.
+  - **Lava:** the magma animates as Marble Zone's does, rather than showing its source art as red and yellow noise.
+  - **Background:** chambers show the zone's dungeon-interior background rather than the blue backdrop through every gap.
+  - **Pools:** lava pools are as deep as the stock act draws them.
+  - **Labyrinth chambers:** underwater areas use Labyrinth's water palette. Before, at 16:9 they were drawn as an empty void.
+  - **Valley:** the floating diagonal log stairs over the totem ledge and the loop are gone. Neighbours walk the ground, and a pit would get a level Green Hill bridge that sags under Sonic.
+
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and

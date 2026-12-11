@@ -44,7 +44,10 @@ public final class RuinsArt implements ChamberGen.Kits {
     private SceneSpriteSet surface;
     private SceneSpriteSet greenBlock;
     private final SceneImage[] lavaSurface = new SceneImage[3];
-    private final SceneImage[] magma = new SceneImage[3];
+    private final int[][] magmaSource = new int[3][];
+    private final Map<Integer, SceneImage> magma = new HashMap<>();
+    /** v_oscillate+$A over its 360-frame period: oscillator 2 ({@code dc.w $80, 0}, speed 2, limit $20). */
+    private final byte[] magmaOscillation = magmaOscillation();
 
     public RuinsArt(Art art) {
         this(art, art::ticks);
@@ -210,25 +213,75 @@ public final class RuinsArt implements ChamberGen.Kits {
     public SceneImage lavaSurface(int frame) {
         art.requireOpen();
         if (lavaSurface[frame] == null) {
-            lavaSurface[frame] = lavaTiles(0x67516, frame * 8, 2);
+            lavaSurface[frame] = lavaTiles(0x67516, frame * 8, 4, 2, true);
         }
         return lavaSurface[frame];
     }
 
-    /** The magma under it (Art_MzLava2: 4x4 tiles a frame, following the surface's frame). */
-    public SceneImage magma(int frame) {
+    /**
+     * The magma under it at a level tick. Art_MzLava2 is not tiles: each of its three frames is a
+     * 32x32 bitmap of 16-byte rows. AniArt_MZ_Magma (s1disasm _inc/AnimateLevelGfx.asm) rebuilds
+     * 16 tiles every second frame as four 8-pixel columns, each taking every row's bytes from
+     * {@code (v_oscillate+$A + 4 * column) & $F} onwards (wrapping in the row), with the source
+     * frame following the lava surface's.
+     */
+    public SceneImage magma(int frame, long ticks) {
         art.requireOpen();
-        if (magma[frame] == null) {
-            magma[frame] = lavaTiles(0x67816, frame * 16, 4);
+        int osc = magmaOscillation[(int) ((ticks & ~1L) % magmaOscillation.length)] & 0xFF;
+        int key = frame * 16 + (osc & 0x0F);
+        SceneImage image = magma.get(key);
+        if (image != null) {
+            return image;
         }
-        return magma[frame];
+        if (magmaSource[frame] == null) {
+            // The frame's 16 "tiles" in ROM order; tile k holds source rows 2k and 2k+1.
+            SceneImage raw = lavaTiles(0x67816, frame * 16, 16, 1, false);
+            if (raw == null) {
+                return null;
+            }
+            int[] source = new int[32 * 32];
+            for (int row = 0; row < 32; row++) {
+                for (int x = 0; x < 32; x++) {
+                    int b = row * 16 + x / 2;
+                    int tile = b / 32, offset = b % 32;
+                    source[row * 32 + x] = raw.pixel(tile * 8 + (offset % 4) * 2 + x % 2, offset / 4);
+                }
+            }
+            magmaSource[frame] = source;
+        }
+        int[] source = magmaSource[frame], out = new int[32 * 32];
+        for (int column = 0; column < 4; column++) {
+            int shift = ((osc + 4 * column) & 0x0F) * 2;
+            for (int row = 0; row < 32; row++) {
+                for (int x = 0; x < 8; x++) {
+                    out[row * 32 + column * 8 + x] = source[row * 32 + ((shift + x) & 31)];
+                }
+            }
+        }
+        image = new SceneImage(32, 32, out);
+        magma.put(key, image);
+        return image;
     }
 
-    private SceneImage lavaTiles(int address, int first, int heightTiles) {
+    private static byte[] magmaOscillation() {
+        byte[] table = new byte[360];
+        int value = 0x80, delta = 0;
+        boolean down = false;
+        for (int i = 0; i < table.length; i++) {
+            delta = (delta + (down ? -2 : 2)) & 0xFFFF;
+            value = (value + delta) & 0xFFFF;
+            int high = value >> 8;
+            down = high >= 0x20; // OscillateNumDo flips at the limit both ways
+            table[i] = (byte) high;
+        }
+        return table;
+    }
+
+    private SceneImage lavaTiles(int address, int first, int widthTiles, int heightTiles, boolean columnMajor) {
         int[] line = new int[16];
         System.arraycopy(palette(RuinsRules.MARBLE), 48, line, 0, 16);
         return failures.load("ruins:tiles:" + address + ":" + first,
-                () -> s1.tiles(address, Compression.UNCOMPRESSED, first, 4, heightTiles, true, line));
+                () -> s1.tiles(address, Compression.UNCOMPRESSED, first, widthTiles, heightTiles, columnMajor, line));
     }
 
     private SceneSpriteSet load(RomSpriteRequest request, int[] palette) {

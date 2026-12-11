@@ -17,6 +17,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     private starpost.scene.Shell shell;
     private boolean preserveLoad;
     private Chamber chamber;
+    /** The loaded chamber's underwater palette lines (Sega words), or null without Labyrinth water. */
+    private transient int[][] underwater;
     private int number=1;
     private boolean active, up, down, action, menu;
     private long ticks;
@@ -66,6 +68,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     public Game game() { return game; }
     public RuinsArt art() { return art; }
     public Chamber chamber() { return chamber; }
+    public int[][] underwater() { return underwater; }
+    void underwater(int[][] lines) { underwater=lines; }
     public boolean active() { return active; }
     public long ticks() { return ticks; }
     public SnapshotRandom rng() { return rng; }

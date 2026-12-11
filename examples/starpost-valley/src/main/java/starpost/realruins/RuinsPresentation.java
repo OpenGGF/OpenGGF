@@ -58,7 +58,7 @@ public final class RuinsPresentation {
         // S1's lava animation art is ROM-backed; its collision tags remain generated unchanged.
         int frame=(int)(session.ticks()/20%3);
         for(var lava:chamber.lava) {
-            var surface=art.lavaSurface(frame); var magma=art.magma(frame);
+            var surface=art.lavaSurface(frame); var magma=art.magma(frame,session.ticks());
             canvas.clip(lava.x()-cx,lava.y()+10-cy,lava.w(),lava.h()-10);
             if(magma!=null) for(int y=lava.y()+10;y<lava.y()+lava.h();y+=32)
                 for(int x=lava.x();x<lava.x()+lava.w();x+=32) canvas.draw(magma,x-cx,y-cy);
