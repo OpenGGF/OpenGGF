@@ -2286,6 +2286,7 @@ under the matching area heading; see the
   pass-out's rings and Momentum, and the night screen lists the rings dropped without
   repeating the day's toasts. Leaving a valley doorway no longer flashes the scene's own
   valley before the act returns.
+- **Starpost Valley** fits widescreen. Town buildings, signs and weather cover the whole picture in NATIVE draw mode instead of stopping at 320 pixels, and sit at their real positions. Sonic, neighbours and pickups pass in front of buildings and bridge decks, the Emerald Aurora stays behind the terrain, and rings and badniks pass under the HUD. The HUD, the Ruins chamber label and the festival readouts follow the HUD anchor setting: centred by default, at the screen edges with `LEFT_EDGE`. On the Snowboard Run, Sonic rides in Ice Cap's own snowboarding poses instead of running on top of a separate board. Mods can draw over the whole level picture with `LevelOverlayCanvas.levelPicture` and read the HUD anchor with `SceneContext.hudEdgeAnchored`.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 

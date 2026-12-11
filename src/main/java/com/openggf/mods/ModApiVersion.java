@@ -104,6 +104,9 @@ public final class ModApiVersion {
      * SFX by local name without numeric ids or creator-supplied ownership.
      * Creator title and overlay menus can play a validated native sound ID (1..255) or a
      * semantic GameSound through MenuSounds without receiving the audio manager.
+     * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
+     * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
+     * player's HUD anchor (SceneContext.hudEdgeAnchored).
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.

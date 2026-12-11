@@ -21,7 +21,16 @@ public final class TownController extends AbstractObjectInstance implements ModR
         TownSession town = town();
         if (town == null || !town.active() || entity == null || !town.claimController(spawn.subtype())) return;
         var seasons=services().gameService(starpost.realvalley.ActSeasons.class);
-        if(seasons!=null) seasons.bind(services().paletteOwnershipRegistryOrNull(),town.game());
+        if(seasons!=null) {
+            seasons.bind(services().paletteOwnershipRegistryOrNull(),town.game());
+            seasons.layers().bindScenery((graphics,camera)->{
+                if (town.active() && town.presentation()!=null) town.presentation().scenery(graphics,camera,town,true);
+            });
+            int id=spawn.subtype();
+            seasons.layers().bindOverlay((graphics,camera)->{
+                if (town.active() && town.ownsController(id) && town.presentation()!=null) town.presentation().draw(services(),town);
+            });
+        }
         if (!placed) {
             placed = true;
             int width = town.layout().ground.right();
@@ -88,8 +97,6 @@ public final class TownController extends AbstractObjectInstance implements ModR
         town.clearInput();
         services().levelGamestate().pauseTimer();
     }
-    public void appendRenderCommands(List<GLCommand> commands) {
-        TownSession town=town();
-        if (town!=null && town.active() && town.ownsController(spawn.subtype()) && town.presentation()!=null) town.presentation().draw(services(),town);
-    }
+    /** The HUD and dialogue draw in the act's overlay stage, over every sprite (ActSeasons). */
+    public void appendRenderCommands(List<GLCommand> commands) {}
 }

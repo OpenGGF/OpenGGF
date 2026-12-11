@@ -354,12 +354,14 @@ public final class PlayScreen implements Screen {
         var hud = shell.art.hud;
         boolean flash = ticks / 8 % 2 == 0;
         boolean late = cal.minutes() >= 24 * 60;
-        hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, 8);
-        hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, 24);
+        // The player's HUD anchor: the centred native frame, or the screen edges.
+        var frame = starpost.ui.HudFrame.of(canvas, shell);
+        hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, frame.left(), 8);
+        hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, frame.left(), 24);
         String date = Calendar.seasonName(cal.season()) + " " + cal.day() + " " + Calendar.weekdayName(cal.weekday());
-        Text.right(canvas, date, canvas.width() - 8, 6, Text.WHITE);
+        Text.right(canvas, date, frame.right() - 8, 6, Text.WHITE);
         // Momentum: a bar that drains with chores and refills with Sonic things.
-        int bw = 72, bx = canvas.width() - 8 - bw, by = 19;
+        int bw = 72, bx = frame.right() - 8 - bw, by = 19;
         canvas.fill(bx - 1, by - 1, bw + 2, 8, 0xFF000000);
         int fillW = Math.round(bw * game.momentum / (float) game.maxMomentum);
         int colour = game.momentum < game.maxMomentum / 5 ? 0xFFFF4924 : 0xFF24B6FF;

@@ -79,10 +79,9 @@ class TestStarpostTownSceneBridge {
         Object presentation=TestStarpostTownAct.call(town,"presentation"),before=TestStarpostTownAct.call(town,"capture");
         graphics.paint.setColor(new java.awt.Color(0x5068C0)); graphics.paint.fillRect(0,0,400,224);
         graphics.paint.setColor(new java.awt.Color(0x306830)); graphics.paint.fillRect(0,192,400,32);
-        TestStarpostTownAct.call(presentation,"decoration",services,town,false);
-        var doors=(List<?>)TestStarpostTownAct.field(TestStarpostTownAct.call(town,"layout"),"doors");
-        for (Object door:doors) TestStarpostTownAct.call(presentation,"door",services,town,door);
-        TestStarpostTownAct.call(presentation,"decoration",services,town,true);
+        // Back dressing and buildings draw in the act's scenery stage; bunting over the characters.
+        TestStarpostTownAct.call(presentation,"scenery",graphics,camera,town,true);
+        TestStarpostTownAct.call(presentation,"decoration",services,town);
         TestStarpostTownAct.call(presentation,"draw",services,town);
         assertTrue(graphics.rectangles>100);
         assertEquals(before,TestStarpostTownAct.call(town,"capture"),"repeated dressing draw is rule-neutral");
