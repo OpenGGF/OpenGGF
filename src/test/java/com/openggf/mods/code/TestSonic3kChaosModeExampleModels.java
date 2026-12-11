@@ -46,6 +46,9 @@ class TestSonic3kChaosModeExampleModels {
     @Test void emptyAndRareOnlyPoolsPreserveRarity() throws Exception {check("emptyPoolPreservesRandomnessAndRarePoolCannotEscalate");}
     @Test void rewindReplaysActualChoicesAndExpiry() throws Exception {check("capturedScheduleReplaysChoicesAndExpiry");}
     @Test void preferenceFailurePreservesBytesAndAdmittedSettings() throws Exception {check("settingsPreserveRejectedBytesAndRetryWithoutApplyingGameplay");}
+    @Test void maxActiveFiveStacksDistinctFamiliesAtOneSecond() throws Exception {check("maxActiveFiveStacksDistinctFamiliesAtOneSecond");}
+    @Test void defaultSettingsStillCapAtTwo() throws Exception {check("defaultSettingsStillCapAtTwo");}
+    @Test void fiveActiveEffectsKeepTheChaosPanelClear() throws Exception {check("ChaosControllerChecks","fiveActiveEffectsKeepTheChaosPanelClear");}
     @Test void fivePlayableSidegamesReplayAndAlwaysReleaseTheWorld() throws Exception {check("allSidegamesCaptureInputAndHaveBoundedCancellation");}
     @Test void everyCatalogueEntryPreparesBoundedSemanticPolicies() throws Exception {check("ChaosControllerChecks","factoriesAdmitEveryEffectAndPreserveFixedCapabilities");}
     @Test void nativePacingCannotRepeatOrDropSelectionAndBoundaryReleases() throws Exception {check("ChaosControllerChecks","presentationClockIgnoresNativeTickMultiplicityAndBoundaryRevokes");}

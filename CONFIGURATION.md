@@ -1432,13 +1432,14 @@ for the game-specific tools.
 The [Chaos Mode mod](examples/sonic3k-chaos-mode/README.md) stores its own settings
 through owner-local mod storage, separately from `config.yaml`. Its title and pause
 menus provide Available/Selected effect lists and apply settings only after a
-successful save. The interval is 5–120 seconds (default 30); effect duration is
-0.25–3× in quarter steps (default 1×). Individual effects retain their own bounded
+successful save. The interval is 1–120 seconds (default 30; the menu steps 1, 2,
+3, 5, then every 5 seconds); effect duration is 0.25–3× in quarter steps (default
+1×); MAX ACTIVE allows 1–5 effects at once (default 2). Individual effects retain their own bounded
 base duration. Five optional sidegames and five demanding context effects start
 unselected; an empty selected pool is valid.
 
 The versioned `settings.txt` and `settings-backup.txt` contain `interval`,
-`durationQuarters`, stable selected effect IDs, `enabled` and `seed`. A seed of zero
+`durationQuarters`, `maxActive`, stable selected effect IDs, `enabled` and `seed`. A seed of zero
 picks a fresh seed for each run; a nonzero seed starts every run from the same random
 state. Unrecoverable corrupt or incompatible
 preferences remain preserved until explicit Reset defaults; a valid backup can be
