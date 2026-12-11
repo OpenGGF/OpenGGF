@@ -981,6 +981,12 @@ public final class SmpsDriverSession implements AutoCloseable {
         applyMusicGain();
     }
 
+    /** Requests a live FM synthesis core switch on this session's physical device. */
+    public void setFmCore(com.openggf.audio.synth.FmCoreSelection target) {
+        requireInstalled();
+        device.setFmCore(target);
+    }
+
     private void applyMusicGain() {
         SmpsSequencer music = driver.firstMusicSequencer();
         int gain = music == null ? musicMixGain : Math.round(musicMixGain

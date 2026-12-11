@@ -58,6 +58,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
+  takes effect live without restarting the game. `SwitchableFmChip` tracks the
+  live register image with zero steady-state buffering, primes a standby core in
+  canonical register order on switch, warms it up until outputs correlate (or a
+  500 ms timeout), crossfades over 20 ms, and drops the old core. Rewind
+  snapshots carry the active core identity and restore whichever core was live.
+  Physical audio parity captures remain locked to the accurate core.
+
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the
   member you leave follows as a CPU sidekick. The new leader inherits the camera,
