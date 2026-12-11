@@ -133,7 +133,11 @@ class TestBuildToolingGuard {
             "src/main/java/com/openggf/game/sonic3k/objects/IczSnowboardArtLoader.java - private static PatternSpriteRenderer sonicRenderer;",
             "src/main/java/com/openggf/game/sonic3k/objects/IczSnowboardArtLoader.java - private static PatternSpriteRenderer snowboardRenderer;",
             "src/main/java/com/openggf/game/sonic3k/objects/IczSnowboardArtLoader.java - private static PatternSpriteRenderer dustRenderer;",
-            "src/main/java/com/openggf/game/sonic3k/objects/IczSnowboardArtLoader.java - private static boolean loaded;");
+            "src/main/java/com/openggf/game/sonic3k/objects/IczSnowboardArtLoader.java - private static boolean loaded;",
+            // Load-scope flag only: loadResultsBackdrop sets it around one
+            // synchronous loadCurrentLevel call and restores it in finally, so
+            // it never outlives the call or reaches a frame, snapshot or rewind.
+            "src/main/java/com/openggf/game/sonic3k/Sonic3kLevelInitProfile.java - private static boolean resultsBackdropLoad;");
 
     @Test
     void pomEnforcesJava25Utf8MockitoAgentAndWorktreeTargetPaths() throws Exception {

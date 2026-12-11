@@ -883,6 +883,17 @@ public class TraceData {
         return missing;
     }
 
+    /** The layout rings taken on {@code frame}, in Ring_status_table order. */
+    public List<TraceEvent.RingConsumed> ringsConsumedForFrame(int frame) {
+        List<TraceEvent.RingConsumed> rings = new ArrayList<>();
+        for (TraceEvent event : eventsByFrame.getOrDefault(frame, Collections.emptyList())) {
+            if (event instanceof TraceEvent.RingConsumed ring) {
+                rings.add(ring);
+            }
+        }
+        return rings;
+    }
+
     private List<TraceEvent> diagnosticEventsForFrame(int frame) {
         if (!diagnosticEventsDeferred || frame <= 0 || sourceAuxPath == null) {
             return eventsByFrame.getOrDefault(frame, Collections.emptyList());
