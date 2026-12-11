@@ -37,6 +37,13 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 class TestBuildToolingGuard {
 
+    /** Pull request and manual CI. */
+    private static final Path CI_WORKFLOW = Path.of(".github/workflows/ci.yml");
+    /** Basic CI for develop and next pushes, and the multiplayer testbed redeploy. */
+    private static final Path INTEGRATION_SMOKE_WORKFLOW = Path.of(".github/workflows/integration-smoke.yml");
+    /** The manual ROM-fixture develop trace replay. */
+    private static final Path TRACE_REPLAY_WORKFLOW = Path.of(".github/workflows/trace-replay.yml");
+
     /** Full CI in ci.yml: every open non-draft pull request, plus deliberate manual runs. */
     private static final String FULL_CI_JOB_CONDITION = "github.event_name == 'workflow_dispatch'"
             + " || (github.event_name == 'pull_request' && !github.event.pull_request.draft"
@@ -706,8 +713,10 @@ class TestBuildToolingGuard {
         assertTrue(profileById(pom, "guards").getElementsByTagName("excludedGroups")
                 .item(0).getTextContent().contains("exhaustive-audit"));
 
-        String ci = Files.readString(Path.of(".github/workflows/ci.yml"));
+        String ci = Files.readString(CI_WORKFLOW);
         assertFalse(ci.contains("-Pfull-suite"), "routine CI must not run full-suite");
+        assertFalse(Files.readString(INTEGRATION_SMOKE_WORKFLOW).contains("-Pfull-suite"),
+                "integration push CI must not run full-suite");
         String release = Files.readString(Path.of(".github/workflows/release.yml"));
         Map<String, String> releaseJobs = yamlJobBlocks(release);
         assertTrue(releaseJobs.get("test").contains("mvn -Dmse=off -Pfull-suite test -B"));
@@ -1583,7 +1592,7 @@ class TestBuildToolingGuard {
 
     /**
      * Develop and next pushes run ci-push policy in push-policy.yml, outside
-     * ci.yml's cancelling concurrency group, and every push check (master too)
+     * integration-smoke.yml's cancelling concurrency group, and every push check (master too)
      * validates from the last successful check rather than its own event base,
      * so a superseded or failed run cannot leave its commits unvalidated.
      */
@@ -1632,7 +1641,8 @@ class TestBuildToolingGuard {
 
     @Test
     void modApiDestinationValidationShouldCoverEveryPullRequestAndPushTestPath() throws Exception {
-        String ci = normalizeLineEndings(Files.readString(Path.of(".github/workflows/ci.yml")));
+        String ci = normalizeLineEndings(Files.readString(CI_WORKFLOW));
+        String smoke = normalizeLineEndings(Files.readString(INTEGRATION_SMOKE_WORKFLOW));
         String release = normalizeLineEndings(Files.readString(Path.of(".github/workflows/release.yml")));
         List<String> violations = new ArrayList<>();
 
@@ -1640,7 +1650,7 @@ class TestBuildToolingGuard {
         // manual runs make no release destination claim. Pushes check their own ref.
         assertPullRequestMavenDestinations(
                 workflowStep(ci, "Run tests (pull request)"), ".github/workflows/ci.yml", violations);
-        assertDestinationAwareMavenStep(ci, ".github/workflows/ci.yml", "Run smoke suite (push)",
+        assertDestinationAwareMavenStep(smoke, ".github/workflows/integration-smoke.yml", "Run smoke suite (push)",
                 "github.event_name == 'push'", "github.ref_name", violations);
         assertMavenStepOmitsDestination(ci, ".github/workflows/ci.yml", "Run tests (manual)",
                 violations);
@@ -1652,6 +1662,7 @@ class TestBuildToolingGuard {
             assertMavenStepOmitsDestination(release, ".github/workflows/release.yml", step, violations);
         }
         assertEveryEventGatedMavenTestHasDestination(ci, ".github/workflows/ci.yml", violations);
+        assertEveryEventGatedMavenTestHasDestination(smoke, ".github/workflows/integration-smoke.yml", violations);
         assertEveryEventGatedMavenTestHasDestination(release, ".github/workflows/release.yml", violations);
 
         if (!violations.isEmpty()) {
@@ -1719,15 +1730,17 @@ class TestBuildToolingGuard {
         String mavenRunner = "runs-on: ${{ github.server_url == 'https://github.com'"
                 + " && 'ubuntu-latest' || 'openggf-ci-maven' }}";
         Map<String, String> ci = yamlJobBlocks(Files.readString(workflows.resolve("ci.yml")));
+        Map<String, String> smoke = yamlJobBlocks(Files.readString(workflows.resolve("integration-smoke.yml")));
 
         assertTrue(ci.get("policy").contains(policyRunner));
         assertTrue(Files.readString(workflows.resolve("push-policy.yml")).contains(policyRunner));
-        for (String job : List.of("smoke", "guards", "test")) {
+        for (String job : List.of("guards", "test")) {
             assertTrue(ci.get(job).contains(mavenRunner), job);
         }
+        assertTrue(smoke.get("smoke").contains(mavenRunner), "smoke");
         assertTrue(Files.readString(workflows.resolve("creator-kit.yml")).contains(mavenRunner));
         // Publishing jobs stay on ubuntu-latest, which only the VPS runner advertises.
-        assertTrue(ci.get("deploy-multiplayer").contains("runs-on: ubuntu-latest"));
+        assertTrue(smoke.get("deploy-multiplayer").contains("runs-on: ubuntu-latest"));
         String release = Files.readString(workflows.resolve("release.yml"));
         assertFalse(release.contains("openggf-ci-linux"));
         assertFalse(release.contains("openggf-ci-maven"));
@@ -2006,24 +2019,24 @@ class TestBuildToolingGuard {
 
     @Test
     void scheduledDevelopTraceWorkflowMustConsumeOwnerKeyedReports() throws Exception {
-        String workflow = Files.readString(Path.of(".github/workflows/ci.yml"));
+        String workflow = Files.readString(TRACE_REPLAY_WORKFLOW);
         List<String> violations = new ArrayList<>();
 
         assertOwnerKeyedTraceReportConsumer(
-                ".github/workflows/ci.yml", workflow, violations);
+                ".github/workflows/trace-replay.yml", workflow, violations);
         for (String required : List.of(
                 "--require-clean-profile special-stage",
                 "--require-clean-logical-key s2_special_stage_0",
                 "--require-clean-lane s2-0",
                 "--warning-context develop-blocking")) {
             if (!workflow.contains(required)) {
-                violations.add(".github/workflows/ci.yml does not fail closed for the S2 keep-green report: "
+                violations.add(".github/workflows/trace-replay.yml does not fail closed for the S2 keep-green report: "
                         + required);
             }
         }
         if (workflow.contains("s2_special_stage_0_report.json")
                 || workflow.contains("trace_dir.glob(\"*_report.json\")")) {
-            violations.add(".github/workflows/ci.yml still consumes flat legacy trace-report names");
+            violations.add(".github/workflows/trace-replay.yml still consumes flat legacy trace-report names");
         }
 
         if (!violations.isEmpty()) {
@@ -2613,16 +2626,23 @@ class TestBuildToolingGuard {
 
     @Test
     void ciAndReleaseMavenJobsMustUseDirectMavenAndTargetPaths() throws Exception {
-        String ci = Files.readString(Path.of(".github/workflows/ci.yml"));
+        String ci = Files.readString(CI_WORKFLOW);
+        String smoke = Files.readString(INTEGRATION_SMOKE_WORKFLOW);
+        String traceReplay = Files.readString(TRACE_REPLAY_WORKFLOW);
         String release = Files.readString(Path.of(".github/workflows/release.yml"));
         List<String> violations = new ArrayList<>();
         for (String command : List.of(
                 "mvn -Dmse=off -Pguards test -B",
-                "mvn -Dmse=off test -B",
-                "mvn -Dmse=off test -Ptrace-replay -B")) {
+                "mvn -Dmse=off test -B")) {
             if (!ci.contains(command)) {
                 violations.add(".github/workflows/ci.yml does not run directly: " + command);
             }
+        }
+        if (!smoke.contains("mvn -Dmse=off -Psmoke test -B")) {
+            violations.add(".github/workflows/integration-smoke.yml does not run directly: mvn -Dmse=off -Psmoke test -B");
+        }
+        if (!traceReplay.contains("mvn -Dmse=off test -Ptrace-replay -B")) {
+            violations.add(".github/workflows/trace-replay.yml does not run directly: mvn -Dmse=off test -Ptrace-replay -B");
         }
         for (String command : List.of(
                 "mvn -Dmse=off -Pfull-suite test -B",
@@ -2636,11 +2656,13 @@ class TestBuildToolingGuard {
         for (String retired : List.of("tools/testing/test-session.sh", "outputs.manifest",
                 "outputs.build_root", "outputs.artifact_root", "outputs.distribution_root",
                 "session[\"surefire_reports\"]", "session[\"trace_reports\"]")) {
-            if (ci.contains(retired) || release.contains(retired)) {
+            if (ci.contains(retired) || smoke.contains(retired) || traceReplay.contains(retired)
+                    || release.contains(retired)) {
                 violations.add("CI/release workflows still contain retired session coupling: " + retired);
             }
         }
-        if (!ci.contains("target/surefire-reports") || !ci.contains("target/trace-reports")
+        if (!ci.contains("target/surefire-reports") || !smoke.contains("target/surefire-reports")
+                || !traceReplay.contains("target/surefire-reports") || !traceReplay.contains("target/trace-reports")
                 || !release.contains("target/surefire-reports") || !release.contains("target/trace-reports")) {
             violations.add("CI/release workflows do not read their worktree-local target report roots");
         }
@@ -2669,12 +2691,12 @@ class TestBuildToolingGuard {
                 "target/OpenGGF-linux.tar.gz")) {
             assertTrue(release.contains(archive), "release workflow must upload " + archive);
         }
-        String ci = Files.readString(Path.of(".github/workflows/ci.yml"));
+        String traceReplay = Files.readString(TRACE_REPLAY_WORKFLOW);
         // next's owner-aware validator replaces the inline report scan. Its
         // selector and fail-closed behavior are covered by the dedicated guard
         // and malformed-evidence tests below.
         List<String> traceViolations = new ArrayList<>();
-        assertOwnerKeyedTraceReportConsumer(".github/workflows/ci.yml", ci, traceViolations);
+        assertOwnerKeyedTraceReportConsumer(".github/workflows/trace-replay.yml", traceReplay, traceViolations);
         assertTrue(traceViolations.isEmpty(), String.join("\n", traceViolations));
         String comparator = Files.readString(Path.of("tools/testing/compare_release_traces.py"));
         assertTrue(comparator.contains("trace_dir.rglob(\"*.json\")")
@@ -2726,7 +2748,8 @@ class TestBuildToolingGuard {
     void developCiShouldProtectPullRequests() throws Exception {
         // develop/next pushes run smoke; policy and full suites run on non-draft pull
         // requests. The manual trace job continues to validate the pinned develop branch.
-        String ci = Files.readString(Path.of(".github/workflows/ci.yml"));
+        String ci = Files.readString(CI_WORKFLOW);
+        String traceReplay = Files.readString(TRACE_REPLAY_WORKFLOW);
         String shellPolicy = Files.readString(Path.of(".githooks/validate-policy.sh"));
         String powershellPolicy = Files.readString(Path.of(".githooks/validate-policy.ps1"));
         List<String> violations = new ArrayList<>();
@@ -2734,11 +2757,11 @@ class TestBuildToolingGuard {
         if (!ci.contains("github.event_name == 'pull_request'")) {
             violations.add(".github/workflows/ci.yml policy job must keep pull-request branch policy validation");
         }
-        if (!ci.contains("develop-trace-replay:")) {
-            violations.add(".github/workflows/ci.yml must include the manual develop trace replay job");
+        if (!traceReplay.contains("develop-trace-replay:")) {
+            violations.add(".github/workflows/trace-replay.yml must include the manual develop trace replay job");
         }
-        if (!ci.contains("ref: develop")) {
-            violations.add(".github/workflows/ci.yml develop trace replay checkout must pin ref: develop so manual default-branch runs validate develop");
+        if (!traceReplay.contains("ref: develop")) {
+            violations.add(".github/workflows/trace-replay.yml develop trace replay checkout must pin ref: develop so manual default-branch runs validate develop");
         }
         if (!shellPolicy.contains("validate_ci_commit_range \"$before_sha\" \"$after_sha\"")) {
             violations.add(".githooks/validate-policy.sh direct pushes must validate commit trailers over the pushed range");
@@ -3265,44 +3288,54 @@ class TestBuildToolingGuard {
     }
 
     /**
-     * The trigger policy for both workflows:
+     * The trigger policy for the CI and release workflows:
      *
      * <ul>
-     *   <li>develop and next pushes run basic CI -- the bounded {@code smoke}
-     *       suite, and no other Maven job -- after the {@code ci-quiet-period}
-     *       environment's wait timer, which a newer push to the branch
-     *       restarts;</li>
-     *   <li>non-draft pull requests into any branch run routine CI (policy, the
-     *       bounded smoke suite and guards), re-run when a draft is marked ready, and
-     *       are superseded by a newer push to the same pull request;</li>
+     *   <li>develop and next pushes run basic CI in integration-smoke.yml -- the
+     *       bounded {@code smoke} suite, and no other Maven job -- after the
+     *       {@code ci-quiet-period} environment's wait timer, which a newer push
+     *       to the branch restarts;</li>
+     *   <li>non-draft pull requests into any branch run routine CI in ci.yml
+     *       (policy, the bounded smoke suite and guards), re-run when a draft is
+     *       marked ready, and are superseded by a newer push to the same pull
+     *       request;</li>
      *   <li>master pushes run release.yml only: full validation, native
      *       packaging and publication;</li>
      *   <li>feature and bugfix pushes run nothing;</li>
-     *   <li>manual dispatch is the only way into the ROM-fixture jobs, and only
-     *       when their input is ticked.</li>
+     *   <li>manual dispatch is the only way into the ROM-fixture jobs:
+     *       trace-replay.yml triggers on nothing else, and release.yml's only
+     *       when its input is ticked.</li>
      * </ul>
      *
-     * <p>Branch policy is not part of the push path in ci.yml: develop and
-     * next pushes are validated by push-policy.yml, outside this workflow's
+     * <p>Each event gets its own workflow file because Forgejo Actions creates
+     * every job of a workflow for every event the workflow triggers on, and
+     * leaves a job whose {@code if:} is false waiting until a runner with its
+     * labels takes it. A push-only or fixture-runner job in ci.yml therefore
+     * left every pull request's commit status pending.
+     *
+     * <p>Branch policy is not part of the push path: develop and next pushes
+     * are validated by push-policy.yml, outside integration-smoke.yml's
      * cancelling concurrency group, and master pushes by release.yml's own
      * {@code ci-push} step; {@link #branchPolicyShouldRunOnPullRequestsAndMasterPushes()}
      * and {@link #pushPolicyShouldRevalidateFromTheLastSuccessfulCheck()} pin them.
      */
     @Test
     void ciAndReleaseTriggersShouldMatchTheBranchPolicy() throws Exception {
-        String workflow = normalizeLineEndings(Files.readString(Path.of(".github/workflows/ci.yml")));
+        String workflow = normalizeLineEndings(Files.readString(CI_WORKFLOW));
+        String smokeWorkflow = normalizeLineEndings(Files.readString(INTEGRATION_SMOKE_WORKFLOW));
+        String traceReplay = normalizeLineEndings(Files.readString(TRACE_REPLAY_WORKFLOW));
         String release = normalizeLineEndings(Files.readString(Path.of(".github/workflows/release.yml")));
         List<String> violations = new ArrayList<>();
 
         String triggers = workflowTriggers(workflow);
-        if (!workflowTriggerEvents(triggers).equals(List.of("push", "pull_request", "workflow_dispatch"))) {
-            violations.add(".github/workflows/ci.yml must trigger on exactly push, pull_request and"
-                    + " workflow_dispatch, found " + workflowTriggerEvents(triggers));
+        if (!workflowTriggerEvents(triggers).equals(List.of("pull_request", "workflow_dispatch"))) {
+            violations.add(".github/workflows/ci.yml must trigger on exactly pull_request and"
+                    + " workflow_dispatch, found " + workflowTriggerEvents(triggers)
+                    + "; push jobs belong in integration-smoke.yml, or Forgejo leaves them pending on every PR");
         }
-        if (!yamlIndentedBlock(triggers, "  push:", 2).equals(
-                "  push:\n    branches:\n      - develop\n      - next\n")) {
-            violations.add(".github/workflows/ci.yml push trigger must list exactly develop and next;"
-                    + " feature branches get CI from a pull request, master from release.yml");
+        if (!yamlIndentedBlock(triggers, "  workflow_dispatch:", 2).strip().equals("workflow_dispatch:")) {
+            violations.add(".github/workflows/ci.yml workflow_dispatch must take no inputs; the ROM-fixture"
+                    + " trace replay is its own manual workflow, trace-replay.yml");
         }
         String pullRequestTrigger = yamlIndentedBlock(triggers, "  pull_request:", 2);
         if (!pullRequestTrigger.contains("types: [opened, synchronize, reopened, ready_for_review, closed]")) {
@@ -3315,7 +3348,28 @@ class TestBuildToolingGuard {
         if (!workflow.contains("  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number"
                 + " || github.ref }}\n  cancel-in-progress: true\n")) {
             violations.add(".github/workflows/ci.yml must let a newer push supersede the pending or running"
-                    + " check for its pull request or integration branch, per event");
+                    + " check for its pull request, per event");
+        }
+
+        String smokeTriggers = workflowTriggers(smokeWorkflow);
+        if (!workflowTriggerEvents(smokeTriggers).equals(List.of("push"))) {
+            violations.add(".github/workflows/integration-smoke.yml must trigger on push only, found "
+                    + workflowTriggerEvents(smokeTriggers));
+        }
+        if (!yamlIndentedBlock(smokeTriggers, "  push:", 2).stripTrailing().equals(
+                "  push:\n    branches:\n      - develop\n      - next")) {
+            violations.add(".github/workflows/integration-smoke.yml push trigger must list exactly develop and next;"
+                    + " feature branches get CI from a pull request, master from release.yml");
+        }
+        if (!smokeWorkflow.contains("  group: integration-smoke-${{ github.ref }}\n  cancel-in-progress: true\n")) {
+            violations.add(".github/workflows/integration-smoke.yml must let a newer push supersede the pending"
+                    + " or running check for its integration branch");
+        }
+
+        String traceTriggers = workflowTriggers(traceReplay);
+        if (!workflowTriggerEvents(traceTriggers).equals(List.of("workflow_dispatch"))) {
+            violations.add(".github/workflows/trace-replay.yml ROM-fixture trace replay must stay manual opt-in:"
+                    + " trigger on workflow_dispatch only, found " + workflowTriggerEvents(traceTriggers));
         }
 
         String releaseTriggers = workflowTriggers(release);
@@ -3328,9 +3382,6 @@ class TestBuildToolingGuard {
         }
         if (!release.contains("if: github.event_name == 'workflow_dispatch' && inputs.validate_roms")) {
             violations.add(".github/workflows/release.yml ROM-fixture validation must stay manual opt-in");
-        }
-        if (!workflow.contains("if: github.event_name == 'workflow_dispatch' && inputs.trace_replay")) {
-            violations.add(".github/workflows/ci.yml ROM-fixture trace replay must stay manual opt-in");
         }
 
         String policyJob = yamlIndentedBlock(workflow, "  policy:", 2);
@@ -3346,32 +3397,39 @@ class TestBuildToolingGuard {
         }
 
         Map<String, String> jobs = yamlJobBlocks(workflow);
-        String smokeJob = jobs.get("smoke");
+        Map<String, String> smokeJobs = yamlJobBlocks(smokeWorkflow);
+        String smokeJob = smokeJobs.get("smoke");
         if (smokeJob == null) {
-            violations.add(".github/workflows/ci.yml does not define the smoke job, so a develop or"
+            violations.add(".github/workflows/integration-smoke.yml does not define the smoke job, so a develop or"
                     + " next push runs no tests at all");
         } else {
             if (!smokeJob.contains("run: mvn -Dmse=off -Psmoke test -B")) {
-                violations.add(".github/workflows/ci.yml smoke job does not run the smoke profile directly");
+                violations.add(".github/workflows/integration-smoke.yml smoke job does not run the smoke profile directly");
             }
             if (!"github.event_name == 'push'".equals(yamlJobCondition(smokeJob))) {
-                violations.add(".github/workflows/ci.yml smoke job must run on integration pushes only;"
+                violations.add(".github/workflows/integration-smoke.yml smoke job must run on integration pushes only;"
                         + " pull requests run the default smoke suite plus guards");
             }
             // The wait timer lives on the environment (a repository setting a test
             // cannot read); the job must at least keep waiting on it.
             if (!smokeJob.contains("\n    environment: ci-quiet-period\n")) {
-                violations.add(".github/workflows/ci.yml smoke job must wait on the ci-quiet-period"
+                violations.add(".github/workflows/integration-smoke.yml smoke job must wait on the ci-quiet-period"
                         + " environment, or every integration push runs it immediately");
             }
             if (smokeJob.contains("continue-on-error: true")) {
-                violations.add(".github/workflows/ci.yml smoke job is non-blocking, so a red smoke"
+                violations.add(".github/workflows/integration-smoke.yml smoke job is non-blocking, so a red smoke"
                         + " suite reports green");
+            }
+        }
+        for (Map.Entry<String, String> job : smokeJobs.entrySet()) {
+            if (job.getValue().contains("mvn ") && !"smoke".equals(job.getKey())) {
+                violations.add(".github/workflows/integration-smoke.yml Maven-bearing job " + job.getKey()
+                        + " must not run on integration pushes; basic push CI is smoke only");
             }
         }
 
         for (Map.Entry<String, String> job : jobs.entrySet()) {
-            if (!job.getValue().contains("mvn ") || "smoke".equals(job.getKey())) {
+            if (!job.getValue().contains("mvn ")) {
                 continue;
             }
             String jobCondition = yamlJobCondition(job.getValue());
