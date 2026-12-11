@@ -471,6 +471,9 @@ under the matching area heading; see the
 - IceCap's triggered collapsing bridges stay retired when the camera returns,
   preserving the original order of the path platform and its breakable walls.
   Placed freezer clouds use the original capture bounds.
+  Breakable walls use their full drawn size for the on-screen test that gates
+  their solidity, so a player pushing one keeps pushing while the camera looks
+  down past it.
   Rings and the timer reset when the Act 2 title card settles.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
@@ -780,7 +783,9 @@ under the matching area heading; see the
   landings and rides. The end capsule checks for a grounded player before
   that dispatch's solid contact. Ending poses keep existing capsule riders
   standing at their current positions. The results exit restores both
-  animation bytes and resets the script before control resumes.
+  animation bytes and resets the script before control resumes. After the
+  hit that damages it, the craft finishes that frame's swing before it sinks,
+  and it sinks for the cartridge's 127 steps before swinging again.
 
 - **Upright end capsules** apply Tails' victory pose during the capsule's own
   update and clear the body's push before the solid pass. The button keeps its
@@ -916,6 +921,16 @@ under the matching area heading; see the
 
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
+
+- **Sideways and downward springs in Sonic 3 & Knuckles** end Knuckles' glide
+  or glide fall, and Tails' flight, on the launch frame, so the player takes
+  the walking pose and normal air control. Upward and diagonal springs keep
+  the state, as on the cartridge.
+
+- **Vertically wrapping levels in Sonic 2 and Sonic 3 & Knuckles** measure the
+  player's height below the camera as the cartridge does, so a player who rises
+  above the top of the screen in the air sends the camera scrolling down through
+  the wrap, as in Ice Cap.
 
 - **Powered Knuckles** accelerates faster in a straight glide once he
   reaches medium speed in Knuckles in Sonic 2 and Sonic 3 & Knuckles.

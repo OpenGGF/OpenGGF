@@ -82,6 +82,8 @@ at rotation. "Line" is the entry's line in the pinned ledger.
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | Segments 0–7 are clean. Segment 8 first errors on `rings` at row 1911 and fails source closure at the AIZ2 reload into generation 11. The run does not reach HCZ. | 2026-11-29 | 125454 |
 | r7 Knuckles Super and solo Tails, LBZ1 | Flybot slot admission advances Knuckles to frame 10308 (Y speed; 1,600 → 1,008 error groups). The solo Tails elevator path advances Tails to frame 2205 (X; 1,736 → 1,213 groups). | 2026-12-03 | 135205, 135243 |
 | Standalone S3K kept-table entries (bundle 7, L1) | The kept `Ring_status_table` is rebuilt from recorded `ring_consumed` events, and Tails and Knuckles mains carry their recorded entry shield. Solo Tails LRZ3 f73 → f8938; Knuckles LRZ3 and Sonic and Tails AIZ5 go green. | 2026-12-10 | — |
+
+| r7 Ice Cap leaves (solo Tails, Knuckles Super) | Breakable wall render box, side-spring glide clear and wrapped-camera mask advance Tails to f10794 (signpost pose; 1,432 → 136 errors) and Knuckles to f8824 (KosM readiness row; 1,108 → 272). The end boss's damaged-phase timing moves Tails' later run to f21047. f10794 needs the ICZ1 end-sign control moved into the miniboss's slot. | 2026-12-10 | this branch |
 | `TestS3kKnucklesSuperEmeraldRunChain` | Segment 2 (`aiz_2`) death camera dispatch at frame 4194 recorded and corrected. | 2026-12-02 | 134784 |
 
 ### Sonic CD
@@ -3741,3 +3743,58 @@ Against develop `4930182598`, r7 changes only these three reports, with no
 newly divergent rows. The other 235 reports are byte-identical, run chains
 included. Segments (69 reports) and release (129 reports) are
 byte-identical, with the same failing cases and skips.
+
+### 2026-12-10 — S3K: r7 Ice Cap leaves, breakable wall, side spring and wrapped camera
+
+- SHA: the commit that adds this entry, on `bugfix/ai-trace-b7-icz`, base `4930182598`.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 "-Dtest=TestS3kTailsFullChainIczSegmentTraceReplay,TestS3kKnucklesSuperIczSegmentTraceReplay" test -B`
+- Verdict / first divergence: both still red, both later, with zero newly
+  divergent rows against base reports.
+  - Solo Tails `icz`: f3865 `player_animation_id` $08/$00 → f10794
+    `player_animation_id` $05/$13 (act-end signpost pose), 1,432 → 150
+    errors, 215,018 mismatch pairs removed, 19 added on rows already red.
+    Two causes. `IczBreakableWallObjectInstance` used the default 16×16
+    render box, so its on-screen bit dropped while the camera looked down
+    and loc_1DF88 skipped the wall's side push; ObjDat gives $20/$40. Then,
+    with `Camera_min_Y_pos` at −$100, `MoveCameraY` masks the player-camera
+    distance unsigned, so a player above the camera top scrolls the camera
+    down through the wrap (f3893 `camera_y` $057E/$0566).
+  - Knuckles Super `icz`: f6971 `x_sub` $2D75/$5D75 → f8824
+    `queue.s3k_kos_direct.busy` (one-row KosM readiness), 1,108 → 272
+    errors, 246,136 pairs removed, 1,686 added on rows already red. The
+    side spring's loc_2324C clears `double_jump_flag` and loc_231BE writes
+    the walking pose, ending the glide fall.
+- Next owner: L13 (bundle 7).
+
+### 2026-12-10 — S3K: r7 Ice Cap end boss damaged phase (checkpoint 2)
+
+- SHA: the commit that adds this entry, on `bugfix/ai-trace-b7-icz`, base `4930182598`.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestS3kTailsFullChainIczSegmentTraceReplay,TestS3kKnucklesSuperIczSegmentTraceReplay" test`
+- Verdict: solo Tails `icz` stays first-red at f10794 with 150 → 136
+  errors; the later run moves from f21002 (missed end-boss hit) to f21047.
+  Zero newly divergent rows against base `4930182598`. Knuckles is unchanged.
+  - f21002: `loc_71C16` dispatches the routine before `sub_7225C`, so the
+    hit that leaves `collision_property` at 2 still runs that frame's swing
+    (x $43D1.8 → $43D2) before routine 6 (sonic3k.asm:150672-150676,
+    151275-151285). The engine entered the damaged phase from the touch
+    callback and stopped at $43D2 − 1, one pixel outside Touch_Width for the
+    next hit.
+  - f21038: `loc_71D64` decrements `$3C` before `bmi`, so `$7F` gives 127
+    descent steps (sonic3k.asm:150776-150786). The engine took 128 and swung
+    one frame late.
+  - Next: f21047 — the engine freezes Tails (`player_animation_id` $1A)
+    right after the final hit while native keeps falling. Suspect a damaged
+    top-steam capture window (loc_71E82) still active after defeat.
+- f10794 finding (not fixed): two compensating one-frame errors. The engine's
+  touch runs before the miniboss's update in the same frame, and
+  `IczMinibossInstance.applyHit` lets that update decrement the defeat wait.
+  `sub_718DA` only installs `Wait_FadeToLevelMusic` and returns
+  (sonic3k.asm:150453-150487). Knuckles hides it: the engine's sign control
+  runs from a later child slot (28) than the sign (8), so the sign's Init
+  slips a frame. In the ROM the control stays in the boss's slot
+  (`loc_713E8`, 149935-149938). Fixing only the decrement regressed
+  Knuckles (f8824 anim $13/$05, 850 errors), so both changes must land
+  together. That needs the miniboss's debris moved off its slot.
+- Knuckles f8824 KosM readiness row: hardware-timing finding, left for the
+  timing contract owner.
+- Next owner: L13 (bundle 7).

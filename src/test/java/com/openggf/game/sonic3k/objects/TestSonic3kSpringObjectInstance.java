@@ -8,6 +8,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.session.SessionManager;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.solid.PlayerSolidContactResult;
@@ -80,7 +81,7 @@ class TestSonic3kSpringObjectInstance {
                 "S3K Obj_Spring executes at $00023050, whose high word is compared by sub_13EFC");
     }
 
-    private static final class TestableSprite extends AbstractPlayableSprite {
+    private static class TestableSprite extends AbstractPlayableSprite {
         TestableSprite(String code) {
             super(code, (short) 0, (short) 0);
         }
@@ -734,6 +735,52 @@ class TestSonic3kSpringObjectInstance {
                 "ROM sub_22F98 clears jumping so jump release cannot cap the spring launch");
         assertFalse(player.isHurt(),
                 "ROM sub_22F98 writes routine=2, ending hurt routine 4 when the spring launches");
+    }
+
+    @Test
+    void horizontalAndDownSpringsClearDoubleJumpFlagButUpSpringKeepsIt() throws Exception {
+        // loc_2324C (sonic3k.asm:47989-47993) and loc_2346C (48183-48188) write
+        // double_jump_flag=0; sub_22F98 (47759-47811) does not. Super Knuckles
+        // ICZ f6971: a glide fall into a horizontal spring must end the fall so
+        // the next frame applies air control and the Walk anim.
+        TestableSprite horizontalPlayer = launch(0x10, "applyHorizontalSpring");
+        assertEquals(0, horizontalPlayer.getDoubleJumpFlag(),
+                "sub_23190's tail clears double_jump_flag");
+        assertEquals(-1, horizontalPlayer.getForcedAnimationId(),
+                "loc_231BE's anim=0 write replaces the glide-drop pose");
+        TestableSprite downPlayer = launch(0x20, "applyDownSpring");
+        assertEquals(0, downPlayer.getDoubleJumpFlag(),
+                "sub_233CA's tail clears double_jump_flag");
+        TestableSprite upPlayer = launch(0x00, "applyUpSpring");
+        assertEquals(2, upPlayer.getDoubleJumpFlag(),
+                "sub_22F98 leaves double_jump_flag untouched");
+        assertEquals(glideDropId(downPlayer), downPlayer.getForcedAnimationId(),
+                "sub_233CA leaves the anim byte alone without subtype bit 0");
+    }
+
+    private static int glideDropId(AbstractPlayableSprite player) {
+        int resolved = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.GLIDE_DROP);
+        return resolved >= 0 ? resolved : Sonic3kAnimationIds.GLIDE_DROP.id();
+    }
+
+    private TestableSprite launch(int subtype, String method) throws Exception {
+        Sonic3kSpringObjectInstance spring = new Sonic3kSpringObjectInstance(
+                new ObjectSpawn(0x100, 0x100, Sonic3kObjectIds.SPRING, subtype, 0, false, 0));
+        spring.setServices(new TestObjectServices().withGameState(new GameStateManager())
+                .withIsolatedObjectManager());
+        invoke(spring, "ensureInitialized");
+        TestableSprite player = new TestableSprite("knuckles") {
+            @Override
+            public com.openggf.sprites.playable.SecondaryAbility getSecondaryAbility() {
+                return com.openggf.sprites.playable.SecondaryAbility.GLIDE;
+            }
+        };
+        player.setAir(true);
+        player.setDoubleJumpFlag(2);
+        // Movement holds the glide drop as the resolved GLIDE_DROP id (enterFallFromGlide).
+        player.setForcedAnimationId(glideDropId(player));
+        invoke(spring, method, new Class<?>[]{AbstractPlayableSprite.class}, player);
+        return player;
     }
 
     @Test
