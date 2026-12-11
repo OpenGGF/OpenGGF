@@ -2237,6 +2237,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **S3K Chaos Mode** menus play the native S3K cursor click (`sfx_Switch`, $5B)
+  when the cursor moves or a setting changes, on the title menu and the pause
+  menu. Title-menu cues (Back, launch, refused save) now play at once instead of
+  waiting for gameplay to start. Creator menus use the new Mod API
+  `MenuSounds.playNative(int)` (native IDs 1..255) and `MenuSounds.play(GameSound)`.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 
@@ -2271,6 +2277,16 @@ under the matching area heading; see the
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
+
+- **Starpost Valley** feedback: a pickup card shows each harvest's item, icon and count; a
+  small yellow arrow marks the neighbour, sign or doorway in reach; Robotnik laughs at his
+  Robomart when Sonic comes near, as Sonic 1's Scrap Brain Eggman does; past 2:00 on the
+  farm Sonic yawns, dozes under a "zzz" and keels over before the fade; and night deepens
+  with a partial fade to black over the night tint. Reaching 2:00 in the valley now costs the
+  pass-out's rings and Momentum, and the night screen lists the rings dropped without
+  repeating the day's toasts. Leaving a valley doorway no longer flashes the scene's own
+  valley before the act returns.
+- **Starpost Valley** fits widescreen. Town buildings, signs and weather cover the whole picture in NATIVE draw mode instead of stopping at 320 pixels, and sit at their real positions. Sonic, neighbours and pickups pass in front of buildings and bridge decks, the Emerald Aurora stays behind the terrain, and rings and badniks pass under the HUD. The HUD, the Ruins chamber label and the festival readouts follow the HUD anchor setting: centred by default, at the screen edges with `LEFT_EDGE`. On the Snowboard Run, Sonic rides in Ice Cap's own snowboarding poses instead of running on top of a separate board. Mods can draw over the whole level picture with `LevelOverlayCanvas.levelPicture` and read the HUD anchor with `SceneContext.hudEdgeAnchored`.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 

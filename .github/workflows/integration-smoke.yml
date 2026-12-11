@@ -48,6 +48,8 @@ jobs:
     if: github.event_name == 'push'
     environment: ci-quiet-period
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
+    env:
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

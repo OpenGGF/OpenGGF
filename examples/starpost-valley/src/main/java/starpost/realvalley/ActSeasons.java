@@ -5,7 +5,6 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWrite;
 import com.openggf.game.render.*;
 import com.openggf.level.Palette;
-import com.openggf.mods.ui.LevelOverlayCanvas;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +17,16 @@ import starpost.scene.WorldWeather;
 public final class ActSeasons {
     private Game game;
     private PaletteOwnershipRegistry registry;
+    private final starpost.realtown.ActLayers layers = new starpost.realtown.ActLayers();
     private final Map<String,List<ModPaletteClaim>> sources = new HashMap<>();
 
     /** The admitted native director supplies its live dependency, never a global engine lookup. */
     public void bind(PaletteOwnershipRegistry registry, Game game) {
         this.registry = registry; this.game = game;
     }
+
+    /** The admitted director's scenery and overlay for this act; cleared whenever a new act runtime starts. */
+    public starpost.realtown.ActLayers layers() { return layers; }
 
     /** Load-time ROM colours, before any seasonal writes. Never sample the already tinted live palette. */
     public void remember(String zone, List<ModPaletteClaim> claims) {
@@ -32,23 +35,35 @@ public final class ActSeasons {
 
     public ModZoneRuntimeServices create(ModZoneRuntimeContext context) {
         List<ModPaletteClaim> claims = sources.getOrDefault(context.destination().localName(), List.of());
-        registry = null; game = null;
+        registry = null; game = null; layers.clear();
         var images = LevelPictureCanvas.cache();
         return ModZoneRuntimeServices.builder()
             .paletteAnimation(() -> {
                 Game current = game;
                 if (current != null && registry != null) submit(registry, claims, current);
             })
+            // The aurora is sky: in front of the background, behind the terrain.
+            .renderEffect(new SpecialRenderEffect() {
+                public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.AFTER_BACKGROUND; }
+                public void render(SpecialRenderEffectContext frame) {
+                    Game current = game;
+                    if (current == null) return;
+                    WorldWeather.drawSky(current, frame.frameCounter(),
+                        LevelPictureCanvas.level(frame.graphicsManager(), images));
+                }
+            })
+            .renderEffect(layers.sceneryEffect())
             .renderEffect(new SpecialRenderEffect() {
                 public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.AFTER_SPRITES; }
                 public void render(SpecialRenderEffectContext frame) {
                     Game current = game;
                     if (current == null) return;
-                    var canvas = new LevelPictureCanvas(new LevelOverlayCanvas(frame.graphicsManager(),
-                        frame.camera().getWidth(), frame.camera().getHeight()), images);
-                    WorldWeather.draw(current, frame.frameCounter(), canvas);
+                    var canvas = LevelPictureCanvas.level(frame.graphicsManager(), images);
+                    WorldWeather.drawWeather(current, frame.frameCounter(), canvas);
                 }
-            }).build();
+            })
+            // The director's HUD and dialogue, over the weather and every sprite.
+            .renderEffect(layers.overlayEffect()).build();
     }
 
     /** Stateless per-frame derivation makes restored calendar/weather authoritative immediately. */

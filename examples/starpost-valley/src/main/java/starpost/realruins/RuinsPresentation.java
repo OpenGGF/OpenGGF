@@ -2,7 +2,6 @@ package starpost.realruins;
 
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.scene.*;
-import com.openggf.mods.ui.LevelOverlayCanvas;
 import java.util.*;
 import starpost.realtown.LevelPictureCanvas;
 import starpost.ruins.*;
@@ -13,12 +12,13 @@ public final class RuinsPresentation {
     private final Map<SceneImage,List<LevelPictureCanvas.Span>> images=LevelPictureCanvas.cache();
     private final Map<Integer,RomSheetPictures> badniks=new HashMap<>();
     public RuinsPresentation(RuinsSession session) {}
-    private SceneCanvas canvas(ObjectServices services) {
-        return new LevelPictureCanvas(new LevelOverlayCanvas(services.graphicsManager(),services.camera().getWidth(),services.camera().getHeight()),images);
+    /** The whole drawn picture, NATIVE widescreen margins included; world points subtract worldX/Y. */
+    private LevelPictureCanvas canvas(ObjectServices services) {
+        return LevelPictureCanvas.level(services,images);
     }
     public void thing(ObjectServices services,RuinsSession session,int index) {
         var canvas=canvas(services); var t=session.chamber().things.get(index);
-        int cx=services.camera().getX(),cy=services.camera().getY()-RuinsLevel.ORIGIN;
+        int cx=canvas.worldX(),cy=canvas.worldY()-RuinsLevel.ORIGIN;
         var art=session.art();
         if(t.type()==Chamber.BADNIK) {
             var b=session.badnik(index); if(b==null || !b.alive) return;
@@ -50,11 +50,11 @@ public final class RuinsPresentation {
     public void find(ObjectServices services,RuinsSession session,int index) {
         var find=session.finds().get(index); if(find.count()<=0) return;
         var canvas=canvas(services); session.art().art.icons.draw(canvas,session.game().item(find.id()),
-            find.x()-services.camera().getX()-8,find.y()+RuinsLevel.ORIGIN-services.camera().getY()-8,SceneDraw.plain());
+            find.x()-canvas.worldX()-8,find.y()+RuinsLevel.ORIGIN-canvas.worldY()-8,SceneDraw.plain());
     }
     public void draw(ObjectServices services,RuinsSession session) {
         var canvas=canvas(services); var chamber=session.chamber(); var art=session.art();
-        int cx=services.camera().getX(),cy=services.camera().getY()-RuinsLevel.ORIGIN;
+        int cx=canvas.worldX(),cy=canvas.worldY()-RuinsLevel.ORIGIN;
         // S1's lava animation art is ROM-backed; its collision tags remain generated unchanged.
         int frame=(int)(session.ticks()/20%3);
         for(var lava:chamber.lava) {
@@ -78,10 +78,15 @@ public final class RuinsPresentation {
         }
         for(var puff:session.puffs()) canvas.draw(art.explosion.frame(Math.min(art.explosion.frameCount()-1,puff.age()/4)),puff.x()-cx,puff.y()-cy,SceneDraw.plain());
         for(var animal:session.animals()) stand(canvas,art.art.animal(animal.name()),!animal.hopping()?2:animal.vy()<0?1:0,animal.x()-cx,animal.feet()-cy);
+    }
+    /** HUD and prompts, drawn in the act's overlay stage over every sprite. */
+    public void hud(ObjectServices services,RuinsSession session) {
+        var canvas=canvas(services); var chamber=session.chamber();
         if(session.shell()!=null) starpost.scene.PlayScreen.drawHud(session.shell(),canvas,session.shell().ticks+session.ticks());
         int rings=services.camera().getFocusedSprite()==null?0:services.camera().getFocusedSprite().getRingCount();
-        Text.shadow(canvas,"HEALTH RINGS "+rings,16,40,Text.GREY);
-        Text.right(canvas,"CHAMBER "+chamber.number,canvas.width()-8,40,Text.YELLOW);
+        var hud=starpost.ui.HudFrame.of(canvas,session.shell());
+        Text.shadow(canvas,"HEALTH RINGS "+rings,hud.left()+16,40,Text.GREY);
+        Text.right(canvas,"CHAMBER "+chamber.number,hud.right()-8,40,Text.YELLOW);
         if(!session.notice().isEmpty()) Text.centred(canvas,session.notice(),56,Text.YELLOW);
         var player=services.camera().getFocusedSprite();
         if(player!=null && !player.getAir()) {

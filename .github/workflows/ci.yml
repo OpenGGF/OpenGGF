@@ -93,6 +93,11 @@ jobs:
   test:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
+    env:
+      # Forgejo runners cap each job container at 8-9 GiB. Periodic G1
+      # collections return Maven's idle heap to the OS (PR #853) on top of
+      # compiling once in a separate step before surefire:test.
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Skip if pull request is closed or merged
         id: pr_state

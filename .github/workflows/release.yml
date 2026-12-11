@@ -62,6 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LUA_BIN: lua5.4
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

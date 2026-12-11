@@ -36,6 +36,21 @@ public final class PlayScreen implements Screen {
     public boolean gateLocked;
     /** Everything else in the world, and what each valley doorway does. */
     public final List<Actor> actors = new ArrayList<>();
+    /**
+     * Night's partial fade to black, layered over the night tint: the shell's own fade (a black
+     * fill over the world, under the HUD) held at this strength out of 255 from 22:00, rising from
+     * nothing at 20:00. Options trialled for the owner: 64, 104 and 144.
+     */
+    public int nightShade = 104;
+    /**
+     * Set while the valley act is suspended for a doorway's menu or the night: the scene's own
+     * side-view valley is not what the player was in, so the world draws black (the act's fade)
+     * until the act relaunches or the farmer comes home.
+     */
+    private boolean awaitingAct;
+    /** The overnight faint on the farm: ticks until the day ends, or -1 while awake. */
+    private int faint = -1;
+    private static final int FAINT_TICKS = 150;
     public final Map<String, Consumer<Shell>> places = new LinkedHashMap<>();
 
     public PlayScreen(Shell shell) {
@@ -121,6 +136,9 @@ public final class PlayScreen implements Screen {
     /** Debug: stand at a spot on the farm (x, depth) or in the valley (x). */
     void debugPlace(boolean toFarm, float x, float depth) {
         onFarm = toFarm;
+        if (toFarm) {
+            awaitingAct = false;
+        }
         fold = 0;
         if (toFarm) {
             farm.arrive(false);
@@ -133,6 +151,20 @@ public final class PlayScreen implements Screen {
             valley.pose.y = valley.valley.floorBelow(Math.round(x), 0);
             valley.snapCamera();
         }
+    }
+
+    /** The town act is suspended behind this screen (see {@link #awaitingAct}). */
+    public void awaitAct() {
+        awaitingAct = !onFarm;
+    }
+
+    public boolean awaitingAct() {
+        return awaitingAct && !onFarm;
+    }
+
+    /** The scene's own side-view valley for debug views: stops drawing the act's black. */
+    void showSceneValley() {
+        awaitingAct = false;
     }
 
     /** The soundtrack for the place and hour (design doc §8). */
@@ -177,6 +209,22 @@ public final class PlayScreen implements Screen {
             }
             return;
         }
+        if (faint >= 0) {
+            faint--;
+            farm.stepPassOut();
+            if (faint == FAINT_TICKS - FarmView.PASS_OUT_FALL) {
+                shell.toast(game.farmer.toUpperCase() + " PASSED OUT...");
+                starpost.people.PeopleSystem people = starpost.people.PeopleSystem.of(this);
+                if (people != null) {
+                    people.farmerEmote("zzz", faint + 40, farm.passOutStyle == 1 ? 40 : 26);
+                }
+            }
+            if (faint == 0) {
+                faint = -1;
+                shell.go(new DayEndScreen(true));
+            }
+            return;
+        }
         hotbar(shell);
         if (shell.in.menu) {
             shell.push(new InventoryMenu());
@@ -184,6 +232,16 @@ public final class PlayScreen implements Screen {
         }
         if (!clockStopped && game.calendar.tick()) {
             chooseMusic(shell);
+        }
+        if (!clockStopped && game.calendar.overtime() && onFarm) {
+            // Past two on the farm: a "zzz", then he drops where he stands, then the fade.
+            faint = FAINT_TICKS;
+            farm.passOut();
+            starpost.people.PeopleSystem people = starpost.people.PeopleSystem.of(this);
+            if (people != null) {
+                people.farmerEmote("zzz", FAINT_TICKS + 40, 40);
+            }
+            return;
         }
         if (!clockStopped && game.calendar.overtime()) {
             shell.toast(game.farmer.toUpperCase() + " PASSED OUT...");
@@ -238,12 +296,20 @@ public final class PlayScreen implements Screen {
         Art.Seasonal look = shell.art.season(game.calendar.season());
         int light = game.calendar.light();
         SceneDraw tint = lightTint(light);
+        if (awaitingAct && !onFarm) {
+            canvas.fill(0, 0, canvas.width(), canvas.height(), 0xFF000000);
+            return;
+        }
         if (onFarm) {
             farm.draw(canvas, look, light, tint);
         } else {
             valley.draw(canvas, look, light, tint);
         }
         WorldWeather.draw(game, shell.ticks, canvas);
+        int shade = nightShade(game.calendar.minutes());
+        if (shade > 0) {
+            canvas.fill(0, 0, canvas.width(), canvas.height(), shade << 24);
+        }
         drawFold(canvas);
         if (!hudHidden) {
             drawHud(shell, canvas);
@@ -253,6 +319,15 @@ public final class PlayScreen implements Screen {
     /** The world's tint at a light (0 day, 1 dusk, 2 night), for anything drawn into the valley from outside it. */
     public static SceneDraw lightTint(int light) {
         return SceneDraw.plain().withTint(light == 0 ? 0xFFFFFFFF : light == 1 ? 0xFFFFC8A0 : 0xFF6D80C8);
+    }
+
+    /** The night shade's strength at a time of day: none before 20:00, full from 22:00. */
+    int nightShade(int minutes) {
+        int start = 20 * 60, full = 22 * 60;
+        if (minutes <= start) {
+            return 0;
+        }
+        return minutes >= full ? nightShade : nightShade * (minutes - start) / (full - start);
     }
 
     /** The fold: Green Hill's checker closes from top and bottom like a shutter, then opens on the other view. */
@@ -279,12 +354,14 @@ public final class PlayScreen implements Screen {
         var hud = shell.art.hud;
         boolean flash = ticks / 8 % 2 == 0;
         boolean late = cal.minutes() >= 24 * 60;
-        hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, 8);
-        hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, 24);
+        // The player's HUD anchor: the centred native frame, or the screen edges.
+        var frame = starpost.ui.HudFrame.of(canvas, shell);
+        hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, frame.left(), 8);
+        hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, frame.left(), 24);
         String date = Calendar.seasonName(cal.season()) + " " + cal.day() + " " + Calendar.weekdayName(cal.weekday());
-        Text.right(canvas, date, canvas.width() - 8, 6, Text.WHITE);
+        Text.right(canvas, date, frame.right() - 8, 6, Text.WHITE);
         // Momentum: a bar that drains with chores and refills with Sonic things.
-        int bw = 72, bx = canvas.width() - 8 - bw, by = 19;
+        int bw = 72, bx = frame.right() - 8 - bw, by = 19;
         canvas.fill(bx - 1, by - 1, bw + 2, 8, 0xFF000000);
         int fillW = Math.round(bw * game.momentum / (float) game.maxMomentum);
         int colour = game.momentum < game.maxMomentum / 5 ? 0xFFFF4924 : 0xFF24B6FF;

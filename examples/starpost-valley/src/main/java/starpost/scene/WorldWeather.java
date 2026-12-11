@@ -7,8 +7,18 @@ import starpost.core.Game;
 public final class WorldWeather {
     private WorldWeather() {}
     public static void draw(Game game, long ticks, SceneCanvas canvas) {
+        drawWeather(game, ticks, canvas);
+        drawSky(game, ticks, canvas);
+    }
+
+    /** Rain, storm and snow, over the whole picture. */
+    public static void drawWeather(Game game, long ticks, SceneCanvas canvas) {
         if (game.raining) drawRain(ticks, canvas, game.weather == Game.STORM);
         else if (game.weather == Game.SNOW) drawSnow(ticks, canvas);
+    }
+
+    /** The night sky's aurora; acts draw it behind their terrain. */
+    public static void drawSky(Game game, long ticks, SceneCanvas canvas) {
         if (game.aurora && game.calendar.light() == 2) drawAurora(ticks, canvas);
     }
 
