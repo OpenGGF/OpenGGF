@@ -334,6 +334,32 @@ class TestStarpostRealRuins {
         assertTrue(harness.findings().isEmpty(),harness.findings().toString());
     }
 
+    /**
+     * Door 13's Broken Temple trap: a hit knocked Sonic off the entry pillar into a lava-floored
+     * pocket walled in by the room's edge, 168 pixels below the ledge, with the pillar's foot
+     * overhanging the only gap. Every chamber cut from Sonic 1's own kits, on days across all four
+     * seasons, must leave everywhere the entry leads (by play or by a hit) a way out, and the
+     * landmarks must stay hand-built rooms.
+     */
+    @Test void everyRomChamberLeavesAWayOutAcrossSeedsAndSeasons() throws Exception {
+        enter("sonic",1);
+        var cl=chamber.getClass().getClassLoader();
+        var genClass=cl.loadClass("starpost.ruins.ChamberGen");
+        var rules=cl.loadClass("starpost.ruins.RuinsRules");
+        Object gen=genClass.getConstructor(cl.loadClass("starpost.ruins.ChamberGen$Kits")).newInstance(call(ruins,"art"));
+        var stranded=genClass.getMethod("stranded",chamber.getClass());
+        var seed=rules.getMethod("chamberSeed",long.class,int.class,int.class);
+        List<String> failures=new ArrayList<>();
+        for(long save:new long[]{0x5EEDL,0xC0FFEEL}) for(int day:new int[]{0,30,61,95}) for(int n=1;n<=40;n++) {
+            Object c=call(gen,"generate",n,seed.invoke(null,save,day,n));
+            assertNotNull(c,"chamber "+n+" is built");
+            List<?> stuck=(List<?>)stranded.invoke(null,c);
+            if(!stuck.isEmpty()) { int[] at=(int[])stuck.get(0); failures.add("save "+save+" day "+day+" chamber "+n+" strands at "+at[0]+","+at[1]); }
+            if(n%5==0) assertNotNull(field(c,"landmark"),"chamber "+n+" stays a hand-built landmark");
+        }
+        assertTrue(failures.isEmpty(),failures.toString());
+    }
+
     static Object field(Object object,String name) throws Exception {
         var field=object.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(object);
     }

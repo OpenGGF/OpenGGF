@@ -21,6 +21,8 @@ public final class Reach {
     public static final int STEP = 8;
     private static final int MAX_FRAMES = 180;
     private static final int PROGRAMS = 11;
+    /** Not a pad program: HurtCharacter's knockback, $200 away and $400 up, with no control. */
+    private static final int KNOCKBACK = PROGRAMS;
     private static final int MAX_SPOTS = 900;
 
     // Input bits.
@@ -38,6 +40,9 @@ public final class Reach {
     private int[] parent;
     private boolean pit;
     private int steps;
+    /** Every spot's onward spots by play and by a hit's knockback. */
+    private int[][] played;
+    private int[][] knocked;
 
     public Reach(Chamber chamber) {
         this.chamber = chamber;
@@ -244,7 +249,7 @@ public final class Reach {
                         continue; // the straight-up jump is the same both ways
                     }
                     found.clear();
-                    run(runner, from, program, dir, found);
+                    run(runner, from, program, dir, found, false);
                     for (int spot : found) {
                         if (!reached[spot]) {
                             reached[spot] = true;
@@ -257,10 +262,116 @@ public final class Reach {
         }
     }
 
-    /** Plays one input program from a spot, collecting the spots stood on. */
-    private void run(GenerationRunner r, int from, int program, int dir, List<Integer> found) {
+    /**
+     * Places a player can be left with no way out: spots reached from {@code start} by play or by
+     * a hit's knockback (which can throw Sonic off a ledge he would never walk off), lava's floor
+     * included (a hit there costs rings, it does not end the run), from which no route by play,
+     * through hazards or not, leads to any of {@code goals} (the doorway, the shaft, the elevator).
+     * Falling out of the bottom is no way out: the host's bottom boundary faints the player first.
+     * Empty when every place the player can get to can still leave. Plays every program from every spot once (the whole room, not
+     * just what {@link #explore} reached), then searches the moves forwards and backwards.
+     */
+    public List<Integer> stranded(int start, int... goals) {
+        mapMoves();
+        int n = spots.size();
+        boolean[] got = new boolean[n];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        if (start >= 0) {
+            got[start] = true;
+            queue.add(start);
+        }
+        while (!queue.isEmpty()) {
+            int from = queue.poll();
+            for (int[] moves : new int[][] {played[from], knocked[from]}) {
+                for (int to : moves) {
+                    if (!got[to]) {
+                        got[to] = true;
+                        queue.add(to);
+                    }
+                }
+            }
+        }
+        List<List<Integer>> back = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            back.add(new ArrayList<>());
+        }
+        for (int from = 0; from < n; from++) {
+            for (int to : played[from]) {
+                back.get(to).add(from);
+            }
+        }
+        boolean[] leaves = new boolean[n];
+        for (int goal : goals) {
+            if (goal >= 0 && !leaves[goal]) {
+                leaves[goal] = true;
+                queue.add(goal);
+            }
+        }
+        while (!queue.isEmpty()) {
+            for (int from : back.get(queue.poll())) {
+                if (!leaves[from]) {
+                    leaves[from] = true;
+                    queue.add(from);
+                }
+            }
+        }
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            if (got[i] && !leaves[i]) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    /** Plays every program from every spot (each time the chamber's contents change). */
+    private void mapMoves() {
+        int n = spots.size();
+        played = new int[n][];
+        knocked = new int[n][];
+        GenerationRunner runner = new GenerationRunner(0, 0);
+        List<Integer> found = new ArrayList<>();
+        java.util.Set<Integer> moves = new java.util.LinkedHashSet<>(), hits = new java.util.LinkedHashSet<>();
+        boolean explored = pit; // keep what explore() found
+        for (int from = 0; from < n; from++) {
+            moves.clear();
+            hits.clear();
+            for (int dir = -1; dir <= 1; dir += 2) {
+                for (int program = 0; program <= KNOCKBACK; program++) {
+                    if (program == 5 && dir < 0) {
+                        continue;
+                    }
+                    found.clear();
+                    run(runner, from, program, dir, found, true);
+                    if (program == KNOCKBACK) {
+                        hits.addAll(found);
+                    } else {
+                        moves.addAll(found);
+                    }
+                }
+            }
+            moves.remove(from);
+            hits.remove(from);
+            played[from] = moves.stream().mapToInt(Integer::intValue).toArray();
+            knocked[from] = hits.stream().mapToInt(Integer::intValue).toArray();
+        }
+        pit = explored;
+    }
+
+    /**
+     * Plays one input program from a spot, collecting the spots stood on. Hazards end it, unless
+     * {@code throughHazards}: lava and spikes hurt but do not stop a player, who stands on lava's
+     * floor and can walk or jump on from there (as {@link #stranded} asks).
+     */
+    private void run(GenerationRunner r, int from, int program, int dir, List<Integer> found, boolean throughHazards) {
         int[] s = spots.get(from);
         reset(r, s[0], s[1]);
+        if (program == KNOCKBACK) {
+            // HurtCharacter: x_vel -$200 away from what hit him, y_vel -$400, controls locked.
+            r.onGround = false;
+            r.speed = 2f * dir;
+            r.ySpeed = -4f;
+        }
         boolean wasAirborne = false;
         int stillFrames = 0;
         for (int frame = 0; frame < MAX_FRAMES; frame++) {
@@ -275,12 +386,12 @@ public final class Reach {
                 pit = true;
                 return;
             }
-            if (chamber.hazard(r.x, r.y)) {
+            if (!throughHazards && chamber.hazard(r.x, r.y)) {
                 return;
             }
             if (r.onGround) {
                 int spot = spotAt(r.x, r.y);
-                if (spot >= 0 && !hazard[spot]) {
+                if (spot >= 0 && (throughHazards || !hazard[spot])) {
                     found.add(spot);
                 }
                 if (wasAirborne && endsOnLanding(program)) {
@@ -324,6 +435,9 @@ public final class Reach {
      * turn back. Returns -1 when the program is over.
      */
     private static int input(int program, int dir, int frame, GenerationRunner r, boolean airborne) {
+        if (program == KNOCKBACK) {
+            return airborne || !r.onGround ? 0 : -1;
+        }
         int d = dir < 0 ? L : R;
         int back = dir < 0 ? R : L;
         return switch (program) {
