@@ -2291,7 +2291,7 @@ under the matching area heading; see the
 - **Starpost Valley** draws the Marble Ruins from Sonic 1's own art.
   - **Lava:** the magma animates as Marble Zone's does, rather than showing its source art as red and yellow noise.
   - **Background:** chambers show the zone's dungeon-interior background rather than the blue backdrop through every gap.
-  - **Pools:** lava pools are as deep as the stock act draws them.
+  - **Pools:** lava fills each pit and basin where Marble Zone draws it, down to the bed and across to the stone, with no background showing between lava and stone. Chambers are generated around that lava, so doorways, rings and the route stay clear of it, and chamber layouts that would leave lava hanging over the background are avoided.
   - **Labyrinth chambers:** underwater areas use Labyrinth's water palette. Before, at 16:9 they were drawn as an empty void.
   - **Valley:** the floating diagonal log stairs over the totem ledge and the loop are gone. Neighbours walk the ground, and a pit would get a level Green Hill bridge that sags under Sonic.
 

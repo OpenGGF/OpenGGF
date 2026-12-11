@@ -172,6 +172,7 @@ class TestStarpostRealRuins {
         enter(farmer,number);
         int targetX=(int)field(chamber,"exitX"),targetY=(int)field(chamber,"exitY");
         int oldX=player().getCentreX(), stalled=0;
+        boolean rising=false;
         for(int f=0;f<2000;f++) {
             int dx=targetX-player().getCentreX(), feet=player().getCentreY()+player().getYRadius()-128;
             if(Math.abs(dx)<17 && Math.abs(feet-targetY)<12 && !player().getAir() && !player().isHurt()) {
@@ -187,7 +188,10 @@ class TestStarpostRealRuins {
             double speed=player().getGSpeed()/256.0;
             if(Math.signum(speed)==direction && speed*speed>Math.abs(dx)-3) direction=-direction;
             stalled=Math.abs(player().getCentreX()-oldX)<1?stalled+1:0; oldX=player().getCentreX();
-            boolean jump=!player().getAir() && (stalled>12 || feet>targetY+24);
+            // A jump is held while Sonic rises, as a player clears a full block step; a tap is a short hop.
+            rising=rising && player().getAir() && player().getYSpeed()<0;
+            boolean jump=rising || !player().getAir() && (stalled>12 || feet>targetY+24);
+            rising=jump;
             runner.stepFrame(false,false,direction<0,direction>0,jump);
             assertNull(call(ruins,"exit"),"premature exit at "+player().getCentreX()+","+feet);
             assertFalse(player().getDead());
