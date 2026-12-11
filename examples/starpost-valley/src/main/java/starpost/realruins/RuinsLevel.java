@@ -36,22 +36,29 @@ public final class RuinsLevel {
     }
     /** Pal_LZWater: Labyrinth's four palette lines below the water line (sonic.lst). */
     static final int PAL_LZ_WATER=0x2460;
+    /** Marks an underwater player-line cell the host fills for the current character; the low
+     * word keeps Pal_LZWater's colour for a host without authored water. */
+    static final int PLAYER_CELL=0x10000;
+    static boolean playerCell(int value) { return (value&PLAYER_CELL)!=0; }
 
     /**
      * Labyrinth's underwater palette in the chamber's packed lines. The encoder moves Sonic 1's
      * colours to new cells, so each cell takes the Pal_LZWater word of the Sonic 1 colour it shows:
      * its own line and cell when that colour is still there, else the first cell with that colour.
-     * Line 0 is Pal_LZWater's own player line. Colours Sonic 1 never used stay as they are.
+     * Line 0 belongs to the player, whose Sonic 3 &amp; Knuckles sprites do not use Sonic 1's player
+     * colours: its unclaimed cells are {@link #PLAYER_CELL}, filled per character by
+     * {@link RuinsWater} from the host's own underwater player line. Colours Sonic 1 never used
+     * stay as they are.
      */
     static int[][] underwater(S1Terrain source, byte[][] placeholder, int[][] claims, byte[] water) {
         int[][] lines=new int[4][16];
         for (int line=0;line<4;line++) for (int c=0;c<16;c++) {
-            int i=(line*16+c)*2;
-            lines[line][c]=line==0?word(water,i):placeholder!=null && line<placeholder.length && placeholder[line]!=null
+            lines[line][c]=line==0?PLAYER_CELL|word(water,c*2):placeholder!=null && line<placeholder.length && placeholder[line]!=null
                 && placeholder[line].length>=c*2+2?word(placeholder[line],c*2):0;
         }
         for (int[] claim : claims) lines[claim[0]][claim[1]]=claim[2];
-        for (int line=1;line<4;line++) for (int c=0;c<16;c++) {
+        for (int line=0;line<4;line++) for (int c=0;c<16;c++) {
+            if (playerCell(lines[line][c])) continue;
             int normal=lines[line][c], from=source.color(line,c)==normal?line*16+c:-1;
             for (int k=0;from<0 && k<64;k++) if (source.color(k/16,k%16)==normal) from=k;
             if (from>=0) lines[line][c]=word(water,from*2);

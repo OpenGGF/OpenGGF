@@ -53,6 +53,14 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     /** Reads an act's stock lava cells (Marble Zone acts 0-2), or null; set by {@link RuinsPatch}. */
     private transient java.util.function.IntFunction<java.util.BitSet[]> stockLava;
     void stockLava(java.util.function.IntFunction<java.util.BitSet[]> reader) { stockLava=reader; }
+    /** The host game's authored-water capability, which owns each character's underwater player line. */
+    private transient com.openggf.game.modzone.ModLevelSettingsProvider hostWater;
+    void hostWater(com.openggf.game.modzone.ModLevelSettingsProvider provider) { hostWater=provider; }
+    com.openggf.game.modzone.ModLevelSettingsProvider hostWater() { return hostWater; }
+    /** Sonic's underwater line, which the chamber's own S3K sprites recolour to (0xFFRRGGBB), or null. */
+    private transient int[] waterPlayerLine;
+    public int[] waterPlayerLine() { return waterPlayerLine; }
+    void waterPlayerLine(int[] line) { waterPlayerLine=line; }
     /**
      * Marble chambers are generated around the stock act's own lava, so the same chamber comes out
      * when the scene picks the entry and when the act loads: both see these cells.

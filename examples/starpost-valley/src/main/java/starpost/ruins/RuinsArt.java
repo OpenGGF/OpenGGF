@@ -41,7 +41,7 @@ public final class RuinsArt implements ChamberGen.Kits {
     private final Map<Integer, SceneSpriteSet> spikes = new HashMap<>();
     public final SceneSpriteSet explosion;
     private SceneSpriteSet bubbles;
-    private SceneSpriteSet surface;
+    private final Map<Integer, SceneSpriteSet> surfaces = new HashMap<>();
     private SceneSpriteSet greenBlock;
     private final SceneImage[] lavaSurface = new SceneImage[3];
     private final int[][] magmaSource = new int[3][];
@@ -133,8 +133,15 @@ public final class RuinsArt implements ChamberGen.Kits {
         return kit == null ? null : kit.kit.backdrop();
     }
 
+    /**
+     * The band under Labyrinth's water: sprites loaded for it take Pal_LZWater, cell for cell, as
+     * the VDP switches palettes at the water line. Pass it wherever a band picks a palette.
+     */
+    public static final int UNDERWATER = 3;
+
     /** A band's palette: its first act's four lines (badniks and hazards are coloured with it). */
     public int[] palette(int band) {
+        if (band == UNDERWATER) return lzWater();
         RomKit kit = romKit(RuinsRules.zone(band), 0);
         return kit == null ? art.ghzPalette : kit.kit.palette();
     }
@@ -165,6 +172,38 @@ public final class RuinsArt implements ChamberGen.Kits {
         return set;
     }
 
+    /** Pal_LZWater's 64 colours, read once. */
+    private int[] lzWater;
+    private int[] lzWater() {
+        if (lzWater == null) lzWater = s1.palette(PAL_LZ_WATER, 64);
+        return lzWater;
+    }
+    private final Map<Object, SceneSpriteSet> wet = new HashMap<>();
+    private final Map<Integer, SceneSpriteSet> rings = new HashMap<>();
+
+    /** A Sonic 1 sprite on the player's line 0 (animals): Pal_Sonic's cells to Pal_LZWater's line 0. */
+    public SceneSpriteSet wetPlayerLine(SceneSpriteSet dry) {
+        if (dry == null) return null;
+        return wet.computeIfAbsent(java.util.List.of(dry, "s1-line0"), k -> new WetSprites(dry,
+                java.util.Arrays.copyOf(art.ghzPalette, 16), java.util.Arrays.copyOf(lzWater(), 16)));
+    }
+
+    /**
+     * A Sonic 3 &amp; Knuckles sprite coloured with its player line (explosion, monitors) as it shows
+     * below the line: that line's cells take the host's underwater player line {@code waterLine}.
+     */
+    public SceneSpriteSet wetS3k(SceneSpriteSet dry, int[] waterLine) {
+        if (dry == null || waterLine == null) return dry;
+        return wet.computeIfAbsent(java.util.List.of(dry, java.util.Arrays.hashCode(waterLine)), k -> new WetSprites(dry,
+                java.util.Arrays.copyOf(art.aizPalette, 16), waterLine));
+    }
+
+    /** Sonic 1's ring (Nem_Ring, Map_Ring) on palette line 1 of the band's zone, as Obj25 draws it. */
+    public SceneSpriteSet ring(int band) {
+        art.requireOpen();
+        return rings.computeIfAbsent(band, b -> load(RomSpriteRequest.of(0x39A0E, Compression.NEMESIS, 0xA610, 1), palette(b)));
+    }
+
     /** The Buzz Bomber's missile (Map_Missile, palette line 1). */
     public SceneSpriteSet missile(int band) {
         art.requireOpen();
@@ -188,13 +227,14 @@ public final class RuinsArt implements ChamberGen.Kits {
         return bubbles;
     }
 
-    /** Labyrinth's water surface (Nem_Water, Map_Surf, palette line 2). */
-    public SceneSpriteSet surface() {
+    /**
+     * Labyrinth's water surface (Nem_Water, Map_Surf, palette line 2: Obj1B's Tile_Pal3), dry or
+     * {@link #UNDERWATER}.
+     */
+    public SceneSpriteSet surface(boolean underwater) {
         art.requireOpen();
-        if (surface == null) {
-            surface = load(RomSpriteRequest.of(0x302E6, Compression.NEMESIS, 0x11840, 2), palette(RuinsRules.LABYRINTH));
-        }
-        return surface;
+        int band = underwater ? UNDERWATER : RuinsRules.LABYRINTH;
+        return surfaces.computeIfAbsent(band, b -> load(RomSpriteRequest.of(0x302E6, Compression.NEMESIS, 0x11840, 2), palette(b)));
     }
 
     /** Marble Zone's smashable green block (Nem_MzBlock, Map_Smab, palette line 2). */

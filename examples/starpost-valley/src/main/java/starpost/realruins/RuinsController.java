@@ -37,6 +37,11 @@ public final class RuinsController extends AbstractObjectInstance implements Mod
         if(player.isInWater() && drowning!=null && drowning.getRemainingAir()<=0
                 && session.game().inventory.remove("tide_sapphire",1)>0) player.replenishAir();
         session.updateMusic(drowning!=null && drowning.isDrowningMusicPlaying());
+        session.layers().bindScenery((graphics,camera)->{
+            if(!session.active()) return;
+            if(presentation==null) presentation=new RuinsPresentation(session);
+            presentation.doorways(services(),session);
+        });
         session.layers().bindOverlay((graphics,camera)->{
             if(!session.active()) return;
             if(presentation==null) presentation=new RuinsPresentation(session);

@@ -44,6 +44,7 @@ public final class RuinsPatch implements GamePatch {
     public List<String> providedMainCharacters() { return List.of(); }
     public GameModule apply(GameModule base, PatchContext context) {
         session.stockLava(act->lava(context,act));
+        session.hostWater(base.getModLevelSettingsProvider());
         return new DelegatingGameModule(base, "starpost-valley:real-ruins") {
             public Level loadLevelOverride(int index) throws IOException {
                 var contribution=getZoneRegistry().modZoneRuntimeContribution(index);

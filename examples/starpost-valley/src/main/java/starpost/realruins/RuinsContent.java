@@ -31,7 +31,8 @@ public final class RuinsContent {
                 null,null,false).withRuntime(runtime->{
                     session.layers().clear();
                     return com.openggf.game.modzone.ModZoneRuntimeServices.builder()
-                        .water(new RuinsWater(session)).renderEffect(session.layers().overlayEffect()).build();
+                        .water(new RuinsWater(session)).renderEffect(session.layers().sceneryEffect())
+                        .renderEffect(session.layers().overlayEffect()).build();
                 }));
         var destination=new ZoneKey.Mod("starpost-valley","ruins");
         context.registerInputFilter(new ModInputFilterContribution(destination,new RuinsInput(session)));
