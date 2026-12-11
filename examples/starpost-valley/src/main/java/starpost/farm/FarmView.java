@@ -786,7 +786,12 @@ public final class FarmView {
                 default -> here.get((int) item[2]).draw(shell, canvas, cx, 0, tint);
             }
         }
-        for (Actor actor : here) {
+    }
+
+    /** Bubbles, names and reach prompts: drawn after the night shade, so night never dims them. */
+    public void drawOverlay(SceneCanvas canvas) {
+        int cx = Math.round(camera);
+        for (Actor actor : actors.apply(Actor.FARM)) {
             actor.drawOver(shell, canvas, cx, 0);
         }
         // The signpost and the door say when they are in reach, as neighbours do.

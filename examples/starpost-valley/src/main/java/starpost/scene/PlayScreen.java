@@ -37,12 +37,6 @@ public final class PlayScreen implements Screen {
     /** Everything else in the world, and what each valley doorway does. */
     public final List<Actor> actors = new ArrayList<>();
     /**
-     * Night's partial fade to black, layered over the night tint: the shell's own fade (a black
-     * fill over the world, under the HUD) held at this strength out of 255 from 22:00, rising from
-     * nothing at 20:00. Options trialled for the owner: 64, 104 and 144.
-     */
-    public int nightShade = 104;
-    /**
      * Set while the valley act is suspended for a doorway's menu or the night: the scene's own
      * side-view valley is not what the player was in, so the world draws black (the act's fade)
      * until the act relaunches or the farmer comes home.
@@ -306,9 +300,15 @@ public final class PlayScreen implements Screen {
             valley.draw(canvas, look, light, tint);
         }
         WorldWeather.draw(game, shell.ticks, canvas);
-        int shade = nightShade(game.calendar.minutes());
+        // Night's partial fade (NightShade's seasonal schedule): over the world, under the HUD.
+        int shade = starpost.core.NightShade.alpha(game.calendar);
         if (shade > 0) {
             canvas.fill(0, 0, canvas.width(), canvas.height(), shade << 24);
+        }
+        if (onFarm) {
+            farm.drawOverlay(canvas);
+        } else {
+            valley.drawOverlay(canvas);
         }
         drawFold(canvas);
         if (!hudHidden) {
@@ -319,15 +319,6 @@ public final class PlayScreen implements Screen {
     /** The world's tint at a light (0 day, 1 dusk, 2 night), for anything drawn into the valley from outside it. */
     public static SceneDraw lightTint(int light) {
         return SceneDraw.plain().withTint(light == 0 ? 0xFFFFFFFF : light == 1 ? 0xFFFFC8A0 : 0xFF6D80C8);
-    }
-
-    /** The night shade's strength at a time of day: none before 20:00, full from 22:00. */
-    int nightShade(int minutes) {
-        int start = 20 * 60, full = 22 * 60;
-        if (minutes <= start) {
-            return 0;
-        }
-        return minutes >= full ? nightShade : nightShade * (minutes - start) / (full - start);
     }
 
     /** The fold: Green Hill's checker closes from top and bottom like a shutter, then opens on the other view. */

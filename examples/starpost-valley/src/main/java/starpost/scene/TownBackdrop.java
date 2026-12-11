@@ -41,6 +41,10 @@ public final class TownBackdrop {
         }
         for(var actor:actors.apply(Actor.VALLEY)) if(Math.abs(actor.x()-camX-canvas.width()/2f)<canvas.width()) actor.draw(shell,canvas,cx,cy,tint);
         Bodies.draw(peopleArt,canvas,"hero:"+shell.game.farmer,Bodies.IDLE,shell.ticks,pose.x-cx,pose.y-cy,pose.facingLeft,0,tint);
+    }
+    /** Bubbles and names: drawn after the night shade, so night never dims them. */
+    public void drawOverlay(SceneCanvas canvas) {
+        int cx=Math.round(camX),cy=Math.round(camY);
         for(var actor:actors.apply(Actor.VALLEY)) if(Math.abs(actor.x()-camX-canvas.width()/2f)<canvas.width()) actor.drawOver(shell,canvas,cx,cy);
     }
 }
