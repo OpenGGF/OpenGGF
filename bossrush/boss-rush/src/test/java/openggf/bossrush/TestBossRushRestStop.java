@@ -21,7 +21,7 @@ class TestBossRushRestStop {
     void heldDirectionsLeaveTheLatestSplitAndContinueSelectedUntilRepressed() {
         int held = INPUT_RIGHT | INPUT_DOWN;
         var opening = PlayerInputState.of(held, held, 0, 0, false, false);
-        var card = new BossRushRestStop(BossRushSettings.RestStopSupplies.RESTOCK, 3);
+        var card = new BossRushRestStop(BossRushSettings.RestStopSupplies.RESTOCK, 3, BossRushRestStop.Stock.full());
 
         card.update(menuInput(opening), handle);
         card.update(menuInput(opening), handle);
@@ -40,7 +40,7 @@ class TestBossRushRestStop {
     void heldConfirmWaitsForReleaseAndAnotherPress(int action) {
         boolean start = action == 0;
         var confirm = PlayerInputState.of(0, 0, action, action, start, start);
-        var card = new BossRushRestStop(BossRushSettings.RestStopSupplies.RESTOCK, 3);
+        var card = new BossRushRestStop(BossRushSettings.RestStopSupplies.RESTOCK, 3, BossRushRestStop.Stock.full());
 
         assertFalse(card.update(menuInput(confirm), handle));
         assertFalse(card.update(menuInput(confirm), handle));

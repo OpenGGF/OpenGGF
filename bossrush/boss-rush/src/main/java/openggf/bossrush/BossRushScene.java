@@ -84,9 +84,7 @@ final class BossRushScene implements ModScene {
     }
 
     private void move(int direction) {
-        do {
-            selected = Math.floorMod(selected + direction, START_ROW + 1);
-        } while (selected == START_ROW - 1); // Restock is the sole supported supplies policy.
+        selected = Math.floorMod(selected + direction, START_ROW + 1);
     }
 
     private void start(SceneContext ctx) {
@@ -113,6 +111,8 @@ final class BossRushScene implements ModScene {
             case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character, supplies);
             case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta), character, supplies);
             case 3 -> new BossRushSettings(rings, lives, lifeLoss, next(character, BossRushSettings.Character.values(), delta), supplies);
+            case 4 -> new BossRushSettings(rings, lives, lifeLoss, character,
+                    next(supplies, BossRushSettings.RestStopSupplies.values(), delta));
             default -> settings;
         };
     }

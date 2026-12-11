@@ -2,22 +2,28 @@
 
 Open **Extras > Boss Rush** with a Sonic 2 ROM configured. Choose Sonic or Tails,
 0–50 starting rings, 0–99 lives and what to do when you lose a life. The defaults
-are Sonic, 3 rings, 3 lives and **Retry boss**. With **None**, the first death
+are Sonic, 3 rings, 3 lives, **Retry boss** and **Restock**. With **None**, the first death
 ends the run. With lives enabled, the run ends when the last life is lost.
 
 The eight zone bosses play in game order. Keep running right after a boss
 releases its arena. On each runway, the rest card shows the next encounter,
-your carried rings and shield, and the latest split. Use left and right to
-browse earlier splits. Up and down move between **Continue**, **Take shield**
-and **Take 3 rings**. **Continue** starts selected, so you can hold right and
+the latest split and supplies. Use left and right to browse earlier splits.
+Up and down move between **Continue**, **Shield** and the ring grant.
+**Continue** starts selected, so you can hold right and
 press your mapped accept button to keep going. The next act dissolves in once
 you continue, the runway has cleared the old arena and the next act is ready.
 
-**Restock** offers one plain shield and three rings at each stop. A shield
-you're already carrying stays equipped. You can take each grant once before
-continuing. Rings, shield and remaining lives carry into the next encounter.
-**Retry boss** restores the encounter's arrival and entry supplies. **Restart
-run** returns to Emerald Hill with the original supplies and remaining lives.
+Choose **Rest stop supplies** in setup. **Restock** offers one plain shield and
+three rings at each stop. You can take each grant once before continuing.
+**Shared stock** starts with ten rings and three plain shields for the whole
+run. The card shows what's left. Each ring take claims up to three rings, and
+you can take them again at the same stop while rings remain. A shield you're
+already carrying stays equipped, and unavailable choices stay visible in grey.
+
+Rings, shield and remaining lives carry into the next encounter. **Retry boss**
+restores the encounter's arrival, entry supplies and the stock at that arrival.
+**Restart run** returns to Emerald Hill with the original supplies, the full
+stock and the remaining lives.
 
 Fight time runs from the arena trigger to the killing hit or death. The
 approach, escape, runway, death animation, reload and fades are untimed.
@@ -53,7 +59,3 @@ The [Boss Rush design](../../docs/architecture/designs/2026-12-06-boss-rush-desi
 covers later transitions and modes. The
 [gameplay run guide](../../docs/modding/guides/gameplay-runs.md) describes the
 hosted run API used here.
-
-## Open questions
-
-The pool size for **Shared stock** is still to be decided.

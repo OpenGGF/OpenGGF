@@ -64,11 +64,12 @@ under the matching area heading; see the
   background crossfades and seamless foreground dissolves. Choose Sonic or Tails,
   starting rings, lives and whether a death retries the current arrival or starts
   the route again. Rings, shield and lives carry between encounters. Each runway
-  has an untimed rest stop offering a plain shield and three rings. It opens on
-  the just-cleared split and waits for a fresh button press. The fight HUD
-  shows current times, personal-best targets and deltas for completed splits.
-  Clear and game-over results show the splits, deaths, retries and remaining
-  supplies, with local records for each ruleset.
+  has an untimed rest stop. Restock offers a plain shield and three rings at each
+  stop. Shared stock draws from ten rings and three plain shields across the run.
+  The card opens on the just-cleared split and waits for a fresh button press.
+  The fight HUD shows current times, personal-best targets and deltas for
+  completed splits. Clear and game-over results show the splits, deaths, retries
+  and remaining supplies, with local records for each ruleset.
 
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the

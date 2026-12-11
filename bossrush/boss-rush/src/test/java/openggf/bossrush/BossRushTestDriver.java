@@ -40,9 +40,14 @@ public final class BossRushTestDriver implements ModScene {
     public long arenaStep = -1;
 
     public BossRushTestDriver(int rings, int lives, boolean restart, boolean tails, int... zones) {
+        this(rings, lives, restart, tails, false, zones);
+    }
+
+    public BossRushTestDriver(int rings, int lives, boolean restart, boolean tails, boolean sharedStock, int... zones) {
         settings = new BossRushSettings(rings, lives,
                 restart ? BossRushSettings.LifeLoss.RESTART_RUN : BossRushSettings.LifeLoss.RETRY_BOSS,
-                tails ? BossRushSettings.Character.TAILS : BossRushSettings.Character.SONIC);
+                tails ? BossRushSettings.Character.TAILS : BossRushSettings.Character.SONIC,
+                sharedStock ? BossRushSettings.RestStopSupplies.SHARED_STOCK : BossRushSettings.RestStopSupplies.RESTOCK);
         var catalogue = BossRushEncounter.sonic2();
         route = java.util.Arrays.stream(zones).mapToObj(catalogue::get).toList();
     }
