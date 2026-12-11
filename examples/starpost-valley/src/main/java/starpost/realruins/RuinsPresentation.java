@@ -57,12 +57,16 @@ public final class RuinsPresentation {
         int cx=canvas.worldX(),cy=canvas.worldY()-RuinsLevel.ORIGIN;
         // S1's lava animation art is ROM-backed; its collision tags remain generated unchanged.
         int frame=(int)(session.ticks()/20%3);
-        for(var lava:chamber.lava) {
-            var surface=art.lavaSurface(frame); var magma=art.magma(frame);
-            canvas.clip(lava.x()-cx,lava.y()+10-cy,lava.w(),lava.h()-10);
-            if(magma!=null) for(int y=lava.y()+10;y<lava.y()+lava.h();y+=32)
-                for(int x=lava.x();x<lava.x()+lava.w();x+=32) canvas.draw(magma,x-cx,y-cy);
-            if(surface!=null) for(int x=lava.x();x<lava.x()+lava.w();x+=32) canvas.draw(surface,x-cx,lava.y()+10-cy);
+        var surface=art.lavaSurface(frame); var magma=art.magma(frame,session.ticks());
+        int viewW=canvas.width(),viewH=canvas.height();
+        for(var lava:session.lava()) {
+            var picture=lava.surface()?surface:magma;
+            if(picture==null || lava.x()-cx>=viewW || lava.x()+lava.w()-cx<=0 || lava.y()-cy>=viewH || lava.y()+lava.h()-cy<=0) continue;
+            int pw=32,ph=lava.surface()?16:32;
+            var style=SceneDraw.plain().withFlipX(lava.flipX()).withFlipY(lava.flipY());
+            canvas.clip(lava.x()-cx,lava.y()-cy,lava.w(),lava.h());
+            for(int y=lava.y()-Math.floorMod(lava.y()-lava.oy(),ph);y<lava.y()+lava.h();y+=ph)
+                for(int x=lava.x()-Math.floorMod(lava.x()-lava.ox(),pw);x<lava.x()+lava.w();x+=pw) canvas.draw(picture,x-cx,y-cy,style);
             canvas.unclip();
         }
         shaft(canvas,chamber.entryX-cx,chamber.entryY-cy,false);

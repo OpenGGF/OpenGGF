@@ -86,6 +86,9 @@ public final class ChamberGen {
             }
             Reach reach = new Reach(chamber);
             boolean good = false;
+            // A window that cuts through a lava body leaves it hanging over the background or
+            // ending in the air beside it; Marble Zone's lava always meets stone. Keep looking.
+            boolean loose = chamber.looseLava();
             for (int entry : entries(reach)) {
                 reach.explore(entry);
                 int far = farthest(reach, entry);
@@ -93,13 +96,16 @@ public final class ChamberGen {
                 if (medianReachedY(reach) < 100) {
                     score /= 3;   // play hugging the top edge: the room above was cut off
                 }
+                if (loose) {
+                    score /= 4;
+                }
                 if (score > bestScore) {
                     best = chamber;
                     bestReach = reach;
                     bestEntry = entry;
                     bestScore = score;
                 }
-                if (reach.reachedCount() >= GOOD_SPOTS && far >= Math.max(200, chamber.width * 45 / 100)
+                if (!loose && reach.reachedCount() >= GOOD_SPOTS && far >= Math.max(200, chamber.width * 45 / 100)
                         && medianReachedY(reach) >= 100) {
                     good = true;
                     break;
