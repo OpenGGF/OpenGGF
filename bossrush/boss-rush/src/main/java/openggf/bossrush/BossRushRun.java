@@ -1,5 +1,6 @@
 package openggf.bossrush;
 
+import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.ShieldType;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
@@ -8,18 +9,28 @@ import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunStep;
 import com.openggf.mods.scene.SceneGameplay;
+import com.openggf.mods.ui.LevelOverlayCanvas;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 final class BossRushRun implements RunHost {
     private final BossRushSettings settings;
     private final List<BossRushEncounter> route;
     private final Loadout startingLoadout;
     private final List<Split> splits = new ArrayList<>();
+    private final Map<BossRushEncounter, Integer> clearedBestSplits = new HashMap<>();
+    private final BossRushRecords.Bests previousBests;
     private Loadout entryLoadout;
     private int remainingLives;
     private int encounterIndex;
+    private int deaths;
+    private int retries;
+    private Result result;
+    private BossRushRestStop restStop;
+    private boolean controlsHeld;
     private int attemptFrames;
     private int totalFrames;
     private Phase phase = Phase.APPROACH;
@@ -28,8 +39,9 @@ final class BossRushRun implements RunHost {
     private int wrappedDistance;
     private int departureX;
 
-    BossRushRun(BossRushSettings settings, List<BossRushEncounter> route) {
+    BossRushRun(BossRushSettings settings, List<BossRushEncounter> route, BossRushRecords.Bests previousBests) {
         this.settings = settings;
+        this.previousBests = previousBests;
         this.route = List.copyOf(route);
         remainingLives = settings.lives();
         startingLoadout = new Loadout(settings.rings(), null);
@@ -37,7 +49,7 @@ final class BossRushRun implements RunHost {
     }
 
     void launch(SceneGameplay gameplay) {
-        handle = gameplay.launch(route.get(encounterIndex).spec(settings.character()), this);
+        handle = gameplay.launchBehind(route.get(encounterIndex).spec(settings.character()), this);
     }
 
     /** Called by the resumed scene while the launcher is still holding black. */
@@ -66,9 +78,24 @@ final class BossRushRun implements RunHost {
         if (phase == Phase.START_RUNWAY) {
             // Retire the outgoing arena before the next native collision list is built.
             handle.startRunway(route.get(encounterIndex).departure().runway());
+            restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size());
             phase = Phase.RUNWAY;
         }
         return true;
+    }
+
+    void updateRestStop(LogicalInputSnapshot input) {
+        if (handle == null) return;
+        boolean menuOpen = restStop != null && !restStop.continued();
+        boolean accept = menuOpen && input.menuAccept();
+        if (controlsHeld != accept) {
+            // A menu action owns the controller for one step. The runway keeps moving.
+            handle.holdControls(accept);
+            controlsHeld = accept;
+        }
+        if (menuOpen) {
+            restStop.update(input, handle);
+        }
     }
 
     @Override
@@ -108,9 +135,9 @@ final class BossRushRun implements RunHost {
 
         if (phase == Phase.FIGHT && encounter.finished(step)) {
             splits.add(new Split(encounter, attemptFrames));
+            clearedBestSplits.merge(encounter, attemptFrames, Math::min);
             if (encounterIndex + 1 == route.size()) {
-                phase = Phase.DONE;
-                handle.leave();
+                finish(true);
             } else {
                 var next = route.get(encounterIndex + 1);
                 handle.prepareEncounter(next.zone(), next.act());
@@ -140,7 +167,7 @@ final class BossRushRun implements RunHost {
         }
         previousRunwayX = x;
         var view = handle.viewport();
-        if (x + wrappedDistance < departureX || view.left() + wrappedDistance < departure.arenaRight()
+        if (!restStop.continued() || x + wrappedDistance < departureX || view.left() + wrappedDistance < departure.arenaRight()
                 || !handle.encounterReady()) {
             return;
         }
@@ -149,22 +176,27 @@ final class BossRushRun implements RunHost {
         if (handle.advanceEncounter(next.destination())) {
             entryLoadout = new Loadout(handle.playerRings(), handle.playerShield());
             encounterIndex++;
+            restStop = null;
             attemptFrames = 0;
             phase = Phase.APPROACH;
         }
     }
 
     private void onDeath() {
-        if (phase == Phase.ESCAPE || phase == Phase.RUNWAY) {
-            splits.removeLast();
-        }
+        deaths++;
+        restStop = null;
         if (remainingLives > 0) {
             remainingLives--;
         }
         if (remainingLives == 0) {
-            phase = Phase.DONE;
-            handle.leave();
-        } else if (settings.lifeLoss() == BossRushSettings.LifeLoss.RESTART_RUN) {
+            finish(false);
+            return;
+        }
+        retries++;
+        if (phase == Phase.ESCAPE || phase == Phase.RUNWAY) {
+            splits.removeLast();
+        }
+        if (settings.lifeLoss() == BossRushSettings.LifeLoss.RESTART_RUN) {
             phase = Phase.RESTART;
             handle.leave();
         } else {
@@ -177,8 +209,38 @@ final class BossRushRun implements RunHost {
         }
     }
 
+    private void finish(boolean cleared) {
+        result = new Result(cleared, List.copyOf(splits), totalFrames, deaths, retries,
+                handle.playerRings(), handle.playerShield(), Map.copyOf(clearedBestSplits));
+        phase = Phase.DONE;
+        handle.leave();
+    }
+
+    @Override
+    public void drawOverlay(LevelOverlayCanvas canvas) {
+        if (phase == Phase.FIGHT) {
+            var encounter = route.get(encounterIndex);
+            BossRushPresentation.drawSplits(canvas, encounter, attemptFrames, totalFrames, previousBests);
+        } else if (restStop != null && !restStop.continued()) {
+            BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits,
+                    handle.playerRings(), handle.playerShield());
+        }
+    }
+
+    BossRushRestStop restStop() {
+        return restStop;
+    }
+
+    Result result() {
+        return result;
+    }
+
+    record Result(boolean cleared, List<Split> splits, int totalFrames, int deaths, int retries,
+                  int rings, ShieldType shield, Map<BossRushEncounter, Integer> clearedBestSplits) { }
+
     @Override
     public void onRunEnded(RunEndReason reason) {
+        controlsHeld = false;
         handle = null;
     }
 

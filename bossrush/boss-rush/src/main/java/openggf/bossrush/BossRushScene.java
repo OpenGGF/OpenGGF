@@ -16,10 +16,16 @@ import java.util.List;
 import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushScene implements ModScene {
-    private static final int ROW_HEIGHT = 23;
-    private static final int START_ROW = 4;
+    private static final int ROW_HEIGHT = 22;
+    private static final int START_ROW = 5;
     private BossRushSettings settings = BossRushSettings.defaults();
+    private final List<BossRushEncounter> route = BossRushEncounter.sonic2();
     private BossRushRun run;
+    private BossRushRecords records;
+    private BossRushRecords.Bests previousBests;
+    private BossRushRun.Result result;
+    private int resultSelection;
+    private boolean saved;
     private int selected = START_ROW;
     private boolean available;
     private boolean controller;
@@ -27,11 +33,16 @@ final class BossRushScene implements ModScene {
 
     @Override
     public void enter(SceneContext ctx) {
-        available = ctx.gameplay().availableGames().contains("s2");
+        available = ctx.gameplay().availableGames().contains(BossRushSettings.GAME_SET);
+        records = new BossRushRecords(ctx.storage());
     }
 
     @Override
     public void update(SceneContext ctx) {
+        if (run != null) {
+            run.updateRestStop(ctx.input());
+            return;
+        }
         for (PhysicalInputEvent event : ctx.physicalInput().events()) {
             if (event.pressed()) {
                 if (event.kind() == PhysicalInputEvent.Kind.BUTTON) controller = true;
@@ -41,24 +52,49 @@ final class BossRushScene implements ModScene {
         boolean escapeConfirms = bound(ctx, ButtonPrompts.Button.A, SceneKeys.ESCAPE)
                 || bound(ctx, ButtonPrompts.Button.C, SceneKeys.ESCAPE)
                 || bound(ctx, ButtonPrompts.Button.START, SceneKeys.ESCAPE);
-        if (ctx.input().menuBack() || ctx.keyPressed(SceneKeys.ESCAPE) && !escapeConfirms) {
+        boolean back = ctx.input().menuBack() || ctx.keyPressed(SceneKeys.ESCAPE) && !escapeConfirms;
+        boolean confirm = ctx.input().menuAccept()
+                || ctx.keyPressed(SceneKeys.ENTER) && !bound(ctx, ButtonPrompts.Button.B, SceneKeys.ENTER)
+                || ctx.keyPressed(SceneKeys.KP_ENTER) && !bound(ctx, ButtonPrompts.Button.B, SceneKeys.KP_ENTER);
+        if (result != null) {
+            if (ctx.input().menuUp() || ctx.input().menuDown()
+                    || ctx.input().menuLeft() || ctx.input().menuRight()) {
+                resultSelection = 1 - resultSelection;
+            }
+            if (back || confirm && resultSelection == 1) {
+                result = null;
+            } else if (confirm) {
+                start(ctx);
+            }
+            return;
+        }
+        if (back) {
             ctx.exitToMasterTitle();
             return;
         }
         if (!available) return;
 
-        if (ctx.buttonRepeated(SceneButtons.UP)) selected = Math.floorMod(selected - 1, START_ROW + 1);
-        if (ctx.buttonRepeated(SceneButtons.DOWN)) selected = (selected + 1) % (START_ROW + 1);
+        if (ctx.buttonRepeated(SceneButtons.UP)) move(-1);
+        if (ctx.buttonRepeated(SceneButtons.DOWN)) move(1);
         if (ctx.buttonRepeated(SceneButtons.LEFT)) adjust(-1);
         if (ctx.buttonRepeated(SceneButtons.RIGHT)) adjust(1);
-        boolean confirm = ctx.input().menuAccept()
-                || ctx.keyPressed(SceneKeys.ENTER) && !bound(ctx, ButtonPrompts.Button.B, SceneKeys.ENTER)
-                || ctx.keyPressed(SceneKeys.KP_ENTER) && !bound(ctx, ButtonPrompts.Button.B, SceneKeys.KP_ENTER);
         if (confirm && selected == START_ROW) {
-            loadFailed = false;
-            run = new BossRushRun(settings, BossRushEncounter.sonic2());
-            run.launch(ctx.gameplay());
+            start(ctx);
         }
+    }
+
+    private void move(int direction) {
+        do {
+            selected = Math.floorMod(selected + direction, START_ROW + 1);
+        } while (selected == START_ROW - 1); // Restock is the sole supported supplies policy.
+    }
+
+    private void start(SceneContext ctx) {
+        loadFailed = false;
+        result = null;
+        previousBests = records.load(settings, route);
+        run = new BossRushRun(settings, route, previousBests);
+        run.launch(ctx.gameplay());
     }
 
     private static boolean bound(SceneContext ctx, ButtonPrompts.Button button, int key) {
@@ -71,11 +107,12 @@ final class BossRushScene implements ModScene {
         var lives = settings.lives();
         var lifeLoss = settings.lifeLoss();
         var character = settings.character();
+        var supplies = settings.restStopSupplies();
         settings = switch (selected) {
-            case 0 -> new BossRushSettings(Math.clamp(rings + delta, 0, 50), lives, lifeLoss, character);
-            case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character);
-            case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta), character);
-            case 3 -> new BossRushSettings(rings, lives, lifeLoss, next(character, BossRushSettings.Character.values(), delta));
+            case 0 -> new BossRushSettings(Math.clamp(rings + delta, 0, 50), lives, lifeLoss, character, supplies);
+            case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character, supplies);
+            case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta), character, supplies);
+            case 3 -> new BossRushSettings(rings, lives, lifeLoss, next(character, BossRushSettings.Character.values(), delta), supplies);
             default -> settings;
         };
     }
@@ -89,14 +126,28 @@ final class BossRushScene implements ModScene {
         if (run != null && run.chainFrom(ctx.gameplay(), reason)) {
             return;
         }
+        if (reason == RunEndReason.LEFT && run != null && run.result() != null) {
+            result = run.result();
+            saved = records.save(settings, result);
+            resultSelection = 0;
+        }
         run = null;
         loadFailed = reason == RunEndReason.LOAD_FAILED;
     }
 
     @Override
     public void draw(SceneContext ctx, SceneCanvas canvas) {
-        SceneMenuChrome.page(canvas, "BOSS RUSH");
+        if (run != null) {
+            return;
+        }
         String back = ctx.buttonLabel(ButtonPrompts.Button.B, controller).orElse(controller ? "B" : "ESC");
+        String confirm = ctx.buttonLabel(ButtonPrompts.Button.A, controller).orElse(controller ? "A" : "ENTER");
+        if (result != null) {
+            BossRushPresentation.drawResults(canvas, result, previousBests, saved, resultSelection,
+                    List.of(SceneMenuChrome.hint(confirm, "Choose"), SceneMenuChrome.hint(back, "Back")));
+            return;
+        }
+        SceneMenuChrome.page(canvas, "BOSS RUSH");
         if (!available) {
             SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.INFO,
                     "Add your Sonic 2 ROM from the title screen to play Boss Rush.",
@@ -108,12 +159,12 @@ final class BossRushScene implements ModScene {
         row(canvas, 1, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
         row(canvas, 2, "Life loss", settings.lifeLoss().label);
         row(canvas, 3, "Character", settings.character().label);
+        row(canvas, 4, "Rest stop supplies", settings.restStopSupplies().label);
         row(canvas, START_ROW, "Start run", "");
         if (loadFailed) {
             SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.ERROR, "The encounter could not be loaded.",
-                    MARGIN, BODY_TOP + 5 * ROW_HEIGHT + 8, canvas.width() - 2 * MARGIN);
+                    MARGIN, BODY_TOP + (START_ROW + 1) * ROW_HEIGHT + 8, canvas.width() - 2 * MARGIN);
         }
-        String confirm = ctx.buttonLabel(ButtonPrompts.Button.A, controller).orElse(controller ? "A" : "ENTER");
         var action = selected == START_ROW ? SceneMenuChrome.hint(confirm, "Start")
                 : SceneMenuChrome.hint(ARROWS_LR, "Change");
         SceneMenuChrome.footer(canvas, List.of(action, SceneMenuChrome.hint(back, "Back")));

@@ -58,7 +58,7 @@ record BossRushEncounter(String id, int zone, int act, Arrival arrival, Departur
 
     RunSpec spec(BossRushSettings.Character character) {
         var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
-        return new RunSpec("s2", zone, act, character.code, policy, RunArea.entryAt(arrival.x(), arrival.y()));
+        return new RunSpec(BossRushSettings.GAME_SET, zone, act, character.code, policy, RunArea.entryAt(arrival.x(), arrival.y()));
     }
 
     boolean started(RunStep step) {
