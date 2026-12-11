@@ -526,13 +526,11 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
      * (128465-128471). loc_63B4 clears Saved2 on such a load except for $1600,
      * $1700 and $1701 (7826-7849), and zone $17 reaches loc_69E0 (8303-8310).
      * There Saved_status_secondary is zero, so the Saved2 elemental bits give
-     * the shield (8311-8355). A return with Last_star_post_hit set restores the
-     * shield through BigRingReturnState instead.
-     *
-     * <p>loc_69E0 also clears Saved2_status_secondary (8318). The saved state is
-     * left intact here: the recorded S+T run still restores the shield on the
-     * later Mushroom Hill return, and the write that refills Saved2 in between
-     * is not yet identified.
+     * the shield and the byte is cleared (8311-8355). A return with
+     * Last_star_post_hit set restores the shield through BigRingReturnState
+     * instead. The shrine refills Saved2 from Player 1 before it leaves:
+     * the Super Emerald pedestal's loc_90926 (197843) and the exit pad's
+     * loc_90C58 (198155).
      */
     static void restoreSaved2ShieldOnFreshSanctuaryLoad(
             com.openggf.level.LevelTransitionCoordinator transitions, AbstractPlayableSprite player) {
@@ -542,6 +540,31 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         }
         if (player != null) {
             player.giveShield(saved.savedShieldType());
+        }
+        // clr.b (Saved2_status_secondary).w (sonic3k.asm:8318).
+        setSaved2Shield(transitions, null);
+    }
+
+    /**
+     * {@code move.b (Player_1+status_secondary).w,(Saved2_status_secondary).w}
+     * outside Save_Level_Data2: the shrine's loc_90926 (sonic3k.asm:197843) and
+     * loc_90C58 (198155). The engine keeps only the elemental shield the byte
+     * carries, the bits loc_69E0 reads (8311-8322).
+     */
+    public static void saveSaved2StatusSecondary(
+            com.openggf.level.LevelTransitionCoordinator transitions,
+            com.openggf.game.PlayableEntity mainPlayer) {
+        com.openggf.game.ShieldType shield = mainPlayer instanceof AbstractPlayableSprite player
+                && player.hasShield() ? player.getShieldType() : null;
+        setSaved2Shield(transitions, shield == com.openggf.game.ShieldType.BASIC ? null : shield);
+    }
+
+    static void setSaved2Shield(com.openggf.level.LevelTransitionCoordinator transitions,
+                                com.openggf.game.ShieldType shield) {
+        var saved = transitions.getBigRingReturn();
+        if (saved != null) {
+            transitions.saveBigRingReturn(saved.withSavedShieldType(shield),
+                    transitions.getBigRingReturnRespawnState());
         }
     }
 

@@ -136,10 +136,10 @@ public class TestSonic3kLevelInitProfile {
 
     /**
      * loc_618AC's $1701 restart keeps Saved2_status_secondary through loc_63B4,
-     * so loc_69E0 gives its Fire shield to the fresh player.
+     * so loc_69E0 gives its Fire shield to the fresh player and clears the byte.
      */
     @Test
-    void freshSanctuaryLoadGivesTheSaved2Shield() {
+    void freshSanctuaryLoadGivesTheSaved2ShieldOnce() {
         var transitions = new com.openggf.level.LevelTransitionCoordinator();
         transitions.saveBigRingReturn(new com.openggf.level.BigRingReturnState(
                 0x1640, 0x0380, 0x15A0, 0x0300, 10, (byte) 0x0C, (byte) 0x0D, 0x1000, 0, 0,
@@ -148,8 +148,17 @@ public class TestSonic3kLevelInitProfile {
         var player = org.mockito.Mockito.mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
 
         Sonic3kLevelInitProfile.restoreSaved2ShieldOnFreshSanctuaryLoad(transitions, player);
+        Sonic3kLevelInitProfile.restoreSaved2ShieldOnFreshSanctuaryLoad(transitions, player);
 
-        org.mockito.Mockito.verify(player).giveShield(com.openggf.game.ShieldType.FIRE);
+        org.mockito.Mockito.verify(player, org.mockito.Mockito.times(1))
+                .giveShield(com.openggf.game.ShieldType.FIRE);
+        assertNull(transitions.getBigRingReturn().savedShieldType());
+
+        // loc_90926 / loc_90C58 refill Saved2 from Player 1 before the shrine is left.
+        org.mockito.Mockito.when(player.hasShield()).thenReturn(true);
+        org.mockito.Mockito.when(player.getShieldType()).thenReturn(com.openggf.game.ShieldType.FIRE);
+        Sonic3kLevelInitProfile.saveSaved2StatusSecondary(transitions, player);
+        assertEquals(com.openggf.game.ShieldType.FIRE, transitions.getBigRingReturn().savedShieldType());
     }
 
     /** A Saved2 return restores the shield through BigRingReturnState, not here. */
