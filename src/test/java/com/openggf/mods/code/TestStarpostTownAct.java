@@ -196,6 +196,12 @@ class TestStarpostTownAct {
         }
         assertEquals(104,summerMax,"a short summer night never reaches the darkest strength");
         assertEquals(144,alpha.invoke(null,spring,25*60));
+        var light=loader.loadClass("starpost.core.NightShade").getMethod("light",int.class,int.class);
+        assertEquals(1,light.invoke(null,winter,16*60),"winter sunset");
+        assertEquals(2,light.invoke(null,winter,17*60),"winter night comes with the first rise");
+        assertEquals(0,light.invoke(null,summer,18*60+59));
+        assertEquals(1,light.invoke(null,summer,19*60+30),"summer is still dusk at 19:30");
+        assertEquals(2,light.invoke(null,summer,20*60));
     }
     @Test void padActionOpensPicturesFreezesPlayerAndGiftingUsesExistingInventory() throws Exception {
         launch("sonic"); Object dandel=villager("dandel");
