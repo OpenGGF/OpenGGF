@@ -63,7 +63,7 @@ public final class ActSeasons {
                     Game current = game;
                     if (current == null) return;
                     var canvas = LevelPictureCanvas.level(frame.graphicsManager(), images);
-                    WorldWeather.drawWeather(current, frame.frameCounter(), canvas);
+                    WorldWeather.drawWeather(current, frame.frameCounter(), canvas, canvas.worldX(), canvas.worldY());
                     // Night's partial fade: over terrain, sprites and weather, under the overlay's HUD.
                     int shade = nightShade ? starpost.core.NightShade.alpha(current.calendar) : 0;
                     if (shade > 0) canvas.fill(0, 0, canvas.width(), canvas.height(), shade << 24);

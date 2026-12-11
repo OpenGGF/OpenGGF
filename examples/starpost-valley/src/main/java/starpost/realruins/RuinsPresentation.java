@@ -67,6 +67,14 @@ public final class RuinsPresentation {
             default -> { }
         }
     }
+    /** A collected ring's sparkle (RingSparkle): Obj25's Map_Ring frame 4-7, over and under the water line. */
+    public void sparkle(ObjectServices services,RuinsSession session,int index,int frame) {
+        var canvas=canvas(services); var t=session.chamber().things.get(index);
+        int cy=canvas.worldY()-RuinsLevel.ORIGIN, x=t.x()-canvas.worldX(), y=t.y()-cy, band=session.chamber().band;
+        var art=session.art();
+        split(canvas,session.chamber(),cy,w->{ var set=art.ring(w?RuinsArt.UNDERWATER:band);
+            if(set!=null && frame<set.frameCount()) canvas.draw(set.frame(frame),x,y,SceneDraw.plain()); });
+    }
     private static void stand(SceneCanvas canvas,SceneSpriteSet set,int frame,float x,float feet) {
         if(set==null) return; var sprite=set.frame(frame);
         canvas.draw(sprite,x,feet-(sprite.height()-sprite.originY()),SceneDraw.plain());

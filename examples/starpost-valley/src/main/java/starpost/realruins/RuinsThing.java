@@ -6,17 +6,21 @@ import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.ArrayList;
 import java.util.List;
+import starpost.art.RingSparkle;
 import starpost.ruins.*;
 
 /** Real level objects backed by the existing chamber behavior and yields. */
 public final class RuinsThing extends AbstractObjectInstance implements ModRewindRecreatable {
     private transient RuinsPresentation presentation;
+    /** Frames since this ring was collected, for its sparkle (RingSparkle); presentation only. */
+    private transient int sparkle=RingSparkle.LENGTH;
     public RuinsThing(ObjectSpawn spawn) { super(spawn,"Ruins find or badnik"); }
     public boolean isPersistent() { return true; }
     public int getPriorityBucket() { return 3; } // S1 badnik init routines set obPriority=3.
     public AbstractObjectInstance recreateForRewind(ObjectReconstructionContext context) { return new RuinsThing(context.spawn()); }
     public void update(int vIntRunCount,PlayableEntity entity) {
         var session=services().gameService(RuinsSession.class);
+        if(sparkle<RingSparkle.LENGTH) sparkle++;
         if(session==null || !session.active() || session.taken(RuinsContent.index(spawn)) || !(entity instanceof AbstractPlayableSprite player)) return;
         var thing=session.chamber().things.get(RuinsContent.index(spawn));
         int x=player.getCentreX(), y=player.getCentreY()-RuinsLevel.ORIGIN;
@@ -46,7 +50,7 @@ public final class RuinsThing extends AbstractObjectInstance implements ModRewin
             case Chamber.RING -> {
                 int reach=player.getShieldType()==ShieldType.LIGHTNING?64:18;
                 if(Math.abs(thing.x()-x)<reach && Math.abs(thing.y()-y)<reach && player.getInvulnerableFrames()<=90) {
-                    session.take(RuinsContent.index(spawn)); player.addRings(1);
+                    session.take(RuinsContent.index(spawn)); player.addRings(1); sparkle=0;
                 }
             }
             case Chamber.ROCK -> {
@@ -64,13 +68,16 @@ public final class RuinsThing extends AbstractObjectInstance implements ModRewin
             default -> { }
         }
     }
+    /** Frames since this ring's collect while it sparkles, else -1; for tests. */
+    int sparkleAge() { return RingSparkle.frame(sparkle)>=0?sparkle:-1; }
     private static boolean overlap(AbstractPlayableSprite p,int x,int y,float bx,float by,float hw,float hh) {
         return Math.abs(x-bx)<p.getXRadius()+hw && Math.abs(y-by)<p.getYRadius()+hh;
     }
     public void appendRenderCommands(List<GLCommand> commands) {
         var session=services().gameService(RuinsSession.class);
-        if(session==null || !session.active() || session.taken(RuinsContent.index(spawn))) return;
+        if(session==null || !session.active()) return;
         if(presentation==null) presentation=new RuinsPresentation(session);
-        presentation.thing(services(),session,RuinsContent.index(spawn));
+        if(!session.taken(RuinsContent.index(spawn))) presentation.thing(services(),session,RuinsContent.index(spawn));
+        else if(RingSparkle.frame(sparkle)>=0) presentation.sparkle(services(),session,RuinsContent.index(spawn),RingSparkle.frame(sparkle));
     }
 }

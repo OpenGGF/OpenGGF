@@ -248,6 +248,64 @@ class TestStarpostTownAct {
         moveTo(Math.round((float)call(last,"x")),Math.round((float)call(last,"y"))); fixture.stepIdleFrames(1);
         assertEquals(wallet+1,field(game,"rings"),"the day's last ring (the loop's) is live");
     }
+    /**
+     * A collected ring sparkles for 24 frames (Map_Ring 4-7, six frames each: Ani_RingSparkle) from
+     * the shared pickup object, then is gone. The pickup object had no sparkle before.
+     */
+    @Test void collectedRingSparklesForTheRomAnimationThenClears() throws Exception {
+        var sparkle=loader.loadClass("starpost.art.RingSparkle").getMethod("frame",int.class);
+        int[] expected=new int[25];
+        for (int age=0;age<24;age++) expected[age]=4+age/6;
+        expected[24]=-1;
+        for (int age=0;age<=24;age++) assertEquals(expected[age],sparkle.invoke(null,age),"sparkle frame at age "+age);
+        launch("sonic");
+        Object pickups=GameServices.level().getObjectManager().getActiveObjects().stream()
+            .filter(o->o.getClass().getName().equals("starpost.realtown.TownPickup")).findFirst().orElseThrow();
+        assertEquals(0,call(pickups,"sparkling"));
+        int wallet=(int)field(game,"rings");
+        moveTo(320,173); fixture.stepIdleFrames(1);
+        assertEquals(wallet+1,field(game,"rings"));
+        assertEquals(1,call(pickups,"sparkling"),"the collected ring sparkles");
+        fixture.stepIdleFrames(23);
+        assertEquals(1,call(pickups,"sparkling"),"still on Map_Ring frame 7");
+        fixture.stepIdleFrames(1);
+        assertEquals(0,call(pickups,"sparkling"),"gone after four six-frame steps");
+    }
+    /**
+     * Snow hangs in the world: a camera move shifts every flake by its parallax depth (never zero),
+     * and the field covers the picture evenly whatever the width.
+     */
+    @Test void snowScrollsWithTheWorldAndCoversThePictureEvenly() throws Exception {
+        launch("sonic");
+        setField(game,"raining",false); setField(game,"weather",loader.loadClass("starpost.core.Game").getField("SNOW").get(null));
+        var weather=loader.loadClass("starpost.scene.WorldWeather").getMethod("drawWeather",game.getClass(),long.class,
+            com.openggf.mods.scene.SceneCanvas.class,float.class,float.class);
+        for (int width:new int[]{320,400}) {
+            List<int[]> still=snow(weather,width,1000,0), scrolled=snow(weather,width,1000,64);
+            assertEquals(width*224/(32*32),still.size(),"flakes for the picture's area");
+            assertEquals(still.size(),scrolled.size());
+            int[] quarters=new int[4];
+            for (int i=0;i<still.size();i++) {
+                int[] a=still.get(i), b=scrolled.get(i);
+                int shift=Math.floorMod(a[0]-b[0],width+16);
+                assertTrue(shift>=31 && shift<=65,"flake "+i+" scrolls by its depth (32, 48 or 64), moved "+shift);
+                if (a[0]>=0 && a[0]<width && a[1]>=0 && a[1]<224) quarters[(a[0]*2/width)+(a[1]*2/224)*2]++;
+            }
+            for (int q:quarters) assertTrue(q>=still.size()/10,"every quarter of a "+width+" picture has snow: "+Arrays.toString(quarters));
+        }
+    }
+    private List<int[]> snow(java.lang.reflect.Method weather,int width,long ticks,float cameraX) throws Exception {
+        List<int[]> flakes=new ArrayList<>();
+        var canvas=(com.openggf.mods.scene.SceneCanvas)java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+            new Class<?>[]{com.openggf.mods.scene.SceneCanvas.class},(proxy,method,args)->switch (method.getName()) {
+                case "width" -> width;
+                case "height" -> 224;
+                case "fill" -> { flakes.add(new int[]{(int)args[0],(int)args[1]}); yield null; }
+                default -> method.getReturnType()==boolean.class?false:method.getReturnType()==int.class?0:null;
+            });
+        weather.invoke(null,game,ticks,canvas,cameraX,0f);
+        return flakes;
+    }
     @Test void fullRegistryRewindRestoresTownObjectsRewardsAndForwardReplay() throws Exception {
         launch("sonic"); moveTo(320,173);
         var registry=fixture.runtime().getRewindRegistry();

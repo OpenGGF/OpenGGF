@@ -143,6 +143,12 @@ public final class TownPresentation {
         if (pickup.item()==null) canvas.draw(art.ring.frame((int)(town.ticks()/8%4)),x,y,SceneDraw.plain());
         else art.icons.draw(canvas,town.game().item(pickup.item()),x-8,y-8,SceneDraw.plain());
     }
+    /** A collected ring's sparkle (RingSparkle): Map_Ring frame 4-7 at its world position. */
+    public void sparkle(ObjectServices services,float worldX,float worldY,int frame) {
+        if (art.ring==null || frame>=art.ring.frameCount()) return;
+        var canvas=canvas(services);
+        canvas.draw(art.ring.frame(frame),worldX-canvas.worldX(),worldY-canvas.worldY(),SceneDraw.plain());
+    }
     /** The festival's front dressing (bunting), over the characters. */
     public void decoration(ObjectServices services,TownSession town) {
         if (festivals==null) return;
