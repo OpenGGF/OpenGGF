@@ -1,6 +1,5 @@
 package starpost.realtown;
 
-import com.openggf.camera.Camera;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.scene.*;
@@ -26,12 +25,12 @@ public final class LevelPictureCanvas implements SceneCanvas {
         this.canvas=canvas; this.images=images; this.worldX=worldX; this.worldY=worldY; unclip();
     }
     /** The whole drawn level picture, NATIVE widescreen margins included; world positions minus worldX/Y. */
-    public static LevelPictureCanvas level(GraphicsManager graphics, Camera camera, Map<SceneImage,List<Span>> images) {
-        var picture=LevelOverlayCanvas.levelPicture(graphics,camera);
+    public static LevelPictureCanvas level(GraphicsManager graphics, Map<SceneImage,List<Span>> images) {
+        var picture=LevelOverlayCanvas.levelPicture(graphics);
         return new LevelPictureCanvas(picture,images,picture.worldX(),picture.worldY());
     }
     public static LevelPictureCanvas level(ObjectServices services, Map<SceneImage,List<Span>> images) {
-        return level(services.graphicsManager(),services.camera(),images);
+        return level(services.graphicsManager(),images);
     }
     public static Map<SceneImage,List<Span>> cache() { return new IdentityHashMap<>(); }
     /** World X at the picture's left edge. */

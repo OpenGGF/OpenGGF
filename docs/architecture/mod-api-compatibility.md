@@ -13,8 +13,8 @@ creators the audio manager, a session or a service locator. `MutatorConfiguratio
 cues use the same entry point. The descriptor and `ModApiVersion` remain unpublished
 candidate `0.7.0`; the normalized signature pin includes the new class.
 
-`LevelOverlayCanvas.levelPicture(GraphicsManager, Camera)` builds a level overlay over
-the whole drawn picture. In NATIVE widescreen draw mode that picture is wider than the
+`LevelOverlayCanvas.levelPicture(GraphicsManager)` builds a level overlay over the whole
+drawn picture of the level camera bound to that graphics manager; creators pass no camera. In NATIVE widescreen draw mode that picture is wider than the
 camera's 320-pixel gameplay window; `worldX()` and `worldY()` name the world pixel at the
 canvas's top-left, including camera shake, so creators draw world-anchored pictures without
 reading the engine's presentation inset. `SceneContext.hudEdgeAnchored()` reports the

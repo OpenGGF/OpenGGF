@@ -46,7 +46,7 @@ public final class TownPresentation {
      * sprites (ActSeasons' scenery stage) so Sonic, neighbours and pickups pass in front of them.
      */
     public void scenery(GraphicsManager graphics,Camera camera,TownSession town,boolean walkways) {
-        var canvas=LevelPictureCanvas.level(graphics,camera,images);
+        var canvas=LevelPictureCanvas.level(graphics,images);
         if (festivals!=null) festivals.drawOnLevel(canvas,canvas.worldX(),canvas.worldY(),false,
             x->town.layout().ground.floorBelow(x,0),town.ticks());
         for (var place:town.layout().doors) door(canvas,town,place);
@@ -64,11 +64,7 @@ public final class TownPresentation {
             starpost.museum.MuseumSystem.drawTownAnnex(play,canvas,x,y);
             return;
         }
-        var look=art.season(town.game().calendar.season());
-        SceneImage building=switch (place.id()) {
-            case "seed_stall"->look.seedStall; case "inn"->look.inn;
-            case "workshop"->look.workshop; case "robomart"->look.robomart; default->null;
-        };
+        SceneImage building=building(town,place);
         if (building!=null) canvas.draw(building,x-building.width()/2f,y-building.height()+2);
         else if (place.id().equals("capsule")) stand(canvas,art.capsule.frame(0),x,y);
         else if (place.id().equals("farm_gate")) stand(canvas,art.starpost.frame(0),x,y);
@@ -78,11 +74,26 @@ public final class TownPresentation {
             int width=canvas.textWidth(label)+8;
             canvas.fill(x-width/2,labelY,width,11,0xFF240000);
             canvas.text(label,x-width/2+4,labelY+2,Text.YELLOW);
-            // TownDoor.enter's reach: up would go in now.
-            var player=services.camera().getFocusedSprite();
-            if (player!=null&&!town.modal()&&Math.abs(player.getCentreX()-place.x())<=place.halfWidth()
-                    &&Math.abs(player.getCentreY()-floor)<=48)
-                starpost.ui.Prompt.draw(canvas,x,labelY-1,town.ticks());
+        }
+    }
+    private SceneImage building(TownSession town,Valley.Place place) {
+        var look=art.season(town.game().calendar.season());
+        return switch (place.id()) {
+            case "seed_stall"->look.seedStall; case "inn"->look.inn;
+            case "workshop"->look.workshop; case "robomart"->look.robomart; default->null;
+        };
+    }
+    /** TownDoor.enter's reach: the doorway Up would go in now, marked over the sprites. */
+    private void doorPrompts(LevelPictureCanvas canvas,ObjectServices services,TownSession town) {
+        var player=services.camera().getFocusedSprite();
+        if (player==null||town.modal()) return;
+        for (var place:town.layout().doors) {
+            int floor=town.layout().ground.floorBelow(place.x(),0);
+            if (Math.abs(player.getCentreX()-place.x())>place.halfWidth()||Math.abs(player.getCentreY()-floor)>48) continue;
+            if (place.id().equals("museum") && play != null) continue;   // the annex draws no label
+            SceneImage building=building(town,place);
+            int x=place.x()-canvas.worldX(), labelY=floor-canvas.worldY()-(building==null?56:building.height()+10);
+            if (x>=-150 && x<canvas.width()+150) starpost.ui.Prompt.draw(canvas,x,labelY-1,town.ticks());
         }
     }
     private static void stand(SceneCanvas canvas,SceneSprite sprite,int x,int feet) {
@@ -124,7 +135,8 @@ public final class TownPresentation {
             x->town.layout().ground.floorBelow(x,0),town.ticks());
     }
     public void draw(ObjectServices services,TownSession town) {
-        SceneCanvas canvas=canvas(services);
+        var canvas=canvas(services);
+        doorPrompts(canvas,services,town);
         if(shell!=null) starpost.scene.PlayScreen.drawHud(shell,canvas,shell.ticks+town.ticks());
         if (!town.notice().isEmpty()) {
             canvas.fill(6,43,canvas.textWidth(town.notice())+8,13,0xE0101848);

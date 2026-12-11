@@ -49,7 +49,7 @@ public final class ActSeasons {
                     Game current = game;
                     if (current == null) return;
                     WorldWeather.drawSky(current, frame.frameCounter(),
-                        LevelPictureCanvas.level(frame.graphicsManager(), frame.camera(), images));
+                        LevelPictureCanvas.level(frame.graphicsManager(), images));
                 }
             })
             .renderEffect(layers.sceneryEffect())
@@ -58,7 +58,7 @@ public final class ActSeasons {
                 public void render(SpecialRenderEffectContext frame) {
                     Game current = game;
                     if (current == null) return;
-                    var canvas = LevelPictureCanvas.level(frame.graphicsManager(), frame.camera(), images);
+                    var canvas = LevelPictureCanvas.level(frame.graphicsManager(), images);
                     WorldWeather.drawWeather(current, frame.frameCounter(), canvas);
                 }
             })

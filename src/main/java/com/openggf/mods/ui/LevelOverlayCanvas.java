@@ -23,16 +23,14 @@ public final class LevelOverlayCanvas implements PixelCanvas {
         this.worldX = worldX; this.worldY = worldY;
     }
     /**
-     * A canvas over the whole drawn level picture. In NATIVE widescreen draw mode the picture is
-     * wider than the camera's 320-pixel gameplay window, so this canvas includes the margins drawn
-     * beside it; {@link #worldX()} and {@link #worldY()} name the world pixel at its top-left,
+     * A canvas over the whole drawn level picture of the level camera bound to {@code graphics}.
+     * In NATIVE widescreen draw mode the picture is wider than the camera's 320-pixel gameplay
+     * window, so this canvas includes the margins drawn beside it; {@link #worldX()} and {@link #worldY()} name the world pixel at its top-left,
      * including camera shake. Subtract them from world positions to draw world-anchored pictures.
      */
-    public static LevelOverlayCanvas levelPicture(GraphicsManager graphics, com.openggf.camera.Camera camera) {
-        Objects.requireNonNull(camera, "camera");
-        return new LevelOverlayCanvas(graphics, com.openggf.camera.CameraPresentationAccess.width(camera),
-                camera.getHeight(), com.openggf.camera.CameraPresentationAccess.leftWithShake(camera),
-                camera.getYWithShake());
+    public static LevelOverlayCanvas levelPicture(GraphicsManager graphics) {
+        var frame = com.openggf.graphics.LevelPictureAccess.frame(graphics);
+        return new LevelOverlayCanvas(graphics, frame.width(), frame.height(), frame.worldX(), frame.worldY());
     }
     public int width() { return width; }
     public int height() { return height; }
