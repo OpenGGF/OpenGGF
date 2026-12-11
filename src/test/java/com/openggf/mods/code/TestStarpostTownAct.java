@@ -245,6 +245,10 @@ class TestStarpostTownAct {
         var graphics=new RectangleWitness();
         graphics.paint.setColor(new java.awt.Color(0x5068C0)); graphics.paint.fillRect(0,0,400,224);
         graphics.paint.setColor(new java.awt.Color(0x306830)); graphics.paint.fillRect(0,192,400,32);
+        // Buildings, decks and back dressing draw in the act's scenery stage, before any object.
+        call(call(town,"presentation"),"scenery",graphics,fixture.camera(),town,true);
+        int scenery=graphics.rectangles;
+        assertTrue(scenery>100,"ROM buildings emitted visible rectangle commands in the scenery stage");
         var accessor=AbstractObjectInstance.class.getDeclaredMethod("services"); accessor.setAccessible(true);
         var objects=new ArrayList<>(GameServices.level().getObjectManager().getActiveObjects().stream()
             .filter(AbstractObjectInstance.class::isInstance).map(AbstractObjectInstance.class::cast).toList());
@@ -259,7 +263,15 @@ class TestStarpostTownAct {
             try { object.appendRenderCommands(new ArrayList<>()); }
             finally { object.setServices(original); }
         }
-        assertTrue(graphics.rectangles>100,"ROM art and labels emitted visible rectangle commands");
+        // The HUD and dialogue draw last, in the act's overlay stage over every sprite.
+        var camera=fixture.camera();
+        ObjectServices overlay=(ObjectServices)java.lang.reflect.Proxy.newProxyInstance(
+            ObjectServices.class.getClassLoader(),new Class<?>[]{ObjectServices.class},(proxy,method,args)->switch(method.getName()) {
+                case "camera" -> camera; case "graphicsManager" -> graphics;
+                default -> throw new AssertionError("Unexpected overlay service: "+method.getName());
+            });
+        call(call(town,"presentation"),"draw",overlay,town);
+        assertTrue(graphics.rectangles>scenery,"ROM characters, pickups and HUD emitted visible rectangle commands");
         assertEquals(before,call(town,"capture"),"drawing may repeat without advancing town rules");
         if (name.equals("pictures")) {
             // The unused right side of opaque dialogue must cover world rings and name labels.

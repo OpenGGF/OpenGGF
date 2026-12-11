@@ -1,8 +1,9 @@
 package starpost.realtown;
 
+import com.openggf.camera.Camera;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.scene.*;
-import com.openggf.mods.ui.LevelOverlayCanvas;
 import java.util.List;
 import java.util.Map;
 import starpost.art.Art;
@@ -36,14 +37,29 @@ public final class TownPresentation {
         play.chooseValleyMusic(shell,x);
         shell.music.update();
     }
-    private SceneCanvas canvas(ObjectServices services) {
-        return new LevelPictureCanvas(new LevelOverlayCanvas(services.graphicsManager(),
-            services.camera().getWidth(),services.camera().getHeight()),images);
+    /** The whole drawn picture, NATIVE widescreen margins included; world points subtract worldX/Y. */
+    private LevelPictureCanvas canvas(ObjectServices services) {
+        return LevelPictureCanvas.level(services,images);
     }
-    public void door(ObjectServices services,TownSession town,Valley.Place place) {
-        SceneCanvas canvas=canvas(services);
-        int x=place.x()-services.camera().getX();
-        int floor=town.layout().ground.floorBelow(place.x(),0), y=floor-services.camera().getY();
+    /**
+     * Buildings, decks and the festival's back dressing, drawn between the act's foreground and its
+     * sprites (ActSeasons' scenery stage) so Sonic, neighbours and pickups pass in front of them.
+     */
+    public void scenery(GraphicsManager graphics,Camera camera,TownSession town,boolean walkways) {
+        var canvas=LevelPictureCanvas.level(graphics,camera,images);
+        if (festivals!=null) festivals.drawOnLevel(canvas,canvas.worldX(),canvas.worldY(),false,
+            x->town.layout().ground.floorBelow(x,0),town.ticks());
+        for (var place:town.layout().doors) door(canvas,town,place);
+        if (!walkways) return;
+        var route=town.walkRoute();
+        for (int n=0;n<route.size();n++) if (route.deck(n)) {
+            int x=route.x(n)-canvas.worldX();
+            if (x>-24 && x<canvas.width()+24) stand(canvas,art.bridge.frame(0),x,route.floor(route.x(n))-canvas.worldY());
+        }
+    }
+    private void door(LevelPictureCanvas canvas,TownSession town,Valley.Place place) {
+        int x=place.x()-canvas.worldX();
+        int floor=town.layout().ground.floorBelow(place.x(),0), y=floor-canvas.worldY();
         if (place.id().equals("museum") && play != null) {
             starpost.museum.MuseumSystem.drawTownAnnex(play,canvas,x,y);
             return;
@@ -73,8 +89,8 @@ public final class TownPresentation {
         canvas.draw(sprite,x,feet-(sprite.height()-sprite.originY()),SceneDraw.plain());
     }
     public void villager(ObjectServices services,TownSession town,TownVillager v) {
-        SceneCanvas canvas=canvas(services);
-        int x=v.getX()-services.camera().getX(), y=v.feet()-services.camera().getY();
+        var canvas=canvas(services);
+        int x=v.getX()-canvas.worldX(), y=v.feet()-canvas.worldY();
         if (x<-60||x>canvas.width()+60) return;
         var player=services.camera().getFocusedSprite();
         String body=v.definition().body();
@@ -93,20 +109,18 @@ public final class TownPresentation {
             starpost.ui.Prompt.draw(canvas,x,y-(idle==null?24:idle.height())-Bodies.lift(body,town.ticks())-2,town.ticks());
         }
     }
-    public void walkway(ObjectServices services,int x,int feet) {
-        var canvas=canvas(services); stand(canvas,art.bridge.frame(0),x-services.camera().getX(),feet-services.camera().getY());
-    }
     public void pickup(ObjectServices services,TownSession town,Pickups.Pickup pickup) {
-        SceneCanvas canvas=canvas(services);
-        float x=pickup.x()-services.camera().getX(), y=pickup.y()-services.camera().getY();
+        var canvas=canvas(services);
+        float x=pickup.x()-canvas.worldX(), y=pickup.y()-canvas.worldY();
         if (x<-24||x>canvas.width()+24) return;
         if (pickup.item()==null) canvas.draw(art.ring.frame((int)(town.ticks()/8%4)),x,y,SceneDraw.plain());
         else art.icons.draw(canvas,town.game().item(pickup.item()),x-8,y-8,SceneDraw.plain());
     }
-    public void decoration(ObjectServices services,TownSession town,boolean front) {
+    /** The festival's front dressing (bunting), over the characters. */
+    public void decoration(ObjectServices services,TownSession town) {
         if (festivals==null) return;
-        SceneCanvas canvas=canvas(services);
-        festivals.drawOnLevel(canvas,services.camera().getX(),services.camera().getY(),front,
+        var canvas=canvas(services);
+        festivals.drawOnLevel(canvas,canvas.worldX(),canvas.worldY(),true,
             x->town.layout().ground.floorBelow(x,0),town.ticks());
     }
     public void draw(ObjectServices services,TownSession town) {

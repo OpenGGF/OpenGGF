@@ -10,6 +10,7 @@ import starpost.ruins.*;
 
 /** Captured daily chamber progress; the scene remains the sole owner of the live Game. */
 public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snapshot> {
+    private final starpost.realtown.ActLayers layers=new starpost.realtown.ActLayers();
     private Game game;
     private TownSession town;
     private RuinsArt art;
@@ -32,6 +33,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     private String notice="";
     private int noticeTicks;
     private int lastRings;
+    /** Draw-only overlay the director binds over every sprite; a new chamber runtime clears it. */
+    public starpost.realtown.ActLayers layers() { return layers; }
     public void attachShell(starpost.scene.Shell shell) { this.shell=shell; }
     public void updateMusic(boolean drowning) {
         if(shell==null || drowning) return;

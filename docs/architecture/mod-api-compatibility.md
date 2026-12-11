@@ -13,6 +13,17 @@ creators the audio manager, a session or a service locator. `MutatorConfiguratio
 cues use the same entry point. The descriptor and `ModApiVersion` remain unpublished
 candidate `0.7.0`; the normalized signature pin includes the new class.
 
+`LevelOverlayCanvas.levelPicture(GraphicsManager, Camera)` builds a level overlay over
+the whole drawn picture. In NATIVE widescreen draw mode that picture is wider than the
+camera's 320-pixel gameplay window; `worldX()` and `worldY()` name the world pixel at the
+canvas's top-left, including camera shake, so creators draw world-anchored pictures without
+reading the engine's presentation inset. `SceneContext.hudEdgeAnchored()` reports the
+player's widescreen HUD anchor (`display.hudAnchor`: `LEFT_EDGE` pins HUD content to the
+screen edges, `DEFAULT` keeps it in the centred native frame), matching what
+`LevelOverlayCanvas.hudOriginX()` gives level overlays. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes the
+four members.
+
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend
