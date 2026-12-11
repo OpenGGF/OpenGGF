@@ -117,9 +117,9 @@ public final class ModApiSurfaceInventory {
             "com.openggf.level.objects.mod.NativeSprings",
             "com.openggf.mods.title.StockTitleArtwork",
             "com.openggf.mods.title.StockTitleBackground",
-            "com.openggf.mods.world.DirectedWorldPresenter",
+            "com.openggf.stageplay.runtime.DirectedWorldPresenter",
             "com.openggf.mods.world.DetachedSectionArtBank",
-            "com.openggf.mods.world.TerrainRehearsal",
+            "com.openggf.stageplay.runtime.TerrainRehearsal",
             // Explicitly required transitive creator contracts.
             "com.openggf.game.GameModule",
             "com.openggf.game.LevelInputOverlay",

@@ -6,7 +6,7 @@ import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.render.SpriteMappingFrame;
-import com.openggf.mods.world.TerrainRehearsal;
+import com.openggf.stageplay.runtime.TerrainRehearsal;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.Collections;

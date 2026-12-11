@@ -1,4 +1,4 @@
-package com.openggf.mods.world;
+package com.openggf.stageplay.runtime;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
@@ -9,7 +9,6 @@ import com.openggf.level.Level;
 import com.openggf.level.render.LevelFloorScanner;
 import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.physics.Direction;
-import com.openggf.physics.NativePlayerTerrainPlacement;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -18,10 +17,8 @@ import com.openggf.sprites.playable.PlayablePuppet;
 import com.openggf.sprites.playable.route.NativeRouteSteering;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -100,10 +97,9 @@ public final class TerrainRehearsal implements AutoCloseable {
         var collision = GameplaySessionFactory.createCollisionOnlyLevel(module, terrain, zone, act, EngineServices.current());
         var profile = PlayablePlacementProfile.capture(module, collision, "sonic", 0);
         int[] budget = {0, 0};
-        var placement = new NativePlayerTerrainPlacement(collision, () -> {
+        var footing = new StageplayGroundSurvey.FootingProbe(collision, () -> {
             if (++budget[0] > SENSOR_BUDGET) throw new IllegalStateException("section native support search budget exhausted");
-        });
-        var footing = new Footing(placement, profile);
+        }, profile);
         var windows = new LinkedHashSet<List<Integer>>();
         var xs = new LinkedHashSet<Integer>();
         xs.add(clamp(nearX - width / 2, left, Math.max(left, right - WINDOW)));
@@ -246,25 +242,9 @@ public final class TerrainRehearsal implements AutoCloseable {
         if (!closed) { closed = true; puppet.close(); }
     }
 
-    private static final class Footing {
-        private final NativePlayerTerrainPlacement placement;
-        private final PlayablePlacementProfile profile;
-        private final Map<Long, NativePlayerTerrainPlacement.Result> near = new HashMap<>();
-        private final Map<Long, NativePlayerTerrainPlacement.Result> exact = new HashMap<>();
-        Footing(NativePlayerTerrainPlacement placement, PlayablePlacementProfile profile) {
-            this.placement = placement; this.profile = profile;
-        }
-        private static long key(int x, int y) { return (long) x << 32 | y & 0xffffffffL; }
-        NativePlayerTerrainPlacement.Result near(int x, int y) {
-            return near.computeIfAbsent(key(x, y), ignored -> placement.near(profile, x, y));
-        }
-        NativePlayerTerrainPlacement.Result exact(int x, int y) {
-            return exact.computeIfAbsent(key(x, y), ignored -> placement.exact(profile, x, y));
-        }
-    }
-
     private static List<Site> sites(Level terrain, LevelFloorScanner.Stage stage,
-            Footing footing, PlayablePlacementProfile profile, int destinations, int width, int feetRow) {
+            StageplayGroundSurvey.FootingProbe footing, PlayablePlacementProfile profile,
+            int destinations, int width, int feetRow) {
         int margin = stage.width() >= 640 ? width / 2 : 128;
         int span = stage.width() - 2 * margin;
         var sites = new ArrayList<Site>();
@@ -272,19 +252,17 @@ public final class TerrainRehearsal implements AutoCloseable {
             int x = stage.x() + margin + span * i / destinations;
             int floor = stage.floor()[x - stage.x()];
             var seed = footing.near(x, floor - profile.yRadius());
-            if (seed.proposal() == null) return List.of();
-            if (footing.exact(x, seed.proposal().y()).proposal() == null) return List.of();
+            if (seed == null || !footing.exact(x, seed.y())) return List.of();
             int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
             for (int dx = -40; dx <= 88; dx += 4) {
                 var support = footing.near(x + dx, stage.floor()[x + dx - stage.x()] - profile.yRadius());
-                if (support.proposal() == null
-                        || Math.min(support.proposal().angle(), 256 - support.proposal().angle()) > 8) return List.of();
-                low = Math.min(low, support.proposal().surfaceY()); high = Math.max(high, support.proposal().surfaceY());
+                if (support == null || Math.min(support.angle(), 256 - support.angle()) > 8) return List.of();
+                low = Math.min(low, support.surfaceY()); high = Math.max(high, support.surfaceY());
             }
-            if (high - low > 8 || seed.proposal().surfaceY() < feetRow
+            if (high - low > 8 || seed.surfaceY() < feetRow
                     || !clearView(terrain, clamp(x - width / 2, stage.x(), stage.x() + stage.width() - width),
-                            seed.proposal().surfaceY() - feetRow, width, feetRow)) return List.of();
-            sites.add(new Site(x, seed.proposal().y(), seed.proposal().surfaceY()));
+                            seed.surfaceY() - feetRow, width, feetRow)) return List.of();
+            sites.add(new Site(x, seed.y(), seed.surfaceY()));
         }
         return sites;
     }

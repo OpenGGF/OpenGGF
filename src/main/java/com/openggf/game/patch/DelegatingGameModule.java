@@ -506,4 +506,19 @@ public class DelegatingGameModule implements GameModule {
     public java.util.function.BiFunction<Integer, Integer, AbstractObjectInstance> getWaterSplashFactory() {
         return base.getWaterSplashFactory();
     }
+
+    @Override
+    public boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return base.isNativeFlightReady(mode, zone, act, player, objects);
+    }
+
+    @Override
+    public void resolveDetachedSectionSheets(com.openggf.level.Level level,
+            com.openggf.data.Rom rom, com.openggf.data.RomByteReader reader,
+            int zone, int act, java.util.Set<String> wanted,
+            java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
+            throws java.io.IOException {
+        base.resolveDetachedSectionSheets(level, rom, reader, zone, act, wanted, sheets);
+    }
 }

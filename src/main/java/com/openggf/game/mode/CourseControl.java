@@ -332,25 +332,12 @@ public final class CourseControl {
     public boolean isNativeFlightReady(String mode, String game, int zone, int act) {
         requireFrame();
         var p = player();
-        if (p.getDead() || p.isHurt() || !"sonic".equals(p.getCode())) return false;
-        var objects = context.getLevelManager().getObjectManager();
-        if ("ESCORT".equals(mode)) {
-            return "s2".equals(game) && zone == 8 && act == 0
-                    && !p.getAir()
-                    && objects.getRidingObject(p) instanceof com.openggf.game.sonic2.objects.TornadoObjectInstance tornado
-                    && !tornado.isDestroyed() && tornado.isSczRideStartPreludeObject()
-                    && objects.isRidingObject(p, tornado) && objects.hasObjectStandingBit(p, tornado);
+        var module = context.getWorldSession().getGameModule();
+        if (p.getDead() || p.isHurt() || !"sonic".equals(p.getCode())
+                || !java.util.Objects.equals(game, module.getGameCode())) {
+            return false;
         }
-        if ("FINALE".equals(mode)) {
-            return "s3k".equals(game) && zone == 12 && act == 0
-                    && p.isSuperSonic() && p.getSuperStateController() != null
-                    && p.getSuperStateController().getState() == com.openggf.sprites.playable.SuperState.SUPER
-                    && p.isObjectControlAllowsCpu()
-                    && objects.getActiveObjects().stream().anyMatch(object ->
-                            object instanceof com.openggf.game.sonic3k.objects.DdzFlightControllerObjectInstance
-                                    && !object.isDestroyed());
-        }
-        return false;
+        return module.isNativeFlightReady(mode, zone, act, p, context.getLevelManager().getObjectManager());
     }
     /** Result of a downward terrain floor distance probe. */
     @ModApi

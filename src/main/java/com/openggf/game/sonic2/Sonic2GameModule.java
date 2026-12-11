@@ -649,6 +649,16 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     }
 
     @Override
+    public boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return "ESCORT".equals(mode) && zone == Sonic2ZoneConstants.ZONE_SCZ && act == 0
+                && !player.getAir()
+                && objects.getRidingObject(player) instanceof com.openggf.game.sonic2.objects.TornadoObjectInstance tornado
+                && !tornado.isDestroyed() && tornado.isSczRideStartPreludeObject()
+                && objects.isRidingObject(player, tornado) && objects.hasObjectStandingBit(player, tornado);
+    }
+
+    @Override
     public EndingProvider getEndingProvider() {
         return new Sonic2EndingProvider();
     }

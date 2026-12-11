@@ -1,4 +1,4 @@
-package com.openggf.mods.world;
+package com.openggf.stageplay.runtime;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServiceBundle;
@@ -10,7 +10,6 @@ import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelSpritePresentation;
 import com.openggf.level.scroll.DirectedScrollPresentation;
-import com.openggf.stageplay.runtime.StageplayWorldPresentation;
 
 import java.util.Objects;
 

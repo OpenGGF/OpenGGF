@@ -3,7 +3,7 @@ package typinghog;
 import com.openggf.game.GameServiceBundle;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
-import com.openggf.mods.world.DirectedWorldPresenter;
+import com.openggf.stageplay.runtime.DirectedWorldPresenter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;

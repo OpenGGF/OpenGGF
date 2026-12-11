@@ -1060,11 +1060,6 @@ CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Metrics visible @com.openggf.g
 CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Metrics visible @java.lang.FunctionalInterface
 CF-ANNOTATION TYPE com.openggf.mods.ui.UiPrimitives visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.world.DetachedSectionArtBank visible @com.openggf.game.ModApi
-CF-ANNOTATION TYPE com.openggf.mods.world.DirectedWorldPresenter visible @com.openggf.game.ModApi
-CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal visible @com.openggf.game.ModApi
-CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal$Sample visible @com.openggf.game.ModApi
-CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal$Site visible @com.openggf.game.ModApi
-CF-ANNOTATION TYPE com.openggf.mods.world.TerrainRehearsal$Snapshot visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.chat.EnglishQuickChat visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.chat.QuickChatContent visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.client.ClientRaceSession visible @com.openggf.game.ModApi
@@ -1351,9 +1346,14 @@ CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$PuppetSample visible 
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$PuppetStatus visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$TransitionPose visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$WorldSample visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.DirectedWorldPresenter visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.runtime.StageplayNativeBinding visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.runtime.StageplayNativeBinding$FinishMode visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.runtime.StageplayNativeBinding$State visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Sample visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Site visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.tools.disasm.CompressionType visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.IntIndexedView visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.ShortIndexedView visible @com.openggf.game.ModApi
@@ -2029,9 +2029,6 @@ CONSTRUCTOR com.openggf.mods.ui.FocusRegions$Region public  <init>(java.lang.Str
 CONSTRUCTOR com.openggf.mods.ui.LevelOverlayCanvas public  <init>(com.openggf.graphics.GraphicsManager,int,int)
 CONSTRUCTOR com.openggf.mods.ui.SceneCanvasTransform public  <init>(com.openggf.mods.scene.SceneCanvas,int,int,float)
 CONSTRUCTOR com.openggf.mods.ui.SceneMenuChrome$Hint public  <init>(java.lang.String,java.lang.String)
-CONSTRUCTOR com.openggf.mods.world.DirectedWorldPresenter public  <init>()
-CONSTRUCTOR com.openggf.mods.world.TerrainRehearsal$Sample public  <init>(double,double,int,int,boolean,boolean,int,boolean,boolean,int,int,int)
-CONSTRUCTOR com.openggf.mods.world.TerrainRehearsal$Site public  <init>(int,int,int)
 CONSTRUCTOR com.openggf.net.chat.QuickChatContent public  <init>(com.openggf.net.protocol.QuickChatPhrase,java.lang.String,int,int)
 CONSTRUCTOR com.openggf.net.client.ClientRaceSession public  <init>(java.util.function.LongSupplier)
 CONSTRUCTOR com.openggf.net.client.DirectJoinAddress public  <init>(java.net.URI,java.lang.String,java.lang.String)
@@ -2303,8 +2300,11 @@ CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$PuppetSample public  <init>(
 CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$PuppetSample public  <init>(java.lang.String,java.lang.String,com.openggf.stageplay.StageplayTimeline$PuppetStatus,double,double,double,boolean,int,int,com.openggf.stageplay.StageplayTimeline$PuppetAccessory)
 CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$TransitionPose public  <init>(com.openggf.stageplay.StageplayDocument$Transition,double,boolean)
 CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$WorldSample public  <init>(int,int,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveActor>,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveObject>,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveRing>,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveEvent>)
+CONSTRUCTOR com.openggf.stageplay.runtime.DirectedWorldPresenter public  <init>()
 CONSTRUCTOR com.openggf.stageplay.runtime.StageplayNativeBinding public  <init>(java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.runtime.StageplayNativeBinding$State public  <init>(java.lang.String,com.openggf.game.mode.CourseControl$DirectedPlayerState)
+CONSTRUCTOR com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  <init>(double,double,int,int,boolean,boolean,int,boolean,boolean,int,int,int)
+CONSTRUCTOR com.openggf.stageplay.runtime.TerrainRehearsal$Site public  <init>(int,int,int)
 FIELD com.openggf.audio.AudioRules public,static,final com.openggf.audio.AudioRules DEFAULT
 FIELD com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy public,static,final com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy DEFER_UNTIL_RESTORE
 FIELD com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy public,static,final com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy REPLACE_IMMEDIATELY
@@ -4505,8 +4505,6 @@ INTERFACE com.openggf.mods.ui.LevelOverlayCanvas com.openggf.mods.ui.PixelCanvas
 INTERFACE com.openggf.mods.ui.SceneCanvasTransform com.openggf.mods.scene.SceneCanvas
 INTERFACE com.openggf.mods.ui.SceneCanvasTransform java.lang.AutoCloseable
 INTERFACE com.openggf.mods.world.DetachedSectionArtBank java.lang.AutoCloseable
-INTERFACE com.openggf.mods.world.DirectedWorldPresenter java.lang.AutoCloseable
-INTERFACE com.openggf.mods.world.TerrainRehearsal java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.DirectRoomRegistration java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.MasterClient java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.RaceClient com.openggf.net.client.RaceConnection
@@ -4596,6 +4594,8 @@ INTERFACE com.openggf.sprites.playable.AbstractPlayableSprite com.openggf.game.P
 INTERFACE com.openggf.stageplay.StageplayPlayback com.openggf.game.mode.GameplayFrameController
 INTERFACE com.openggf.stageplay.StageplayPlayback com.openggf.game.rewind.RewindSnapshottable<com.openggf.stageplay.StageplayPlayback$State>
 INTERFACE com.openggf.stageplay.StageplayPlayback com.openggf.stageplay.StageplayControl
+INTERFACE com.openggf.stageplay.runtime.DirectedWorldPresenter java.lang.AutoCloseable
+INTERFACE com.openggf.stageplay.runtime.TerrainRehearsal java.lang.AutoCloseable
 METHOD com.openggf.SpritePriorityLayerHook public,abstract  void beforePriorityLayer(int,boolean)
 METHOD com.openggf.audio.AudioManager public  boolean endDonorMusicOverride(java.lang.String,com.openggf.audio.GameMusic)
 METHOD com.openggf.audio.AudioManager public  boolean endMusicOverride(com.openggf.audio.GameMusic)
@@ -6254,6 +6254,7 @@ METHOD com.openggf.game.GameMode public,static  com.openggf.game.GameMode valueO
 METHOD com.openggf.game.GameMode public,static  com.openggf.game.GameMode[] values()
 METHOD com.openggf.game.GameModule public  boolean hasSeparateTailsTailArt()
 METHOD com.openggf.game.GameModule public  boolean hasTrailInvincibilityStars()
+METHOD com.openggf.game.GameModule public  boolean isNativeFlightReady(java.lang.String,int,int,com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.level.objects.ObjectManager)
 METHOD com.openggf.game.GameModule public  boolean isSidekickSuppressedForZone(int)
 METHOD com.openggf.game.GameModule public  boolean requestsPresentationInterpolation()
 METHOD com.openggf.game.GameModule public  boolean requiresSkippedActIntros()
@@ -6331,6 +6332,7 @@ METHOD com.openggf.game.GameModule public  void applySeamlessMutation(com.opengg
 METHOD com.openggf.game.GameModule public  void onLevelLoad()
 METHOD com.openggf.game.GameModule public  void onNewGameFromTitle(com.openggf.game.GameStateManager)
 METHOD com.openggf.game.GameModule public  void resetModuleScopedState()
+METHOD com.openggf.game.GameModule public  void resolveDetachedSectionSheets(com.openggf.level.Level,com.openggf.data.Rom,com.openggf.data.RomByteReader,int,int,java.util.Set<java.lang.String>,java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>) THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public <T> T getGameService(java.lang.Class<T>)
 METHOD com.openggf.game.GameModule public,abstract  com.openggf.audio.GameAudioProfile getAudioProfile()
 METHOD com.openggf.game.GameModule public,abstract  com.openggf.game.DebugOverlayProvider getDebugOverlayProvider()
@@ -7827,6 +7829,7 @@ METHOD com.openggf.game.palette.PaletteWrite public,static  com.openggf.game.pal
 METHOD com.openggf.game.palette.PaletteWrite public,static  com.openggf.game.palette.PaletteWrite underwater(java.lang.String,int,int,int,byte[])
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean hasSeparateTailsTailArt()
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean hasTrailInvincibilityStars()
+METHOD com.openggf.game.patch.DelegatingGameModule public  boolean isNativeFlightReady(java.lang.String,int,int,com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.level.objects.ObjectManager)
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean isSidekickSuppressedForZone(int)
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean requestsPresentationInterpolation()
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean requiresSkippedActIntros()
@@ -7923,6 +7926,7 @@ METHOD com.openggf.game.patch.DelegatingGameModule public  void applySeamlessMut
 METHOD com.openggf.game.patch.DelegatingGameModule public  void onLevelLoad()
 METHOD com.openggf.game.patch.DelegatingGameModule public  void onNewGameFromTitle(com.openggf.game.GameStateManager)
 METHOD com.openggf.game.patch.DelegatingGameModule public  void resetModuleScopedState()
+METHOD com.openggf.game.patch.DelegatingGameModule public  void resolveDetachedSectionSheets(com.openggf.level.Level,com.openggf.data.Rom,com.openggf.data.RomByteReader,int,int,java.util.Set<java.lang.String>,java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>) THROWS java.io.IOException
 METHOD com.openggf.game.patch.DelegatingGameModule public <T> T getGameService(java.lang.Class<T>)
 METHOD com.openggf.game.patch.DelegatingGameModule public,final  com.openggf.game.GameModule base()
 METHOD com.openggf.game.patch.DelegatingGameModule public,final  java.lang.String patchId()
@@ -13209,42 +13213,6 @@ METHOD com.openggf.mods.world.DetachedSectionArtBank public  com.openggf.level.r
 METHOD com.openggf.mods.world.DetachedSectionArtBank public  void close()
 METHOD com.openggf.mods.world.DetachedSectionArtBank public,static  com.openggf.mods.world.DetachedSectionArtBank open(java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>)
 METHOD com.openggf.mods.world.DetachedSectionArtBank public,static  java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet> resolveSheets(com.openggf.level.objects.ObjectServices,java.lang.String,int,int,java.util.Set<java.lang.String>)
-METHOD com.openggf.mods.world.DirectedWorldPresenter public  void close()
-METHOD com.openggf.mods.world.DirectedWorldPresenter public  void draw(com.openggf.graphics.GraphicsManager,com.openggf.level.LevelManager,com.openggf.camera.Camera)
-METHOD com.openggf.mods.world.DirectedWorldPresenter public,static  com.openggf.game.GameServiceBundle$Builder enableDirectedScroll(com.openggf.game.GameServiceBundle$Builder)
-METHOD com.openggf.mods.world.TerrainRehearsal public  boolean advance()
-METHOD com.openggf.mods.world.TerrainRehearsal public  boolean isClosed()
-METHOD com.openggf.mods.world.TerrainRehearsal public  com.openggf.mods.world.TerrainRehearsal$Sample sample()
-METHOD com.openggf.mods.world.TerrainRehearsal public  com.openggf.mods.world.TerrainRehearsal$Snapshot capture()
-METHOD com.openggf.mods.world.TerrainRehearsal public  int arrived()
-METHOD com.openggf.mods.world.TerrainRehearsal public  int nativeTicks()
-METHOD com.openggf.mods.world.TerrainRehearsal public  int settled()
-METHOD com.openggf.mods.world.TerrainRehearsal public  java.util.List<com.openggf.mods.world.TerrainRehearsal$Site> sites()
-METHOD com.openggf.mods.world.TerrainRehearsal public  void close()
-METHOD com.openggf.mods.world.TerrainRehearsal public  void present(com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.camera.Camera)
-METHOD com.openggf.mods.world.TerrainRehearsal public  void restore(com.openggf.mods.world.TerrainRehearsal$Snapshot)
-METHOD com.openggf.mods.world.TerrainRehearsal public,static  com.openggf.mods.world.TerrainRehearsal prepare(com.openggf.level.Level,com.openggf.game.GameModule,int,int,com.openggf.sprites.art.SpriteArtSet,int,int,int,int,int,int)
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean airborne()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean flipX()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean flipY()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  boolean grounded()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  double x()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  double y()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int angle()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int animation()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int groundSpeed()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int mappingFrame()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int xSpeed()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public  int yRadius()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public,final  boolean equals(java.lang.Object)
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public,final  int hashCode()
-METHOD com.openggf.mods.world.TerrainRehearsal$Sample public,final  java.lang.String toString()
-METHOD com.openggf.mods.world.TerrainRehearsal$Site public  int floorY()
-METHOD com.openggf.mods.world.TerrainRehearsal$Site public  int x()
-METHOD com.openggf.mods.world.TerrainRehearsal$Site public  int y()
-METHOD com.openggf.mods.world.TerrainRehearsal$Site public,final  boolean equals(java.lang.Object)
-METHOD com.openggf.mods.world.TerrainRehearsal$Site public,final  int hashCode()
-METHOD com.openggf.mods.world.TerrainRehearsal$Site public,final  java.lang.String toString()
 METHOD com.openggf.net.chat.EnglishQuickChat public,static  java.lang.String text(com.openggf.net.protocol.QuickChatPhrase,java.lang.String)
 METHOD com.openggf.net.chat.QuickChatContent public  com.openggf.net.protocol.QuickChatPhrase phrase()
 METHOD com.openggf.net.chat.QuickChatContent public  int act()
@@ -15580,6 +15548,9 @@ METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public  java.util.Lis
 METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public,final  int hashCode()
 METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.runtime.DirectedWorldPresenter public  void close()
+METHOD com.openggf.stageplay.runtime.DirectedWorldPresenter public  void draw(com.openggf.graphics.GraphicsManager,com.openggf.level.LevelManager,com.openggf.camera.Camera)
+METHOD com.openggf.stageplay.runtime.DirectedWorldPresenter public,static  com.openggf.game.GameServiceBundle$Builder enableDirectedScroll(com.openggf.game.GameServiceBundle$Builder)
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding public  boolean current(com.openggf.game.mode.CourseControl)
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding public  com.openggf.stageplay.runtime.StageplayNativeBinding$State capture()
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding public  void abandon()
@@ -15595,6 +15566,39 @@ METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public  java.l
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public,final  int hashCode()
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  boolean advance()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  boolean isClosed()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  com.openggf.stageplay.runtime.TerrainRehearsal$Sample sample()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot capture()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  int arrived()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  int nativeTicks()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  int settled()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  java.util.List<com.openggf.stageplay.runtime.TerrainRehearsal$Site> sites()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  void close()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  void present(com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.camera.Camera)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  void restore(com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public,static  com.openggf.stageplay.runtime.TerrainRehearsal prepare(com.openggf.level.Level,com.openggf.game.GameModule,int,int,com.openggf.sprites.art.SpriteArtSet,int,int,int,int,int,int)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean airborne()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean flipX()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean flipY()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean grounded()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  double x()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  double y()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int angle()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int animation()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int groundSpeed()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int mappingFrame()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int xSpeed()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int yRadius()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public,final  int hashCode()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public  int floorY()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public  int x()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public  int y()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public,final  int hashCode()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public,final  java.lang.String toString()
 METHOD com.openggf.tools.disasm.CompressionType public  java.lang.String getDisplayName()
 METHOD com.openggf.tools.disasm.CompressionType public  java.lang.String getExtension()
 METHOD com.openggf.tools.disasm.CompressionType public,static  com.openggf.tools.disasm.CompressionType fromExtension(java.lang.String)
@@ -15968,9 +15972,6 @@ NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$H
 NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$Tone
 NESTED com.openggf.mods.ui.TextLayout com.openggf.mods.ui.TextLayout$Alignment
 NESTED com.openggf.mods.ui.TextLayout com.openggf.mods.ui.TextLayout$Metrics
-NESTED com.openggf.mods.world.TerrainRehearsal com.openggf.mods.world.TerrainRehearsal$Sample
-NESTED com.openggf.mods.world.TerrainRehearsal com.openggf.mods.world.TerrainRehearsal$Site
-NESTED com.openggf.mods.world.TerrainRehearsal com.openggf.mods.world.TerrainRehearsal$Snapshot
 NESTED com.openggf.net.client.ClientRaceSession com.openggf.net.client.ClientRaceSession$Phase
 NESTED com.openggf.net.client.GhostStreamPublisher com.openggf.net.client.GhostStreamPublisher$BinarySender
 NESTED com.openggf.net.client.MasterDiscoveryException com.openggf.net.client.MasterDiscoveryException$Reason
@@ -16177,6 +16178,9 @@ NESTED com.openggf.stageplay.StageplayTimeline com.openggf.stageplay.StageplayTi
 NESTED com.openggf.stageplay.StageplayTimeline com.openggf.stageplay.StageplayTimeline$WorldSample
 NESTED com.openggf.stageplay.runtime.StageplayNativeBinding com.openggf.stageplay.runtime.StageplayNativeBinding$FinishMode
 NESTED com.openggf.stageplay.runtime.StageplayNativeBinding com.openggf.stageplay.runtime.StageplayNativeBinding$State
+NESTED com.openggf.stageplay.runtime.TerrainRehearsal com.openggf.stageplay.runtime.TerrainRehearsal$Sample
+NESTED com.openggf.stageplay.runtime.TerrainRehearsal com.openggf.stageplay.runtime.TerrainRehearsal$Site
+NESTED com.openggf.stageplay.runtime.TerrainRehearsal com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot
 PERMITS com.openggf.audio.rewind.AudioCommand com.openggf.audio.rewind.AudioCommand$ChangeMusicTempo
 PERMITS com.openggf.audio.rewind.AudioCommand com.openggf.audio.rewind.AudioCommand$EndMusicOverride
 PERMITS com.openggf.audio.rewind.AudioCommand com.openggf.audio.rewind.AudioCommand$FadeOutMusic
@@ -18402,21 +18406,6 @@ RECORD-COMPONENT com.openggf.mods.ui.FocusRegions$Region x int
 RECORD-COMPONENT com.openggf.mods.ui.FocusRegions$Region y int
 RECORD-COMPONENT com.openggf.mods.ui.SceneMenuChrome$Hint key java.lang.String
 RECORD-COMPONENT com.openggf.mods.ui.SceneMenuChrome$Hint label java.lang.String
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample airborne boolean
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample angle int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample animation int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample flipX boolean
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample flipY boolean
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample groundSpeed int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample grounded boolean
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample mappingFrame int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample x double
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample xSpeed int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample y double
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Sample yRadius int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Site floorY int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Site x int
-RECORD-COMPONENT com.openggf.mods.world.TerrainRehearsal$Site y int
 RECORD-COMPONENT com.openggf.net.chat.QuickChatContent act int
 RECORD-COMPONENT com.openggf.net.chat.QuickChatContent gameId java.lang.String
 RECORD-COMPONENT com.openggf.net.chat.QuickChatContent phrase com.openggf.net.protocol.QuickChatPhrase
@@ -19218,6 +19207,21 @@ RECORD-COMPONENT com.openggf.stageplay.StageplayTimeline$WorldSample rings java.
 RECORD-COMPONENT com.openggf.stageplay.StageplayTimeline$WorldSample vIntRunCount int
 RECORD-COMPONENT com.openggf.stageplay.runtime.StageplayNativeBinding$State actorId java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.runtime.StageplayNativeBinding$State entry com.openggf.game.mode.CourseControl$DirectedPlayerState
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample airborne boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample angle int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample animation int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample flipX boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample flipY boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample groundSpeed int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample grounded boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample mappingFrame int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample x double
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample xSpeed int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample y double
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample yRadius int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Site floorY int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Site x int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Site y int
 TYPE annotation public,abstract com.openggf.architecture.CompositionRoot SUPER <none>
 TYPE annotation public,abstract com.openggf.game.ModApi SUPER <none>
 TYPE annotation public,abstract com.openggf.game.rewind.RewindTransient SUPER <none>
@@ -19438,8 +19442,6 @@ TYPE class public,final com.openggf.mods.ui.SceneMenuChrome SUPER java.lang.Obje
 TYPE class public,final com.openggf.mods.ui.TextLayout SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.UiPrimitives SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.world.DetachedSectionArtBank SUPER java.lang.Object
-TYPE class public,final com.openggf.mods.world.DirectedWorldPresenter SUPER java.lang.Object
-TYPE class public,final com.openggf.mods.world.TerrainRehearsal SUPER java.lang.Object
 TYPE class public,final com.openggf.net.chat.EnglishQuickChat SUPER java.lang.Object
 TYPE class public,final com.openggf.net.client.ClientRaceSession SUPER java.lang.Object
 TYPE class public,final com.openggf.net.client.DirectRoomRegistration SUPER java.lang.Object
@@ -19474,7 +19476,9 @@ TYPE class public,final com.openggf.sprites.playable.TailsCarryController SUPER 
 TYPE class public,final com.openggf.stageplay.StageplayDialogue SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayPlayback SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayTimeline SUPER java.lang.Object
+TYPE class public,final com.openggf.stageplay.runtime.DirectedWorldPresenter SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.runtime.StageplayNativeBinding SUPER java.lang.Object
+TYPE class public,final com.openggf.stageplay.runtime.TerrainRehearsal SUPER java.lang.Object
 TYPE class public,static com.openggf.debug.MemoryStats$Snapshot SUPER java.lang.Object
 TYPE class public,static com.openggf.level.Palette$Color SUPER java.lang.Object
 TYPE class public,static com.openggf.level.WaterSystem$DynamicWaterState SUPER java.lang.Object
@@ -19497,8 +19501,8 @@ TYPE class public,static,final com.openggf.level.LevelPatch$Selection SUPER java
 TYPE class public,static,final com.openggf.level.SeamlessLevelTransitionRequest$Builder SUPER java.lang.Object
 TYPE class public,static,final com.openggf.level.objects.SubpixelMotion$State SUPER java.lang.Object
 TYPE class public,static,final com.openggf.level.objects.art.ObjectArtBundle$Builder SUPER java.lang.Object
-TYPE class public,static,final com.openggf.mods.world.TerrainRehearsal$Snapshot SUPER java.lang.Object
 TYPE class public,static,final com.openggf.net.client.RaceClient$JoinRejectedException SUPER java.lang.RuntimeException
+TYPE class public,static,final com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot SUPER java.lang.Object
 TYPE enum public,final com.openggf.audio.GameMusic SUPER java.lang.Enum<com.openggf.audio.GameMusic>
 TYPE enum public,final com.openggf.audio.GameSound SUPER java.lang.Enum<com.openggf.audio.GameSound>
 TYPE enum public,final com.openggf.configuration.SonicConfiguration SUPER java.lang.Enum<com.openggf.configuration.SonicConfiguration>
@@ -20377,8 +20381,6 @@ TYPE record public,static,final com.openggf.mods.scene.art.SpriteComposition$Pla
 TYPE record public,static,final com.openggf.mods.scene.art.TitleCardPresentation$Position SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.ui.FocusRegions$Region SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.ui.SceneMenuChrome$Hint SUPER java.lang.Record
-TYPE record public,static,final com.openggf.mods.world.TerrainRehearsal$Sample SUPER java.lang.Record
-TYPE record public,static,final com.openggf.mods.world.TerrainRehearsal$Site SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.client.RaceClient$Control SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.client.RaceClient$Disconnected SUPER java.lang.Record
 TYPE record public,static,final com.openggf.net.client.RaceClient$GhostData SUPER java.lang.Record
@@ -20524,6 +20526,8 @@ TYPE record public,static,final com.openggf.stageplay.StageplayTimeline$PuppetSa
 TYPE record public,static,final com.openggf.stageplay.StageplayTimeline$TransitionPose SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayTimeline$WorldSample SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.runtime.StageplayNativeBinding$State SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.runtime.TerrainRehearsal$Sample SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.runtime.TerrainRehearsal$Site SUPER java.lang.Record
 TYPE-ANNOTATION com.openggf.SpritePriorityLayerHook @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.SpritePriorityLayerHook @java.lang.FunctionalInterface
 TYPE-ANNOTATION com.openggf.architecture.CompositionRoot @com.openggf.game.ModApi
@@ -21586,11 +21590,6 @@ TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Metrics @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Metrics @java.lang.FunctionalInterface
 TYPE-ANNOTATION com.openggf.mods.ui.UiPrimitives @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.world.DetachedSectionArtBank @com.openggf.game.ModApi
-TYPE-ANNOTATION com.openggf.mods.world.DirectedWorldPresenter @com.openggf.game.ModApi
-TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal @com.openggf.game.ModApi
-TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal$Sample @com.openggf.game.ModApi
-TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal$Site @com.openggf.game.ModApi
-TYPE-ANNOTATION com.openggf.mods.world.TerrainRehearsal$Snapshot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.chat.EnglishQuickChat @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.chat.QuickChatContent @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.client.ClientRaceSession @com.openggf.game.ModApi
@@ -21877,9 +21876,14 @@ TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$PuppetSample @com.opengg
 TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$PuppetStatus @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$TransitionPose @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$WorldSample @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.DirectedWorldPresenter @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.runtime.StageplayNativeBinding @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.runtime.StageplayNativeBinding$FinishMode @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.runtime.StageplayNativeBinding$State @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal$Sample @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal$Site @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.tools.disasm.CompressionType @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.util.IntIndexedView @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.util.ShortIndexedView @com.openggf.game.ModApi

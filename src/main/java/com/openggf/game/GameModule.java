@@ -956,4 +956,27 @@ public interface GameModule {
         }
         return -1;
     }
+
+    /**
+     * Checks whether the main player is in an established game-specific native flight
+     * custody state (for example {@code "ESCORT"} on Sonic 2's Sky Chase Tornado prelude
+     * or {@code "FINALE"} in Sonic 3 &amp; Knuckles' Doomsday Zone).
+     */
+    default boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return false;
+    }
+
+    /**
+     * Resolves optional game-specific detached ROM sprite sheets (such as standalone boss
+     * archives or foreground crops) into {@code sheets} without submitting native PLCs or
+     * mutating live VRAM.
+     */
+    default void resolveDetachedSectionSheets(com.openggf.level.Level level,
+            com.openggf.data.Rom rom, com.openggf.data.RomByteReader reader,
+            int zone, int act, java.util.Set<String> wanted,
+            java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
+            throws java.io.IOException {
+        // Default no-op
+    }
 }

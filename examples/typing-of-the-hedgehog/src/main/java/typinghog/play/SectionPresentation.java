@@ -3,7 +3,7 @@ package typinghog.play;
 import com.openggf.camera.Camera;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.LevelManager;
-import com.openggf.mods.world.DirectedWorldPresenter;
+import com.openggf.stageplay.runtime.DirectedWorldPresenter;
 
 /**
  * Draw-only projection of the held native world. Delegates to the supported
