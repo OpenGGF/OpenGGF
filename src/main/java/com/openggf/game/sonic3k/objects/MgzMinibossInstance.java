@@ -495,7 +495,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             return;
         }
 
-        if (renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider s3kProvider) {
+        if (Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider s3kProvider) {
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_MINIBOSS);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_MINIBOSS_SPIRE);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_MINIBOSS_DEBRIS);

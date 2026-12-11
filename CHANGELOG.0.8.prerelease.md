@@ -2237,6 +2237,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
+  S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
+  coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
+  and valley), and S3K star posts, special-stage rings, Super and Hyper stars, boss
+  art and PLC loads behind the mod's art also missed S3K's art banks.
+
 - **S3K Chaos Mode** menus play the native S3K cursor click (`sfx_Switch`, $5B)
   when the cursor moves or a setting changes, on the title menu and the pause
   menu. Title-menu cues (Back, launch, refused save) now play at once instead of

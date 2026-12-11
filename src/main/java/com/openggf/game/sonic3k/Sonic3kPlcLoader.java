@@ -392,7 +392,7 @@ public final class Sonic3kPlcLoader {
             return null;
         }
         var provider = renderManager.getArtProvider();
-        if (provider instanceof Sonic3kObjectArtProvider s3kProvider) {
+        if (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3kProvider) {
             return s3kProvider;
         }
         return null;

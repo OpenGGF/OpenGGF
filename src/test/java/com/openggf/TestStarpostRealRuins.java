@@ -222,6 +222,11 @@ class TestStarpostRealRuins {
         runner.stepIdleFrames(1900);
         assertTrue(player().isInWater()); assertFalse(player().getDead());
         assertEquals(30,player().getDrowningController().getRemainingAir(),"native Bubble Shield breathes");
+        // The mod's ROM object art wraps S3K's provider; the shield must still reach S3K's art banks
+        // (Obj_BubbleShield's DPLC art), or it draws the wireframe fallback.
+        var artProvider=GameServices.module().getObjectArtProvider();
+        assertInstanceOf(com.openggf.game.ObjectArtOverlayProvider.class,artProvider,"mod art overlays the S3K provider");
+        assertNotNull(com.openggf.game.sonic3k.Sonic3kObjectArtProvider.of(artProvider),"S3K art banks behind the overlay");
         call(field(game,"inventory"),"select",1); player().removeShield();
         for(int f=0;f<2050 && call(ruins,"exit")==null;f++) runner.stepIdleFrames(1);
         assertTrue(player().isDrowningDeath()); assertEquals(ActExit.FAINTED,call(ruins,"exit"));
