@@ -39,6 +39,18 @@ class TestBossRushRecords {
     }
 
     @Test
+    void sharedStockHasItsOwnPersonalBests() {
+        var shared = new BossRushSettings(defaults.rings(), defaults.lives(), defaults.lifeLoss(), defaults.character(),
+                BossRushSettings.RestStopSupplies.SHARED_STOCK);
+        assertNotEquals(defaults.fingerprint(), shared.fingerprint());
+        assertTrue(records().save(defaults, result(true, 200, 30)));
+        assertEquals(BossRushRecords.NO_BEST, records().load(shared, route).total());
+        assertTrue(records().save(shared, result(true, 190, 25)));
+        assertEquals(190, records().load(shared, route).total());
+        assertEquals(200, records().load(defaults, route).total());
+    }
+
+    @Test
     void gameOverStoresClearedSplitsWithoutPublishingATotal() {
         assertTrue(records().save(defaults, result(false, 120, 15)));
         var reloaded = records().load(defaults, route);

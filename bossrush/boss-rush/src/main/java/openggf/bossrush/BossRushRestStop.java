@@ -5,19 +5,27 @@ import com.openggf.game.ShieldType;
 import com.openggf.mods.run.RunHandle;
 
 final class BossRushRestStop {
+    private static final int RINGS_PER_TAKE = 3;
+
     enum Choice { CONTINUE, SHIELD, RINGS }
+
+    record Stock(int rings, int shields) {
+        static Stock full() { return new Stock(10, 3); }
+    }
 
     private final BossRushSettings.RestStopSupplies supplies;
     private final int splitCount;
+    private Stock stock;
     private Choice selected = Choice.CONTINUE;
     private int splitIndex;
     private boolean shieldTaken;
     private boolean ringsTaken;
     private boolean continued;
 
-    BossRushRestStop(BossRushSettings.RestStopSupplies supplies, int splitCount) {
+    BossRushRestStop(BossRushSettings.RestStopSupplies supplies, int splitCount, Stock stock) {
         this.supplies = supplies;
         this.splitCount = splitCount;
+        this.stock = stock;
         splitIndex = splitCount - 1;
     }
 
@@ -40,13 +48,22 @@ final class BossRushRestStop {
             case SHIELD -> {
                 if (shieldAvailable(handle.playerShield())) {
                     handle.setPlayerLoadout(handle.playerRings(), ShieldType.BASIC);
-                    shieldTaken = true;
+                    if (usesSharedStock()) {
+                        stock = new Stock(stock.rings(), stock.shields() - 1);
+                    } else {
+                        shieldTaken = true;
+                    }
                 }
             }
             case RINGS -> {
                 if (ringsAvailable()) {
-                    handle.setPlayerLoadout(handle.playerRings() + ringGrant(), handle.playerShield());
-                    ringsTaken = true;
+                    int grant = ringGrant();
+                    handle.setPlayerLoadout(handle.playerRings() + grant, handle.playerShield());
+                    if (usesSharedStock()) {
+                        stock = new Stock(stock.rings() - grant, stock.shields());
+                    } else {
+                        ringsTaken = true;
+                    }
                 }
             }
         }
@@ -64,11 +81,17 @@ final class BossRushRestStop {
 
     int splitIndex() { return splitIndex; }
 
-    boolean shieldAvailable(ShieldType shield) { return !shieldTaken && shield == null; }
+    boolean usesSharedStock() { return supplies == BossRushSettings.RestStopSupplies.SHARED_STOCK; }
 
-    boolean ringsAvailable() { return !ringsTaken; }
+    Stock stock() { return stock; }
 
-    int ringGrant() { return supplies.rings; }
+    boolean shieldAvailable(ShieldType shield) {
+        return shield == null && (usesSharedStock() ? stock.shields() > 0 : !shieldTaken);
+    }
+
+    boolean ringsAvailable() { return usesSharedStock() ? stock.rings() > 0 : !ringsTaken; }
+
+    int ringGrant() { return usesSharedStock() ? Math.min(stock.rings(), RINGS_PER_TAKE) : RINGS_PER_TAKE; }
 
     boolean continued() { return continued; }
 }

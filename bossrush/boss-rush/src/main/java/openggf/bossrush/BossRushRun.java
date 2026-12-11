@@ -19,11 +19,11 @@ import java.util.Map;
 final class BossRushRun implements RunHost {
     private final BossRushSettings settings;
     private final List<BossRushEncounter> route;
-    private final Loadout startingLoadout;
+    private final Entry startingEntry;
     private final List<Split> splits = new ArrayList<>();
     private final Map<BossRushEncounter, Integer> clearedBestSplits = new HashMap<>();
     private final BossRushRecords.Bests previousBests;
-    private Loadout entryLoadout;
+    private Entry entry;
     private int remainingLives;
     private int encounterIndex;
     private int deaths;
@@ -45,8 +45,8 @@ final class BossRushRun implements RunHost {
         this.previousBests = previousBests;
         this.route = List.copyOf(route);
         remainingLives = settings.lives();
-        startingLoadout = new Loadout(settings.rings(), null);
-        entryLoadout = startingLoadout;
+        startingEntry = new Entry(settings.rings(), null, BossRushRestStop.Stock.full());
+        entry = startingEntry;
     }
 
     void launch(SceneGameplay gameplay) {
@@ -59,7 +59,7 @@ final class BossRushRun implements RunHost {
             return false;
         }
         encounterIndex = 0;
-        entryLoadout = startingLoadout;
+        entry = startingEntry;
         splits.clear();
         launch(gameplay);
         return true;
@@ -69,7 +69,7 @@ final class BossRushRun implements RunHost {
     public void onLevelReady(RunLevelStart start) {
         phase = Phase.APPROACH;
         attemptFrames = 0;
-        handle.setPlayerLoadout(entryLoadout.rings(), entryLoadout.shield());
+        handle.setPlayerLoadout(entry.rings(), entry.shield());
         handle.setHudTime(totalFrames);
         handle.setHudTimeHundredths(true);
     }
@@ -79,7 +79,7 @@ final class BossRushRun implements RunHost {
         if (phase == Phase.START_RUNWAY) {
             // Retire the outgoing arena before the next native collision list is built.
             handle.startRunway(route.get(encounterIndex).departure().runway());
-            restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size());
+            restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock());
             phase = Phase.RUNWAY;
         }
         return true;
@@ -179,7 +179,7 @@ final class BossRushRun implements RunHost {
 
         var next = route.get(encounterIndex + 1);
         if (handle.advanceEncounter(next.destination())) {
-            entryLoadout = new Loadout(handle.playerRings(), handle.playerShield());
+            entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
             encounterIndex++;
             restStop = null;
             attemptFrames = 0;
@@ -269,7 +269,7 @@ final class BossRushRun implements RunHost {
 
     record Split(BossRushEncounter encounter, int frames, int totalFrames, Long splitDelta, Long totalDelta) { }
 
-    private record Loadout(int rings, ShieldType shield) { }
+    private record Entry(int rings, ShieldType shield, BossRushRestStop.Stock stock) { }
 
     private enum Phase { APPROACH, FIGHT, ESCAPE, START_RUNWAY, RUNWAY, RETRY, RESTART, DONE }
 }

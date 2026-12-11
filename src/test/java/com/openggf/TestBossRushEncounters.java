@@ -271,6 +271,62 @@ class TestBossRushEncounters {
         }
     }
 
+    @Test
+    void sharedStockRemainsDepletedAtTheSecondNativeRestCard() throws Exception {
+        boolean render = PresentationOffscreenTestContext.requested();
+        try (var context = render ? PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+            try {
+                boot(render);
+                if (render) initRulesCaptureDirectory();
+                open(new BossRushTestDriver(3, 3, false, false, true, 0, 1, 2)
+                        .withComparisonTimes(1_500, 455, 100, 260));
+
+                int elapsed = reachSharedStockRestStop(0, 0);
+                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+                assertEquals("SHIELD", driver.restStopFocus());
+                pressPad(GLFW_GAMEPAD_BUTTON_X);
+                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+                assertEquals("RINGS", driver.restStopFocus());
+                pressPad(GLFW_GAMEPAD_BUTTON_X);
+                assertSupplies(17, ShieldType.BASIC, "first shared-stock take");
+                assertTrue(driver.restStopOffersRings());
+                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+                pressPad(GLFW_GAMEPAD_BUTTON_X);
+                PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                advanceUntil(() -> GameServices.level().getCurrentZone() == 1, 600, "advance to Chemical Plant");
+                input.handleKeyEvent(right, GLFW_RELEASE);
+                driver.arenaStep = -1;
+
+                reachSharedStockRestStop(1, elapsed);
+                assertEquals("CONTINUE", driver.restStopFocus());
+                assertFalse(driver.restStopOffersShield(), "the first shield is still carried");
+                assertTrue(driver.restStopOffersRings());
+                saveOverlayCapture("rest-shared-stock-chemical-plant");
+            } finally {
+                if (render) {
+                    close();
+                    GraphicsManager.getInstance().cleanup();
+                }
+            }
+        }
+    }
+
+    private int reachSharedStockRestStop(int zone, int elapsed) throws Exception {
+        approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
+        player().setInvulnerableFrames(2_000);
+        if (zone == 0) {
+            driver.handle.setPlayerLoadout(14, null);
+        }
+        int split = defeat(elapsed);
+        advanceUntil(() -> GameServices.camera().getMaxX() > ARENA_MAX[zone], 850, "native escape opens the runway");
+        player().setInvulnerableFrames(0);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::restStopVisible, 600, "open the live rest card");
+        tick();
+        return elapsed + split;
+    }
+
     private void advanceSeamlessly(int source, int elapsed, int rings, ShieldType shield) throws Exception {
         PreparedLevelWorkerTestSync.awaitSubmittedWork();
         var level = GameServices.level();

@@ -30,14 +30,12 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     enum RestStopSupplies {
-        RESTOCK("Restock", 3);
+        RESTOCK("Restock"), SHARED_STOCK("Shared stock");
 
         final String label;
-        final int rings;
 
-        RestStopSupplies(String label, int rings) {
+        RestStopSupplies(String label) {
             this.label = label;
-            this.rings = rings;
         }
     }
 

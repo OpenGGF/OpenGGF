@@ -63,9 +63,10 @@ under the matching area heading; see the
 - **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways
   and seamless dissolves. Choose Sonic or Tails, starting rings, lives and whether
   a death retries the current arrival or starts the route again. Rings, shield
-  and lives carry between encounters. Each runway has an untimed rest stop
-  offering a plain shield and three rings. The fight HUD shows current times,
-  personal-best targets and deltas for completed splits. Clear and game-over
+  and lives carry between encounters. Each runway has an untimed rest stop.
+  Restock offers a plain shield and three rings at each stop. Shared stock draws
+  from ten rings and three plain shields across the run. The fight HUD shows
+  current times, personal-best targets and deltas for completed splits. Clear and game-over
   results show the splits, deaths, retries and remaining supplies, with local
   records for each ruleset.
 

@@ -64,15 +64,22 @@ final class BossRushPresentation {
         if (splits.size() > 1) {
             splitText = "<" + splitText + ">";
         }
-        String info = "Next: " + next.name() + " Rings " + rings + " Shield: "
-                + (shield == null ? "none" : "plain");
+        String info = "Next: " + next.name();
+        if (stop.usesSharedStock()) {
+            var stock = stop.stock();
+            info += "  Stock: " + ringCount(stock.rings()) + ", " + stock.shields()
+                    + (stock.shields() == 1 ? " shield" : " shields");
+        } else {
+            info += " Rings " + rings + " Shield: " + (shield == null ? "none" : "plain");
+        }
         if (split.totalDelta() != null) {
             info += " Run " + signedTime(split.totalDelta());
         }
         boolean shieldAvailable = stop.shieldAvailable(shield);
         boolean ringsAvailable = stop.ringsAvailable();
         String shieldText = "Shield";
-        String ringText = stop.ringGrant() + " rings";
+        int grant = stop.ringGrant();
+        String ringText = grant == 0 ? "Rings" : ringCount(grant);
         int actionsWidth = buttonWidth("Continue") + buttonWidth(shieldText) + buttonWidth(ringText) + 4;
         int width = Math.max(NameFont.width(info), NameFont.width(splitText) + 6 + actionsWidth) + 2 * PLATE_PAD;
         int x = canvas.width() - MARGIN - width;
@@ -85,6 +92,10 @@ final class BossRushPresentation {
         x += restButton(canvas, stop, BossRushRestStop.Choice.CONTINUE, "Continue", true, x, y + 15) + 2;
         x += restButton(canvas, stop, BossRushRestStop.Choice.SHIELD, shieldText, shieldAvailable, x, y + 15) + 2;
         restButton(canvas, stop, BossRushRestStop.Choice.RINGS, ringText, ringsAvailable, x, y + 15);
+    }
+
+    private static String ringCount(int rings) {
+        return rings + (rings == 1 ? " ring" : " rings");
     }
 
     private static int buttonWidth(String label) {
