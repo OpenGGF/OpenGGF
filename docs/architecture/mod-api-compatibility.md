@@ -5,6 +5,14 @@ carried by `develop` and `next` after the 0.6 release rollover. No Mod API basel
 has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
 annotation marks its roots.
 
+`com.openggf.mods.ui.MenuSounds` lets creator title providers and level input overlays
+play menu sounds where no gameplay observation callback exists. `playNative(int)` plays
+a native sound queue ID of the current game and rejects IDs outside 1..255;
+`play(GameSound)` plays the current game's mapping of a semantic sound. Neither hands
+creators the audio manager, a session or a service locator. `MutatorConfigurationScreen`
+cues use the same entry point. The descriptor and `ModApiVersion` remain unpublished
+candidate `0.7.0`; the normalized signature pin includes the new class.
+
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend
