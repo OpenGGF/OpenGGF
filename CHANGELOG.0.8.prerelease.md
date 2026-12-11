@@ -604,6 +604,10 @@ under the matching area heading; see the
 - **Angel Island and Lava Reef breakable rocks** keep their placement attached
   to the first piece of debris until it falls out of view. A special-stage
   return can reload the rock if that piece was still active at entry.
+  A rock keeps its push state when a push slides it, so stepping away
+  releases the player's push on the next pass. Tails keeps his push while
+  his offscreen collision pass is skipped, and the rock's next active miss
+  restarts his Walk animation, as the cartridge does.
 
 - **S3K bonus stages** keep only the two native bonus title elements.
   Pachinko's energy beams follow the level clock, preserving the order
@@ -834,7 +838,6 @@ under the matching area heading; see the
   The wall ride clears the rider's roll and approach angle when it takes
   control and holds its last pose through release.
   Sinking rocks start rising as soon as their last rider transfers to
-  another object. The miniboss spends the active slam
   another object. Rising spike platforms clear the player's push state
   when the player leaves their side. The miniboss spends the active slam
   countdown on its fatal dispatch, preserving the timing of the signpost

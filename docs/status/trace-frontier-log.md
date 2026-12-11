@@ -3661,3 +3661,44 @@ Not yet run: the Knuckles recapture itself. L10 owns it.
   checkpoint carries all of them. The rings come from L2's recaptured
   `ring_consumed` aux in the Tails, Sonic and Tails, Mega and Knuckles runs.
 - Next owner: L1, Tails LRZ3 f8938 (Tails Y speed after the miniboss).
+
+### 2026-12-10 — Angel Island and Lava Reef rock push latch after a push slide
+
+The rock's own push release, which bundle 6 left out, cleared the player's
+push whenever the checkpoint reported no current contact. That release
+hid a separate defect. On the Sonic + Tails AIZ zone slice without it,
+f4352 keeps Sonic's status at `$21` where the cartridge records `$01`.
+Slot 10 holds pushable rock `$1FAF2` (subtype `$22`, status `$60`) at
+`($28AF,$0442)`. At f4351 `AIZLRZEMZRock_UpdatePlayerPushOffset`
+(sonic3k.asm:44513-44539) moves the rock and Tails one pixel left. Sonic,
+still at X `$28D2`, is outside the rock's side range on the next pass.
+The cartridge then takes `loc_1E0A2` / `sub_1E0C2`
+(sonic3k.asm:41557-41577): the rock's status byte still has P1's push
+bit, so it writes Walk and clears `Status_Push`, and the rock's status
+becomes `$00`.
+
+A probe on the engine showed the solver reaching its miss tail with no
+object push bit for Sonic. The rock's `updateDynamicSpawn` had rebuilt
+its spawn after the move, and the solid latch key that held the bit
+changed with it. The rock now keys its solid latches on the instance, as
+the Lava Reef moving platform already does, and the release stays in the
+solid routine.
+
+Strict reports on base `4930182598` and on candidate `7cbb7a851f`:
+
+| Strict replay | Base first mismatch | Candidate first mismatch | Errors |
+| --- | --- | --- | ---: |
+| Sonic + Tails AIZ zone slice | green | green | 0 → 0 |
+| Sonic + Tails LRZ | f12000 Tails X `$1CCC/$1CCD` | f38840 routine `$00/$02` | 4,821 → 12 |
+| Complete LRZ | f15065 Tails X `$21FF/$2200` | f19208 rings `1/0` | 3,308 → 2,729 |
+
+Neither LRZ replay has a newly divergent row. Sonic + Tails LRZ clears
+26,816 rows and complete LRZ clears 4,122. Their added pairs (2 and 18)
+are all on rows that already failed on base. The focused tests cover a
+pushed rock that slides and then sees an out-of-range miss, and the
+offscreen sidekick case from `6c8f3de241` / `be00ea1ea1`.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestSolidObjectManager,TestAizLrzRockPlayerParticipation" test -B
+```
