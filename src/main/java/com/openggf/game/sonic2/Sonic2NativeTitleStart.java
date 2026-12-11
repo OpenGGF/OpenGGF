@@ -98,7 +98,8 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                         steps.get("SpawnPlayer"), steps.get("ResetPlayerState"), steps.get("InitCamera"),
                         steps.get("ResetSkyChaseScroll"), steps.get("InitLevelEvents"),
                         steps.get("SpawnSidekick"), steps.get("InitNativePlayerSpeedWords"))),
-                phase(Phase.INITIAL_PLACEMENT, program.placement(), List.of(steps.get("InitRings"),
+                phase(Phase.INITIAL_PLACEMENT, program.placement(), List.of(
+                        steps.get("InstallWaterSurfaceObjects"), steps.get("InitRings"),
                         new InitStep("PrepareNativePlacement",
                                 "Level_FromCheckpoint (s2.asm:4980-5008) populates the first RunObjects pass", () -> {
                                     NativeLevelLoadAccess.prepareInitialObjects(level);
@@ -183,6 +184,12 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
             throw new IllegalStateException("This initial pass has no qualified second player dispatch yet");
         }
         level.prepareTouchResponseSnapshots();
+        // Obj01_Init's addq.b #2,routine(a0) (s2.asm:36179-36180; lock-on
+        // docs/kis2disasm/s2.asm:37780-37781) replaces the routine byte that
+        // loc_60DE's slot clear left at zero, then falls through to Obj01_Control.
+        // Leaving the zero override published hides a later death (routine 6)
+        // from RunObjects' dead-player check (s2.asm:29805-29822).
+        player.setObjectRoutineOverride(null);
         preparedArt = PlayableAnimationInternalAccess.prepareInitialNativeDplc(
                 player.getAnimationManager(), sprites::updateWithoutInput);
     }

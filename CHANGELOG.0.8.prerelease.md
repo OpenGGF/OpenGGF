@@ -737,6 +737,13 @@ under the matching area heading; see the
 - **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
   and Death Egg. The selected team returns when a later level supports it.
   Retrying Sky Chase resets the Tornado's direction and vertical scroll.
+  Loading Sky Chase also starts the Tornado moving, as the cartridge does, so
+  the plane and its rider advance during the title card.
+
+- **Sonic 2** freezes level objects again when the player dies after a fresh
+  level load. The load had left the player's routine at its cleared value,
+  so the cartridge's dead-player object pass never ran and objects such as the
+  Tornado's pilot kept animating.
 
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
@@ -1321,6 +1328,8 @@ under the matching area heading; see the
   their roll animation when they pass a nearby monitor without landing on it.
   The boss retains any remaining hit cooldown while it switches weapons and
   resumes the countdown after the next hit.
+  The oil surface is now an object in its reserved slot, as on the cartridge,
+  so it runs in the level's first object pass and survives a placement reset.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while
@@ -1355,12 +1364,23 @@ under the matching area heading; see the
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
   Routine-zero interrupts during wet title loads publish the selected palette
-  while retaining the previous sprite table.
+  while retaining the previous sprite table. Chemical Plant and Aquatic Ruin
+  now dispatch the two reserved water-surface objects before the layout objects.
 
 - **Sonic 2 Chemical Plant:** blue balls use the previous sprite pass to decide
   which gloop sounds to queue, matching the cartridge at screen edges and
   on the first launch. The sound driver handles alternating playback. The
   foreground pylon keeps its reserved slot, preserving spin-tube handoff order.
+  A Grabber's box, legs and string are now separate objects in their own
+  slots. They run in the same object pass as the cartridge and clear their
+  slots when the Grabber is gone. A Mystic Cave drawbridge's log child is
+  likewise an object that runs in the same pass; the drawbridge removes it
+  as it leaves.
+
+- **Star-post restarts after a death:** in Sonic 1, Sonic 2 and Sonic 3 &
+  Knuckles, the act timer resumes from the time the star post saved, as on
+  the cartridge, instead of restarting at zero. The end-of-act time bonus
+  after such a restart now matches the cartridge.
 
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
@@ -3180,6 +3200,9 @@ under the matching area heading; see the
   resume actual ROM-backed work; credits use their native wait and fade loops.
   Generic ending callers retain their gameplay order, and failed initialization
   preserves the original error while cleaning up its owned continuation.
+  The KiS2 complete-emerald chain records native level-load initialization
+  timing for its 28 level entries after the cold load. Hill Top's tile decode
+  includes LoadZoneTiles' chunk-patch decompression alongside the primary one.
   Recorded physics, auxiliary observations and movie input are preserved exactly.
   The LRZ title owner submits its three enemy archives in native order,
   preventing a later results-art FIFO overflow. AIZ2 art preparation preserves

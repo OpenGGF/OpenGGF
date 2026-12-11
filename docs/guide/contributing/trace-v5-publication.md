@@ -65,7 +65,9 @@ manifest has `dynamic_art_gap_transitions`, including an empty array.
 <summary>S3K initialization timing streams</summary>
 
 S3K complete-run capture can opt into a run-root `initialization_timing.jsonl`
-stream. Its absolute BK2 row namespace, independently selected ROM-backed phase
+stream. S1 and KiS2 complete runs use the same `--initialization-timing` flag;
+KiS2 represents every Level entry after the cold load, and
+`TestCommittedKis2InitializationTimingFixture` pins its committed payload. Its absolute BK2 row namespace, independently selected ROM-backed phase
 identity and fail-closed service windows are distinct from comparison payloads.
 Freeze its exact native logical bytes and deterministic gzip bytes with the
 candidate inventory; installation requires the same explicit approval as other

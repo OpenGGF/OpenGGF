@@ -64,25 +64,18 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
         }
     }
 
-    @Override
-    public void updateReservedObjectSlots(int act, int frameCounter) {
+    /**
+     * One Obj07_Main pass (s2.asm:50145-50214), run by the reserved-slot
+     * {@code OilSurfaceObjectInstance} that Level_ChkWater installs at {@code Oil}
+     * (s2.asm:4965-4967). That slot sits after the player objects and before
+     * Dynamic_Object_RAM and Tails_Tails (s2.constants.asm), so Obj05 reads the
+     * {@code anim} a landing here writes through Sonic_ResetOnFloor_Part2
+     * (OOZ1 trace f346, OOZ2 f10684).
+     */
+    public void runOilSurface() {
         if (oilManager == null) {
             return;
         }
-        // ROM Obj07_Main (oil surface) runs during object processing, after the
-        // player object (docs/s2disasm/s2.asm:49659-49749). Its SST is the
-        // RESERVED slot `Oil` (aliased with WaterSurface1), which sits between
-        // the player objects and Dynamic_Object_RAM
-        // (docs/s2disasm/s2.constants.asm:1131-1137) - so it executes before
-        // every dynamic object and, crucially, before Tails_Tails (Obj05) in
-        // LevelOnly_Object_RAM (docs/s2disasm/s2.constants.asm:1144-1152).
-        // Obj05 reads `anim(a2)` at its own late execution point
-        // (docs/s2disasm/s2.asm:41735), so the Walk animation this landing
-        // writes via Sonic_ResetOnFloor_Part2 (docs/s2disasm/s2.asm:38127-38133)
-        // must already be visible to it. Running the oil surface in the
-        // post-camera level-event pass instead left Obj05 reading the stale Roll
-        // anim on the landing frame and minted a directional DPLC transfer the
-        // ROM never queues (OOZ1 trace f346, OOZ2 f10684).
         ObjectPlayerQuery playerQuery = playerQueryFromRuntime();
         for (PlayableEntity participant :
                 playerQuery.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
