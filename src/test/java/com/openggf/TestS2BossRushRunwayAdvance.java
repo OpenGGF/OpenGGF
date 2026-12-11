@@ -4,19 +4,28 @@ import com.openggf.camera.Camera;
 import com.openggf.control.InputActionMasks;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.PowerUpObject;
 import com.openggf.game.ShieldType;
+import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.objects.bosses.Sonic2ARZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2CPZBossInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
+import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.LevelManager;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
@@ -37,6 +46,7 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opentest4j.AssertionFailedError;
 
 import java.io.IOException;
@@ -44,6 +54,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -191,6 +202,197 @@ class TestS2BossRushRunwayAdvance {
             probe.captureInstallDifference(handoff.toString(), preview, live);
             assertSameRgb(preview, live, handoff + " installs the final preview background without a pop");
             assertSameRgb(outgoingTerrain, firstTerrain, handoff + " starts the dissolve at the last runway frame");
+        }
+    }
+
+    @ParameterizedTest(name = "retire lowering ARZ pillars: {0}")
+    @ValueSource(booleans = {false, true})
+    void installsAllBossRunwaysInOneLiveChain(boolean retireLoweringPillars) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested(),
+                "The rendered runway chain requires the configured surfaceless backend");
+        var handoffs = bossHandoffs();
+        var first = handoffs.getFirst().source();
+        var spec = new RunSpec("s2", first.zone(), first.act(), "sonic", GameplayRunPolicy.isolatedAct(), null);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, first.x(), first.y());
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), first.zone(), first.act(), settings);
+            beginPolicy(spec);
+            var handle = session.loop().beginHostedRun(spec, new RunHost() { }, reason -> { });
+            session.loop().announceHostedRunLevelReady(false);
+            handle.setPlayerLoadout(CARRIED_RINGS, ShieldType.BASIC);
+            var chain = new LiveBossChain(session, handle);
+            for (var handoff : handoffs) chain.advance(handoff, retireLoweringPillars);
+        }
+    }
+
+    /** Drives the native approach and escape inputs in the same world on both sides of every install. */
+    private static final class LiveBossChain {
+        private static final int RIGHT = AbstractPlayableSprite.INPUT_RIGHT;
+        private static final int LEFT = AbstractPlayableSprite.INPUT_LEFT;
+        private final GameplayCaptureSession session;
+        private final RunHandle handle;
+        private final RunwayBackgroundProbe probe = new RunwayBackgroundProbe();
+        private final Camera camera = GameServices.camera();
+        private final LevelManager level = GameServices.level();
+        private final GameplayModeContext mode = SessionManager.getCurrentGameplayMode();
+        private final AbstractPlayableSprite player;
+
+        private LiveBossChain(GameplayCaptureSession session, RunHandle handle) {
+            this.session = session;
+            this.handle = handle;
+            player = session.player();
+            probe.register();
+        }
+
+        private void advance(BossHandoff handoff, boolean retireLoweringPillars) throws Exception {
+            var source = handoff.source();
+            var target = handoff.target().encounter();
+            assertEquals(source.zone(), level.getCurrentZone());
+            int installs = level.preparedLevelInstallCount();
+            approach(source);
+            defeat(source);
+            // Exercise a hosted departure while the native ARZ pillars are still
+            // lowering. Their deletion normally clears the shared shake flag.
+            boolean retireShakingPillars = retireLoweringPillars && source.name().equals("ARZ");
+            if (retireShakingPillars) {
+                until(() -> GameServices.gameState().isScreenShakeActive(), 2, 0, false, "ARZ lowering rumble");
+            } else {
+                until(() -> camera.getMaxX() > source.arenaMax(), 850, 0, false, source.name() + " escape");
+            }
+            player.setInvulnerableFrames(0);
+            if (source.name().equals("HTZ")) step(0, false);
+            int departureX = source.name().equals("HTZ") ? 0x3090 : 0;
+            boolean jumpToBank = source.name().equals("HTZ");
+            if (jumpToBank) {
+                until(() -> !player.getAir() && player.getCentreX() >= 0x2FEC, 160, RIGHT, false, "HTZ escape ledge");
+            }
+            if (!retireShakingPillars) {
+                until(() -> player.getCentreX() >= departureX && (camera.getX() > source.arenaMax()
+                                || player.getCentreX() > source.arenaMax() + 0x128),
+                        200, RIGHT, jumpToBank, source.name() + " runway trigger");
+            }
+            int distanceToClear = source.arenaMax() + camera.getWidth() - camera.getX();
+            var runway = source.runway();
+            handle.startRunway(runway);
+            assertTrue(handle.prepareEncounter(target));
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            runToHandoff(source, runway, distanceToClear, jumpToBank);
+            var outgoing = probe.drawDissolveTerrain();
+            var preview = probe.last();
+            if (retireShakingPillars) {
+                assertTrue(GameServices.gameState().isScreenShakeActive(),
+                        "native pillar shake is still active at the install boundary");
+            }
+            assertTrue(handle.advanceEncounter(target));
+            step(RIGHT, false);
+            assertEquals(target.zone(), level.getCurrentZone());
+            assertEquals(target.act(), level.getCurrentAct());
+            assertEquals(installs + 1, level.preparedLevelInstallCount());
+            assertSame(mode, SessionManager.getCurrentGameplayMode());
+            assertTrue(handle.isActive());
+            assertEquals(target.centreX(), player.getCentreX());
+            assertEquals(target.centreY(), player.getCentreY());
+            probe.register();
+            var incoming = probe.drawDissolveTerrain();
+            var live = probe.last();
+            probe.captureInstallDifference("chain-" + handoff, preview, live);
+            assertSameRgb(preview, live, handoff + " chain background at install");
+            assertSameRgb(outgoing, incoming, handoff + " chain terrain at dissolve frame 0");
+            assertFalse(GameServices.gameState().isScreenShakeActive(), handoff + " starts with a cleared shake flag");
+        }
+
+        private void approach(BossEntry source) {
+            player.setInvulnerableFrames(2_000);
+            step(0, false);
+            int ledge = switch (source.name()) {
+                case "HTZ" -> 0x2EF0;
+                case "OOZ" -> 0x28EE;
+                default -> -1;
+            };
+            if (ledge >= 0) until(() -> player.getCentreX() >= ledge, 140, RIGHT, false, source.name() + " approach ledge");
+            until(() -> camera.getMinX() == source.arenaMin() && camera.getMaxX() == source.arenaMax(),
+                    260, RIGHT, ledge >= 0, source.name() + " arena lock");
+            if (source.name().equals("HTZ") || source.name().equals("CPZ")) {
+                until(() -> player.getXSpeed() <= 0, 75, LEFT, ledge >= 0, source.name() + " approach brake");
+            } else if (ledge >= 0) {
+                for (int i = 0; i < 26; i++) step(RIGHT, true);
+            }
+            for (int i = 0; i < 4; i++) step(0, false);
+        }
+
+        private void defeat(BossEntry source) {
+            until(() -> attackableBoss() != null, 700, 0, false, source.name() + " native boss");
+            var boss = attackableBoss();
+            if (boss instanceof Sonic2CNZBossInstance && boss.getState().invulnerabilityTimer != 0) {
+                int health = boss.getState().hitCount;
+                hit(boss, false);
+                until(() -> boss.getState().hitCount == health - 1 && boss.getState().invulnerabilityTimer == 0,
+                        150, 0, false, "CNZ first-hit recovery");
+            }
+            assertFalse(GameServices.gameState().isBossDefeatConfirmedThisStep());
+            hit(boss, true);
+            until(() -> GameServices.gameState().isBossDefeatConfirmedThisStep(), 12, 0, false,
+                    source.name() + " native defeat confirmation");
+        }
+
+        private AbstractBossInstance attackableBoss() {
+            return level.getObjectManager().getActiveObjects().stream()
+                    .filter(AbstractBossInstance.class::isInstance).map(AbstractBossInstance.class::cast)
+                    .filter(boss -> boss.getCollisionFlags() != 0 && !boss.getState().defeated && boss.getState().hitCount > 0)
+                    .filter(boss -> boss instanceof Sonic2CNZBossInstance
+                            || (boss instanceof Sonic2ARZBossInstance ? boss.getState().routine == 2
+                            : (boss.getCollisionFlags() & 0xC0) == 0xC0))
+                    .findFirst().orElse(null);
+        }
+
+        private void hit(AbstractBossInstance boss, boolean finalHit) {
+            level.getObjectManager().addDynamicObject(new AbstractObjectInstance(
+                    new ObjectSpawn(player.getCentreX(), player.getCentreY(), 0, 0, 0, false, 0), "Boss hit") {
+                @Override public void appendRenderCommands(List<GLCommand> commands) { }
+                @Override public void update(int frameCounter, PlayableEntity actor) {
+                    if (finalHit) boss.collapseToFinalHit();
+                    boss.onPlayerAttack(actor, null);
+                    setDestroyed(true);
+                }
+            });
+        }
+
+        private void runToHandoff(BossEntry source, RunHandle.Runway runway, int distanceToClear, boolean jumping) {
+            int jumpLead = switch (source.name()) {
+                case "EHZ", "CPZ", "ARZ" -> 0x40;
+                case "CNZ" -> 0xA0;
+                case "MCZ" -> 0x30;
+                default -> 0;
+            };
+            int start = camera.getX();
+            int wraps = 0;
+            for (int i = 0; i < 200; i++) {
+                int before = camera.getX();
+                if (wraps == 0 && jumpLead > 0 && before >= runway.wrapCameraX() - jumpLead) jumping = true;
+                step(RIGHT, jumping);
+                session.renderFrame();
+                if (camera.getX() < before) {
+                    wraps++;
+                    jumping = false;
+                }
+                if (wraps > 0 && camera.getX() + wraps * PERIOD - start >= distanceToClear && handle.encounterReady()) {
+                    assertTrue(probe.hasPreview());
+                    return;
+                }
+            }
+            fail(source.name() + " runway did not wrap and complete its preview");
+        }
+
+        private void until(BooleanSupplier done, int frames, int direction, boolean jump, String checkpoint) {
+            for (int i = 0; i < frames && !done.getAsBoolean(); i++) step(direction, jump);
+            assertTrue(done.getAsBoolean(), () -> checkpoint + " at camera " + camera.getX() + "," + camera.getY()
+                    + " player " + player.getCentreX() + "," + player.getCentreY());
+        }
+
+        private void step(int direction, boolean jump) {
+            session.step(new Bk2FrameInput(level.getFrameCounter(), direction,
+                    jump ? InputActionMasks.ACTION_B : 0, false, ""));
+            assertFalse(player.getDead(), () -> "alive in " + level.getCurrentZone() + " at " + player.getCentreX());
         }
     }
 

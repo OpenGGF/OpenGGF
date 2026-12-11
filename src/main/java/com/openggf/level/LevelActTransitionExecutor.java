@@ -115,8 +115,12 @@ final class LevelActTransitionExecutor {
         // next act. resetForLevel() models Level_ClrRam's `clearRAM
         // Tails_CPU_interact,$100` (:7653) and must not fire here.
         boolean reverseGravityActive = com.openggf.game.GameStateInternalAccess.nativeReverseGravity(gameState);
+        boolean retainScreenShake = encounter == null && gameState.isScreenShakeActive();
         gameState.resetForLevel();
         gameState.setReverseGravityActive(reverseGravityActive);
+        // A prepared hosted encounter enters a fresh level. Native in-place
+        // act changes keep the previous behavior because they skip level init.
+        gameState.setScreenShakeActive(retainScreenShake);
         if (request.preserveEndOfLevelActive()) {
             gameState.setEndOfLevelActive(endOfLevelActive);
         }

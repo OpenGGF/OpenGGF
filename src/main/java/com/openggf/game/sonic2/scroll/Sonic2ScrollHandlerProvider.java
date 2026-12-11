@@ -89,7 +89,7 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
             htzHandler = new SwScrlHtz(tables, bgCamera, detached);
             mczHandler = detached ? new SwScrlMcz(tables, () -> false) : new SwScrlMcz(tables);
             mtzHandler = new SwScrlMtz(bgCamera);
-            oozHandler = new SwScrlOoz(tables);
+            oozHandler = new SwScrlOoz(tables, detached);
             sczHandler = new SwScrlScz();
             wfzHandler = new SwScrlWfz(tables, bgCamera);
 
