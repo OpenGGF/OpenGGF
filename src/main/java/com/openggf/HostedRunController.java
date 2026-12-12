@@ -11,6 +11,9 @@ import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
 import com.openggf.game.ghost.GhostRenderRegistry;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.level.LevelFrameRuntimeAccess;
+import com.openggf.level.LevelManager;
 import com.openggf.mods.run.DeterminismFingerprint;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.PlayerPose;
@@ -168,10 +171,11 @@ final class HostedRunController {
     /** Holds the camera inside the run area after anything (level events) rewrote its bounds. */
     private void holdArea() {
         com.openggf.mods.run.RunArea area = spec == null ? null : spec.area();
-        if (area == null) {
+        var level = GameServices.levelOrNull();
+        if (area == null || LevelFrameRuntimeAccess.releasesLaunchArea(level)) {
             return;
         }
-        armAreaSpawn(GameServices.levelOrNull());
+        armAreaSpawn(level);
         if (!area.cameraFenced()) {
             return;
         }
@@ -214,6 +218,10 @@ final class HostedRunController {
         return levelCovered;
     }
 
+    private static boolean encounterControlAllowed() {
+        return TraceSessionLauncher.active() == null && !TraceSessionLauncher.isRunFrameDriverActive();
+    }
+
     /** Gives the run's characters a released controller while the host holds them. */
     private void applyControlHold() {
         var sprites = GameServices.spritesOrNull();
@@ -253,7 +261,7 @@ final class HostedRunController {
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         stopSpectating();
         actCompleteSeen = false;
-        if (spec.area() != null) {
+        if (spec.area() != null && !LevelFrameRuntimeAccess.releasesLaunchArea(GameServices.levelOrNull())) {
             holdArea();
             var camera = GameServices.cameraOrNull();
             if (spec.area().cameraFenced() && camera != null && camera.getFocusedSprite() != null) {
@@ -341,6 +349,9 @@ final class HostedRunController {
     boolean admitStep(InputHandler input) {
         if (host == null || leaveReason != null) {
             return true;
+        }
+        if (handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
+            LevelFrameRuntimeAccess.sampleEncounterReadiness(GameServices.levelOrNull(), encounterControlAllowed());
         }
         try {
             if (overlay != null) {
@@ -505,6 +516,18 @@ final class HostedRunController {
         return com.openggf.mods.run.NativePlayerPose.capture(sprite);
     }
 
+    void requestRetry(LevelManager level, GameplayModeContext mode, boolean actCompleted) {
+        int zone = mode != null && mode.getRunZone() >= 0 ? mode.getRunZone() : spec.zone();
+        int act = mode != null && mode.getRunAct() >= 0 ? mode.getRunAct() : spec.act();
+        level.getCheckpointState().clear();
+        LevelFrameRuntimeAccess.armEncounterRetrySpawn(level);
+        if (actCompleted) {
+            level.getTransitions().requestZoneAndAct(zone, act, true);
+        } else {
+            level.getTransitions().requestZoneAndAct(zone, act);
+        }
+    }
+
     boolean consumeRetry() {
         boolean requested = retryRequested;
         retryRequested = false;
@@ -590,6 +613,7 @@ final class HostedRunController {
             return;
         }
         RunHost ended = host;
+        LevelFrameRuntimeAccess.clearRunway(GameServices.levelOrNull());
         holdPlayerInput(false);
         stopSpectating();
         overlay = null;
@@ -775,6 +799,42 @@ final class HostedRunController {
             if (pendingRaceEvent != null || raceSwaps != null && raceSwaps.hasQueuedEvent())
                 throw new IllegalStateException("A race event is already queued");
             pendingRaceEvent = event;
+        }
+
+        @Override
+        public void startRunway(Runway runway) {
+            Objects.requireNonNull(runway, "runway");
+            LevelFrameRuntimeAccess.startRunway(encounterLevel(), runway.sourceX(), runway.sourceWidth(),
+                    runway.left(), runway.right(), runway.wrapCameraX());
+        }
+
+        @Override
+        public boolean prepareEncounter(int zone, int act) {
+            return encounterControlAllowed()
+                    && LevelFrameRuntimeAccess.prepareEncounter(encounterLevel(), zone, act);
+        }
+
+        @Override
+        public boolean encounterReady() {
+            return active && levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT
+                    && encounterControlAllowed() && LevelFrameRuntimeAccess.encounterReady(GameServices.levelOrNull());
+        }
+
+        @Override
+        public boolean advanceEncounter(Encounter encounter) {
+            Objects.requireNonNull(encounter, "encounter");
+            if (!encounterReady() || !LevelFrameRuntimeAccess.advanceEncounter(encounterLevel(),
+                    encounter.zone(), encounter.act(), encounter.centreX(), encounter.centreY(), encounter.musicId())) {
+                return false;
+            }
+            actCompleteSeen = false;
+            stopSpectating();
+            return true;
+        }
+
+        private LevelManager encounterLevel() {
+            loadoutPlayer();
+            return GameServices.level();
         }
 
         @Override

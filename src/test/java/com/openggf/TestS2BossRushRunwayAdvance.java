@@ -1,0 +1,315 @@
+package com.openggf;
+
+import com.openggf.camera.Camera;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameServices;
+import com.openggf.game.PowerUpObject;
+import com.openggf.game.ShieldType;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.LevelEntryProvenance;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.objects.bosses.Sonic2CPZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.PreparedLevelWorkerTestSync;
+import com.openggf.mods.run.RunArea;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHandle;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunLevelStart;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.physics.Direction;
+import com.openggf.physics.GroundSensor;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import org.junit.jupiter.api.Test;
+import org.opentest4j.AssertionFailedError;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@RequiresRom(SonicGame.SONIC_2)
+class TestS2BossRushRunwayAdvance {
+    private static final int ACT_2 = 1;
+    private static final int CPZ = 1;
+    private static final int EHZ_X = 0x29B0;
+    private static final int EHZ_Y = 0x0430;
+    private static final int STRIP_LEFT = 0x2900;
+    private static final int STRIP_RIGHT = 0x2C00;
+    private static final int WRAP_CAMERA_X = 0x29A0;
+    private static final int PERIOD = 0x80;
+    private static final int CPZ_X = 0x2AA8;
+    private static final int CPZ_Y = 0x04EC;
+    private static final int CPZ_LOCK = 0x2A20;
+    private static final int SPEED = 0x0600;
+    private static final int FRACTION = 0x9A00;
+
+    @Test
+    void staysGroundedAcrossWrapsAndAdvancesTheSameRunIntoTheNativeCpzBoss() throws Exception {
+        var fence = new RunArea(EHZ_X, EHZ_Y, 0x28F0, 0x2940, 0x388, 0x390);
+        RunSpec spec = new RunSpec("s2", 0, ACT_2, "sonic", GameplayRunPolicy.isolatedAct(), fence);
+        List<Entry> levelStarts = new ArrayList<>();
+        RunHost host = new RunHost() {
+            @Override public void onLevelReady(RunLevelStart start) {
+                var player = GameServices.sprites().getMainPlayable();
+                levelStarts.add(new Entry(player.getCentreX(), player.getCentreY()));
+            }
+
+            @Override public void onRunEnded(RunEndReason reason) {
+                fail("The run ended during encounter advance: " + reason);
+            }
+        };
+        if (PresentationOffscreenTestContext.requested()) {
+            runWithCapture(spec, host, levelStarts);
+            return;
+        }
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, ACT_2)
+                .withEntryProvenance(LevelEntryProvenance.POSITIONED_ENTRY)
+                .startPosition((short) EHZ_X, (short) EHZ_Y).startPositionIsCentre().build();
+        beginPolicy(spec);
+        var controller = new HostedRunController(GameServices.configuration());
+        RunHandle handle = controller.begin(spec, host);
+        controller.onLevelReady(false);
+        var input = new com.openggf.control.InputHandler();
+        runRoute(handle, fixture.sprite(), right -> {
+            assertTrue(controller.admitStep(input));
+            fixture.stepFrame(false, false, false, right, false);
+        }, name -> null, levelStarts, false);
+    }
+
+    private static void runWithCapture(RunSpec spec, RunHost host, List<Entry> levelStarts) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, EHZ_X, EHZ_Y);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, ACT_2, settings);
+            GameLoop loop = session.loop();
+            beginPolicy(spec);
+            RunHandle handle = loop.beginHostedRun(spec, host, reason -> fail("Returned to host: " + reason));
+            loop.announceHostedRunLevelReady(false);
+            var output = TestSessionOutputPaths.diagnostics("boss-rush-runway-advance");
+            Files.createDirectories(output);
+            runRoute(handle, session.player(), right -> session.step(new Bk2FrameInput(
+                            GameServices.level().getFrameCounter(),
+                            right ? AbstractPlayableSprite.INPUT_RIGHT : 0, 0, false, "")),
+                    name -> {
+                        RgbaImage image = session.render();
+                        ScreenshotCapture.savePNG(image, output.resolve(name + ".png"));
+                        return image;
+                    }, levelStarts, true);
+        }
+    }
+
+    private static void beginPolicy(RunSpec spec) {
+        SessionManager.getCurrentGameplayMode().beginGameplayRun(spec.policy(), spec.zone(), spec.act());
+    }
+
+    private static void runRoute(RunHandle handle, AbstractPlayableSprite player, Consumer<Boolean> step,
+                                 Capture capture, List<Entry> levelStarts, boolean productionLoop)
+            throws IOException, InterruptedException {
+        var level = GameServices.level();
+        Camera camera = GameServices.camera();
+        defeatEhzBoss(player, step);
+        int oldPrepared = level.preparedLevelInstallCount();
+        var encounter = new RunHandle.Encounter(CPZ, ACT_2, CPZ_X, CPZ_Y, Sonic2Music.CHEMICAL_PLANT.id);
+        var ehz = level.getCurrentLevel();
+        try (var worker = PreparedLevelWorkerTestSync.holdWorker()) {
+            assertTrue(handle.prepareEncounter(CPZ, ACT_2));
+            assertFalse(handle.encounterReady(), "submission is not readiness");
+            assertFalse(handle.advanceEncounter(encounter), "an unfinished build cannot queue an advance");
+
+            int floorDelta = flatTileAdjustment(player);
+            handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
+            NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
+            player.setInvulnerableFrames(0);
+            handle.setPlayerLoadout(17, ShieldType.BASIC);
+            player.setGSpeed((short) SPEED);
+            player.setXSpeed((short) SPEED);
+            player.setSubpixelRaw(FRACTION, player.getYSubpixelRaw());
+
+            int wraps = 0;
+            for (int frame = 0; frame < 180; frame++) {
+                int oldX = camera.getX();
+                int oldBg = bgLine120();
+                int screenX = player.getCentreX() - camera.getXCopy();
+                step.accept(true);
+                assertFalse(player.getAir(), "grounded at runway frame " + frame);
+                assertEquals(0, player.getAngle(), "flat runway");
+                var stripObjects = level.getObjectManager().getActiveObjects().stream()
+                        .filter(object -> !(object instanceof PowerUpObject))
+                        .filter(object -> object.getX() >= STRIP_LEFT && object.getX() < STRIP_RIGHT).toList();
+                assertTrue(stripObjects.isEmpty(), () -> "Arena objects entered the strip: " + stripObjects);
+                if (camera.getX() < oldX) {
+                    int continuousX = camera.getX() + (++wraps * PERIOD);
+                    assertWrap(player, camera, screenX, continuousX, bgLine120());
+                    assertTrue(Math.abs(bgLine120() - oldBg) <= 1, "no parallax jump at wrap " + wraps);
+                    if (wraps == 1) {
+                        capture.frame("wrap");
+                        int staleAtWrap = -((camera.getX() + 15) >> 4);
+                        assertThrows(AssertionFailedError.class,
+                                () -> assertWrap(player, camera, screenX, continuousX, staleAtWrap));
+                    }
+                }
+            }
+            assertTrue(wraps >= 8, "at least eight wraps, observed " + wraps);
+
+            assertFalse(handle.encounterReady(), "the build is still blocked after eight wraps");
+            assertThrows(AssertionFailedError.class, () ->
+                    assertTrue(handle.encounterReady(), "submission must fail a ready comparison"));
+            assertFalse(handle.advanceEncounter(encounter));
+            assertSame(ehz, level.getCurrentLevel(), "refused advance cannot synchronously switch the act");
+            assertEquals(oldPrepared, level.preparedLevelInstallCount());
+        }
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        assertFalse(handle.encounterReady(), "worker completion does not change the current step's sample");
+        assertFalse(handle.advanceEncounter(encounter), "advance uses the same step's sample");
+        step.accept(true);
+        assertTrue(handle.encounterReady(), "the next step observes the completed preparation");
+        assertFalse(handle.advanceEncounter(new RunHandle.Encounter(CPZ, 0, CPZ_X, CPZ_Y, -1)),
+                "a ready build for CPZ2 cannot queue CPZ1");
+
+        int sx = player.getCentreX() - camera.getXCopy();
+        int sy = player.getCentreY() - camera.getYCopy();
+        short oldV = GameServices.parallax().getVscrollFactorBG();
+        RgbaImage outgoing = capture.frame("outgoing");
+        assertTrue(handle.advanceEncounter(encounter), "advance reserves the matching completed build");
+        assertTrue(handle.encounterReady(), "an accepted command does not resample mid-step");
+        assertFalse(handle.advanceEncounter(encounter), "only one advance may be queued");
+        assertEquals(oldPrepared, level.preparedLevelInstallCount(), "the install waits for the frame boundary");
+        step.accept(true);
+
+        assertFalse(handle.encounterReady(), "the next encounter has no preparation yet");
+
+        assertTrue(handle.isActive());
+        assertEquals(CPZ, level.getCurrentZone());
+        assertEquals(ACT_2, level.getCurrentAct());
+        assertEquals(oldPrepared + 1, level.preparedLevelInstallCount(), "installed the prepared destination");
+        assertEquals(CPZ_X, player.getCentreX());
+        assertEquals(CPZ_Y, player.getCentreY());
+        assertEquals(sx, player.getCentreX() - camera.getXCopy());
+        assertEquals(sy, player.getCentreY() - camera.getYCopy());
+        assertEquals(SPEED, player.getGSpeed());
+        assertEquals(FRACTION, player.getXSubpixelRaw());
+        assertEquals(17, handle.playerRings());
+        assertEquals(ShieldType.BASIC, handle.playerShield());
+        assertFalse(GameServices.gameState().isBossDefeatedFlag());
+        assertEquals(CPZ, SessionManager.getCurrentGameplayMode().getRunZone());
+        assertEquals(ACT_2, SessionManager.getCurrentGameplayMode().getRunAct());
+        var events = ((Sonic2LevelEventManager) GameServices.module().getLevelEventProvider()).getCpzEventsForTest();
+        assertEquals(0, events.getEventRoutine());
+        assertTrue(camera.getX() < CPZ_LOCK);
+
+        Scroll install = scroll();
+        RgbaImage firstPicture = capture.frame("install");
+        capture.frame("dissolve-00");
+        if (outgoing != null) {
+            for (int y = 60; y < outgoing.height(); y++) {
+                for (int x = 0; x < outgoing.width(); x++) {
+                    assertEquals(outgoing.argb(x, y), firstPicture.argb(x, y), "install draws the retained world");
+                }
+            }
+        }
+        // Compare the next native scroll at precisely the install camera. The host's
+        // normal Camera::updatePosition and its CPZ bounds resume after this row.
+        camera.setFrozen(true);
+        step.accept(true);
+        camera.setFrozen(false);
+        Scroll firstStep = scroll();
+        assertEquals(firstStep, install, "the destination publishes scroll on the install frame");
+        assertThrows(AssertionFailedError.class, () ->
+                assertEquals(firstStep, new Scroll(oldV, install.line120()), "outgoing scroll must fail"));
+
+        boolean locked = false;
+        for (int frame = 2; frame <= 22; frame++) {
+            step.accept(true);
+            if (!locked && events.getEventRoutine() >= 4) {
+                assertEquals(CPZ_LOCK, camera.getMinX());
+                assertEquals(CPZ_LOCK, camera.getMaxX());
+                assertEquals(1, GameServices.gameState().getCurrentBossId());
+                capture.frame("cpz-arena-lock");
+                locked = true;
+            }
+            if (frame == 11 || frame == 22) capture.frame("dissolve-" + frame);
+        }
+        assertTrue(locked);
+        for (int i = 0; i < 90; i++) step.accept(false);
+        assertEquals(6, events.getEventRoutine());
+        assertTrue(level.getObjectManager().getActiveObjects().stream().anyMatch(Sonic2CPZBossInstance.class::isInstance));
+        if (productionLoop) {
+            assertEquals(1, levelStarts.size(), "seamless advance does not restart the hosted act");
+            handle.retry();
+            step.accept(false);
+            assertEquals(CPZ, level.getRequestedZone(), "production retry is routed to CPZ");
+            assertEquals(ACT_2, level.getRequestedAct());
+            for (int frame = 0; frame < 200 && levelStarts.size() == 1; frame++) step.accept(false);
+            assertEquals(2, levelStarts.size(), "retry announces a full load of the encounter");
+            assertEquals(new Entry(CPZ_X, CPZ_Y), levelStarts.getLast(), "retry starts at the CPZ arrival");
+        }
+    }
+
+    private static void assertWrap(AbstractPlayableSprite player, Camera camera, int screenX,
+                                   int continuousX, int bg) {
+        assertEquals(screenX, player.getCentreX() - camera.getXCopy(), "wrap preserves screen X");
+        assertEquals(SPEED, player.getGSpeed(), "wrap preserves speed");
+        assertEquals(FRACTION, player.getXSubpixelRaw(), "wrap preserves subpixel position");
+        // SwScrl_EHZ: line 120 belongs to the near hill band at 1/16 camera speed.
+        assertEquals(-((continuousX + 15) >> 4), bg, "wrap preserves background phase");
+    }
+
+    private static int flatTileAdjustment(AbstractPlayableSprite player) {
+        var sensor = new GroundSensor(player, Direction.DOWN, (byte) 0, (byte) player.getYRadius(), true);
+        int x = STRIP_LEFT - player.getCentreX();
+        int distance = sensor.scan((short) x, (short) 0).distance();
+        assertTrue(Math.abs(distance) <= 12);
+        for (int pixel = 0; pixel < 16; pixel++) {
+            var sample = sensor.scan((short) (x + pixel), (short) 0);
+            assertNotEquals(0, sample.tileId(), "the source slice has native support");
+            assertTrue(sample.angle() == 0 || (sample.angle() & 1) != 0);
+            assertEquals(distance, sample.distance());
+        }
+        return distance;
+    }
+
+    private static void defeatEhzBoss(AbstractPlayableSprite player, Consumer<Boolean> step) {
+        player.setInvulnerableFrames(600);
+        for (int frame = 0; frame < 540; frame++) {
+            step.accept(false);
+            for (var object : GameServices.level().getObjectManager().getActiveObjects()) {
+                if (object instanceof Sonic2EHZBossInstance boss && boss.getCollisionFlags() != 0) {
+                    boss.collapseToFinalHit();
+                    boss.onPlayerAttack(player, null);
+                    assertTrue(boss.defeated());
+                    return;
+                }
+            }
+        }
+        fail("Native EHZ boss never became vulnerable");
+    }
+
+    private static int bgLine120() { return (short) GameServices.parallax().getHScrollForShader()[120]; }
+
+    private static Scroll scroll() {
+        return new Scroll(GameServices.parallax().getVscrollFactorBG(), bgLine120());
+    }
+
+    private record Scroll(short v, int line120) { }
+    private record Entry(int x, int y) { }
+
+    @FunctionalInterface
+    private interface Capture {
+        RgbaImage frame(String name) throws IOException;
+    }
+}

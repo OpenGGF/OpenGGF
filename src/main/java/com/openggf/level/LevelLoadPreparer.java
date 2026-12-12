@@ -4,6 +4,8 @@ import com.openggf.level.resources.PreparedLevelBuild;
 
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -15,9 +17,10 @@ import java.util.logging.Logger;
  *
  * <p>The build runs on a shared daemon thread and is a pure function of the
  * ROM, so it needs no rewind capture: a rewind that re-runs the transition
- * simply finds the slot empty and loads synchronously. A ready-only transition
- * falls back on the same frame when its worker is still running. The transition
- * owner always determines the install frame.
+ * simply finds the native slot empty and loads synchronously. Native ready-only
+ * transitions fall back on their selected frame when the worker is still running.
+ * Hosted advances use a separate slot and reserve a completed build before
+ * queueing the install. The hosted readiness sample is outside trace replay.
  */
 final class LevelLoadPreparer {
     private static final Logger LOGGER = Logger.getLogger(LevelLoadPreparer.class.getName());
@@ -179,6 +182,34 @@ final class LevelLoadPreparer {
         } finally {
             if (interrupted) Thread.currentThread().interrupt();
         }
+    }
+
+    /** Hosted callers can replace a request without joining either worker. */
+    synchronized boolean prepareHostedEncounter(Object owner, int levelIndex, Callable<PreparedLevelBuild> task) {
+        retireHostedEncounter();
+        if (!enabled) return false;
+        var build = CompletableFuture.supplyAsync(() -> {
+            try {
+                return task.call();
+            } catch (Exception failure) {
+                throw new CompletionException(failure);
+            }
+        }, EXECUTOR);
+        pending = new Pending(owner, Purpose.ACT_TRANSITION, levelIndex, null, true, build);
+        return true;
+    }
+
+    synchronized void retireHostedEncounter() {
+        if (pending != null) retireWithoutWaiting();
+    }
+
+    /** Reads only successful completions and leaves the result available for reservation. */
+    synchronized PreparedLevelBuild readyHostedEncounter(Object owner, int levelIndex) {
+        if (pending == null || pending.owner() != owner || pending.levelIndex() != levelIndex
+                || pending.future().state() != Future.State.SUCCESS) {
+            return null;
+        }
+        return pending.future().resultNow();
     }
 
     /** Number of installs served from a prepared build (test observability). */

@@ -56,7 +56,7 @@ public final class BossRushTestDriver implements ModScene {
 
                     @Override
                     public void afterStep(RunStep next) {
-                        if (arenaStep < 0 && next.bossArenaActive()) {
+                        if (next.bossArenaActive() && (step == null || !step.bossArenaActive())) {
                             arenaStep = next.ordinal();
                         }
                         step = next;
@@ -86,6 +86,18 @@ public final class BossRushTestDriver implements ModScene {
     }
 
     @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+
+    public static RunHandle.Runway runway(int zone) {
+        return BossRushEncounter.sonic2().get(zone).departure().runway();
+    }
+
+    public static RunHandle.Encounter arrival(int zone) {
+        return BossRushEncounter.sonic2().get(zone).destination();
+    }
+
+    public static int referenceCameraX(int zone) {
+        return BossRushEncounter.sonic2().get(zone).arrival().cameraX();
+    }
 
     public List<Integer> splitFrames() {
         return run.splits().stream().map(BossRushRun.Split::frames).toList();

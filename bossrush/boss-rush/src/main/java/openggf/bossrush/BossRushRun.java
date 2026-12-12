@@ -4,6 +4,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunStep;
 import com.openggf.mods.scene.SceneGameplay;
@@ -23,6 +24,9 @@ final class BossRushRun implements RunHost {
     private int totalFrames;
     private Phase phase = Phase.APPROACH;
     private RunHandle handle;
+    private int previousRunwayX;
+    private int wrappedDistance;
+    private int departureX;
 
     BossRushRun(BossRushSettings settings, List<BossRushEncounter> route) {
         this.settings = settings;
@@ -38,20 +42,12 @@ final class BossRushRun implements RunHost {
 
     /** Called by the resumed scene while the launcher is still holding black. */
     boolean chainFrom(SceneGameplay gameplay, RunEndReason reason) {
-        if (reason != RunEndReason.LEFT) {
+        if (reason != RunEndReason.LEFT || phase != Phase.RESTART) {
             return false;
         }
-        switch (phase) {
-            case NEXT -> encounterIndex++;
-            case RESTART -> {
-                encounterIndex = 0;
-                entryLoadout = startingLoadout;
-                splits.clear();
-            }
-            default -> {
-                return false;
-            }
-        }
+        encounterIndex = 0;
+        entryLoadout = startingLoadout;
+        splits.clear();
         launch(gameplay);
         return true;
     }
@@ -63,6 +59,16 @@ final class BossRushRun implements RunHost {
         handle.setPlayerLoadout(entryLoadout.rings(), entryLoadout.shield());
         handle.setHudTime(totalFrames);
         handle.setHudTimeHundredths(true);
+    }
+
+    @Override
+    public boolean admitStep(RunInput input) {
+        if (phase == Phase.START_RUNWAY) {
+            // Retire the outgoing arena before the next native collision list is built.
+            handle.startRunway(route.get(encounterIndex).departure().runway());
+            phase = Phase.RUNWAY;
+        }
+        return true;
     }
 
     @Override
@@ -79,6 +85,22 @@ final class BossRushRun implements RunHost {
                 attemptFrames++;
                 handle.setHudTime(++totalFrames);
             }
+            case ESCAPE -> {
+                if (step.playerDead()) {
+                    onDeath();
+                } else {
+                    armRunwayWhenReleased(encounter.departure(), step);
+                }
+                return;
+            }
+            case RUNWAY -> {
+                if (step.playerDead()) {
+                    onDeath();
+                } else {
+                    advanceWhenReady(encounter.departure(), step);
+                }
+                return;
+            }
             default -> {
                 return;
             }
@@ -88,17 +110,54 @@ final class BossRushRun implements RunHost {
             splits.add(new Split(encounter, attemptFrames));
             if (encounterIndex + 1 == route.size()) {
                 phase = Phase.DONE;
+                handle.leave();
             } else {
-                entryLoadout = new Loadout(handle.playerRings(), handle.playerShield());
-                phase = Phase.NEXT;
+                var next = route.get(encounterIndex + 1);
+                handle.prepareEncounter(next.zone(), next.act());
+                phase = Phase.ESCAPE;
             }
-            handle.leave();
         } else if (step.playerDead()) {
             onDeath();
         }
     }
 
+    private void armRunwayWhenReleased(BossRushEncounter.Departure departure, RunStep step) {
+        var view = handle.viewport();
+        if (!departure.released(step, view)) {
+            return;
+        }
+        previousRunwayX = step.player().centreX();
+        wrappedDistance = 0;
+        // Clear exactly the part of the old locked arena still visible at departure.
+        departureX = previousRunwayX + departure.arenaRight() - view.left();
+        phase = Phase.START_RUNWAY;
+    }
+
+    private void advanceWhenReady(BossRushEncounter.Departure departure, RunStep step) {
+        int x = step.player().centreX();
+        if (x - previousRunwayX < -BossRushEncounter.REPEAT_WIDTH / 2) {
+            wrappedDistance += BossRushEncounter.REPEAT_WIDTH;
+        }
+        previousRunwayX = x;
+        var view = handle.viewport();
+        if (x + wrappedDistance < departureX || view.left() + wrappedDistance < departure.arenaRight()
+                || !handle.encounterReady()) {
+            return;
+        }
+
+        var next = route.get(encounterIndex + 1);
+        if (handle.advanceEncounter(next.destination())) {
+            entryLoadout = new Loadout(handle.playerRings(), handle.playerShield());
+            encounterIndex++;
+            attemptFrames = 0;
+            phase = Phase.APPROACH;
+        }
+    }
+
     private void onDeath() {
+        if (phase == Phase.ESCAPE || phase == Phase.RUNWAY) {
+            splits.removeLast();
+        }
         if (remainingLives > 0) {
             remainingLives--;
         }
@@ -109,8 +168,12 @@ final class BossRushRun implements RunHost {
             phase = Phase.RESTART;
             handle.leave();
         } else {
-            // The native fast death restart reloads the same encounter and calls onLevelReady.
             phase = Phase.RETRY;
+            // The hosted retry arms the positioned arrival recorded by a seamless install.
+            // The original launch uses the native fast restart and its ordinary run entry.
+            if (encounterIndex > 0) {
+                handle.retry();
+            }
         }
     }
 
@@ -127,5 +190,5 @@ final class BossRushRun implements RunHost {
 
     private record Loadout(int rings, ShieldType shield) { }
 
-    private enum Phase { APPROACH, FIGHT, RETRY, NEXT, RESTART, DONE }
+    private enum Phase { APPROACH, FIGHT, ESCAPE, START_RUNWAY, RUNWAY, RETRY, RESTART, DONE }
 }
