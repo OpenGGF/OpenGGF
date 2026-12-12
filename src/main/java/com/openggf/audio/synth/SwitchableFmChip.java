@@ -97,9 +97,9 @@ public final class SwitchableFmChip implements FmChip {
                 : new Ym2612Chip();
     }
 
-    /** Package-private test/diagnostic seam returning the wrapped core's inner snapshot. */
-    static FmChip.Snapshot unwrapSnapshot(FmChip.Snapshot snapshot) {
-        return snapshot instanceof SwitchableSnapshot s ? s.inner : snapshot;
+    /** Returns the wrapped core's inner snapshot when given a {@link SwitchableFmChip.Snapshot}. */
+    public static FmChip.Snapshot unwrapSnapshot(FmChip.Snapshot snapshot) {
+        return snapshot instanceof Snapshot s ? s.inner() : snapshot;
     }
 
     /** Returns the currently active core (or the target core once crossfade completes). */
@@ -613,30 +613,26 @@ public final class SwitchableFmChip implements FmChip {
     }
 
     private RegisterImageSnapshot captureRegisterImage() {
-        int[][] regCopy = new int[PORTS][REG_COUNT];
-        boolean[][] wrCopy = new boolean[PORTS][REG_COUNT];
-        for (int p = 0; p < PORTS; p++) {
-            System.arraycopy(registers[p], 0, regCopy[p], 0, REG_COUNT);
-            System.arraycopy(written[p], 0, wrCopy[p], 0, REG_COUNT);
-        }
         return new RegisterImageSnapshot(
-                regCopy,
-                wrCopy,
-                keyOn.clone(),
-                latchedAddress.clone(),
+                registers,
+                written,
+                keyOn,
+                latchedAddress,
                 chipType,
                 activeDacNote);
     }
 
     private void restoreRegisterImage(RegisterImageSnapshot img) {
+        int[][] srcRegs = img.registersRef();
+        boolean[][] srcWritten = img.writtenRef();
         for (int p = 0; p < PORTS; p++) {
-            System.arraycopy(img.registers[p], 0, registers[p], 0, REG_COUNT);
-            System.arraycopy(img.written[p], 0, written[p], 0, REG_COUNT);
+            System.arraycopy(srcRegs[p], 0, registers[p], 0, REG_COUNT);
+            System.arraycopy(srcWritten[p], 0, written[p], 0, REG_COUNT);
         }
-        System.arraycopy(img.keyOn, 0, keyOn, 0, CHANNELS);
-        System.arraycopy(img.latchedAddress, 0, latchedAddress, 0, PORTS);
-        chipType = img.chipType;
-        activeDacNote = img.activeDacNote;
+        System.arraycopy(img.keyOnRef(), 0, keyOn, 0, CHANNELS);
+        System.arraycopy(img.latchedAddressRef(), 0, latchedAddress, 0, PORTS);
+        chipType = img.chipType();
+        activeDacNote = img.activeDacNote();
     }
 
     private void replaceActiveCoreImmediate(FmCoreSelection core) {
@@ -717,33 +713,33 @@ public final class SwitchableFmChip implements FmChip {
 
     @Override
     public Snapshot captureSnapshot() {
-        return new SwitchableSnapshot(
+        return new Snapshot(
                 activeCore,
                 active.captureSnapshot(),
                 captureRegisterImage(),
-                mutes.clone(),
+                mutes,
                 dacInterpolate,
                 outputSampleRate);
     }
 
     @Override
-    public void restoreSnapshot(Snapshot snapshot) {
-        if (!(snapshot instanceof SwitchableSnapshot s)) {
+    public void restoreSnapshot(FmChip.Snapshot snapshot) {
+        if (!(snapshot instanceof Snapshot s)) {
             throw new IllegalArgumentException("foreign SwitchableFmChip snapshot");
         }
         cancelTransition();
-        outputSampleRate = s.outputSampleRate;
-        dacInterpolate = s.dacInterpolate;
-        System.arraycopy(s.mutes, 0, mutes, 0, CHANNELS);
-        restoreRegisterImage(s.image);
-        if (activeCore != s.activeCore) {
-            if (nativeCompatibleOutputLocked && s.activeCore != FmCoreSelection.ACCURATE) {
+        outputSampleRate = s.outputSampleRate();
+        dacInterpolate = s.dacInterpolate();
+        System.arraycopy(s.mutesRef(), 0, mutes, 0, CHANNELS);
+        restoreRegisterImage(s.image());
+        if (activeCore != s.activeCore()) {
+            if (nativeCompatibleOutputLocked && s.activeCore() != FmCoreSelection.ACCURATE) {
                 throw new IllegalStateException(
                         "cannot restore fast FM core snapshot while native-compatible output is active");
             }
-            replaceActiveCoreImmediate(s.activeCore);
+            replaceActiveCoreImmediate(s.activeCore());
         }
-        active.restoreSnapshot(s.inner);
+        active.restoreSnapshot(s.inner());
         for (int ch = 0; ch < CHANNELS; ch++) {
             active.setOutputGain(ch, outputGains[ch]);
         }
@@ -773,27 +769,75 @@ public final class SwitchableFmChip implements FmChip {
         }
     }
 
-    private static final class RegisterImageSnapshot {
-        final int[][] registers;
-        final boolean[][] written;
-        final int[] keyOn;
-        final int[] latchedAddress;
-        final int chipType;
-        final int activeDacNote;
+    private static int[][] copy2d(int[][] src) {
+        int[][] copy = new int[src.length][];
+        for (int i = 0; i < src.length; i++) {
+            copy[i] = src[i].clone();
+        }
+        return copy;
+    }
 
-        RegisterImageSnapshot(
-                int[][] registers,
-                boolean[][] written,
-                int[] keyOn,
-                int[] latchedAddress,
-                int chipType,
-                int activeDacNote) {
-            this.registers = registers;
-            this.written = written;
-            this.keyOn = keyOn;
-            this.latchedAddress = latchedAddress;
-            this.chipType = chipType;
-            this.activeDacNote = activeDacNote;
+    private static boolean[][] copy2d(boolean[][] src) {
+        boolean[][] copy = new boolean[src.length][];
+        for (int i = 0; i < src.length; i++) {
+            copy[i] = src[i].clone();
+        }
+        return copy;
+    }
+
+    /** Immutable, value-comparable copy of the live FM register image used to prime a standby core. */
+    public record RegisterImageSnapshot(
+            int[][] registers,
+            boolean[][] written,
+            int[] keyOn,
+            int[] latchedAddress,
+            int chipType,
+            int activeDacNote) {
+        public RegisterImageSnapshot {
+            registers = copy2d(registers);
+            written = copy2d(written);
+            keyOn = keyOn.clone();
+            latchedAddress = latchedAddress.clone();
+        }
+
+        @Override
+        public int[][] registers() {
+            return copy2d(registers);
+        }
+
+        @Override
+        public boolean[][] written() {
+            return copy2d(written);
+        }
+
+        @Override
+        public int[] keyOn() {
+            return keyOn.clone();
+        }
+
+        @Override
+        public int[] latchedAddress() {
+            return latchedAddress.clone();
+        }
+
+        /** Non-copying view for in-memory restore paths only. Do not mutate. */
+        int[][] registersRef() {
+            return registers;
+        }
+
+        /** Non-copying view for in-memory restore paths only. Do not mutate. */
+        boolean[][] writtenRef() {
+            return written;
+        }
+
+        /** Non-copying view for in-memory restore paths only. Do not mutate. */
+        int[] keyOnRef() {
+            return keyOn;
+        }
+
+        /** Non-copying view for in-memory restore paths only. Do not mutate. */
+        int[] latchedAddressRef() {
+            return latchedAddress;
         }
 
         @Override
@@ -840,27 +884,19 @@ public final class SwitchableFmChip implements FmChip {
         }
     }
 
-    private static final class SwitchableSnapshot implements Snapshot {
-        final FmCoreSelection activeCore;
-        final Snapshot inner;
-        final RegisterImageSnapshot image;
-        final boolean[] mutes;
-        final boolean dacInterpolate;
-        final double outputSampleRate;
-
-        SwitchableSnapshot(
-                FmCoreSelection activeCore,
-                Snapshot inner,
-                RegisterImageSnapshot image,
-                boolean[] mutes,
-                boolean dacInterpolate,
-                double outputSampleRate) {
-            this.activeCore = activeCore;
-            this.inner = inner;
-            this.image = image;
-            this.mutes = mutes;
-            this.dacInterpolate = dacInterpolate;
-            this.outputSampleRate = outputSampleRate;
+    /** Immutable, value-comparable wrapper snapshot carrying the active core, its inner state, and register image. */
+    public record Snapshot(
+            FmCoreSelection activeCore,
+            FmChip.Snapshot inner,
+            RegisterImageSnapshot image,
+            boolean[] mutes,
+            boolean dacInterpolate,
+            double outputSampleRate) implements FmChip.Snapshot {
+        public Snapshot {
+            Objects.requireNonNull(activeCore, "activeCore");
+            Objects.requireNonNull(inner, "inner");
+            Objects.requireNonNull(image, "image");
+            mutes = mutes.clone();
         }
 
         @Override
@@ -868,15 +904,15 @@ public final class SwitchableFmChip implements FmChip {
             return mutes.clone();
         }
 
-        @Override
-        public boolean dacInterpolate() {
-            return dacInterpolate;
+        /** Non-copying view for in-memory restore paths only. Do not mutate. */
+        boolean[] mutesRef() {
+            return mutes;
         }
 
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
-            if (!(o instanceof SwitchableSnapshot other)) return false;
+            if (!(o instanceof Snapshot other)) return false;
             return activeCore == other.activeCore
                     && dacInterpolate == other.dacInterpolate
                     && Double.compare(outputSampleRate, other.outputSampleRate) == 0

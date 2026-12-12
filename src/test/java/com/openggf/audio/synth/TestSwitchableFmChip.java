@@ -1,5 +1,7 @@
 package com.openggf.audio.synth;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.audio.smps.DacData;
 import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
@@ -270,6 +272,29 @@ class TestSwitchableFmChip {
     @Test
     void settingTimingClassifiesAudioFmCoreAsNow() {
         assertEquals(SettingTiming.NOW, SettingTiming.of(SonicConfiguration.AUDIO_FM_CORE));
+    }
+
+    @Test
+    void snapshotSerializesRealStateAndDetectsPerturbation() {
+        ObjectMapper json = new ObjectMapper();
+        SwitchableFmChip a = new SwitchableFmChip(FmCoreSelection.ACCURATE);
+        SwitchableFmChip b = new SwitchableFmChip(FmCoreSelection.ACCURATE);
+        a.write(0, 0x22, 0x0B);
+        b.write(0, 0x22, 0x0B);
+
+        SwitchableFmChip.Snapshot snapA = a.captureSnapshot();
+        SwitchableFmChip.Snapshot snapB = b.captureSnapshot();
+        assertInstanceOf(Ym2612Chip.Snapshot.class, SwitchableFmChip.unwrapSnapshot(snapA));
+
+        JsonNode treeA = json.valueToTree(snapA);
+        assertEquals("ACCURATE", treeA.get("activeCore").asText());
+        assertTrue(treeA.has("inner") && treeA.get("inner").has("core"));
+        assertTrue(treeA.has("image") && treeA.get("image").has("registers"));
+        assertEquals(treeA, json.valueToTree(snapB));
+
+        b.write(0, 0x22, 0x0C);
+        assertNotEquals(treeA, json.valueToTree(b.captureSnapshot()),
+                "perturbing one FM register must change the serialized snapshot");
     }
 
     private static void configureSustainedLfoChord(FmChip chip) {
