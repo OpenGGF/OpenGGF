@@ -4643,7 +4643,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		resetCameraForScreenSpace();
 		TitleScreenProvider titleScreen = gameLoop.getTitleScreenProvider();
 		if (titleScreen != null) {
-			titleScreen.draw();
+			titleScreen.draw(graphicsManager);
 			titleScreen.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(graphicsManager,
 					graphicsManager.getProjectionWidth(), graphicsManager.getConfiguredScreenHeightPx()));
 		}
@@ -4766,11 +4766,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var controller = com.openggf.game.mode.ControlledFrameRuntime.controller(
 					com.openggf.game.session.SessionManager.getCurrentGameplayMode());
 			TitleCardProvider titleCard = gameLoop.getTitleCardProvider();
-			boolean titleCardDrawn = (controller == null || !controller.drawScene())
+			boolean titleCardDrawn = (controller == null || !controller.drawScene(graphicsManager, camera, levelManager))
 					&& drawLevelWithTitleCard(titleCard != null && titleCard.isOverlayActive() ? titleCard : null);
 			if (controller != null) {
 				graphicsManager.flush();
-				controller.drawOverlay();
+				controller.drawOverlay(graphicsManager, camera, levelManager);
 				graphicsManager.flushScreenSpace();
 			}
 			if (!titleCardDrawn) drawActiveLevelTitleCardOverlay();

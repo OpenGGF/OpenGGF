@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
+import com.openggf.level.objects.mod.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 
@@ -14,7 +15,7 @@ import java.util.List;
  * gravity flag are fields set at creation, which rewind restores with the rest.
  */
 public final class Shot extends AbstractObjectInstance
-        implements ModRewindRecreatable, TouchResponseProvider, TouchResponseListener {
+        implements ModRewindRecreatable, TouchResponseProvider, ModTouchPolicy {
     /** Projectile art keys, by {@link #art} index. Only append. */
     static final String ART_KEYS = "super_sonic_stars,buzzer,coconuts,spiny,sol,aquis,octus,slicer,asteron,clucker,"
             + "ehz_boss,cnz_boss,mcz_falling_rocks,ooz_boss,mtz_boss,wfz_boss,dez_silver_sonic,cpz_boss_parts,"
@@ -97,9 +98,13 @@ public final class Shot extends AbstractObjectInstance
     /** Arena objects are always near the camera; touch them without waiting for a render pass. */
     @Override public boolean requiresRenderFlagForTouch() { return false; }
 
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (isDestroyed() || !(entity instanceof AbstractPlayableSprite player) || player.isCpuControlled()) return;
-        if (Guard.absorb(services(), player, result)) setDestroyed(true);
+    @Override public TouchResolution resolve(TouchContact contact) {
+        if (isDestroyed()) return TouchResolution.nativeDispatch();
+        return Guard.resolve(services(), contact, true);
+    }
+
+    @Override public void resolved(TouchOutcome outcome) {
+        Guard.afterResolved(services(), outcome);
     }
 
     /** Weapons (shockwaves, sonic booms) can swat shots out of the air. */

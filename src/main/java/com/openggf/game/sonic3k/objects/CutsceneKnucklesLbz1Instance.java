@@ -321,7 +321,7 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         if (renderManager == null) {
             return;
         }
-        if (renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider s3kProvider) {
+        if (Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider s3kProvider) {
             s3kProvider.ensureBossExplosionArtLoaded();
         }
         if (services().graphicsManager() != null) {

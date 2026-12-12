@@ -2062,6 +2062,17 @@ public class ObjectManager {
         return cachedActiveObjects;
     }
 
+    /** Returns true if any active (non-destroyed) spilled lost-ring object is currently in play. */
+    public boolean hasActiveLostRings() {
+        rebuildActiveObjectCaches();
+        for (ObjectInstance object : cachedActiveObjects) {
+            if (object instanceof com.openggf.level.rings.LostRingObjectInstance && !object.isDestroyed()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * ROM-parity slot dereference: returns the object-pointer-table id byte of
      * the object currently occupying SST slot {@code slot}, or {@code -1} when

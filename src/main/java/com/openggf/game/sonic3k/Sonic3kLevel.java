@@ -114,6 +114,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
     private final boolean publishGraphicsOnLoad;
     /** Level-art sheets built alongside a prepared load, consumed once by the art provider. */
     private Sonic3kObjectArtProvider.PreparedLevelArt preparedLevelArt;
+    private Sonic3kObjectArtProvider.PreparedStandaloneArt preparedStandaloneArt;
     private int fgLayoutWidthBlocks = Sonic3kConstants.MAP_WIDTH;
     private int fgLayoutHeightBlocks = Sonic3kConstants.MAP_HEIGHT;
     private int bgLayoutWidthBlocks = Sonic3kConstants.MAP_WIDTH;
@@ -821,6 +822,22 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
     public Sonic3kObjectArtProvider.PreparedLevelArt takePreparedLevelArt() {
         Sonic3kObjectArtProvider.PreparedLevelArt art = preparedLevelArt;
         preparedLevelArt = null;
+        return art;
+    }
+
+    /** Attaches standalone object/boss art sheets built alongside a prepared load. */
+    public void attachPreparedStandaloneArt(Sonic3kObjectArtProvider.PreparedStandaloneArt art) {
+        this.preparedStandaloneArt = art;
+    }
+
+    boolean hasPreparedStandaloneArt() {
+        return preparedStandaloneArt != null;
+    }
+
+    /** Removes and returns prepared standalone art sheets, or {@code null} when none were attached. */
+    public Sonic3kObjectArtProvider.PreparedStandaloneArt takePreparedStandaloneArt() {
+        Sonic3kObjectArtProvider.PreparedStandaloneArt art = preparedStandaloneArt;
+        preparedStandaloneArt = null;
         return art;
     }
 

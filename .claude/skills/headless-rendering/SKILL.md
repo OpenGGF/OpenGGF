@@ -109,8 +109,10 @@ repository; `target/` is disposable.
 
 Pass the graphics property on Maven's command line so it reaches Surefire tests.
 `MAVEN_OPTS` alone does not establish propagation to the fork.
-For category batches, `run_categories.py --headless-gl surfaceless-egl` forwards
-the supported CLI property to preparation and every ordinary/guard batch.
+`tools/testing/maven_queue.py` automatically strips `DISPLAY`/`WAYLAND_DISPLAY`
+and passes `-Dopenggf.headless.gl=surfaceless-egl` on Linux for test invocations
+and suite presets (`--suite main|all|trace|trace-torture|segment`); pass
+`--display` only when running an explicit windowed diagnostic.
 `JAVA_TOOL_OPTIONS`/`JDK_JAVA_OPTIONS` can propagate it, but add launcher notices
 that affect child-stderr assertions. The globally registered
 `HeadlessStateTeardownExtension` restores the incoming graphics-backend property
@@ -182,7 +184,14 @@ Pure `timeline` remains authored and leaves puppets `UNRESOLVED`. A selected sce
 simulation is bounded evidence, not certification of a full level or ROM parity. Confirm dimensions, scene/mode, nonblank pixels, and the playable
 sprite when expected. Compare relevant pixels or a deliberately cleared target to reject stale framebuffer
 success; a PNG file's existence is insufficient. Distinguish capture correctness
-from gameplay/trace parity and from coverage of other modes or routes.
+from gameplay/trace parity and from coverage of other modes or routes. When
+comparing offscreen engine pixels against BizHawk/GPGX, force
+`DISPLAY_COLOR_PROFILE` (`display.colorProfile: RAW_RGB`),
+`DISPLAY_COLOR_EXPANSION` (`display.colorExpansion: LIMITED`), and
+`DISPLAY_SPRITE_SCANLINE_LIMIT` (`display.spriteScanlineLimit: true`) in an
+isolated capture configuration or pre-boot session override and restore caller
+preferences afterward (`HeadlessGameBoot` otherwise applies the caller's saved
+color profile and `FULL`-default expansion).
 
 On macOS/Windows, the production default is a hidden GLFW context with native
 window-system prerequisites. On macOS run capture tools in a standalone

@@ -70,6 +70,10 @@ public final class Shell {
     private int fadeIn;
     private String toast = "";
     private long toastAt = -1000;
+    /** The pickup card: what was just gathered, merged while the same item keeps coming. */
+    private starpost.core.Item pickupItem;
+    private int pickupCount;
+    private long pickupAt = -1000;
 
     Shell(SceneContext ctx, Art art, Catalog catalog) {
         this.ctx = ctx;
@@ -173,6 +177,31 @@ public final class Shell {
     public void toast(String text) {
         toast = text;
         toastAt = ticks;
+    }
+
+    /**
+     * Shows what the farmer just gathered (icon, count and name) in a card under the toast line.
+     * The same item again while the card shows adds to its count.
+     */
+    public void pickup(starpost.core.Item item, int count) {
+        if (item == null || count <= 0) {
+            return;
+        }
+        if (pickupItem != null && pickupItem.id().equals(item.id()) && ticks - pickupAt < PICKUP_TICKS) {
+            pickupCount += count;
+        } else {
+            pickupItem = item;
+            pickupCount = count;
+        }
+        pickupAt = ticks;
+    }
+
+    private static final int PICKUP_TICKS = 120;
+
+    /** Drops the showing toast and pickup card (a screen that leaves the world behind). */
+    public void clearToasts() {
+        toast = "";
+        pickupItem = null;
     }
 
     /** The act exit uses the same day-end screen as scene free play. */
@@ -291,6 +320,15 @@ public final class Shell {
             int w = canvas.textWidth(toast) + 16, y = overlays.isEmpty() ? 36 : 1;
             Text.panel(canvas, (width() - w) / 2, y, w, 18);
             Text.centred(canvas, toast, y + 5, Text.WHITE);
+        }
+        if (pickupItem != null && ticks - pickupAt < PICKUP_TICKS && overlays.isEmpty()) {
+            // Under the toast line when a toast shows, else on it; the icon is the hotbar's own.
+            String text = Text.fit(canvas, "+" + pickupCount + " " + pickupItem.name(), width() - 60);
+            int w = canvas.textWidth(text) + 32, h = 20;
+            int x = (width() - w) / 2, y = ticks - toastAt < 120 && !toast.isEmpty() ? 56 : 36;
+            Text.panel(canvas, x, y, w, h);
+            art.icons.draw(canvas, pickupItem, x + 6, y + 2, com.openggf.mods.scene.SceneDraw.plain());
+            Text.shadow(canvas, text, x + 25, y + 6, Text.WHITE);
         }
         if (farmNotice != null && (!farmSlot.writable() || farmSlot.pending() || ticks - farmNoticeAt < 120)) {
             Text.centred(canvas, Text.fit(canvas, farmNotice, width() - 20), height() - 24, Text.YELLOW);

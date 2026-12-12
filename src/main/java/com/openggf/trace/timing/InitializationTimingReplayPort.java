@@ -56,6 +56,25 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
         held = false;
     }
 
+    /**
+     * Returns the recorded load the engine never began before {@code nextRawFrame},
+     * or {@code null}. Only an unstarted load qualifies: no phase is pending and
+     * the overdue observation is the first phase of a load after the last retired
+     * one. Such a run never asked this port for admission, so nothing was held,
+     * serviced or released. A missed observation inside a begun load is still a
+     * contract violation and {@link #beginRawFrame} rejects it.
+     */
+    public InitializationTimingEvent unbegunLoadBefore(int nextRawFrame) {
+        requireActiveRun();
+        if (active != null || cursor >= schedule.events().size()) return null;
+        InitializationTimingEvent event = schedule.events().get(cursor);
+        if (event.rawFrame() >= nextRawFrame || event.phaseOrdinal() != 1
+                || (retired != null && event.loadOrdinal() <= retired.load())) {
+            return null;
+        }
+        return event;
+    }
+
     /** Opaque membership proof for work submitted during an observed loading row. */
     public static final class RepresentedLoadRow {
         private final InitializationTimingReplayPort owner;

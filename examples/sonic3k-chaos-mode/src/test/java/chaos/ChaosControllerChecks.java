@@ -91,7 +91,7 @@ public final class ChaosControllerChecks {
     }
     private static ChaosController controller(ChaosCatalog catalogue,String effect) {
         var preferences=new ChaosPreferences(new Memory(),catalogue);
-        check(preferences.save(new ChaosSettings(5,4,Set.of(effect),true,17)),"Cannot publish fixture settings");
+        check(preferences.save(new ChaosSettings(5,4,2,Set.of(effect),true,17)),"Cannot publish fixture settings");
         return new ChaosController(catalogue,preferences);
     }
     public static void factoriesAdmitEveryEffectAndPreserveFixedCapabilities() {
@@ -163,6 +163,7 @@ public final class ChaosControllerChecks {
     public static void titlePublishesChoiceBeforeNativeOnePlayerExit() {
         var catalogue=new ChaosCatalog();var memory=new Memory();var preferences=new ChaosPreferences(memory,catalogue);
         var controller=new ChaosController(catalogue,preferences);var menu=controller.menu();
+        var clicks=new ArrayList<Integer>();var cues=new ArrayList<GameSound>();menu.sound(clicks::add);menu.titleCue(cues::add);
         var stock=new TitleScreenProvider() {
             @Override public void initialize() { }
             @Override public void update(InputHandler input) {throw new AssertionError("Modal leaked input to stock title");}
@@ -174,15 +175,28 @@ public final class ChaosControllerChecks {
             @Override public boolean isActive() {return true;}
         };
         var title=new ChaosTitle(stock,menu);title.initialize();var input=new InputHandler();
+        // The title has no gameplay world: its cursor clicks and Back cue must play at once, not wait for gameplay.
+        title.update(input);input.update();
+        input.handleKeyEvent(GLFW_KEY_ESCAPE,GLFW_PRESS);title.update(input);input.update();
+        input.handleKeyEvent(GLFW_KEY_ESCAPE,GLFW_RELEASE);title.update(input);input.update();
+        check(!title.isExiting() && cues.equals(List.of(GameSound.RING)) && clicks.isEmpty(),"Title Back did not play its cue at once: "+cues+" "+clicks);
+        for(int direction:new int[]{2,1}) {
+            input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(PlayerInputState.of(direction,direction,0,0,false,false),PlayerInputState.neutral()));
+            title.update(input);input.update();
+            input.setLogicalOverride(LogicalInputSnapshot.neutral());title.update(input);input.update();
+        }
+        check(clicks.equals(List.of(ChaosMenu.SFX_SWITCH,ChaosMenu.SFX_SWITCH)),"Title cursor moves did not click once each: "+clicks);
         input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(PlayerInputState.of(0,0,1,1,false,false),PlayerInputState.neutral()));
         memory.writable=false;title.update(input);
         check(!title.isExiting() && !preferences.saved().enabled() && !memory.files.containsKey("settings.txt"),"Failed save launched or changed admitted preferences");
+        check(cues.equals(List.of(GameSound.RING,GameSound.SKID)),"Failed title save did not play the refusal cue: "+cues);
         var modal=new Canvas(320,224);title.drawOverlay(modal);
         var observer=new Canvas(320,224);controller.drawOverlay(observer,observe(1,1,GameplayObservation.Phase.ACTIVE));
         check(modal.draws>100 && observer.draws==0,"Title modal must be drawn once, by the title provider");
         memory.writable=true;title.update(input);
         check(title.isExiting() && preferences.saved().enabled() && memory.files.containsKey("settings.txt"),"Choice did not save before exit");
         check(title.consumeExitAction()==TitleScreenProvider.TitleScreenAction.ONE_PLAYER,"Launch bypasses stock data-select route");
+        check(cues.equals(List.of(GameSound.RING,GameSound.SKID,GameSound.RING)) && clicks.size()==2,"Title launch cue missing or accept clicked: "+cues+" "+clicks);
         title.reset();check(!menu.title() && !menu.open(),"Title modal leaked into data select");
     }
     public static void missingNativeArtExcludesGamesAndPongWinSubmitsOneDeclaredReward() {
@@ -276,11 +290,24 @@ public final class ChaosControllerChecks {
     }
     public static void menuAddsOnlyShownEffectsAndDrawsInsideViewports() {
         var catalogue=new ChaosCatalog();var controller=controller(catalogue,"bobble-head");var menu=controller.menu();var input=new InputHandler();
+        var clicks=new ArrayList<Integer>();menu.sound(clicks::add);
         input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(PlayerInputState.of(0,0,0,0,true,true),PlayerInputState.neutral()));
         check(menu.handleInput(input) && menu.open() && menu.pausesGameplay(),"Start did not open the Chaos pause menu");input.update();
         for(int width:new int[]{320,400})menu.draw(new Canvas(width,224));
-        press(menu,input,2,0);press(menu,input,0,1);
-        for(int n=0;n<3;n++)press(menu,input,2,0);
+        press(menu,input,2,0);
+        check(clicks.equals(List.of(ChaosMenu.SFX_SWITCH)),"Cursor move did not play one native S3K switch click: "+clicks);
+        press(menu,input,0,1);
+        check(clicks.size()==1,"Accepting a row played a cursor click");
+        press(menu,input,8,0);press(menu,input,4,0);
+        check(clicks.size()==3,"Interval Left/Right did not click once per change: "+clicks);
+        // The fixture's 5 seconds steps to 3, 2 and 1, then Left stops at one second without a click.
+        for(int n=0;n<10;n++)press(menu,input,4,0);
+        check(clicks.size()==6,"Interval did not step down through 3, 2 and 1 seconds: "+clicks.size());
+        press(menu,input,2,0);press(menu,input,2,0);
+        for(int n=0;n<4;n++)press(menu,input,8,0);
+        check(clicks.size()==11,"MAX ACTIVE did not step 2 to 5 and stop there: "+clicks.size());
+        for(int width:new int[]{320,400})menu.draw(new Canvas(width,224));
+        for(int n=0;n<2;n++)press(menu,input,2,0);
         press(menu,input,8,0);press(menu,input,2,0);press(menu,input,0,1);
         for(int width:new int[]{320,400}) {var canvas=new Canvas(width,224);menu.draw(canvas);check(canvas.draws>200,"Configuration lists were not drawn");}
         press(menu,input,2,0);press(menu,input,2,0);press(menu,input,0,1);
@@ -290,7 +317,9 @@ public final class ChaosControllerChecks {
         catalogue.effects().stream().filter(e->e.category()==ChaosCatalog.Category.VISUAL).forEach(e->expected.add(e.id()));
         check(controller.capture().schedule().settings().selected().equals(Set.of("bobble-head")),"Menu draft changed admitted settings before an observation callback");
         var port=new Port(catalogue);controller.onPresentation(observe(1,1,GameplayObservation.Phase.PAUSED),port);
-        check(controller.capture().schedule().settings().selected().equals(expected),"Filtered add selected hidden effects or missed shown ones");
+        var admitted=controller.capture().schedule().settings();
+        check(admitted.selected().equals(expected),"Filtered add selected hidden effects or missed shown ones");
+        check(admitted.intervalSeconds()==1 && admitted.maxActive()==5,"Menu interval/MAX ACTIVE were not admitted: "+admitted);
     }
     /** One live frame: the host refreshes physical input, the menu reads it, then the frame ends. */
     private static void frame(ChaosMenu menu,InputHandler input) {input.refreshLogicalSnapshot();menu.handleInput(input);input.update();}
@@ -305,7 +334,7 @@ public final class ChaosControllerChecks {
         pad[button]=true;frame(menu,input);pad[button]=false;frame(menu,input);
     }
     public static void searchEditorTypesFreelyAndKeepsMenuControls() {
-        var menu=controller(new ChaosCatalog(),"bobble-head").menu();
+        var menu=controller(new ChaosCatalog(),"bobble-head").menu();menu.sound(id->{});
         var config=SonicConfigurationService.createStandalone();var pad=new boolean[GLFW_GAMEPAD_BUTTON_LAST+1];
         // The shipped gameplay bindings, pinned: Space is P1 A and Backspace is Start.
         config.setConfigValue(SonicConfiguration.P1_A,GLFW_KEY_SPACE);config.setConfigValue(SonicConfiguration.START,GLFW_KEY_BACKSPACE);
@@ -315,7 +344,7 @@ public final class ChaosControllerChecks {
         frame(menu,input);
         tap(menu,input,GLFW_KEY_BACKSPACE,0);check(menu.open(),"Start did not open the Chaos pause menu");
         tap(menu,input,GLFW_KEY_DOWN,0);tap(menu,input,GLFW_KEY_ENTER,0);
-        tap(menu,input,GLFW_KEY_DOWN,0);tap(menu,input,GLFW_KEY_DOWN,0);tap(menu,input,GLFW_KEY_ENTER,0);
+        tap(menu,input,GLFW_KEY_DOWN,0);tap(menu,input,GLFW_KEY_DOWN,0);tap(menu,input,GLFW_KEY_DOWN,0);tap(menu,input,GLFW_KEY_ENTER,0);
         check(menu.typing() && menu.query().isEmpty(),"Enter on Search did not start typing");
         var failures=new ArrayList<String>();
         type(menu,input,"ice cap");
@@ -346,11 +375,11 @@ public final class ChaosControllerChecks {
         check(!menu.typing() && menu.query().equals(query),"Keypad Enter did not finish typing");
     }
     public static void emptyListsSayAllSelectedOrNoMatches() {
-        var menu=controller(new ChaosCatalog(),"bobble-head").menu();var input=new InputHandler();
+        var menu=controller(new ChaosCatalog(),"bobble-head").menu();menu.sound(id->{});var input=new InputHandler();
         input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(PlayerInputState.of(0,0,0,0,true,true),PlayerInputState.neutral()));
         menu.handleInput(input);input.update();
         press(menu,input,2,0);press(menu,input,0,1);
-        for(int n=0;n<3;n++)press(menu,input,2,0);
+        for(int n=0;n<4;n++)press(menu,input,2,0);
         press(menu,input,8,0);press(menu,input,2,0);press(menu,input,0,1);
         check(menu.emptyLabel(false).equals("All selected") && menu.emptyLabel(true).isEmpty(),
                 "Every VISUAL effect selected, but Available said '"+menu.emptyLabel(false)+"'");
@@ -451,6 +480,43 @@ public final class ChaosControllerChecks {
             }
         }
         check(failures.isEmpty(),failures.size()+" activation-card failures: "+String.join("; ",failures.subList(0,Math.min(8,failures.size()))));
+    }
+    /**
+     * Five stacked effects at a one-second interval: the Chaos panel packs its rows so it stays clear of the player and
+     * the native HUD at 320 and 400 pixels, and every family and nonvisual rule still holds through the controller.
+     */
+    public static void fiveActiveEffectsKeepTheChaosPanelClear() {
+        var catalogue=new ChaosCatalog();var preferences=new ChaosPreferences(new Memory(),catalogue);
+        check(preferences.save(ChaosSettings.defaults(catalogue).enabled(true).interval(1).maxActive(5)),"Cannot publish fixture settings");
+        var controller=new ChaosController(catalogue,preferences);var port=new Port(catalogue);
+        int peak=0;
+        for(int n=1;n<=900;n++) {
+            controller.onPresentation(observe(n,n,GameplayObservation.Phase.ACTIVE),port);
+            var active=controller.schedule().active();peak=Math.max(peak,active.size());
+            var families=new HashSet<String>();
+            check(active.stream().allMatch(a->families.add(catalogue.effect(a.effect()).family())),"Two leases shared a family");
+            check(active.stream().filter(a->catalogue.effect(a.effect()).category()!=ChaosCatalog.Category.VISUAL).count()<=1,"Two nonvisual leases");
+            if(active.size()<5)continue;
+            var view=observe(n,n,GameplayObservation.Phase.ACTIVE);
+            var stacked=controller.capture();
+            for(int width:new int[]{320,400}) {
+                int centre=width/2,hud=(width-320)/2;
+                // The announcement card is checked separately; judge the stacked panel on its own.
+                controller.restore(announcing(stacked,"",0));
+                var canvas=new Canvas(width,224);controller.drawOverlay(canvas,view);int fifthRow=0;
+                for(int i=0;i<canvas.pixels.length;i++) {
+                    if(canvas.pixels[i]==0)continue;
+                    int x=i%width,y=i/width;if(y>=54)fifthRow++;
+                    check(!(x>=centre-48 && x<centre+48 && y>=69 && y<121),width+": five-effect panel covers the player at "+x+","+y);
+                    check(!(x>=hud+16 && x<hud+112 && y>=8 && y<56),width+": five-effect panel covers the native HUD at "+x+","+y);
+                    check(y<67,width+": five-effect panel reaches row "+y);
+                }
+                check(fifthRow>0,width+": the fifth stacked effect was not drawn");
+                controller.restore(stacked);
+                controller.drawOverlay(new Canvas(width,224),view);
+            }
+        }
+        check(peak==5,"Controller never stacked five effects: "+peak);
     }
     public static void sceneryUsesPreparedDonorsAndExcludesNativeZone() {
         var catalogue=new ChaosCatalog();var allowed=Set.of(0,1,6,11);

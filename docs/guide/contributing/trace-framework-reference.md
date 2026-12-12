@@ -1086,10 +1086,12 @@ belong in the [trace frontier log](../../status/trace-frontier-log.md).
 
 ## 9. Part VII — CI pipeline
 
-[Testing](testing.md#ci-in-github) describes the current event matrix owned by
-`.github/workflows/ci.yml`: develop/next push smoke after a quiet period, non-draft
-PR/manual smoke with separate policy/guard checks as applicable, and optional
-manual ROM-fixture trace replay. Master publication uses the separate Release
+[Testing](testing.md#ci-in-github) describes the current event matrix:
+`.github/workflows/integration-smoke.yml` runs develop/next push smoke after a
+quiet period, `.github/workflows/ci.yml` runs non-draft PR/manual smoke with
+separate policy/guard checks as applicable, and
+`.github/workflows/trace-replay.yml` runs the optional manual ROM-fixture trace
+replay. Master publication uses the separate Release
 workflow's explicit full suite and guards.
 
 Hosted jobs do not have private ROMs. They exercise v5 parser, bootstrap, timing,

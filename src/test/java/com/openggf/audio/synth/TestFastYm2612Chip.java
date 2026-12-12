@@ -228,7 +228,8 @@ class TestFastYm2612Chip {
         VirtualSynthesizer synth = new VirtualSynthesizer(44100.0, ChipWriteObserver.NONE,
                 VirtualSynthesizer.Initialization.DEFERRED, FmCoreSelection.FAST);
         assertEquals(FmCoreSelection.FAST, synth.fmCore());
-        assertTrue(synth.captureSynthSnapshot().ym() instanceof FastYm2612Chip.Snapshot);
+        assertTrue(SwitchableFmChip.unwrapSnapshot(synth.captureSynthSnapshot().ym())
+                instanceof FastYm2612Chip.Snapshot);
         assertEquals(FmCoreSelection.ACCURATE, FmCoreSelection.fromConfig("nonsense"));
         assertEquals(FmCoreSelection.FAST, FmCoreSelection.fromConfig(" Fast "));
     }

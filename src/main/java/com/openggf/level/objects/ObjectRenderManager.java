@@ -219,6 +219,17 @@ public class ObjectRenderManager {
         return provider.getZoneData(ObjectArtKeys.ANIMAL_TYPE_B, -1);
     }
 
+    /** Returns the animal mapping-set ordinal for zone variant 0 (A) or 1 (B). */
+    public int getAnimalMappingOrdinal(int variant) {
+        int species = variant == 0 ? getAnimalTypeA() : getAnimalTypeB();
+        return AnimalType.fromIndex(species).mappingSet().ordinal();
+    }
+
+    /** Returns the released-pose frame index in the zone's animal sheet for variant 0 (A) or 1 (B). */
+    public int getAnimalReleaseFrame(int variant) {
+        return (getAnimalMappingOrdinal(variant) * 2 + variant) * 3 + 2;
+    }
+
     public PatternSpriteRenderer getSignpostRenderer() {
         return provider.getRenderer(ObjectArtKeys.SIGNPOST);
     }

@@ -237,7 +237,7 @@ public class LightningSparkObjectInstance extends AbstractObjectInstance
         Pattern[] sparkTiles = null;
         GameModule module = (services != null) ? services.gameModule() : null;
         if (module != null
-                && module.getObjectArtProvider() instanceof Sonic3kObjectArtProvider s3k) {
+                && Sonic3kObjectArtProvider.of(module.getObjectArtProvider()) instanceof Sonic3kObjectArtProvider s3k) {
             SpriteArtSet sparkArt = s3k.getShieldArtSet(Sonic3kObjectArtKeys.LIGHTNING_SPARK);
             if (sparkArt != null) {
                 animSet = sparkArt.animationSet();
