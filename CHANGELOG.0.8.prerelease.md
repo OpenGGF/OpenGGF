@@ -66,9 +66,11 @@ under the matching area heading; see the
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
   canonical register order on switch, warms it up until outputs correlate (or a
-  500 ms timeout), crossfades over 20 ms, and drops the old core. Rewind
-  snapshots carry the active core identity and restore whichever core was live.
-  Physical audio parity captures remain locked to the accurate core.
+  500 ms timeout), crossfades over 20 ms, and drops the old core. An optional
+  debug shortcut (`debug.keys.fmCoreToggle`, unbound by default) flips the core
+  in play for A/B listening when debug tools are enabled. Rewind snapshots carry
+  the active core identity and restore whichever core was live. Physical audio
+  parity captures remain locked to the accurate core.
 
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the

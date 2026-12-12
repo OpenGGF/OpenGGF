@@ -1216,6 +1216,14 @@
   "@settings.key.debug_last_checkpoint_key.help": {
     "description": "Settings help for stable configuration key DEBUG_LAST_CHECKPOINT_KEY. Technical YAML documentation remains separate."
   },
+  "settings.key.audio_fm_core_toggle_key.label": "FM sound chip toggle shortcut",
+  "@settings.key.audio_fm_core_toggle_key.label": {
+    "description": "Settings label for stable configuration key AUDIO_FM_CORE_TOGGLE_KEY (debug.keys.fmCoreToggle)."
+  },
+  "settings.key.audio_fm_core_toggle_key.help": "Optional debug shortcut to switch between the fast and accurate FM sound chips live (unbound by default)",
+  "@settings.key.audio_fm_core_toggle_key.help": {
+    "description": "Settings help for stable configuration key AUDIO_FM_CORE_TOGGLE_KEY. Technical YAML documentation remains separate."
+  },
   "settings.key.level_select_key.label": "Level select shortcut",
   "@settings.key.level_select_key.label": {
     "description": "Settings label for stable configuration key LEVEL_SELECT_KEY (debug.keys.levelSelect)."
