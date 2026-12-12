@@ -117,11 +117,8 @@ public final class SurvivorsMod implements GgfMod {
                     power.speedShoesTimerDecimation(), power.fixedSkidDustAllocatesAfterDynamicObjectPass(),
                     power.waterSplashUsesFixedDustObject(), power.primaryFixedDustSlotIndex(),
                     power.secondaryFixedDustSlotIndex(), false, 1);
-            arenaPolicies = new com.openggf.game.rules.GamePolicies(new com.openggf.game.rules.GameRules(
-                    rules.playerMovement(), rules.playerCapability(),
-                    rules.collision(), rules.playerAnimation(), rules.camera(), rules.ring(),
-                    rules.objectInteraction(), rules.sidekickCpu(), quietExpiry, rules.drowningBubble(),
-                    rules.dynamicArtDmaService()), policies.audio());
+            arenaPolicies = new com.openggf.game.rules.GamePolicies(
+                    rules.withPowerUp(quietExpiry), policies.audio());
         }
 
         @Override public com.openggf.game.rules.GamePolicies getPolicies() { return arenaPolicies; }

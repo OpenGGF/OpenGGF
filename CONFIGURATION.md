@@ -668,7 +668,7 @@ chosen.
 | `AUDIO_HUB_MUSIC_VOLUME` | `audio.hubMusicVolume` | int | `20` | Hub theme volume, 0–100 percent; the theme is filtered and quieter while a child menu is open. |
 | `REGION` | `audio.region` | string | `"NTSC"` | Hardware region: `"NTSC"` (60 Hz) or `"PAL"` (50 Hz). Selects the outer simulation/audio service cadence and affects SMPS tempo timing and DAC sample rates. Under NTSC, each region service advances the sound chips by one NTSC hardware frame (896,040 master clocks), so at a 60 Hz service cadence music sounds about 1.29 per mille higher and faster than on a 59.92 Hz console. Under PAL, each region service advances the chips by 1/50 s, because PAL chip clocks are not modelled. |
 | `DAC_INTERPOLATE` | `audio.dacInterpolate` | bool | `false` | Optional smoothing with no hardware counterpart: `true` writes a linearly interpolated value between DAC (drum) samples when the chip bus is idle. Off by default to preserve the hardware's stepped output; it never changes sample pitch or length. |
-| `AUDIO_FM_CORE` | `audio.fmCore` | string | `"fast"` | Which FM synthesis core renders music and SFX. `"accurate"` is the cycle-exact Nuked-OPN2 port and the audio parity oracle; `"fast"` is the default register-level clean-room core (lower CPU cost, not bit-exact). Existing explicit selections are preserved. Unknown values fall back to `"accurate"`. Physical audio parity captures explicitly use the accurate core. |
+| `AUDIO_FM_CORE` | `audio.fmCore` | string | `"fast"` | Which FM synthesis core renders music and SFX. `"accurate"` is the cycle-exact Nuked-OPN2 port and the audio parity oracle; `"fast"` is the default register-level clean-room core (lower CPU cost, not bit-exact). Existing explicit selections are preserved. Unknown values fall back to `"accurate"`. Changes apply live via a standby warm-up and 20 ms crossfade without restarting the game (either from Settings or via the optional `debug.keys.fmCoreToggle` hotkey); rewind restores whichever core was live at that checkpoint. Physical audio parity captures remain locked to the accurate core. |
 | `AUDIO_INTERNAL_RATE_OUTPUT` | `audio.internalRateOutput` | bool | `false` | Output audio at the YM2612 internal sample rate (~53 kHz) rather than the system rate. Useful for bit-accurate captures; may cause issues on some audio drivers. |
 | `FM6_DAC_OFF` | `audio.fm6DacOff` | bool | `true` | Silence FM channel 6 whenever a DAC note is active. Matches the SMPSPlay parity hack used in Sonic 2; prevents FM bleed audible during percussion. |
 
@@ -1287,7 +1287,7 @@ states, and the third is invisible from the config file:
 
 | State | Meaning | Bindings |
 |-------|---------|----------|
-| Chord honoured | Read as a chord and matched exactly | `CAPTURE_TOGGLE_KEY`, `SUPER_SONIC_DEBUG_KEY`, `GIVE_EMERALDS_KEY`, `HYPER_FORM_DEBUG_KEY`, `GIVE_SUPER_EMERALDS_KEY` |
+| Chord honoured | Read as a chord and matched exactly | `CAPTURE_TOGGLE_KEY`, `SUPER_SONIC_DEBUG_KEY`, `GIVE_EMERALDS_KEY`, `HYPER_FORM_DEBUG_KEY`, `GIVE_SUPER_EMERALDS_KEY`, `AUDIO_FM_CORE_TOGGLE_KEY` |
 | Modifiers ignored | Read as a bare key code; a chord resolves to its key and the modifiers are dropped, so `"CTRL+P"` fires on plain `P` | every binding not named in the other two rows |
 | Chord permanently dead | Read through a "no modifier held" check, so the modifier you must hold to type the chord is exactly what blocks the shortcut. The modifiers are still dropped, so `debug.playback.toggleKey: "CTRL+P"` binds plain `P`: the chord as written never fires, and an unmodified `P` does | the nine `PLAYBACK_*` keys; `SPECIAL_STAGE_KEY`, `SPECIAL_STAGE_COMPLETE_KEY`, `SPECIAL_STAGE_FAIL_KEY`, `SPECIAL_STAGE_SPRITE_DEBUG_KEY`, `SPECIAL_STAGE_PLANE_DEBUG_KEY`, `NEXT_ACT`, `NEXT_ZONE`, `DEBUG_LAST_CHECKPOINT_KEY`, `LEVEL_SELECT_KEY`, `CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY` |
 
@@ -1400,6 +1400,7 @@ is suppressed while a movie owns the controller rows.
 | `DEBUG_LAST_CHECKPOINT_KEY` | `debug.keys.lastCheckpoint` | `67` | C | Reload at the furthest-right checkpoint, initializing destination events without losing a life. |
 | `LEVEL_SELECT_KEY` | `debug.keys.levelSelect` | `298` | F9 | Open the level select screen at runtime. |
 | `TEST` | `debug.keys.test` | `84` | T | Generic test button used during development. |
+| `AUDIO_FM_CORE_TOGGLE_KEY` | `debug.keys.fmCoreToggle` | `""` | *(unbound)* | Optional debug shortcut to flip `audio.fmCore` between `"fast"` and `"accurate"` live without restarting or overwriting `config.yaml` (requires `DEBUG_VIEW_ENABLED`; honours configured modifiers; suppressed in protected sessions). |
 
 ### Super Sonic / Emerald Debug
 
@@ -1432,13 +1433,15 @@ for the game-specific tools.
 The [Chaos Mode mod](examples/sonic3k-chaos-mode/README.md) stores its own settings
 through owner-local mod storage, separately from `config.yaml`. Its title and pause
 menus provide Available/Selected effect lists and apply settings only after a
-successful save. The interval is 5–120 seconds (default 30); effect duration is
-0.25–3× in quarter steps (default 1×). Individual effects retain their own bounded
+successful save. The interval is 1–120 seconds (default 30; the menu steps 1, 2,
+3, 5, then every 5 seconds); effect duration is 0.25–3× in quarter steps (default
+1×); MAX ACTIVE allows 1–5 effects at once (default 2). Individual effects retain their own bounded
 base duration. Five optional sidegames and five demanding context effects start
 unselected; an empty selected pool is valid.
 
 The versioned `settings.txt` and `settings-backup.txt` contain `interval`,
-`durationQuarters`, stable selected effect IDs, `enabled` and `seed`. A seed of zero
+`durationQuarters`, `maxActive` (optional; a file without it loads with 2), stable
+selected effect IDs, `enabled` and `seed`. A seed of zero
 picks a fresh seed for each run; a nonzero seed starts every run from the same random
 state. Unrecoverable corrupt or incompatible
 preferences remain preserved until explicit Reset defaults; a valid backup can be
@@ -1575,11 +1578,15 @@ compatibility but are ignored; the hub no longer records or restarts reached act
 ### Setup guide
 
 The first time an eligible build reaches the hub, the **setup guide** opens once:
-it adds games (Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD), asks **How do
-you want to play?** and offers **Play**. It is eligible while `hub.setupGuide` is
+it opens on **Select Language**, adds games (Sonic 1, Sonic 2, Sonic 3 & Knuckles
+and Sonic CD), asks **How do you want to play?** and offers **Play**. It is eligible while `hub.setupGuide` is
 blank, never in test mode, and never twice in one run, however often the hub is
 rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always shown.
 
+- **Language** is the same list as Settings and the legal screen, with
+  Automatic first and the saved `ui.language` preselected. Choosing one saves
+  `ui.language` and switches the guide and hub at once; Back skips, as on any
+  first page.
 - **Games** are found by content, as with Add your games. A scan or a chosen file
   only adds games that do not already work; a different file for a working game
   asks **Keep current file** (default) or **Use the new file**. The ROM folder

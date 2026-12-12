@@ -215,12 +215,49 @@ public record TraceRunManifest(
         @JsonProperty("rings_after") Integer ringsAfter,
         @JsonProperty("emeralds_before") Integer emeraldsBefore,
         @JsonProperty("emeralds_after") Integer emeraldsAfter,
-        @JsonProperty("gap_admission_runs") List<Integer> gapAdmissionRuns
+        @JsonProperty("gap_admission_runs") List<Integer> gapAdmissionRuns,
+        @JsonProperty("gap_unserviced_vint_runs") List<Integer> gapUnservicedVintRuns
     ) {
 
         public Transition {
             gapAdmissionRuns = gapAdmissionRuns == null
                     ? null : List.copyOf(gapAdmissionRuns);
+            gapUnservicedVintRuns = gapUnservicedVintRuns == null
+                    ? null : List.copyOf(gapUnservicedVintRuns);
+        }
+
+        /** Shape without the V-int companion census. */
+        public Transition(
+                int fromSegment, int toSegment, String entryKind,
+                int modeChangeBk2Frame, Integer specialBonusEntryFlag,
+                Integer savedXPos, Integer savedYPos, Integer lastStarPostHit,
+                Integer ringsBefore, Integer ringsAfter,
+                Integer emeraldsBefore, Integer emeraldsAfter,
+                List<Integer> gapAdmissionRuns) {
+            this(fromSegment, toSegment, entryKind, modeChangeBk2Frame,
+                    specialBonusEntryFlag, savedXPos, savedYPos,
+                    lastStarPostHit, ringsBefore, ringsAfter, emeraldsBefore,
+                    emeraldsAfter, gapAdmissionRuns, null);
+        }
+
+        /**
+         * Companion census over the same gap rows as
+         * {@link #gapAdmissionRuns()}: whether the frame's V-int reached the
+         * ROM's run counter, run-length encoded and alternating from serviced
+         * (even index) to unserviced (odd index). S3K's {@code VInt_Done}
+         * increments {@code V_int_run_count} on every completed dispatch
+         * (sonic3k.asm:558-561); a row without one had its interrupt masked
+         * across the whole V-blank, as around {@code j_LevelSetup} in
+         * {@code SpecialStage_Results} (sonic3k.asm:63224-63226).
+         *
+         * <p>One bit per physical frame, counts only: no counter value,
+         * position, speed or object state.
+         *
+         * @return the census, or an empty list when the recorder did not
+         *         observe one, in which case every unadmitted row is serviced
+         */
+        public List<Integer> gapUnservicedVintRuns() {
+            return gapUnservicedVintRuns == null ? List.of() : gapUnservicedVintRuns;
         }
 
         /**
@@ -458,11 +495,70 @@ public record TraceRunManifest(
                                     + " does not preserve unique segment adjacency");
                 }
                 previousFrom = t.fromSegment();
+                validateGapVintCensus(i, t);
             }
         }
         if ("scd".equals(game)) {
             validateCdStageRun();
         }
+    }
+
+    /**
+     * The V-int companion must describe exactly the admission census's rows,
+     * and an unserviced row must be one the main loop did not run on.
+     */
+    private static void validateGapVintCensus(int index, Transition t) {
+        if (t.gapUnservicedVintRuns == null) {
+            return;
+        }
+        if (t.gapAdmissionRuns == null) {
+            throw new IllegalStateException("Transition " + index
+                    + " has a V-int census without an admission census");
+        }
+        long admissionTotal = sumNonNegativeRuns(t.gapAdmissionRuns);
+        long unservicedTotal = sumNonNegativeRuns(t.gapUnservicedVintRuns);
+        if (admissionTotal < 0 || unservicedTotal < 0 || admissionTotal != unservicedTotal) {
+            throw new IllegalStateException("Transition " + index
+                    + " V-int census does not cover its admission census rows");
+        }
+        // Stream both alternating run lists in O(runs) time and O(1) memory without
+        // expanding to boolean[] (prevents unbounded allocation on malformed manifests).
+        int admIdx = 0;
+        int vintIdx = 0;
+        int admRem = 0;
+        int vintRem = 0;
+        long row = 0;
+        while (row < admissionTotal) {
+            while (admRem == 0) {
+                admRem = t.gapAdmissionRuns.get(admIdx++);
+            }
+            while (vintRem == 0) {
+                vintRem = t.gapUnservicedVintRuns.get(vintIdx++);
+            }
+            boolean lag = ((admIdx - 1) & 1) == 1;
+            boolean unserviced = ((vintIdx - 1) & 1) == 1;
+            if (unserviced && !lag) {
+                throw new IllegalStateException("Transition " + index
+                        + " gap row " + row + " admitted the main loop without a V-int");
+            }
+            int step = Math.min(admRem, vintRem);
+            admRem -= step;
+            vintRem -= step;
+            row += step;
+        }
+    }
+
+    private static long sumNonNegativeRuns(List<Integer> runs) {
+        long total = 0;
+        for (Integer run : runs) {
+            if (run == null || run < 0) return -1;
+            try {
+                total = Math.addExact(total, (long) run);
+            } catch (ArithmeticException overflow) {
+                return -1;
+            }
+        }
+        return total;
     }
 
     public boolean isCdOpeningReturn() {
@@ -547,7 +643,7 @@ public record TraceRunManifest(
             };
             if (!validEdge || edge.fromSegment() != i || edge.modeChangeBk2Frame()
                     != segment.bk2FrameOffset() + segment.traceFrameCount()
-                    || edge.gapAdmissionRuns != null
+                    || edge.gapAdmissionRuns != null || edge.gapUnservicedVintRuns != null
                     || edge.specialBonusEntryFlag() != null || edge.savedXPos() != null || edge.savedYPos() != null
                     || edge.lastStarPostHit() != null || edge.ringsBefore() != null || edge.ringsAfter() != null
                     || edge.emeraldsBefore() != null || edge.emeraldsAfter() != null) {

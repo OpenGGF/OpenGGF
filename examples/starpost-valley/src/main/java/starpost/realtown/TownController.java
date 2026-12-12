@@ -21,7 +21,17 @@ public final class TownController extends AbstractObjectInstance implements ModR
         TownSession town = town();
         if (town == null || !town.active() || entity == null || !town.claimController(spawn.subtype())) return;
         var seasons=services().gameService(starpost.realvalley.ActSeasons.class);
-        if(seasons!=null) seasons.bind(services().paletteOwnershipRegistryOrNull(),town.game());
+        if(seasons!=null) {
+            seasons.bind(services().paletteOwnershipRegistryOrNull(),town.game());
+            seasons.shadeAtNight(true);
+            seasons.layers().bindScenery((graphics,camera)->{
+                if (town.active() && town.presentation()!=null) town.presentation().scenery(graphics,camera,town,true);
+            });
+            int id=spawn.subtype();
+            seasons.layers().bindOverlay((graphics,camera)->{
+                if (town.active() && town.ownsController(id) && town.presentation()!=null) town.presentation().draw(services(),town);
+            });
+        }
         if (!placed) {
             placed = true;
             int width = town.layout().ground.right();
@@ -29,8 +39,9 @@ public final class TownController extends AbstractObjectInstance implements ModR
             services().objectManager().addDynamicObject(new TownDecoration(TownContent.spawn(TownContent.DECORATION,0,spawn.x(),spawn.y())));
             services().objectManager().addDynamicObject(new TownDecoration(TownContent.spawn(TownContent.DECORATION,1,spawn.x(),spawn.y())));
             var route=town.walkRoute();
-            for(int n=0;n<route.size();n++) if(route.deck(n)) services().objectManager().addDynamicObject(
-                new TownWalkway(TownContent.spawn("starpost-valley:town-walkway",n,route.x(n),route.floor(route.x(n))+4)));
+            var bridges=route.bridges();
+            for(int n=0;n<bridges.size();n++) services().objectManager().addDynamicObject(
+                new TownWalkway(TownContent.spawn("starpost-valley:town-walkway",n,bridges.get(n).centreX(),bridges.get(n).surface())));
             int i=0;
             for (var def : town.people().cast.all()) {
                 var spawn = TownContent.spawn(TownContent.VILLAGER,i++,town.layout().anchor("farm_gate"),town.layout().ground.floorBelow(town.layout().anchor("farm_gate"),0));
@@ -40,9 +51,7 @@ public final class TownController extends AbstractObjectInstance implements ModR
                 var door = town.layout().doors.get(i);
                 services().objectManager().addDynamicObject(new TownDoor(TownContent.spawn(TownContent.DOOR,i,door.x(),town.layout().ground.floorBelow(door.x(),0))));
             }
-            for (var pickup : town.pickups().today(town.game(),town.layout().ground,town.layout().springX,town.layout().loopX))
-                services().objectManager().addDynamicObject(new TownPickup(TownContent.spawn(TownContent.PICKUP,
-                    pickup.index(),Math.round(pickup.x()),Math.round(pickup.y()))));
+            services().objectManager().addDynamicObject(new TownPickup(TownContent.spawn(TownContent.PICKUP,0,spawn.x(),spawn.y())));
         }
         int x=entity.getCentreX(), y=entity.getCentreY();
         if (entity.getDead()) town.request("fainted",null,x,y);
@@ -88,8 +97,6 @@ public final class TownController extends AbstractObjectInstance implements ModR
         town.clearInput();
         services().levelGamestate().pauseTimer();
     }
-    public void appendRenderCommands(List<GLCommand> commands) {
-        TownSession town=town();
-        if (town!=null && town.active() && town.ownsController(spawn.subtype()) && town.presentation()!=null) town.presentation().draw(services(),town);
-    }
+    /** The HUD and dialogue draw in the act's overlay stage, over every sprite (ActSeasons). */
+    public void appendRenderCommands(List<GLCommand> commands) {}
 }

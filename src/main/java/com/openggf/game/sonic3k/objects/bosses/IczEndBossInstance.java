@@ -229,6 +229,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private int damagedTopSteamEmissionCount;
     private boolean damagedTopSteamTimerJustArmed;
     private boolean damagedFinalPhase;
+    private boolean damagedFinalPhasePending;
     private boolean defeatStarted;
     private boolean defeatShellReleased;
     private boolean defeatHandoffComplete;
@@ -330,6 +331,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         damagedTopSteamEmissionCount = 0;
         damagedTopSteamTimerJustArmed = false;
         damagedFinalPhase = false;
+        damagedFinalPhasePending = false;
         defeatStarted = false;
         defeatShellReleased = false;
         defeatHandoffComplete = false;
@@ -423,6 +425,14 @@ public final class IczEndBossInstance extends AbstractBossInstance
             case ROUTINE_DEFEAT_RISE -> updateDamagedRise();
             default -> {
             }
+        }
+        if (damagedFinalPhasePending) {
+            // loc_71C16 runs the routine dispatch first and only then sub_7225C,
+            // which writes routine 6, $3C=$7F and $3B for the hit taken in this
+            // frame's earlier Touch_Response; the hit frame's swing therefore
+            // still moves the craft (sonic3k.asm:150672-150676,151275-151285).
+            damagedFinalPhasePending = false;
+            startDamagedFinalPhase();
         }
         updateStructuralChildren();
         updateEffectChildren(player);
@@ -1235,7 +1245,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (state.hitCount <= 0) {
             startDefeat();
         } else if (state.hitCount == DAMAGED_PHASE_HIT_COUNT && !damagedFinalPhase) {
-            startDamagedFinalPhase();
+            damagedFinalPhasePending = true;
         }
     }
 
@@ -1384,7 +1394,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void updateDamagedRise() {
-        if (damagedRiseTimer-- >= 0) {
+        // loc_71D64: subq.w #1,$3C / bmi.s, so $7F yields 127 descent steps
+        // and the 128th dispatch returns to routine 4 (sonic3k.asm:150776-150786).
+        if (--damagedRiseTimer >= 0) {
             state.yFixed += 0x8000;
             state.updatePositionFromFixed();
             tickWait();

@@ -57,8 +57,9 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
 | `Object_respawn_table` bit 0 of broken monitors (kept table only) | `ObjectManager.markRemembered` on the monitor placement, in `importAfterLevelInit` | **derived, not imported**: monitor breaks recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept respawn table](#kept-respawn-table-broken-monitors) |
+| `Ring_status_table` consumed layout rings (kept table only) | `RingManager.restoreRingStatusTable` on the matching layout rings, in `importAfterLevelInit` | **derived, not imported**: `ring_consumed` events recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept ring-status table](#kept-ring-status-table-consumed-rings) |
 | `AIZ_vine_angle` | `AizVineAngleProvider.restoreAizVineAngleWord`, in `importAfterLevelInit` | **derived, not imported**: $180 per `ChangeRingFrame` call since power-on, counted from every earlier level and bonus segment's recorded `Level_frame_counter`; see [Session-lived vine angle](#session-lived-vine-angle) |
-| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
+| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0, the Player 1 slot labelled `"sonic"` whatever the main) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
 
@@ -182,9 +183,36 @@ Unresolved, and listed in `unresolved()`:
 
 - Bit 7 of objects deleted without `bclr #7`, such as destroyed badniks, has
   no recorded deletion cause.
-- `Ring_status_table` has no recorded identity at all. No S3K aux event names
-  a ring, so a reconstruction needs a recorder event carrying the ring's
-  layout index or position when it is consumed.
+
+### Kept ring-status table: consumed rings
+
+`Load_Rings`' first routine calls `sub_EB1A`, which wipes `Ring_status_table`
+unless `Respawn_table_keep` is set (loc_E8BE, sonic3k.asm:18268-18270;
+sub_EB1A, 18599-18609). The level init decides the flag before `Load_Rings`
+runs (sonic3k.asm:7826-7851, `Load_Rings` at 7883). The walk follows each
+predecessor's recorded level-mode `zone_act_state` timeline, not the
+manifest's starting act. A predecessor that ends in the destination's zone and
+act contributes the events of that final phase. If a seamless act reload began
+that phase mid-segment, the walk ends there, because every such reload clears
+`Rings_manager_routine` and `Respawn_table_keep` together (loc_4FD62,
+sonic3k.asm:104776-104784). A predecessor that ends in another layout, such as
+the Hidden Palace shrine ($1701) whose load keeps the table, is transparent
+when it consumed no ring; otherwise the walk stops there as unresolved.
+`Test_Ring_Collisions` writes `$0604` on a touch (loc_EAC6, 18549) or -1 on a
+Lightning attract (18588), and skips any nonzero word
+(Test_Ring_Collisions_NextRing, 18514-18516). A sparkle ends at -1 (sub_E994,
+18395-18418), as does one still running at a star-post bonus entry
+(Clear_SpriteRingMem, 37988-38017). TraceChaser records each zero-to-nonzero
+write as a `ring_consumed` aux event with the table index, the layout ring's
+position and the kind. Each kept predecessor contributes its events; the
+engine marks the layout ring at each position collected, without a sparkle.
+
+Unresolved, and listed in `unresolved()`:
+
+- The recorder's first row of each segment is its diff baseline, so a ring
+  consumed on that row has no event.
+- A predecessor recorded before `ring_consumed_per_frame` contributes nothing
+  and is named.
 
 ### Session-lived vine angle
 
@@ -428,11 +456,15 @@ A surviving Fire or Lightning primary wins at loc_69E0, so Saved2 is not read
 for an Act 3 entry with one. Native BizHawk callbacks show Knuckles HCZ4
 (BK2 64461) and solo Tails HCZ3 (BK2 55301) leave loc_6A4E with `$41` and the
 Bubble Shield. Lightning (loc_6A28) is also restored natively, for example
-Knuckles AIZ4 and HCZ2. The standalone carry still declines it. A restored
-Lightning Shield attracts rings the predecessor already collected, because no
-segment can import `Ring_status_table`, so seven replays gain divergent rows.
-`TestStandaloneSegmentCarries` fails if the carry restores any of those
-Lightning banks.
+Knuckles AIZ4 and HCZ2. Player 1's recorded entry row carries it: the
+recorder labels the Player 1 slot `"sonic"` whatever the main character
+(s3k-aux-events.md section 3.10), so the entry shield is read from that row,
+not from a row named after the main. A restored Lightning Shield no longer
+attracts rings the predecessor already collected, because the kept
+`Ring_status_table` is rebuilt (see
+[Kept ring-status table](#kept-ring-status-table-consumed-rings)).
+`TestStandaloneSegmentCarries` checks those Lightning banks arrive once, at
+entry.
 Run-chain continuations use the bank created by their live predecessor's
 exit. `TestLevelEntryProvenance` exercises standalone and prepared
 destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`

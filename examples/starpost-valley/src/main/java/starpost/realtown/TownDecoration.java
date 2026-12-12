@@ -5,7 +5,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import java.util.List;
 
-/** Festival board/shelf behind people; bunting in front. The original festival renderer owns art. */
+/** Festival bunting in front of people; the board/shelf behind them is drawn by the town's scenery pass. */
 public final class TownDecoration extends AbstractObjectInstance implements ModRewindRecreatable {
     public TownDecoration(ObjectSpawn spawn) { super(spawn,"Town dressing"); }
     public boolean isPersistent() { return true; }
@@ -15,6 +15,6 @@ public final class TownDecoration extends AbstractObjectInstance implements ModR
     public AbstractObjectInstance recreateForRewind(ObjectReconstructionContext context) { return new TownDecoration(context.spawn()); }
     public void appendRenderCommands(List<GLCommand> commands) {
         TownSession town=services().gameService(TownSession.class);
-        if (town!=null&&town.active()&&town.presentation()!=null) town.presentation().decoration(services(),town,spawn.subtype()==1);
+        if (spawn.subtype()==1&&town!=null&&town.active()&&town.presentation()!=null) town.presentation().decoration(services(),town);
     }
 }

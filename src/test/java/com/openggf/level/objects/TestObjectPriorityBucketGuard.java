@@ -1,11 +1,10 @@
 package com.openggf.level.objects;
 
 import com.openggf.graphics.RenderPriority;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -39,9 +38,7 @@ class TestObjectPriorityBucketGuard {
 
     @Test
     void everyRenderingObjectDeclaresItsPriorityBucket() {
-        JavaClasses production = new ClassFileImporter()
-                .withImportOption(new ImportOption.DoNotIncludeTests())
-                .importPackages("com.openggf");
+        JavaClasses production = SharedArchUnitClasses.production();
         JavaClass contract = production.get(ObjectInstance.class);
 
         List<String> offenders = new ArrayList<>();

@@ -86,6 +86,13 @@ public class PatternSpriteRenderer {
         return patternBase >= 0;
     }
 
+    /** Invalidates this renderer's cached GPU atlas range after its owning art bank is released. */
+    @com.openggf.game.EngineOnly
+    public void invalidatePatternBase() {
+        patternBase = -1;
+        levelResidency = null;
+    }
+
     /**
      * Points this renderer at {@code replacement}, a sheet whose pattern pixels,
      * frames, palette and frame delay equal the current sheet's. The GPU
@@ -129,6 +136,32 @@ public class PatternSpriteRenderer {
 
     public void drawFrameIndex(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip) {
         drawFrameIndex(frameIndex, originX, originY, hFlip, vFlip, -1);
+    }
+
+    /**
+     * Draws a mapping frame scaled about its native origin using this renderer's pattern base
+     * and sprite-sheet palette.
+     */
+    public void drawFrameIndexScaled(int frameIndex, int originX, int originY,
+            boolean hFlip, boolean vFlip, float scale) {
+        if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
+                || !isFrameRenderSafe(frameIndex) || !Float.isFinite(scale) || scale <= 0f) {
+            return;
+        }
+        SpriteFrame<? extends SpriteFramePiece> frame = spriteSheet.getFrame(frameIndex);
+        int paletteIndex = spriteSheet.getPaletteIndex();
+        GraphicsManager graphics = this.graphicsManager;
+        com.openggf.level.PatternDesc desc = new com.openggf.level.PatternDesc();
+        for (SpriteFramePiece piece : frame.pieces()) {
+            SpritePieceRenderer.renderPiece(piece, 0, 0,
+                    patternBase, paletteIndex, hFlip, vFlip,
+                    (pattern, h, v, palette, dx, dy) -> {
+                        desc.set((pattern & 0x7FF) | (h ? 0x800 : 0) | (v ? 0x1000 : 0)
+                                | ((palette & 3) << 13) | (piece.priority() ? 0x8000 : 0));
+                        graphics.renderPatternWithIdScaled(pattern, desc,
+                                originX + dx * scale, originY + dy * scale, 8 * scale, 8 * scale);
+                    });
+        }
     }
 
     /**

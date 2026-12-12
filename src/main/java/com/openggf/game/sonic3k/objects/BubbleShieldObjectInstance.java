@@ -116,7 +116,7 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance {
         GameModule module = services().gameModule();
         if (module == null) return null;
         ObjectArtProvider provider = module.getObjectArtProvider();
-        return (provider instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
+        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
     }
 
     /**

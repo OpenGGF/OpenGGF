@@ -166,7 +166,7 @@ public final class HeroesModeRuntime {
         if (main != null && leader.characterKey().equals(main.characterKey())) {
             art = startHudArt;
         } else if (leader.characterKey().isBuiltin() && level.getGameModule() != null
-                && level.getGameModule().getObjectArtProvider()
+                && com.openggf.game.ObjectArtOverlayProvider.owner(level.getGameModule().getObjectArtProvider())
                         instanceof com.openggf.game.internal.TeamLifeIconArt icons) {
             art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted());
             line = fallback -> ownPaletteLine(leader, fallback);
@@ -231,11 +231,24 @@ public final class HeroesModeRuntime {
             }
             return;
         }
+        AbstractPlayableSprite activeDrainer = null;
+        for (AbstractPlayableSprite member : team) {
+            if (inSuperForm(member)
+                    && !SuperStateInternalAccess.isTeamDrainSuppressed(member.getSuperStateController())) {
+                activeDrainer = member;
+                break;
+            }
+        }
+        int sharedDrainCounter = SuperStateInternalAccess.getTeamRingDrainCounter(
+                (activeDrainer != null ? activeDrainer : owner).getSuperStateController());
         for (AbstractPlayableSprite member : team) {
             var form = member.getSuperStateController();
             if (!inSuperForm(member) && !member.getDead()
                     && !SuperStateInternalAccess.startTeamTransformation(form) && !member.isSuperSonic()) {
                 member.setSuperSonic(true);
+            }
+            if (inSuperForm(member)) {
+                SuperStateInternalAccess.setTeamRingDrainCounter(form, sharedDrainCounter);
             }
             SuperStateInternalAccess.setTeamDrainSuppressed(form, member != owner);
         }

@@ -17,11 +17,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 class TestSingletonLifecycleGuard {
     private static final Path TEST_ROOT = Path.of("src/test/java");
     private static final Set<String> AMBIENT_GAMEPLAY_MODE_SETUP_BASELINE = baseline("""
-            src/test/java/com/openggf/game/TestInstaShieldVisual.java#setUpTest
-            src/test/java/com/openggf/game/TestInstaShieldVisual.java#setUpClass
-            src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java#setUpClass
-            src/test/java/com/openggf/game/sonic3k/TestSonic3kPlcArtRewindSnapshot.java#setUp
-            src/test/java/com/openggf/game/sonic3k/specialstage/TestS3kSpecialStageResultsVisual.java#setUpClass
             src/test/java/com/openggf/trace/replay/TraceReplaySessionBootstrapConfigTest.java#setUp
             """);
     private static final Set<String> SCANNER_UTILITY_FILES = Set.of(

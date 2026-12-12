@@ -17,8 +17,9 @@ import java.util.Set;
  * <p>Then the chamber is played ({@link Reach}) from its entry, a spring is added where it opens
  * more of the room, and the exit goes on the reached spot farthest from the entry, so it is
  * always reachable. Rings, rocks, badniks, spikes and air bubbles go only on reached spots, and
- * a spike that would cut the route to the exit is taken out again. Everything comes from one seed,
- * so a chamber is the same all day.
+ * a spike that would cut the route to the exit is taken out again. Last, nowhere the player can
+ * get to may be a dead end ({@link #stranded}): a pocket gets a spring out, or the cut is refused.
+ * Everything comes from one seed, so a chamber is the same all day.
  */
 public final class ChamberGen {
     /** Where kits come from: the ROM's ({@link RuinsArt}) or a test's. */
@@ -49,13 +50,92 @@ public final class ChamberGen {
             }
         }
         Chamber chamber = procedural(number, seed);
-        for (int retry = 1; chamber == null && retry <= 3; retry++) {
+        for (int retry = 1; chamber == null && retry <= RETRIES; retry++) {
             chamber = procedural(number, seed * 31 + retry);
         }
         return chamber;
     }
 
-    /** A chamber cut from the stock layout. Never null while the band has a kit. */
+    /** Fresh seeds tried when a cut has no exit or leaves a pocket with no way out. */
+    private static final int RETRIES = 8;
+    /** Springs added at most to lift the player out of pockets with no way out. */
+    private static final int RESCUES = 3;
+
+    /**
+     * Where the player could be left with no way out, as {@code {x, y}} floor points: places
+     * reached from the entry by play or thrown there by a hit, lava's floor included, from which
+     * no route leads to the doorway, the shaft or the elevator. Empty for every chamber generation
+     * delivers.
+     */
+    public static List<int[]> stranded(Chamber chamber) {
+        Reach reach = new Reach(chamber);
+        int entry = reach.spotAt(chamber.entryX, chamber.entryY);
+        int exit = chamber.exitX < 0 ? -1 : reach.spotAt(chamber.exitX, chamber.exitY);
+        int elevator = chamber.elevatorX < 0 ? -1 : reach.spotAt(chamber.elevatorX, chamber.elevatorY);
+        List<int[]> out = new ArrayList<>();
+        for (int s : reach.stranded(entry, entry, exit, elevator)) {
+            out.add(new int[] {reach.x(s), reach.y(s)});
+        }
+        return out;
+    }
+
+    /**
+     * Makes every pocket escapable with a yellow spring on its floor where one lifts the player
+     * out (a spring is kept only when it frees spots); whether no pocket is left. A pocket whose
+     * floor is all lava has nowhere to stand a spring, so its chamber is refused.
+     */
+    static boolean rescue(Chamber chamber) {
+        for (int n = 0; n <= RESCUES; n++) {
+            List<int[]> stuck = stranded(chamber);
+            if (stuck.isEmpty()) {
+                return true;
+            }
+            if (n == RESCUES) {
+                return false;
+            }
+            stuck.sort((a, b) -> a[1] != b[1] ? Integer.compare(b[1], a[1]) : Integer.compare(a[0], b[0]));
+            boolean kept = false;
+            int tries = 0, lastX = Integer.MIN_VALUE, lastY = 0;
+            for (int[] at : stuck) {
+                if (tries >= 12) {
+                    break;
+                }
+                // Rings and badniks may share the floor; stone things and doorways may not.
+                if (chamber.hazard(at[0], at[1]) || at[1] == lastY && Math.abs(at[0] - lastX) < 16
+                        || blocked(chamber, at[0], at[1])
+                        || !clearAbove(chamber, at[0], at[1], Math.max(0, at[1] - 160))) {
+                    continue;
+                }
+                tries++;
+                lastX = at[0];
+                lastY = at[1];
+                chamber.add(Chamber.SPRING, at[0], at[1], 0);
+                if (stranded(chamber).size() < stuck.size()) {
+                    kept = true;
+                    break;
+                }
+                chamber.things.remove(chamber.things.size() - 1);
+            }
+            if (!kept) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** A spring here would share the floor with a rock, monitor, spring, spikes or a doorway. */
+    private static boolean blocked(Chamber chamber, int x, int y) {
+        for (Chamber.Thing t : chamber.things) {
+            if (t.type() != Chamber.RING && t.type() != Chamber.BADNIK && Math.abs(t.x() - x) < 24 && Math.abs(t.y() - y) < 24) {
+                return true;
+            }
+        }
+        return Math.abs(x - chamber.entryX) < 24 && Math.abs(y - chamber.entryY) < 24
+                || chamber.exitX >= 0 && Math.abs(x - chamber.exitX) < 24 && Math.abs(y - chamber.exitY) < 24
+                || chamber.elevatorX >= 0 && Math.abs(x - chamber.elevatorX) < 24 && Math.abs(y - chamber.elevatorY) < 24;
+    }
+
+    /** A chamber cut from the stock layout; null when no cut was found or it leaves a pocket with no way out. */
     public Chamber procedural(int number, long seed) {
         SnapshotRandom rng = new SnapshotRandom(seed);
         int band = RuinsRules.band(number);
@@ -86,6 +166,9 @@ public final class ChamberGen {
             }
             Reach reach = new Reach(chamber);
             boolean good = false;
+            // A window that cuts through a lava body leaves it hanging over the background or
+            // ending in the air beside it; Marble Zone's lava always meets stone. Keep looking.
+            boolean loose = chamber.looseLava();
             for (int entry : entries(reach)) {
                 reach.explore(entry);
                 int far = farthest(reach, entry);
@@ -93,13 +176,16 @@ public final class ChamberGen {
                 if (medianReachedY(reach) < 100) {
                     score /= 3;   // play hugging the top edge: the room above was cut off
                 }
+                if (loose) {
+                    score /= 4;
+                }
                 if (score > bestScore) {
                     best = chamber;
                     bestReach = reach;
                     bestEntry = entry;
                     bestScore = score;
                 }
-                if (reach.reachedCount() >= GOOD_SPOTS && far >= Math.max(200, chamber.width * 45 / 100)
+                if (!loose && reach.reachedCount() >= GOOD_SPOTS && far >= Math.max(200, chamber.width * 45 / 100)
                         && medianReachedY(reach) >= 100) {
                     good = true;
                     break;
@@ -114,7 +200,7 @@ public final class ChamberGen {
         }
         bestReach.explore(bestEntry);
         furnish(best, bestReach, bestEntry, rng);
-        return best;
+        return rescue(best) ? best : null;
     }
 
     /** The middle height of the reached spots. */

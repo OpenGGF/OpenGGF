@@ -473,6 +473,7 @@ public class GraphicsManager {
 	/**
 	 * Initialize the GraphicsManager with shader loading.
 	 */
+	@com.openggf.game.EngineOnly
 	public void init(String pixelShaderPath) throws IOException {
 		if (headlessMode) {
 			return;
@@ -545,6 +546,7 @@ public class GraphicsManager {
 	 * Initialize the GraphicsManager in headless mode (no GL context).
 	 * Use this for testing game logic without rendering.
 	 */
+	@com.openggf.game.EngineOnly
 	public void initHeadless() {
 		objectVisualPatterns.clear();
 		this.headlessMode = true;
@@ -566,6 +568,7 @@ public class GraphicsManager {
 	/**
 	 * Set headless mode. Should be called before init().
 	 */
+	@com.openggf.game.EngineOnly
 	public void setHeadlessMode(boolean headless) {
 		this.headlessMode = headless;
 	}
@@ -573,6 +576,7 @@ public class GraphicsManager {
 	/**
 	 * Mark the GL context as initialized.
 	 */
+	@com.openggf.game.EngineOnly
 	public void setGlInitialized(boolean initialized) {
 		this.glInitialized = initialized;
 	}
@@ -584,6 +588,11 @@ public class GraphicsManager {
 	private Camera getCamera() {
 		ensureRuntimeManagedReferences();
 		return camera;
+	}
+
+	/** The bound runtime camera, for {@link LevelPictureAccess}; engine-internal. */
+	Camera levelPictureCamera() {
+		return getCamera();
 	}
 
 	public void bindRuntimeManagedReferences(Camera runtimeCamera, FadeManager runtimeFadeManager) {
@@ -1576,6 +1585,7 @@ public class GraphicsManager {
 	 * or the GL context.  Use after preview capture to discard all stale pattern
 	 * data and palette state so subsequent rendering starts from a clean GPU.
 	 */
+	@com.openggf.game.EngineOnly
 	public void resetPatternAndPaletteState() {
 		objectVisualPatterns.clear();
 		if (headlessMode || !glInitialized) {
@@ -1597,6 +1607,7 @@ public class GraphicsManager {
 	/**
 	 * Cleanup method to delete textures and release resources.
 	 */
+	@com.openggf.game.EngineOnly
 	public void cleanup() {
         presentationTrailBanks.clear();
 		objectVisualPatterns.clear();
@@ -1708,6 +1719,7 @@ public class GraphicsManager {
 	 * Preserves headlessMode and glInitialized configuration.
 	 * Clears render command queues and palette caches.
 	 */
+	@com.openggf.game.EngineOnly
 	public void resetState() {
 		discardCommands(commands, 0);
 		commands.clear();
@@ -1762,6 +1774,7 @@ public class GraphicsManager {
 	 * that need clean shader/tilemap state). For normal test teardown, prefer
 	 * {@link #resetState()} which preserves cached references.
 	 */
+	@com.openggf.game.EngineOnly
 	public static synchronized void destroyForReinit() {
 		if (graphicsManager != null) {
 			graphicsManager.cleanup();

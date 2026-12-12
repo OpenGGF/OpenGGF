@@ -433,7 +433,7 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
 
     /**
      * MegaChopper_CarryFollowPlayer writes {@code Ctrl_1 & $8C8C} to
-     * {@code Ctrl_1_logical} after its release checks (sonic3k.asm:184361-184365).
+     * {@code Ctrl_1_logical} after its release checks (sonic3k.asm:184451-184453).
      * Sonic_Control keeps that word while {@code Ctrl_1_locked} is set, so the next
      * player pass moves on this frame's left/right only; up, down and A/B/C drop out.
      */

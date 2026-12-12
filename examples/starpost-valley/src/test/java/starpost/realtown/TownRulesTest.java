@@ -22,7 +22,7 @@ class TownRulesTest {
         town.input(act,false,confirm,choice,false,-1); town.tick(440,173,true); town.clearInput();
     }
     @Test
-    void scheduledRouteBridgesPitsAndStepsOverTotemLedges() {
+    void scheduledRouteBridgesPitsFlatAndKeepsToTheGround() {
         Ground ground=new Ground() {
             public int left() { return 0; }
             public int right() { return 512; }
@@ -30,13 +30,26 @@ class TownRulesTest {
             public int floorBelow(int x,int y) { return x>=192&&x<256?512:x>=320?96:192; }
         };
         var route=new TownWalkRoute(ground);
-        boolean bridge=false;
+        assertEquals(1,route.bridges().size(),"one Green Hill bridge over the pit");
+        var bridge=route.bridges().get(0);
+        assertEquals(12,bridge.first()); assertEquals(4,bridge.logs()); assertEquals(192,bridge.surface(),"level with its banks");
         for(int i=0;i<route.size();i++) {
-            assertTrue(route.floor(route.x(i))<=ground.floorBelow(route.x(i),0));
-            if(i>0) assertTrue(Math.abs(route.floor(route.x(i))-route.floor(route.x(i-1)))<=8);
-            bridge|=route.deck(i);
+            int x=route.x(i);
+            assertEquals(x>=192&&x<256?192:ground.floorBelow(x,0),route.floor(x),"no log ramps off the ground at "+x);
         }
-        assertTrue(bridge); assertTrue(route.deck(13),"pit has a real log deck");
+    }
+
+    @Test
+    void bridgeBendFollowsThePlayersLog() {
+        byte[] yMax=new byte[17*16], align=new byte[16*16];
+        for(int logs=1;logs<=16;logs++) for(int p=0;p<16;p++) yMax[logs*16+p]=(byte)(2*Math.min(p+1,logs-p));
+        for(int row=0;row<16;row++) for(int c=0;c<16;c++) align[row*16+c]=(byte)(c>row?0:255*(c+1)/(row+1));
+        var bend=new BridgeBend(yMax,align);
+        assertEquals(0,BridgeBend.offset(bend,8,3,3,0),"flat until stood on");
+        int under=BridgeBend.offset(bend,8,3,3,0x40);
+        assertTrue(under>0);
+        for(int i=0;i<8;i++) assertTrue(BridgeBend.offset(bend,8,3,i,0x40)<=under,"deepest under the player");
+        assertTrue(BridgeBend.offset(bend,8,3,0,0x40)<under && BridgeBend.offset(bend,8,3,7,0x40)<under);
     }
 
     @Test void dialogueReusesPictureSpeechAndTranslator() {

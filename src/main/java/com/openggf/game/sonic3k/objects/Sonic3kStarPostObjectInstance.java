@@ -241,7 +241,7 @@ public class Sonic3kStarPostObjectInstance extends AbstractObjectInstance
         // publishes its captured SST. It has not lost a previously live slot.
         if (getSlotIndex() < 0) return;
         ObjectRenderManager renderManager = services().renderManager();
-        if (renderManager != null && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider
+        if (renderManager != null && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider
                 && provider.tryQueueStarPostInvitationArt(invitationVariant.artSourceAddress)) {
             invitationArtState = InvitationArtState.SUBMITTED;
         }
@@ -430,7 +430,7 @@ public class Sonic3kStarPostObjectInstance extends AbstractObjectInstance
         }
         ObjectRenderManager renderManager = services().renderManager();
         if (invitationVariant == null && renderManager != null
-                && renderManager.getArtProvider()
+                && Sonic3kObjectArtProvider.of(renderManager.getArtProvider())
                 instanceof Sonic3kObjectArtProvider provider) {
             provider.queueStarPostBonusArt(variant.artSourceAddress);
         }
@@ -514,7 +514,7 @@ public class Sonic3kStarPostObjectInstance extends AbstractObjectInstance
             // Select this family's ROM sheet directly: the shared star helper
             // falls back to another family when a sheet is missing. GPU-ready
             // art is distinct from completion of the provider-owned FIFO job.
-            PatternSpriteRenderer marker = renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider
+            PatternSpriteRenderer marker = Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider
                     ? provider.getRenderer(invitationVariant.artKey) : null;
             if (marker != null && marker.isReady()) {
                 marker.drawFrameIndex(1, x - 12, y - 0x30, false, false);
