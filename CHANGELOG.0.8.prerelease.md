@@ -16,6 +16,8 @@ under the matching area heading; see the
   object/boss art (and reload level-art sheets) off the frame thread via
   `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
   registration and falling back synchronously on miss.
+- Sonic 2 can decode the next act on a worker during seamless transitions,
+  with synchronous loading on the install frame if the build is unavailable.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
   level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
   the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the

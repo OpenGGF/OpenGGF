@@ -31,6 +31,7 @@ public interface PreparableLevelLoader {
     /**
      * Captures load inputs on the frame thread and returns the ROM-only build task.
      * The task must not resolve current-session services when it later executes.
+     * Returns {@code null} if this loader cannot prepare the requested level.
      *
      * @param levelIndex  the game's level index
      * @param mutationKey the seamless-transition mutation the install will
@@ -39,6 +40,11 @@ public interface PreparableLevelLoader {
      *                    this level already match the post-mutation layout
      */
     Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey);
+
+    /** Whether a seamless install uses the synchronous path if preparation is still running. */
+    default boolean isActTransitionBuildReadyOnly() {
+        return false;
+    }
 
     /**
      * Prepares the destination's ROM data without sampling any predecessor resource bank.
