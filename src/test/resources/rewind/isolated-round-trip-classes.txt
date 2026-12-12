@@ -228,6 +228,7 @@ com.openggf.game.sonic2.objects.SmashableGroundObjectInstance$SmashableGroundFra
 com.openggf.game.sonic2.objects.Sonic2DebugRingObjectInstance
 com.openggf.game.sonic2.objects.Sonic2GameOverCardObjectInstance
 com.openggf.game.sonic2.objects.Sonic2LayerSwitcherObjectInstance
+com.openggf.game.sonic2.objects.Sonic2RollingSideEntryUpSpring
 com.openggf.game.sonic2.objects.SpeedBoosterObjectInstance
 com.openggf.game.sonic2.objects.SpeedLauncherObjectInstance
 com.openggf.game.sonic2.objects.SpikeObjectInstance

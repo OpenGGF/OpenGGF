@@ -1357,6 +1357,483 @@ CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot visib
 CF-ANNOTATION TYPE com.openggf.tools.disasm.CompressionType visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.IntIndexedView visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.ShortIndexedView visible @com.openggf.game.ModApi
+CF-CONSTANT FIELD com.openggf.audio.StreamedMusicPort KNOWN_PAUSE_MASK I 7
+CF-CONSTANT FIELD com.openggf.audio.StreamedMusicPort PAUSE_APP I 2
+CF-CONSTANT FIELD com.openggf.audio.StreamedMusicPort PAUSE_JINGLE I 1
+CF-CONSTANT FIELD com.openggf.audio.StreamedMusicPort PAUSE_REWIND I 4
+CF-CONSTANT FIELD com.openggf.audio.driver.SmpsRequestAdmissionPolicy NO_PRIORITY I -1
+CF-CONSTANT FIELD com.openggf.audio.smps.SmpsSequencerConfig DEFAULT_TEMPO_MOD_BASE I 256
+CF-CONSTANT FIELD com.openggf.camera.Camera VERTICAL_WRAP_RANGE I 2048
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad AXIS_LEFT_TRIGGER I 4
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad AXIS_LEFT_X I 0
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad AXIS_LEFT_Y I 1
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad AXIS_RIGHT_TRIGGER I 5
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad AXIS_RIGHT_X I 2
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad AXIS_RIGHT_Y I 3
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_A I 0
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_B I 1
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_BACK I 6
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_DPAD_DOWN I 13
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_DPAD_LEFT I 14
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_DPAD_RIGHT I 12
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_DPAD_UP I 11
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_GUIDE I 8
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_LEFT_BUMPER I 4
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_LEFT_THUMB I 9
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_RIGHT_BUMPER I 5
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_RIGHT_THUMB I 10
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_START I 7
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_X I 2
+CF-CONSTANT FIELD com.openggf.control.PhysicalGamepad BUTTON_Y I 3
+CF-CONSTANT FIELD com.openggf.control.PhysicalInputEvent KEYBOARD_DEVICE I -1
+CF-CONSTANT FIELD com.openggf.game.PoweredEffects MAX_LIVE_PARTICLES I 48
+CF-CONSTANT FIELD com.openggf.game.SpecialStageProvider SPECIAL_STAGE_REWIND_KEY Ljava/lang/String; "special-stage-runtime"
+CF-CONSTANT FIELD com.openggf.game.SpecialStageViewport H32_WIDTH I 256
+CF-CONSTANT FIELD com.openggf.game.SpecialStageViewport NATIVE_HEIGHT I 224
+CF-CONSTANT FIELD com.openggf.game.SpecialStageViewport NATIVE_WIDTH I 320
+CF-CONSTANT FIELD com.openggf.game.arena.ArenaOptions DEFAULT_LAPS I 5
+CF-CONSTANT FIELD com.openggf.game.arena.ArenaOptions MAX_LAPS I 9
+CF-CONSTANT FIELD com.openggf.game.arena.ArenaOptions MIN_LAPS I 1
+CF-CONSTANT FIELD com.openggf.game.patch.PatchEnablement BUILTIN_ORDER I -1
+CF-CONSTANT FIELD com.openggf.game.presentation.SceneFrameCodec MAX_BYTES I 2097152
+CF-CONSTANT FIELD com.openggf.game.presentation.ScenePresentationFrame MAX_PRIMITIVES I 4096
+CF-CONSTANT FIELD com.openggf.game.presentation.ScenePresentationFrame MAX_TILES I 65536
+CF-CONSTANT FIELD com.openggf.game.presentation.ScenePresentationFrame SCHEMA I 1
+CF-CONSTANT FIELD com.openggf.game.presentation.SceneReplay MAX_BYTES I 8388608
+CF-CONSTANT FIELD com.openggf.game.presentation.SceneReplay MAX_SAMPLES I 128
+CF-CONSTANT FIELD com.openggf.game.rules.ObjectInteractionRules DUCK_TOUCH_BOX_HEIGHT I 20
+CF-CONSTANT FIELD com.openggf.game.rules.ObjectInteractionRules DUCK_TOUCH_BOX_TOP_SHIFT I 12
+CF-CONSTANT FIELD com.openggf.game.rules.ObjectInteractionRules NO_DUCK_TOUCH_BOX I -1
+CF-CONSTANT FIELD com.openggf.game.session.GameplayRunPolicy FAST_RESTART_SKIP_FRAMES I 30
+CF-CONSTANT FIELD com.openggf.graphics.PaletteFadePresentation ALL_LINES I -1
+CF-CONSTANT FIELD com.openggf.graphics.PaletteFadePresentation COLOR_STEPS I 21
+CF-CONSTANT FIELD com.openggf.graphics.PaletteFadePresentation LINES_1_TO_3 I 14
+CF-CONSTANT FIELD com.openggf.graphics.PaletteFadePresentation ROM_FADE_FRAMES I 22
+CF-CONSTANT FIELD com.openggf.graphics.PatternAtlas TILE_SIZE I 8
+CF-CONSTANT FIELD com.openggf.graphics.RenderContext LINES_PER_CONTEXT I 4
+CF-CONSTANT FIELD com.openggf.graphics.RenderPriority MAX I 7
+CF-CONSTANT FIELD com.openggf.graphics.RenderPriority MIN I 0
+CF-CONSTANT FIELD com.openggf.graphics.RenderPriority PLAYER_DEFAULT I 2
+CF-CONSTANT FIELD com.openggf.graphics.RenderPriority S3K_WORD_STEP I 128
+CF-CONSTANT FIELD com.openggf.graphics.ShaderProgram FULLSCREEN_VERTEX_SHADER Ljava/lang/String; "shaders/shader_fullscreen.vert"
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AGGREGATE_ENTRY_NAME_BYTES J 4194304
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_ASSET_BYTES J 67108864
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AUDIO_CACHE_BYTES J 536870912
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AUDIO_CHANNELS I 2
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AUDIO_GAIN D 4.0
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AUDIO_SAMPLE_RATE I 192000
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AUDIO_TRACK_PCM_BYTES J 268435456
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_AUDIO_TRACK_SECONDS I 600
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_COLLECTION_ENTRIES I 10000
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_DOCUMENT_CODE_POINTS I 1048576
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_ENTRY_NAME_BYTES I 512
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_IMAGE_HEIGHT I 8192
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_IMAGE_PIXELS J 33554432
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_IMAGE_WIDTH I 8192
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_JAR_BYTES J 1073741824
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_JAR_ENTRIES I 16384
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_LEVEL_OBJECTS I 65535
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_LEVEL_RINGS I 65535
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_MAP_CELLS J 4194304
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_MAP_HEIGHT I 4096
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_MAP_WIDTH I 4096
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_METADATA_BYTES J 1048576
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_MOD_JARS I 1024
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_MOD_VALIDATION_BYTES J 536870912
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_NUMERIC_DIGITS I 20
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_REPOSITORY_VALIDATION_BYTES J 8589934592
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_SFX_PCM_BYTES J 33554432
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_SFX_SECONDS I 30
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_SFX_VOICES I 16
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_SHEET_FRAMES I 4096
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_SHEET_PATTERNS I 65536
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_SHEET_PIECES I 65536
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_STRING_CHARS I 65536
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_XML_ATTRIBUTES I 128
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_XML_DEPTH I 64
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_YAML_ALIASES I 0
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MAX_YAML_DEPTH I 32
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MIN_AUDIO_CHANNELS I 1
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MIN_AUDIO_GAIN D 0.0
+CF-CONSTANT FIELD com.openggf.io.ModInputLimits DEFAULT_MIN_AUDIO_SAMPLE_RATE I 8000
+CF-CONSTANT FIELD com.openggf.level.AbstractLevel PALETTE_COUNT I 4
+CF-CONSTANT FIELD com.openggf.level.Chunk BYTES_PER_PATTERN I 2
+CF-CONSTANT FIELD com.openggf.level.Chunk CHUNK_HEIGHT I 16
+CF-CONSTANT FIELD com.openggf.level.Chunk CHUNK_SIZE_IN_ROM I 8
+CF-CONSTANT FIELD com.openggf.level.Chunk CHUNK_WIDTH I 16
+CF-CONSTANT FIELD com.openggf.level.Chunk PATTERNS_PER_CHUNK I 4
+CF-CONSTANT FIELD com.openggf.level.Palette BYTES_PER_COLOR I 2
+CF-CONSTANT FIELD com.openggf.level.Palette PALETTE_SIZE I 16
+CF-CONSTANT FIELD com.openggf.level.Palette PALETTE_SIZE_IN_ROM I 32
+CF-CONSTANT FIELD com.openggf.level.ParallaxManager VISIBLE_LINES I 224
+CF-CONSTANT FIELD com.openggf.level.Pattern PATTERN_HEIGHT I 8
+CF-CONSTANT FIELD com.openggf.level.Pattern PATTERN_SIZE_IN_MEM I 64
+CF-CONSTANT FIELD com.openggf.level.Pattern PATTERN_SIZE_IN_ROM I 32
+CF-CONSTANT FIELD com.openggf.level.Pattern PATTERN_WIDTH I 8
+CF-CONSTANT FIELD com.openggf.level.Pattern PIXELS_PER_BYTE I 2
+CF-CONSTANT FIELD com.openggf.level.SolidTile TILE_SIZE_IN_ROM I 16
+CF-CONSTANT FIELD com.openggf.level.objects.MultiBucketRenderable HIGH_PARTS I 2
+CF-CONSTANT FIELD com.openggf.level.objects.MultiBucketRenderable LOW_PARTS I 1
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIMAL Ljava/lang/String; "animal"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIMAL_ENDING Ljava/lang/String; "animal_ending"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIMAL_TYPE_A Ljava/lang/String; "animal_type_a"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIMAL_TYPE_B Ljava/lang/String; "animal_type_b"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIM_CHECKPOINT Ljava/lang/String; "checkpoint"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIM_MONITOR Ljava/lang/String; "monitor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIM_SIGNPOST Ljava/lang/String; "signpost"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ANIM_SPRING Ljava/lang/String; "spring"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BALL_HOG Ljava/lang/String; "ball_hog"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BATBRAIN Ljava/lang/String; "batbrain"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BOMB Ljava/lang/String; "bomb"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BOSS_BALL Ljava/lang/String; "boss_ball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BOSS_EXHAUST Ljava/lang/String; "boss_exhaust"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BOSS_EXPLOSION Ljava/lang/String; "boss_explosion"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BOSS_WEAPONS Ljava/lang/String; "boss_weapons"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BREAKABLE_WALL Ljava/lang/String; "breakable_wall"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BRIDGE Ljava/lang/String; "bridge"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BUBBLES Ljava/lang/String; "bubbles"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BUMPER Ljava/lang/String; "bumper"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BURROBOT Ljava/lang/String; "burrobot"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BUTTON Ljava/lang/String; "button"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BUZZ_BOMBER Ljava/lang/String; "buzz_bomber"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BUZZ_BOMBER_MISSILE Ljava/lang/String; "buzz_bomber_missile"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys BUZZ_BOMBER_MISSILE_DISSOLVE Ljava/lang/String; "buzz_bomber_missile_dissolve"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CATERKILLER Ljava/lang/String; "caterkiller"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CHECKPOINT Ljava/lang/String; "checkpoint"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CHECKPOINT_STAR Ljava/lang/String; "checkpoint_star"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CHECKPOINT_STAR_BLUE Ljava/lang/String; "checkpoint_star_blue"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CHECKPOINT_STAR_RED Ljava/lang/String; "checkpoint_star_red"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CHECKPOINT_STAR_YELLOW Ljava/lang/String; "checkpoint_star_yellow"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CHOPPER Ljava/lang/String; "chopper"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys COLLAPSING_LEDGE Ljava/lang/String; "collapsing_ledge"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys CRABMEAT Ljava/lang/String; "crabmeat"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys EGGMAN Ljava/lang/String; "eggman"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys EGG_PRISON Ljava/lang/String; "egg_prison"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys END_EGGMAN Ljava/lang/String; "end_eggman"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys END_EMERALDS Ljava/lang/String; "end_emeralds"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys END_SONIC Ljava/lang/String; "end_sonic"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys END_STH Ljava/lang/String; "end_sth"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys EXPLOSION Ljava/lang/String; "explosion"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_BOSS Ljava/lang/String; "fz_boss"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_CYLINDER Ljava/lang/String; "fz_cylinder"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_DAMAGED Ljava/lang/String; "fz_damaged"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_LEGS Ljava/lang/String; "fz_legs"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_PLASMA Ljava/lang/String; "fz_plasma"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_PLASMA_LAUNCHER Ljava/lang/String; "fz_plasma_launcher"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys FZ_SEGG Ljava/lang/String; "fz_segg"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys GAME_OVER Ljava/lang/String; "game_over"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys GHZ_EDGE_WALL Ljava/lang/String; "ghz_edge_wall"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys GIANT_RING Ljava/lang/String; "giant_ring"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys GIANT_RING_FLASH Ljava/lang/String; "giant_ring_flash"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys HIDDEN_BONUS Ljava/lang/String; "hidden_bonus"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys INVINCIBILITY_STARS Ljava/lang/String; "invincibility_stars"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys JAWS Ljava/lang/String; "jaws"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_BREAKABLE_POLE Ljava/lang/String; "lz_breakable_pole"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_BUBBLES Ljava/lang/String; "lz_bubbles"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_CONVEYOR Ljava/lang/String; "lz_conveyor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_FLAPPING_DOOR Ljava/lang/String; "lz_flapping_door"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_FLOATING_BLOCK Ljava/lang/String; "lz_floating_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_GARGOYLE Ljava/lang/String; "lz_gargoyle"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_HARPOON Ljava/lang/String; "lz_harpoon"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_LABYRINTH_BLOCK Ljava/lang/String; "lz_labyrinth_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_MOVING_BLOCK Ljava/lang/String; "lz_moving_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_PUSH_BLOCK Ljava/lang/String; "lz_push_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_SPIKEBALL_CHAIN Ljava/lang/String; "lz_spikeball_chain"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_SPLASH Ljava/lang/String; "lz_splash"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys LZ_WATERFALL Ljava/lang/String; "lz_waterfall"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MONITOR Ljava/lang/String; "monitor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MOTOBUG Ljava/lang/String; "motobug"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_BRICK Ljava/lang/String; "mz_brick"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_CHAINED_STOMPER Ljava/lang/String; "mz_chained_stomper"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_COLLAPSING_FLOOR Ljava/lang/String; "mz_collapsing_floor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_FIREBALL Ljava/lang/String; "mz_fireball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_GLASS_BLOCK Ljava/lang/String; "mz_glass_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_LARGE_GRASSY_PLATFORM Ljava/lang/String; "mz_large_grassy_platform"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_LAVA_GEYSER Ljava/lang/String; "mz_lava_geyser"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_LAVA_WALL Ljava/lang/String; "mz_lava_wall"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_MOVING_BLOCK Ljava/lang/String; "mz_moving_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_PUSH_BLOCK Ljava/lang/String; "mz_push_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys MZ_SMASH_BLOCK Ljava/lang/String; "mz_smash_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys NEWTRON Ljava/lang/String; "newtron"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ORBINAUT Ljava/lang/String; "orbinaut"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys PLATFORM Ljava/lang/String; "platform"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys POINTS Ljava/lang/String; "points"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys RESULTS Ljava/lang/String; "results"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ROCK Ljava/lang/String; "rock"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys ROLLER Ljava/lang/String; "roller"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ2_BUTTON Ljava/lang/String; "sbz2_button"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ2_EGGMAN Ljava/lang/String; "sbz2_eggman"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ2_FALSE_FLOOR Ljava/lang/String; "sbz2_false_floor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ3_BIG_DOOR Ljava/lang/String; "sbz3_big_door"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_COLLAPSING_FLOOR Ljava/lang/String; "sbz_collapsing_floor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_ELECTROCUTER Ljava/lang/String; "sbz_electrocuter"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_FLAMETHROWER Ljava/lang/String; "sbz_flamethrower"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_GIRDER Ljava/lang/String; "sbz_girder"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_JUNCTION Ljava/lang/String; "sbz_junction"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_MOVING_BLOCK_LONG Ljava/lang/String; "sbz_moving_block_long"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_MOVING_BLOCK_SHORT Ljava/lang/String; "sbz_moving_block_short"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_RUNNING_DISC Ljava/lang/String; "sbz_running_disc"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_SAW Ljava/lang/String; "sbz_saw"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_SMALL_DOOR Ljava/lang/String; "sbz_small_door"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_SPINNING_PLATFORM Ljava/lang/String; "sbz_spinning_platform"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_STOMPER_DOOR Ljava/lang/String; "sbz_stomper_door"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_TRAP_DOOR Ljava/lang/String; "sbz_trap_door"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SBZ_VANISHING_PLATFORM Ljava/lang/String; "sbz_vanishing_platform"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SCENERY Ljava/lang/String; "scenery"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SHIELD Ljava/lang/String; "shield"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SIGNPOST Ljava/lang/String; "signpost"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_CIRCLING_PLATFORM Ljava/lang/String; "slz_circling_platform"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_COLLAPSING_FLOOR Ljava/lang/String; "slz_collapsing_floor"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_ELEVATOR Ljava/lang/String; "slz_elevator"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_FAN Ljava/lang/String; "slz_fan"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_FIREBALL Ljava/lang/String; "slz_fireball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_PYLON Ljava/lang/String; "slz_pylon"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_SEESAW Ljava/lang/String; "slz_seesaw"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_SEESAW_BALL Ljava/lang/String; "slz_seesaw_ball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SLZ_STAIRCASE Ljava/lang/String; "slz_staircase"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPIKE Ljava/lang/String; "spike"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPIKED_POLE_HELIX Ljava/lang/String; "spiked_pole_helix"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPIKE_SIDE Ljava/lang/String; "spike_side"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPRING_DIAGONAL Ljava/lang/String; "spring_diagonal"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPRING_DIAGONAL_RED Ljava/lang/String; "spring_diagonal_red"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPRING_HORIZONTAL Ljava/lang/String; "spring_horizontal"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPRING_HORIZONTAL_RED Ljava/lang/String; "spring_horizontal_red"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPRING_VERTICAL Ljava/lang/String; "spring_vertical"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SPRING_VERTICAL_RED Ljava/lang/String; "spring_vertical_red"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SS_RESULTS_EMERALDS Ljava/lang/String; "ss_results_emeralds"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SUPER_SONIC_STARS Ljava/lang/String; "super_sonic_stars"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SWING_GHZ Ljava/lang/String; "swing_ghz"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SWING_GIANT_BALL Ljava/lang/String; "swing_giant_ball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SWING_SBZ_BALL Ljava/lang/String; "swing_sbz_ball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SWING_SLZ Ljava/lang/String; "swing_slz"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SYZ_BIG_SPIKED_BALL Ljava/lang/String; "syz_big_spiked_ball"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SYZ_BOSS_BLOCK Ljava/lang/String; "syz_boss_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SYZ_FLOATING_BLOCK Ljava/lang/String; "syz_floating_block"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SYZ_SPIKEBALL_CHAIN Ljava/lang/String; "syz_spikeball_chain"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys SYZ_SPINNING_LIGHT Ljava/lang/String; "syz_spinning_light"
+CF-CONSTANT FIELD com.openggf.level.objects.ObjectArtKeys YADRIN Ljava/lang/String; "yadrin"
+CF-CONSTANT FIELD com.openggf.level.objects.PlatformBobHelper DEFAULT_AMPLITUDE_SHIFT I 6
+CF-CONSTANT FIELD com.openggf.level.objects.PlatformBobHelper DEFAULT_MAX_ANGLE I 64
+CF-CONSTANT FIELD com.openggf.level.objects.PlatformBobHelper DEFAULT_STEP I 4
+CF-CONSTANT FIELD com.openggf.level.objects.SpringBounceHelper CONTROL_LOCK_FRAMES I 15
+CF-CONSTANT FIELD com.openggf.level.objects.SpringBounceHelper STRENGTH_RED I -4096
+CF-CONSTANT FIELD com.openggf.level.objects.SpringBounceHelper STRENGTH_YELLOW I -2560
+CF-CONSTANT FIELD com.openggf.level.objects.SubpixelMotion S3K_GRAVITY I 56
+CF-CONSTANT FIELD com.openggf.level.render.BackgroundRenderer SCREEN_HEIGHT I 224
+CF-CONSTANT FIELD com.openggf.level.render.BackgroundRenderer SCREEN_WIDTH I 320
+CF-CONSTANT FIELD com.openggf.level.resources.KosinskiModuleQueue CAPACITY I 4
+CF-CONSTANT FIELD com.openggf.mods.ModStorage MAX_BINARY_BYTES I 4194304
+CF-CONSTANT FIELD com.openggf.mods.ModStorage MAX_TEXT_BYTES I 1048576
+CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_LIVES I 99
+CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_RINGS I 999
+CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_SCORE I 999990
+CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_TIME_SECONDS I 570
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons A I 64
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons ACTIONS I 112
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons B I 16
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons C I 32
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons DIRECTIONS I 15
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons DOWN I 2
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons LEFT I 4
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons RIGHT I 8
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons START I 128
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons UP I 1
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneClipboard MAX_TEXT_LENGTH I 4096
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys A I 65
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys APOSTROPHE I 39
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys B I 66
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys BACKSLASH I 92
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys BACKSPACE I 259
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys C I 67
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys COMMA I 44
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys D I 68
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DELETE I 261
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_0 I 48
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_1 I 49
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_2 I 50
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_3 I 51
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_4 I 52
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_5 I 53
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_6 I 54
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_7 I 55
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_8 I 56
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DIGIT_9 I 57
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys DOWN I 264
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys E I 69
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys END I 269
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys ENTER I 257
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys EQUAL I 61
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys ESCAPE I 256
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F I 70
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F1 I 290
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F10 I 299
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F11 I 300
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F12 I 301
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F2 I 291
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F3 I 292
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F4 I 293
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F5 I 294
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F6 I 295
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F7 I 296
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F8 I 297
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys F9 I 298
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys G I 71
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys GRAVE_ACCENT I 96
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys H I 72
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys HOME I 268
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys I I 73
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys INSERT I 260
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys J I 74
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys K I 75
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys KP_ENTER I 335
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys L I 76
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys LEFT I 263
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys LEFT_ALT I 342
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys LEFT_BRACKET I 91
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys LEFT_CONTROL I 341
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys LEFT_SHIFT I 340
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys M I 77
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys MINUS I 45
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys N I 78
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys O I 79
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys P I 80
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys PAGE_DOWN I 267
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys PAGE_UP I 266
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys PERIOD I 46
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys Q I 81
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys R I 82
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys RIGHT I 262
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys RIGHT_ALT I 346
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys RIGHT_BRACKET I 93
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys RIGHT_CONTROL I 345
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys RIGHT_SHIFT I 344
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys S I 83
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys SEMICOLON I 59
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys SLASH I 47
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys SPACE I 32
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys T I 84
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys TAB I 258
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys U I 85
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys UP I 265
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys V I 86
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys W I 87
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys X I 88
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys Y I 89
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys Z I 90
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneLevelKit EMPTY B 0
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneLevelKit SOLID B 2
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneLevelKit TOP_SOLID B 1
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneMusicPlayer PLAYHEAD J -9223372036854775808
+CF-CONSTANT FIELD com.openggf.mods.state.VersionedSettings VERSION_KEY Ljava/lang/String; "formatVersion"
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme AMBER I -18368
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme ARROWS_LR Ljava/lang/String; "LEFT/RIGHT"
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme BACKGROUND I 199206
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme BODY I -1207627205
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme BODY_TOP I 35
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme CAP_EDGE I -3549963
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme CAP_FACE I -15062178
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme CAP_SHADOW I -16775921
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme CHECKER I 339368872
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme CYAN I -8328961
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme DIM I -7891779
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme FOCUS_FILL I -14923096
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme FOOTER_Y I 205
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme GOLD I -10675
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme GREEN I -9180268
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme HEAD I -16112548
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme HEADER_H I 29
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme INK I -16644068
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme MARGIN I 8
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme MUTED I -4668186
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme RED I -38037
+CF-CONSTANT FIELD com.openggf.mods.ui.MenuTheme TEXT I -1511937
+CF-CONSTANT FIELD com.openggf.mods.ui.NameFont BASELINE I 10
+CF-CONSTANT FIELD com.openggf.mods.ui.NameFont LINE_HEIGHT I 13
+CF-CONSTANT FIELD com.openggf.net.client.ClientRaceSession CHAT_LINES_KEPT I 8
+CF-CONSTANT FIELD com.openggf.net.client.ClientRaceSession CLOCK_SAMPLES_TARGET I 5
+CF-CONSTANT FIELD com.openggf.net.client.MasterClient CONNECT_DEADLINE_MILLIS J 25000
+CF-CONSTANT FIELD com.openggf.net.client.MasterClient MASTER_REPLY_TIMEOUT_MILLIS J 20000
+CF-CONSTANT FIELD com.openggf.net.client.MasterClient MAX_PENDING_REQUESTS I 128
+CF-CONSTANT FIELD com.openggf.net.client.RaceClient JOIN_TIMEOUT_MILLIS J 20000
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback CATCHUP_SLACK_FRAMES I 15
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback DELAY_GROW_FRAMES I 3
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback DELAY_SHRINK_CLEAN_STREAK I 600
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback EXTRAPOLATE_MAX_FRAMES I 6
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback INITIAL_DELAY_FRAMES I 9
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback MAX_DELAY_FRAMES I 30
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback MIN_DELAY_FRAMES I 6
+CF-CONSTANT FIELD com.openggf.net.client.RemoteGhostPlayback SNAP_BACKLOG_FRAMES I 60
+CF-CONSTANT FIELD com.openggf.net.ghost.GhostFrameCodec BYTES I 7
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_CLOSE_GRACE_MILLIS J 2000
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_HANDSHAKE_TIMEOUT_MILLIS J 10000
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_IDLE_TIMEOUT_MILLIS J 60000
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_MAX_CONNECTIONS I 64
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_MAX_CONNECTIONS_PER_IP I 4
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_MAX_QUEUED_OUTBOUND_BYTES I 4194304
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_MAX_REQUEST_HEADER_BYTES I 8192
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_MAX_REQUEST_LINE_BYTES I 4096
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_SHUTDOWN_TIMEOUT_MILLIS J 5000
+CF-CONSTANT FIELD com.openggf.net.host.jdk.JdkHostLimits DEFAULT_TICK_MILLIS J 50
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub BP_DEGRADED_NEAR_CAP I 4
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub BP_DEGRADE_BYTES I 65536
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub BP_DISCONNECT_BYTES I 1048576
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub BP_ROSTER_ONLY_BYTES I 262144
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub BP_SUSTAINED_MILLIS J 30000
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub MAX_PENDING_FRAMES I 600
+CF-CONSTANT FIELD com.openggf.net.hub.GhostHub ROSTER_INTERVAL_TICKS I 20
+CF-CONSTANT FIELD com.openggf.net.hub.HostRoundEngine COUNTDOWN_MILLIS J 3000
+CF-CONSTANT FIELD com.openggf.net.hub.HostRoundEngine FINISH_GRACE_MILLIS J 2000
+CF-CONSTANT FIELD com.openggf.net.hub.HostRoundEngine ROUND_END_LINGER_MILLIS J 10000
+CF-CONSTANT FIELD com.openggf.net.hub.HostRoundEngine STANDINGS_BROADCAST_CAP I 10
+CF-CONSTANT FIELD com.openggf.net.hub.HostRoundEngine VOTE_OPTION_COUNT I 3
+CF-CONSTANT FIELD com.openggf.net.hub.HostRoundEngine VOTE_WINDOW_MILLIS J 15000
+CF-CONSTANT FIELD com.openggf.net.hub.RoomHost ACCESS_TIMEOUT_MILLIS J 15000
+CF-CONSTANT FIELD com.openggf.net.hub.RoomHost ADMISSION_TIMEOUT_MILLIS J 5000
+CF-CONSTANT FIELD com.openggf.net.hub.RoomHost STANDINGS_PAGE_INTERVAL_MILLIS J 2000
+CF-CONSTANT FIELD com.openggf.net.hub.RoomHost STANDINGS_PAGE_SIZE I 10
+CF-CONSTANT FIELD com.openggf.net.hub.TrackValidationProfile BOUNDS_MARGIN_PX I 64
+CF-CONSTANT FIELD com.openggf.net.hub.TrackValidationProfile FRAME_RATE_CAP I 60
+CF-CONSTANT FIELD com.openggf.net.hub.TrackValidationProfile GLOBAL_SPEED_CEILING_PX_PER_FRAME I 32
+CF-CONSTANT FIELD com.openggf.net.hub.TrackValidationProfile MAX_LAP_COUNT I 9
+CF-CONSTANT FIELD com.openggf.net.identity.DisplayNames MAX_CODE_POINTS I 20
+CF-CONSTANT FIELD com.openggf.net.identity.DisplayNames MAX_MARKS_PER_BASE I 2
+CF-CONSTANT FIELD com.openggf.net.identity.DisplayNames MAX_UTF8_BYTES I 64
+CF-CONSTANT FIELD com.openggf.net.identity.PlayerAppearance MAX_ENCODED_LENGTH I 83
+CF-CONSTANT FIELD com.openggf.net.identity.PlayerAppearance NO_BASE_COLOUR I -1
+CF-CONSTANT FIELD com.openggf.net.protocol.ControlMessage$RoundConfig DEFAULT_ARENA_LAPS I 5
+CF-CONSTANT FIELD com.openggf.net.protocol.ControlMessage$RoundConfig MAX_ARENA_LAPS I 9
+CF-CONSTANT FIELD com.openggf.net.protocol.ControlMessage$RoundConfig MIN_ARENA_LAPS I 1
+CF-CONSTANT FIELD com.openggf.net.protocol.GhostPackets MAX_UPSTREAM_FRAMES_PER_PACKET I 3
+CF-CONSTANT FIELD com.openggf.net.protocol.GhostPackets ROSTER_STATUS_FINISHED I 2
+CF-CONSTANT FIELD com.openggf.net.protocol.GhostPackets ROSTER_STATUS_IDLE I 0
+CF-CONSTANT FIELD com.openggf.net.protocol.GhostPackets ROSTER_STATUS_RUNNING I 1
+CF-CONSTANT FIELD com.openggf.net.protocol.GhostPackets TYPE_GHOST_VIEWPORT I 7
+CF-CONSTANT FIELD com.openggf.net.protocol.GhostPackets VIEWPORT_CAPABILITY_TICK I -1
+CF-CONSTANT FIELD com.openggf.net.protocol.Protocol MAX_CHAT_CHARS I 200
+CF-CONSTANT FIELD com.openggf.net.protocol.Protocol MAX_PLAYERS_DIRECT I 8
+CF-CONSTANT FIELD com.openggf.net.protocol.Protocol MAX_PLAYERS_RELAY I 256
+CF-CONSTANT FIELD com.openggf.net.protocol.Protocol VERSION I 10
+CF-CONSTANT FIELD com.openggf.net.protocol.ReadyRules MAX_PLAYERS_REQUIRED_BY_DEFAULT I 5
+CF-CONSTANT FIELD com.openggf.net.protocol.RoomInviteCode LENGTH I 6
+CF-CONSTANT FIELD com.openggf.net.protocol.RoomPassword MAX_CODE_POINTS I 128
+CF-CONSTANT FIELD com.openggf.net.protocol.RoomPassword MAX_UTF8_BYTES I 512
+CF-CONSTANT FIELD com.openggf.net.protocol.RoomPassword MIN_CODE_POINTS I 15
+CF-CONSTANT FIELD com.openggf.sprites.managers.TailsFlightController FLIGHT_TIME I 240
+CF-CONSTANT FIELD com.openggf.sprites.playable.AbstractPlayableSprite INPUT_DOWN I 2
+CF-CONSTANT FIELD com.openggf.sprites.playable.AbstractPlayableSprite INPUT_JUMP I 16
+CF-CONSTANT FIELD com.openggf.sprites.playable.AbstractPlayableSprite INPUT_LEFT I 4
+CF-CONSTANT FIELD com.openggf.sprites.playable.AbstractPlayableSprite INPUT_RIGHT I 8
+CF-CONSTANT FIELD com.openggf.sprites.playable.AbstractPlayableSprite INPUT_UP I 1
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue FONT_ADVANCE I 10
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue GLYPH_HEIGHT I 10
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue LINE_HEIGHT I 12
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue NAME_HEIGHT I 14
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue PORTRAIT_RESERVE I 40
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue PORTRAIT_SIZE I 32
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument FRAMES_PER_SECOND I 60
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument MAX_DURATION_FRAMES I 36000
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument VERSION I 9
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument$PuppetCommand SPINDASH_CHARGE_FRAMES I 24
 CONSTRUCTOR com.openggf.audio.AudioRules public  <init>(com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy,com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy,com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy,com.openggf.audio.GameAudioProfile$OrdinaryMusicSfxPolicy,com.openggf.audio.GameAudioProfile$SegaPcmPlaybackPolicy,boolean,com.openggf.audio.GameAudioProfile$SpeedMode,int,int,int)
 CONSTRUCTOR com.openggf.audio.SegaPcmSpec public  <init>(int,int,int)
 CONSTRUCTOR com.openggf.audio.StreamedMusicPort$FadeState public  <init>(float,int,int,int,float)
@@ -2478,6 +2955,7 @@ FIELD com.openggf.audio.smps.SmpsSequencerConfig$VolMode public,static,final com
 FIELD com.openggf.camera.Camera public,static,final int VERTICAL_WRAP_RANGE
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration AUDIO_ENABLED
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration AUDIO_FM_CORE
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration AUDIO_FM_CORE_TOGGLE_KEY
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration AUDIO_HUB_MUSIC_ENABLED
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration AUDIO_HUB_MUSIC_VOLUME
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration AUDIO_INTERNAL_RATE_OUTPUT
@@ -5577,15 +6055,9 @@ METHOD com.openggf.data.Rom public  int readChecksum() THROWS java.io.IOExceptio
 METHOD com.openggf.data.Rom public  java.lang.String describe()
 METHOD com.openggf.data.Rom public  java.lang.String readDomesticName() THROWS java.io.IOException
 METHOD com.openggf.data.Rom public  java.lang.String readInternationalName() THROWS java.io.IOException
-METHOD com.openggf.data.Rom public  java.nio.channels.FileChannel getFileChannel()
 METHOD com.openggf.data.Rom public  long getSize() THROWS java.io.IOException
-METHOD com.openggf.data.Rom public  void writeChecksum(int) THROWS java.io.IOException
-METHOD com.openggf.data.Rom public  void writeSize(int) THROWS java.io.IOException
 METHOD com.openggf.data.Rom public,static  com.openggf.data.Rom fromReader(com.openggf.data.RomByteReader,java.lang.String)
-METHOD com.openggf.data.Rom public,synchronized  boolean open(java.lang.String)
 METHOD com.openggf.data.Rom public,synchronized  void close()
-METHOD com.openggf.data.Rom public,synchronized  void write16BitAddr(int,long) THROWS java.io.IOException
-METHOD com.openggf.data.Rom public,synchronized  void write32BitAddr(int,long) THROWS java.io.IOException
 METHOD com.openggf.data.RomByteReader public  byte[] slice(int,int)
 METHOD com.openggf.data.RomByteReader public  com.openggf.data.RomByteReader window(int,int)
 METHOD com.openggf.data.RomByteReader public  int readPointer16(int,int)
@@ -9203,7 +9675,6 @@ METHOD com.openggf.graphics.GraphicsManager public  void beginTilePriorityPass(i
 METHOD com.openggf.graphics.GraphicsManager public  void bindRuntimeManagedReferences(com.openggf.camera.Camera,com.openggf.graphics.FadeManager)
 METHOD com.openggf.graphics.GraphicsManager public  void cachePaletteTexture(com.openggf.level.Palette,int)
 METHOD com.openggf.graphics.GraphicsManager public  void cachePatternTexture(com.openggf.level.Pattern,int)
-METHOD com.openggf.graphics.GraphicsManager public  void cleanup()
 METHOD com.openggf.graphics.GraphicsManager public  void clearPaletteFadePresentation()
 METHOD com.openggf.graphics.GraphicsManager public  void clearPaletteTextures()
 METHOD com.openggf.graphics.GraphicsManager public  void clearRuntimeManagedReferences()
@@ -9225,8 +9696,6 @@ METHOD com.openggf.graphics.GraphicsManager public  void flushPatternBatch()
 METHOD com.openggf.graphics.GraphicsManager public  void flushScreenSpace()
 METHOD com.openggf.graphics.GraphicsManager public  void flushShadowBatch()
 METHOD com.openggf.graphics.GraphicsManager public  void flushWithCamera(short,short,short,short)
-METHOD com.openggf.graphics.GraphicsManager public  void init(java.lang.String) THROWS java.io.IOException
-METHOD com.openggf.graphics.GraphicsManager public  void initHeadless()
 METHOD com.openggf.graphics.GraphicsManager public  void registerCommand(com.openggf.graphics.GLCommandable)
 METHOD com.openggf.graphics.GraphicsManager public  void renderPattern(com.openggf.level.PatternDesc,int,int)
 METHOD com.openggf.graphics.GraphicsManager public  void renderPatternWithId(int,com.openggf.level.PatternDesc,int,int)
@@ -9234,8 +9703,6 @@ METHOD com.openggf.graphics.GraphicsManager public  void renderPatternWithIdScal
 METHOD com.openggf.graphics.GraphicsManager public  void renderStripPatternWithId(int,com.openggf.level.PatternDesc,int,int,int)
 METHOD com.openggf.graphics.GraphicsManager public  void requestSpriteMask()
 METHOD com.openggf.graphics.GraphicsManager public  void resetForFixedFunction()
-METHOD com.openggf.graphics.GraphicsManager public  void resetPatternAndPaletteState()
-METHOD com.openggf.graphics.GraphicsManager public  void resetState()
 METHOD com.openggf.graphics.GraphicsManager public  void reuploadDirtyPatterns(java.util.BitSet,com.openggf.level.Level)
 METHOD com.openggf.graphics.GraphicsManager public  void runPendingRenderThreadTasks()
 METHOD com.openggf.graphics.GraphicsManager public  void setBatchingEnabled(boolean)
@@ -9245,8 +9712,6 @@ METHOD com.openggf.graphics.GraphicsManager public  void setCurrentSpriteSatDebu
 METHOD com.openggf.graphics.GraphicsManager public  void setCurrentSpriteTileOcclusionPaletteMask(int)
 METHOD com.openggf.graphics.GraphicsManager public  void setDisplayColorExpansion(com.openggf.graphics.color.DisplayColorExpansion)
 METHOD com.openggf.graphics.GraphicsManager public  void setDisplayColorProfile(com.openggf.graphics.color.DisplayColorProfile)
-METHOD com.openggf.graphics.GraphicsManager public  void setGlInitialized(boolean)
-METHOD com.openggf.graphics.GraphicsManager public  void setHeadlessMode(boolean)
 METHOD com.openggf.graphics.GraphicsManager public  void setInstancedBatchingEnabled(boolean)
 METHOD com.openggf.graphics.GraphicsManager public  void setPaletteFadePresentation(com.openggf.graphics.PaletteFadePresentation$Mode,int,int)
 METHOD com.openggf.graphics.GraphicsManager public  void setPerformanceProfiler(com.openggf.debug.PerformanceProfiler)
@@ -9264,7 +9729,6 @@ METHOD com.openggf.graphics.GraphicsManager public  void submitSpriteSatControlE
 METHOD com.openggf.graphics.GraphicsManager public  void submitSpriteSatPiece(com.openggf.level.render.SpritePieceRenderer$PreparedPiece)
 METHOD com.openggf.graphics.GraphicsManager public  void updatePatternTexture(com.openggf.level.Pattern,int)
 METHOD com.openggf.graphics.GraphicsManager public <T> java.util.concurrent.CompletableFuture<T> submitRenderThreadTask(java.util.concurrent.Callable<T>)
-METHOD com.openggf.graphics.GraphicsManager public,static,synchronized  void destroyForReinit()
 METHOD com.openggf.graphics.PaletteFadePresentation public  boolean affects(int)
 METHOD com.openggf.graphics.PaletteFadePresentation public  boolean clear()
 METHOD com.openggf.graphics.PaletteFadePresentation public  boolean isActive()

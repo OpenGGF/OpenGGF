@@ -2,6 +2,7 @@ package com.openggf.game.mode;
 
 import com.openggf.control.InputHandler;
 import com.openggf.game.DataSelectProvider;
+import com.openggf.game.GameServices;
 import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.TitleScreenProvider;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class TestMenuScreenModeController {
 
         controller.updateTitleScreen(titleScreen, inputHandler, onExit);
 
-        verify(titleScreen).update(inputHandler);
+        verify(titleScreen).update(inputHandler, GameServices.audio());
         verify(onExit).run();
         verify(inputHandler).update();
     }
@@ -36,7 +37,7 @@ class TestMenuScreenModeController {
 
         controller.updateTitleScreen(titleScreen, inputHandler, onExit);
 
-        verify(titleScreen).update(inputHandler);
+        verify(titleScreen).update(inputHandler, GameServices.audio());
         verify(onExit, never()).run();
         verify(inputHandler).update();
     }
