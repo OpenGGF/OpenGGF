@@ -265,7 +265,11 @@ public final class ModApiVersion {
      * messages remain available through the regenerated 0.7 pin.
      */
     // CD host admission, file-addressed scene/program art, native run characters and explicit donor-host capability.
+    // Hosted act steps expose arena and defeat signals, and run handles expose player loadouts.
     // The 0.7 candidate adds CLEAN_ENTRY to the seamless transition object-survival policies.
+    // Hosted runs also expose the main character's death state and positioned entries with native bounds.
+    // Hosted runs can repeat native terrain and advance after sampling a completed encounter build.
+    // An arrival-aware preparation can crossfade the background while the runway is still running.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);

@@ -34,6 +34,7 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
 
     private final ParallaxTables tables;
     private final BackgroundCamera bgCamera;
+    private final boolean detached;
 
     private short vscrollFactorFG;
     // Derived presentation values paired with the last native output, never advanced by sampling.
@@ -60,8 +61,13 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
     private static final int STATIC_LINES = 128;  // First 128 lines use constant scroll
 
     public SwScrlHtz(ParallaxTables tables, BackgroundCamera bgCamera) {
+        this(tables, bgCamera, false);
+    }
+
+    SwScrlHtz(ParallaxTables tables, BackgroundCamera bgCamera, boolean detached) {
         this.tables = tables;
         this.bgCamera = bgCamera;
+        this.detached = detached;
     }
 
     private HtzRuntimeState htzRuntimeState() {
@@ -127,7 +133,7 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
         shakeOffsetY = 0;
 
         // ROM: SwScrl_HTZ branches on Screen_Shaking_Flag_HTZ, not Screen_Shaking_Flag.
-        presentationEarthquake = htzRuntimeState().earthquakeActive();
+        presentationEarthquake = !detached && htzRuntimeState().earthquakeActive();
         if (presentationEarthquake) {
             updateEarthquakeMode(horizScrollBuf, cameraX, cameraY, frameCounter);
         } else {

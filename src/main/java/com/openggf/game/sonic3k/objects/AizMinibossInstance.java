@@ -223,7 +223,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         fatalTouchPending = false;
         state.defeated = true;
         services().gameState().addScore(1000);
-        onDefeatStarted();
+        beginDefeat();
     }
 
     @Override

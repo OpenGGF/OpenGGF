@@ -53,7 +53,7 @@
              classes (META-INF/openggf/bundled-mods.json); an empty list writes an empty
              manifest. The universal-jar profile embeds the jars; native packages carry
              the same jars in bundled/ beside the executable. -->
-        <openggf.bundled.mods>racing/time-attack,examples/mica-and-talon</openggf.bundled.mods>
+        <openggf.bundled.mods>racing/time-attack,bossrush/boss-rush,examples/mica-and-talon</openggf.bundled.mods>
         <openggf.bundled.default.enabled>true</openggf.bundled.default.enabled>
         <bundled.python>python3</bundled.python>
         <!-- Multiplayer channel of player builds: selects this build's default master host
@@ -850,6 +850,7 @@
             <properties>
                 <openggf.bundled.mods>
                     racing/time-attack,
+                    bossrush/boss-rush,
                     examples/act-practice,
                     examples/eggmans-sky,
                     examples/emerald-remix,
@@ -1280,6 +1281,17 @@
                                 <source>racing/time-attack/src/test/java</source>
                                 <source>racing/server/src/main/java</source>
                                 <source>racing/server/src/test/java</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>add-boss-rush-test-sources</id>
+                        <phase>generate-test-sources</phase>
+                        <goals><goal>add-test-source</goal></goals>
+                        <configuration>
+                            <sources>
+                                <source>bossrush/boss-rush/src/main/java</source>
+                                <source>bossrush/boss-rush/src/test/java</source>
                             </sources>
                         </configuration>
                     </execution>

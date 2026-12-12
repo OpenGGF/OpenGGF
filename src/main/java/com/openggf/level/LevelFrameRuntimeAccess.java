@@ -1,6 +1,9 @@
 package com.openggf.level;
 
+import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.session.SessionManager;
 
 /** Internal level-frame access, outside the creator-facing LevelManager surface. */
 public final class LevelFrameRuntimeAccess {
@@ -46,6 +49,72 @@ public final class LevelFrameRuntimeAccess {
             }
             @Override public void resetForMissingSnapshot() { updater.resetWaterSurfaceClock(); }
         });
+    }
+
+    public static void startRunway(LevelManager level, int sourceX, int sourceWidth,
+                                    int left, int right, int wrapCameraX) {
+        level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX));
+    }
+
+    public static boolean prepareEncounter(LevelManager level, int zone, int act) {
+        return level.runway.prepare(zone, act);
+    }
+
+    public static boolean prepareEncounter(LevelManager level, int zone, int act,
+                                           int centreX, int centreY, int musicId) {
+        return level.runway.prepare(zone, act, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
+    }
+
+    public static void sampleEncounterReadiness(LevelManager level, boolean allowed) {
+        if (level != null && level.runway != null) level.runway.sampleReadiness(allowed);
+    }
+
+    public static boolean encounterReady(LevelManager level) {
+        return level != null && level.runway != null && level.runway.encounterReady();
+    }
+
+    public static boolean advanceEncounter(LevelManager level, int zone, int act,
+                                           int centreX, int centreY, int musicId) {
+        return level.runway.advance(new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
+    }
+
+    public static boolean isEncounterAdvance(LevelManager level, SeamlessLevelTransitionRequest request) {
+        return level != null && level.runway != null && level.runway.isAdvance(request);
+    }
+
+    public static boolean excludesRunwayPlacement(LevelManager level, int x) {
+        return level != null && level.runway != null && level.runway.excludesPlacement(x);
+    }
+
+    public static boolean releasesLaunchArea(LevelManager level) {
+        return level != null && level.runway != null && level.runway.releasesLaunchArea();
+    }
+
+    public static void armEncounterRetrySpawn(LevelManager level) {
+        if (level.runway != null) level.runway.armRetrySpawn();
+    }
+
+    public static void clearRunway(LevelManager level) {
+        if (level != null && level.runway != null) level.runway.resetForMissingSnapshot();
+    }
+
+    public static void registerRunwayRewind(LevelManager level, RewindRegistry registry) {
+        if (level.runway == null) return;
+        registry.deregister(level.runway.key());
+        registry.register(level.runway);
+    }
+
+    static void unregisterLevelRewind() {
+        var mode = SessionManager.getCurrentGameplayMode();
+        if (mode == null || mode.getRewindRegistry() == null) return;
+        var registry = mode.getRewindRegistry();
+        registry.deregister("level");
+        LevelRingDisplay.unregister(registry);
+        LevelLostRingSpawnRewindAccess.unregister(registry);
+        registry.deregister("level-transition");
+        registry.deregister(LevelRunway.REWIND_KEY);
+        registry.deregister("object-manager");
+        registry.deregister("level-event");
     }
 
     private record WaterSurfaceClock(int frozenFrames, boolean frozen) { }

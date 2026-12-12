@@ -205,7 +205,9 @@ class TestS2BossRushSeamlessSpike {
         }
         long[] samples = new long[7];
         for (int i = 0; i < samples.length; i++) {
-            samples[i] = enterCpz().installNanos();
+            Cutover sample = enterCpz();
+            assertEquals(0, sample.errors(), "timed cutover must complete without errors");
+            samples[i] = sample.installNanos();
         }
         Arrays.sort(samples);
         System.out.printf("S2 EHZ2 to CPZ2 install frame (%d samples, 3 warm-ups): median %.3f ms, max %.3f ms%n",

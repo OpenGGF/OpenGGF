@@ -16,6 +16,8 @@ under the matching area heading; see the
   object/boss art (and reload level-art sheets) off the frame thread via
   `LevelLoadPreparer`, validating ROM/zone/act identity before single-use frame-thread
   registration and falling back synchronously on miss.
+- Sonic 2 can decode the next act on a worker during seamless transitions,
+  with synchronous loading on the install frame if the build is unavailable.
 - **Tile rendering:** The gameplay renderer reuses known framebuffer state, and
   level transitions reclaim unused atlas slots. `shader_tilemap.glsl` samples
   the atlas page recorded for each tile. The 800-pixel Sky Sanctuary and the
@@ -62,6 +64,16 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways,
+  background crossfades and seamless foreground dissolves. Choose Sonic or Tails,
+  starting rings, lives and whether a death retries the current arrival or starts
+  the route again. Rings, shield and lives carry between encounters. Each runway
+  has an untimed rest stop. Restock offers a plain shield and three rings at each
+  stop. Shared stock draws from ten rings and three plain shields across the run.
+  The card opens on the just-cleared split and waits for a fresh button press.
+  The fight HUD shows current times, personal-best targets and deltas for
+  completed splits. Clear and game-over results show the splits, deaths, retries
+  and remaining supplies, with local records for each ruleset.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
@@ -2390,6 +2402,18 @@ under the matching area heading; see the
   `Sonic2Music`, `GameRules` terminal constructors, and `ScriptedVelocityAnimationProfile`
   downcasts.
 
+- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
+  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
+- Hosted runs can repeat a strip of native foreground terrain between
+  encounters while the next act builds. Once the run observes a ready build,
+  it can install the next act in place without waiting on the worker. Player supplies and screen
+  position carry through and retries start in the new act. The tile planes
+  dissolve over 22 frames while live sprites keep their normal opacity and
+  tile priority beneath the HUD. Hosts that provide the arrival when preparing a
+  runway encounter can crossfade to the next background during the run, including
+  the destination's camera-driven art and entry deformation. Installing the next
+  act clears the previous act's screen shake and dissolves from the displayed terrain.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 
@@ -2427,6 +2451,8 @@ under the matching area heading; see the
   [candidate compatibility notes](docs/architecture/mod-api-compatibility.md#supported-member-consumption).
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
+
+- **Starpost Valley**'s Star Light Feast fireworks pop with Sonic 3 & Knuckles' badnik explosion (`sfx_Explode`, $B4) on each burst. They played the ring chime before.
 
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 

@@ -361,7 +361,7 @@ public class AizEndBossInstance extends AbstractBossInstance
             return;
         }
         defeatCheckPending = false;
-        onDefeatStarted();
+        beginDefeat();
         services().gameState().addScore(1000);
     }
 

@@ -9,7 +9,9 @@ final class ObjectPlacementAdmission {
     private final MutatorPlacementClassifier classifier;
     private final LevelMutatorPolicy policy;
     private final boolean ringsAllowed;
+    private final ObjectServices services;
     ObjectPlacementAdmission(ObjectRegistry registry, ObjectServices services) {
+        this.services = services;
         classifier = registry instanceof MutatorPlacementClassifier nativeClassifier ? nativeClassifier : null;
         policy = services == null ? LevelMutatorPolicy.STOCK : LevelMutatorPolicyAccess.policy(services.worldSession());
         ringsAllowed = LevelMutatorPolicyAccess.ringsAllowed(services);
@@ -21,7 +23,9 @@ final class ObjectPlacementAdmission {
                 && !placement.isDormant(spawn);
     }
     boolean allows(ObjectSpawn spawn) {
-        if (spawn != null && com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey())) return false;
+        if (spawn != null && (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey())
+                || services != null && com.openggf.level.LevelFrameRuntimeAccess.excludesRunwayPlacement(
+                        services.levelManager(), spawn.x()))) return false;
         if (classifier == null || spawn == null || spawn.ownerModId() != null) return true;
         var content = classifier.monitorContent(spawn);
         return (content == null || !policy.removedMonitorContents().contains(content))
