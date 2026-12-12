@@ -693,7 +693,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (loop.getCurrentGameMode() == GameMode.TITLE_SCREEN && !loop.isTitleEntryShowingLevel()) {
             var title = loop.getTitleScreenProvider();
             title.setClearColor(); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            title.draw();
+            title.draw(graphics);
             title.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(graphics,
                     graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx()));
             graphics.flushScreenSpace();
