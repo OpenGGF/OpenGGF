@@ -104,6 +104,10 @@ public class TestTraceFleetTorture {
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to load metadata.json from " + traceDir, e);
         }
+        assertReplayMatchesTrace(traceDir, meta);
+    }
+
+    private static void assertReplayMatchesTrace(Path traceDir, TraceMetadata meta) throws Exception {
         new StandaloneFixtureRunner(traceDir, meta).replayMatchesTrace();
     }
 
