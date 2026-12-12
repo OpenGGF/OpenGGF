@@ -1,0 +1,181 @@
+package openggf.bossrush;
+
+import com.openggf.game.ShieldType;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.ui.CompactFont;
+import com.openggf.mods.ui.LevelOverlayCanvas;
+import com.openggf.mods.ui.NameFont;
+import com.openggf.mods.ui.PixelCanvas;
+import com.openggf.mods.ui.SceneMenuChrome;
+
+import java.util.List;
+import java.util.Locale;
+
+import static com.openggf.mods.ui.MenuTheme.*;
+
+final class BossRushPresentation {
+    private static final int PLATE_PAD = 5;
+    private static final int HUD_ROW_Y = 66;
+    private static final int RESULT_PITCH = 13;
+
+    private BossRushPresentation() { }
+
+    record HudRows(String split, String total) { }
+
+    static HudRows liveRows(BossRushEncounter encounter, int split, int total,
+                            BossRushRecords.Bests bests, BossRushRun.Split latest) {
+        String first = targetLine(encounter.id(), split, bests.split(encounter));
+        String completed = latest == null ? ""
+                : comparison(latest.encounter().id(), latest.splitDelta()) + comparison("RUN", latest.totalDelta());
+        String second = completed.isEmpty() ? targetLine("TOTAL", total, bests.total()) : "TOTAL " + time(total) + completed;
+        return new HudRows(first, second);
+    }
+
+    static HudRows completedRows(BossRushRun.Split split) {
+        return new HudRows(split.encounter().id() + " " + time(split.frames()) + comparison("PB", split.splitDelta()),
+                "TOTAL " + time(split.totalFrames()) + comparison("RUN", split.totalDelta()));
+    }
+
+    static void drawSplits(LevelOverlayCanvas canvas, HudRows rows) {
+        int x = canvas.hudOriginX() + 12;
+        int width = Math.max(CompactFont.width(rows.split(), 1), CompactFont.width(rows.total(), 1)) + 2 * PLATE_PAD;
+        plate(canvas, x, HUD_ROW_Y, width, 24);
+        CompactFont.draw(canvas, rows.split(), x + PLATE_PAD, HUD_ROW_Y + 4, 1, TEXT);
+        CompactFont.draw(canvas, rows.total(), x + PLATE_PAD, HUD_ROW_Y + 14, 1, TEXT);
+    }
+
+    private static String targetLine(String label, int frames, int best) {
+        String line = label + " " + time(frames);
+        return best < 0 ? line : line + "  PB " + time(best);
+    }
+
+    private static String comparison(String label, Long frames) {
+        if (frames == null) return "";
+        return "  " + label + " " + signedTime(frames);
+    }
+
+    static void drawRestStop(PixelCanvas canvas, BossRushRestStop stop, BossRushEncounter next,
+                             List<BossRushRun.Split> splits, int rings, ShieldType shield, int playerScreenY) {
+        var split = splits.get(stop.splitIndex());
+        String splitText = split.encounter().name() + " " + time(split.frames());
+        if (split.splitDelta() != null) {
+            splitText += " " + signedTime(split.splitDelta());
+        }
+        if (splits.size() > 1) {
+            splitText = "<" + splitText + ">";
+        }
+        String info = "Next: " + next.name();
+        if (stop.usesSharedStock()) {
+            var stock = stop.stock();
+            info += "  Stock: " + ringCount(stock.rings()) + ", " + stock.shields()
+                    + (stock.shields() == 1 ? " shield" : " shields");
+        } else {
+            info += " Rings " + rings + " Shield: " + (shield == null ? "none" : "plain");
+        }
+        if (split.totalDelta() != null) {
+            info += " Run " + signedTime(split.totalDelta());
+        }
+        boolean shieldAvailable = stop.shieldAvailable(shield);
+        boolean ringsAvailable = stop.ringsAvailable();
+        String shieldText = "Shield";
+        int grant = stop.ringGrant();
+        String ringText = grant == 0 ? "Rings" : ringCount(grant);
+        int actionsWidth = buttonWidth("Continue") + buttonWidth(shieldText) + buttonWidth(ringText) + 4;
+        int width = Math.max(NameFont.width(info), NameFont.width(splitText) + 6 + actionsWidth) + 2 * PLATE_PAD;
+        int x = canvas.width() - MARGIN - width;
+        // Both lanes clear the native HUD. Switch where either lane clears the runner's shield.
+        int y = playerScreenY <= canvas.height() / 2 + 8 ? canvas.height() - 72 : 64;
+        plate(canvas, x, y, width, 31);
+        NameFont.draw(canvas, info, x + PLATE_PAD, y + 1, TEXT);
+        NameFont.draw(canvas, splitText, x + PLATE_PAD, y + 16, TEXT);
+        x += width - PLATE_PAD - actionsWidth;
+        x += restButton(canvas, stop, BossRushRestStop.Choice.CONTINUE, "Continue", true, x, y + 15) + 2;
+        x += restButton(canvas, stop, BossRushRestStop.Choice.SHIELD, shieldText, shieldAvailable, x, y + 15) + 2;
+        restButton(canvas, stop, BossRushRestStop.Choice.RINGS, ringText, ringsAvailable, x, y + 15);
+    }
+
+    private static String ringCount(int rings) {
+        return rings + (rings == 1 ? " ring" : " rings");
+    }
+
+    private static int buttonWidth(String label) {
+        return NameFont.width(label) + 4;
+    }
+
+    private static int restButton(PixelCanvas canvas, BossRushRestStop stop, BossRushRestStop.Choice choice,
+                                  String label, boolean enabled, int x, int y) {
+        int width = buttonWidth(label);
+        boolean selected = stop.selected() == choice;
+        if (selected) {
+            SceneMenuChrome.focus(canvas, x, y, width, 14);
+        }
+        NameFont.draw(canvas, label, x + 2, y, enabled ? TEXT : DIM);
+        return width;
+    }
+
+    private static void plate(PixelCanvas canvas, int x, int y, int width, int height) {
+        canvas.fill(x, y, width, height, BODY);
+        SceneMenuChrome.outline(canvas, x, y, width, height, CAP_FACE);
+    }
+
+    static void drawResults(SceneCanvas canvas, BossRushRun.Result result, BossRushRecords.Bests previous,
+                            boolean saved, int selected, List<SceneMenuChrome.Hint> hints) {
+        SceneMenuChrome.page(canvas, result.cleared() ? "BOSS RUSH CLEAR" : "BOSS RUSH  /  GAME OVER");
+        int left = canvas.width() / 2 - 136;
+        int right = left + 272;
+        int timeX = left + 92;
+        int deltaX = left + 170;
+        NameFont.draw(canvas, "Encounter", left, BODY_TOP, MUTED);
+        NameFont.draw(canvas, "Split", timeX, BODY_TOP, MUTED);
+        NameFont.draw(canvas, "Vs. personal best", deltaX, BODY_TOP, MUTED);
+        int y = BODY_TOP + RESULT_PITCH;
+        for (var split : result.splits()) {
+            resultLine(canvas, left, timeX, deltaX, y, split.encounter().name(), split.frames(),
+                    previous.split(split.encounter()), TEXT);
+            y += RESULT_PITCH;
+        }
+        canvas.fill(left, y + 1, right - left, 1, CAP_FACE);
+        y += 4;
+        resultLine(canvas, left, timeX, deltaX, y, "Total", result.totalFrames(),
+                result.cleared() ? previous.total() : BossRushRecords.NO_BEST, GOLD);
+        y += RESULT_PITCH;
+        NameFont.draw(canvas, "Deaths " + result.deaths() + "  /  Retries " + result.retries(), left, y, TEXT);
+        NameFont.draw(canvas, "Rings " + result.rings() + "  /  Shield " + (result.shield() == null ? "no" : "yes"),
+                deltaX, y, TEXT);
+        if (!saved) {
+            NameFont.draw(canvas, "Record save failed", left + 90, 188, AMBER);
+        }
+        resultButton(canvas, "Retry run", left, 187, selected == 0);
+        resultButton(canvas, "Back", right - 70, 187, selected == 1);
+        SceneMenuChrome.footer(canvas, hints);
+    }
+
+    private static void resultLine(PixelCanvas canvas, int left, int timeX, int deltaX, int y,
+                                   String label, int frames, int best, int colour) {
+        NameFont.draw(canvas, label, left, y, colour);
+        NameFont.draw(canvas, time(frames), timeX, y, colour);
+        String comparison = best >= 0 ? delta(frames, best) : "—";
+        NameFont.draw(canvas, comparison, deltaX, y, best >= 0 && frames < best ? GREEN : MUTED);
+    }
+
+    private static void resultButton(PixelCanvas canvas, String label, int x, int y, boolean selected) {
+        if (selected) {
+            SceneMenuChrome.focus(canvas, x, y, 70, 16);
+        }
+        NameFont.draw(canvas, label, x + 8, y + 1, TEXT);
+    }
+
+    private static String delta(int frames, int best) {
+        return signedTime((long) frames - best);
+    }
+
+    private static String signedTime(long frames) {
+        return (frames < 0 ? "-" : "+") + time(Math.abs(frames));
+    }
+
+    private static String time(long frames) {
+        long hundredths = frames * 100 / 60;
+        return String.format(Locale.ROOT, "%d:%02d.%02d",
+                hundredths / 6000, hundredths / 100 % 60, hundredths % 100);
+    }
+}
