@@ -1,7 +1,6 @@
 package com.openggf.tests;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
 
@@ -16,8 +15,7 @@ class TestArchUnitTestRules {
 
     @Test
     void tests_do_not_reference_junit4_apis() {
-        var testClasses = new ClassFileImporter()
-                .importPath(TestSessionOutputPaths.compiledTestClasses());
+        var testClasses = SharedArchUnitClasses.testsOnly();
 
         ArchRule rule = noClasses().that().resideInAPackage("com.openggf..")
                 .should().dependOnClassesThat().resideInAnyPackage(

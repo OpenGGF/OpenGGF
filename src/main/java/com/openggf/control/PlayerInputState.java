@@ -2,6 +2,8 @@ package com.openggf.control;
 
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.util.Objects;
+
 @com.openggf.game.ModApi
 public record PlayerInputState(
         int heldMask,
@@ -10,6 +12,24 @@ public record PlayerInputState(
         int actionPressedMask,
         boolean startHeld,
         boolean startPressed) {
+
+    /** Logical Mega Drive action buttons (A, B, C). */
+    @com.openggf.game.ModApi
+    public enum Action {
+        A(InputActionMasks.ACTION_A),
+        B(InputActionMasks.ACTION_B),
+        C(InputActionMasks.ACTION_C);
+
+        private final int bit;
+
+        Action(int bit) {
+            this.bit = bit;
+        }
+
+        int bit() {
+            return bit;
+        }
+    }
 
     private static final int DIRECTION_MASK = AbstractPlayableSprite.INPUT_UP
             | AbstractPlayableSprite.INPUT_DOWN
@@ -43,6 +63,44 @@ public record PlayerInputState(
                 actionPressedMask,
                 startHeld,
                 startPressed);
+    }
+
+    public boolean actionHeld(Action action) {
+        Objects.requireNonNull(action, "action");
+        return (actionHeldMask & action.bit()) != 0;
+    }
+
+    public boolean actionPressed(Action action) {
+        Objects.requireNonNull(action, "action");
+        return (actionPressedMask & action.bit()) != 0;
+    }
+
+    /** Returns an immutable copy with the specified action buttons cleared from held and pressed masks. */
+    public PlayerInputState withoutActions(Action... actions) {
+        Objects.requireNonNull(actions, "actions");
+        int clearBits = 0;
+        for (Action action : actions) {
+            clearBits |= Objects.requireNonNull(action, "action").bit();
+        }
+        if (clearBits == 0) {
+            return this;
+        }
+        return of(
+                heldMask,
+                pressedMask,
+                actionHeldMask & ~clearBits,
+                actionPressedMask & ~clearBits,
+                startHeld,
+                startPressed);
+    }
+
+    /** Returns an immutable copy with the specified action button's held/pressed state updated. */
+    public PlayerInputState withAction(Action action, boolean held, boolean pressed) {
+        Objects.requireNonNull(action, "action");
+        int bit = action.bit();
+        int nextHeld = held ? (actionHeldMask | bit) : (actionHeldMask & ~bit);
+        int nextPressed = pressed ? (actionPressedMask | bit) : (actionPressedMask & ~bit);
+        return of(heldMask, pressedMask, nextHeld, nextPressed, startHeld, startPressed);
     }
 
     public PlayerInputState merge(PlayerInputState other) {

@@ -55,6 +55,23 @@ public record GameRules(
                 drowningBubble, DynamicArtDmaServiceModel.EVERY_CLAIM);
     }
 
+    /** Returns an immutable copy with {@code powerUp} replaced and all other components preserved. */
+    public GameRules withPowerUp(PowerUpRules powerUp) {
+        return new GameRules(
+                playerMovement,
+                playerCapability,
+                collision,
+                playerAnimation,
+                camera,
+                ring,
+                objectInteraction,
+                sidekickCpu,
+                powerUp,
+                drowningBubble,
+                dynamicArtDmaService,
+                paletteWhiteFade);
+    }
+
     public static final GameRules SONIC_1 = new GameRules(
             new PlayerMovementRules(
                     true,

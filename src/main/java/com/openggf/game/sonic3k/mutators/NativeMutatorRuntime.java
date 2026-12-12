@@ -264,7 +264,7 @@ public final class NativeMutatorRuntime implements WorldSessionPolicyState,
     }
     private boolean art(String key) {
         if (services.renderManager() == null) return false;
-        if (!(services.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider)) return false;
+        if (!(Sonic3kObjectArtProvider.of(services.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider)) return false;
         if(!provider.ensureEncounterArtLoaded(world.getDataSource().rom().orElse(null),services.graphicsManager(),key))return false;
         if(key.equals(Sonic3kObjectArtKeys.CNZ_BUMPER) || key.equals(Sonic3kObjectArtKeys.SOZ_GHOSTS)) {
             Set<String> needed=encounterPaletteKeys();needed.add(key);

@@ -1,9 +1,9 @@
 package typinghog.rails;
 
-import com.openggf.game.GameServices;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectServices;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -46,14 +46,14 @@ public final class CombatHandoff {
      * The visible, eligible native badnik bodies now, in native slot order. {@code eligible}
      * takes a class simple name ({@code Cast::convertible}).
      */
-    public static List<Body> pool(Predicate<String> eligible) {
-        var camera = GameServices.camera();
+    public static List<Body> pool(ObjectServices services, Predicate<String> eligible) {
+        var camera = services.camera();
         int left = camera.getX() - VIEW_MARGIN, right = camera.getX() + camera.getWidth() + VIEW_MARGIN;
         int top = camera.getY() - VIEW_MARGIN, bottom = camera.getY() + camera.getHeight() + VIEW_MARGIN;
         var player = camera.getFocusedSprite();
         int playerX = player == null ? camera.getX() + camera.getWidth() / 2 : player.getCentreX();
         List<Body> out = new ArrayList<>();
-        for (AbstractObjectInstance body : bodies(eligible).values()) {
+        for (AbstractObjectInstance body : bodies(services, eligible).values()) {
             int x = body.getX(), y = body.getY();
             if (x < left || x > right || y < top || y > bottom) continue;
             // Facing towards Sonic: converted bodies turn to advance on him in the fight anyway.
@@ -69,8 +69,8 @@ public final class CombatHandoff {
      * Deletes every pooled body through the native lifecycle. All bodies are checked first, so a
      * mismatch converts nothing; it throws {@link Mismatch} naming the first body that differs.
      */
-    public static void convert(List<Body> pool) {
-        Map<Integer, AbstractObjectInstance> live = bodies(name -> true);
+    public static void convert(ObjectServices services, List<Body> pool) {
+        Map<Integer, AbstractObjectInstance> live = bodies(services, name -> true);
         List<AbstractObjectInstance> found = new ArrayList<>(pool.size());
         for (Body body : pool) {
             AbstractObjectInstance object = live.get(body.slot());
@@ -96,9 +96,9 @@ public final class CombatHandoff {
      * is validated after the endpoint; the course lets two native rows run for the unload, then
      * holds the world. Returns what it retired ({@code Class@slot}).
      */
-    public static List<String> retireBoss() {
+    public static List<String> retireBoss(ObjectServices services) {
         List<String> retired = new ArrayList<>();
-        for (ObjectInstance object : List.copyOf(GameServices.level().getObjectManager().getActiveObjects())) {
+        for (ObjectInstance object : List.copyOf(services.objectManager().getActiveObjects())) {
             if (!(object instanceof AbstractObjectInstance body) || body.isDestroyed()) continue;
             Class<?> type = object.getClass();
             String name = type.getName();
@@ -113,9 +113,9 @@ public final class CombatHandoff {
     }
 
     /** Live, undestroyed, layout-placed badnik bodies the predicate accepts, by native slot. */
-    private static Map<Integer, AbstractObjectInstance> bodies(Predicate<String> eligible) {
+    private static Map<Integer, AbstractObjectInstance> bodies(ObjectServices services, Predicate<String> eligible) {
         Map<Integer, AbstractObjectInstance> out = new HashMap<>();
-        for (ObjectInstance object : List.copyOf(GameServices.level().getObjectManager().getActiveObjects())) {
+        for (ObjectInstance object : List.copyOf(services.objectManager().getActiveObjects())) {
             if (!(object instanceof AbstractObjectInstance body) || body.isDestroyed()) continue;
             String name = object.getClass().getSimpleName();
             // Badnik bodies only: the badniks packages also hold their projectiles and child parts.

@@ -216,6 +216,13 @@ public class Sonic2LevelEventManager extends AbstractLevelEventManager {
         }
     }
 
+    /** Obj07's reserved-slot callback; the oil state belongs to the OOZ handler. */
+    public void runOilSurfaceObject() {
+        if (getActiveHandler() == oozEvents) {
+            oozEvents.runOilSurface();
+        }
+    }
+
     @Override
     public void updateFixedInLevelObjects() {
         fixedAirCountdownManager.update();

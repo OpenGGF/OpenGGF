@@ -276,6 +276,24 @@ public final class GenerationRunner {
         } else {
             x = nx;
         }
+        // Sonic_DoLevelCollision's airborne wall sensors sit at his centre and push him out of
+        // stone at body height, even where the floor just ahead is open (an overhang over a pit
+        // throws him back onto the ledge he walked off).
+        int centre = Math.round(y) - height() / 2;
+        for (int side = -1; side <= 1; side += 2) {
+            int pushed = 0;
+            while (pushed < 16 && ground.solid(Math.round(x) + side * HALF_WIDTH, centre)) {
+                x -= side;
+                pushed++;
+            }
+            if (pushed == 16 && ground.solid(Math.round(x) + side * HALF_WIDTH, centre)) {
+                x += side * pushed; // buried in stone, not beside it: no wall to push out of
+                pushed = 0;
+            }
+            if (pushed > 0 && speed * side > 0) {
+                speed = 0;
+            }
+        }
         float before = y;
         y += ySpeed;
         if (ySpeed < 0) {

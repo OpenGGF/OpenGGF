@@ -1,7 +1,5 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
-
 /** ROM motion vocabulary for the puppets. Typing holds at telegraphs/windows, never native AI. */
 final class BossMotion {
     enum Kind { GREEN_HILL, FINAL_ZONE, DEATH_EGG, EMERALD_HILL, SHIP }
@@ -34,26 +32,38 @@ final class BossMotion {
     int chargeEndX;
     boolean impact;
 
+    int camX;
+    int camY;
+    int camW = 400;
+
     BossMotion(Kind kind) { this.kind = kind; }
 
+    void syncCamera(Course course) {
+        var camera = course.camera();
+        camX = camera.getX();
+        camY = camera.getY();
+        camW = camera.getWidth();
+    }
+
     void anchor(Course course, int side) {
-        var camera = GameServices.camera();
+        syncCamera(course);
         this.side = side;
-        homeX = camera.getX() + (side > 0 ? camera.getWidth() * 3 / 4 : camera.getWidth() / 4);
+        homeX = camX + (side > 0 ? camW * 3 / 4 : camW / 4);
         homeY = switch (kind) {
             // GBall_AnchorPos=32 and GBall_PosData ball radius=$60: bottom of swing at Sonic.
-            case GREEN_HILL -> Math.max(camera.getY() + 64, course.anchorY() - 128);
+            case GREEN_HILL -> Math.max(camY + 64, course.anchorY() - 128);
             // ObjC7_ChildDeltas: head -$34, feet +$3C. Keep the head below the HUD.
-            case DEATH_EGG -> Math.max(camera.getY() + 120, course.anchorY() - 73);
+            case DEATH_EGG -> Math.max(camY + 120, course.anchorY() - 73);
             case EMERALD_HILL -> course.anchorY() - 17;
-            case FINAL_ZONE -> camera.getY() + 112;
-            case SHIP -> Math.max(camera.getY() + 72, course.anchorY() - 72);
+            case FINAL_ZONE -> camY + 112;
+            case SHIP -> Math.max(camY + 72, course.anchorY() - 72);
         };
         x = homeX;
         y = homeY;
     }
 
     void begin(Course course) {
+        syncCamera(course);
         tick = 0;
         impact = false;
         bombLandRow = 0;
@@ -82,8 +92,8 @@ final class BossMotion {
         }
         if (attack == Attack.BALL) {
             // BGHZ_ChgDir: $100 (1px/frame), with the $80-frame crossing from ShipMove.
-            x = Math.max(GameServices.camera().getX() + 64,
-                    Math.min(GameServices.camera().getX() + GameServices.camera().getWidth() - 64,
+            x = Math.max(camX + 64,
+                    Math.min(camX + camW - 64,
                             course.anchorX() + ((cycle & 1) == 0 ? side * 64 : 0)));
             // Keep GBall_Move's accumulator between attacks: alternate half-swings form
             // the native 256-row period. Only the typing hold pauses it.
@@ -106,6 +116,7 @@ final class BossMotion {
 
     /** Advance just the ROM motion, after the player has had time to type. */
     boolean advance(Course course) {
+        syncCamera(course);
         tick++;
         switch (attack) {
             case BALL -> {
@@ -207,7 +218,7 @@ final class BossMotion {
     int chargeRows() { return Math.max(1, (Math.abs(homeX - chargeEndX) + 1) / 2); }
 
     int plasmaX(int copy) {
-        int start = GameServices.camera().getX() + GameServices.camera().getWidth() * (copy + 1) / 5;
+        int start = camX + camW * (copy + 1) / 5;
         // BossPlasma_Drop sets obVelX to the pixel difference (an 8.8 velocity), not *$100.
         return start + (sensorX - start) * tick / 256;
     }
@@ -224,16 +235,16 @@ final class BossMotion {
     double ballRadians() { return (ballAngle >> 8) * Math.PI / 128; }
     int ballX() { return x + (int) Math.round(Math.cos(ballRadians()) * 96) * side; }
     int ballY() { return y + 32 + (int) Math.round(Math.sin(ballRadians()) * 96); }
-    int plasmaY() { return GameServices.camera().getY() + 72 + (flightY >> 8); }
+    int plasmaY() { return camY + 72 + (flightY >> 8); }
     int pillarX(int i) {
         // EggmanCylinder_PosData floor at $80/$100, ceiling at $40/$C0;
         // extend horizontal spacing with viewport width, preserving that stagger/order.
         int lane = switch (i) { case 0 -> 2; case 1 -> 4; case 2 -> 1; default -> 3; };
-        return GameServices.camera().getX() + GameServices.camera().getWidth() * lane / 5;
+        return camX + camW * lane / 5;
     }
     int pillarY(int i) {
         int travel = cylinderTravel >> 8;
-        return GameServices.camera().getY() + (i < 2 ? 272 - travel : -80 + travel);
+        return camY + (i < 2 ? 272 - travel : -80 + travel);
     }
     int pillarFrame(int i) {
         int travel = cylinderTravel >> 8;

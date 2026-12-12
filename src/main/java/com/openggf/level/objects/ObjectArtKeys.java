@@ -8,6 +8,7 @@ package com.openggf.level.objects;
  * Game-specific objects should use keys defined in game-specific classes
  * (e.g., Sonic2ObjectArtKeys for CNZ bumpers, CPZ objects).
  */
+@com.openggf.game.ModApi
 public final class ObjectArtKeys {
 
     private ObjectArtKeys() {

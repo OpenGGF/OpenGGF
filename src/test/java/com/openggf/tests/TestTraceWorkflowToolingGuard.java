@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,9 +19,16 @@ class TestTraceWorkflowToolingGuard {
     void developTraceValidatorComesFromWorkflowRevisionWhileReportsStayInDevelopCheckout()
             throws Exception {
         JsonNode workflow = new ObjectMapper(new YAMLFactory()).readTree(
-                Path.of(".github/workflows/ci.yml").toFile());
+                Path.of(".github/workflows/trace-replay.yml").toFile());
+        // Manual opt-in lives in the trigger: the workflow runs on manual dispatch
+        // only, so the job needs no event condition, and no other event creates a
+        // fixture-runner job that Forgejo would leave pending.
+        JsonNode triggers = workflow.path("on");
+        assertTrue(triggers.isObject(), "trace-replay.yml must declare its triggers");
+        assertEquals(List.of("workflow_dispatch"), iteratorToList(triggers.fieldNames()));
         JsonNode job = workflow.path("jobs").path("develop-trace-replay");
-        assertEquals("github.event_name == 'workflow_dispatch' && inputs.trace_replay", job.path("if").asText());
+        assertTrue(job.isObject(), "trace-replay.yml must define the develop-trace-replay job");
+        assertTrue(job.path("if").isMissingNode(), "the manual-only workflow needs no job condition");
         String toolPath = ".trace-validation-tools";
         String helper = "tools/testing/validate-trace-reports.py";
         boolean developCheckout = false;
@@ -55,5 +65,11 @@ class TestTraceWorkflowToolingGuard {
         assertTrue(developCheckout);
         assertTrue(toolingCheckout, "develop does not necessarily contain next's validator");
         assertTrue(invocation);
+    }
+
+    private static List<String> iteratorToList(Iterator<String> names) {
+        List<String> list = new ArrayList<>();
+        names.forEachRemaining(list::add);
+        return list;
     }
 }

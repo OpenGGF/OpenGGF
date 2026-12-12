@@ -1,9 +1,12 @@
 package infinite;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.ZoneRegistry;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.mods.title.StockTitleBackground;
 import java.util.List;
 
 /**
@@ -51,31 +54,33 @@ public final class TitleWordmark implements TitleScreenProvider {
     private final TitleScreenProvider base;
     private final ZoneMenu menu;
     private final LeaderboardScreen board;
-    private final TitleBackground background;
+    private final StockTitleBackground background;
     private int activeFrames;
     private InputHandler input;
+    private AudioManager audio;
 
     /** {@code zoneNames} lists the selectable course zones in registry order. */
-    /** {@code levels} returns a zone's act 1 level for its title background (null to keep the stock one). */
     public TitleWordmark(TitleScreenProvider base, List<String> zoneNames, LeaderboardScreen board,
-                         java.util.function.IntFunction<com.openggf.level.Level> levels,
-                         java.util.function.IntUnaryOperator cameraY) {
+                         ZoneRegistry zoneRegistry, int maxZones) {
         this.base = base;
         this.menu = new ZoneMenu(zoneNames);
         this.board = board;
-        this.background = new TitleBackground(menu::selected, levels, cameraY);
-        if (base instanceof com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager stock) {
-            stock.setBackgroundOverride(background);
-        }
+        this.background = StockTitleBackground.attachSonic1ZonePreview(
+                base, zoneRegistry, maxZones, menu::selected);
     }
 
     TitleScreenProvider base() { return base; }
     ZoneMenu menu() { return menu; }
     LeaderboardScreen board() { return board; }
-    TitleBackground background() { return background; }
+    StockTitleBackground background() { return background; }
 
     /** The engine's live input handler, captured at the title, which every course is launched from. */
     InputHandler input() { return input; }
+
+    @Override public void update(InputHandler input, AudioManager audio) {
+        this.audio = audio;
+        update(input);
+    }
 
     @Override public void update(InputHandler input) {
         this.input = input;
@@ -87,9 +92,9 @@ public final class TitleWordmark implements TitleScreenProvider {
             activeFrames++;
             return;
         }
-        menu.update(input, interactive && !board.showing());
+        menu.update(input, interactive && !board.showing(), audio);
         background.setActive(true);
-        try { base.update(input); } finally { background.setActive(false); }
+        try { base.update(input, audio); } finally { background.setActive(false); }
         State state = base.getState();
         activeFrames = state == State.ACTIVE || state == State.EXITING ? activeFrames + 1 : 0;
     }
@@ -99,8 +104,12 @@ public final class TitleWordmark implements TitleScreenProvider {
     @Override public void draw() {
         background.setActive(true);
         try { base.draw(); } finally { background.setActive(false); }
-        if (activeFrames == 0) return;
-        GraphicsManager graphics = GraphicsManager.getInstance();
+    }
+
+    @Override public void draw(GraphicsManager graphics) {
+        background.setActive(true);
+        try { base.draw(graphics); } finally { background.setActive(false); }
+        if (activeFrames == 0 || graphics == null) return;
         int viewport = graphics.getProjectionWidth() > 0 ? graphics.getProjectionWidth() : 320;
         menu.draw(graphics, viewport);
         if (activeFrames > ENTRY_DELAY) drawWordmark(graphics, viewport);

@@ -72,6 +72,18 @@ public final class Pickups implements SaveSection {
         }
     }
 
+    /**
+     * The rings round Green Hill's loop, as Sonic 1 places them round this same loop block ($B5) in
+     * act 3 (objpos/ghz3.bin, the loop at layout cell 16,3): ring centres from the block's top-left,
+     * along the path Sonic runs inside the loop, from the left wall over the top to the right wall.
+     */
+    private static int[][] loopRings() {
+        return new int[][] {
+            {60, 96}, {64, 69}, {64, 124}, {79, 47}, {100, 32}, {126, 28},
+            {152, 32}, {175, 47}, {192, 69}, {192, 124}, {196, 96}
+        };
+    }
+
     private final List<Pickup> pickups = new ArrayList<>();
     private boolean[] taken = new boolean[0];
     private int builtForDay = -1;
@@ -132,10 +144,8 @@ public final class Pickups implements SaveSection {
             pickups.add(new Pickup(this, n++, springX + 24 + (float) Math.cos(Math.PI - a) * 40,
                     ground.originY() + 96 - 20 - (float) Math.sin(a) * 60, null));
         }
-        for (int i = 0; i < 10; i++) {
-            double a = Math.PI * 2 * i / 10;
-            pickups.add(new Pickup(this, n++, loopX + 126 + (float) Math.sin(a) * 58,
-                    ground.originY() + 111 + (float) Math.cos(a) * 58, null));
+        for (int[] ring : loopRings()) {
+            pickups.add(new Pickup(this, n++, loopX + ring[0], ground.originY() + ring[1], null));
         }
         // Forage: a few seasonal finds at spots that change each day.
         String[] forage = switch (game.calendar.season()) {

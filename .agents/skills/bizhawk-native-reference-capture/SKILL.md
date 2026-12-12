@@ -10,6 +10,17 @@ in Linux BizHawk 2.11/GPGX. Read the [host guide](../../../tools/bizhawk/README.
 for the current flags and Lua environment. This host runs an explicit exporter
 and plan; it does not select a zone, supply a route, or infer checkpoint offsets.
 
+When comparing OpenGGF renders against BizHawk/GPGX screenshots or video, force
+`DISPLAY_COLOR_PROFILE` (`display.colorProfile: RAW_RGB`),
+`DISPLAY_COLOR_EXPANSION` (`display.colorExpansion: LIMITED`), and
+`DISPLAY_SPRITE_SCANLINE_LIMIT` (`display.spriteScanlineLimit: true`) on the
+OpenGGF capture or probe (via an isolated capture configuration or pre-boot
+session override) and restore caller preferences afterward: normal play
+defaults color expansion to `FULL` and scanline limits to `false`, and a saved
+`config.yaml` may select `MD_ANALOG` or `NTSC_SOFT`, whereas `RAW_RGB` +
+`LIMITED` matches GPGX digital RGB channel levels. Physics/aux comparisons do
+not require these presentation settings.
+
 ## Choose the observation
 
 Start from the owning disassembly routine and the question the capture should

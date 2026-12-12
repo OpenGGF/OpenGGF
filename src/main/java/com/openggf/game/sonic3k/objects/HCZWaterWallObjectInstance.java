@@ -343,7 +343,7 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
     private void reloadEnemyArt() {
         var module = services().gameModule();
         if (module != null
-                && module.getObjectArtProvider()
+                && Sonic3kObjectArtProvider.of(module.getObjectArtProvider())
                 instanceof Sonic3kObjectArtProvider provider) {
             provider.reloadEnemyKosArt();
         }

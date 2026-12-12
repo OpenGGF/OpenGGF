@@ -4,6 +4,10 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
+import com.openggf.level.objects.mod.ModTouchPolicy;
+import com.openggf.level.objects.mod.TouchContact;
+import com.openggf.level.objects.mod.TouchOutcome;
+import com.openggf.level.objects.mod.TouchResolution;
 import com.openggf.physics.TrigLookupTable;
 import java.util.List;
 
@@ -16,7 +20,7 @@ import java.util.List;
  * nybble) and a seeded timing phase.
  */
 public final class CourseHazard extends AbstractObjectInstance
-        implements ModRewindRecreatable, TouchResponseProvider, TouchResponseListener {
+        implements ModRewindRecreatable, TouchResponseProvider, ModTouchPolicy {
     // Touch flags: col_hurt ($80) with React_Sizes entries.
     private static final int HURT_40X32 = 0x8c;  // spike bed (the stock 3-spike mapping is 40x32)
     private static final int HURT_16X16 = 0x8b;  // Obj14 fireball, LZ chain spikeball
@@ -205,10 +209,11 @@ public final class CourseHazard extends AbstractObjectInstance
         return regions.length == 0 ? null : regions;
     }
     /** Runs before the engine's hurt pass: a shield or 20 rings absorb the hit (see {@link CourseGuard}). */
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (!isDestroyed() && entity instanceof com.openggf.sprites.playable.AbstractPlayableSprite player) {
-            CourseGuard.absorb(services(), player, result, frameCounter);
-        }
+    @Override public TouchResolution resolve(TouchContact contact) {
+        return isDestroyed() ? TouchResolution.nativeDispatch() : CourseGuard.resolve(contact);
+    }
+    @Override public void resolved(TouchOutcome outcome) {
+        if (!isDestroyed()) CourseGuard.resolved(services(), outcome);
     }
 
     @Override public int getPriorityBucket() { return RenderPriority.bucket(4); }

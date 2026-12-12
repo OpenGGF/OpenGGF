@@ -22,7 +22,7 @@ Tracked hooks live in `.githooks/`. Maven never mutates Git configuration during
 or any other phase; install the hooks explicitly once per worktree:
 
 ```bash
-tools/testing/install-hooks.sh      # PowerShell: tools/testing/install-hooks.ps1
+tools/testing/install-hooks.sh
 ```
 
 The script sets `core.hooksPath` to `.githooks` for that worktree. Check the result with
@@ -151,10 +151,10 @@ message during Git's commit lifecycle. Existing policy restrictions on unusual
 filenames still apply. A nonzero result means no successful commit was reported;
 inspect Git status before retrying.
 
-Run the boundary's disposable-repository controls with:
+Run the testing wrapper unit tests with:
 
 ```bash
-python3 -m unittest discover -s tools/testing -p 'test_run_category_checked_commit.py' -v
+python3 -m unittest discover -s tools/testing -p 'test_maven_queue.py' -v
 ```
 
 </details>
