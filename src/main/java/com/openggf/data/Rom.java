@@ -91,6 +91,7 @@ public class Rom implements AutoCloseable {
         return description;
     }
 
+    @com.openggf.game.EngineOnly
     public synchronized boolean open(String spath) {
         if (memoryView != null) {
             throw new IllegalStateException("An in-memory ROM cannot open a file");
@@ -123,6 +124,9 @@ public class Rom implements AutoCloseable {
 
     /**
      * Closes the ROM file channel and releases resources.
+     *
+     * <p>Not {@code @EngineOnly}: mods own the {@link #fromReader} views they create and
+     * close them with try-with-resources.
      */
     @Override
     public synchronized void close() {
@@ -166,6 +170,7 @@ public class Rom implements AutoCloseable {
      * Use {@link #readBytes(long, int)}, {@link RomByteReader#fromRom(Rom)} or
      * {@link RomChannel#at(Rom, long)} instead.
      */
+    @com.openggf.game.EngineOnly
     public FileChannel getFileChannel() {
         return fileChannel;
     }
@@ -208,6 +213,7 @@ public class Rom implements AutoCloseable {
         return read32BitAddr(ROM_LENGTH_OFFSET);
     }
 
+    @com.openggf.game.EngineOnly
     public void writeSize(int size) throws IOException {
         write32BitAddr(size, ROM_LENGTH_OFFSET);
         fileChannel.force(true); // Ensure the changes are written to the file
@@ -259,6 +265,7 @@ public class Rom implements AutoCloseable {
         return read16BitAddr(CHECKSUM_OFFSET);
     }
 
+    @com.openggf.game.EngineOnly
     public void writeChecksum(int checksum) throws IOException {
         write16BitAddr(checksum, CHECKSUM_OFFSET);
         fileChannel.force(true); // Ensure the changes are written to the file
@@ -355,6 +362,7 @@ public class Rom implements AutoCloseable {
         }
     }
 
+    @com.openggf.game.EngineOnly
     public synchronized void write16BitAddr(int addr, long offset) throws IOException {
         requireWritable();
         byteReader = null;
@@ -366,6 +374,7 @@ public class Rom implements AutoCloseable {
         fileChannel.write(buffer);
     }
 
+    @com.openggf.game.EngineOnly
     public synchronized void write32BitAddr(int addr, long offset) throws IOException {
         requireWritable();
         byteReader = null;

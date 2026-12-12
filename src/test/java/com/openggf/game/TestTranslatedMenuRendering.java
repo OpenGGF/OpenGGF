@@ -94,9 +94,22 @@ class TestTranslatedMenuRendering {
                     new LanguagePickerScreen(language.tag(), ignored -> { }).render(font, 320);
                     recordBounds(draws, language.tag() + " language picker", failures);
                     export(language.tag() + "-languages");
-                    clear(); draws.clear(); hub.drawForRecording();
-                    recordBounds(draws, language.tag() + " hub", failures);
+                    var guide = new MenuSetupGuide(config, new SetupGuideSession(false), new MenuSetupGuide.Host() {
+                        @Override public boolean onlineAvailable() { return true; }
+                        @Override public void libraryChanged() { }
+                    }, false, ignored -> new SetupGuideLibrary.Current() {
+                        @Override public boolean available(SetupGuideLibrary.Game game) { return false; }
+                        @Override public java.util.Optional<Path> file(SetupGuideLibrary.Game game) { return java.util.Optional.empty(); }
+                    });
+                    clear(); draws.clear(); guide.render(font, 320);
+                    recordBounds(draws, language.tag() + " setup guide language step", failures);
+                    export(language.tag() + "-setup-language");
+                    clear(); draws.clear(); hub.setViewportWidth(320); hub.drawForRecording();
+                    recordBounds(draws, language.tag() + " hub 4:3", 320, failures);
                     export(language.tag() + "-hub");
+                    clear(); draws.clear(); hub.setViewportWidth(400); hub.drawForRecording();
+                    recordBounds(draws, language.tag() + " hub 16:9", 400, failures);
+                    hub.setViewportWidth(320);
                     var launch = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_2,
                             com.openggf.game.launch.LaunchProfile.stockFor(MasterTitleScreen.GameEntry.SONIC_2),
                             store, config, font, renderer);
@@ -131,7 +144,11 @@ class TestTranslatedMenuRendering {
     }
 
     private static void recordBounds(List<Draw> draws, String surface, List<String> failures) {
-        try { assertInkBounds(draws, surface); }
+        recordBounds(draws, surface, 320, failures);
+    }
+
+    private static void recordBounds(List<Draw> draws, String surface, int maxWidth, List<String> failures) {
+        try { assertInkBounds(draws, surface, maxWidth); }
         catch (AssertionError failure) { failures.add(failure.getMessage()); }
     }
 
@@ -187,6 +204,10 @@ class TestTranslatedMenuRendering {
     }
 
     private static void assertInkBounds(List<Draw> draws, String surface) {
+        assertInkBounds(draws, surface, 320);
+    }
+
+    private static void assertInkBounds(List<Draw> draws, String surface, int maxWidth) {
         assertFalse(draws.isEmpty(), surface);
         for (Draw draw : draws) {
             int multiplier = MenuPixelFont.pixelScale(draw.scale());
@@ -210,7 +231,7 @@ class TestTranslatedMenuRendering {
                                 : (draw.scale() < 1 ? 6 : 9)) * multiplier;
                         height = (draw.scale() < 1 ? 8 : 10) * multiplier;
                     }
-                    assertTrue(left >= 0 && left + width <= 320 && top >= 0 && top + height <= 224,
+                    assertTrue(left >= 0 && left + width <= maxWidth && top >= 0 && top + height <= 224,
                             surface + ": clipped glyph at " + left + "," + top + ": " + draw.text());
                 }
                 cellTop += line.metrics().lineHeight() * multiplier;
