@@ -2425,6 +2425,8 @@ under the matching area heading; see the
 
 - Added an all-mods universal JAR with the first-party mods featured in the Advent showcase, available through the Mod Manager.
 
+- **Starpost Valley**'s Star Light Feast fireworks pop with Sonic 3 & Knuckles' badnik explosion (`sfx_Explode`, $B4) on each burst. They played the ring chime before.
+
 - **Starpost Valley** heads the bedtime tally with "NICE HARVEST!" for every farmer, in Sonic & Knuckles' ending-credits lettering straight on the night sky. Sonic 1's act-clear "SONIC HAS PASSED", shown for Sonic, read as a death notice out of context.
 
 - **Starpost Valley** runs Green Hill's loop all the way round. The town gave every ring and forage find its own object, which filled Sonic 3 & Knuckles' 90 object slots, so the loop's path swappers, the totem ledge's spring, the Star Post, the last rings and the day's forage never loaded. One object now holds all the pickups. The loop's rings sit where Sonic 1 puts them round the same loop in Green Hill act 3, along Sonic's path from the left wall over the top to the right wall. Collected rings sparkle with the games' own ring sparkle (Map_Ring frames 4 to 7, six frames each) in the town, the Marble Ruins and the festival activities; before, they vanished.
