@@ -225,11 +225,13 @@ final class PhysicalChipCapture implements ChipWriteObserver {
 
     /** Physical capture is defined over the cycle-exact core only. */
     private static Ym2612Chip.Snapshot requireAccurate(com.openggf.audio.synth.FmChip.Snapshot candidate) {
-        if (candidate instanceof Ym2612Chip.Snapshot accurate) {
+        com.openggf.audio.synth.FmChip.Snapshot unwrapped =
+                com.openggf.audio.synth.SwitchableFmChip.unwrapSnapshot(candidate);
+        if (unwrapped instanceof Ym2612Chip.Snapshot accurate) {
             return accurate;
         }
         throw new IllegalStateException(
                 "physical chip capture requires audio.fmCore=accurate; got "
-                        + candidate.getClass().getSimpleName());
+                        + unwrapped.getClass().getSimpleName());
     }
 }
