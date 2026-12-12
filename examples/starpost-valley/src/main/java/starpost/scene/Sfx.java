@@ -21,6 +21,8 @@ public final class Sfx {
     public static final int REGISTER = 0xB0;
     public static final int SPRING = 0xB1;
     public static final int ERROR = 0xB2;
+    /** sfx_Explode, the badnik pop; the Star Light Feast fireworks use it per burst. */
+    public static final int EXPLODE = 0xB4;
     public static final int DASH = 0xB6;
     public static final int SIGNPOST = 0xB8;
     public static final int RING_LOSS = 0xB9;

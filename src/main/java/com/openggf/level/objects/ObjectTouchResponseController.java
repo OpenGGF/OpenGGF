@@ -1358,19 +1358,20 @@ final class ObjectTouchResponseController {
             if (edit.disposition() == com.openggf.level.objects.mod.HitDisposition.DIE) {
                 if (player instanceof AbstractPlayableSprite aps) {
                     aps.setRingCount(0);
-                    aps.applyHurtOrDeath(player.getCentreX(), false, false);
+                    aps.applyForcedDeath(DamageCause.NORMAL);
                 }
             } else {
                 if (player instanceof AbstractPlayableSprite aps) {
                     aps.setRingCount(edit.ringsAfter());
                     applyModShieldChange(aps, edit.shield());
                     aps.setInvulnerableFrames(edit.recoveryFrames());
-                }
-                if (edit.knockback() == com.openggf.level.objects.mod.HitKnockback.NATIVE) {
-                    if (isSidekick) {
-                        applySidekickHurt(player, instance, result);
-                    } else {
-                        applyHurt(player, instance, result, profile);
+                    if (edit.knockback() == com.openggf.level.objects.mod.HitKnockback.NATIVE) {
+                        int sourceX = (result != null && result.hasRegionX())
+                                ? result.regionX()
+                                : instance != null
+                                        ? objectCallbacks.call(instance, instance::getCollisionX)
+                                        : player.getCentreX();
+                        aps.applyMotionOnlyHurtKnockback(sourceX, DamageCause.NORMAL);
                     }
                 }
             }

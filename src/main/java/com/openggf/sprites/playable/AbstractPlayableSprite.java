@@ -3215,12 +3215,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
                 if (shield) {
                         LOGGER.fine("DEBUG: applyHurt called. removing shield.");
-                        shield = false;
-                        shieldType = null;
-                        if (shieldObject != null) {
-                                shieldObject.destroy();
-                                shieldObject = null;
-                        }
+                        removeShield();
                         // Shield loss sound overrides generic hurt sound if desired, but often it's
                         // just HURT.
                         // However, we MUST prevent death logic if we had no rings.
@@ -3228,62 +3223,34 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 } else {
                         LOGGER.fine("DEBUG: applyHurt called. No shield.");
                 }
+                PlayableHurtMotion.apply(this, sourceX, true);
+                return publishHurt(cause);
+        }
 
-                hurt = true;
-                doubleJumpFlag = 0;
-                doubleJumpProperty = 0;
-                objectMappingFrameControl = false;
-                abilityMappingFrameControl = false;
-                forcedAnimationId = -1;
-                setInvulnerableFrames(0x78); // Set invulnerability immediately (ROM: s2.asm line 84954)
-                setSpringing(0);
-                SpinDashState.cancelCharge(this);
 
-                // ROM: Sonic_ResetOnFloor adjusts Y when transitioning from rolling to standing.
-                // s1.asm: "subq.w #5,obY(a0)" — subtracts radius diff from y_pos word only,
-                // preserving the subpixel fraction. This keeps feet at the same position when
-                // yRadius changes from 14 (rolling) to 19 (standing).
-                //
-                // Use setY() (not setCentreY) to modify only yPixel and preserve ySubpixel,
-                // matching the ROM's word-only modification. getRollHeightAdjustment() returns
-                // the full height difference (e.g. 10 for Sonic), which when subtracted from
-                // yPixel produces the same centreY shift as the ROM's radius-based subtraction.
-                // S3K HurtCharacter calls Player_TouchFloor, whose Tails branch
-                // restores default radii before testing Status_Roll. S2's 1P sidekick
-                // hurt path instead branches to Hurt_Sidekick and preserves a split
-                // status/radius state (observed by the HTZ2 trace). Keep that ROM
-                // distinction in the movement profile rather than a game-name branch.
-                PlayableHurtRadiusTransition.apply(this);
-
-                setCrouching(false);
-                // HurtCharacter calls the reset-on-floor tail before setting InAir;
-                // that reset clears Status_Push, Status_RollJump, and jumping
-                // while leaving Status_OnObj to solids (S1 Sonic ReactToItem.asm:390-392;
-                // S2 s2.asm:85468-85471, 41033-41037; S3K sonic3k.asm:21126-21129,
-                // 24365-24369).
-                setPushing(false);
-                setRollingJump(false);
-                setJumping(false);
-                setAir(true);
-                setGSpeed((short) 0);
-                int dir = (getCentreX() >= sourceX) ? 1 : -1;
-                // ROM s2.asm lines 84936-84941: knockback is halved underwater
-                if (inWater) {
-                        setXSpeed((short) (0x100 * dir));
-                        setYSpeed((short) -0x200);
-                } else {
-                        setXSpeed((short) (0x200 * dir));
-                        setYSpeed((short) -0x400);
+        /**
+         * Applies motion-only hurt knockback for a {@code ModTouchPolicy} {@code SURVIVE}
+         * replacement hit whose ring, shield, and recovery edits were already applied.
+         * Never re-checks invulnerability, modifies rings/shields, or triggers death.
+         */
+        @EngineOnly
+        public boolean applyMotionOnlyHurtKnockback(int sourceX, DamageCause cause) {
+                if (dead || com.openggf.game.LevelDebugPlacement.isActiveFor(this)) {
+                        return false;
                 }
-                // HurtCharacter runs from the touch-response tail after the
-                // normal animation pass, then writes anim=$1A immediately. The
-                // raw animation byte therefore changes on the damage frame while
-                // the already-selected mapping remains displayed until next tick
-                // (S1 Sonic ReactToItem.asm:390-410; S2 s2.asm:85497-85519;
-                // S3K sonic3k.asm:21126-21146).
-                controller.publishRawAnimation(CanonicalAnimation.HURT);
-                currentAudioManager().playSfx(resolveDamageSound(cause));
-                return true;
+                PlayerStageHooks.beforeHurt(this);
+                PlayableHurtMotion.apply(this, sourceX, false);
+                return publishHurt(cause);
+        }
+
+        /**
+         * Unconditionally kills the player for a {@code ModTouchPolicy} {@code DIE}
+         * replacement hit, clearing any existing shield first so it cannot spare a lethal hit.
+         */
+        @EngineOnly
+        public boolean applyForcedDeath(DamageCause cause) {
+                removeShield();
+                return applyDeath(cause);
         }
 
         public boolean applyHurtOrDeath(int sourceX, boolean spikeHit, boolean hadRings) {
@@ -3441,6 +3408,18 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 if (sound != null) {
                         currentAudioManager().playSfx(sound);
                 }
+                return true;
+        }
+
+        private boolean publishHurt(DamageCause cause) {
+                // HurtCharacter runs from the touch-response tail after the
+                // normal animation pass, then writes anim=$1A immediately. The
+                // raw animation byte therefore changes on the damage frame while
+                // the already-selected mapping remains displayed until next tick
+                // (S1 Sonic ReactToItem.asm:390-410; S2 s2.asm:85497-85519;
+                // S3K sonic3k.asm:21126-21146).
+                controller.publishRawAnimation(CanonicalAnimation.HURT);
+                currentAudioManager().playSfx(resolveDamageSound(cause));
                 return true;
         }
 

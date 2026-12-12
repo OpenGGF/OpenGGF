@@ -86,6 +86,12 @@ public final class TerrainRehearsal implements AutoCloseable {
         if (terrain == null) throw new IllegalStateException("section has no loaded native terrain");
         Objects.requireNonNull(module, "module");
         Objects.requireNonNull(art, "art");
+        if (destinations < 1) throw new IllegalArgumentException("destinations must be >= 1: " + destinations);
+        if (width < 1 || width > WINDOW)
+            throw new IllegalArgumentException("width must be in 1.." + WINDOW + ": " + width);
+        if (height < 1) throw new IllegalArgumentException("height must be >= 1: " + height);
+        if (feetRow < 1 || feetRow > height)
+            throw new IllegalArgumentException("feetRow must be in 1.." + height + ": " + feetRow);
         int size = terrain.getBlockPixelSize();
         int right = Math.min(Short.MAX_VALUE - width, Math.min(terrain.getMaxX() + 320,
                 terrain.getLayerWidthBlocks(PlaneRasterizer.FOREGROUND) * size));
@@ -103,11 +109,18 @@ public final class TerrainRehearsal implements AutoCloseable {
         var windows = new LinkedHashSet<List<Integer>>();
         var xs = new LinkedHashSet<Integer>();
         xs.add(clamp(nearX - width / 2, left, Math.max(left, right - WINDOW)));
-        for (int x = left; x < right; x += WINDOW - width)
+        int stride = Math.max(1, WINDOW - width);
+        for (int x = left; x < right && xs.size() < MAX_WINDOWS; x += stride)
             xs.add(Math.min(x, Math.max(left, right - WINDOW)));
         int[] ys = {clamp(nearY - feetRow - 128, top, Math.max(top, bottom - WINDOW)),
                 top + Math.max(0, bottom - top - WINDOW) / 2, Math.max(top, bottom - WINDOW)};
-        for (int y : ys) for (int x : xs) windows.add(List.of(x, y));
+        outer:
+        for (int y : ys) {
+            for (int x : xs) {
+                if (windows.size() >= MAX_WINDOWS) break outer;
+                windows.add(List.of(x, y));
+            }
+        }
         int proposals = 0, scanned = 0;
         String refusal = "no continuous native floor with room for typing";
         for (List<Integer> window : windows) {
