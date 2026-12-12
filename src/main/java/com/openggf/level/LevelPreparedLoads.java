@@ -1,5 +1,8 @@
 package com.openggf.level;
 
+import com.openggf.game.Game;
+import com.openggf.game.GameDataSource;
+import com.openggf.game.GameModule;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.ZoneKey;
 import com.openggf.level.resources.DeferredLevelResourceLoader;
@@ -60,9 +63,10 @@ final class LevelPreparedLoads {
         });
     }
 
-    com.openggf.game.Game createGame(com.openggf.game.GameModule module, com.openggf.game.GameDataSource source) {
-        if (entry == null) return module.createGame(source);
-        if (entry.module() != module || entry.source() != source) throw new IllegalStateException("Mismatched entry");
+    Game hostedGame(GameModule module, GameDataSource source) {
+        if (entry == null || entry.module() != module || entry.source() != source) {
+            throw new IllegalStateException("No prepared game matches the hosted world");
+        }
         return entry.game();
     }
 

@@ -266,6 +266,26 @@ class TestAudioPresentationProducer {
         }
     }
 
+    @Test
+    void independentNoDeviceSinksMixIntoCaptureAndRejectADifferentOutputDevice() {
+        var old = fixture(8, 2, rampStereo("old", 32), new NoDeviceAudioSink(8), constantSession((short) 800));
+        var next = fixture(8, 2, rampStereo("new", 32), new NoDeviceAudioSink(8), constantSession((short) -800));
+        var bound = fixture(8, 2, rampStereo("device", 32), new RecordingSink(8, 4), constantSession((short) 100));
+        try (var capture = next.producer.attachCapture(2)) {
+            old.producer.present(0, PresentationMode.FORWARD);
+            assertThrows(IllegalArgumentException.class, () -> bound.producer.crossfadeFrom(old.producer, 2));
+            next.producer.crossfadeFrom(old.producer, 2);
+            next.producer.present(1, PresentationMode.FORWARD);
+            short[] mixed = new short[8];
+            assertEquals(4, capture.drainPresentationFrame(mixed));
+            assertArrayEquals(new short[] {600, 600, 400, 400, 200, 200, 0, 0}, mixed);
+        } finally {
+            bound.producer.close();
+            next.producer.close();
+            old.producer.close();
+        }
+    }
+
     private static SmpsDriverSession constantSession(short value) {
         var session = spy(SmpsSessionTestSupport.installed(8));
         doAnswer(call -> {

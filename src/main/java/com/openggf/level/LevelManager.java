@@ -664,7 +664,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         parallaxManager.load(rom);
         gameModule = GameServices.module();
         refreshZoneList();
-        game = preparedLoads.createGame(gameModule, source);
+        game = preparedLoads.assemblingHostedEntry()
+                ? preparedLoads.hostedGame(gameModule, source) : gameModule.createGame(source);
         // This fresh assembly replaces level art and retires the source rewind
         // history on completion. In-place act reloads bypass this phase and
         // retain the live objects, SAT and native art they carry forward.

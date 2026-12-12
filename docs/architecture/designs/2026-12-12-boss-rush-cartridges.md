@@ -153,3 +153,29 @@ unreserved run with concurrent GPU work, even the outgoing picture took
 over 21 ms, the switch took 62.70 ms (52.54 ms in EGL) and a subsequent
 draw exceeded 113 ms. Keep the GPU reservation when comparing results.
 These measurements qualify the two routes on this host only.
+
+## Source ownership and disabled sound
+
+On `91ade21e3c`, the ROM-free main suite found one failure among 18,761
+tests (501 skipped). The shared-fetch guard expected the ordinary factory call
+in `LevelManager`. All 14 cases in `TestGameDataSourceSharedFetches` passed on
+develop `dde70d41c0`. The fix keeps the world source and ordinary factory
+together. Only the prepared path retrieves the private game and verifies
+both module and data-source identity. The guard is unchanged.
+
+The bundled scene also exposed an output case the timing probe missed.
+Without a bound device the old and new producers have separate no-device
+sinks. Requiring object identity for those sinks stopped the first switch.
+The mix now accepts them at matching sample and frame rates, keeps the
+single-sink requirement for devices, and exercises the mixed PCM packet
+through the capture tap. The focused ROM and EGL rerun passed 359 checks
+with no skips, including the shared-fetch and signature guards.
+
+The corrected ROM-free run with the develop project properties passed
+18,762 main tests (501 skipped), 767 guards and 13 catalogue tests.
+The independent queue tooling selection passed 15 tests. A second
+reserved cold pair took 14.49 ms for Emerald Hill to Angel Island and
+13.02 ms for Green Hill to Emerald Hill. The longest adjacent frame took
+15.80 ms. All ten pictures stayed within the budget and each differed
+from its neighbour. The first hosted GitHub run failed at Maven bootstrap
+before tests, independently of the local shared-fetch failure.

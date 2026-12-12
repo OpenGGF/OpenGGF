@@ -2,6 +2,7 @@ package com.openggf.audio.presentation;
 
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.audio.output.AudioPresentationSink;
+import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.runtime.AudioFrameClock;
 import com.openggf.audio.runtime.PcmHistoryRing;
 import com.openggf.audio.session.SmpsDriverSession;
@@ -1108,20 +1109,24 @@ public final class AudioPresentationProducer {
     }
 
     /**
-     * Both producers have the same output sink. Keep it running while the
+     * Keep a shared device sink or independent no-device sinks running while the
      * retiring driver plays out, without admitting further requests to it.
      * The mixed samples go through the ordinary history and capture taps.
      */
     public void crossfadeFrom(AudioPresentationProducer previous, int ticks) {
         assertOwnerBoundary();
         previous.assertOwnerBoundary();
+        // Without a bound output device each presentation receives its own
+        // no-device sink. They have no device queue to transfer or restart.
+        boolean noDevice = previous.sink instanceof NoDeviceAudioSink && sink instanceof NoDeviceAudioSink;
         if (previous == this || outgoing != null || ticks <= 0 || smpsSession == null || previous.smpsSession == null
-                || previous.sink != sink || previous.frameRate != frameRate || previous.sampleRate != sampleRate) {
+                || (!noDevice && previous.sink != sink)
+                || previous.frameRate != frameRate || previous.sampleRate != sampleRate) {
             throw new IllegalArgumentException("Incompatible audio handoff");
         }
         blendSamples = Math.max(1, Math.multiplyExact(ticks, sampleRate) / frameRate);
         blendedSamples = 0;
-        previous.sink = new com.openggf.audio.output.NoDeviceAudioSink(sampleRate);
+        previous.sink = new NoDeviceAudioSink(sampleRate);
         previous.retireOutgoing();
         clock.restoreSnapshot(previous.clock.captureSnapshot());
         outgoing = previous;
