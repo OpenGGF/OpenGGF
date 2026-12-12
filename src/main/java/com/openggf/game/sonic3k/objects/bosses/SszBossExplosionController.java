@@ -42,7 +42,7 @@ public final class SszBossExplosionController extends AbstractObjectInstance
 
     static boolean spawnFor(ObjectServices services, int parentSlot, int x, int y, int subtype) {
         if (services.renderManager() != null
-                && services.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureBossExplosionArtLoaded();
         }
         var manager = services.objectManager();

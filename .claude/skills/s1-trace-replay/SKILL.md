@@ -10,17 +10,31 @@ and report-interpretation tasks do not need a new capture. Discover fixture and
 class names from current files rather than a fixed GHZ/MZ inventory:
 
 ```bash
-rg --files src/test | rg 'TestS1.*TraceReplay|traces/s1/.*/metadata.json'
+rg --files src/test | rg 'TestS1.*(TraceReplay|RunChain|RunPrefix)|traces/s1/.*/metadata.json'
 ```
 
 ## Run an existing fixture
 
-Use JDK 25. The queue wrapper discovers the Sonic 1 REV01 ROM; confirm its ROM line
-reports `sonic1.rom.path` found:
+Use JDK 25. `tools/testing/maven_queue.py` schedules through `agent-run` and
+discovers the Sonic 1 REV01 ROM; confirm its ROM line reports `sonic1.rom.path`
+found:
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=<TestClass>" test
+# Canonical S1 clean-boot chain or dedicated S1 replay (-Ptrace-replay):
+python3 tools/testing/maven_queue.py --suite trace "-Dtest=TestS1CompleteEmeraldRunChain"
+python3 tools/testing/maven_queue.py --suite trace "-Dtest=TestS1Ghz1TraceReplay"
+
+# Any single S1 standalone or run segment without adding a new wrapper class:
+python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun
+
+# All standalone S1 zone-slice fixtures via the parameterized torture sweep:
+python3 tools/testing/maven_queue.py --suite trace-torture --filter '^s1/' "-Dtest=TestTraceFleetTorture"
 ```
+
+Do not add new per-segment or per-zone-slice Java wrapper classes;
+`TestTraceSegmentLocalizer` (`--suite segment`) and `TestTraceFleetTorture`
+(`--suite trace-torture`) resolve S1 zone/act mappings (including SBZ3 and FZ)
+from `metadata.json` automatically.
 
 Check skips and the newly written report under the current worktree's
 `target/trace-reports/`. Inspect the first failing frame/field and error count;

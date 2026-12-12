@@ -2,6 +2,7 @@ package starpost.ruins;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import starpost.valley.Ground;
 
@@ -60,6 +61,75 @@ class ChamberGenTest {
                 }
             }
         }
+    }
+
+    @Test
+    void everywhereTheEntryLeadsStillHasAWayOutOnEveryDayOfTheYear() {
+        // Days across all four seasons, for two saves: no chamber leaves a pocket with no way out.
+        for (long save : new long[] {SAVE_SEED, 0xC0FFEEL}) {
+            for (int day : new int[] {0, 9, 30, 47, 61, 88, 95, 111}) {
+                for (int n = 1; n <= RuinsRules.CHAMBERS; n++) {
+                    Chamber c = gen.generate(n, RuinsRules.chamberSeed(save, day, n));
+                    assertNotNull(c, "chamber " + n + " is built");
+                    List<int[]> stuck = ChamberGen.stranded(c);
+                    assertTrue(stuck.isEmpty(), "chamber " + n + " day " + day + " strands the player at "
+                            + (stuck.isEmpty() ? "" : stuck.get(0)[0] + "," + stuck.get(0)[1]));
+                }
+            }
+        }
+    }
+
+    /**
+     * Door 13's Broken Temple trap in small: Sonic starts on a pillar whose foot overhangs a pocket
+     * walled in by the room's edge, 140 pixels below the top. Walking off, or a hit's knockback,
+     * drops him in; at the overhang his airborne wall sensors push him back onto the pocket floor.
+     */
+    private Chamber overhang(boolean lavaFloor) {
+        byte[] pillar = TestKit.with(TestKit.floor(240), 64, 128, 100, 218, Chamber.SOLID);
+        TestKit.with(pillar, 128, 256, 100, 256, Chamber.SOLID);
+        byte[] flat = TestKit.floor(100);
+        Kit k = new Kit() {
+            public int size() { return 256; }
+            public int columns() { return 2; }
+            public int rows() { return 1; }
+            public int block(int c, int r) { return c + 1; }
+            public int blockCount() { return 3; }
+            public byte[] solidity(int b) { return b == 1 ? pillar : b == 2 ? flat : null; }
+            public int[] area() { return new int[] {0, 0, 512, 256}; }
+            public boolean opaque(int b, int x, int y) { return solidity(b) != null && solidity(b)[y * 256 + x] != 0; }
+        };
+        Chamber c = new Chamber(5, 1, 0, k, 2, 1, new int[] {1, 2});
+        if (lavaFloor) {
+            c.lava.add(new Chamber.Lava(0, 224, 64, 32));
+        }
+        c.entryX = 160;
+        c.entryY = 100;
+        c.exitX = 440;
+        c.exitY = 100;
+        return c;
+    }
+
+    @Test
+    void aPocketUnderAnOverhangIsFoundAndASpringLiftsThePlayerOut() {
+        Chamber c = overhang(false);
+        Reach reach = new Reach(c);
+        reach.explore(reach.spotAt(c.entryX, c.entryY));
+        assertTrue(reach.reached(reach.spotAt(440, 100)), "the exit is reached: the old check passed this room");
+        List<int[]> stuck = ChamberGen.stranded(c);
+        assertFalse(stuck.isEmpty(), "the pocket left of the pillar has no way out");
+        for (int[] at : stuck) {
+            assertTrue(at[0] < 64 && at[1] == 240, "only the pocket floor is stranded: " + at[0] + "," + at[1]);
+        }
+        assertTrue(ChamberGen.rescue(c), "a spring on the pocket floor clears the 140-pixel climb");
+        assertTrue(ChamberGen.stranded(c).isEmpty());
+        assertTrue(c.things.stream().anyMatch(t -> t.type() == Chamber.SPRING && t.x() < 64 && t.y() == 240));
+    }
+
+    @Test
+    void aLavaFlooredPocketCannotHoldASpringSoItsCutIsRefused() {
+        Chamber c = overhang(true);
+        assertFalse(ChamberGen.stranded(c).isEmpty(), "landing on the lava is no way out");
+        assertFalse(ChamberGen.rescue(c), "nowhere safe to stand a spring");
     }
 
     @Test
@@ -162,6 +232,36 @@ class ChamberGenTest {
         Reach reach = new Reach(c);
         assertTrue(reach.hazard(reach.spotAt(128, 200)), "standing on the lava is a hazard");
         assertFalse(reach.hazard(reach.spotAt(24, 192)));
+    }
+
+    @Test
+    void stockLavaCellsFillThePitFlushAndLooseLavaIsNoticed() {
+        class StockPool implements Kit {
+            final int top, bottom;
+            StockPool(int top, int bottom) { this.top = top; this.bottom = bottom; }
+            public int size() { return 256; }
+            public int columns() { return 1; }
+            public int rows() { return 1; }
+            public int block(int c, int r) { return TestKit.LAVA; }
+            public int blockCount() { return kit.blockCount(); }
+            public byte[] solidity(int b) { return kit.solidity(b); }
+            public int[] area() { return new int[] {0, 0, 256, 256}; }
+            public boolean opaque(int b, int x, int y) { return kit.opaque(b, x, y); }
+            public boolean knowsLava() { return true; }
+            public boolean lava(int b, int x, int y) { return x >= 64 && x < 192 && y >= top && y < bottom; }
+        }
+        // The pit (64..192, 192..240) is filled from its surface to its bed, wall to wall.
+        Chamber pit = new Chamber(3, 1, 0, new StockPool(192, 240), 1, 1, new int[] {TestKit.LAVA});
+        pit.findLava();
+        assertEquals(List.of(new Chamber.Lava(64, 192, 128, 48)), pit.lava);
+        assertFalse(pit.looseLava(), "lava that meets stone on every side but its surface");
+        Reach reach = new Reach(pit);
+        assertTrue(reach.hazard(reach.spotAt(128, 200)), "standing on the lava is a hazard");
+        assertFalse(reach.hazard(reach.spotAt(24, 192)));
+        // Lava cut out of the air above the floor hangs over the background: generation avoids it.
+        Chamber hanging = new Chamber(3, 1, 0, new StockPool(120, 160), 1, 1, new int[] {TestKit.LAVA});
+        hanging.findLava();
+        assertTrue(hanging.looseLava());
     }
 
     @Test

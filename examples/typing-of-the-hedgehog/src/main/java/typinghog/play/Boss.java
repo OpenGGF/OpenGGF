@@ -1,6 +1,6 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
+import com.openggf.camera.Camera;
 import java.util.ArrayList;
 import java.util.List;
 import typinghog.audio.VoiceLine;
@@ -106,7 +106,8 @@ public final class Boss {
         row++;
         stateRow++;
         int px = course.anchorX(), py = course.anchorY();
-        var camera = GameServices.camera();
+        var camera = course.camera();
+        motion.syncCamera(course);
         if (!spawned) {
             // The boss takes the side of the screen away from Sonic: an arena can stop him at
             // its right edge (EHZ2), where a boss from the right would face away from him.
@@ -114,7 +115,7 @@ public final class Boss {
             facingRight = side < 0;
             spawn(course, side > 0 ? camera.getX() + camera.getWidth() + 64 : camera.getX() - 64,
                     inView(py - rig.height()));
-            course.homing().face(side > 0 ? com.openggf.physics.Direction.RIGHT : com.openggf.physics.Direction.LEFT);
+            course.homing().face(camera, side > 0 ? com.openggf.physics.Direction.RIGHT : com.openggf.physics.Direction.LEFT);
         }
         if (flash > 0) flash--;
         if (laughRows > 0) laughRows--;
@@ -267,7 +268,7 @@ public final class Boss {
         return switch (motion.attack) {
             case BALL -> 128;
             case CYLINDERS -> 81;
-            case PLASMA -> Math.max(1, (int) Math.ceil((motion.sensorY - GameServices.camera().getY() - 72) / 1.25));
+            case PLASMA -> Math.max(1, (int) Math.ceil((motion.sensorY - motion.camY - 72) / 1.25));
             case WALK -> 80;
             case SENSOR_SLAM -> 160;
             case BOMBS -> motion.bombRows();
@@ -283,9 +284,8 @@ public final class Boss {
     }
 
     /** Keeps a hovering boss inside the view, below the HUD and its hit pips. */
-    private static int inView(int wantY) {
-        var camera = GameServices.camera();
-        return Math.max(camera.getY() + 64, Math.min(camera.getY() + 224 - 40, wantY));
+    private int inView(int wantY) {
+        return Math.max(motion.camY + 64, Math.min(motion.camY + 224 - 40, wantY));
     }
 
     private BossRig.Mood currentMood() {
@@ -374,7 +374,7 @@ public final class Boss {
                 boolean active = pillar == motion.occupied || pillar == motion.partner;
                 sprite.x = motion.pillarX(pillar);
                 sprite.y = active ? motion.pillarY(pillar)
-                        : GameServices.camera().getY() + (pillar < 2 ? 272 : -80);
+                        : motion.camY + (pillar < 2 ? 272 : -80);
                 sprite.frame = active ? motion.pillarFrame(pillar) : 0;
                 sprite.flipY = pillar >= 2;
                 sprite.visible = !defeated;
@@ -389,12 +389,12 @@ public final class Boss {
                 sprite.visible = !defeated && motion.attack == BossMotion.Attack.PLASMA
                         && (phase == Phase.TELEGRAPH || phase == Phase.ATTACK);
             } else if (part.name().equals("launcher")) {
-                sprite.x = GameServices.camera().getX() + GameServices.camera().getWidth() / 2;
-                sprite.y = GameServices.camera().getY() + 40;
+                sprite.x = motion.camX + motion.camW / 2;
+                sprite.y = motion.camY + 40;
                 sprite.visible = !defeated;
             } else if (part.name().equals("panel")) {
-                sprite.x = GameServices.camera().getX() + GameServices.camera().getWidth() - 32;
-                sprite.y = GameServices.camera().getY() + 128;
+                sprite.x = motion.camX + motion.camW - 32;
+                sprite.y = motion.camY + 128;
                 sprite.visible = !defeated;
             }
         } else if (motion.kind == BossMotion.Kind.DEATH_EGG) {
@@ -449,11 +449,11 @@ public final class Boss {
             case WALK -> x;
         };
         if (motion.kind == BossMotion.Kind.FINAL_ZONE) return motion.pillarX(ordinal);
-        return total == 1 ? x : GameServices.camera().getX() + GameServices.camera().getWidth() * (ordinal + 1) / (total + 1);
+        return total == 1 ? x : motion.camX + motion.camW * (ordinal + 1) / (total + 1);
     }
 
     int targetBottom(int target, int ordinal, int total) {
-        int cy = GameServices.camera().getY();
+        int cy = motion.camY;
         if (target == dodgeId) {
             int hazardY = switch (motion.attack) {
                 case BALL -> motion.ballY();
@@ -565,7 +565,7 @@ public final class Boss {
             laughRows = LAUGH_ROWS;
             for (int id : answerIds) course.field().setTypeable(id, false);
             course.homing().strike(() -> motion.pillarX(empty),
-                    () -> GameServices.camera().getY() + 112, () -> { });
+                    () -> motion.camY + 112, () -> { });
             return;
         }
         closeWindow(course);

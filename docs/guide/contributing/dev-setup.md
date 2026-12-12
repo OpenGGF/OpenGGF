@@ -11,8 +11,8 @@ without ROMs. If you have a ROM, you can also verify that the tests find it.
 |-------------|---------|-------|
 | Java (JDK) | 25 | [Adoptium](https://adoptium.net/) recommended. Run `java -version` to check. |
 | Maven | 3.8+ | Run `mvn -v` to check Maven and confirm it is also using Java 25. |
-| Python | 3 | Runs the queue wrapper and category runner in `tools/testing/`. |
-| Git and Bash | | The examples use Bash. On Windows, Git Bash can run the examples and PowerShell can run the hook installer. |
+| Python | 3 | Runs `tools/testing/maven_queue.py` and helper tools in `tools/`. |
+| Git and Bash | | Linux Bash environment (`agent-run` optional for local scheduling). |
 
 ## Clone and choose a branch
 
@@ -32,7 +32,7 @@ lines and the checked-out branch's `targetBranch`. The selected branch's
 [`pom.xml`](../../../pom.xml) gives the exact engine version. Keep that same
 destination through the PR. Release maintainers use `master` to publish.
 
-PowerShell users can run `tools/testing/install-hooks.ps1`. The installer prints
+The installer prints
 `OpenGGF hooks installed for <checkout> (core.hooksPath=.githooks)`. Set your Git
 `user.name` and `user.email` for the checkout if Git has no author identity.
 Keep the hooks enabled and fix any rejection before retrying.
@@ -249,27 +249,19 @@ arrow keys and press Enter. A game whose ROM is missing stays on the shelf and o
 ## Run Tests
 
 ```bash
-# Run once before editing. Keep this SHA for validation; do not recalculate it later.
-BASE=$(git rev-parse HEAD)
+# Main regression suite, structural guards, and i18n checks (compile once):
+python3 tools/testing/maven_queue.py --suite all --forks 2
 
-# Inspect the change-based smoke selection, then run it.
-python3 tools/testing/run_categories.py --base "$BASE"
-python3 tools/testing/run_categories.py --base "$BASE" --workers 2 --run
-
-# Run a single test class or method.
+# Run a single test class or method:
 python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestCollisionLogic test
 python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestCollisionLogic#decodesRetailEhzAndHtzPrimaryCollisionIndices' test
 ```
 
-Use focused checks for bounded changes and the change-based smoke selection for
-shared or uncertain changes. Routine validation never selects the release-only
-`-Pfull-suite`. The category runner checks tool prerequisites automatically and
-ends with a `VERDICT` that includes coverage and skip classification. Unexplained
-or required skips make the run incomplete. Passing runs clean up automatically;
-for failed or incomplete runs, inspect `results.json`, then remove the diagnostics
-with `python3 tools/testing/run_categories.py --acknowledge <run-id>`.
+Use focused checks for bounded changes and `--suite all --forks 2` (add
+`--no-roms` to mirror ROM-free CI) for shared or uncertain changes. Routine
+validation never selects the release-only `-Pfull-suite`.
 See [Testing](testing.md) and the [testing tools](../../../tools/testing/README.md)
-for selection, queue admission and diagnostics.
+for presets, `agent-run` scheduling, and trace validation.
 
 Tests use one reused 3 GiB JVM by default. The optional `test-concurrent` profile
 uses two forks; tests remain serial within each fork. ROM-dependent tests are

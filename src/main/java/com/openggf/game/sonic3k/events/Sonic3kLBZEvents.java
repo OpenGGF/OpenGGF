@@ -796,9 +796,14 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * ROM: LBZ1 screen init. When the player restarts from the lamppost past
-     * the collapsed building (Camera_X_pos >= $3B60, non-Knuckles), the init
-     * path allocates Obj_LBZ1InvisibleBarrier and applies LBZ1_ModEndingLayout.
+     * ROM: LBZ1_ScreenInit (sonic3k.asm:110892-110918). Knuckles branches
+     * straight to loc_53F06 and always applies LBZ1_ModEndingLayout, which
+     * "doubles as the layout used by Knuckles in his version of the level"
+     * (111116-111142): the cleared building strip, the staging rows copied
+     * under it, and Events_bg+$02 disabling layout mod 3. For the other
+     * characters, only a restart past the collapsed building
+     * (Camera_X_pos >= $3B60) allocates Obj_LBZ1InvisibleBarrier and applies
+     * the same layout.
      */
     private void applyRestartFromBossAreaInitIfNeeded() {
         if (restartInitChecked) {
@@ -806,6 +811,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         }
         restartInitChecked = true;
         if (playerCharacter() == PlayerCharacter.KNUCKLES) {
+            applyEndingLayout();
             return;
         }
         if ((camera().getX() & 0xFFFF) < RESTART_ENDING_LAYOUT_CAMERA_X) {
@@ -1184,7 +1190,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     private void refreshLbzKnuxPillarSheet(Level level) {
         if (levelManager() == null
                 || levelManager().getObjectRenderManager() == null
-                || !(levelManager().getObjectRenderManager().getArtProvider()
+                || !(Sonic3kObjectArtProvider.of(levelManager().getObjectRenderManager().getArtProvider())
                         instanceof Sonic3kObjectArtProvider provider)) {
             return;
         }

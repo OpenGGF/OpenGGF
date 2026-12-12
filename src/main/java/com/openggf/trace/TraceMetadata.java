@@ -239,6 +239,16 @@ public record TraceMetadata(
     }
 
     /**
+     * Whether the trace's aux_state.jsonl emits S3K {@code ring_consumed}
+     * events, one per layout ring taken on a row. A row with no taken ring
+     * has none, so absence of events is not a stale advertisement.
+     */
+    public boolean hasPerFrameRingConsumed() {
+        return auxSchemaExtras != null
+                && auxSchemaExtras.contains("ring_consumed_per_frame");
+    }
+
+    /**
      * Whether the trace's aux_state.jsonl emits per-frame {@code cage_execution}
      * events (the v6.3+ S3K recorder extension that captures each CNZ wire
      * cage routine branch the M68K CPU entered along with register state).

@@ -10,14 +10,34 @@ public final class LevelOverlayCanvas implements PixelCanvas {
     private final GraphicsManager graphics;
     private final int width;
     private final int height;
+    private final int worldX;
+    private final int worldY;
     public LevelOverlayCanvas(GraphicsManager graphics, int width, int height) {
+        this(graphics, width, height, 0, 0);
+    }
+    private LevelOverlayCanvas(GraphicsManager graphics, int width, int height, int worldX, int worldY) {
         this.graphics = Objects.requireNonNull(graphics, "graphics");
         if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
             throw new IllegalArgumentException("Invalid logical viewport");
         this.width = width; this.height = height;
+        this.worldX = worldX; this.worldY = worldY;
+    }
+    /**
+     * A canvas over the whole drawn level picture of the level camera bound to {@code graphics}.
+     * In NATIVE widescreen draw mode the picture is wider than the camera's 320-pixel gameplay
+     * window, so this canvas includes the margins drawn beside it; {@link #worldX()} and {@link #worldY()} name the world pixel at its top-left,
+     * including camera shake. Subtract them from world positions to draw world-anchored pictures.
+     */
+    public static LevelOverlayCanvas levelPicture(GraphicsManager graphics) {
+        var frame = com.openggf.graphics.LevelPictureAccess.frame(graphics);
+        return new LevelOverlayCanvas(graphics, frame.width(), frame.height(), frame.worldX(), frame.worldY());
     }
     public int width() { return width; }
     public int height() { return height; }
+    /** World X at this canvas's left edge; zero for a canvas not made by {@link #levelPicture}. */
+    public int worldX() { return worldX; }
+    /** World Y at this canvas's top edge; zero for a canvas not made by {@link #levelPicture}. */
+    public int worldY() { return worldY; }
     /**
      * Screen-space origin of the native HUD's 320-pixel frame at this canvas width,
      * honouring the live HUD anchor. Add native row offsets to align overlay text.

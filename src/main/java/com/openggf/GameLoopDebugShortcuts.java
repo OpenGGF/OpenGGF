@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.SpecialStageDebugCapabilities;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.sonic1.dataselect.S1DataSelectImageGenerator;
 import com.openggf.debug.DebugOverlayManager;
@@ -13,8 +14,9 @@ import com.openggf.level.LevelManager;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.sprites.managers.SpriteManager;
-import java.util.function.Supplier;
 import java.util.function.BiConsumer;
+import java.util.function.IntPredicate;
+import java.util.function.Supplier;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -22,6 +24,11 @@ import java.util.Comparator;
 import java.util.logging.Logger;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_B;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_F1;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_F4;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_X;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
 
 /**
  * Owns the developer keyboard shortcuts that jump the loop between modes.
@@ -79,6 +86,57 @@ final class GameLoopDebugShortcuts {
             return BonusStageType.GLOWING_SPHERE;
         }
         return BonusStageType.SLOT_MACHINE;
+    }
+
+    /**
+     * Detects whether a live-only Special Stage debug shortcut was pressed on this frame,
+     * which must sever special-stage rewind history.
+     */
+    static boolean isSpecialStageLiveOnlyShortcutPressed(SpecialStageProvider ssProvider,
+                                                         SonicConfigurationService configService,
+                                                         IntPredicate unmodifiedDebugKeyPressed) {
+        SpecialStageDebugCapabilities debugCapabilities =
+                SpecialStageDebugCapabilities.orNone(ssProvider.debugCapabilities());
+        int leftKey = configService.getInt(SonicConfiguration.LEFT);
+        int rightKey = configService.getInt(SonicConfiguration.RIGHT);
+        int upKey = configService.getInt(SonicConfiguration.UP);
+        int downKey = configService.getInt(SonicConfiguration.DOWN);
+
+        if (unmodifiedDebugKeyPressed.test(configService.getInt(SonicConfiguration.SPECIAL_STAGE_KEY))
+                || (debugCapabilities.stageSelection()
+                && unmodifiedDebugKeyPressed.test(GLFW_KEY_X))
+                || (debugCapabilities.layoutSelection()
+                && unmodifiedDebugKeyPressed.test(GLFW_KEY_Z))
+                || unmodifiedDebugKeyPressed.test(configService.getInt(SonicConfiguration.SPECIAL_STAGE_COMPLETE_KEY))
+                || unmodifiedDebugKeyPressed.test(configService.getInt(SonicConfiguration.SPECIAL_STAGE_FAIL_KEY))
+                || (debugCapabilities.spriteViewer()
+                && unmodifiedDebugKeyPressed.test(configService.getInt(SonicConfiguration.SPECIAL_STAGE_SPRITE_DEBUG_KEY)))
+                || (debugCapabilities.planeVisibility()
+                && unmodifiedDebugKeyPressed.test(configService.getInt(SonicConfiguration.SPECIAL_STAGE_PLANE_DEBUG_KEY)))
+                || (debugCapabilities.gameplayMovement()
+                && unmodifiedDebugKeyPressed.test(configService.getInt(SonicConfiguration.DEBUG_MODE_KEY)))
+                || (debugCapabilities.alignment()
+                && unmodifiedDebugKeyPressed.test(GLFW_KEY_F4))
+                || (debugCapabilities.lagCompensation()
+                && unmodifiedDebugKeyPressed.test(GLFW_KEY_F1))) {
+            return true;
+        }
+
+        if (debugCapabilities.spriteViewer() && ssProvider.isSpriteDebugMode()
+                && ssProvider.getDebugProvider() != null
+                && (unmodifiedDebugKeyPressed.test(leftKey)
+                || unmodifiedDebugKeyPressed.test(rightKey)
+                || unmodifiedDebugKeyPressed.test(upKey)
+                || unmodifiedDebugKeyPressed.test(downKey))) {
+            return true;
+        }
+
+        return debugCapabilities.alignment() && ssProvider.isAlignmentTestMode()
+                && (unmodifiedDebugKeyPressed.test(leftKey)
+                || unmodifiedDebugKeyPressed.test(rightKey)
+                || unmodifiedDebugKeyPressed.test(upKey)
+                || unmodifiedDebugKeyPressed.test(downKey)
+                || unmodifiedDebugKeyPressed.test(GLFW_KEY_SPACE));
     }
 
     /**

@@ -78,8 +78,10 @@ public class Sonic1AudioProfile extends AbstractAudioProfile {
 
         Map<GameMusic, Integer> music = new EnumMap<>(GameMusic.class);
         music.put(GameMusic.ACT_CLEAR, Sonic1Music.GOT_THROUGH.id);
+        music.put(GameMusic.BOSS, Sonic1Music.BOSS.id);
         music.put(GameMusic.DROWNING, Sonic1Music.DROWNING.id);
         music.put(GameMusic.EMERALD, Sonic1Music.CHAOS_EMERALD.id);
+        music.put(GameMusic.ENDING, Sonic1Music.ENDING.id);
         music.put(GameMusic.EXTRA_LIFE, Sonic1Music.EXTRA_LIFE.id);
         music.put(GameMusic.INVINCIBILITY, Sonic1Music.INVINCIBILITY.id);
         music.put(GameMusic.SPECIAL_STAGE, Sonic1Music.SPECIAL_STAGE.id);

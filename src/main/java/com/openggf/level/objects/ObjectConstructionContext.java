@@ -62,6 +62,10 @@ public final class ObjectConstructionContext {
         AbstractObjectInstance.CONSTRUCTION_CONTEXT.remove();
     }
 
+    public static ObjectServices current() {
+        return AbstractObjectInstance.currentConstructionContext();
+    }
+
     public static <T> T withRewindActiveRestore(Supplier<T> supplier) {
         Boolean previous = REWIND_ACTIVE_RESTORE.get();
         REWIND_ACTIVE_RESTORE.set(Boolean.TRUE);

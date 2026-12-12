@@ -608,6 +608,10 @@ public final class HPZSSEntryControlObjectInstance extends AbstractObjectInstanc
         exitBandArmed = false;
         if (!exitRequested && teleporterReady && runtime.exitEligible()) {
             exitRequested = true;
+            // loc_90C58: move.b (Player_1+status_secondary).w,
+            // (Saved2_status_secondary).w (sonic3k.asm:198155) before the restart.
+            com.openggf.game.sonic3k.Sonic3kLevelInitProfile.saveSaved2StatusSecondary(
+                    services().levelManager().getTransitions(), services().playerQuery().mainPlayerOrNull());
             services().requestSanctuaryExit();
         }
     }

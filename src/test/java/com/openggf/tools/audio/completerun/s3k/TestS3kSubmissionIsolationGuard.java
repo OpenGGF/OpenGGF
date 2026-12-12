@@ -2,6 +2,7 @@ package com.openggf.tools.audio.completerun.s3k;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -31,8 +32,7 @@ class TestS3kSubmissionIsolationGuard {
 
     @Test
     void productionOmitsTheUnboundSubmissionExperiment() throws IOException {
-        JavaClasses production = new ClassFileImporter()
-                .importPath(Path.of("target/classes"));
+        JavaClasses production = SharedArchUnitClasses.production();
 
         assertEquals(List.of(), experimentalBytecodeIdentifiers(production),
                 "the deferred S3K raw-v2 Java experiment must stay out of production"

@@ -166,7 +166,7 @@ public final class HeroesModeRuntime {
         if (main != null && leader.characterKey().equals(main.characterKey())) {
             art = startHudArt;
         } else if (leader.characterKey().isBuiltin() && level.getGameModule() != null
-                && level.getGameModule().getObjectArtProvider()
+                && com.openggf.game.ObjectArtOverlayProvider.owner(level.getGameModule().getObjectArtProvider())
                         instanceof com.openggf.game.internal.TeamLifeIconArt icons) {
             art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted());
             line = fallback -> ownPaletteLine(leader, fallback);

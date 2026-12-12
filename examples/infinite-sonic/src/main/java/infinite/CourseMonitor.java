@@ -4,7 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.objects.mod.*;
 import java.util.List;
 
 /**
@@ -13,7 +13,7 @@ import java.util.List;
  * running into one never stalls Sonic against the scrolling edge.
  */
 public final class CourseMonitor extends AbstractObjectInstance
-        implements ModRewindRecreatable, TouchResponseProvider, TouchResponseListener {
+        implements ModRewindRecreatable, TouchResponseProvider, ModTouchPolicy {
     // Map_Monitor frame 11 is the broken shell; Ani_Monitor .shield: speed 1, frames 0,6,6,1,6,6,2,6,6
     // (.rings shows icon 8 the same way).
     private static final int BROKEN_FRAME = 0x0b;
@@ -60,26 +60,27 @@ public final class CourseMonitor extends AbstractObjectInstance
         return broken || isDestroyed() ? 0 : 0x46;
     }
     @Override public int getCollisionProperty() { return 0; }
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (broken || isDestroyed() || result.category() != TouchCategory.SPECIAL
-                || !(entity instanceof AbstractPlayableSprite player) || player.getDead()
-                || player.isDebugMode() || player.isCpuControlled()) return;
+    @Override public TouchResolution resolve(TouchContact contact) {
+        var player = contact.player();
+        if (broken || isDestroyed() || !player.specialPickupEligible() || player.cpu()) {
+            return TouchResolution.nativeDispatch();
+        }
+        // Pow_ChkRings: ten rings; Pow_ChkShield: grant standard shield only when unshielded.
+        PickupReward reward = kind() == MonitorPlan.RINGS
+                ? PickupReward.rings(RING_REWARD)
+                : (player.shield() ? new PickupReward(0, ShieldChange.KEEP) : PickupReward.standardShield());
+        return TouchResolution.pickup(reward, false);
+    }
+
+    @Override public void resolved(TouchOutcome outcome) {
+        if (outcome.effect() != TouchEffect.PICKUP) return;
         broken = true;
         spawnFreeChild(() -> new CourseBurst(CourseBurst.spawnAt(x, y)));
         services().playSfx(SFX_BREAK);
-        switch (kind()) {
-            case MonitorPlan.RINGS -> {
-                // Pow_ChkRings: ten rings and the ring sound; the course awards ring lives.
-                player.addRings(RING_REWARD);
-                services().playSfx(com.openggf.audio.GameSound.RING);
-            }
-            default -> {
-                // Pow_ChkShield: the stock shield object and its sound. A second box while shielded
-                // only plays the sound: replacing a live shield leaves the old destroyed instance in
-                // the fixed power-up slot, which the rewind restore then mistakes for the new one.
-                if (!player.hasShield()) player.giveShield();
-                services().playSfx(SFX_SHIELD);
-            }
+        if (kind() == MonitorPlan.RINGS) {
+            services().playSfx(com.openggf.audio.GameSound.RING);
+        } else {
+            services().playSfx(SFX_SHIELD);
         }
     }
     @Override public int getPriorityBucket() {

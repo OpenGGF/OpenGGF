@@ -39,7 +39,8 @@ class TestActSeasons {
             registry.beginFrame(); ActSeasons.submit(registry,claims,game);
             registry.resolveInto(palettes,null,null,palettes[0]);
             for(var claim:claims) {
-                assertEquals(ActSeasons.colour(claim.segaColor(),new Tone(season),game.calendar.light(),false),
+                assertEquals(ActSeasons.colour(claim.segaColor(),new Tone(season),
+                        starpost.core.Daylight.dusk(game.calendar),starpost.core.Daylight.night(game.calendar),false),
                     word(0xFF000000|(palettes[claim.line()].red(claim.color())&255)<<16
                         |(palettes[claim.line()].green(claim.color())&255)<<8|palettes[claim.line()].blue(claim.color())&255));
                 assertEquals("starpost-valley:seasons",registry.ownerAt(PaletteSurface.NORMAL,claim.line(),claim.color()));

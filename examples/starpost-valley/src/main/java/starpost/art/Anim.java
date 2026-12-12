@@ -19,6 +19,12 @@ public final class Anim {
     public static final int SPINDASH = 0x09;
     /** The skid (AniSonic0D: four frames of four ticks, then back to walking). */
     public static final int SKID = 0x0D;
+    /** Sonic's yawn into a stand-up doze (AniSonic0A). */
+    public static final int DOZE = 0x0A;
+    /** Teetering on a ledge (AniSonic06). */
+    public static final int BALANCE = 0x06;
+    /** The death pose (AniSonic18). */
+    public static final int DEATH = 0x18;
     public static final int SPRING = 0x10;
     public static final int HURT = 0x1A;
     /** Tails flying (Tails_Set_Flying_Animation: $20 sinking, $21 rising, $24 tired). */

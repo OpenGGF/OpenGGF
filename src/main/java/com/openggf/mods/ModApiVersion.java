@@ -102,6 +102,11 @@ public final class ModApiVersion {
      * with continuous music. Drowning rules state whether running out of air installs
      * a dedicated player routine that skips the water check (S3K routine $C). Owned patch scenes can play their validated audio-manifest
      * SFX by local name without numeric ids or creator-supplied ownership.
+     * Creator title and overlay menus can play a validated native sound ID (1..255) or a
+     * semantic GameSound through MenuSounds without receiving the audio manager.
+     * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
+     * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
+     * player's HUD anchor (SceneContext.hudEdgeAnchored).
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.
@@ -251,6 +256,9 @@ public final class ModApiVersion {
      * CrossGameFeatureProvider exposes getHybridPolicies(). Compiled mods rebuild; the
      * candidate remains 0.7.0.
      * LevelEventProvider no longer exposes the unused placement-reset restore callback.
+     * PlayerRewindExtra.forcedInputMask keeps the forced held byte in bits 0-7 and now also
+     * packs the separate forced pressed byte in bits 8-15; the signature is unchanged and the
+     * candidate remains 0.7.0.
      * Initial object setup runs through the ordinary level load.
      * The candidate excludes engine-only sprite fields, manager orchestration, trace
      * events and wire codec details. Character hooks, creator facades and typed peer

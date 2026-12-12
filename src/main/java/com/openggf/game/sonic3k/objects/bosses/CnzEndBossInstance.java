@@ -266,7 +266,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
     }
 
     private Sonic3kObjectArtProvider cnzArtProvider() {
-        if (services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+        if (Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             return provider;
         }
         throw new IllegalStateException("CNZ end boss requires the S3K object-art provider");

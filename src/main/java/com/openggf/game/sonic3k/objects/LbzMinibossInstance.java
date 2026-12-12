@@ -779,7 +779,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
 
     private void ensureArtLoaded() {
         ObjectRenderManager renderManager = services().renderManager();
-        if (renderManager != null && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+        if (renderManager != null && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_MINIBOSS);
         }
     }

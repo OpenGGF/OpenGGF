@@ -7,6 +7,8 @@ public final class RomKit implements Kit {
     public final SceneLevelKit kit;
     private final byte[][] solidity;
     private final java.util.BitSet[] opaque;
+    /** Each block's 8x8 lava cells, row by row, once the ROM's patterns are known; null before. */
+    private java.util.BitSet[] lava;
 
     public RomKit(SceneLevelKit kit) {
         this.kit = kit;
@@ -72,5 +74,21 @@ public final class RomKit implements Kit {
         }
         int size = kit.blockSize();
         return opaque[block].get(y * size + x);
+    }
+
+    /** Where the stock act draws lava: per block, its 8x8 cells row by row. */
+    public void lava(java.util.BitSet[] cells) {
+        lava = cells;
+    }
+
+    @Override
+    public boolean knowsLava() {
+        return lava != null;
+    }
+
+    @Override
+    public boolean lava(int block, int x, int y) {
+        return lava != null && block > 0 && block < lava.length && lava[block] != null
+                && lava[block].get(y / 8 * (kit.blockSize() / 8) + x / 8);
     }
 }

@@ -35,8 +35,14 @@ public final class ValleyEncoder {
      * @param skyRows       empty 128-pixel rows above the blocks
      * @param loopBlock     the block whose second collision path comes from {@code loopTwin} (or -1)
      * @param loopTwin      the loop block's low-plane twin
+     * @param underground   whether the grid is cut from below the act's surface, so its background
+     *                      rows come from the bottom of the stock background (Marble Zone's sky
+     *                      rows are empty and its walls are the last rows) rather than its top
      */
-    public record Spec(int[] columns, int skyRows, int loopBlock, int loopTwin) {
+    public record Spec(int[] columns, int skyRows, int loopBlock, int loopTwin, boolean underground) {
+        public Spec(int[] columns, int skyRows, int loopBlock, int loopTwin) {
+            this(columns, skyRows, loopBlock, loopTwin, false);
+        }
     }
 
     /** One remapped use of a source pattern: its new index and palette line. */
@@ -120,14 +126,22 @@ public final class ValleyEncoder {
                 foreground[y * width + x] = (byte) quadrant(block, twin, q % 2, q / 2, true);
             }
         }
+        // The engine pads background layouts with empty rows; underground grids end on the last drawn row.
+        int lastRow = 0;
+        for (int i = 0; i < source.bgLayout().length; i++) {
+            if (source.bgLayout()[i] != 0) {
+                lastRow = i / source.bgWidth();
+            }
+        }
         for (int y = 0; y < height; y++) {
-            int sourceRow = y / 2;
+            int sourceRow = spec.underground() ? Math.max(0, lastRow - (height - 1 - y) / 2) : y / 2;
             if (sourceRow >= source.bgHeight()) {
                 continue;
             }
             for (int x = 0; x < width; x++) {
                 int block = source.bgLayout()[sourceRow * source.bgWidth() + (x / 2) % source.bgWidth()];
-                background[y * width + x] = (byte) quadrant(block, -1, x % 2, y % 2, false);
+                int half = spec.underground() ? 1 - (height - 1 - y) % 2 : y % 2;
+                background[y * width + x] = (byte) quadrant(block, -1, x % 2, half, false);
             }
         }
         if (blocks.size() > 256 || chunks.size() > 1024 || patterns.size() > 2048 || profiles.size() > 256) {

@@ -134,9 +134,12 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
 
         Map<GameMusic, Integer> music = new EnumMap<>(GameMusic.class);
         music.put(GameMusic.ACT_CLEAR, Sonic3kMusic.ACT_CLEAR.id);
+        music.put(GameMusic.BOSS, Sonic3kMusic.BOSS.id);
         music.put(GameMusic.DROWNING, Sonic3kMusic.DROWNING.id);
         music.put(GameMusic.EMERALD, Sonic3kMusic.EMERALD.id);
+        music.put(GameMusic.ENDING, Sonic3kMusic.ENDING.id);
         music.put(GameMusic.EXTRA_LIFE, Sonic3kMusic.EXTRA_LIFE.id);
+        music.put(GameMusic.FINAL_BOSS, Sonic3kMusic.FINAL_BOSS.id);
         music.put(GameMusic.INVINCIBILITY, Sonic3kMusic.INVINCIBILITY.id);
         music.put(GameMusic.SPECIAL_STAGE, Sonic3kMusic.SPECIAL_STAGE.id);
         music.put(GameMusic.SUPER, Sonic3kMusic.INVINCIBILITY.id);

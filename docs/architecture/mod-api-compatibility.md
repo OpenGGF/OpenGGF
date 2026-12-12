@@ -5,6 +5,25 @@ carried by `develop` and `next` after the 0.6 release rollover. No Mod API basel
 has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
 annotation marks its roots.
 
+`com.openggf.mods.ui.MenuSounds` lets creator title providers and level input overlays
+play menu sounds where no gameplay observation callback exists. `playNative(int)` plays
+a native sound queue ID of the current game and rejects IDs outside 1..255;
+`play(GameSound)` plays the current game's mapping of a semantic sound. Neither hands
+creators the audio manager, a session or a service locator. `MutatorConfigurationScreen`
+cues use the same entry point. The descriptor and `ModApiVersion` remain unpublished
+candidate `0.7.0`; the normalized signature pin includes the new class.
+
+`LevelOverlayCanvas.levelPicture(GraphicsManager)` builds a level overlay over the whole
+drawn picture of the level camera bound to that graphics manager; creators pass no camera. In NATIVE widescreen draw mode that picture is wider than the
+camera's 320-pixel gameplay window; `worldX()` and `worldY()` name the world pixel at the
+canvas's top-left, including camera shake, so creators draw world-anchored pictures without
+reading the engine's presentation inset. `SceneContext.hudEdgeAnchored()` reports the
+player's widescreen HUD anchor (`display.hudAnchor`: `LEFT_EDGE` pins HUD content to the
+screen edges, `DEFAULT` keeps it in the centred native frame), matching what
+`LevelOverlayCanvas.hudOriginX()` gives level overlays. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes the
+four members.
+
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend
@@ -826,6 +845,15 @@ and `AbstractPlayableSprite.hasLatchedSolidObjectBinding()` exposes
 it to restore reconciliation. This updates the unpublished 0.7 candidate pin in
 place; the descriptor and runtime version remain 0.7.0, with no published baseline.
 
+`PlayerRewindExtra.forcedInputMask()` keeps its `int` signature but now carries
+two bytes of the forced logical pad word: the held byte (`Ctrl_*_held_logical`)
+in bits 0-7, as before, and the separate pressed byte (`Ctrl_*_pressed_logical`)
+in bits 8-15. Scripted objects such as loc_86334 can hold a button without
+pressing it, so the two bytes differ. A creator reading the value as a held mask
+should mask it with `0xFF`. The signature pin is unchanged; the descriptor and
+`ModApiVersion` description remain unpublished candidate `0.7.0`, and no published
+baseline changes.
+
 Player raw-frame ownership now separates object scripts from player abilities.
 `AbstractPlayableSprite.setAbilityMappingFrameControl(boolean)` and
 `PlayerRewindExtra.abilityMappingFrameControl` preserve that distinction through
@@ -1459,8 +1487,8 @@ declarations in the effective source budget.
 The 0.7 candidate audit uses the bundled mod declarations in `pom.xml`,
 maintained example projects, SDK starters and the creator handbook as the evidence
 for supported consumption. The
-[maintained-project guard](../../src/test/java/com/openggf/mods/TestOfficialModsSupportedSurface.java)
-recompiles those projects and checks source and bytecode admission. The
+[API signature surface guard](../../src/test/java/com/openggf/mods/TestModApiSignatureSurface.java)
+checks the compiled `@ModApi` surface against the versioned signature pin. The
 [pending migration list](../../tools/modding/supported-consumption-pending.txt)
 tracks the existing expert-legacy examples.
 

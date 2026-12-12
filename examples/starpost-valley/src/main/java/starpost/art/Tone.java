@@ -113,6 +113,26 @@ public final class Tone {
         return genesis(fromHsv(out[0], out[1], out[2], alpha));
     }
 
+    /**
+     * A colour under the day's light (Daylight's weights): the daylight colour (rain-dimmed when
+     * raining), the sunset palette and the night palette mixed per channel, then snapped to the
+     * Mega Drive's eight levels, as a palette fade steps.
+     */
+    public static int lit(int argb, float dusk, float night, boolean rain) {
+        int alpha = argb >>> 24;
+        if (alpha == 0) {
+            return argb;
+        }
+        int day = rain ? genesis(alpha << 24 | (argb >>> 16 & 255) * 3 / 4 << 16
+                | (argb >>> 8 & 255) * 3 / 4 << 8 | (argb & 255)) : argb;
+        int sunset = dusk > 0 ? sky(argb, 1) : argb, dark = night > 0 ? sky(argb, 2) : argb;
+        float w = Math.max(0, 1 - dusk - night);
+        int r = Math.round(w * (day >>> 16 & 255) + dusk * (sunset >>> 16 & 255) + night * (dark >>> 16 & 255));
+        int g = Math.round(w * (day >>> 8 & 255) + dusk * (sunset >>> 8 & 255) + night * (dark >>> 8 & 255));
+        int b = Math.round(w * (day & 255) + dusk * (sunset & 255) + night * (dark & 255));
+        return genesis(alpha << 24 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b));
+    }
+
     /** A whole picture in this season (spring returns the original). */
     public SceneImage apply(SceneImage image) {
         if (season == SPRING) {

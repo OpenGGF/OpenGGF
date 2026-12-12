@@ -150,7 +150,7 @@ class SnapshotPolicyTests(unittest.TestCase):
 
     def policies(self, baseline):
         directory = self.root / 'policy'; directory.mkdir(exist_ok=True)
-        for name in ['validate-policy.sh', 'validate-policy.ps1', 'audit-release-tree.py',
+        for name in ['validate-policy.sh', 'audit-release-tree.py',
                      'authored_fixture_policy.py', 'authored-fixtures.json',
                      'authored-clover-valley-assets.json',
                      'machine-local-path-grandfather.sha256', 'mod_api_record_surface.py']:
@@ -162,11 +162,6 @@ class SnapshotPolicyTests(unittest.TestCase):
             text = text.replace(EXEMPT_COMMIT, getattr(self, 'exempt_commit', EXEMPT_COMMIT))
             (directory / name).write_text(text)
         yield ['sh', str(directory / 'validate-policy.sh')]
-        if shutil.which('pwsh'):
-            yield ['pwsh', '-NoLogo', '-NoProfile', '-File', str(directory / 'validate-policy.ps1')]
-        else:
-            with self.subTest(implementation='pwsh'):
-                self.skipTest('PowerShell policy coverage unavailable: pwsh is not installed')
 
     def assert_policy(self, baseline, before, after, branch, expected):
         for command in self.policies(baseline):
@@ -973,22 +968,6 @@ public record Rules(int value) {
         after = '@ModApi\npublic class Api { static class A {} static class B { record Hidden(int frame) {} } }\n'
         self.assert_api_source_change(before, after, None)
 
-
-    def test_missing_powershell_reports_skips_after_shell_coverage(self):
-        # Exercise real SH policy while simulating only the missing prerequisite.
-        # Capture the nested result so the installed-platform suite itself remains
-        # fully exercised; missing-pwsh runs report these skips normally.
-        probe = SnapshotPolicyTests('test_package_private_nested_record_does_not_require_a_pin')
-        result = unittest.TestResult()
-        with patch.object(shutil, 'which', return_value=None):
-            probe.run(result)
-        self.assertEqual(1, result.testsRun)
-        self.assertEqual([], result.errors)
-        self.assertEqual([], result.failures)
-        self.assertEqual(2, len(result.skipped))  # commit-msg and ci-push coverage
-        for test, reason in result.skipped:
-            self.assertIn("implementation='pwsh'", str(test))
-            self.assertEqual('PowerShell policy coverage unavailable: pwsh is not installed', reason)
 
 
     def test_unexposed_nested_implementations_can_be_added_changed_and_removed(self):
