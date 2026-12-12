@@ -23,13 +23,22 @@ import com.openggf.game.ModApi;
  * @param checkpointCentreY native saved star-post centre Y
  * @param bossArenaActive the native boss arena flag is set after this step
  * @param bossDefeated a supported boss confirmed defeat during this step
+ * @param playerDead    the main character is in the native death state after this act step
  */
 @ModApi
 public record RunStep(long ordinal, int heldMask, boolean startHeld, PlayerPose player,
                       boolean actComplete, int checkpointIndex, boolean debugAssisted,
                       RaceClock race, RaceSignal signal, RaceEventResult applied,
                       int checkpointCentreX, int checkpointCentreY,
-                      boolean bossArenaActive, boolean bossDefeated) {
+                      boolean bossArenaActive, boolean bossDefeated, boolean playerDead) {
+    public RunStep(long ordinal, int heldMask, boolean startHeld, PlayerPose player,
+            boolean actComplete, int checkpointIndex, boolean debugAssisted,
+            RaceClock race, RaceSignal signal, RaceEventResult applied,
+            int checkpointCentreX, int checkpointCentreY, boolean bossArenaActive, boolean bossDefeated) {
+        this(ordinal, heldMask, startHeld, player, actComplete, checkpointIndex, debugAssisted,
+                race, signal, applied, checkpointCentreX, checkpointCentreY, bossArenaActive, bossDefeated, false);
+    }
+
     public RunStep(long ordinal, int heldMask, boolean startHeld, PlayerPose player,
             boolean actComplete, int checkpointIndex, boolean debugAssisted,
             RaceClock race, RaceSignal signal, RaceEventResult applied,

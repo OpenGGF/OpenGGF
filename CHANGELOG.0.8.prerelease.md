@@ -64,6 +64,16 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways,
+  background crossfades and seamless foreground dissolves. Choose Sonic or Tails,
+  starting rings, lives and whether a death retries the current arrival or starts
+  the route again. Rings, shield and lives carry between encounters. Each runway
+  has an untimed rest stop. Restock offers a plain shield and three rings at each
+  stop. Shared stock draws from ten rings and three plain shields across the run.
+  The card opens on the just-cleared split and waits for a fresh button press.
+  The fight HUD shows current times, personal-best targets and deltas for
+  completed splits. Clear and game-over results show the splits, deaths, retries
+  and remaining supplies, with local records for each ruleset.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in

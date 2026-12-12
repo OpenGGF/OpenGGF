@@ -69,6 +69,11 @@ held bounds; Sonic 1's `SignpostArtLoad`, for one, locks the left boundary once 
 within `$100` of the right bound, so keep a Sonic 1 area's camera X range at most `$100` wide.
 The five-argument constructor plays the whole act from its usual start.
 
+Use `RunArea.entryAt(x, y)` for a custom spawn with the level's own camera bounds.
+The act still chooses the facing through its stock level initialization. For
+example, a zone boss's event code can lock the native camera once the player
+reaches the trigger after a positioned launch or a death restart.
+
 ### A run behind your scene
 
 `ctx.gameplay().launchBehind(spec, host)` starts the run without suspending your scene: it keeps
@@ -85,7 +90,8 @@ the stock HUD's TIME instead of the act's timer (a negative value restores the a
 it from `afterStep` and the HUD shows it that frame. `RunHandle.setHudTimeHundredths(true)` adds
 hundredths (`0:00.00`), as Sonic CD shows them, in the game's own HUD digits. Both are
 presentation only: the act's timer, its time-over and its warning flash do not change, and both
-clear when the run ends. When the run ends, `resumed` follows as usual; launching the
+clear when the run ends. If the host calls `leave()` from a scene-launched run,
+the outgoing level retains the last displayed time through its return fade. When the run ends, `resumed` follows as usual; launching the
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
@@ -202,6 +208,11 @@ through its normal monitor-reward path, and setting rings gives no ring-collecti
 Read the live supplies through `playerRings()` and `playerShield()` in `afterStep`. Apply
 supplies again when `onLevelReady` announces a retry or restart. These operations require
 a loaded act and an active run handle.
+
+During hosted acts, `RunStep.playerDead()` reports the native death state after
+the executed step. A host can pause a timer on the first dead step and wait for
+`onLevelReady` to restore its encounter loadout after a fast death restart.
+Competition arenas report their own respawns through `RunLevelStart.cause()`.
 
 ### Runways and seamless encounter advance
 
