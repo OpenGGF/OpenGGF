@@ -3665,7 +3665,7 @@
   "@editor.stageplay_workspace.poser_x_y_i0793": {
     "x-openggf": {
       "sourceHash": "ceb1faa419b42bc08b085892b7dec2c2d5364296367f05d7de21a1af6ed9ae46",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -4005,11 +4005,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_workspace.relative_ogfproject_optional_1hbpjrw": "Relative .ogfproject (optional)",
+  "editor.stageplay_workspace.relative_ogfproject_optional_1hbpjrw": "Relatives .ogfproject (optional)",
   "@editor.stageplay_workspace.relative_ogfproject_optional_1hbpjrw": {
     "x-openggf": {
       "sourceHash": "352cd881e14220fcabb0ffd6a6663a32245d739a19f0dc96ab563301995d8ad9",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -7741,11 +7741,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_menu_presentation.easing_y7jmtn": "Easing",
+  "editor.stageplay_menu_presentation.easing_y7jmtn": "Übergang",
   "@editor.stageplay_menu_presentation.easing_y7jmtn": {
     "x-openggf": {
       "sourceHash": "656d29b3d438e2640519adce8f29019ed65b1b25b72574ec110e6464aa4497db",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -8525,11 +8525,11 @@
       "reviewed": false
     }
   },
-  "editor.stageplay_menu_presentation.set_1s1u": "Set",
+  "editor.stageplay_menu_presentation.set_1s1u": "Festlegen",
   "@editor.stageplay_menu_presentation.set_1s1u": {
     "x-openggf": {
       "sourceHash": "82fddb688094445e8c9aa33136c0d231e0a4dab45c0c6de82afc9a28b095f662",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -10605,11 +10605,11 @@
       "reviewed": false
     }
   },
-  "editor.value.puppet": "Puppet",
+  "editor.value.puppet": "Puppe",
   "@editor.value.puppet": {
     "x-openggf": {
       "sourceHash": "06978ed633f706c0363f52f4fe19c5e3dd7c308e947636c677a102fda914410f",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -12813,11 +12813,11 @@
       "reviewed": false
     }
   },
-  "legal.body": "OpenGGF ist eine unabhängige, quelloffene Neuimplementierung der originalen Sonic-the-Hedgehog-Spiele für Sega Mega Drive / Genesis. Sie wird anhand von von der Community gepflegten Disassemblierungen entwickelt und überprüft.\n\nMit dieser Engine werden keine urheberrechtlich geschützten Sega-Assets verteilt. ROM-Daten, Sprites, Musik und alle anderen Spiel-Assets müssen vom Benutzer aus einer legal erworbenen Kopie bereitgestellt werden.\n\nDieses Projekt ist nicht mit Sega verbunden und wird nicht von Sega unterstützt. Sonic the Hedgehog und alle damit verbundenen Figuren, Namen und Marken sind Eigentum der Sega Corporation, auf die hier kein Anspruch erhoben wird.",
+  "legal.body": "OpenGGF ist eine unabhängige, quelloffene Neuimplementierung der originalen Sonic-the-Hedgehog-Spiele für Sega Mega Drive / Genesis. Sie wird anhand von der Community gepflegter Disassemblierungen entwickelt und überprüft.\n\nMit dieser Engine werden keine urheberrechtlich geschützten Sega-Assets verteilt. ROM-Daten, Sprites, Musik und alle anderen Spiel-Assets müssen vom Benutzer aus einer legal erworbenen Kopie bereitgestellt werden.\n\nDieses Projekt ist nicht mit Sega verbunden und wird nicht von Sega unterstützt. Sonic the Hedgehog und alle damit verbundenen Figuren, Namen und Marken sind Eigentum der Sega Corporation, auf die hier kein Anspruch erhoben wird.",
   "@legal.body": {
     "x-openggf": {
       "sourceHash": "e3d4d6395b218128be817b370dbfa3d9aeda49070c61801fea5f000362ffb2bf",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -13437,11 +13437,11 @@
       "reviewed": false
     }
   },
-  "import.help": "Lege eine Datei oder einen Ordner irgendwo auf dem Importbildschirm ab oder wähle Dateien durchsuchen. Das Pfadfeld unterstützt normales Tippen, die Controller-Tastatur und Oben zum Durchsuchen von Pfaden.\n\nBearbeitbare Projekte: .ogfproject\nLevels: ein Level-Ordner, level.json oder ein ZIP mit einem Level\nMods und Mutatoren: Mod-JARs oder ein ZIP mit einer JAR\n\nPrüfe Name, Typ und Aktion vor der Bestätigung. Projekte und Levels öffnen sich im Editor. Mods werden deaktiviert installiert; verwende Mods auf dem Titelbildschirm, um sie zu prüfen, zu aktivieren, dem Code bei Bedarf zu vertrauen und anzuwenden. Die Prüfung führt keinen Creator-Code aus. Abbrechen behält das aktuelle Projekt und die Mod-Auswahl.",
+  "import.help": "Lege eine Datei oder einen Ordner irgendwo auf dem Importbildschirm ab oder wähle Dateien durchsuchen. Das Pfadfeld unterstützt normales Tippen, eine Controller-Tastatur und Oben zum Durchsuchen von Pfaden.\n\nBearbeitbare Projekte: .ogfproject oder ein nativer Projektordner bzw. ein ZIP\nLevels: ein Level-Ordner, level.json oder ein ZIP mit einem Level\nMods und Mutatoren: Mod-JARs oder ein ZIP mit einer JAR\n\nPrüfe Name, Typ und Aktion vor der Bestätigung. Projekte und Levels öffnen sich im Editor. Mods werden deaktiviert installiert; verwende Mods auf dem Titelbildschirm, um sie zu prüfen, zu aktivieren, dem Code bei Bedarf zu vertrauen und anzuwenden. Die Prüfung führt keinen Creator-Code aus. Abbrechen behält das aktuelle Projekt und die Mod-Auswahl.",
   "@import.help": {
     "x-openggf": {
-      "sourceHash": "32132d5278f1d3bdb2b70c7602d0d750da72f4e84dc617128aa08e7a2c3a105f",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "987e22b436075a648546eac7537c6087ea74464ac67f3b101a8f0f6739519374",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -14797,19 +14797,19 @@
       "reviewed": false
     }
   },
-  "settings.key.fps.label": "Spielgeschwindigkeit (FPS)",
+  "settings.key.fps.label": "Renderlimit",
   "@settings.key.fps.label": {
     "x-openggf": {
-      "sourceHash": "c8fa0543ba540c84926db81e4e602dc520ed9f6f1946ce9826bbedf13919e7c8",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "f64a437438fd8454c8c31fbf8a75578ab051b2ded5087c1913ce1a27c95ca7a1",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
-  "settings.key.fps.help": "Bilder pro Sekunde. Ändern verändert die Spielgeschwindigkeit.",
+  "settings.key.fps.help": "Automatisch folgt der Bildschirm-Bildwiederholrate oder der Regionsrate, falls unbekannt. Spielgeschehen und Audio bleiben bei 60 Hz NTSC oder 50 Hz PAL.",
   "@settings.key.fps.help": {
     "x-openggf": {
-      "sourceHash": "2d4ff438e742eb752d1c6ac55d644987512afc42ed77d64d52ceb08396ff1b9d",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "8f008ff6859b3576adad31c04dadb9f4a381717ad2a0bd0dcf5c8569251dfb36",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -15229,19 +15229,19 @@
       "reviewed": false
     }
   },
-  "settings.key.region.label": "Audioregion",
+  "settings.key.region.label": "Simulations- und Audioregion",
   "@settings.key.region.label": {
     "x-openggf": {
-      "sourceHash": "bc6dfbba70a70cb4c618decac67dab0feaabfd523844a064649b55101badc413",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "dc141e03b2a5df56c1c8c12d06bf6bcc73f4736dda97e59eecabe2d4d2cbe703",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
-  "settings.key.region.help": "Region für das Audio-Timing",
+  "settings.key.region.help": "NTSC nutzt 60 Hz für Simulation und Audio; PAL nutzt 50 Hz. Gilt ab dem nächsten Spiel.",
   "@settings.key.region.help": {
     "x-openggf": {
-      "sourceHash": "dd53c8b6e8fee4207ba4b63442c383ca36fc952bd4f61edf3d86d74f3554be53",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b757c8e5e15500ee2e15a0f404232468650f8944c875c9797fa6b6f9818da175",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -22669,11 +22669,11 @@
       "reviewed": false
     }
   },
-  "settings.group.speed_and_loading": "GESCHWINDIGKEIT UND LADEN",
+  "settings.group.speed_and_loading": "RENDERING UND LADEN",
   "@settings.group.speed_and_loading": {
     "x-openggf": {
-      "sourceHash": "a1ef5592678e71cba82a8c674710913cc7515a85ba207ecad7b394fb3f90781c",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "5a65cdd19caedf3862f8974027ce5bbed1c944bb67837d2379f5a752a7bcc581",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -22685,11 +22685,11 @@
       "reviewed": false
     }
   },
-  "settings.group.widescreen": "WIDESCREEN",
+  "settings.group.widescreen": "BREITBILD",
   "@settings.group.widescreen": {
     "x-openggf": {
       "sourceHash": "8a5a03f1e940666e65e219f6b1d4adc1e341207a5e161b21357dc6d1eee6deaf",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -23149,11 +23149,11 @@
       "reviewed": false
     }
   },
-  "import.details.guide": "Lege eine Datei oder einen Ordner irgendwo auf dem Importbildschirm ab oder wähle unten einen Pfad. Das Pfadfeld unterstützt normales Tippen, eine Controller-Tastatur und Oben zum Durchsuchen von Pfaden.\n\nBearbeitbare Projekte: .ogfproject\nLevels: ein Level-Ordner, level.json oder ein ZIP mit einem Level\nMods und Mutatoren: Mod-JARs oder ein ZIP mit einer JAR\n\nPrüfe Name, Typ und Aktion vor der Bestätigung. Projekte und Levels öffnen sich im Editor. Mods werden deaktiviert installiert; verwende Mods auf dem Titelbildschirm, um sie zu prüfen, zu aktivieren, dem Code bei Bedarf zu vertrauen und anzuwenden. Die Prüfung führt keinen Creator-Code aus. Abbrechen lässt den aktuellen Bildschirm unverändert.",
+  "import.details.guide": "Lege eine Datei oder einen Ordner irgendwo auf dem Importbildschirm ab oder wähle unten einen Pfad. Das Pfadfeld unterstützt normales Tippen, eine Controller-Tastatur und Oben zum Durchsuchen von Pfaden.\n\nBearbeitbare Projekte: .ogfproject oder ein nativer Projektordner bzw. ein ZIP\nLevels: ein Level-Ordner, level.json oder ein ZIP mit einem Level\nMods und Mutatoren: Mod-JARs oder ein ZIP mit einer JAR\n\nPrüfe Name, Typ und Aktion vor der Bestätigung. Projekte und Levels öffnen sich im Editor. Mods werden deaktiviert installiert; verwende Mods auf dem Titelbildschirm, um sie zu prüfen, zu aktivieren, dem Code bei Bedarf zu vertrauen und anzuwenden. Die Prüfung führt keinen Creator-Code aus. Abbrechen lässt den aktuellen Bildschirm unverändert.",
   "@import.details.guide": {
     "x-openggf": {
-      "sourceHash": "99fd019145575b4560511cc682afae538ee7e5870381f6357a4333103d8226cc",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "de0b1aba48266657df16e1414bff98e380eefb4c956826da5e75c9afd2857d27",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -24125,6 +24125,2470 @@
       "reviewed": false
     }
   },
+  "crash.action.copy": "Bericht kopieren",
+  "@crash.action.copy": {
+    "x-openggf": {
+      "sourceHash": "6c195d93e7a8f0107cb60218ef0d4390e27b40d86e5f5a193111d7cd0a1ba0d0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.action.details": "Details",
+  "@crash.action.details": {
+    "x-openggf": {
+      "sourceHash": "80175753608a6a85b0fe47ad08af05b876b947d0d2655752c6c73a887816427a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.action.report": "Auf GitHub melden",
+  "@crash.action.report": {
+    "x-openggf": {
+      "sourceHash": "1aa5cf41c552d26ffcdb7528e565eb6c347e10186cc7bdf6e477282ad5ec892b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.action.return": "Zurück zu den Spielen",
+  "@crash.action.return": {
+    "x-openggf": {
+      "sourceHash": "53b8a0a4792ae92b8253d751c604253d7f1f10d4bbe40a41f74cdace1bf3d49a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.caption.engine": "MICA hält die Bombe in der Hand.",
+  "@crash.caption.engine": {
+    "x-openggf": {
+      "sourceHash": "5a4b4728398a9785e95346e8091107e8735a3d986b8b904a1ebb488335dc04f2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.caption.level_load": "MICA hat ein Loch gefunden, wo der Level sein sollte.",
+  "@crash.caption.level_load": {
+    "x-openggf": {
+      "sourceHash": "ef74e843b668891facdd4bcd39136190964cc20d4f1733a3b17ff28dca2bc299",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.caption.qr": "Scannen, um das Meldeformular auf einem anderen Gerät zu öffnen.",
+  "@crash.caption.qr": {
+    "x-openggf": {
+      "sourceHash": "0966ff06164a0c80968b78e9a8068081905b4016cd7112dd3c373ed3dc76cf61",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.caption.rewind": "MICA hat sich im Band verheddert.",
+  "@crash.caption.rewind": {
+    "x-openggf": {
+      "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.details.build": "Version und System",
+  "@crash.details.build": {
+    "x-openggf": {
+      "sourceHash": "b7ea628298150fbb710a592bf3fa1c34b0b721795d7bc9ab6991884e7f89378d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.details.session": "Sitzung",
+  "@crash.details.session": {
+    "x-openggf": {
+      "sourceHash": "c01e6c058c3f5d937e0e225f248e558d81f0c7eb76df914b497a9ddd53c0486b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.details.title": "Absturzbericht",
+  "@crash.details.title": {
+    "x-openggf": {
+      "sourceHash": "67d597ad9efe5c213cf667f9984e4a9c21b2f9a06c4978b8b400ffa2ee616fa0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.field.cause": "Ursache",
+  "@crash.field.cause": {
+    "x-openggf": {
+      "sourceHash": "16bfb99156968d60d6300b984dad6bfb1e3642f7ee76eeafe5fb10b8de0d0117",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.field.report": "Bericht",
+  "@crash.field.report": {
+    "x-openggf": {
+      "sourceHash": "6f95bdbdf2611cffe5377d0cf1d70cf96c9594372cdaac186ef69684d3fd7d32",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.field.report_unsaved": "Nicht gespeichert; siehe Protokoll",
+  "@crash.field.report_unsaved": {
+    "x-openggf": {
+      "sourceHash": "7fc193519ae3537b4281683f62a6e488d38cfeea9f276e9d778e0c786638ac5c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.field.where": "Wo",
+  "@crash.field.where": {
+    "x-openggf": {
+      "sourceHash": "3cae876bab5a6804d5063a667e7f5ee87231b3b365ea0832d545db653c38526d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.headline.engine": "Die Engine ist auf einen nicht behebbaren Fehler gestoßen",
+  "@crash.headline.engine": {
+    "x-openggf": {
+      "sourceHash": "d48a622f91625c728882ea1f870c020bae0f5de78c1d0d9df4f6053540add3cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.headline.level_load": "Der Level konnte nicht fertig geladen werden",
+  "@crash.headline.level_load": {
+    "x-openggf": {
+      "sourceHash": "44cca99d320185c05ed5f850924b71a223b22474fa1f154b2c9a8e21d9605490",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.headline.rewind": "Zurückspulen konnte diesen Moment nicht wiederherstellen",
+  "@crash.headline.rewind": {
+    "x-openggf": {
+      "sourceHash": "3d05a2570a1eeddde6335732e9fa6a9c80ef91e2645b1f057fa1efdf9390b5b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.hint.picture": "BILD",
+  "@crash.hint.picture": {
+    "x-openggf": {
+      "sourceHash": "17dac9c1675f1b032a0067a03c1b7819a5f2e5ade5a14781f5aceb1368c4b526",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.hint.qr": "QR-CODE",
+  "@crash.hint.qr": {
+    "x-openggf": {
+      "sourceHash": "f0ec3c1f9fdf23e9590b268599a86fe3b643b8522c9b0c1b14394faee2502d87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.hint.return": "ZURÜCK",
+  "@crash.hint.return": {
+    "x-openggf": {
+      "sourceHash": "983f3a61843ca90ad5a52a2f02687d2d906fddabd7ec7cacb6b102040e3d9c89",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.meaning": "Das Spiel wurde angehalten, damit nichts weiter beschädigt wird. Ein Bericht wurde gespeichert.",
+  "@crash.meaning": {
+    "x-openggf": {
+      "sourceHash": "7bfebb8d47077e075cd98f1bd87f97f1db7cbdf23f92d40b3adbf9947ec2b751",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.meaning_unsaved": "Das Spiel wurde angehalten, damit nichts weiter beschädigt wird. Der Bericht konnte nicht gespeichert werden – bitte jetzt kopieren.",
+  "@crash.meaning_unsaved": {
+    "x-openggf": {
+      "sourceHash": "51421f56471ad72115285cb9999567c8d36525e6d314cb9d44dfd8979dc087a7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.status.copied": "Bericht kopiert",
+  "@crash.status.copied": {
+    "x-openggf": {
+      "sourceHash": "a22654e9bc20e381e12095d339f27d1216076341d36e9d4b4d76c0f17e43bf7e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.status.copy_failed": "Die Zwischenablage ist nicht verfügbar",
+  "@crash.status.copy_failed": {
+    "x-openggf": {
+      "sourceHash": "051bcfbac8104807eb2dac8088a3e06f5a1edb74f0fb0d841d84377ffad9b605",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.status.link_copied": "Kein Browser geöffnet. Der Formular-Link liegt in der Zwischenablage",
+  "@crash.status.link_copied": {
+    "x-openggf": {
+      "sourceHash": "a9b2534fe88bf115b683f364d63a428a4997628346793957ea05c5f2c7d4bb25",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.status.opened": "Meldeformular im Browser geöffnet",
+  "@crash.status.opened": {
+    "x-openggf": {
+      "sourceHash": "bdad07086c396e07dee2cc9a88639252979801b5d118cc350d52f895700c92d9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.status.unavailable": "Kein Browser und keine Zwischenablage. Hänge stattdessen den gespeicherten Bericht an",
+  "@crash.status.unavailable": {
+    "x-openggf": {
+      "sourceHash": "bdf9e4708b0e443a7a3bdcd668544587944a28724def6f310560d1d051552d18",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "crash.title": "Absturz",
+  "@crash.title": {
+    "x-openggf": {
+      "sourceHash": "1fa8040ddafd26a4f5e04437376d1bdc64986624b1eedd398b1a0f75cd528e5b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.exit.exit_without_saving": "Ohne Speichern beenden",
+  "@editor.menu.exit.exit_without_saving": {
+    "x-openggf": {
+      "sourceHash": "24b6a192e094f6725e89044991743302eb094859fe5870143fb967dd925dfd11",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.exit.keep_editing": "Weiter bearbeiten",
+  "@editor.menu.exit.keep_editing": {
+    "x-openggf": {
+      "sourceHash": "7a58356a49bca10bb394b5ac4a2aba3acf58a3e2ed0373deaf6eb94da9f12f07",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.exit.save_and_exit": "Speichern und zum Titel",
+  "@editor.menu.exit.save_and_exit": {
+    "x-openggf": {
+      "sourceHash": "ec120f1d9928a20c433ba76416915789fb8dfdd947ef2fd83939ed50d0ddfe1d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.all_commands": "Alle Befehle und Kürzel",
+  "@editor.menu.main.all_commands": {
+    "x-openggf": {
+      "sourceHash": "b8c3e78842f55a2b2682bf00400c79eb42d4167733b94e59e16e3b6cf598517e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.all_commands_title": "ALLE BEFEHLE",
+  "@editor.menu.main.all_commands_title": {
+    "x-openggf": {
+      "sourceHash": "81c27ded361c8b0ef023830cc4b02e9f6958fe89f4109fe2a449a3ccbb4ce856",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.exit": "Zum Titelbildschirm",
+  "@editor.menu.main.exit": {
+    "x-openggf": {
+      "sourceHash": "b7b35814c36e41f87afa21ba2a8deffb9ef97335eb8790be126eb88ab3a6593f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.group.level": "Level",
+  "@editor.menu.main.group.level": {
+    "x-openggf": {
+      "sourceHash": "1cd74334357305ddfec831bc5b84e7322fd258a2b98a78be24b8a03e47100ded",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.group.more": "Mehr",
+  "@editor.menu.main.group.more": {
+    "x-openggf": {
+      "sourceHash": "da3d081cf98e5e1636967a859e288786292fc06c872ae30f39dce441be91e50d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.projects": "Projekte und Dateien",
+  "@editor.menu.main.projects": {
+    "x-openggf": {
+      "sourceHash": "0b1aa52d42a2ab73efb1e3721eac91a4f8216bfb22bd8f5afbd452a2136f44a6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.menu.main.save": "Speichern",
+  "@editor.menu.main.save": {
+    "x-openggf": {
+      "sourceHash": "8e58a4cc80c0fc66b930bf75f7b66b6139f2d85e1b2fb53c42ff5bcc40eec75d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.export_native": "Natives Projekt exportieren",
+  "@editor.project.export_native": {
+    "x-openggf": {
+      "sourceHash": "d831c5dc705fc135617946d4a0529507bdb636cfa70b574113cb03b32e8c2e39",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.export_native_description": "Teile deine Änderungen mit jemandem, der dieselbe Disc verwendet",
+  "@editor.project.export_native_description": {
+    "x-openggf": {
+      "sourceHash": "42bda2465c539b9b729b3ff21ba514fc7ca6b52cbf107915f411c5cb40628335",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.export_native_destination": "Neuer Ordner oder .zip-Datei",
+  "@editor.project.export_native_destination": {
+    "x-openggf": {
+      "sourceHash": "314699c21c70e1f8cf733c30e081e23be91ca8eb7886b4bf4977f116957cca62",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.from_native_stage": "Aus nativer Stage erstellen",
+  "@editor.project.from_native_stage": {
+    "x-openggf": {
+      "sourceHash": "0d6ee122daebfbc944242fc9a930d9f442a879fe1fbd5b076de5b7c0f1182437",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.native_dimensions": "Beginnt mit dem gewählten Stage-Layout. Nutze Levelgröße ändern zum Anpassen.",
+  "@editor.project.native_dimensions": {
+    "x-openggf": {
+      "sourceHash": "0b19a1e2c0ba9b0a339debb157355aaf5e229125798e1a00b743f23d6382cabf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.native_stage": "Akt {act} · {period}",
+  "@editor.project.native_stage": {
+    "x-openggf": {
+      "sourceHash": "6092bfdf2ad943c12d4d468bd0b641a832c206f275beb6c18cc3ac95582f8b55",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.project.sonic_cd": "Sonic CD",
+  "@editor.project.sonic_cd": {
+    "x-openggf": {
+      "sourceHash": "5c3e9e2152c38c70faedbde2c818b885896915bab874df8dabfadce2979c02b8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_add": "Hinzufügen",
+  "@editor.route_tape.action_add": {
+    "x-openggf": {
+      "sourceHash": "b60c463bee0bb5c41c3aca963cfbee4785be25a4bda7728c9475d44e3a443904",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_add_leg": "Abschnitt hinzufügen",
+  "@editor.route_tape.action_add_leg": {
+    "x-openggf": {
+      "sourceHash": "d2c36757fa30dd67caa8f6b0f796846fbb10e76ece8175b7b7ae0c8f7824ed9f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_apply": "Anwenden",
+  "@editor.route_tape.action_apply": {
+    "x-openggf": {
+      "sourceHash": "58f30eeeb5683e9014b07417aab70b375eb832ef5c1b35145695b3c23a483043",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_apply_rows": "Auf Szene anwenden",
+  "@editor.route_tape.action_apply_rows": {
+    "x-openggf": {
+      "sourceHash": "72f014d21307288a52130b72703d245b64a11dd874fdb5787dd6e76c7dc82061",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_back": "Zurück",
+  "@editor.route_tape.action_back": {
+    "x-openggf": {
+      "sourceHash": "74cc6ae447fde336cc7f67ed10a414f1000bddc06bf85de7dff684aade3c1ec3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_back_to_scene": "Zurück zu Stageplay",
+  "@editor.route_tape.action_back_to_scene": {
+    "x-openggf": {
+      "sourceHash": "ebf2168f162e81678327efbab2e5c4ebd530efebe0752c02a7fe67a378275795",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_cancel_job": "Auftrag abbrechen",
+  "@editor.route_tape.action_cancel_job": {
+    "x-openggf": {
+      "sourceHash": "6b8e50ac3ff4329ecddd5428b7ab157cbbc07f05bd823a41154d3396848ead7c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_clear_lane": "Spur leeren",
+  "@editor.route_tape.action_clear_lane": {
+    "x-openggf": {
+      "sourceHash": "641f40cefecd36f6df3f0960cc40a8734396876c9e2b583ab57481f2e8d7cd74",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_create": "Erstellen",
+  "@editor.route_tape.action_create": {
+    "x-openggf": {
+      "sourceHash": "114796d9b5b8867b8192689395437c1e17eaaab854a74ce7edf5846eb18eba14",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_delete_rows": "Zeilen löschen",
+  "@editor.route_tape.action_delete_rows": {
+    "x-openggf": {
+      "sourceHash": "8d9fb9edc7a73ab7f66d879bb1312cdcd621dfa44b74f7d3ed0ccfce1aadf078",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_discard": "Routenänderungen verwerfen",
+  "@editor.route_tape.action_discard": {
+    "x-openggf": {
+      "sourceHash": "d6b3329c87beea46bd955b26b9972ad45e8627552c4614ae248bdaf3b37d478f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_duplicate_rows": "Zeilen duplizieren",
+  "@editor.route_tape.action_duplicate_rows": {
+    "x-openggf": {
+      "sourceHash": "6ee4c022493629f491afb57b66a77c79dfdf3bce9558c76abfc7c89f12bb11bb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_edit_goals": "Ziele als Text bearbeiten",
+  "@editor.route_tape.action_edit_goals": {
+    "x-openggf": {
+      "sourceHash": "f35b80d96a593acfd1aedf33414a0e4c7e1ac604f12393464eb088ea9a1edbca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_exit": "Leveleditor",
+  "@editor.route_tape.action_exit": {
+    "x-openggf": {
+      "sourceHash": "9e0cb95a389e593b888eab99b95eab446e6301e726ee1662b28528b1a2bdd6ba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_export": "Exportieren",
+  "@editor.route_tape.action_export": {
+    "x-openggf": {
+      "sourceHash": "9b90cabebe0e66c10349b7b3cd18398a56237d919cbd2e1a33c7af55b11f75c7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_export_bk2": "BK2 exportieren",
+  "@editor.route_tape.action_export_bk2": {
+    "x-openggf": {
+      "sourceHash": "c416c4e25e86093b8f6216bdcc5a79eb36c3ecec1898bd55ae7ed8074b82d2a6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_go": "Los",
+  "@editor.route_tape.action_go": {
+    "x-openggf": {
+      "sourceHash": "eed50452f5b4aea61f12de395e72fbbec75a82586e490274fc998817b6a163ab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_go_to_row": "Zu Zeile gehen",
+  "@editor.route_tape.action_go_to_row": {
+    "x-openggf": {
+      "sourceHash": "2779b95a99618c2a2cef6950dff3ccaef4e01b4e1dd857628d15c7ac87457413",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_goals": "Ziele",
+  "@editor.route_tape.action_goals": {
+    "x-openggf": {
+      "sourceHash": "6da590b2a1833b5370ab11dcb702fe94f4c262560b3389fe138b0bb215d07795",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_guard_off": "Treffer und Übergänge erlauben",
+  "@editor.route_tape.action_guard_off": {
+    "x-openggf": {
+      "sourceHash": "1cb30f740a0a33e9d232b92691536bd77cd4c447c35b741565ecfad1d120146c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_guard_safe": "Route schützen: keine Treffer, Tode oder unerwarteten Übergänge",
+  "@editor.route_tape.action_guard_safe": {
+    "x-openggf": {
+      "sourceHash": "042eb53bff0c5a064362e2ab7d72778b80f51e8d8a6ce0d99688d2aa3b394ec7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_insert": "Einfügen",
+  "@editor.route_tape.action_insert": {
+    "x-openggf": {
+      "sourceHash": "30da9ce264069125238d1340c96091bdca46fce1473f7b5b5f0c287865d1f36d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_insert_rows": "Zeilen einfügen",
+  "@editor.route_tape.action_insert_rows": {
+    "x-openggf": {
+      "sourceHash": "65bc07d3c091afca4dddf5c89b3b5a66c8747afda7db5783241d2ebb83c62ebe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_keep_editing": "Weiter bearbeiten",
+  "@editor.route_tape.action_keep_editing": {
+    "x-openggf": {
+      "sourceHash": "1f8acd40a99f32895cf73d9b2d20334e08a92e65167a68267811e6ed797172d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_mark": "Auswahl markieren",
+  "@editor.route_tape.action_mark": {
+    "x-openggf": {
+      "sourceHash": "4e794aeabdb4a7c0ef6b9e999d9757094e0a00c11a0dd2ba283c984fd98d203e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_menu": "Routenmenü",
+  "@editor.route_tape.action_menu": {
+    "x-openggf": {
+      "sourceHash": "84d8b737e88fbe97ae5c2356a03294ae0e0566b1947df172b6b34959cdde1ebe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_new": "Neue Route",
+  "@editor.route_tape.action_new": {
+    "x-openggf": {
+      "sourceHash": "53ec031fd80a7e7958e24b025fd20d87c44d9c8267929babe8f3c6045101002a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_next_fact": "Nächster Fakt",
+  "@editor.route_tape.action_next_fact": {
+    "x-openggf": {
+      "sourceHash": "6dff5c0f356363b17a00788168350240387539a93ad1517ed26ba13bb397f376",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_open": "Route öffnen",
+  "@editor.route_tape.action_open": {
+    "x-openggf": {
+      "sourceHash": "ac729db4cd2b590133317fc0349c37ab3b5406462bb62fb8d06873c18c16cb5e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_plan": "Planen",
+  "@editor.route_tape.action_plan": {
+    "x-openggf": {
+      "sourceHash": "76f4337d60af8e9b3060e6cba4223239e610ac5a81752c28aa7bbfa36c8f9967",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_redo": "Wiederherstellen",
+  "@editor.route_tape.action_redo": {
+    "x-openggf": {
+      "sourceHash": "cc1795007438ab8456a8bda800b923187b62d90dc9e3d6dec87d2c5661a05831",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_remove_leg": "Abschnitt {leg} entfernen",
+  "@editor.route_tape.action_remove_leg": {
+    "x-openggf": {
+      "sourceHash": "e6b253f2103ade1eab800970b9fa648313fb1f1494aebcd90317d200fa7dbcc9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_repair": "Reparieren",
+  "@editor.route_tape.action_repair": {
+    "x-openggf": {
+      "sourceHash": "72228fe693b7f3e9b2d140f30416a13407ec3394fbfabb9b8ae09a123d9f6d05",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_replay": "Abspielen",
+  "@editor.route_tape.action_replay": {
+    "x-openggf": {
+      "sourceHash": "868b942fbbf5cb72aa3b01e64b4d608e938ac0389227ff6d3107585f545d311b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_rows": "Zeilenaktionen",
+  "@editor.route_tape.action_rows": {
+    "x-openggf": {
+      "sourceHash": "71b50c8655880ab263bd4461f3c29ba4e4e9a63c733ec2fd7592fa5db8305a53",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_save": "Qualifiziert speichern",
+  "@editor.route_tape.action_save": {
+    "x-openggf": {
+      "sourceHash": "cfd9ce64a6e1dfc174c97b737371c49353add93d5ba90d34461fa89517b46134",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_save_draft": "Entwurf speichern",
+  "@editor.route_tape.action_save_draft": {
+    "x-openggf": {
+      "sourceHash": "d1796eb3777282e56aa58499d1b79259912bb47b68623098ddf6810f4c6cbb9c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_scan": "Objekte hier scannen",
+  "@editor.route_tape.action_scan": {
+    "x-openggf": {
+      "sourceHash": "bac61e6cb0b8ac27c54eb540bd66bbd0d9216d1986f5f1d4cb0a32a97b98b16c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_toggle": "Taste umschalten",
+  "@editor.route_tape.action_toggle": {
+    "x-openggf": {
+      "sourceHash": "32f206fee9ab19592b470d56f165edf1bbe06d8f31103c1dcefa1d7d4dab9f7c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_undo": "Rückgängig",
+  "@editor.route_tape.action_undo": {
+    "x-openggf": {
+      "sourceHash": "dd67cc58c40c2d2203d72f0f91074afa02bc2bb439dd9cf9fa43e09d96b4b9f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_use_attempt": "Besten Versuch nutzen",
+  "@editor.route_tape.action_use_attempt": {
+    "x-openggf": {
+      "sourceHash": "71ca139f3fcc78a7998da5f27408ba1a3dd44d8e6084853453677bfd16769730",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.anchor_boundary": "Beobachtete Grenze",
+  "@editor.route_tape.anchor_boundary": {
+    "x-openggf": {
+      "sourceHash": "44090f6e0afcf605a5d852e0a8282f16d6de821f1428320f0ccb4508d62cc1ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.anchor_help": "ENGINE- und BIZHAWK-Anker müssen dieselbe erste Spielgrenze bezeichnen. Abspielen prüft den Engine-Anker; Exportieren prüft den nativen Zeugen-Hash. Vorläufige Export-Blocker lassen sich hier nicht aufheben.",
+  "@editor.route_tape.anchor_help": {
+    "x-openggf": {
+      "sourceHash": "da3562ef48c69a95e0ea6868a1bad7ecf366d1fe08e0a80fb2ac5fc0205c32eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.anchor_hint": "Beobachtete Anker abgeschlossener Zeilen verwenden.",
+  "@editor.route_tape.anchor_hint": {
+    "x-openggf": {
+      "sourceHash": "307b51cf1f9d379b1ac6a43dedd11b62b4e770f1e640b2fe316ff5cbbcbfadc8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.apply_anchors": "Anker anwenden",
+  "@editor.route_tape.apply_anchors": {
+    "x-openggf": {
+      "sourceHash": "b539eafa11f72be625dac2bc80b1e7bb0074af0f2d209e48baa830885d96de14",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.bizhawk_none": "BizHawk-Nachweis: keiner",
+  "@editor.route_tape.bizhawk_none": {
+    "x-openggf": {
+      "sourceHash": "6a92caf469ecbba12de97f5d3c456bffde316314d7a07deb00d4aa34cf32c2d1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.button_down": "Unten",
+  "@editor.route_tape.button_down": {
+    "x-openggf": {
+      "sourceHash": "3d903d07b96fdc6b2b0f39db63df5e6cd796bd2f25a29728c534444cc9724d8a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.button_left": "Links",
+  "@editor.route_tape.button_left": {
+    "x-openggf": {
+      "sourceHash": "591bd8b4e2138414d421127baab9c61cacb272859e0070cb5382b845eb5463f4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.button_right": "Rechts",
+  "@editor.route_tape.button_right": {
+    "x-openggf": {
+      "sourceHash": "fe0aa8f47a331da1fc6d8f44d1aad6a4e85013b57cc190e019e70873fb923e58",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.button_start": "Start",
+  "@editor.route_tape.button_start": {
+    "x-openggf": {
+      "sourceHash": "75e9475e825e7199478021cdd8b2391272f122a01be85baedd4b41dcc7f3b5eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.button_up": "Oben",
+  "@editor.route_tape.button_up": {
+    "x-openggf": {
+      "sourceHash": "e11e0649230746d6a5118fb55aa3253cffe66ec00fcba53e53e25be253ae6fd0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.changed_anchors": "Abspielen, um geänderte native Anker zu prüfen",
+  "@editor.route_tape.changed_anchors": {
+    "x-openggf": {
+      "sourceHash": "f8ae62d0898e18befb5e14762770650b8afd62691b46785a4a55c1b8bea544ec",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.competition_unavailable": "Lade S2 REV01, um den Wettkampfmodus zu nutzen.",
+  "@editor.route_tape.competition_unavailable": {
+    "x-openggf": {
+      "sourceHash": "acffa381622533996998449c2e522e2da0cb8407f9e612e9ad0f0416d247861b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.continuation": "Fortsetzung",
+  "@editor.route_tape.continuation": {
+    "x-openggf": {
+      "sourceHash": "5d9e6a6ed5dc0f2e62198ce9dc9719f0920f67c066d5eb57112a580da7fe376b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.empty_tape": "Die Route enthält keine Zeilen.",
+  "@editor.route_tape.empty_tape": {
+    "x-openggf": {
+      "sourceHash": "1d8d65ab3a37eb8cf2c8bb8f988dd725820d8ff78f561e413a828f74ca0d9a2d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.engine_rows": "Engine-Zeilen",
+  "@editor.route_tape.engine_rows": {
+    "x-openggf": {
+      "sourceHash": "5b568b46af5e7cb5fd56c8b7bfdfeaf0acef557b94e709d31650119fcfcb3151",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.export_blocked_short": "Export gesperrt — vorläufige Route",
+  "@editor.route_tape.export_blocked_short": {
+    "x-openggf": {
+      "sourceHash": "9a81d8586d2960c162d3f1faa13af2f1a6b08a4cb2807b1bd84c06e6f005d346",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.export_exists": "Wähle eine neue Filmdatei; der Export überschreibt keine vorhandenen Dateien.",
+  "@editor.route_tape.export_exists": {
+    "x-openggf": {
+      "sourceHash": "25a99507c0e627815b03005826f2f27e5dbe0ff0d2da32b9f15273985305da3b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_donor": "Quellspiel",
+  "@editor.route_tape.fact_donor": {
+    "x-openggf": {
+      "sourceHash": "fe12f284c18d87a3b3af051e6d63f63ac587eae514bcebf4b202934ed4d6861b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_goals": "Ziele",
+  "@editor.route_tape.fact_goals": {
+    "x-openggf": {
+      "sourceHash": "6da590b2a1833b5370ab11dcb702fe94f4c262560b3389fe138b0bb215d07795",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_help": "Faktenschlüssel stammen vom S2-Beobachter. Scanne am Cursor, um vorhandene Werte zu prüfen; fehlende Schlüssel erfüllen nie ein Faktenprädikat.",
+  "@editor.route_tape.fact_help": {
+    "x-openggf": {
+      "sourceHash": "656a98b81cca8b9f70f68e7f25c4c5d2ab29fe7a1f80c2c91aa60a4ba8d7e72b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_key": "Faktenschlüssel",
+  "@editor.route_tape.fact_key": {
+    "x-openggf": {
+      "sourceHash": "cc1cc7726e045667bfd61f3855c71bd9edfb0e42e396ddadd8c0f83414f5f119",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_level": "Level",
+  "@editor.route_tape.fact_level": {
+    "x-openggf": {
+      "sourceHash": "059f6c36e8e889d3c325d8ef8416a25bf458695dddb691405e3ffc9b18d5ee87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_native_check": "Native Prüfung",
+  "@editor.route_tape.fact_native_check": {
+    "x-openggf": {
+      "sourceHash": "65fa36a1c3063942437a4647aa8e82b86931d540810727c7b35c62ceb2d7eb23",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_native_entry": "Nativer Einstieg",
+  "@editor.route_tape.fact_native_entry": {
+    "x-openggf": {
+      "sourceHash": "9a4e31c6a7ac4ea8ba79290b69f433e355eb3cd355de56833911a23c43ac5566",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_native_lag": "Nativer Lag",
+  "@editor.route_tape.fact_native_lag": {
+    "x-openggf": {
+      "sourceHash": "3b1e33b8ed4ce3cdc4c241dee5cf82d63690616f7a625476d192c3826f002213",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_rom": "ROM",
+  "@editor.route_tape.fact_rom": {
+    "x-openggf": {
+      "sourceHash": "4854d7aebee9262db64c6b382a1c8b61796bd40415c17c9604b545d93f74da75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_roster": "Aufstellung",
+  "@editor.route_tape.fact_roster": {
+    "x-openggf": {
+      "sourceHash": "a1396ab0a68a5c7b855b292b2825a7c09eb3b20551331a0eef1927781dd7653f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_scene_detail": "Deckt ab",
+  "@editor.route_tape.fact_scene_detail": {
+    "x-openggf": {
+      "sourceHash": "3823f86a48ebd9fd62910df199e849a7d2daca85c8a05a018c03be47c3c11509",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_scene_track": "Szenenspur",
+  "@editor.route_tape.fact_scene_track": {
+    "x-openggf": {
+      "sourceHash": "c804e7796ef80b3b8b9c3412b7689efdcb52aa23a35bb2dcb1db3da8b9359408",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_start": "Start",
+  "@editor.route_tape.fact_start": {
+    "x-openggf": {
+      "sourceHash": "75e9475e825e7199478021cdd8b2391272f122a01be85baedd4b41dcc7f3b5eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_value": "Gleich",
+  "@editor.route_tape.fact_value": {
+    "x-openggf": {
+      "sourceHash": "89a7c58cc7a4bb75d900cd81506337c7276a961f6f870b6018da684ba22c9ecc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_vint": "Start-V-Int",
+  "@editor.route_tape.fact_vint": {
+    "x-openggf": {
+      "sourceHash": "4a37b7f2c495c4796583375e2728ad16f5fcfd8e309fb6bed8d1c6971a0201cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.fact_width": "Breite",
+  "@editor.route_tape.fact_width": {
+    "x-openggf": {
+      "sourceHash": "15af071c9402194ab6abc894aa40e43f97470d37f7f77f9c302a59327aae1dce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_act": "Akt",
+  "@editor.route_tape.field_act": {
+    "x-openggf": {
+      "sourceHash": "262ffe87dfd8c5ce0f7a771a8cbc1f79680a685f5475fc67cde422932e4d2df8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_count": "Zeilen",
+  "@editor.route_tape.field_count": {
+    "x-openggf": {
+      "sourceHash": "c47df1dcf16a3ebf08b99c85074547b9e155bf2248df090a631a2a945c325328",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_entry": "Einstieg",
+  "@editor.route_tape.field_entry": {
+    "x-openggf": {
+      "sourceHash": "8d1a306fad2c0462c2347e3666262f6ad9ef55498afafdb7c730f3bbf084289a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_first_editable": "Erste bearbeitbare Zeile",
+  "@editor.route_tape.field_first_editable": {
+    "x-openggf": {
+      "sourceHash": "a604eb9aca5f442cdfb3eea231fdeb43bb80c4ac7903cf57ecbb5953a480e511",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_game": "Spiel",
+  "@editor.route_tape.field_game": {
+    "x-openggf": {
+      "sourceHash": "cc57226c8885a760b95edca0918bde1a4b358184eca740ec9d10973b14cb3a9a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_goals": "Zielprogramm",
+  "@editor.route_tape.field_goals": {
+    "x-openggf": {
+      "sourceHash": "6ab4fa5ce740113df2f0ed0e29df3915e9cbea710216cf8b325489b4c1285edd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_host": "Host",
+  "@editor.route_tape.field_host": {
+    "x-openggf": {
+      "sourceHash": "9acf58082ea88de8a2444c06d87c48ce02db7ea8340766bebff58357b7e4cf5c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_goal": "Ziel",
+  "@editor.route_tape.field_leg_goal": {
+    "x-openggf": {
+      "sourceHash": "fca220f5a1050145a9dc04e54aafd0e1e1889a4962e47c6534f53968c4a7318e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_id": "Abschnitts-ID",
+  "@editor.route_tape.field_leg_id": {
+    "x-openggf": {
+      "sourceHash": "2ad6403971d69059b1b220319c7ec4ee9b700ab401956b606572e81313962da8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_interaction": "Interaktion",
+  "@editor.route_tape.field_leg_interaction": {
+    "x-openggf": {
+      "sourceHash": "0d3019916ebfd9e41bb4123cec593a5a24227e01d8c1174eda9e65bd8f6276a8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_phase": "Phase",
+  "@editor.route_tape.field_leg_phase": {
+    "x-openggf": {
+      "sourceHash": "68a2b3f387f0d5d7d6204893a3c4b72216b442fa095ca82473a84f4c8d175d69",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_player": "Spieler",
+  "@editor.route_tape.field_leg_player": {
+    "x-openggf": {
+      "sourceHash": "c1eccb0c49393894470c0c3c04a209ad3467998e19648f923ff0bdacbe5f41ae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_radius": "Bereichsradius",
+  "@editor.route_tape.field_leg_radius": {
+    "x-openggf": {
+      "sourceHash": "d0c951e5299d5ee95b6a3cc4f220239a4ee1005e5da54e2e16cebe59ec3493cb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_rows": "Maximale Zeilen",
+  "@editor.route_tape.field_leg_rows": {
+    "x-openggf": {
+      "sourceHash": "f8d9af588a39d79c3cd209a62a92602955c4695b08879646a9b717f9595966db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_target": "Zielobjekt",
+  "@editor.route_tape.field_leg_target": {
+    "x-openggf": {
+      "sourceHash": "7507ba51282c2072f8d96abb9087c018338ded5f6c4834f7ea4795ce0b646362",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_until": "Mitfahren oder halten bis",
+  "@editor.route_tape.field_leg_until": {
+    "x-openggf": {
+      "sourceHash": "e53037ed9b30915fa38eaa7892acd0af9506c2eea7e5c5f48165127e638bfef9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_x": "X",
+  "@editor.route_tape.field_leg_x": {
+    "x-openggf": {
+      "sourceHash": "3b3f5e91bedb2120d371581b6e4201e846ee94c0e95b6a542661e4e2a450b9da",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_leg_y": "Y",
+  "@editor.route_tape.field_leg_y": {
+    "x-openggf": {
+      "sourceHash": "0e9ee37bde6d69408acff4899b030df2dc16ea0543d5753203fed4cbd526ad6f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_main": "Spieler 1",
+  "@editor.route_tape.field_main": {
+    "x-openggf": {
+      "sourceHash": "f42f2f9b8432c08337ff9ddab84d227becbf9075a81bfb110364a353ab84dc35",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_manifest": "Routen-Manifest",
+  "@editor.route_tape.field_manifest": {
+    "x-openggf": {
+      "sourceHash": "b8a02e78c099701c8ff7876422da83edf3602581d969a0ac128137cdfdf44797",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_max_authored": "Max. Suchzeilen",
+  "@editor.route_tape.field_max_authored": {
+    "x-openggf": {
+      "sourceHash": "4651a67ab5610bf1c889a491fe94fd1a0b44f112efb24fb69b632a4372767ff1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_max_windows": "Max. Reparaturfenster",
+  "@editor.route_tape.field_max_windows": {
+    "x-openggf": {
+      "sourceHash": "087df2e4cd66823324192a108717852f026208db0467c200eaf8dbbde75e9a11",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_movie": "BizHawk-Film",
+  "@editor.route_tape.field_movie": {
+    "x-openggf": {
+      "sourceHash": "cb087a59c336e3a7cdb0ee390869488592fc92a249193f76291f695f6ac7cc2f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_plan_from": "Zeilen behalten vor",
+  "@editor.route_tape.field_plan_from": {
+    "x-openggf": {
+      "sourceHash": "623525ae5d4fc3ff7ce3477114db984e834b4b4a36c5732b44ef8ff409927b22",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_reference": "Referenz",
+  "@editor.route_tape.field_reference": {
+    "x-openggf": {
+      "sourceHash": "95beec566d4115186e9505905ef134d46638c39fbf409d218c645e02e41fe561",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_reference_path": "Referenzdatei",
+  "@editor.route_tape.field_reference_path": {
+    "x-openggf": {
+      "sourceHash": "8a43de775eb811c92b47f0bc5fce4118aba7be32fad347e10fbc3818793c6791",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_reference_rows": "Zu verwendende Filmzeilen",
+  "@editor.route_tape.field_reference_rows": {
+    "x-openggf": {
+      "sourceHash": "e3f5b76e2bacd8b590c1879939c17fe3fb581dc07ab1b99bb7ce536d070f5fd6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_row": "Zeile",
+  "@editor.route_tape.field_row": {
+    "x-openggf": {
+      "sourceHash": "02022728c3723d7ad626236563270c33bda66213ccbc79bde8198b36ba843ba1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_sidekick": "Spieler 2 (leer für keinen)",
+  "@editor.route_tape.field_sidekick": {
+    "x-openggf": {
+      "sourceHash": "f0f43cdc583f1e345297a3b85b32cc3743f66691b1cc2024404a01dbb310d801",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_template": "Neue Zeilen",
+  "@editor.route_tape.field_template": {
+    "x-openggf": {
+      "sourceHash": "ba6c360989cd31a1906b70e5448e5b6d9ada01a7ba2572db88518a169ee59064",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_track_movie": "Film, aus dem die Spur aufgenommen wurde",
+  "@editor.route_tape.field_track_movie": {
+    "x-openggf": {
+      "sourceHash": "fabfe65f4bee644b12154acbae1e9ce0abb7c31b025cd6393601d5a670fffe86",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_vint": "Start-V-Int",
+  "@editor.route_tape.field_vint": {
+    "x-openggf": {
+      "sourceHash": "4a37b7f2c495c4796583375e2728ad16f5fcfd8e309fb6bed8d1c6971a0201cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_width": "Breite",
+  "@editor.route_tape.field_width": {
+    "x-openggf": {
+      "sourceHash": "15af071c9402194ab6abc894aa40e43f97470d37f7f77f9c302a59327aae1dce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_window_from": "Referenz folgen ab Zeile",
+  "@editor.route_tape.field_window_from": {
+    "x-openggf": {
+      "sourceHash": "d10d6fd9535dde791bec7d1ed11f967e05adef0c71c6cbb4bb248dbb9f8f06bf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_window_to": "Bis Zeile (leer: Ende)",
+  "@editor.route_tape.field_window_to": {
+    "x-openggf": {
+      "sourceHash": "971c6e8a2087eff298258426a5ed4c9e4bfae5fdac0dad12a17e588ea348952c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.field_zone": "Zonenindex",
+  "@editor.route_tape.field_zone": {
+    "x-openggf": {
+      "sourceHash": "5390c97b3fe46eecea99cf668783b8097b54bdef4e0b96cb0521ead7603d2942",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_attached": "{player} {kind} an {target}",
+  "@editor.route_tape.goal_attached": {
+    "x-openggf": {
+      "sourceHash": "650165505e49ca066e7e71d8447f52b156fe4ac83c3f4f87a77f52384fc42bab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_boundary": "Nächsten Level betreten",
+  "@editor.route_tape.goal_boundary": {
+    "x-openggf": {
+      "sourceHash": "0a939b2086966007f236c39f941690113618ad6df349b80ec3da501dcbb3e9f0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_defeated": "{target} besiegt",
+  "@editor.route_tape.goal_defeated": {
+    "x-openggf": {
+      "sourceHash": "5f9238f0cf08758dae0dd874ec6ae82bbc7b101dd0335ac6e6e372d01a7fd10c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_level": "Level Zone {zone} Akt {act}",
+  "@editor.route_tape.goal_level": {
+    "x-openggf": {
+      "sourceHash": "66fc59dba9d943114d97794922604f5b93a970d2191837571a17a72128e0246b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_phase": "{target} in Phase {phase}",
+  "@editor.route_tape.goal_phase": {
+    "x-openggf": {
+      "sourceHash": "658d34a6e8a567e62ba454e62fa193841d34368c8ac6615d4ff2fb0d8272254f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_reach": "{player} erreicht {left},{top} bis {right},{bottom}",
+  "@editor.route_tape.goal_reach": {
+    "x-openggf": {
+      "sourceHash": "d6589f6e07e9eac9886e20f3206041b471df02542fc6ccecfcc24bf7d691e3fd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_riding": "{player} fährt auf {target}",
+  "@editor.route_tape.goal_riding": {
+    "x-openggf": {
+      "sourceHash": "9f34099bca7cb2da3ee0c57f9cd6158cca856cdcf36b27afebe4a7991c2950d1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_settled": "{player} kommt zur Ruhe",
+  "@editor.route_tape.goal_settled": {
+    "x-openggf": {
+      "sourceHash": "46f8e119a6d0bd759656cd11826ae2575ba1856f4402be552f0af419ca51443c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goal_within": "{goal} innerhalb von {rows} Zeilen",
+  "@editor.route_tape.goal_within": {
+    "x-openggf": {
+      "sourceHash": "683e04dcf0de822dc18db2415062f041547980dc3defa9bf0e0afeed8b87084e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goals_none": "Keine; Abspielen prüft nur die Zeilen",
+  "@editor.route_tape.goals_none": {
+    "x-openggf": {
+      "sourceHash": "91d27ea12e96b45de43d80030a85ad02ab353af84d85b848172133d988b899fd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goals_text_too_long": "Dieses Zielprogramm ist zum Bearbeiten als Text zu lang; füge stattdessen Abschnitte hinzu oder entferne sie.",
+  "@editor.route_tape.goals_text_too_long": {
+    "x-openggf": {
+      "sourceHash": "ac3980e54d618c070472eb585e56349e265b16feba7ba6f3ecf5a04acc142361",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.host_competition": "S2-Wettkampf (Titel > 2P-Menü)",
+  "@editor.route_tape.host_competition": {
+    "x-openggf": {
+      "sourceHash": "7115ff041ecfc2f6e6d791de542c1fddf0ad1a05b10ae40acb478c5d1a65ac7c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.host_level": "Level-Einstieg",
+  "@editor.route_tape.host_level": {
+    "x-openggf": {
+      "sourceHash": "b5ffd30307348c80bd34da8c180e660a0d74d084ef6f9954d1628d489ed3f641",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_air": "Luft",
+  "@editor.route_tape.hud_air": {
+    "x-openggf": {
+      "sourceHash": "e59aea651c65d2a65cafd800795b798510f25bd64ba19998866c0e52ae14412a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_button_word": "Taste",
+  "@editor.route_tape.hud_button_word": {
+    "x-openggf": {
+      "sourceHash": "e050c224495c11d8af46f032e9a97395366cc9ee7a4719e83243d3071dee4d2f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_goal_legs": "Ziele: {legs} Abschnitte (F2 für Details)",
+  "@editor.route_tape.hud_goal_legs": {
+    "x-openggf": {
+      "sourceHash": "b331be1e64874f133294db5aba99d9025ec16a698c71f001b32e4c525c13a63f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_ground": "Boden",
+  "@editor.route_tape.hud_ground": {
+    "x-openggf": {
+      "sourceHash": "226b71e741bd5c0e360898125d1a68074ac7cdc17ee0ab8a38614d8d4afa5e6a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_held": "gedrückt",
+  "@editor.route_tape.hud_held": {
+    "x-openggf": {
+      "sourceHash": "5fe1de3d4f3eed107d4b420ca443dec18d8b1e06cedd24b0e29b26928cca3665",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_mode_editing": "ZEILEN",
+  "@editor.route_tape.hud_mode_editing": {
+    "x-openggf": {
+      "sourceHash": "61f60358e0c6248d9854bc5399423e7697b11a683201afb2ae0be22294f6824c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_mode_job": "WORKER",
+  "@editor.route_tape.hud_mode_job": {
+    "x-openggf": {
+      "sourceHash": "df500be12bb404977d0617a342a38a87a48410168a54a9a9f2338a8732b24ee9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_mode_selecting": "AUSWAHL",
+  "@editor.route_tape.hud_mode_selecting": {
+    "x-openggf": {
+      "sourceHash": "f246960886c297de72d0319dedb429acd1e394252a7987b5d44040b808105bef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_native_caps": "NATIV · NUR ANZEIGE",
+  "@editor.route_tape.hud_native_caps": {
+    "x-openggf": {
+      "sourceHash": "4279b8d5a45cfd889d06ea3f06a1655612a6e2d78bd67436b05d5bdcd496ed9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_path_other_level": "Lade den Level der Route, um ihren Pfad zu sehen.",
+  "@editor.route_tape.hud_path_other_level": {
+    "x-openggf": {
+      "sourceHash": "cabbee68d524a269124e247a787d18f7d968253cea9afa1181109ffee90046cc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_path_stale": "Pfad stammt aus einer früheren Bearbeitung; zum Aktualisieren abspielen.",
+  "@editor.route_tape.hud_path_stale": {
+    "x-openggf": {
+      "sourceHash": "6ebe8cfeda28a48b6e2094776705594931228de81509bb7a38022c89d9ec4f2b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_plate": "Routen",
+  "@editor.route_tape.hud_plate": {
+    "x-openggf": {
+      "sourceHash": "343e2f836253a5ebbb337803bcdd8b6763038ef722a61d703fdaf2d3fea92365",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_released": "losgelassen",
+  "@editor.route_tape.hud_released": {
+    "x-openggf": {
+      "sourceHash": "3c0c805148ed5fd506dddfde4116ea4699c36b65e1323a0fecb0c3045acb3e4b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_row": "Zeile {row} von {rows} · {pad} {button} {state}",
+  "@editor.route_tape.hud_row": {
+    "x-openggf": {
+      "sourceHash": "437bdda9a75bef947fdf75c9772bf6cbff399386687d1e920a8a7dd90f71e966",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_row_button": "Zeile / Taste",
+  "@editor.route_tape.hud_row_button": {
+    "x-openggf": {
+      "sourceHash": "77ddd56c80e4849bb89a5e2b3aac0023c96818b2d4a169b2162a95aa64d704a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_row_word": "Zeile",
+  "@editor.route_tape.hud_row_word": {
+    "x-openggf": {
+      "sourceHash": "02022728c3723d7ad626236563270c33bda66213ccbc79bde8198b36ba843ba1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_selection": "{rows} Zeilen markiert",
+  "@editor.route_tape.hud_selection": {
+    "x-openggf": {
+      "sourceHash": "f6dbc6cab4aff71ee4b5800d0284576ef4762dceb764f49e5ef7e017d73bc969",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_sidekick": "S2",
+  "@editor.route_tape.hud_sidekick": {
+    "x-openggf": {
+      "sourceHash": "c9d70d6cc4fdd4110d22474140327b64ebf895cd7eaf2abf425481b1cda4d61b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.hud_title": "ROUTEN",
+  "@editor.route_tape.hud_title": {
+    "x-openggf": {
+      "sourceHash": "5903ba62142f0012c2ae075812a99c81b7d23044be8a951b646616ac84068df2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.insert_count_range": "Füge mindestens eine Zeile ein und bleibe innerhalb des Bandlimits.",
+  "@editor.route_tape.insert_count_range": {
+    "x-openggf": {
+      "sourceHash": "18fb7fb80eab46c26bee7248e98e70c7e1af3644b7024c6624079881e33bcaa8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.job_already_running": "Ein Routenauftrag läuft bereits; brich ihn zuerst ab.",
+  "@editor.route_tape.job_already_running": {
+    "x-openggf": {
+      "sourceHash": "291d2e7533b524ddcef27f841c73e276d3b6dee5ec1858ac5ac33719b4407c09",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.jobs_unavailable": "Routen-Wiedergabe ist in diesem Host nicht verfügbar.",
+  "@editor.route_tape.jobs_unavailable": {
+    "x-openggf": {
+      "sourceHash": "ae3ee9887122c4af0c7e651e7233097ba0e7865dd2d25997aa474f860c169f60",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.leg_hint": "Spieler und Prädikat wählen.",
+  "@editor.route_tape.leg_hint": {
+    "x-openggf": {
+      "sourceHash": "5662349b68828aadb7c0a2745f84137c5ecfa16337b2d1141986ad9512509821",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.level_settings": "Level-Einstellungen",
+  "@editor.route_tape.level_settings": {
+    "x-openggf": {
+      "sourceHash": "1978e10ae02277ec407773521edd2d77d8e12df433e96d5aab81c82ef468c58b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.level_value": "Zone {zone} Akt {act}",
+  "@editor.route_tape.level_value": {
+    "x-openggf": {
+      "sourceHash": "4004e1e21b76ee01d34bfe77d64fcd60c79e2f69644051ed6902b104d1e7dfeb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.locked_prefix": "Gesperrtes Präfix",
+  "@editor.route_tape.locked_prefix": {
+    "x-openggf": {
+      "sourceHash": "3d49ddab31a65bd9a165558e80b85a615daf515fc54f9bcdfa15759e6e110312",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.missing_anchors": "Vor dem Export beobachtete native Anker hinzufügen",
+  "@editor.route_tape.missing_anchors": {
+    "x-openggf": {
+      "sourceHash": "102da5da24c98025818039b177137b34b5ce5a758be755cd78ea6fe21c96ce7f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.movement_objects": "Bewegung und Objekte",
+  "@editor.route_tape.movement_objects": {
+    "x-openggf": {
+      "sourceHash": "47ea45033f94a9d0cb8cc78b5f94495eb10740f92cef1f01aac331177b910fb2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_anchors": "Native Anker",
+  "@editor.route_tape.native_anchors": {
+    "x-openggf": {
+      "sourceHash": "298b37b5abb36a03b94a5f5488a90555e9aa829fcc60a4bef92864b4ff76e00e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_check_needed": "Für diese Zeilen erforderlich",
+  "@editor.route_tape.native_check_needed": {
+    "x-openggf": {
+      "sourceHash": "5444e5f60587cf58feb6e301b34fdea9ac92409434590dce6691b393655ce655",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_diverged": "Abweichung in Zeile {row}: {reason}",
+  "@editor.route_tape.native_diverged": {
+    "x-openggf": {
+      "sourceHash": "6ec34ebfc14058c42e494e92f9c46f09f199f71514e11b862fbd547cfa29d4ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_diverged_engine_qualified": "Engine-qualifiziert, nativ abgewichen in Zeile {row}: {reason}",
+  "@editor.route_tape.native_diverged_engine_qualified": {
+    "x-openggf": {
+      "sourceHash": "c2801bec5b62208ef2dad491b9d4c42ac229e100d18431c4f9a2a5f6f95e1f00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_entry_none": "Keiner aufgezeichnet",
+  "@editor.route_tape.native_entry_none": {
+    "x-openggf": {
+      "sourceHash": "c23355aa06c5a804cd3e429c0435508b235000880e8be963fab1eab2288e15b4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_entry_value": "{movie}, {rows} Präfixzeilen",
+  "@editor.route_tape.native_entry_value": {
+    "x-openggf": {
+      "sourceHash": "445b39a8264fd7fdf1dda5cabd0bcb118acdd07a9c918a2dc5789bc30f4d0628",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_heading": "Native Beobachtungen (nur Anzeige)",
+  "@editor.route_tape.native_heading": {
+    "x-openggf": {
+      "sourceHash": "59d2c06275142f98e220e264d15d7ee2d9f429e8d723e3ef707692f261c39be0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_lag_none": "Keiner beobachtet",
+  "@editor.route_tape.native_lag_none": {
+    "x-openggf": {
+      "sourceHash": "4299517a6dcb86c2daedbf48493407f91efe54dd28e8d48cd49bb0b7a7c367e5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_lag_value": "{count} Lag-VBlanks; {stale} für anderen Inhalt aufgezeichnet",
+  "@editor.route_tape.native_lag_value": {
+    "x-openggf": {
+      "sourceHash": "4d72e6e7b8024f07a8676e132dc06683cc2747006dd82d71af5a530f908004c4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_other_content": "{verdict} (anderer Inhalt)",
+  "@editor.route_tape.native_other_content": {
+    "x-openggf": {
+      "sourceHash": "21ac622c2a919b71a8680307dc99e58d1ec6b1ad0c4b383ae521bb11fe15311f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_passed": "Bestanden",
+  "@editor.route_tape.native_passed": {
+    "x-openggf": {
+      "sourceHash": "43ee5b740f17ba3a4e8aa7c2cac526759069bad1d5bc6ac7202ff8b7122e0d52",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_rows": "Native Zeilen",
+  "@editor.route_tape.native_rows": {
+    "x-openggf": {
+      "sourceHash": "12be8d8f8b82985289fe91d4f2798b59fcd9983092340f00916dce69ba01348d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.native_witness": "Nativer Zeuge",
+  "@editor.route_tape.native_witness": {
+    "x-openggf": {
+      "sourceHash": "ef1b0b4e23cb2daa911668457db85c8b8d23432cb69a7f30bce17ce85fc9d1db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.no_attempt": "Kein abgebrochener Reparaturversuch zum Verwenden vorhanden.",
+  "@editor.route_tape.no_attempt": {
+    "x-openggf": {
+      "sourceHash": "7165fb75beebc1d80bde5ae9481549b0ef95e76aa841495f94e5f5a8eb0ffde9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.no_placements": "Der Level hat keine platzierten Objekte.",
+  "@editor.route_tape.no_placements": {
+    "x-openggf": {
+      "sourceHash": "f056e3be0256b6f1c9c0010396c91eceb262239ca64ca2258e9b23a9083e74f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.no_route": "Öffne zuerst eine Route.",
+  "@editor.route_tape.no_route": {
+    "x-openggf": {
+      "sourceHash": "aef974ca1be5f6fb44e52878e02d65a8a99fe98e5d1e2abe1ea2a09940aa966e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.no_scene_rows": "Es sind keine Szeneneingaben geöffnet.",
+  "@editor.route_tape.no_scene_rows": {
+    "x-openggf": {
+      "sourceHash": "1b90a047343e0ec94d1a4d847280fe81b37e23df10565eb21b3ab1f0a060ecee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.not_a_manifest": "Wähle ein .route.json-Manifest.",
+  "@editor.route_tape.not_a_manifest": {
+    "x-openggf": {
+      "sourceHash": "1c52882fa7189cd439efa46e45aa3214d1638836c14807c0bd263356e6a1da2c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.note_discard": "Ungespeicherte Zeilenänderungen gehen verloren.",
+  "@editor.route_tape.note_discard": {
+    "x-openggf": {
+      "sourceHash": "c53f1c5192fe3b6f0feb8343915b80d8032a05bb874b9db8880c691e2423dd6b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.object_placed": "{type} bei {x},{y} · platziert #{index}",
+  "@editor.route_tape.object_placed": {
+    "x-openggf": {
+      "sourceHash": "7ab7e4c996e01ad94f350045bb0253a056a8a1e23c8d41c4c48482321900fdd6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.object_runtime": "{type} bei {x},{y} · zur Laufzeit erzeugt",
+  "@editor.route_tape.object_runtime": {
+    "x-openggf": {
+      "sourceHash": "2818d97107b2ca66ddfcfde8364d9a1abfe3bb40040cdda8b3a1837d302eb450",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.other_fact": "Anderer Schlüssel",
+  "@editor.route_tape.other_fact": {
+    "x-openggf": {
+      "sourceHash": "8bb28d344180f239de161e54ea9a98a4067861863ef92b323f180b90d9a3531a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.phase_needed": "Gib die Phase an.",
+  "@editor.route_tape.phase_needed": {
+    "x-openggf": {
+      "sourceHash": "910d3db95ba7713bb48036b5a41df4b44362df3249b0d6c4e3d76bc770c471df",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.placed_needs_level": "Lade den Level der Route, um ein platziertes Objekt zu wählen.",
+  "@editor.route_tape.placed_needs_level": {
+    "x-openggf": {
+      "sourceHash": "825d2e52f0a00a215416c0a0c208a7024f60ad315113e073f670bc14798c1373",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.plan_needs_legs": "Füge zuerst einen Zielabschnitt hinzu.",
+  "@editor.route_tape.plan_needs_legs": {
+    "x-openggf": {
+      "sourceHash": "dd5ab1e5f1a61a35051697116f4fea2a69e89e3aa2db2d1ff33073f8f2976032",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.prefix_locked": "Das geerbte Präfix ist gesperrt.",
+  "@editor.route_tape.prefix_locked": {
+    "x-openggf": {
+      "sourceHash": "9c025aef46bf501333df8356d3a88ffbb1525fbf4d4cfdc4f780cfcb7b1adc99",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.preview_none": "Keine Vorschau — zum Ansehen abspielen",
+  "@editor.route_tape.preview_none": {
+    "x-openggf": {
+      "sourceHash": "d925cc3fa7525bb7b195eb29101a9056e57dfb4bce7c0fc1790d272acab89d52",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_draft": "Entwurf; nicht qualifiziert",
+  "@editor.route_tape.qualification_draft": {
+    "x-openggf": {
+      "sourceHash": "d391f733009c9cd26d867728cb13bdd3b949e0a314802002da818ba4a72d8518",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_edited": "Bearbeitet; zum Qualifizieren abspielen",
+  "@editor.route_tape.qualification_edited": {
+    "x-openggf": {
+      "sourceHash": "79cbca41ec2849f937147bc010d7ef8048ce47912a04a37d8eef43767bab1083",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_empty": "Keine Route geöffnet",
+  "@editor.route_tape.qualification_empty": {
+    "x-openggf": {
+      "sourceHash": "4ec2c8381c1ad2018955665aa8c7ead9df85c881b8232e074d275d3cc2c4fc2d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_not_qualified": "Nicht qualifiziert: angehalten in Zeile {row}",
+  "@editor.route_tape.qualification_not_qualified": {
+    "x-openggf": {
+      "sourceHash": "349077edd74eac492378ded4b261d41f5f6c92f781968340f07da074637175d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_passes_unsaved": "Wiedergabe bestanden; nicht gespeichert",
+  "@editor.route_tape.qualification_passes_unsaved": {
+    "x-openggf": {
+      "sourceHash": "44c39d266b3c196638e92bbce8f70c747dfb5f5fcd0543d7e8c2cc77656ee4d6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_qualified": "Qualifiziert",
+  "@editor.route_tape.qualification_qualified": {
+    "x-openggf": {
+      "sourceHash": "d0f2dead3903740f194dbcead2afd269c91a56f29deaa29af90f00173b6ad318",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_scene": "Szeneneingaben; spiele die Szene zum Prüfen ab",
+  "@editor.route_tape.qualification_scene": {
+    "x-openggf": {
+      "sourceHash": "b7b62d6972c093795b63d6fe273c09b6d4535ac4524766b490b81ca52aab20e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_scene_edited": "Szeneneingaben bearbeitet; zum Abspielen anwenden",
+  "@editor.route_tape.qualification_scene_edited": {
+    "x-openggf": {
+      "sourceHash": "6253fed749933161c2c887c5b528e3aa2f2a5a6f27ce1b9cb661da33c90af797",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_unchecked": "Nicht abgespielt",
+  "@editor.route_tape.qualification_unchecked": {
+    "x-openggf": {
+      "sourceHash": "68aca32f3bc0ad556c1ef21f5e2205217d3871f7b46017fe8857b51f85bce68a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.qualification_unsupported": "Wiedergabe hier nicht möglich",
+  "@editor.route_tape.qualification_unsupported": {
+    "x-openggf": {
+      "sourceHash": "352f0810aa66622e99965cc0da3927fbe2f4245c898e5274836ada8cd5081ee4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.reference_other": "Andere Route, Skript oder Film",
+  "@editor.route_tape.reference_other": {
+    "x-openggf": {
+      "sourceHash": "d2a3f3a12399212a80906130562ec16eed1646c0d910e9f43e84796dc8143847",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.reference_rows_needed": "Gib an, wie viele Filmzeilen verwendet werden sollen.",
+  "@editor.route_tape.reference_rows_needed": {
+    "x-openggf": {
+      "sourceHash": "5e128f319a9b472d4ebc9028f3a7c94437b8e810ea11830855ffcfe52cda3184",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.reference_self": "Gespeicherte Zeilen dieser Route",
+  "@editor.route_tape.reference_self": {
+    "x-openggf": {
+      "sourceHash": "f85d9bee9aacf44f2f24945db39de6346c76a2f8a639d983e5818fcaf36e61d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.reference_track": "Eine aufgezeichnete Spur (.csv.gz) eines Films",
+  "@editor.route_tape.reference_track": {
+    "x-openggf": {
+      "sourceHash": "fbce759ff2a1bd400757630bdede03297dfb9e9923a8d54c6d79431c17868a6f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.reference_unsaved": "Speichere zuerst die Route oder wähle eine andere Referenz.",
+  "@editor.route_tape.reference_unsaved": {
+    "x-openggf": {
+      "sourceHash": "a26860dcadab404966fb4fce8d8fafdafa40692106a1b0b04d91fbe85b108db3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.repair_edited": "Zeilen wurden seit der letzten Reparatur geändert.",
+  "@editor.route_tape.repair_edited": {
+    "x-openggf": {
+      "sourceHash": "03ecc9dee7752c70f0447ffbfd53776d11e8ecc30748bede315dae53d862c728",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.repair_first_range": "Die erste bearbeitbare Zeile muss innerhalb der Route liegen.",
+  "@editor.route_tape.repair_first_range": {
+    "x-openggf": {
+      "sourceHash": "eac447ffeb781bcf1bd2ce71021529f64f15b9a9e497c2dde5b768e69acf273a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.repair_stale": "Zeilen wurden während der Reparatur geändert; erneut reparieren.",
+  "@editor.route_tape.repair_stale": {
+    "x-openggf": {
+      "sourceHash": "c91ba5663f82d42c9ce1e2a1e4d25e1791afdcbe8b6925c7acdfabd001714719",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.repair_stopped": "Reparatur in Zeile {row} angehalten: {reason}",
+  "@editor.route_tape.repair_stopped": {
+    "x-openggf": {
+      "sourceHash": "2e578f42d0572febfc1bf14e4b15facc11ad64ee63a9414e62fd5513eccd55ec",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.repair_summary": "{kept} von {original} Originalzeilen behalten ({share}%); {searched} Zeilen in {windows} Fenstern durchsucht",
+  "@editor.route_tape.repair_summary": {
+    "x-openggf": {
+      "sourceHash": "57ead6c7341fa41e40de05215531cae1f3ab7f80312fed2e40bad5546b268473",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.route_unsaved_first": "Speichere oder verwirf zuerst die offene Route.",
+  "@editor.route_tape.route_unsaved_first": {
+    "x-openggf": {
+      "sourceHash": "f268315703321bbfe2257eb91a41da93c07018ec46d6a3a8247557fc65fdccdb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.scan_none": "Keine aktiven Objekte melden nach Zeile {row} eine Fähigkeit.",
+  "@editor.route_tape.scan_none": {
+    "x-openggf": {
+      "sourceHash": "193a774cbc2168aea2201f5729309f154e90717f48f1619c8427095d6801a6db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.scene_rows_only": "Szeneneingaben werden auf ihre Szene angewendet, nicht als Route gespeichert oder abgespielt.",
+  "@editor.route_tape.scene_rows_only": {
+    "x-openggf": {
+      "sourceHash": "0a15db5256ab80f096947724fd45ebb8a4a67aac528d5d4bfb04916891907a60",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.setup_hint": "Host und Einstieg wählen.",
+  "@editor.route_tape.setup_hint": {
+    "x-openggf": {
+      "sourceHash": "aac4364b1f5cf8f03cea83ba18fe8abfebd350f6feb09c47452e3a66d2301edd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_input_rows": "Eingabezeilen bearbeiten",
+  "@editor.route_tape.stageplay_input_rows": {
+    "x-openggf": {
+      "sourceHash": "4467bc8c7dce20d461bf9eaf07bec26ccdb292f2e97f59deea93388bd926d161",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_no_rows": "Dieser Darsteller hat hier keine Eingabezeilen; plane zuerst eine Route.",
+  "@editor.route_tape.stageplay_no_rows": {
+    "x-openggf": {
+      "sourceHash": "b891f36b417f51e07fbc7a684e2cad7dcc01261ea7eecbb3d9272431cd341aab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_review_rows": "{rows} Controller-Zeilen ab Frame {from} geplant",
+  "@editor.route_tape.stageplay_review_rows": {
+    "x-openggf": {
+      "sourceHash": "1b6a01d3c6a241b70423e480def5594617ff92f37b8ca30da7b2e911364a70a4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_rows_applied": "Eingabezeilen als einen Rückgängig-Schritt angewendet; spiele die Szene zum Prüfen ab.",
+  "@editor.route_tape.stageplay_rows_applied": {
+    "x-openggf": {
+      "sourceHash": "1539a15afef487db97b6b8f5ac3fd055902a5c8f6c6e9faf38500511a517b367",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_rows_cue": "{actor} / Eingaben",
+  "@editor.route_tape.stageplay_rows_cue": {
+    "x-openggf": {
+      "sourceHash": "4203c5ed1b0e03055c910a5bb0eba04cb60f3f89e96423c9aadd3d63de60f34a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_rows_detail": "Frames {from} bis {to}",
+  "@editor.route_tape.stageplay_rows_detail": {
+    "x-openggf": {
+      "sourceHash": "fb51e85f1ef9f08230a7558add9a463c3837dfcd2d59a47fbb962052b5df4a3a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_rows_stale": "Die Szene hat sich geändert, während ihre Zeilen offen waren; öffne sie erneut.",
+  "@editor.route_tape.stageplay_rows_stale": {
+    "x-openggf": {
+      "sourceHash": "27c484a608cedbe46d1ea6812e908813432c7265a172c4cf60927618bb33b220",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_rows_title": "{actor}-Eingaben ({track})",
+  "@editor.route_tape.stageplay_rows_title": {
+    "x-openggf": {
+      "sourceHash": "805c06d660d7095508849f76e408d66a4234df307f73575133d627fb4016e5ed",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.stageplay_rows_unavailable": "Bearbeiten von Eingabezeilen ist in diesem Host nicht verfügbar.",
+  "@editor.route_tape.stageplay_rows_unavailable": {
+    "x-openggf": {
+      "sourceHash": "7287f2eb3ea11d7c8a713cae2440e93d7e2032f4c3ffa1daf14683115cdabad0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_attempt": "Verwende den besten Reparaturversuch ({rows} Zeilen); er ist nicht qualifiziert.",
+  "@editor.route_tape.status_attempt": {
+    "x-openggf": {
+      "sourceHash": "3572e8176da2484952614c7f59c215fb076191e9a9540b5106c9eedd06db3e97",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_cancelled": "Routenauftrag abgebrochen.",
+  "@editor.route_tape.status_cancelled": {
+    "x-openggf": {
+      "sourceHash": "4c51151388c037e9ca116317202daddb0e18130c1d3421b092824b73fcffaeb7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_created": "Neuer Entwurf {path}; als Entwurf speichern oder abspielen und qualifiziert speichern.",
+  "@editor.route_tape.status_created": {
+    "x-openggf": {
+      "sourceHash": "bc434a7693a9908b9acfbb981da00133813297621cd6ddfc3ec9c38f0670e57c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_exported": "{path} exportiert",
+  "@editor.route_tape.status_exported": {
+    "x-openggf": {
+      "sourceHash": "178c7aa63b304e158c9daeed33feb2e30bef45ba0e599421bb79d7e74e421df0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_job_error": "Routenauftrag fehlgeschlagen: {reason}",
+  "@editor.route_tape.status_job_error": {
+    "x-openggf": {
+      "sourceHash": "ea93c362d8918d275dcbbb679cfa1f259e9a39abbaf0317bbdcce02ae54475b3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_open_a_route": "Öffne ein Routen-Manifest, um seine Zeilen zu bearbeiten.",
+  "@editor.route_tape.status_open_a_route": {
+    "x-openggf": {
+      "sourceHash": "a25c8e8f05d434a1ea2de7ae98b982af5148681138402172b93ff103945e1c3f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_opened": "{path} geöffnet ({rows} Zeilen).",
+  "@editor.route_tape.status_opened": {
+    "x-openggf": {
+      "sourceHash": "24a7d0fc20c8a98c828f098ab3108c95c48753a93ef835d1f504ff7b62c78374",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_picked": "{target} als Zielobjekt ausgewählt.",
+  "@editor.route_tape.status_picked": {
+    "x-openggf": {
+      "sourceHash": "7ca29cb27cdc4a9acdcc9041199c941580d1594cebc297ae61b08d1d82435bd4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_planned": "{rows} Zeilen geplant; Wiedergabe bestanden. Qualifiziert speichern, um sie zu behalten.",
+  "@editor.route_tape.status_planned": {
+    "x-openggf": {
+      "sourceHash": "28dfbafdb9c0867eb2a654437b7e01627fc05ee14d0d08e2fc463fd6ae173c2b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_planning": "Planung läuft in einem eigenen Worker.",
+  "@editor.route_tape.status_planning": {
+    "x-openggf": {
+      "sourceHash": "d3acef6c7515ebee1689f3c7aad4623eccdd51f40973931693a5074eddecb7a8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_repairing": "Reparatur läuft in einem eigenen Worker.",
+  "@editor.route_tape.status_repairing": {
+    "x-openggf": {
+      "sourceHash": "bce352567fba6e96c6d69ff154639f8473064a34623980dfa8e85759f7cc8f9f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_replay_failed": "Wiedergabe in Zeile {row} angehalten: {reason}",
+  "@editor.route_tape.status_replay_failed": {
+    "x-openggf": {
+      "sourceHash": "906e5489f9fc57a9c719d524328d9b300dfc6e0d8af3d70afaf7207cb5b3dfcf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_replay_passed": "Wiedergabe aller {rows} Zeilen bestanden.",
+  "@editor.route_tape.status_replay_passed": {
+    "x-openggf": {
+      "sourceHash": "9082acb3f9272ae47d3cd974f96ad54221ab205d9e2c75e45763ebc18b674cae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_replay_unsupported": "Wiedergabe hier nicht möglich: {reason}",
+  "@editor.route_tape.status_replay_unsupported": {
+    "x-openggf": {
+      "sourceHash": "cd67e15fcf9548f592142819ddb2282e56a16022336e26446ee60a2c3e1057fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_replaying": "Wiedergabe läuft in einem eigenen Worker.",
+  "@editor.route_tape.status_replaying": {
+    "x-openggf": {
+      "sourceHash": "b2c733b54fb506a382b8811bd4ef7d5fd2336541e79df2009f43e93be5fca8bf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_saved_draft": "Entwurf {path} gespeichert; Verbraucher lehnen ihn ab, bis er qualifiziert ist.",
+  "@editor.route_tape.status_saved_draft": {
+    "x-openggf": {
+      "sourceHash": "68a65c9613a92c123c666464a7453fa2858f20e43b063ade00c2ad4978d7e570",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_saved_qualified": "Nach bestandener Wiedergabe von {rows} Zeilen gespeichert.",
+  "@editor.route_tape.status_saved_qualified": {
+    "x-openggf": {
+      "sourceHash": "346906bb1d55f79e571d402ba9a6703fe884fd42234a813ca3f9f92d7ba60d75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_saving": "Wiedergabe vor dem Speichern läuft in einem eigenen Worker.",
+  "@editor.route_tape.status_saving": {
+    "x-openggf": {
+      "sourceHash": "442758bdc5ff87f452a9d0e8059b97a302cb0a5e0124a2ade450325c23675bfe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_scanned": "{count} aktive Objekte; wähle eines als Zielobjekt.",
+  "@editor.route_tape.status_scanned": {
+    "x-openggf": {
+      "sourceHash": "c0c9308c88d8007c57e547ea54fee9c13d437fab730d6e733fbe2b64a9417fc6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_scanning": "Scanne aktive Objekte nach Zeile {row} in einem eigenen Worker.",
+  "@editor.route_tape.status_scanning": {
+    "x-openggf": {
+      "sourceHash": "b7e321cef48edad2025a1e3d4493d4f86dce2363a5f2c374b1a0758208d23cbe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.status_scene_rows": "Bearbeite {track} ({rows} Zeilen); anwenden, um sie an die Szene zurückzugeben.",
+  "@editor.route_tape.status_scene_rows": {
+    "x-openggf": {
+      "sourceHash": "cffbe7f240e4404d1c6ccd0d4a5e3fc5565d7257fb2628bad58a99d11c111c3f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_export": "Schreibt einen neuen BizHawk-Film aus den aktuellen Zeilen.",
+  "@editor.route_tape.subtitle_export": {
+    "x-openggf": {
+      "sourceHash": "197e05c3e95f62e7e7d5dc3b3090d125a9df10f54f12ead5a14355addd8983d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_goals_text": "Das Zielprogramm des Manifests; die Wiedergabe prüft es in jeder Zeile.",
+  "@editor.route_tape.subtitle_goals_text": {
+    "x-openggf": {
+      "sourceHash": "dc6a8e6f363183c39ae203ba1662b49086f61ba260cc630ea23041dee06305fa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_leg": "Erreichen nutzt den Bereich; Objektziele nutzen das Zielobjekt; Mitfahren und Halten laufen weiter bis zur Phase oder dem Bereich.",
+  "@editor.route_tape.subtitle_leg": {
+    "x-openggf": {
+      "sourceHash": "160fab74f09f5f5dbadd7b81a1ca21231c54e61ba5432f06b94108ce2aa66b4b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_new": "Kaltstart eines Levels über neutrale Zeilen; als Entwurf gespeichert, bis eine Wiedergabe besteht.",
+  "@editor.route_tape.subtitle_new": {
+    "x-openggf": {
+      "sourceHash": "e32a9135e40c43d9bd13d204e1f935043d2ecaaaa1908d6bf0ea9490c716b681",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_open": "Wähle ein .route.json-Manifest; die zugehörige .script-Datei liegt daneben.",
+  "@editor.route_tape.subtitle_open": {
+    "x-openggf": {
+      "sourceHash": "e2c96979516f253a1c1c65cda382eebc3b46ecf237b7c4d1b523da3fc103458c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_plan": "Behält Zeilen vor dieser Zeile und sucht Zeilen, die alle Zielabschnitte der Reihe nach erfüllen.",
+  "@editor.route_tape.subtitle_plan": {
+    "x-openggf": {
+      "sourceHash": "c8d467b6f7d0c455d5c04306328d037985fab185f3944fb8c3616fc19e787e9e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.subtitle_repair": "Behält Zeilen, die der Referenz noch folgen, und sucht nur dort, wo sie abweichen.",
+  "@editor.route_tape.subtitle_repair": {
+    "x-openggf": {
+      "sourceHash": "55cb31c625d32131099b0eceb87b3ce016e03978fbf843920ba52a9bc8975cbb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.target_choice_picked": "Ausgewählt: {target}",
+  "@editor.route_tape.target_choice_picked": {
+    "x-openggf": {
+      "sourceHash": "3b6274148b789d8254f8b113f72e0b89f53d53f84312d28b078fdb9dacd898ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.target_choice_placed": "Platziertes Objekt nächstgelegen zu X,Y",
+  "@editor.route_tape.target_choice_placed": {
+    "x-openggf": {
+      "sourceHash": "495bfda66cd6ae82afce5cc21c80ee00de66b691a037027f2d58edc936374ed8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.target_instance": "aktives {kind} Slot {slot}",
+  "@editor.route_tape.target_instance": {
+    "x-openggf": {
+      "sourceHash": "8bbd6330318107409ec8ab8fdd7fd42c66d2659e5b025aec15696914e1ce0cf7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.target_placed": "platziert #{index} (${id})",
+  "@editor.route_tape.target_placed": {
+    "x-openggf": {
+      "sourceHash": "f5b4a584bddc06e34db3acc4bf4ea1f1f8dd3c62cc8b4399545758a826d21bb8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.target_typed": "{type} ({capability})",
+  "@editor.route_tape.target_typed": {
+    "x-openggf": {
+      "sourceHash": "0c8e2348e04eaee2bfcfab6287e45fc4b125292a0fe828d613479cceec0bb680",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.template_copy": "Cursorzeile kopieren",
+  "@editor.route_tape.template_copy": {
+    "x-openggf": {
+      "sourceHash": "0bcfffcf754df160ccad75aa50957e8a5aa045901db0e6d43a91e32599b15540",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.template_neutral": "Neutral",
+  "@editor.route_tape.template_neutral": {
+    "x-openggf": {
+      "sourceHash": "7a1f9b6076e415d2c448ffbf1cc3a845c5393c5c77c53311c8260d602dee1075",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_export": "BK2 exportieren",
+  "@editor.route_tape.title_export": {
+    "x-openggf": {
+      "sourceHash": "c416c4e25e86093b8f6216bdcc5a79eb36c3ecec1898bd55ae7ed8074b82d2a6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_go_to": "Zu Zeile gehen",
+  "@editor.route_tape.title_go_to": {
+    "x-openggf": {
+      "sourceHash": "2779b95a99618c2a2cef6950dff3ccaef4e01b4e1dd857628d15c7ac87457413",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_goals": "Ziele ({legs} Abschnitte)",
+  "@editor.route_tape.title_goals": {
+    "x-openggf": {
+      "sourceHash": "7a5a2f35b77f857b3470a68fef6362704a4baa854223616b562a0801ea9af663",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_insert": "Zeilen einfügen",
+  "@editor.route_tape.title_insert": {
+    "x-openggf": {
+      "sourceHash": "65bc07d3c091afca4dddf5c89b3b5a66c8747afda7db5783241d2ebb83c62ebe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_new": "Neue Route",
+  "@editor.route_tape.title_new": {
+    "x-openggf": {
+      "sourceHash": "53ec031fd80a7e7958e24b025fd20d87c44d9c8267929babe8f3c6045101002a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_open": "Route öffnen",
+  "@editor.route_tape.title_open": {
+    "x-openggf": {
+      "sourceHash": "ac729db4cd2b590133317fc0349c37ab3b5406462bb62fb8d06873c18c16cb5e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_plan": "Zeilen für die Ziele planen",
+  "@editor.route_tape.title_plan": {
+    "x-openggf": {
+      "sourceHash": "8a1bd2bbb44119234a308724181c95f3bf1105fede27f6e0e416a433bcaa4f42",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_repair": "Route reparieren",
+  "@editor.route_tape.title_repair": {
+    "x-openggf": {
+      "sourceHash": "bb9fd56fa0b938a46df2e4e1353bff68379b8d2bef1dca0cad2f15154ea308f4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_route": "Route",
+  "@editor.route_tape.title_route": {
+    "x-openggf": {
+      "sourceHash": "0e3ab364e1192743a23eede7afd988f466f66601abdfc5740b73ea7a23ca9f79",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_rows": "Zeilen {from} bis {to}",
+  "@editor.route_tape.title_rows": {
+    "x-openggf": {
+      "sourceHash": "cd2480ed9bbc6612f2963d6cef2fb47b9c19a8c9f21318d248b1348d982110bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_scan": "Aktive Objekte nach Zeile {row}",
+  "@editor.route_tape.title_scan": {
+    "x-openggf": {
+      "sourceHash": "17d539273cb96ce00eae0b9ddbc171ad8eb702491798f39ba13a55d8fe872261",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_unapplied": "Nicht angewendete Szeneneingaben",
+  "@editor.route_tape.title_unapplied": {
+    "x-openggf": {
+      "sourceHash": "d8bb20f9ea92558618de2b254cb44123e64d19d6edc869fe450c698ea6709332",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.title_unsaved": "Ungespeicherte Routenänderungen",
+  "@editor.route_tape.title_unsaved": {
+    "x-openggf": {
+      "sourceHash": "466759a29dc184cc223ff155b2dba894ec35d003873973fee96c0d28c9107201",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.action.reduce_team": "TEAM VERKLEINERN",
+  "@hub.action.reduce_team": {
+    "x-openggf": {
+      "sourceHash": "f1ee8be6e4cb509b868c25e1ec575326db45f72def04fcf2f3a64c67c07c13ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.choose_game_disc": "Lege dein {game}-Disc-Abbild in deinen ROM-Ordner",
+  "@hub.choose_game_disc": {
+    "x-openggf": {
+      "sourceHash": "95571365bb93f436b11100d587feb3c996f122a81e66b6c9f7825bce7494a382",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.extras.blue_spheres": "Blue Spheres",
+  "@hub.extras.blue_spheres": {
+    "x-openggf": {
+      "sourceHash": "d7627594244072b6f10df680ba25802f85a8b015c61819a93d88a9a61a3dc718",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
   "hub.notice.kis2_tier_one.body": "Knuckles in Sonic 2 nutzt in Stufe eins den Titelbildschirm, die Levelauswahl, die Spezialstufen und das Ende von Sonic 2, ohne Super Knuckles oder die Grafiken, Paletten und Casino-Night-Layouts des Chips.\nFür Stufe zwei lege dein Lock-on-Abbild von Sonic & Knuckles + Sonic 2 in deinen ROM-Ordner.",
   "@hub.notice.kis2_tier_one.body": {
     "x-openggf": {
@@ -24141,50 +26605,18 @@
       "reviewed": false
     }
   },
+  "hub.team_art_capacity.detail": "Dieses Team braucht mehr Platz für Charaktergrafiken. Wähle weniger Begleiter und versuche es erneut.",
+  "@hub.team_art_capacity.detail": {
+    "x-openggf": {
+      "sourceHash": "ecbec6720f254867dd6b4637d49e49b2041b9006a5a91f3e93e9303924aca5b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
   "hub.team_art_capacity.detail_fixed": "Dieses Team braucht mehr Platz für Charaktergrafiken, als das Spiel bietet. Es passt mit {count, plural, =0 {keinen Begleitern} one {dem ersten Begleiter} other {den ersten # Begleitern}}, aber ein Mod oder eine Aufnahme legt es fest, sodass es hier nicht verkleinert werden kann.",
   "@hub.team_art_capacity.detail_fixed": {
     "x-openggf": {
       "sourceHash": "d1b618c5bf7d61393f58e39e0b776113fbafa7c1cb4218770054b43d1e1839bf",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "hub.team_art_capacity.reduce": "{count, plural, =0 {Alle Begleiter entfernen} one {Team auf # Begleiter verkleinern} other {Team auf # Begleiter verkleinern}}",
-  "@hub.team_art_capacity.reduce": {
-    "x-openggf": {
-      "sourceHash": "490158acc19f1de5b0356aa30ba4ca9391f0ec7691a951326a810946f51ce062",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "hub.action.reduce_team": "TEAM VERKLEINERN",
-  "@hub.action.reduce_team": {
-    "x-openggf": {
-      "sourceHash": "f1ee8be6e4cb509b868c25e1ec575326db45f72def04fcf2f3a64c67c07c13ce",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "menu.onboarding.sonic_cd": "Sonic CD",
-  "@menu.onboarding.sonic_cd": {
-    "x-openggf": {
-      "sourceHash": "7665650d62fb002fb01afd5d4ff1fe92ff5798d93215a1aee0fe332483f7f1b0",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "hub.team_art_capacity.reduce_failed": "Das kleinere Team konnte nicht gespeichert werden. Wähle in den Team-Einstellungen weniger Begleiter und versuche es erneut.",
-  "@hub.team_art_capacity.reduce_failed": {
-    "x-openggf": {
-      "sourceHash": "04d2a1817893dc8355f504776629656cd68ea906acb012721deed1834d9a6427",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "hub.ui.disc_missing_caps": "DISC FEHLT",
-  "@hub.ui.disc_missing_caps": {
-    "x-openggf": {
-      "sourceHash": "8ed48b88d8f505aa6b28bee1f4784eab11cd296984c6bc669ab0862e2b87e2b1",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -24197,10 +26629,18 @@
       "reviewed": false
     }
   },
-  "hub.choose_game_disc": "Lege dein {game}-Disc-Abbild in deinen ROM-Ordner",
-  "@hub.choose_game_disc": {
+  "hub.team_art_capacity.reduce": "{count, plural, =0 {Alle Begleiter entfernen} one {Team auf # Begleiter verkleinern} other {Team auf # Begleiter verkleinern}}",
+  "@hub.team_art_capacity.reduce": {
     "x-openggf": {
-      "sourceHash": "95571365bb93f436b11100d587feb3c996f122a81e66b6c9f7825bce7494a382",
+      "sourceHash": "490158acc19f1de5b0356aa30ba4ca9391f0ec7691a951326a810946f51ce062",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.reduce_failed": "Das kleinere Team konnte nicht gespeichert werden. Wähle in den Team-Einstellungen weniger Begleiter und versuche es erneut.",
+  "@hub.team_art_capacity.reduce_failed": {
+    "x-openggf": {
+      "sourceHash": "04d2a1817893dc8355f504776629656cd68ea906acb012721deed1834d9a6427",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -24213,18 +26653,10 @@
       "reviewed": false
     }
   },
-  "hub.team_art_capacity.detail": "Dieses Team braucht mehr Platz für Charaktergrafiken. Wähle weniger Begleiter und versuche es erneut.",
-  "@hub.team_art_capacity.detail": {
+  "hub.ui.disc_missing_caps": "DISC FEHLT",
+  "@hub.ui.disc_missing_caps": {
     "x-openggf": {
-      "sourceHash": "ecbec6720f254867dd6b4637d49e49b2041b9006a5a91f3e93e9303924aca5b7",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "hub.extras.blue_spheres": "Blue Spheres",
-  "@hub.extras.blue_spheres": {
-    "x-openggf": {
-      "sourceHash": "d7627594244072b6f10df680ba25802f85a8b015c61819a93d88a9a61a3dc718",
+      "sourceHash": "8ed48b88d8f505aa6b28bee1f4784eab11cd296984c6bc669ab0862e2b87e2b1",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -24241,6 +26673,1174 @@
   "@hub.ui.start_for_details": {
     "x-openggf": {
       "sourceHash": "c502f9911a029e6239b079b2ba390995d40307298eaf78f904ddfd44782fb502",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "import.ui.native_project_disc_required": "Erfordert die passende Disc zum Öffnen im Editor",
+  "@import.ui.native_project_disc_required": {
+    "x-openggf": {
+      "sourceHash": "1fe451fe5904a2631780fda13fcd4ef88a05c5c244cea32bbf88517a820bcbf6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.mod_character": "{name} (Mod: {mod})",
+  "@launch.mod_character": {
+    "x-openggf": {
+      "sourceHash": "cc78488371d63e70bf5709d218d7a6a9a2f8389104e1775dab020d8125786deb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.mod_character_id": "Charakter-ID: {id}",
+  "@launch.mod_character_id": {
+    "x-openggf": {
+      "sourceHash": "4cd63d931e38242b28a81ee2b1fae7baeb7edbbd46bcaaa74c650d2b122b7e9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.team_editor.done_help": "Behält dieses Team bei. Speichere die Änderungen im Spiel-Setup, um es zu sichern.",
+  "@launch.team_editor.done_help": {
+    "x-openggf": {
+      "sourceHash": "c633912289e09ca9659762dee09f7f0c49115bf36c2c98bb0d58b996c2873e3d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.team_editor.edit_caps": "BEGLEITER BEARBEITEN",
+  "@launch.team_editor.edit_caps": {
+    "x-openggf": {
+      "sourceHash": "d28cb0e4384213adab007add069033f019ac776c29278d99405c7d282abb95a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.team_editor.follow_help": "Bearbeite die Begleiter in Folgereihenfolge. Ein leeres Team spielt allein.",
+  "@launch.team_editor.follow_help": {
+    "x-openggf": {
+      "sourceHash": "98eb341a0cc730ed3dbc4d513a4143f3f56314079816abcaefdec3323c6f058e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.team_editor.title": "Begleiter",
+  "@launch.team_editor.title": {
+    "x-openggf": {
+      "sourceHash": "13d3c7d794f23771c675937edb8a48d7e7035507b21404961f6baa278f1655a8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.onboarding.sonic_cd": "Sonic CD",
+  "@menu.onboarding.sonic_cd": {
+    "x-openggf": {
+      "sourceHash": "7665650d62fb002fb01afd5d4ff1fe92ff5798d93215a1aee0fe332483f7f1b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.playback.cd_period.bad_future": "Schlechte Zukunft",
+  "@menu.playback.cd_period.bad_future": {
+    "x-openggf": {
+      "sourceHash": "c7597584431969b37acc5e99648d60c294f381bea2ca8cba878bc734aed264c1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.playback.cd_period.good_future": "Gute Zukunft",
+  "@menu.playback.cd_period.good_future": {
+    "x-openggf": {
+      "sourceHash": "611d26e89c6ca842a71f3f550f3e2eb0641e1a3a183fbc072c3e556827c2437f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.playback.cd_period.past": "Vergangenheit",
+  "@menu.playback.cd_period.past": {
+    "x-openggf": {
+      "sourceHash": "5082df6d714e11b9df9fc9264f546723a80be73cee6b6be4750a68390540bfca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.playback.cd_period.present": "Gegenwart",
+  "@menu.playback.cd_period.present": {
+    "x-openggf": {
+      "sourceHash": "3b4b2e30182bd427e2ef42a33cfc983c55cc589166bb37dbf8d574df134b5546",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.playback.cd_run_unavailable": "Durchgehende Sonic-CD-Läufe sind nicht verfügbar.",
+  "@menu.playback.cd_run_unavailable": {
+    "x-openggf": {
+      "sourceHash": "16798c466fcb971a4edbfa9e9768a037992395e0d95da5e94efa25ddc0f204a0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.playback.cd_stage": "{payload} · Akt {act} · {period}",
+  "@menu.playback.cd_stage": {
+    "x-openggf": {
+      "sourceHash": "709f036c3e2acb6201818c929cfa8b53d40a82abc54bec2300007b3d02dee3e7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.comin_soon.description": "Disc-Grafikvorschau",
+  "@menu.soniccd.comin_soon.description": {
+    "x-openggf": {
+      "sourceHash": "d33e6c917c98fe4923414a6c21425d6249e9677d74005b6ce5b614cf2f3d371a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.comin_soon.title": "Comin' Soon",
+  "@menu.soniccd.comin_soon.title": {
+    "x-openggf": {
+      "sourceHash": "31d8a1a795696b679d1ee11f0d006d0f63f3510cadb45d3760031373168bb654",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.bad_future": "Schlechte Zukunft",
+  "@menu.soniccd.garden.bad_future": {
+    "x-openggf": {
+      "sourceHash": "162418c87ec8163d82e6b1c7a405ca0affb1718970d86aa16a1a9eef7c205f84",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.boss": "Boss",
+  "@menu.soniccd.garden.boss": {
+    "x-openggf": {
+      "sourceHash": "1ff0a56bfde0d4cf18c459ddc349119b5f7239b5d176905ca0cdcf50d896f2b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.ending": "Abspannmusik",
+  "@menu.soniccd.garden.ending": {
+    "x-openggf": {
+      "sourceHash": "7250df4d1292fd508c5ca681b8021849c18de691a0a0a8262719bbb6a12e9c3e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.final_boss": "Endboss",
+  "@menu.soniccd.garden.final_boss": {
+    "x-openggf": {
+      "sourceHash": "e471e77fdc0b5473f96712cd63cbb64eb33dee07f9860e07a812082b8787db4a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.game_over": "Game Over",
+  "@menu.soniccd.garden.game_over": {
+    "x-openggf": {
+      "sourceHash": "f6ced275c6f3000cfe055a1ae2c394c7630d4ca1218dc9eacf846081f4d4e720",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.good_future": "Gute Zukunft",
+  "@menu.soniccd.garden.good_future": {
+    "x-openggf": {
+      "sourceHash": "0fec682d983f485f4fdcafd49f397dc8ce43bff5c521346537b6bd7d7a9e088d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.invincibility": "Unbesiegbarkeit",
+  "@menu.soniccd.garden.invincibility": {
+    "x-openggf": {
+      "sourceHash": "2911c87dbe5abb2ef9d5b73e3c7fc573d67d8be260414881625665606ee1b6ab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.planet": "PLANET",
+  "@menu.soniccd.garden.planet": {
+    "x-openggf": {
+      "sourceHash": "7e2e0b5a12d2d4abaeaf849ee80eb0a7d238d1bc24a6c102ee8e14f847763239",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.planet_title": "Planet der Gegenwart",
+  "@menu.soniccd.garden.planet_title": {
+    "x-openggf": {
+      "sourceHash": "e725f9feb2b94730cb2c0e416adc54b266f2c5dada003393c10ed55ffc527505",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.planet_unavailable": "Planetengrafik nicht verfügbar",
+  "@menu.soniccd.garden.planet_unavailable": {
+    "x-openggf": {
+      "sourceHash": "89e3f6295fc8cdc00691df5c909a5129e9482ec98723933de98adeec038000cd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.play_stop": "WIEDERGABE / STOPP",
+  "@menu.soniccd.garden.play_stop": {
+    "x-openggf": {
+      "sourceHash": "9dc88a101cbc3b010dfea3ff8ca1c4234372a769656a75ded5659aa91aa8ee37",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.playing_track": "Spielt Titel {track}",
+  "@menu.soniccd.garden.playing_track": {
+    "x-openggf": {
+      "sourceHash": "eeddeb222d3bf54b47a4e0c8e06bc6bcb2369663b7b65311d5914879364e7293",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.present": "Gegenwart",
+  "@menu.soniccd.garden.present": {
+    "x-openggf": {
+      "sourceHash": "987327883ff42f1db3e70c2377ff97e20abbd5671a1d273775ec67122b8a547b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.results": "Ergebnisse",
+  "@menu.soniccd.garden.results": {
+    "x-openggf": {
+      "sourceHash": "a58234466cf4863b0432645f1a3c12d3201e20fd825d705b54aabc76809c2e16",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.select": "Wähle einen Audiotitel von der Disc.",
+  "@menu.soniccd.garden.select": {
+    "x-openggf": {
+      "sourceHash": "3b418fd2db7d96387569f22c8dbf10f04e54aa4404a22b191e7fc175f8188a42",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.special_stage": "Spezialstufe",
+  "@menu.soniccd.garden.special_stage": {
+    "x-openggf": {
+      "sourceHash": "e6a49de17ea1dd6b7f361293a8d2b2b4d0afde3e026809c94e4a751af7bae130",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.speed_shoes": "Tempo-Schuhe",
+  "@menu.soniccd.garden.speed_shoes": {
+    "x-openggf": {
+      "sourceHash": "35f7f6f8196ee1987c1fab62a578a65053d78f649d19b0f6d94020aec19662fc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.time_attack": "Time Attack",
+  "@menu.soniccd.garden.time_attack": {
+    "x-openggf": {
+      "sourceHash": "92fc804ac96899d64910d9a8eb0f5ad637615a98d4b5d0aa2eeae1bf24d3f7d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.title": "D.A. Garden",
+  "@menu.soniccd.garden.title": {
+    "x-openggf": {
+      "sourceHash": "f6886e7606e96fe717f5695a090f02b9a7faa0cce343662992fe57993aa87998",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.title_screen": "Titelbildschirm",
+  "@menu.soniccd.garden.title_screen": {
+    "x-openggf": {
+      "sourceHash": "440d265dffd1fde84be6c431f6b72fec1c1bdf59342ed2a6eaeac39685cb79d6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.tracks": "TITEL",
+  "@menu.soniccd.garden.tracks": {
+    "x-openggf": {
+      "sourceHash": "d0e74b745281598d42102b2785942343dffe6b66ead0d5dd6414e9015964118c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.unknown_track": "Disc-Audio",
+  "@menu.soniccd.garden.unknown_track": {
+    "x-openggf": {
+      "sourceHash": "a49e80bbbfaff4b49b7e0efafc9083ce1b7d370c83ed25790445785a54a703a9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.garden.zone_track": "{zone} ({period})",
+  "@menu.soniccd.garden.zone_track": {
+    "x-openggf": {
+      "sourceHash": "bdbfc052ac2c13bacbe4028ba317395ac3f146a01a91355b8c3a016684e4f7f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.choose": "Auswählen",
+  "@menu.soniccd.save_manager.choose": {
+    "x-openggf": {
+      "sourceHash": "077a2e125154b739dc2b6a30a37d97030ef7352c301d43be7fcd2e019ae49321",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.description": "Das Zurücksetzen löscht Kampagnenfortschritt, Zeitsteine, Freischaltungen und Time-Attack-Rekorde.",
+  "@menu.soniccd.save_manager.description": {
+    "x-openggf": {
+      "sourceHash": "a8fd113abecdbe31b2b2d554c8a38da454f264dc4665e9d508246d903a6f91f5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.error": "Der Spielstand konnte nicht zurückgesetzt werden. Du kannst es erneut versuchen oder den aktuellen Spielstand behalten.",
+  "@menu.soniccd.save_manager.error": {
+    "x-openggf": {
+      "sourceHash": "e52a95f2b659f886b7825964ccd10c4fdec1b23e5377803847462a6513f9a442",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.keep": "Aktuellen Spielstand behalten",
+  "@menu.soniccd.save_manager.keep": {
+    "x-openggf": {
+      "sourceHash": "d15739a7f7111005b248bd2bcc0b425456a0ec0d84e2b69424197cb72af5d870",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.move": "Bewegen",
+  "@menu.soniccd.save_manager.move": {
+    "x-openggf": {
+      "sourceHash": "c4e72f18e1231a8e7e82e7cffc18b5f4d3d2a95de4a5d73c820114474f5aec8e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.reset": "Sonic-CD-Spielstand zurücksetzen",
+  "@menu.soniccd.save_manager.reset": {
+    "x-openggf": {
+      "sourceHash": "915f447e329534cfd978e92ef4b82d6795652324beb32e74a146c437a780a116",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.save_manager.title": "Sonic-CD-Speicherdaten",
+  "@menu.soniccd.save_manager.title": {
+    "x-openggf": {
+      "sourceHash": "8fa0276c5fa918cd3b99d1305b17f9a6f804c34b9aa408d163c1fccb89e59d01",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.stage8.back_to_title": "Zurück zum Titel",
+  "@menu.soniccd.stage8.back_to_title": {
+    "x-openggf": {
+      "sourceHash": "095157b82a392ed0a2d4c3e0e0a0fdcb23bf1d511665e3ad0da1a0e466407fa5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.stage8.cleared": "Spezialstufe 8 geschafft",
+  "@menu.soniccd.stage8.cleared": {
+    "x-openggf": {
+      "sourceHash": "8da298615f1851590d2bee052396e7c4887780824ee82bd9f6f4a1bd65cd373f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.thank_you.description": "Disc-Kachelmuster",
+  "@menu.soniccd.thank_you.description": {
+    "x-openggf": {
+      "sourceHash": "70e9d9e0c23f3dafffc2d5f34ae55684350ae36346a0b2bdc8a64fe787b23c32",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.thank_you.title": "Thank You",
+  "@menu.soniccd.thank_you.title": {
+    "x-openggf": {
+      "sourceHash": "3f88ac22672b29e9f3de654dd1acc62c8496a1465b868c10f28a3f109c788a1b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.back_to_title": "Zurück zum Titel",
+  "@menu.soniccd.visual_mode.back_to_title": {
+    "x-openggf": {
+      "sourceHash": "9c4264e7740db619d2d039fc81dd63ab9ad95ca7ec76d8a442b3956e24ad75db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.bad_ending": "Schlechtes Ende",
+  "@menu.soniccd.visual_mode.bad_ending": {
+    "x-openggf": {
+      "sourceHash": "21c78d73e72025e82730c851451f11f74c49f5d82dd1506aef2bf97222d2f223",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.good_ending": "Gutes Ende",
+  "@menu.soniccd.visual_mode.good_ending": {
+    "x-openggf": {
+      "sourceHash": "e3fd5c969ebe37192e0a90e891d2fefd00f6d3ce5280376b37a935c4ec0485ec",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.help": "Mit Zurück stoppst du ein Video und kehrst hierher zurück.",
+  "@menu.soniccd.visual_mode.help": {
+    "x-openggf": {
+      "sourceHash": "be83c4ec5693996a4a71119abeda460a9923c5a790a25d0b05e48e41a4238cf6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.opening": "Intro-Video",
+  "@menu.soniccd.visual_mode.opening": {
+    "x-openggf": {
+      "sourceHash": "66dfbf77ed63e15d32f0973c1c4e25ae09d1d5bf38d8167c7736afa92da0e707",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.pencil_test": "Pencil Test",
+  "@menu.soniccd.visual_mode.pencil_test": {
+    "x-openggf": {
+      "sourceHash": "53fc94c8f20b9c5db7da365f0bde4d58ef5b06d776109a8f175a080f8249f039",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.title": "Visual Mode",
+  "@menu.soniccd.visual_mode.title": {
+    "x-openggf": {
+      "sourceHash": "2e244f2e9a5c994c5c3dd8ab0009f90322acd03ad9cf61c3a74a20b158dd6c6b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mutator.pause.help": "Pausiere mit {pause} und halte dann {key}, um die Mutatoren zu öffnen.",
+  "@mutator.pause.help": {
+    "x-openggf": {
+      "sourceHash": "bb1605bf321d5d2db5c58fdd25b007122e50964d7672a9e86997592fcbe6ed27",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mutator.pause.hold_up": "Mutatoren: {key} halten",
+  "@mutator.pause.hold_up": {
+    "x-openggf": {
+      "sourceHash": "f082bc81a9504d3c2ddb0f7ccb3bb3a9edb7205ac69ce55106d93a93b0af4c83",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.heroes.needs_a_sidekick": "Braucht einen Begleiter: Dieses Spiel hat keinen. Übernimm einen aus einem anderen Spiel im Spiel-Setup oder nutze einen Mod mit zusätzlichen Charakteren.",
+  "@settings.heroes.needs_a_sidekick": {
+    "x-openggf": {
+      "sourceHash": "4ee73b079348263864fa6025d899740fbe08db2e3fbdf1ccf2143ba6c89bfcb6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.heroes.unavailable_flash": "Begleiter nötig",
+  "@settings.heroes.unavailable_flash": {
+    "x-openggf": {
+      "sourceHash": "d3e6c8d331d29e5712ebae078d0fccf2738428ebf39850238270c53dc60e2f75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_music_volume.help": "Lautstärke der Spielmusik. Bei 0 % ist die Musik stumm und Soundeffekte laufen weiter – ideal für Aufnahmen.",
+  "@settings.key.audio_music_volume.help": {
+    "x-openggf": {
+      "sourceHash": "51a692052df8b82f28aa3dc73d62d67776462ce159d9eb313b55a0aa746c5c9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_music_volume.label": "Musiklautstärke",
+  "@settings.key.audio_music_volume.label": {
+    "x-openggf": {
+      "sourceHash": "84c52b164b6e9a42f85a0842a41f4959ba5b4e7aa04e838b94ecf6a4ba9fa92d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sfx_volume.help": "Lautstärke der Soundeffekte.",
+  "@settings.key.audio_sfx_volume.help": {
+    "x-openggf": {
+      "sourceHash": "4b227f760843b4f967f5bdcd15a77a47e9aa238821f14d67c8e84a9803185358",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sfx_volume.label": "Effektlautstärke",
+  "@settings.key.audio_sfx_volume.label": {
+    "x-openggf": {
+      "sourceHash": "98ab6956fd70d4db5b5185f21ffe519c7d1e9fb9253426f78a67c067e8ecc9a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_interpolation.help": "Glättet Bewegungen oberhalb der Regionsrate und bei gebrochener Spielgeschwindigkeit in Levels. Fügt bis zu einen nativen Tick sichtbarer Latenz hinzu. Live-Aufnahmen und Screenshots bleiben exakt.",
+  "@settings.key.display_interpolation.help": {
+    "x-openggf": {
+      "sourceHash": "ea38f5175b5489d59c260e96ae0dbcb694d72c93ffbfcf08c5ca9bbcfe739452",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_interpolation_toggle_key.help": "Bewegungsinterpolation im Spiel umschalten und speichern. Tastenänderungen gelten nach einem Neustart.",
+  "@settings.key.display_interpolation_toggle_key.help": {
+    "x-openggf": {
+      "sourceHash": "196535a6dda542dd24f2b964a082c66a82ec64ed76405ad12e6d0153bbd7104d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_interpolation_toggle_key.label": "Interpolations-Kürzel",
+  "@settings.key.display_interpolation_toggle_key.label": {
+    "x-openggf": {
+      "sourceHash": "25d4a53de2fc034be6a206a12a03c857cb5b81a03a0a31c999b388d2c6a33d4d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_pacing.help": "Automatisch folgt einem 60- oder 50-Hz-Bildschirm für flüssige Bewegung. Exakt behält die Originalgeschwindigkeit auf jedem Bildschirm bei.",
+  "@settings.key.display_pacing.help": {
+    "x-openggf": {
+      "sourceHash": "2f5f88f99fe7d30269a5cb8445ddb06e142281adf1552ef9a6d558104895b836",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_pacing.label": "Bildtaktung",
+  "@settings.key.display_pacing.label": {
+    "x-openggf": {
+      "sourceHash": "c54c69452c22d88d89aeec9f26151462fae306c40f1a2df6cfcd87c8ed4a6c41",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_mode.help": "Mit einem Begleiter-Team übergeben die Wechsel-Kürzel oder die Schultertrigger eines Controllers die Steuerung an ein anderes Teammitglied.",
+  "@settings.key.heroes_mode.help": {
+    "x-openggf": {
+      "sourceHash": "2c3ce9b7c76f97a8764f9308ae01152695f0c48855bd108e58df1d907f034f95",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_mode.label": "Heroes-Modus",
+  "@settings.key.heroes_mode.label": {
+    "x-openggf": {
+      "sourceHash": "04cbd9d4deda6fd300bf1f4b8d4645842737d9ae785d3c46521835aab1ec49c9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_switch_back_key.help": "Im Heroes-Modus das vorherige Teammitglied steuern; der linke Controller-Trigger tut dasselbe.",
+  "@settings.key.heroes_switch_back_key.help": {
+    "x-openggf": {
+      "sourceHash": "fdb5e8e73ef5dd2e0fbd4dfad32ae99ca5cb19eaed5bd2bac5c272b224281f2e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_switch_back_key.label": "Heroes: vorheriger Charakter",
+  "@settings.key.heroes_switch_back_key.label": {
+    "x-openggf": {
+      "sourceHash": "68786fe7c452c9c81523b41076235d5c06580e83ab746fcb2fb3e109140f9888",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_switch_forward_key.help": "Im Heroes-Modus das nächste Teammitglied steuern; der rechte Controller-Trigger tut dasselbe.",
+  "@settings.key.heroes_switch_forward_key.help": {
+    "x-openggf": {
+      "sourceHash": "c33575ba8a6ac942c35c2c1ad32324f744ef59ae98af9273e9531ba426bd23ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_switch_forward_key.label": "Heroes: nächster Charakter",
+  "@settings.key.heroes_switch_forward_key.label": {
+    "x-openggf": {
+      "sourceHash": "dde0b98dde717b3892409488ff96a450698a33f3967d1eec130da232f8e2d70e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.knuckles_in_sonic_2_rom.help": "Pfad zum optionalen Lock-on-Abbild von Knuckles in Sonic 2",
+  "@settings.key.knuckles_in_sonic_2_rom.help": {
+    "x-openggf": {
+      "sourceHash": "55e907f5e80ba868dbed905f751e971cfffd6182b73500bd8ef6a8506a9251c7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.knuckles_in_sonic_2_rom.label": "Knuckles in Sonic 2 Lock-on",
+  "@settings.key.knuckles_in_sonic_2_rom.label": {
+    "x-openggf": {
+      "sourceHash": "e3f8659ea499b3cc91d8fdf5ad48bcc93e3487214bdc79894aaf142f650966a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_aspect.help": "Globales Seitenverhältnis verwenden oder eines für Sonic CD wählen.",
+  "@settings.key.launch_cd_aspect.help": {
+    "x-openggf": {
+      "sourceHash": "63cd872bb3e45730dd47ce234c47dcb0d94428ff35dadd6311074561978c7058",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_aspect.label": "Sonic CD: Seitenverhältnis",
+  "@settings.key.launch_cd_aspect.label": {
+    "x-openggf": {
+      "sourceHash": "c78d9227e999452d6e97fdcccda394f9ba2d9fd6a59d97ed2b5c33e36f145ec5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_cross_game_source.help": "Wähle das Modulspiel, das Charaktere und Fähigkeiten für Sonic CD bereitstellt.",
+  "@settings.key.launch_cd_cross_game_source.help": {
+    "x-openggf": {
+      "sourceHash": "dfb444dca2faaf1f06a2b1f949c4b1d0dcbe138175eb888bb3fb3f2d1a55347b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_cross_game_source.label": "Sonic CD: Übernehmen von",
+  "@settings.key.launch_cd_cross_game_source.label": {
+    "x-openggf": {
+      "sourceHash": "0483e57b7700bfca92d85af5ca187182e5e195440756710259722eb81ff7cde9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_debug_tools.help": "Globale Debug-Einstellung verwenden oder Debug-Werkzeuge für Sonic CD ein- oder ausschalten.",
+  "@settings.key.launch_cd_debug_tools.help": {
+    "x-openggf": {
+      "sourceHash": "3c08033df608b875a9fe6c6e553b4593370746ec273ead2651c331118421b3e4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_debug_tools.label": "Sonic CD: Debug-Werkzeuge",
+  "@settings.key.launch_cd_debug_tools.label": {
+    "x-openggf": {
+      "sourceHash": "d527032ac5e7dd0e033c227a558fb14f49b2e661a36fc2101f5d2b10d3aee966",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_main_character.help": "Wähle den Hauptcharakter aus dem gewählten Quellspiel.",
+  "@settings.key.launch_cd_main_character.help": {
+    "x-openggf": {
+      "sourceHash": "e54725cb9807d5860a955577a433357f95441ebc65c44b6aac59eb985f5f51e3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_main_character.label": "Sonic CD: Hauptcharakter",
+  "@settings.key.launch_cd_main_character.label": {
+    "x-openggf": {
+      "sourceHash": "cc8bee6caf54729f636669e148a1bbfef47b16a6ef35aa53a3cba4e386b9ee85",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_rewind.help": "Globale Zurückspul-Einstellung verwenden oder Zurückspulen für Sonic CD ein- oder ausschalten.",
+  "@settings.key.launch_cd_rewind.help": {
+    "x-openggf": {
+      "sourceHash": "0ac58cdba7fda91bfe512999c4e6be01bc3f2497e9c58270f9cfb4cebab47166",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_rewind.label": "Sonic CD: Zurückspulen",
+  "@settings.key.launch_cd_rewind.label": {
+    "x-openggf": {
+      "sourceHash": "f2f7b664668b2205409533157758a0e9050602f3bf2a15ca76a2db907eeec1af",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_sidekick.help": "Wähle einen Begleiter aus dem gewählten Quellspiel oder spiele allein.",
+  "@settings.key.launch_cd_sidekick.help": {
+    "x-openggf": {
+      "sourceHash": "9f4abc17ce70d5e4869062d35c8c325742bf0f4338446ceb7836a6cb899f4a9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_sidekick.label": "Sonic CD: Begleiter",
+  "@settings.key.launch_cd_sidekick.label": {
+    "x-openggf": {
+      "sourceHash": "f4530e51d27d3c734fb79e1e09cb5df31e80f420b9f5e01e9e76cfb7496956bf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.level_debug_mode.help": "Nutze wo unterstützt die Cheat- und Platzierungssteuerung des Moduls oder wähle Engine-Freiflug für das Debug-Bewegungskürzel.",
+  "@settings.key.level_debug_mode.help": {
+    "x-openggf": {
+      "sourceHash": "7112cee527137f10b365a90ce11e96c648d930ddb4503367e9f89199ec34646b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.level_debug_mode.label": "Level-Debug-Modus",
+  "@settings.key.level_debug_mode.label": {
+    "x-openggf": {
+      "sourceHash": "a66761169e501abeb98b175ce4263d2e59936020df863d240b9ce4328333c5c2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.object_slot_capacity.help": "Automatisch gibt im Rand-Breitbild oder für Mutatoren mehr Objektplätze frei. Gilt beim nächsten neuen Levelladen.",
+  "@settings.key.object_slot_capacity.help": {
+    "x-openggf": {
+      "sourceHash": "cd2ea07e3a30e3f466d4fbab20dec02f29c3f171121b88d9b3bab4b52cd50260",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.object_slot_capacity.label": "Objektplatz-Limit",
+  "@settings.key.object_slot_capacity.label": {
+    "x-openggf": {
+      "sourceHash": "a1da5c50e2b6f49cf4d36afe37cb3351b180473b0efb226236739693e82d1a24",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_bonus_stages.help": "Zurückspulen in unterstützten Bonusstufen erlauben. Jeder Besuch startet mit frischem Kontingent.",
+  "@settings.key.rewind_bonus_stages.help": {
+    "x-openggf": {
+      "sourceHash": "e41cdc5733c1e9bb17edaa3c6e2f4301c18ec3c79582a1efac5d1a94c2b33e58",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_bonus_stages.label": "Bonusstufen-Zurückspulen",
+  "@settings.key.rewind_bonus_stages.label": {
+    "x-openggf": {
+      "sourceHash": "5ebd60e66e76ca2517650abdcdccb36e98c3813018856ad9da2bc4f25d97a4e0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_budget_scope.help": "Wähle, wann sich dein Zurückspul-Kontingent auffüllt, oder Nie für einmalige Nutzung. Ein erneutes Durchlaufen derselben Grenze füllt es nicht nochmals auf.",
+  "@settings.key.rewind_budget_scope.help": {
+    "x-openggf": {
+      "sourceHash": "296556397c8c0ac143c6a7740338c9b2204fadf94667cd80d50bc5cd0688c7b1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_budget_scope.label": "Zurückspulen",
+  "@settings.key.rewind_budget_scope.label": {
+    "x-openggf": {
+      "sourceHash": "0a239be206a2dab7dd524e431ed787502525d584641580190b8c32e95d8f4e36",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_budget_seconds.help": "Gesamte Sekunden, die du zwischen Auffüllungen zurückspulen kannst. Vorwärtsspielen stellt verbrauchte Zeit nicht wieder her.",
+  "@settings.key.rewind_budget_seconds.help": {
+    "x-openggf": {
+      "sourceHash": "cc01928a465f4b74a0f2e50bc01d1d584ac1a0b12eb136a3369f2b9eeed1b4b4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_budget_seconds.label": "Zurückspul-Budget",
+  "@settings.key.rewind_budget_seconds.label": {
+    "x-openggf": {
+      "sourceHash": "17d3da3eeb99a26d3d1ca4732f5f9b2dc106203fcf1b0eadf1bb00032140a353",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_refill_on_life_loss.help": "Kontingent nach einem Lebensverlust und Neustart wiederherstellen.",
+  "@settings.key.rewind_refill_on_life_loss.help": {
+    "x-openggf": {
+      "sourceHash": "cf3184ce2e292e0ae6962e5b3c89119ab324e06aa2cfab6320116501b1071348",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_refill_on_life_loss.label": "Bei Lebensverlust auffüllen",
+  "@settings.key.rewind_refill_on_life_loss.label": {
+    "x-openggf": {
+      "sourceHash": "1a8c7cb2b0d81958cf0cb2ac06aae37ffdff6f3d1b90865a12c0fc881ebe6405",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_special_stages.help": "Zurückspulen in unterstützten Spezialstufen erlauben. Jeder Besuch startet mit frischem Kontingent.",
+  "@settings.key.rewind_special_stages.help": {
+    "x-openggf": {
+      "sourceHash": "f50c85016013e195d30e054c15ee95f85c908445781ef659e9627486a3009fcc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.rewind_special_stages.label": "Spezialstufen-Zurückspulen",
+  "@settings.key.rewind_special_stages.label": {
+    "x-openggf": {
+      "sourceHash": "42b9199f1fed9d078d034d098ea07698092b74484de3201af8ec8d6416a95c76",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.sonic_3_rom.help": "Pfad zur Sonic-3-Hälfte eines getrennten Paars",
+  "@settings.key.sonic_3_rom.help": {
+    "x-openggf": {
+      "sourceHash": "6928099439fecb765935c5295932577d19a4d82d45a77ee92d418f1cb0888e63",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.sonic_3_rom.label": "Sonic-3-Modul",
+  "@settings.key.sonic_3_rom.label": {
+    "x-openggf": {
+      "sourceHash": "6a7a8b2142d7b8b87bf59e0904a4de7e1fede1a3da44773d51e3be112dc727ed",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.sonic_cd_disc.help": "Pfad zur .cue-Datei oder verlustfreien .chd der Sonic-CD-Disc (USA); leer sucht die Disc im ROM-Ordner",
+  "@settings.key.sonic_cd_disc.help": {
+    "x-openggf": {
+      "sourceHash": "f167aa7c19af86525d12591587cd6f712b9ef04ec6a655c1a1be98c80331ecba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.sonic_cd_disc.label": "Sonic-CD-Disc (.cue/.chd)",
+  "@settings.key.sonic_cd_disc.label": {
+    "x-openggf": {
+      "sourceHash": "6263edbb0cb1228341fe50d7afb8343c7c98bfaef224236274cc84d173464778",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.sonic_knuckles_rom.help": "Pfad zur Sonic-&-Knuckles-Hälfte eines getrennten Paars",
+  "@settings.key.sonic_knuckles_rom.help": {
+    "x-openggf": {
+      "sourceHash": "83c320bdd9b2e10e5adb5e5e00d55aad065d2233cc4baa2a27ca6ef31261d957",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.sonic_knuckles_rom.label": "Sonic-&-Knuckles-Modul",
+  "@settings.key.sonic_knuckles_rom.label": {
+    "x-openggf": {
+      "sourceHash": "427f50901117bda04226630e6e3da12b973c51fab3787f0fb3f6f5050f4de206",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.widescreen_dormant_style.help": "Wie noch schlafende Objekte im Nativen Modus in der zusätzlichen Breite dargestellt werden.",
+  "@settings.key.widescreen_dormant_style.help": {
+    "x-openggf": {
+      "sourceHash": "8170c7bbecffd9e5aabb9d616c9c5685e8116704e706c7bcab858c989dcde8e1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.widescreen_dormant_style.label": "Schlafende Objekte",
+  "@settings.key.widescreen_dormant_style.label": {
+    "x-openggf": {
+      "sourceHash": "3b080b8f01dcd25f2dec5cec052a48d4d1d81bf74924bb766bfeff1633f6cc43",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.widescreen_draw_mode.help": "Rand weckt Objekte über das gesamte Breitbild auf. Nativ behält den Originalbildschirm fürs Spielgeschehen und zeigt die Zusatzbreite als Kulisse, damit sich jede Bildschirmgröße gleich spielt.",
+  "@settings.key.widescreen_draw_mode.help": {
+    "x-openggf": {
+      "sourceHash": "16d107af7b64653661a52b3b7810c2bac450595a1c13f21aefeca8691a8d2ce1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.enabled_help": "Aktiv, solange Zurückspulen nicht auf Aus steht.",
+  "@settings.rewind.enabled_help": {
+    "x-openggf": {
+      "sourceHash": "fa8371842f583f84545749ff502a978f324be3945e24de47bed07ea813b64e16",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.never_refills_help": "Nicht verwendet, solange Zurückspulen auf Nie steht.",
+  "@settings.rewind.never_refills_help": {
+    "x-openggf": {
+      "sourceHash": "64e02515cd0af9b63c92aab3916c552b01a3fd0f66881b572d2016716dffcb8e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.scope.act": "Pro Akt",
+  "@settings.rewind.scope.act": {
+    "x-openggf": {
+      "sourceHash": "f2cc2a80fe05f21c352aa4daf921051bbbc9a0c26bc76818524549e6cdd238f1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.scope.checkpoint": "Pro Checkpoint",
+  "@settings.rewind.scope.checkpoint": {
+    "x-openggf": {
+      "sourceHash": "0975a591a09d382d8e16bea3ad39e86e935f6489535408a77ce4f197cfc2eeda",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.scope.never": "Nie",
+  "@settings.rewind.scope.never": {
+    "x-openggf": {
+      "sourceHash": "2e33e0bd206132f13a817015556302c047411b1b20eada0a16ffa52f925664b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.scope.off": "Aus",
+  "@settings.rewind.scope.off": {
+    "x-openggf": {
+      "sourceHash": "cc412a687588bc8b63146f2e28a6254d28c636313874f4d3ffa410f2a47fc791",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.scope.zone": "Pro Zone",
+  "@settings.rewind.scope.zone": {
+    "x-openggf": {
+      "sourceHash": "8ae60bb89bd0136354de596ff67d460b49196f3a9c533d3b47240272b037fa8a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.seconds": "{seconds} s",
+  "@settings.rewind.seconds": {
+    "x-openggf": {
+      "sourceHash": "c6371e378499167c28d488bf5d8c96520c603e1fd30f4db1beaa95a4bf1e4c5f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.rewind.unlimited": "Unbegrenzt",
+  "@settings.rewind.unlimited": {
+    "x-openggf": {
+      "sourceHash": "ee672d779edf993a28d515cc5a1408667211ca5b0ca2e70a657067ca68dcd279",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.sidekicks.add_help": "Fügt einen Begleiter am Ende der Reihe hinzu.",
+  "@settings.sidekicks.add_help": {
+    "x-openggf": {
+      "sourceHash": "b9cefa1412887819c9b1f3e278a9998cf1219489e7acd15f3fdb8f84e1047e75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.sidekicks.performance_warning": "Große Teams können das Spiel verlangsamen.",
+  "@settings.sidekicks.performance_warning": {
+    "x-openggf": {
+      "sourceHash": "d7008c2987552622bee0f686a586a8240b7f3274abcdd37b0979581a0360b2ad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.10": "10 s",
+  "@settings.value.10": {
+    "x-openggf": {
+      "sourceHash": "c9197d9f84cc3ed621cacad96f1e3f2e820487c3611ebde0e95ca13ac7f8ce6d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.15": "15 s",
+  "@settings.value.15": {
+    "x-openggf": {
+      "sourceHash": "438f854dbef577fc12542e803d2b9c0c4ab0bba480d0186da04e39192da1565f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.20": "20 s",
+  "@settings.value.20": {
+    "x-openggf": {
+      "sourceHash": "c74e0b8580513e46978f56799b7b035dec800c229dff55bfc86b5fce64181009",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.30": "30 s",
+  "@settings.value.30": {
+    "x-openggf": {
+      "sourceHash": "f4c4326a9d69d47bdd11d6c427a306f6bf59d7a873728b9d2c3de7634abab650",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.5": "5 s",
+  "@settings.value.5": {
+    "x-openggf": {
+      "sourceHash": "947573b419bf51357871b3380bde980185f9ce55715141cfa09e31605815375e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.60": "60 s",
+  "@settings.value.60": {
+    "x-openggf": {
+      "sourceHash": "89a5650ef63a6d2ea4645aeeebe4c6460073a6b66ebdd542df3f59f06a52f077",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.AUTO": "Automatisch",
+  "@settings.value.AUTO": {
+    "x-openggf": {
+      "sourceHash": "00daca4e8ad4b0ab25674e2e068ee8956d2add792889e4c4d0d9528d4babf215",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.EXACT": "Exakt",
+  "@settings.value.EXACT": {
+    "x-openggf": {
+      "sourceHash": "d13017f83f7a79e5748300070b70e728e107979f85237bebe086c65921f5b248",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.EXTENDED": "Erweitert",
+  "@settings.value.EXTENDED": {
+    "x-openggf": {
+      "sourceHash": "ef6c2ac08da5393d764aa8e13211620494a58a70eff22ef9b584fffb4b74bd75",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.GREYSCALE": "Graustufen",
+  "@settings.value.GREYSCALE": {
+    "x-openggf": {
+      "sourceHash": "baf921b84a8a2c3f3b7f3a532b843e5144fedf68cf316d1709ed935aff68538f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.HIDDEN": "Ausgeblendet",
+  "@settings.value.HIDDEN": {
+    "x-openggf": {
+      "sourceHash": "b9b0c06d2c89af9c5f8d1d9e63a4a4b96ec70dcd934bbfcd1a62f7daa4020b37",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.NORMAL": "Normale Farben",
+  "@settings.value.NORMAL": {
+    "x-openggf": {
+      "sourceHash": "36d1c088155958accc3c73ad9c75dcaebff6b68513acfd895b85c224904e48b9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.ROM": "ROM-Limit",
+  "@settings.value.ROM": {
+    "x-openggf": {
+      "sourceHash": "1e9d754a4b61dd8130fe5fc3ed189dad6ee9430694835756d8f2fc25d5fc4954",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.act": "Pro Akt",
+  "@settings.value.act": {
+    "x-openggf": {
+      "sourceHash": "c2b102d7eb7705f67af77d0db0e8ee7ddedf937d8f26cc3697a334013cd34bb5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.auto_display_refresh": "Automatisch (Bildschirmrate)",
+  "@settings.value.auto_display_refresh": {
+    "x-openggf": {
+      "sourceHash": "67ae116fdd18bb6e2a22b306f97f40d2577e78b27b1c6f46502035354d758cc5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.checkpoint": "Pro Checkpoint",
+  "@settings.value.checkpoint": {
+    "x-openggf": {
+      "sourceHash": "69b697115535c6355f303a416cea3550112fb5c63a490ec820a798ca64febe52",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.engine": "Engine-Freiflug",
+  "@settings.value.engine": {
+    "x-openggf": {
+      "sourceHash": "256376fcd71cb7b45c264bb5bc6eb79f675fb69760c2881b897a1fb6123566a2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.never": "Nie",
+  "@settings.value.never": {
+    "x-openggf": {
+      "sourceHash": "5f656730b5329f5a099018e18dbaad654c90cead9f559ca49076db50c1a8f3af",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.rom": "ROM-Platzierung",
+  "@settings.value.rom": {
+    "x-openggf": {
+      "sourceHash": "6e65546ce802818ef0d8732a978847af61655f618f5f66e31d108f401bdba756",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.unavailable": "Nicht verfügbar",
+  "@settings.value.unavailable": {
+    "x-openggf": {
+      "sourceHash": "2450ecb54eb952d46e3b82894bb244251d82928da3a31b65d68bf10885ee4b10",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.unlimited": "Unbegrenzt",
+  "@settings.value.unlimited": {
+    "x-openggf": {
+      "sourceHash": "279db62e20f0590b15aef6e0ad340bd7a8b6d172430ee5b3d986b79b12146410",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.value.zone": "Pro Zone",
+  "@settings.value.zone": {
+    "x-openggf": {
+      "sourceHash": "7e59b6e71a14c4616288ccffbec38348e7fa2b4c92f5a339264b03823cce4b01",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
