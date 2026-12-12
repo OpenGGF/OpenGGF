@@ -23493,6 +23493,7 @@
       "reviewed": false
     }
   },
+  "menu.setup.language.title_caps": "언어 선택",
   "menu.setup.games.title_caps": "내 게임",
   "menu.setup.style.title_caps": "어떻게 플레이할까요?",
   "menu.setup.ready.title_caps": "플레이 준비 완료",
@@ -23734,6 +23735,13 @@
     "x-openggf": {
       "origin": "claude-opus-5-5",
       "sourceHash": "898c3600b4159c341a70a25082caa85f9ba4a5b736b740ae71d20f2413a50cdb",
+      "reviewed": false
+    }
+  },
+  "@menu.setup.language.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "5b6bffa2d43b1efefceb6492b942257833689e566278eacd41bc75441a06a5fb",
       "reviewed": false
     }
   },

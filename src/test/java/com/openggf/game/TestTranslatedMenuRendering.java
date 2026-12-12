@@ -94,6 +94,16 @@ class TestTranslatedMenuRendering {
                     new LanguagePickerScreen(language.tag(), ignored -> { }).render(font, 320);
                     recordBounds(draws, language.tag() + " language picker", failures);
                     export(language.tag() + "-languages");
+                    var guide = new MenuSetupGuide(config, new SetupGuideSession(false), new MenuSetupGuide.Host() {
+                        @Override public boolean onlineAvailable() { return true; }
+                        @Override public void libraryChanged() { }
+                    }, false, ignored -> new SetupGuideLibrary.Current() {
+                        @Override public boolean available(SetupGuideLibrary.Game game) { return false; }
+                        @Override public java.util.Optional<Path> file(SetupGuideLibrary.Game game) { return java.util.Optional.empty(); }
+                    });
+                    clear(); draws.clear(); guide.render(font, 320);
+                    recordBounds(draws, language.tag() + " setup guide language step", failures);
+                    export(language.tag() + "-setup-language");
                     clear(); draws.clear(); hub.drawForRecording();
                     recordBounds(draws, language.tag() + " hub", failures);
                     export(language.tag() + "-hub");

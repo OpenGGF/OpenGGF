@@ -23493,6 +23493,7 @@
       "reviewed": false
     }
   },
+  "menu.setup.language.title_caps": "SELECIONE O IDIOMA",
   "menu.setup.games.title_caps": "SEUS JOGOS",
   "menu.setup.style.title_caps": "COMO VOCÊ QUER JOGAR?",
   "menu.setup.ready.title_caps": "PRONTO PARA JOGAR",
@@ -23734,6 +23735,13 @@
     "x-openggf": {
       "origin": "claude-opus-5-5",
       "sourceHash": "898c3600b4159c341a70a25082caa85f9ba4a5b736b740ae71d20f2413a50cdb",
+      "reviewed": false
+    }
+  },
+  "@menu.setup.language.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "5b6bffa2d43b1efefceb6492b942257833689e566278eacd41bc75441a06a5fb",
       "reviewed": false
     }
   },

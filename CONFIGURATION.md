@@ -1577,11 +1577,15 @@ compatibility but are ignored; the hub no longer records or restarts reached act
 ### Setup guide
 
 The first time an eligible build reaches the hub, the **setup guide** opens once:
-it adds games (Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD), asks **How do
-you want to play?** and offers **Play**. It is eligible while `hub.setupGuide` is
+it opens on **Select Language**, adds games (Sonic 1, Sonic 2, Sonic 3 & Knuckles
+and Sonic CD), asks **How do you want to play?** and offers **Play**. It is eligible while `hub.setupGuide` is
 blank, never in test mode, and never twice in one run, however often the hub is
 rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always shown.
 
+- **Language** is the same list as Settings and the legal screen, with
+  Automatic first and the saved `ui.language` preselected. Choosing one saves
+  `ui.language` and switches the guide and hub at once; Back skips, as on any
+  first page.
 - **Games** are found by content, as with Add your games. A scan or a chosen file
   only adds games that do not already work; a different file for a working game
   asks **Keep current file** (default) or **Use the new file**. The ROM folder
