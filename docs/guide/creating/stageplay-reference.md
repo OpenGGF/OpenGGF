@@ -577,7 +577,7 @@ listed below these, with **Edit** and **Delete**.
 
 ## OpenGGF Editor commands and keys
 
-The [OpenGGF Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor) desktop app
+The [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor) desktop app
 shows the same scene in docked panels: **Cast** on the left, the preview in the
 middle, **Direction** on the right and **Timeline** at the bottom. Its menus
 are **File**, **Edit**, **Direct** and **View**, and every form is the same as
