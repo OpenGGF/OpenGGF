@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   notify:
-    if: github.server_url == 'https://git.openggf.com' && github.repository == 'OpenGGF/OpenGGF'
+    if: github.server_url == 'https://github.com' && github.repository == 'OpenGGF/OpenGGF'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -42,7 +42,7 @@ jobs:
               "allowed_mentions": {"parse": []},
               "embeds": [{
                   "title": title,
-                  "url": f"https://git.openggf.com/OpenGGF/OpenGGF/issues/{number}",
+                  "url": f"https://github.com/OpenGGF/OpenGGF/issues/{number}",
               }],
           }
           request = Request(

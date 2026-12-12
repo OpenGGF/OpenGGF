@@ -1,4 +1,4 @@
-# Publishing an OpenGGF release
+# Publishing a GitHub release
 
 **Pushing `master` automatically publishes a release** after validation and
 all native and universal-JAR builds succeed. No manual dispatch is required.
@@ -23,9 +23,10 @@ publish job from running. A manual dispatch is not a way to publish.
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
-distribution. Forgejo builds the Windows and Linux native packages and the universal JARs.
-James builds and uploads the Apple Silicon package from the public release tag. The
-GitHub workflow retains its optional macOS job. The Java 25 migration does not enable
+distribution. The macOS leg is tolerated: since 0.7 its code-mod image needs about 5 GiB of live
+compiler heap, more than the free 7 GiB `macos-15` runner keeps resident, so the build pages and
+stalls. Its compile step stops after 45 minutes, and the release then publishes without
+`OpenGGF-macos.zip`. Windows, Linux and both universal JARs remain required. The Java 25 migration does not enable
 preview APIs or optional VM tuning. A manual dispatch on a candidate branch with `validate_roms=false`
 checks hosted-platform packaging without publishing; it does not replace required
 ROM/trace validation.
@@ -69,23 +70,25 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    ```
 
    This is the publication trigger. It starts validation and builds, then
-   creates a public, non-draft Forgejo release. The workflow tags the exact
+   creates a public, non-draft GitHub release. The workflow tags the exact
    pushed `github.sha`, not whichever commit a branch points to later.
 4. Find the push run and verify its commit and job results:
 
-   Open the [Forgejo Actions runs](https://git.openggf.com/OpenGGF/OpenGGF/actions)
-   and select the Release workflow for the pushed SHA.
+   ```bash
+   gh run list --workflow release.yml --branch master --event push --limit 5
+   gh run view <run-id> --json headSha,event,status,conclusion,jobs,url
+   ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and both universal-JAR downloads. James attaches
-   the macOS package after publication. A release carrying a published Mod API also attaches
+   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
+   tolerated leg built. A release carrying a published Mod API also attaches
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
-   fj -H git.openggf.com release view v<version>
+   gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets
    ```
 
-   A push accepted by Forgejo, a green build, and uploaded Actions artifacts
+   A push accepted by GitHub, a green build, and uploaded Actions artifacts
    are intermediate results. Report publication after checking the release
    itself. For a failed or cancelled run, inspect its tag and any partial
    release before retrying.
@@ -218,69 +221,49 @@ for why only the pinned hash is trusted by default.
 
 ## Website refresh after publication
 
-WebZone's deployment timer rebuilds Cloudflare Pages when the public Forgejo
-game releases change. After publication, check the displayed release and its
-download links at [openggf.com](https://openggf.com).
+After `release` succeeds, the separate `notify-website` job sends an
+`engine-release` repository dispatch to `OpenGGF/OpenGGF-WebZone`. That site's
+refresh workflow updates its release cache from GitHub Releases and pushes a
+commit when it changes; Cloudflare Pages then rebuilds the static site. The
+notification is part of the publishing workflow because a release created with
+`GITHUB_TOKEN` does not trigger another workflow listening for `release: published`.
 
-## Forgejo rollout
+Configure the **engine repository's** Actions secret `WEBZONE_DISPATCH_PAT`
+with a fine-grained token whose resource owner is `OpenGGF`, repository access
+is limited to `OpenGGF-WebZone`, and repository permission is **Contents: write**
+(Metadata: read is included). Complete any organization approval required for
+the token. The engine's ordinary `GITHUB_TOKEN` cannot write to the website repo.
+See GitHub's [repository dispatch permissions](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event).
 
-The primary forge is [git.openggf.com](https://git.openggf.com/OpenGGF/OpenGGF).
-The Release workflow publishes the packages, corresponding source archive
-and checksums as Forgejo release assets.
+A missing secret or rejected API request fails `notify-website`; the engine
+release has already been published. Fix the credential and rerun **only the
+failed job**, rather than all jobs, to avoid attempting to publish the same tag.
+For immediate recovery, run:
 
-The multiplayer deploy job publishes separate rolling prereleases. Configure
-`AMP_INSTANCE_ID_DEVELOP`, `AMP_INSTANCE_ID_NEXT`, `AMP_URL` and `AMP_USERNAME`
-as repository variables and `AMP_PASSWORD` as a repository secret. Set
-`RELEASE_TAG_DEVELOP` to `multi-dev-latest` and `RELEASE_TAG_NEXT` to
-`multi-next-latest`. Configure AMP to download from Forgejo before enabling
-that deployment job.
+```bash
+gh workflow run refresh-on-release.yml --repo OpenGGF/OpenGGF-WebZone
+```
 
-| Runner label | Used by |
-|---|---|
-| `openggf-ci-linux` | Lightweight pull-request and push policy checks |
-| `openggf-ci-maven` | Maven CI (`smoke`, `guards`, `test`) and candidate creator kits |
-| `ubuntu-latest` | Linux releases, publishing, multiplayer and older workflow revisions |
-| `windows-latest` | Windows package, with MSVC Build Tools, Python and PowerShell |
-| `self-hosted`, `release-fixtures` | Manual ROM validation and trace replay |
+The website also has a daily scheduled refresh as a backstop. Confirm the cache
+refresh run, its Cloudflare Pages check, and the version/download links served
+at [openggf.com](https://openggf.com) before reporting that the website updated.
 
-Use dedicated x64 guests for the two runners. Budget 16 GiB RAM per guest for
-native-image and the OS. The Windows and Linux builds can run concurrently, and
-the Linux release runner also handles both universal JARs. Account for
-that overlap and reserve capacity for Forgejo if the guests share its host.
-Register the runners for this repository and give each a job capacity of one.
-The VPS advertises all three Linux labels in two runner slots, each limited
-to 4 CPUs and 9 GiB. BigDaddy's overflow instances advertise only
-`openggf-ci-linux` and `openggf-ci-maven`. Each one reserves memory through
-`agent-run` before booting its guest, so they yield to local work. Keep
-`ubuntu-latest` off those guests so they cannot claim a release or publishing
-job, including a rerun defined by an older revision. A pull request whose
-branch predates `openggf-ci-maven` still asks for `ubuntu-latest` and runs
-only on the VPS until it merges the current base.
+## Manual macOS package
 
-The Ubuntu runner needs Git, Bash, Node.js, Maven, PowerShell, a C toolchain,
-and the permissions required for the workflow's apt steps. The Windows runner
-needs Git for Windows (including Bash), Node.js, Maven, PowerShell 7 and MSVC
-Build Tools with the x64 C++ toolchain and Windows SDK. The workflow selects
-Java and Python. With both runners online, dispatch Release with
-`validate_roms=false` from the candidate branch and check the Windows and Linux
-archives and both universal JARs in the run artifacts.
+If the tolerated `macos-15` leg did not complete, build on Apple Silicon from
+the exact published release tag in a clean tree. Follow the
+[native build recipe](../../tools/native-image/README.md) with the pinned macOS
+ARM64 toolchain and run the native audit. Use the `Package (macOS)` step in
+[release.yml](../../.github/workflows/release.yml) for the ZIP layout, then
+check the archive contains the app, configuration, bundled mods and notices.
+Upload `OpenGGF-macos.zip` to the existing GitHub release for that tag:
 
-### Manual macOS package
+```bash
+gh release upload v<version> OpenGGF-macos.zip
+```
 
-On Apple Silicon, check out the exact published release tag in a clean tree.
-Follow the [native build recipe](../../tools/native-image/README.md) with the
-pinned macOS ARM64 toolchain and run the native audit. Use the
-`Package (macOS)` step in [release.yml](../../.github/workflows/release.yml)
-for the ZIP layout, then check the archive contains the app, configuration,
-bundled mods and notices. Upload `OpenGGF-macos.zip` to the existing Forgejo
-release for that tag and publish its SHA-256 alongside it as
-`OpenGGF-macos.zip.sha256`. Download both assets from the release and verify
-the checksum.
-
-Check the exact build SHA, the release tag and each download on Forgejo after
-a master push. Local Linux verification uses
-`python3 tools/testing/maven_queue.py --suite all --forks 2` (see the
-[testing guide](../../tools/testing/README.md)).
+Download the uploaded asset from GitHub Releases and verify its checksum before
+reporting the macOS package published, then refresh the website cache if needed.
 
 ## When `release` is skipped
 

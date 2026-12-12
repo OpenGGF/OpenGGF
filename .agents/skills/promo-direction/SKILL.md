@@ -132,7 +132,7 @@ ban on a stable dialogue panel, a purposeful reaction hold or a quiet story beat
 ### 1. Choose a relevant production reference
 
 Read the edit code of
-[Slay the Robotnik](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/projects/slay-the-robotnik/sources/promo):
+[Slay the Robotnik](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/slay-the-robotnik/sources/promo):
 its `tools/promo.py` `build()` is a whole 86 s promo in about 140 lines. For a
 music-led showcase it is a useful model. Choose another reference when its
 treatment serves the brief:

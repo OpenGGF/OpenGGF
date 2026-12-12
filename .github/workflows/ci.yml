@@ -1,13 +1,12 @@
 name: CI
 
-# Linux-only PR and manual CI sized for reserve Forgejo/overflow runners:
+# Linux-only PR and manual CI on GitHub-hosted runners:
 #
-#   non-draft PR         ci.yml (this file): branch policy (`openggf-ci-linux`),
-#                        plus ONE single `test` job (`openggf-ci-maven`) that
-#                        compiles once, runs the lean Main Suite under
-#                        surfaceless EGL, runs structural guards (-Pguards)
-#                        against the same compiled classes, and emits
-#                        non-blocking i18n translation gap warnings.
+#   non-draft PR         ci.yml (this file): branch policy, plus ONE single
+#                        `test` job that compiles once, runs the lean Main
+#                        Suite under surfaceless EGL, runs structural guards
+#                        (-Pguards) against the same compiled classes, and
+#                        emits non-blocking i18n translation gap warnings.
 #                        Draft PRs run nothing until marked ready for review.
 #   manual dispatch      ci.yml: same single `test` job on the chosen ref.
 #   develop / next push  integration-smoke.yml: Main Suite + guards + i18n +
@@ -23,13 +22,10 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
-
 jobs:
   policy:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed'
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-linux' }}
+    runs-on: ubuntu-latest
     steps:
       - name: Skip if pull request is closed or merged
         id: pr_state
@@ -48,8 +44,7 @@ jobs:
           def fetch(use_auth):
               headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
               if use_auth and token:
-                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
-                  headers["Authorization"] = f"{scheme} {token}"
+                  headers["Authorization"] = f"Bearer {token}"
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
                   return json.load(resp)
           skip = False
@@ -74,7 +69,7 @@ jobs:
 
       - name: Checkout code
         if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -94,11 +89,10 @@ jobs:
   # same compiled classes, and emits non-blocking i18n gap warnings.
   test:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed')
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
+    runs-on: ubuntu-latest
     env:
-      # Forgejo runners cap each job container at 8-9 GiB. Periodic G1
-      # collections return Maven's idle heap to the OS (PR #853) on top of
-      # compiling once in a separate step before surefire:test.
+      # Periodic G1 collections return Maven's idle heap to the OS (PR #853)
+      # on top of compiling once in a separate step before surefire:test.
       MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Skip if pull request is closed or merged
@@ -118,8 +112,7 @@ jobs:
           def fetch(use_auth):
               headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
               if use_auth and token:
-                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
-                  headers["Authorization"] = f"{scheme} {token}"
+                  headers["Authorization"] = f"Bearer {token}"
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
                   return json.load(resp)
           skip = False
@@ -144,7 +137,7 @@ jobs:
 
       - name: Checkout code
         if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
           fetch-tags: false
@@ -161,7 +154,7 @@ jobs:
 
       - name: Set up Java 25
         if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'

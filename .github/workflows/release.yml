@@ -14,12 +14,6 @@ on:
         type: boolean
         default: false
 
-# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
-# this file also runs on the project's Forgejo Actions backend. This is the one host
-# test; steps that need GitHub-only services gate on env.ON_GITHUB.
-env:
-  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
-
 jobs:
   # Validates from the head of the last master push whose policy job succeeded,
   # not only this push's event base: otherwise a push after a failed release run
@@ -34,7 +28,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -47,14 +41,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$ON_GITHUB" == true ]]; then
-            base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
-              --workflow release.yml --job policy --branch "$REF_NAME" \
-              --head "$GITHUB_SHA" --before "$BEFORE_SHA")
-          else
-            # Gitea has no GitHub run-history API: check this push's own range.
-            base="$BEFORE_SHA"
-          fi
+          base=$(python3 tools/git/policy_push_base.py --repository "$GITHUB_REPOSITORY" \
+            --workflow release.yml --job policy --branch "$REF_NAME" \
+            --head "$GITHUB_SHA" --before "$BEFORE_SHA")
           bash .githooks/validate-policy.sh ci-push "$base" "$GITHUB_SHA" "$REF_NAME"
 
   # Cloud builds must not depend on private ROM fixtures or a personal runner.
@@ -65,12 +54,12 @@ jobs:
       MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -119,8 +108,8 @@ jobs:
           PYTEST
 
       - name: Preserve ordinary test evidence
-        if: always() && env.ON_GITHUB == 'true'
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: cloud-test-evidence
           path: target/surefire-reports/
@@ -129,8 +118,8 @@ jobs:
         run: mvn -Dmse=off -Pguards test -B -Dopenggf.surefire.reports=target/guard-reports
 
       - name: Preserve guard evidence
-        if: always() && env.ON_GITHUB == 'true'
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: cloud-guard-evidence
           path: target/guard-reports/
@@ -148,13 +137,12 @@ jobs:
       LUA_BIN: lua5.4
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -275,8 +263,8 @@ jobs:
           fi
 
       - name: Upload release validation evidence
-        if: always() && env.ON_GITHUB == 'true'
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: release-validation-evidence
           path: |
@@ -294,21 +282,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Forgejo has Linux and Windows runners. James builds macOS from the release tag.
-        include: >-
-          ${{ fromJSON(github.server_url == 'https://github.com'
-            && '[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"},{"os":"macos-15","platform":"macos"}]'
-            || '[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-latest","platform":"linux"}]') }}
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-15
+            platform: macos
 
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.platform == 'macos' }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python for native build tooling
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -319,6 +309,11 @@ jobs:
       - name: Set up GraalVM Community 25.4.4.1.1+1.1
         shell: bash
         run: python tools/native-image/toolchain.py --output "$RUNNER_TEMP/openggf-graalvm"
+
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
       # End Maven before starting native-image, so their heaps do not overlap.
       # The upstream test job owns suite execution; packaging need not compile tests again.
@@ -540,8 +535,7 @@ jobs:
           PY
 
       - name: Upload artifacts
-        if: env.ON_GITHUB == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openggf-${{ matrix.platform }}
           path: |
@@ -559,10 +553,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -572,7 +566,7 @@ jobs:
         # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
         run: mkdir -p target/maven-tmp
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -595,8 +589,8 @@ jobs:
           fi
 
       - name: Upload release creator kit
-        if: (steps.creator-kit.outputs.published == 'true') && env.ON_GITHUB == 'true'
-        uses: actions/upload-artifact@v4
+        if: steps.creator-kit.outputs.published == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: openggf-creator-kit
           path: target/OpenGGF-creator-kit.zip
@@ -713,8 +707,7 @@ jobs:
           PY
 
       - name: Upload universal JVM jar
-        if: env.ON_GITHUB == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
           path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
@@ -732,7 +725,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get version from pom.xml
         id: version
@@ -749,8 +742,7 @@ jobs:
           fi
 
       - name: Download Windows distribution
-        if: env.ON_GITHUB == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-windows
           path: artifacts/openggf-windows
@@ -758,30 +750,26 @@ jobs:
       # The macOS leg cannot block publication (see the build matrix); attach it only if it built.
       - name: Download macOS distribution
         id: macos
-        if: env.ON_GITHUB == 'true'
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-macos
           path: artifacts/openggf-macos
 
       - name: Download Linux distribution
-        if: env.ON_GITHUB == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-linux
           path: artifacts/openggf-linux
 
       - name: Download universal JVM jar
-        if: env.ON_GITHUB == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
 
       - name: Download universal JVM jar with all first-party mods
-        if: env.ON_GITHUB == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
@@ -795,8 +783,8 @@ jobs:
           fi
 
       - name: Download release creator kit
-        if: (steps.mod-api.outputs.published == 'true') && env.ON_GITHUB == 'true'
-        uses: actions/download-artifact@v4
+        if: steps.mod-api.outputs.published == 'true'
+        uses: actions/download-artifact@v8
         with:
           name: openggf-creator-kit
           path: artifacts/openggf-creator-kit
@@ -810,12 +798,15 @@ jobs:
         env:
           PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
         run: |
+          macos=artifacts/openggf-macos/OpenGGF-macos.zip
+          if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
+            echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
+            macos=
+          fi
           {
             echo 'list<<EOF'
             echo artifacts/openggf-windows/OpenGGF-windows.zip
-            if [[ "${{ env.ON_GITHUB }}" == true && "${{ steps.macos.outcome }}" == success ]]; then
-              echo artifacts/openggf-macos/OpenGGF-macos.zip
-            fi
+            [[ -n "$macos" ]] && echo "$macos"
             echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
             echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
             echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
@@ -826,8 +817,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Create Release
-        if: env.ON_GITHUB == 'true'
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}
@@ -839,30 +829,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Stage Forgejo release assets
-        if: env.ON_GITHUB != 'true'
-        shell: bash
+  notify-website:
+    # A separate job can be retried without trying to publish the same tag again.
+    needs: release
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Notify website
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-          FILES: ${{ steps.files.outputs.list }}
+          GH_TOKEN: ${{ secrets.WEBZONE_DISPATCH_PAT }}
         run: |
-          set -euo pipefail
-          mkdir -p target/forgejo-release
-          while IFS= read -r file; do
-            cp -- "$file" target/forgejo-release/
-          done <<< "$FILES"
-          git archive --format=tar.gz --prefix="OpenGGF-${VERSION}/" \
-            -o "target/forgejo-release/OpenGGF-${VERSION}-source.tar.gz" "$GITHUB_SHA"
-          (cd target/forgejo-release && sha256sum -- * > ../SHA256SUMS)
-          mv target/SHA256SUMS target/forgejo-release/
-
-      - name: Publish Forgejo release
-        if: env.ON_GITHUB != 'true'
-        uses: https://code.forgejo.org/actions/forgejo-release@v2.7.3
-        with:
-          direction: upload
-          tag: v${{ steps.version.outputs.version }}
-          sha: ${{ github.sha }}
-          token: ${{ github.token }}
-          release-dir: target/forgejo-release
-          release-notes: See CHANGELOG.md in the release source for changes.
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error ::WEBZONE_DISPATCH_PAT is missing. The engine release is published; configure the secret and rerun this failed job, or refresh the website manually."
+            exit 1
+          fi
+          gh api --method POST repos/OpenGGF/OpenGGF-WebZone/dispatches \
+            -H 'Accept: application/vnd.github+json' \
+            -f event_type=engine-release
