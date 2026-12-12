@@ -144,7 +144,7 @@ The legal disclaimer appears first by default. After accepting it:
 3. **Gameplay.** The first zone of the selected game.
 
 The first time you reach the master title, the **setup guide** opens once. It
-finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
+asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
 want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
 original's; Enhanced, Balanced plus smooth motion and rewind; or straight to

@@ -246,6 +246,7 @@ five seconds for accepted writes to finish.
 |-----|--------|
 | D | Toggle free-fly debug mode (move camera freely with arrow keys) |
 | C | Reload at the furthest-right checkpoint in this act, initializing destination events without losing a life. |
+| *(unbound)* | Flip `audio.fmCore` between `fast` and `accurate` live for A/B listening (`debug.keys.fmCoreToggle`; requires **Debug tools**, honours configured chords, does not overwrite `config.yaml`) |
 
 The `D` mode is the engine's free-fly debug movement capability. It is not Sonic
 2's native `Debug_placement_mode`: ring/item placement and the other level-wide

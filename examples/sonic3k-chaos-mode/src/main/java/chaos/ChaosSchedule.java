@@ -40,6 +40,10 @@ public final class ChaosSchedule {
         for(var value:List.copyOf(active)) if(!next.enabled() || !next.selected().contains(value.effect())) {
             admission.cancel(value.id()); active.remove(value);
         }
+        while(active.size() > next.maxActive()) {
+            var excess = active.removeFirst();
+            admission.cancel(excess.id());
+        }
         if(next.intervalSeconds()!=settings.intervalSeconds()) nextDraw=Math.max(clock,graceUntil)+next.intervalSeconds()*60L;
         settings=next;
     }

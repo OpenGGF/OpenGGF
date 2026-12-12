@@ -86,6 +86,13 @@ public class PatternSpriteRenderer {
         return patternBase >= 0;
     }
 
+    /** Invalidates this renderer's cached GPU atlas range after its owning art bank is released. */
+    @com.openggf.game.EngineOnly
+    public void invalidatePatternBase() {
+        patternBase = -1;
+        levelResidency = null;
+    }
+
     /**
      * Points this renderer at {@code replacement}, a sheet whose pattern pixels,
      * frames, palette and frame delay equal the current sheet's. The GPU
