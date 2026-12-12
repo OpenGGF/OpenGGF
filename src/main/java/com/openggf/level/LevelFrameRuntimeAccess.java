@@ -65,6 +65,19 @@ public final class LevelFrameRuntimeAccess {
         return level.runway.prepare(zone, act, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
     }
 
+    public static boolean prepareGame(LevelManager level, com.openggf.game.GameId game, String character,
+                                      int zone, int act, int apparentAct, int centreX, int centreY, int musicId) {
+        return level.runway.prepareGame(game, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId),
+                apparentAct, character);
+    }
+
+    public static boolean advanceGame(LevelManager level, com.openggf.game.GameId game,
+                                      int zone, int act, int apparentAct, int centreX, int centreY, int musicId) {
+        var change = level.runway.gameChange();
+        return change != null && level.runway.encounterReady() && change.reserve(game,
+                new LevelRunway.Encounter(zone, act, centreX, centreY, musicId), apparentAct);
+    }
+
     public static void sampleEncounterReadiness(LevelManager level, boolean allowed) {
         if (level != null && level.runway != null) level.runway.sampleReadiness(allowed);
     }
@@ -88,6 +101,10 @@ public final class LevelFrameRuntimeAccess {
 
     public static boolean releasesLaunchArea(LevelManager level) {
         return level != null && level.runway != null && level.runway.releasesLaunchArea();
+    }
+
+    public static void restoreEncounterRetryAct(LevelManager level) {
+        if (level != null && level.runway != null) level.runway.restoreRetryAct();
     }
 
     public static void armEncounterRetrySpawn(LevelManager level) {

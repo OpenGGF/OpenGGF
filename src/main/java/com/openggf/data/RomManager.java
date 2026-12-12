@@ -48,6 +48,13 @@ public class RomManager implements AutoCloseable {
     private RomManager() {
     }
 
+    /** Private view of a borrowed cartridge during a detached stock load. Its owner keeps the reader. */
+    public static RomManager forPreparedLoad(Rom cartridge) {
+        var view = new RomManager();
+        view.setRom(java.util.Objects.requireNonNull(cartridge));
+        return view;
+    }
+
     private SonicConfigurationService configService() {
         return GameServices.configuration();
     }

@@ -122,6 +122,35 @@ public class TilemapGpuRenderer {
     }
 
     private TilemapTexture foregroundTexture = new TilemapTexture();
+    /** The destination owns a private descriptor target until its world becomes live. */
+    void uploadPreparedPlanes() {
+        if (foregroundData != null) foregroundTexture.upload(foregroundData, foregroundWidthTiles, foregroundHeightTiles);
+        if (backgroundData != null) backgroundTexture.upload(backgroundData, backgroundWidthTiles, backgroundHeightTiles);
+    }
+
+    /** Adopt only exact prepared images. Changed layouts use the normal dirty upload. */
+    void takePreparedPlanes(TilemapGpuRenderer prepared) {
+        if (foregroundData != null && foregroundData == prepared.foregroundData
+                && prepared.foregroundTexture.hasStorage(foregroundWidthTiles, foregroundHeightTiles)) {
+            var previous = foregroundTexture;
+            foregroundTexture = prepared.foregroundTexture;
+            prepared.foregroundTexture = previous;
+            foregroundDirty = false;
+        }
+        if (backgroundData != null && backgroundData == prepared.backgroundData
+                && prepared.backgroundTexture.hasStorage(backgroundWidthTiles, backgroundHeightTiles)) {
+            var previous = backgroundTexture;
+            backgroundTexture = prepared.backgroundTexture;
+            prepared.backgroundTexture = previous;
+            backgroundDirty = false;
+        }
+    }
+
+    void releasePreparedPlanes() {
+        foregroundTexture.cleanup();
+        backgroundTexture.cleanup();
+    }
+
     int foregroundTextureForDiagnostics() { return foregroundTexture.getTextureId(); }
     int backgroundTextureForDiagnostics() { return backgroundTexture.getTextureId(); }
     int lookupTextureForDiagnostics() { return patternLookup.getTextureId(); }

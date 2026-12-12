@@ -432,6 +432,21 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     }
 
     @Override
+    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character) throws IOException {
+        int[] target = zoneAndActOf(levelIndex);
+        var inputs = new LevelBuildInputs(Sonic3kBootstrapResolver.resolve(target[0], target[1]).mode(),
+                character, false, null, new byte[0], false);
+        var level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
+        warmKosInspections(target[0], target[1], inputs.bootstrap());
+        level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                level, target[0], target[1], RomByteReader.fromRom(rom)));
+        level.attachPreparedStandaloneArt(Sonic3kObjectArtProvider.buildStandaloneArtSheets(
+                rom, target[0], target[1]));
+        var background = new Sonic3kZoneArt(rom).runwayBackground(level, target[0], target[1]);
+        return new PreparedSonic3kLevelBuild(levelIndex, level, null, inputs, null, background);
+    }
+
+    @Override
     public Callable<PreparedLevelBuild> prepareResidentActTransitionTask(
             int levelIndex, boolean omitSecondaryLevelPlc) {
         int[] target = zoneAndActOf(levelIndex);
@@ -540,8 +555,15 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     /** {@code reloadInputs} is set only for a reload build, which must match them at install. */
     private record PreparedSonic3kLevelBuild(int levelIndex, Sonic3kLevel level,
             com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed frontendPatterns,
-            LevelBuildInputs reloadInputs, LevelBuildInputs transitionInputs)
+            LevelBuildInputs reloadInputs, LevelBuildInputs transitionInputs,
+            com.openggf.level.render.PreparedRunwayBackground runwayBackground)
             implements PreparedLevelBuild {
+        PreparedSonic3kLevelBuild(int index, Sonic3kLevel level,
+                com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed seed,
+                LevelBuildInputs reload, LevelBuildInputs transition) {
+            this(index, level, seed, reload, transition, null);
+        }
+
         @Override
         public boolean hasPostMutationLayout() {
             return transitionInputs == null;

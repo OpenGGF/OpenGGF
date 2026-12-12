@@ -1757,9 +1757,25 @@ public final class LevelRenderer {
             lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
         } else {
             float opacity = lm.runway.opacity();
-            if (opacity > 0) lm.graphicsManager.registerCommand(
-                    (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
+            if (opacity > 0) {
+                lm.graphicsManager.registerCommand(
+                        (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
+            } else if (lm.runway.dissolved() && scenePresentationPass.hasRetainedTerrain()) {
+                lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.releaseRetainedTerrain());
+            }
         }
+    }
+
+    void moveRunwayTerrainTo(ScenePresentationPass destination) {
+        destination.takeTerrainFrom(scenePresentationPass);
+    }
+
+    void takeRunwayTerrainFrom(ScenePresentationPass source) {
+        scenePresentationPass.takeTerrainFrom(source);
+    }
+
+    boolean hasRunwayTerrain() {
+        return scenePresentationPass.hasRetainedTerrain();
     }
 
     void releaseRunwayTerrain() {

@@ -258,6 +258,30 @@ public final class ScenePresentationPass {
         }
     }
 
+    /** The preview already drew with the exact program the dissolve will need. */
+    public void takeBlendProgramFrom(ScenePresentationPass source) {
+        if (source == this || shader != null || source.shader == null) return;
+        shader = source.shader;
+        vao = source.vao;
+        source.shader = null;
+        source.vao = 0;
+    }
+
+    /** Moves just the pre-sprite colour texture. The source pass can now be retired. */
+    public void takeTerrainFrom(ScenePresentationPass source) {
+        if (source == this) return;
+        releaseRetainedTerrain();
+        takeBlendProgramFrom(source);
+        retainedTerrainTexture = source.retainedTerrainTexture;
+        retainedWidth = source.retainedWidth;
+        retainedHeight = source.retainedHeight;
+        source.retainedTerrainTexture = source.retainedWidth = source.retainedHeight = 0;
+    }
+
+    public boolean hasRetainedTerrain() {
+        return retainedTerrainTexture != 0;
+    }
+
     public void releaseRetainedTerrain() {
         if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
         retainedTerrainTexture = retainedWidth = retainedHeight = 0;

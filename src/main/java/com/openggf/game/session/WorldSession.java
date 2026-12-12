@@ -93,6 +93,13 @@ public final class WorldSession {
                         "world native DATA owner");
     }
 
+    /** A detached build inherits the run's resolved simulation policy, without consulting live configuration. */
+    WorldSession(GameModule root, GameModule module, GameDataSource source, SaveSessionContext save,
+                 LoadTimeSimulationMode timing) {
+        this(root, module, source, save);
+        loadTimeSimulationMode = Objects.requireNonNull(timing);
+    }
+
     public GameModule rootGameModule() {
         return rootGameModule;
     }

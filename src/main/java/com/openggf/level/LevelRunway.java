@@ -36,6 +36,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private Advance pendingAdvance;
     @RewindTransient(reason = "Arrival is supplied by a hosted worker-dependent command")
     private Encounter previewArrival;
+    @RewindTransient(reason = "A prepared cartridge belongs to the outgoing hosted world only")
+    private HostedGameHandoff gameChange;
     @RewindTransient(reason = "Draw-only resources and worker-dependent crossfade clock")
     private RunwayBackground background;
     @RewindTransient(reason = "Request identity is used only during the frame-boundary dispatch")
@@ -55,7 +57,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         private static final State IDLE = new State(null, 0, false, -1);
     }
 
-    record Arrival(int centreX, int centreY) { }
+    record Arrival(int centreX, int centreY, int apparentAct) { }
 
     record Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct) { }
 
@@ -145,6 +147,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     void beforePlacement() {
+        // Draw-only passes can select a reference frame out of order. Only a
+        // gameplay step can finish the dissolve and retire its source texture.
+        if (state.installedAt() >= 0 && opacity() == 0) state = State.IDLE;
         Strip strip = state.strip();
         if (strip == null) return;
         releaseBounds();
@@ -170,7 +175,12 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     boolean excludesPlacement(int x) { return state.strip() != null && state.strip().contains(x); }
     boolean releasesLaunchArea() { return state.strip() != null || retryTarget != null; }
 
+    void restoreRetryAct() {
+        if (retryTarget != null) manager.setApparentAct(retryTarget.apparentAct());
+    }
+
     void armRetrySpawn() {
+        retirePreparation();
         if (retryTarget != null) {
             LevelSceneActAccess.prepareSpawn(manager,
                     OptionalInt.of(retryTarget.centreX()), OptionalInt.of(retryTarget.centreY()));
@@ -179,6 +189,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     int distance() { return state.distance(); }
     boolean retaining() { return state.retaining(); }
+    boolean dissolved() { return state.installedAt() < 0 && !state.retaining(); }
     float opacity() {
         return state.installedAt() < 0 ? 0
                 : Math.max(0, 1f - (manager.frameCounter - state.installedAt()) / (float) DISSOLVE_FRAMES);
@@ -191,7 +202,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     boolean prepare(int zone, int act, Encounter arrival) {
         validateTarget(zone, act);
         if (arrival != null && state.strip() == null) return false;
-        if (pendingAdvance != null) return false;
+        if (pendingAdvance != null || HostedGameHandoff.pending(manager) != null) return false;
         retirePreparation();
         preparation = manager.preparedLoads.prepareHostedEncounter(manager, zone, act, arrival != null);
         if (preparation == null) return false;
@@ -200,20 +211,33 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         return true;
     }
 
+    boolean prepareGame(com.openggf.game.GameId game, Encounter arrival, int apparentAct, String character) {
+        if (!LevelLoadPreparer.enabled() || state.strip() == null || pendingAdvance != null
+                || HostedGameHandoff.pending(manager) != null) return false;
+        retirePreparation();
+        previewArrival = arrival;
+        gameChange = new HostedGameHandoff(game, arrival, apparentAct, character);
+        state = new State(state.strip(), state.distance(), true, -1);
+        return true;
+    }
+
+    HostedGameHandoff gameChange() { return gameChange; }
+
     void sampleReadiness(boolean allowed) {
-        if (preparation == null) return;
+        if (preparation == null && gameChange == null) return;
         var player = manager.camera.getFocusedSprite();
         if (!allowed || player == null || player.getDead()) {
             retirePreparation();
             return;
         }
-        sampledBuild = pendingAdvance == null
+        sampledBuild = gameChange == null && pendingAdvance == null
                 ? manager.preparedLoads.readyHostedEncounter(manager, preparation) : null;
-        if (previewArrival != null && sampledBuild != null && background == null) {
-            var prepared = sampledBuild.build().runwayBackground();
+        var built = gameChange != null ? gameChange.sample() : sampledBuild == null ? null : sampledBuild.build();
+        if (previewArrival != null && built != null && background == null) {
+            var prepared = built.runwayBackground();
             if (prepared != null) background = new RunwayBackground(manager, previewArrival, prepared);
         }
-        sampledAdvanceReady = sampledBuild != null && (background == null || background.complete());
+        sampledAdvanceReady = built != null && (background == null || background.complete());
     }
 
     boolean encounterReady() { return sampledAdvanceReady; }
@@ -222,7 +246,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     boolean advance(Encounter target) {
         Objects.requireNonNull(target, "target");
-        if (pendingAdvance != null || !encounterReady()
+        if (gameChange != null || pendingAdvance != null || !encounterReady()
                 || previewArrival != null && !previewArrival.equals(target)
                 || sampledBuild.target().zone() != target.zone() || sampledBuild.target().act() != target.act()) {
             return false;
@@ -262,7 +286,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         var mode = SessionManager.getCurrentGameplayMode();
         mode.beginGameplayRun(mode.getRunPolicy(), request.targetZone(), request.targetAct());
         var player = manager.camera.getFocusedSprite();
-        retryTarget = new Arrival(player.getCentreX(), player.getCentreY());
+        finishArrival(player.getCentreX(), player.getCentreY());
+    }
+
+    void finishArrival(int x, int y) {
+        retryTarget = new Arrival(x, y, manager.getApparentAct());
         LevelSceneActAccess.prepareSpawn(manager, OptionalInt.empty(), OptionalInt.empty());
         state = new State(null, 0, false, manager.frameCounter);
     }
@@ -303,6 +331,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private void retirePreparation() {
         if (preparation != null) manager.preparedLoads.retireHostedEncounter();
         preparation = null;
+        if (gameChange != null) gameChange.retire();
+        gameChange = null;
         sampledBuild = null;
         sampledAdvanceReady = false;
         previewArrival = null;

@@ -1119,7 +1119,17 @@ public class GameLoop {
         if (editorMode.consumeSuspendedFrame(inputHandler, () -> audioUpdatedThisStep = false)) {
             return true;
         }
-        return sessionReset.prepareOrConsume(inputHandler);
+        if (sessionReset.prepareOrConsume(inputHandler)) return true;
+        if (currentGameMode == GameMode.LEVEL && !isPaused()
+                && hostedRuns.installPreparedGame(this::publishNativeGameplayMode)) {
+            resetModuleScopedProviders();
+            levelIterationAdmission.reset();
+            audioUpdatedThisStep = false;
+            updateNonGameplayAudio(false);
+            inputHandler.update();
+            return true;
+        }
+        return false;
     }
 
     private void stepOwnedInputPass() {
@@ -3093,6 +3103,9 @@ public class GameLoop {
                 TraceSessionLauncher.runLevelAdvanceLoad(
                         () -> levelManager.loadZoneAndActWithTitleCard(zone, act));
             } else if (restoreSanctuaryOrigin
+                    // A positioned run with no intro must spawn before the host restores
+                    // the entry loadout. No title owner will finish a deferred spawn.
+                    || (hostedRuns.isActive() && !hostedRuns.spec().policy().zoneIntros())
                     || !(getTitleCardProviderLazy()
                             instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication)) {
                 levelManager.loadZoneAndAct(zone, act);

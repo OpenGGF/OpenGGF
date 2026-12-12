@@ -260,6 +260,34 @@ take over on the next gameplay step. The host stays active and retries start at 
 `onLevelReady` still announces full loads such as retries. Record runway and advance
 commands with their step numbers if you replay a hosted attempt.
 
+For a cartridge change, wrap the encounter in a
+`RunHandle.Destination(gameId, encounter)`. Use the overload with an
+`apparentAct` when the boss runs on later act data before the tally.
+For example, Angel Island's first boss runs on the second map with the first
+act still displayed. Zone and act indices start at zero.
+
+```java
+var fireMap = new RunHandle.Encounter(0, 1, 0x0F60, 0x02FB, 2);
+var next = new RunHandle.Destination("s3k", fireMap, 0);
+// Once, at the start of the runway
+boolean submitted = handle.prepareEncounter(next);
+// In a later afterStep, once the player has cleared the arena
+if (handle.encounterReady() && handle.advanceEncounter(next)) {
+    // The same RunHandle now owns the next encounter.
+}
+```
+
+Check the game's availability and choose a character supported by both games.
+Use a hosted act with zone intros and live rewind disabled. The destination
+needs a native music ID because the outgoing driver retires after the mix.
+A missing runway or unsupported policy returns false. An asynchronous load
+error ends the run with `ABORTED`. Leaving or retrying before the switch
+discards the reservation. A successful switch replaces the level, player,
+camera and object references. Read them again after the boundary. The
+foreground and music dissolve over the same 22 frames. The incoming
+character keeps its speed, rings and shield. A character without elemental
+shield support receives the plain shield.
+
 ## Determinism and fairness
 
 Because runs admit no mod content and record their policy, two players with the same engine

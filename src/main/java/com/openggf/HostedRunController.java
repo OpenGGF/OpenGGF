@@ -222,6 +222,31 @@ final class HostedRunController {
         return TraceSessionLauncher.active() == null && !TraceSessionLauncher.isRunFrameDriverActive();
     }
 
+    /** Install between iterations, before opening either world's next native frame. */
+    boolean installPreparedGame(java.util.function.Consumer<GameplayModeContext> publish) {
+        if (host == null || leaveReason != null || retryRequested || !encounterControlAllowed()) return false;
+        var change = com.openggf.level.HostedGameHandoff.pending(GameServices.levelOrNull());
+        if (change == null) return false;
+        detachRenderer();
+        ghostRenderer.clearSlots();
+        change.install(publish);
+        var level = GameServices.level();
+        var player = GameServices.camera().getFocusedSprite();
+        spec = new RunSpec(GameServices.module().getGameCode(), level.getCurrentZone(), level.getCurrentAct(),
+                spec.character(), spec.policy(), com.openggf.mods.run.RunArea.entryAt(player.getCentreX(), player.getCentreY()));
+        var mode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
+        raceSwaps = com.openggf.game.arena.RaceSwapRuntime.applier(mode.getWorldSession().getGameModule());
+        if (raceSwaps != null) raceSwaps.reset();
+        inputHeld = false;
+        controlsHoldApplied = false;
+        attachRenderer(GameServices.ghostRenderRegistryOrNull());
+        refreshLocalLook();
+        applyLevelCover();
+        applyControlHold();
+        com.openggf.level.LevelSpritePresentation.publishHostedEntry(level, GameServices.sprites());
+        return true;
+    }
+
     /** Gives the run's characters a released controller while the host holds them. */
     private void applyControlHold() {
         var sprites = GameServices.spritesOrNull();
@@ -241,6 +266,7 @@ final class HostedRunController {
         if (host == null) {
             return;
         }
+        LevelFrameRuntimeAccess.restoreEncounterRetryAct(GameServices.levelOrNull());
         var raceMode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = raceMode == null ? null : com.openggf.game.arena.RaceSwapRuntime.applier(raceMode.getWorldSession().getGameModule());
         if (raceSwaps != null) raceSwaps.reset();
@@ -351,7 +377,9 @@ final class HostedRunController {
             return true;
         }
         if (handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
-            LevelFrameRuntimeAccess.sampleEncounterReadiness(GameServices.levelOrNull(), encounterControlAllowed());
+            guarded(() -> LevelFrameRuntimeAccess.sampleEncounterReadiness(
+                    GameServices.levelOrNull(), encounterControlAllowed()));
+            if (host == null || leaveReason != null) return true;
         }
         try {
             if (overlay != null) {
@@ -819,6 +847,36 @@ final class HostedRunController {
             Objects.requireNonNull(encounter, "encounter");
             return encounterControlAllowed() && LevelFrameRuntimeAccess.prepareEncounter(encounterLevel(),
                     encounter.zone(), encounter.act(), encounter.centreX(), encounter.centreY(), encounter.musicId());
+        }
+
+        @Override
+        public boolean prepareEncounter(Destination destination) {
+            var target = destination.encounter();
+            var game = com.openggf.game.GameId.fromCode(destination.gameId());
+            if (game == GameServices.module().getGameId() && target.act() == destination.apparentAct()) {
+                return prepareEncounter(target);
+            }
+            if (!active || !levelReady || !encounterControlAllowed() || spec.policy().liveRewind()
+                    || spec.policy().zoneIntros() || target.musicId() < 0
+                    || !com.openggf.catalog.StockGameCatalog.isCartridgeCode(game.code())) return false;
+            return LevelFrameRuntimeAccess.prepareGame(encounterLevel(), game, spec.character(), target.zone(),
+                    target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId());
+        }
+
+        @Override
+        public boolean advanceEncounter(Destination destination) {
+            var target = destination.encounter();
+            var game = com.openggf.game.GameId.fromCode(destination.gameId());
+            if (game == GameServices.module().getGameId() && target.act() == destination.apparentAct()) {
+                return advanceEncounter(target);
+            }
+            if (!encounterReady() || !LevelFrameRuntimeAccess.advanceGame(encounterLevel(), game, target.zone(),
+                    target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId())) {
+                return false;
+            }
+            actCompleteSeen = false;
+            stopSpectating();
+            return true;
         }
 
         @Override

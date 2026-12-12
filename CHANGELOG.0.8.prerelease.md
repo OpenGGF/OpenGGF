@@ -74,6 +74,8 @@ under the matching area heading; see the
   The fight HUD shows current times, personal-best targets and deltas for
   completed splits. Clear and game-over results show the splits, deaths, retries
   and remaining supplies, with local records for each ruleset.
+  Hosted runs can now prepare the next cartridge, crossfade its music and
+  switch arenas on the runway without relaunching the scene.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in

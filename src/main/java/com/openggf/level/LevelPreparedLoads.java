@@ -19,6 +19,52 @@ final class LevelPreparedLoads {
     final LevelLoadPreparer preparer = new LevelLoadPreparer();
     private final LevelLoadPreparer hosted = new LevelLoadPreparer();
     private int hostedInstalls;
+    private HostedGameHandoff.Entry entry;
+    private boolean entryInstalled;
+
+    boolean assemblingHostedEntry() { return entry != null; }
+
+    /** Fresh world assembly consumes this exact build once. It may never decode a fallback. */
+    void assembleHostedEntry(LevelManager manager, HostedGameHandoff.Entry prepared, LevelRunway.Encounter arrival) {
+        if (manager.level != null || manager.activeGameModule() != prepared.module() || entry != null) {
+            throw new IllegalStateException("Cartridge entry requires its own fresh world");
+        }
+        entry = prepared;
+        try {
+            manager.setSuppressNextMusicChange(true);
+            LevelSceneActAccess.prepareSpawn(manager, java.util.OptionalInt.of(arrival.centreX()),
+                    java.util.OptionalInt.of(arrival.centreY()));
+            manager.writeCurrentZone(arrival.zone());
+            manager.writeCurrentAct(arrival.act());
+            manager.writeApparentAct(arrival.act());
+            manager.loadCurrentLevel(false, com.openggf.game.LevelLoadMode.FULL, false, false, false,
+                    com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF, null);
+            if (!entryInstalled) throw new IllegalStateException("Unconsumed hosted level");
+        } finally {
+            entry = null;
+            entryInstalled = false;
+        }
+    }
+
+    /** Bind global cartridge state and present the graphics prepared by the private world. */
+    static void publishHostedEntry(LevelManager manager, com.openggf.graphics.PreparedLevelGraphics art) {
+        manager.gameModule.onLevelLoad();
+        manager.resizeBackgroundColumns();
+        manager.initBackgroundRenderer();
+        if (manager.graphicsManager.getUiRenderPipeline() != null) {
+            manager.graphicsManager.getUiRenderPipeline().setHudRenderManager(manager.hudRenderManager);
+        }
+        art.install(() -> {
+            manager.tilemapManager.uploadForegroundTilemap();
+            manager.tilemapManager.uploadBackgroundTilemap();
+        });
+    }
+
+    com.openggf.game.Game createGame(com.openggf.game.GameModule module, com.openggf.game.GameDataSource source) {
+        if (entry == null) return module.createGame(source);
+        if (entry.module() != module || entry.source() != source) throw new IllegalStateException("Mismatched entry");
+        return entry.game();
+    }
 
     record EncounterTarget(int zone, int act, int levelIndex, PreparableLevelLoader loader) { }
     record EncounterBuild(EncounterTarget target, PreparedLevelBuild build) { }
@@ -150,6 +196,14 @@ final class LevelPreparedLoads {
 
     /** A prepared full load of {@code levelIndex} whose inputs still match the synchronous load. */
     PreparedLevelBuild takeReload(LevelManager manager, int levelIndex) {
+        if (entry != null) {
+            if (entryInstalled || entry.game() != manager.game || entry.level().levelIndex() != levelIndex) {
+                throw new IllegalStateException("Unexpected cartridge reload");
+            }
+            entryInstalled = true;
+            hostedInstalls++;
+            return entry.level();
+        }
         if (!(manager.game instanceof PreparableLevelLoader loader) || manager.gameModule == null) {
             return null;
         }

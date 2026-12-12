@@ -266,6 +266,7 @@ public class GraphicsManager {
 	private boolean waterEnabled = false;
 
 	public void registerCommand(GLCommandable command) {
+        if (PreparedLevelGraphics.BUILD.isBound()) throw new IllegalStateException("Draw during level preparation");
 		if (spritePresentationBuilder != null) {
 			try {
 				SpritePresentation.Geometry geometry;
@@ -798,6 +799,10 @@ public class GraphicsManager {
 	 * Cache a pattern texture (contains color indices) in the GPU.
 	 */
 	public void cachePatternTexture(Pattern pattern, int patternId) {
+        if (PreparedLevelGraphics.BUILD.isBound()) {
+            getPatternAtlas().cachePatternHeadless(pattern, patternId);
+            return;
+        }
 		ensurePatternAtlas();
 		if (headlessMode || !glInitialized) {
 			patternAtlas.cachePatternHeadless(pattern, patternId);
@@ -827,6 +832,10 @@ public class GraphicsManager {
     }
 
 	public void updatePatternTexture(Pattern pattern, int patternId) {
+        if (PreparedLevelGraphics.BUILD.isBound()) {
+            getPatternAtlas().cachePatternHeadless(pattern, patternId);
+            return;
+        }
 		// Native null uploads allocate residency but leave existing GPU bytes intact.
 		ensurePatternAtlas();
 		if (headlessMode || !glInitialized) {
@@ -861,6 +870,7 @@ public class GraphicsManager {
 	 * Call {@link #endPatternAtlasBatch()} to upload everything in one GL call.
 	 */
 	public void beginPatternAtlasBatch() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return;
 		if (headlessMode || !glInitialized || patternAtlas == null) {
 			return;
 		}
@@ -871,6 +881,7 @@ public class GraphicsManager {
 	 * Flush the batched pattern atlas uploads to the GPU.
 	 */
 	public void endPatternAtlasBatch() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return;
 		if (headlessMode || !glInitialized || patternAtlas == null) {
 			return;
 		}
@@ -887,6 +898,7 @@ public class GraphicsManager {
 	 * @return true if the pattern was uncached, false if it wasn't in the cache
 	 */
 	public boolean uncachePattern(int patternId) {
+        if (PreparedLevelGraphics.BUILD.isBound()) return getPatternAtlas().removeEntry(patternId);
 		if (patternAtlas == null) {
 			return false;
 		}
@@ -904,6 +916,7 @@ public class GraphicsManager {
 	 * @return true if the alias was created, false if target doesn't exist
 	 */
 	public boolean aliasPattern(int aliasId, int targetId) {
+        if (PreparedLevelGraphics.BUILD.isBound()) return getPatternAtlas().aliasEntry(aliasId, targetId);
 		if (patternAtlas == null) {
 			return false;
 		}
@@ -911,6 +924,10 @@ public class GraphicsManager {
 	}
 
     public void cachePaletteTexture(Palette palette, int paletteId) {
+        if (PreparedLevelGraphics.BUILD.isBound()) {
+            PreparedLevelGraphics.BUILD.get().deferPalette(() -> cachePaletteTexture(palette, paletteId));
+            return;
+        }
         paletteTextures.cacheImmediatePaletteTexture(palette, paletteId);
     }
 
@@ -1407,11 +1424,13 @@ public class GraphicsManager {
 	}
 
 	public PatternAtlas.Entry getPatternAtlasEntry(int patternId) {
+        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().atlas.getEntry(patternId);
 		ensurePatternAtlas();
 		return patternAtlas != null ? patternAtlas.getEntry(patternId) : null;
 	}
 
 	public PatternAtlas getPatternAtlas() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().atlas;
 		return patternAtlas;
 	}
 
@@ -1554,6 +1573,10 @@ public class GraphicsManager {
     public void clearPaletteTextures() { paletteTextures.clearPaletteTextures(); }
 
     public Integer cacheUnderwaterPaletteTexture(Palette[] palettes, Palette normalLine0) {
+        if (PreparedLevelGraphics.BUILD.isBound()) {
+            PreparedLevelGraphics.BUILD.get().deferPalette(() -> cacheUnderwaterPaletteTexture(palettes, normalLine0));
+            return null;
+        }
         return paletteTextures.cacheUnderwaterPaletteTexture(palettes, normalLine0);
     }
 
@@ -1687,7 +1710,29 @@ public class GraphicsManager {
 		glInitialized = false;
 	}
 
-	private PatternAtlas createPatternAtlas(boolean withGl) {
+	void prepareLevelSprites(PatternAtlas prepared, Runnable prepare) {
+        var previous = patternAtlas;
+        try {
+            patternAtlas = prepared;
+            prepare.run();
+        } finally {
+            patternAtlas = previous;
+        }
+    }
+
+    void installLevelAtlas(PatternAtlas prepared) {
+        var previous = patternAtlas;
+        objectVisualPatterns.clear();
+        presentationTrailBanks.clear();
+        presentationTrailGenerations.clear();
+        patternAtlas = prepared;
+        if (previous != null) {
+            if (previous.isInitialized()) previous.cleanup();
+            else previous.cleanupHeadless();
+        }
+    }
+
+    PatternAtlas createPatternAtlas(boolean withGl) {
 		// Tilemap lookup stores each tile coordinate as an unsigned byte.
 		int size = withGl ? Math.min(ATLAS_PAGE_SIZE, glGetInteger(GL_MAX_TEXTURE_SIZE)) : ATLAS_PAGE_SIZE;
 		size -= size % PatternAtlas.TILE_SIZE;
@@ -2764,6 +2809,7 @@ public class GraphicsManager {
 	}
 
 	public TilemapGpuRenderer getTilemapGpuRenderer() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().tilemap;
 		return tilemapGpuRenderer;
 	}
 
@@ -2798,6 +2844,7 @@ public class GraphicsManager {
 	 * Initializes it lazily on first access.
 	 */
 	public BackgroundRenderer getBackgroundRenderer() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return null;
 		if (headlessMode) {
 			return null;
 		}
@@ -2871,6 +2918,7 @@ public class GraphicsManager {
 	 * Get the unified UI render pipeline for overlay + fade ordering.
 	 */
 	public UiRenderPipeline getUiRenderPipeline() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return null;
 		ensureRuntimeManagedReferences();
 		return uiRenderPipeline;
 	}

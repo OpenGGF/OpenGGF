@@ -184,17 +184,24 @@ final class LevelLoadPreparer {
         }
     }
 
-    /** Hosted callers can replace a request without joining either worker. */
-    synchronized boolean prepareHostedEncounter(Object owner, int levelIndex, Callable<PreparedLevelBuild> task) {
-        retireHostedEncounter();
-        if (!enabled) return false;
-        var build = CompletableFuture.supplyAsync(() -> {
+    /** Share the ROM worker with act builds. Publication always checks completion first. */
+    static boolean enabled() { return enabled; }
+
+    static <T> CompletableFuture<T> submit(Callable<T> task) {
+        return CompletableFuture.supplyAsync(() -> {
             try {
                 return task.call();
             } catch (Exception failure) {
                 throw new CompletionException(failure);
             }
         }, EXECUTOR);
+    }
+
+    /** Hosted callers can replace a request without joining either worker. */
+    synchronized boolean prepareHostedEncounter(Object owner, int levelIndex, Callable<PreparedLevelBuild> task) {
+        retireHostedEncounter();
+        if (!enabled) return false;
+        var build = submit(task);
         pending = new Pending(owner, Purpose.ACT_TRANSITION, levelIndex, null, true, build);
         return true;
     }

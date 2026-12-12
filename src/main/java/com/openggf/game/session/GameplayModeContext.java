@@ -456,14 +456,7 @@ public final class GameplayModeContext implements ModeContext {
             if (this.levelManager == levelManager) markRewindBoundary(boundary);
         });
         maybeCreateBackgroundPlaneCollisionProvider();
-        // ROM V_int_run_count keeps counting through this session: the level's
-        // object clock owns the per-V-blank tick while a level is attached.
-        EngineServices.current().vIntRunCounter().bindObjectClock(() -> {
-            var objects = levelManager.getObjectManager();
-            return objects != null
-                    ? objects.getVblaCounter() & 0xFFFFFFFFL
-                    : com.openggf.game.timing.VIntRunCounter.NO_OBJECT_CLOCK;
-        });
+        if (!SessionManager.preparing(this)) bindObjectClock();
 
         if (rewindRegistry != null) {
             rewindRegistry.deregister("parallax");
@@ -510,6 +503,17 @@ public final class GameplayModeContext implements ModeContext {
                     () -> spriteManager.refreshCarrySolidContactOwnersAfterRewindRestore(
                             levelManager.getObjectManager()));
         }
+    }
+
+    void bindObjectClock() {
+        // ROM V_int_run_count keeps counting through this session: the level's
+        // object clock owns the per-V-blank tick while a level is attached.
+        EngineServices.current().vIntRunCounter().bindObjectClock(() -> {
+            var objects = levelManager.getObjectManager();
+            return objects != null
+                    ? objects.getVblaCounter() & 0xFFFFFFFFL
+                    : com.openggf.game.timing.VIntRunCounter.NO_OBJECT_CLOCK;
+        });
     }
 
     private static Palette[] levelPalettesOrNull(LevelManager levelManager) {

@@ -451,11 +451,25 @@ public class PatternAtlas {
         return entry;
     }
 
+    private boolean buildingLevel;
+
+    /** Prepare new pages entirely in CPU memory until the frame thread supplies textures. */
+    void beginLevelBuild() {
+        if (initialized || batchMode) throw new IllegalStateException("Atlas already in use");
+        beginBatch();
+        buildingLevel = true;
+    }
+
+    void finishLevelBuild() {
+        buildingLevel = false;
+        endBatch();
+    }
+
     public Entry cachePatternHeadless(Pattern pattern, int patternId) {
         Entry entry = ensureEntry(patternId, true);
         if (entry != null && pattern != null) {
             invalidateSampleMatch(entry);
-            uploadPattern(pattern, null);
+            uploadPattern(pattern, buildingLevel ? entry : null);
             publishPatternSample(entry, false);
         }
         return entry;

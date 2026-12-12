@@ -30,13 +30,17 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     private RgbaImage last;
     private final LevelManager level = GameServices.level();
 
+    private boolean reading = true;
+    public void finishReadback() { reading = false; }
     public void register() { GameServices.specialRenderEffectRegistry().register(this); }
     @Override public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.AFTER_BACKGROUND; }
     @Override public void render(SpecialRenderEffectContext context) {
+        if (!reading) return;
         context.graphicsManager().registerCommand((x, y, w, h) ->
                 last = ScreenshotCapture.captureFramebuffer(320, 224));
     }
 
+    public boolean hasRetainedTerrain() { return level.spritePresentationRenderer().hasRunwayTerrain(); }
     public boolean hasPreview() { return level.runway.background() != null; }
     public boolean previewComplete() { return hasPreview() && level.runway.background().complete(); }
     public RgbaImage last() { return assertNotNullPicture(last); }

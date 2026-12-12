@@ -46,6 +46,17 @@ public class Sonic3kScrollHandlerProvider implements ScrollHandlerProvider {
     private SwScrlSlots slotsHandler;
     private SwScrlS3kDefault defaultHandler;
 
+    /** Preview handlers must not consume events from the outgoing world. */
+    public static Sonic3kScrollHandlerProvider detached(Rom rom) throws IOException {
+        var result = new Sonic3kScrollHandlerProvider();
+        result.load(rom);
+        result.aizHandler = SwScrlAiz.detachedPresentation();
+        result.lbzHandler = SwScrlLbz.detachedPresentation();
+        result.hczHandler = new SwScrlHcz(rom.readBytes(Sonic3kConstants.HCZ_WATERLINE_SCROLL_DATA_ADDR,
+                Sonic3kConstants.HCZ_WATERLINE_SCROLL_DATA_SIZE));
+        return result;
+    }
+
     @Override
     public void load(Rom rom) throws IOException {
         if (loaded) {

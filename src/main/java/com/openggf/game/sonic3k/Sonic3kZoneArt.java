@@ -419,6 +419,26 @@ public final class Sonic3kZoneArt implements ZonePictureSource {
         return PlaneRasterizer.argb(built.level().getPalette(BACKDROP_LINE).getColor(0));
     }
 
+    /** Initial Plane B over the worker's private level, before any live publication. */
+    com.openggf.level.render.PreparedRunwayBackground runwayBackground(Sonic3kLevel level, int zone, int act)
+            throws IOException {
+        reader = RomByteReader.fromRom(rom);
+        Profile selected = profile(zone, act);
+        int width = Math.min(PLANE_WIDTH, level.getLayerWidthBlocks(PlaneRasterizer.BACKGROUND) * level.getBlockPixelSize());
+        int height = level.getLayerHeightBlocks(PlaneRasterizer.BACKGROUND) * level.getBlockPixelSize();
+        if (selected == null) {
+            selected = new Profile(zone, act, Sonic3kLoadBootstrap.Mode.NORMAL, List.of(), 0, width, height,
+                    0, height, height, Integer.MAX_VALUE, null, Integer.MAX_VALUE);
+        }
+        height = Math.min(height, selected.backgroundRows());
+        var patterns = presentationTiles(level, selected);
+        var pixels = PlaneRasterizer.rasterize(level, PlaneRasterizer.TileSource.of(patterns),
+                PlaneRasterizer.BACKGROUND, 0, 0, width, height, PlaneRasterizer.argb(level.getBackdropColor()));
+        var scroll = com.openggf.game.sonic3k.scroll.Sonic3kScrollHandlerProvider.detached(rom);
+        return new com.openggf.level.render.PreparedRunwayBackground(
+                new Picture(width, height, pixels), height, scroll, null);
+    }
+
     private Built build(Profile profile) {
         if (last != null && last.zone() == profile.zone() && last.act() == profile.act()) {
             return last;

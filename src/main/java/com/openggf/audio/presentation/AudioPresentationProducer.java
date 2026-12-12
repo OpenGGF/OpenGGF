@@ -39,6 +39,8 @@ public final class AudioPresentationProducer {
     private final int frameRate;
     private final int maxStereoFrames;
     private final int crossfadeFrames;
+    private AudioPresentationProducer outgoing;
+    private int blendSamples, blendedSamples;
     private final AudioVoiceRegistry registry;
     private final AudioPresentationCommandQueue commands;
     private final AudioPresentationMixer mixer;
@@ -160,7 +162,7 @@ public final class AudioPresentationProducer {
             AudioPresentationCommandQueue commands,
             AudioPresentationMixer mixer,
             AudioPresentationSink sink) {
-        this(sampleRate, frameRate, historyFrames, crossfadeFrames, registry,
+        this(sampleRate, frameRate, new PreparedHistory(historyFrames), crossfadeFrames, registry,
                 commands, mixer, sink, null, null, null, null,
                 null, null, null);
     }
@@ -175,7 +177,7 @@ public final class AudioPresentationProducer {
             AudioPresentationMixer mixer,
             AudioPresentationSink sink,
             SmpsDriverSession smpsSession) {
-        this(sampleRate, frameRate, historyFrames, crossfadeFrames, registry,
+        this(sampleRate, frameRate, new PreparedHistory(historyFrames), crossfadeFrames, registry,
                 commands, mixer, sink, smpsSession, null, null, null,
                 null, null, null);
     }
@@ -192,7 +194,7 @@ public final class AudioPresentationProducer {
             SmpsDriverSession smpsSession,
             AudioPresentationForwardService forwardService,
             Consumer<AudioCommand> forwardCommandSink) {
-        this(sampleRate, frameRate, historyFrames, crossfadeFrames, registry,
+        this(sampleRate, frameRate, new PreparedHistory(historyFrames), crossfadeFrames, registry,
                 commands, mixer, sink, smpsSession, null, forwardService,
                 forwardCommandSink, null, null, null);
     }
@@ -207,7 +209,7 @@ public final class AudioPresentationProducer {
             AudioPresentationCommandResolver forwardResolver,
             AudioCommandTimeline forwardTimeline,
             AudioPresentationParityProbe forwardParity) {
-        this(sampleRate, frameRate, historyFrames, crossfadeFrames, registry,
+        this(sampleRate, frameRate, new PreparedHistory(historyFrames), crossfadeFrames, registry,
                 commands, mixer, sink, smpsSession, null, forwardService,
                 null, forwardResolver, forwardTimeline, forwardParity);
     }
@@ -222,15 +224,44 @@ public final class AudioPresentationProducer {
             AudioPresentationMixer mixer,
             AudioPresentationSink sink,
             Consumer<AudioPresentationCommand> commandApplier) {
-        this(sampleRate, frameRate, historyFrames, crossfadeFrames, registry,
+        this(sampleRate, frameRate, new PreparedHistory(historyFrames), crossfadeFrames, registry,
                 commands, mixer, sink, null, commandApplier, null, null,
                 null, null, null);
+    }
+
+    /** Allocate the destination history on the level worker. No voice or sink crosses threads. */
+    public static final class PreparedHistory {
+        private PcmHistoryRing ring;
+
+        public PreparedHistory(int frames) {
+            ring = new PcmHistoryRing(frames);
+        }
+
+        private PcmHistoryRing consume() {
+            if (ring == null) throw new IllegalStateException("History already in use");
+            var prepared = ring;
+            ring = null;
+            return prepared;
+        }
+    }
+
+    public AudioPresentationProducer(
+            int sampleRate, int frameRate, PreparedHistory prepared, int crossfadeFrames,
+            AudioVoiceRegistry registry, AudioPresentationCommandQueue commands,
+            AudioPresentationMixer mixer, AudioPresentationSink sink, SmpsDriverSession smpsSession,
+            AudioPresentationForwardService forwardService, AudioPresentationCommandResolver forwardResolver,
+            AudioCommandTimeline forwardTimeline, AudioPresentationParityProbe forwardParity) {
+        this(sampleRate, frameRate, prepared, crossfadeFrames, registry,
+                commands, mixer, sink, smpsSession, null, forwardService, null,
+                forwardService == null ? null : forwardResolver,
+                forwardService == null ? null : forwardTimeline,
+                forwardService == null ? null : forwardParity);
     }
 
     private AudioPresentationProducer(
             int sampleRate,
             int frameRate,
-            int historyFrames,
+            PreparedHistory prepared,
             int crossfadeFrames,
             AudioVoiceRegistry registry,
             AudioPresentationCommandQueue commands,
@@ -248,9 +279,6 @@ public final class AudioPresentationProducer {
         }
         if (frameRate <= 0) {
             throw new IllegalArgumentException("frameRate must be positive");
-        }
-        if (historyFrames <= 0) {
-            throw new IllegalArgumentException("historyFrames must be positive");
         }
         if (crossfadeFrames < 0) {
             throw new IllegalArgumentException(
@@ -270,7 +298,7 @@ public final class AudioPresentationProducer {
         }
         this.sink = requireCompatibleSink(sink);
         clock = new AudioFrameClock(sampleRate, frameRate);
-        history = new PcmHistoryRing(historyFrames);
+        history = prepared.consume();
         silence = new short[maxStereoFrames * CHANNELS];
         reversePcm = new short[maxStereoFrames * CHANNELS];
         forwardPcm = new short[maxStereoFrames * CHANNELS];
@@ -331,6 +359,7 @@ public final class AudioPresentationProducer {
                     return PresentationResult.REQUEST_REJECTED;
                 }
                 applyReleaseCrossfade(pcm, stereoFrames);
+                if (outgoing != null) mixOutgoing(pcm, stereoFrames);
                 if (scenePcmSource != null) {
                     scenePcmSource.render(pcm, stereoFrames);
                 }
@@ -1078,6 +1107,54 @@ public final class AudioPresentationProducer {
         }
     }
 
+    /**
+     * Both producers have the same output sink. Keep it running while the
+     * retiring driver plays out, without admitting further requests to it.
+     * The mixed samples go through the ordinary history and capture taps.
+     */
+    public void crossfadeFrom(AudioPresentationProducer previous, int ticks) {
+        assertOwnerBoundary();
+        previous.assertOwnerBoundary();
+        if (previous == this || outgoing != null || ticks <= 0 || smpsSession == null || previous.smpsSession == null
+                || previous.sink != sink || previous.frameRate != frameRate || previous.sampleRate != sampleRate) {
+            throw new IllegalArgumentException("Incompatible audio handoff");
+        }
+        blendSamples = Math.max(1, Math.multiplyExact(ticks, sampleRate) / frameRate);
+        blendedSamples = 0;
+        previous.sink = new com.openggf.audio.output.NoDeviceAudioSink(sampleRate);
+        previous.retireOutgoing();
+        clock.restoreSnapshot(previous.clock.captureSnapshot());
+        outgoing = previous;
+    }
+
+    private void mixOutgoing(short[] pcm, int frames) {
+        outgoing.smpsSession.setMixGains(musicGain, sfxGain);
+        // Keep the old voice/driver timing, including fractional playback, but
+        // never poll the request mailbox now owned by the new producer.
+        short[] tail;
+        outgoing.registry.beginRendering();
+        try {
+            tail = outgoing.mixSessionForwardAtRate(frames);
+        } finally {
+            outgoing.registry.endRendering();
+        }
+        for (int frame = 0; frame < frames && blendedSamples < blendSamples; frame++) {
+            int elapsed = ++blendedSamples;
+            int i = frame * CHANNELS;
+            pcm[i] = crossfade(tail[i], pcm[i], elapsed, blendSamples);
+            pcm[i + 1] = crossfade(tail[i + 1], pcm[i + 1], elapsed, blendSamples);
+        }
+        if (blendedSamples == blendSamples) retireOutgoing();
+    }
+
+    private void retireOutgoing() {
+        if (outgoing != null) {
+            var previous = outgoing;
+            outgoing = null;
+            previous.close();
+        }
+    }
+
     public void replaceSink(AudioPresentationSink sink) {
         assertOwnerThread();
         assertOpen();
@@ -1144,6 +1221,7 @@ public final class AudioPresentationProducer {
             return;
         }
         closed = true;
+        retireOutgoing();
         pcmOverlays.clear();
         for (int index = 0; index < captureCount; index++) {
             CaptureHandle capture = captures[index];

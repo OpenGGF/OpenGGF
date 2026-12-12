@@ -958,6 +958,7 @@ CF-ANNOTATION TYPE com.openggf.mods.run.PlayerPose visible @com.openggf.game.Mod
 CF-ANNOTATION TYPE com.openggf.mods.run.RunArea visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunEndReason visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Destination visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Encounter visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Runway visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Viewport visible @com.openggf.game.ModApi
@@ -2461,6 +2462,8 @@ CONSTRUCTOR com.openggf.mods.run.PlayerPose public  <init>(int,int,int,boolean,b
 CONSTRUCTOR com.openggf.mods.run.PlayerPose public  <init>(int,int,int,boolean,boolean,int,boolean,boolean,boolean,int)
 CONSTRUCTOR com.openggf.mods.run.RunArea public  <init>(int,int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunArea public  <init>(int,int,int,int,int,int,boolean)
+CONSTRUCTOR com.openggf.mods.run.RunHandle$Destination public  <init>(java.lang.String,com.openggf.mods.run.RunHandle$Encounter)
+CONSTRUCTOR com.openggf.mods.run.RunHandle$Destination public  <init>(java.lang.String,com.openggf.mods.run.RunHandle$Encounter,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Encounter public  <init>(int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Runway public  <init>(int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Viewport public  <init>(int,int,int,int)
@@ -13058,8 +13061,10 @@ METHOD com.openggf.mods.run.RunArea public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunArea public,static  com.openggf.mods.run.RunArea entryAt(int,int)
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason valueOf(java.lang.String)
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason[] values()
+METHOD com.openggf.mods.run.RunHandle public  boolean advanceEncounter(com.openggf.mods.run.RunHandle$Destination)
 METHOD com.openggf.mods.run.RunHandle public  boolean advanceEncounter(com.openggf.mods.run.RunHandle$Encounter)
 METHOD com.openggf.mods.run.RunHandle public  boolean encounterReady()
+METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(com.openggf.mods.run.RunHandle$Destination)
 METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(com.openggf.mods.run.RunHandle$Encounter)
 METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(int,int)
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.game.ShieldType playerShield()
@@ -13078,6 +13083,12 @@ METHOD com.openggf.mods.run.RunHandle public,abstract  boolean isActive()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void leave()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void retry()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void spectate(boolean,int,int)
+METHOD com.openggf.mods.run.RunHandle$Destination public  com.openggf.mods.run.RunHandle$Encounter encounter()
+METHOD com.openggf.mods.run.RunHandle$Destination public  int apparentAct()
+METHOD com.openggf.mods.run.RunHandle$Destination public  java.lang.String gameId()
+METHOD com.openggf.mods.run.RunHandle$Destination public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.mods.run.RunHandle$Destination public,final  int hashCode()
+METHOD com.openggf.mods.run.RunHandle$Destination public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunHandle$Encounter public  int act()
 METHOD com.openggf.mods.run.RunHandle$Encounter public  int centreX()
 METHOD com.openggf.mods.run.RunHandle$Encounter public  int centreY()
@@ -16447,6 +16458,7 @@ NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.Tem
 NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.TemporaryMutators$ActiveActivation
 NESTED com.openggf.mods.mutators.TemporaryMutators com.openggf.mods.mutators.TemporaryMutators$Availability
 NESTED com.openggf.mods.mutators.TransportPolicy com.openggf.mods.mutators.TransportPolicy$Kind
+NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Destination
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Encounter
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Runway
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Viewport
@@ -18787,6 +18799,9 @@ RECORD-COMPONENT com.openggf.mods.run.RunArea minX int
 RECORD-COMPONENT com.openggf.mods.run.RunArea minY int
 RECORD-COMPONENT com.openggf.mods.run.RunArea spawnX int
 RECORD-COMPONENT com.openggf.mods.run.RunArea spawnY int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Destination apparentAct int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Destination encounter com.openggf.mods.run.RunHandle$Encounter
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$Destination gameId java.lang.String
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter act int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter centreX int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Encounter centreY int
@@ -20886,6 +20901,7 @@ TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$Acti
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$ActivationResult SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$ActiveActivation SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.mutators.TemporaryMutators$Availability SUPER java.lang.Record
+TYPE record public,static,final com.openggf.mods.run.RunHandle$Destination SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Encounter SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Runway SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Viewport SUPER java.lang.Record
@@ -22007,6 +22023,7 @@ TYPE-ANNOTATION com.openggf.mods.run.PlayerPose @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunArea @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunEndReason @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Destination @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Encounter @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Runway @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Viewport @com.openggf.game.ModApi

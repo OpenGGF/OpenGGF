@@ -91,10 +91,14 @@ final class LevelManagerInitializationSupport {
             Level level,
             ObjectManager objectManager,
             PersistentRespawnState persistentRespawnState) {
+        setHorizontalBounds(camera, level);
+        objectManager.reset(camera.getX(), persistentRespawnState);
+    }
+
+    static void setHorizontalBounds(Camera camera, Level level) {
         camera.setFrozen(false);
         camera.setMinX((short) level.getMinX());
         camera.setMaxX((short) level.getMaxX());
-        objectManager.reset(camera.getX(), persistentRespawnState);
     }
 
     /**
