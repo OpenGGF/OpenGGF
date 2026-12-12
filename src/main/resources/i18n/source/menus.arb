@@ -586,6 +586,10 @@
   "@menu.onboarding.back_caps": {
     "description": "OpenGGF host UI: menu.onboarding.back_caps. Translate the complete message; preserve named arguments."
   },
+  "menu.setup.language.title_caps": "SELECT LANGUAGE",
+  "@menu.setup.language.title_caps": {
+    "description": "First-run setup guide: page title of the first step, where the player picks the interface language from a list of language names, capitals."
+  },
   "menu.setup.games.title_caps": "YOUR GAMES",
   "@menu.setup.games.title_caps": {
     "description": "First-run setup guide: Setup guide step 1 page title, capitals."

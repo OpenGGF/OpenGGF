@@ -34,7 +34,7 @@ public final class SwitchableFmChip implements FmChip {
     private static final double ENERGY_RATIO_THRESHOLD = 0.50;
     private static final double SILENCE_RMS_THRESHOLD = 4.0;
 
-    private enum TransitionPhase {
+    public enum TransitionPhase {
         IDLE,
         WARMUP,
         CROSSFADE
@@ -669,6 +669,25 @@ public final class SwitchableFmChip implements FmChip {
             b.innerChipRef = active;
         }
         active.captureMutation(b.inner);
+        b.phase = phase;
+        b.targetCore = targetCore;
+        b.standbyChipRef = standby;
+        if (standby != null && phase != TransitionPhase.IDLE) {
+            if (b.standbyInner == null || b.standbyInnerChipRef != standby) {
+                b.standbyInner = standby.createMutationBackup();
+                b.standbyInnerChipRef = standby;
+            }
+            standby.captureMutation(b.standbyInner);
+        }
+        b.warmupFramesElapsed = warmupFramesElapsed;
+        b.warmupTimeoutFrames = warmupTimeoutFrames;
+        b.corrWindowFrames = corrWindowFrames;
+        b.corrWindowCount = corrWindowCount;
+        b.corrDot = corrDot;
+        b.corrActiveEnergy = corrActiveEnergy;
+        b.corrStandbyEnergy = corrStandbyEnergy;
+        b.crossfadeFramesElapsed = crossfadeFramesElapsed;
+        b.crossfadeTotalFrames = crossfadeTotalFrames;
         for (int p = 0; p < PORTS; p++) {
             System.arraycopy(registers[p], 0, b.registers[p], 0, REG_COUNT);
             System.arraycopy(written[p], 0, b.written[p], 0, REG_COUNT);
@@ -687,7 +706,6 @@ public final class SwitchableFmChip implements FmChip {
         if (!(backup instanceof SwitchableMutationBackup b) || b.owner != this) {
             throw new IllegalArgumentException("foreign SwitchableFmChip mutation backup");
         }
-        cancelTransition();
         outputSampleRate = b.outputSampleRate;
         dacInterpolate = b.dacInterpolate;
         chipType = b.chipType;
@@ -709,17 +727,54 @@ public final class SwitchableFmChip implements FmChip {
         for (int ch = 0; ch < CHANNELS; ch++) {
             active.setOutputGain(ch, outputGains[ch]);
         }
+        if (b.phase == TransitionPhase.IDLE || b.standbyChipRef == null) {
+            cancelTransition();
+        } else {
+            standby = b.standbyChipRef;
+            targetCore = b.targetCore;
+            phase = b.phase;
+            standby.setWriteObserver(ChipWriteObserver.NONE);
+            standby.restoreMutation(b.standbyInner);
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                standby.setOutputGain(ch, outputGains[ch]);
+            }
+            warmupFramesElapsed = b.warmupFramesElapsed;
+            warmupTimeoutFrames = b.warmupTimeoutFrames;
+            corrWindowFrames = b.corrWindowFrames;
+            corrWindowCount = b.corrWindowCount;
+            corrDot = b.corrDot;
+            corrActiveEnergy = b.corrActiveEnergy;
+            corrStandbyEnergy = b.corrStandbyEnergy;
+            crossfadeFramesElapsed = b.crossfadeFramesElapsed;
+            crossfadeTotalFrames = b.crossfadeTotalFrames;
+        }
     }
 
     @Override
     public Snapshot captureSnapshot() {
+        TransitionSnapshot transition = (phase != TransitionPhase.IDLE && standby != null)
+                ? new TransitionSnapshot(
+                        targetCore,
+                        standby.captureSnapshot(),
+                        phase,
+                        warmupFramesElapsed,
+                        warmupTimeoutFrames,
+                        corrWindowFrames,
+                        corrWindowCount,
+                        corrDot,
+                        corrActiveEnergy,
+                        corrStandbyEnergy,
+                        crossfadeFramesElapsed,
+                        crossfadeTotalFrames)
+                : null;
         return new Snapshot(
                 activeCore,
                 active.captureSnapshot(),
                 captureRegisterImage(),
                 mutes,
                 dacInterpolate,
-                outputSampleRate);
+                outputSampleRate,
+                transition);
     }
 
     @Override
@@ -727,7 +782,6 @@ public final class SwitchableFmChip implements FmChip {
         if (!(snapshot instanceof Snapshot s)) {
             throw new IllegalArgumentException("foreign SwitchableFmChip snapshot");
         }
-        cancelTransition();
         outputSampleRate = s.outputSampleRate();
         dacInterpolate = s.dacInterpolate();
         System.arraycopy(s.mutesRef(), 0, mutes, 0, CHANNELS);
@@ -742,6 +796,39 @@ public final class SwitchableFmChip implements FmChip {
         active.restoreSnapshot(s.inner());
         for (int ch = 0; ch < CHANNELS; ch++) {
             active.setOutputGain(ch, outputGains[ch]);
+        }
+        if (s.transition() == null) {
+            cancelTransition();
+        } else {
+            TransitionSnapshot t = s.transition();
+            if (nativeCompatibleOutputLocked && t.targetCore() != FmCoreSelection.ACCURATE) {
+                throw new IllegalStateException(
+                        "cannot restore fast FM core transition while native-compatible output is active");
+            }
+            if (standby == null || targetCore != t.targetCore()) {
+                standby = Objects.requireNonNull(chipFactory.apply(t.targetCore()), "standby chip");
+            }
+            targetCore = t.targetCore();
+            phase = t.phase();
+            standby.setWriteObserver(ChipWriteObserver.NONE);
+            standby.setOutputSampleRate(outputSampleRate);
+            standby.setDacInterpolate(dacInterpolate);
+            if (dacData != null) {
+                standby.setDacData(dacData);
+            }
+            standby.restoreSnapshot(t.standbySnapshot());
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                standby.setOutputGain(ch, outputGains[ch]);
+            }
+            warmupFramesElapsed = t.warmupFramesElapsed();
+            warmupTimeoutFrames = t.warmupTimeoutFrames();
+            corrWindowFrames = t.corrWindowFrames();
+            corrWindowCount = t.corrWindowCount();
+            corrDot = t.corrDot();
+            corrActiveEnergy = t.corrActiveEnergy();
+            corrStandbyEnergy = t.corrStandbyEnergy();
+            crossfadeFramesElapsed = t.crossfadeFramesElapsed();
+            crossfadeTotalFrames = t.crossfadeTotalFrames();
         }
     }
 
@@ -874,6 +961,20 @@ public final class SwitchableFmChip implements FmChip {
         FmChip activeChipRef;
         FmChip innerChipRef;
         MutationBackup inner;
+        TransitionPhase phase = TransitionPhase.IDLE;
+        FmCoreSelection targetCore;
+        FmChip standbyChipRef;
+        FmChip standbyInnerChipRef;
+        MutationBackup standbyInner;
+        int warmupFramesElapsed;
+        int warmupTimeoutFrames;
+        int corrWindowFrames;
+        int corrWindowCount;
+        double corrDot;
+        double corrActiveEnergy;
+        double corrStandbyEnergy;
+        int crossfadeFramesElapsed;
+        int crossfadeTotalFrames;
         int chipType;
         int activeDacNote;
         boolean dacInterpolate;
@@ -884,14 +985,39 @@ public final class SwitchableFmChip implements FmChip {
         }
     }
 
-    /** Immutable, value-comparable wrapper snapshot carrying the active core, its inner state, and register image. */
+    /** Immutable, value-comparable snapshot of an in-flight core transition. */
+    public record TransitionSnapshot(
+            FmCoreSelection targetCore,
+            FmChip.Snapshot standbySnapshot,
+            TransitionPhase phase,
+            int warmupFramesElapsed,
+            int warmupTimeoutFrames,
+            int corrWindowFrames,
+            int corrWindowCount,
+            double corrDot,
+            double corrActiveEnergy,
+            double corrStandbyEnergy,
+            int crossfadeFramesElapsed,
+            int crossfadeTotalFrames) {
+        public TransitionSnapshot {
+            Objects.requireNonNull(targetCore, "targetCore");
+            Objects.requireNonNull(standbySnapshot, "standbySnapshot");
+            Objects.requireNonNull(phase, "phase");
+        }
+    }
+
+    /**
+     * Immutable, value-comparable wrapper snapshot carrying the active core,
+     * its inner state, register image, and any in-flight transition state.
+     */
     public record Snapshot(
             FmCoreSelection activeCore,
             FmChip.Snapshot inner,
             RegisterImageSnapshot image,
             boolean[] mutes,
             boolean dacInterpolate,
-            double outputSampleRate) implements FmChip.Snapshot {
+            double outputSampleRate,
+            TransitionSnapshot transition) implements FmChip.Snapshot {
         public Snapshot {
             Objects.requireNonNull(activeCore, "activeCore");
             Objects.requireNonNull(inner, "inner");
@@ -918,12 +1044,13 @@ public final class SwitchableFmChip implements FmChip {
                     && Double.compare(outputSampleRate, other.outputSampleRate) == 0
                     && Objects.equals(inner, other.inner)
                     && Objects.equals(image, other.image)
-                    && Arrays.equals(mutes, other.mutes);
+                    && Arrays.equals(mutes, other.mutes)
+                    && Objects.equals(transition, other.transition);
         }
 
         @Override
         public int hashCode() {
-            int result = Objects.hash(activeCore, inner, image, dacInterpolate, outputSampleRate);
+            int result = Objects.hash(activeCore, inner, image, dacInterpolate, outputSampleRate, transition);
             result = 31 * result + Arrays.hashCode(mutes);
             return result;
         }
