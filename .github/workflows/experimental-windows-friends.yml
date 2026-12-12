@@ -40,6 +40,10 @@ jobs:
           java-version: '25'
           distribution: temurin
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
       - name: Install Lua 5.4
         run: sudo apt-get update && sudo apt-get install --yes lua5.4
       - name: Check packaging controls
@@ -58,6 +62,10 @@ jobs:
           java-version: '25'
           distribution: temurin
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
