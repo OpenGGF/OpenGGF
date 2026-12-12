@@ -515,32 +515,50 @@ public record TraceRunManifest(
             throw new IllegalStateException("Transition " + index
                     + " has a V-int census without an admission census");
         }
-        boolean[] lag = expandAlternatingRuns(t.gapAdmissionRuns);
-        boolean[] unserviced = expandAlternatingRuns(t.gapUnservicedVintRuns);
-        if (lag == null || unserviced == null || lag.length != unserviced.length) {
+        long admissionTotal = sumNonNegativeRuns(t.gapAdmissionRuns);
+        long unservicedTotal = sumNonNegativeRuns(t.gapUnservicedVintRuns);
+        if (admissionTotal < 0 || unservicedTotal < 0 || admissionTotal != unservicedTotal) {
             throw new IllegalStateException("Transition " + index
                     + " V-int census does not cover its admission census rows");
         }
-        for (int row = 0; row < lag.length; row++) {
-            if (unserviced[row] && !lag[row]) {
+        // Stream both alternating run lists in O(runs) time and O(1) memory without
+        // expanding to boolean[] (prevents unbounded allocation on malformed manifests).
+        int admIdx = 0;
+        int vintIdx = 0;
+        int admRem = 0;
+        int vintRem = 0;
+        long row = 0;
+        while (row < admissionTotal) {
+            while (admRem == 0) {
+                admRem = t.gapAdmissionRuns.get(admIdx++);
+            }
+            while (vintRem == 0) {
+                vintRem = t.gapUnservicedVintRuns.get(vintIdx++);
+            }
+            boolean lag = ((admIdx - 1) & 1) == 1;
+            boolean unserviced = ((vintIdx - 1) & 1) == 1;
+            if (unserviced && !lag) {
                 throw new IllegalStateException("Transition " + index
                         + " gap row " + row + " admitted the main loop without a V-int");
             }
+            int step = Math.min(admRem, vintRem);
+            admRem -= step;
+            vintRem -= step;
+            row += step;
         }
     }
 
-    private static boolean[] expandAlternatingRuns(List<Integer> runs) {
-        int total = 0;
+    private static long sumNonNegativeRuns(List<Integer> runs) {
+        long total = 0;
         for (Integer run : runs) {
-            if (run == null || run < 0) return null;
-            total = Math.addExact(total, run);
+            if (run == null || run < 0) return -1;
+            try {
+                total = Math.addExact(total, (long) run);
+            } catch (ArithmeticException overflow) {
+                return -1;
+            }
         }
-        boolean[] flags = new boolean[total];
-        int cursor = 0;
-        for (int index = 0; index < runs.size(); index++) {
-            for (int i = 0; i < runs.get(index); i++) flags[cursor++] = (index & 1) == 1;
-        }
-        return flags;
+        return total;
     }
 
     public boolean isCdOpeningReturn() {
