@@ -91,6 +91,7 @@ final class HostedRunController {
     private com.openggf.level.objects.HudProfile hudProfile;
     private int hudTimeFrames = -1;
     private boolean hudTimeHundredths;
+    private boolean keepClockForSceneExit;
     private boolean inputSuspended;
 
     HostedRunController(SonicConfigurationService configuration) {
@@ -171,6 +172,9 @@ final class HostedRunController {
             return;
         }
         armAreaSpawn(GameServices.levelOrNull());
+        if (!area.cameraFenced()) {
+            return;
+        }
         var camera = GameServices.cameraOrNull();
         if (camera == null) {
             return;
@@ -188,6 +192,11 @@ final class HostedRunController {
         com.openggf.level.LevelHudCoverAccess.setCovered(level, levelCovered);
         com.openggf.level.LevelHudCoverAccess.setRunProfile(level, hudProfile);
         com.openggf.level.LevelHudCoverAccess.setRunTime(level, hudTimeFrames, hudTimeHundredths);
+    }
+
+    /** A scene launch retires the level after its return fade. Keep its last clock on that level. */
+    void keepClockForSceneExit() {
+        keepClockForSceneExit = true;
     }
 
     /** The run's own clock for the HUD's TIME, or -1 for the act timer (tests). */
@@ -247,7 +256,7 @@ final class HostedRunController {
         if (spec.area() != null) {
             holdArea();
             var camera = GameServices.cameraOrNull();
-            if (camera != null && camera.getFocusedSprite() != null) {
+            if (spec.area().cameraFenced() && camera != null && camera.getFocusedSprite() != null) {
                 camera.updatePosition(true);
             }
         }
@@ -477,7 +486,7 @@ final class HostedRunController {
                 raceSwaps==null ? com.openggf.game.arena.RaceEventResult.NONE : raceSwaps.consumeApplied(),
                 checkpointState == null ? 0 : checkpointState.getSavedX(),
                 checkpointState == null ? 0 : checkpointState.getSavedY(),
-                gameState.isBossFightActive(), gameState.isBossDefeatConfirmedThisStep());
+                gameState.isBossFightActive(), gameState.isBossDefeatConfirmedThisStep(), player.getDead());
         debugAssistThisStep = false;
         guarded(() -> host.afterStep(step));
     }
@@ -588,9 +597,14 @@ final class HostedRunController {
         applyControlHold();
         levelCovered = false;
         hudProfile = null;
+        if (!keepClockForSceneExit || reason != RunEndReason.LEFT || hudTimeFrames < 0) {
+            hudTimeFrames = -1;
+            hudTimeHundredths = false;
+        }
+        applyLevelCover();
         hudTimeFrames = -1;
         hudTimeHundredths = false;
-        applyLevelCover();
+        keepClockForSceneExit = false;
         detachRenderer();
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);

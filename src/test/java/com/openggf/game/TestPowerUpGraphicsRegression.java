@@ -47,7 +47,7 @@ class TestPowerUpGraphicsRegression {
 
         Object stars = player.getInvincibilityObject();
         assertNotNull(stars, "Invincibility should create a star object");
-        assertNotNull(readField(stars, "renderer"),
+        assertNotNull(readField(stars, "initialRenderer"),
                 "Invincibility stars should resolve their renderer during power-up spawn");
     }
 

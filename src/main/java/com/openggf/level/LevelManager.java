@@ -1862,6 +1862,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     void initObjectArt() { PatternAtlasBatchScope.run(graphicsManager, this::installObjectArt); }
 
+    int objectArtZoneIndex() {
+        return level == null || (activeModZoneRuntimeProfile != null
+                && !activeModZoneRuntimeProfile.plcLoads()) ? -1 : level.getZoneIndex();
+    }
+
     private void installObjectArt() {
         activeCustomZonePaletteBridge = null;
         PatternAtlas patternAtlas = graphicsManager.getPatternAtlas();
@@ -1877,9 +1882,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
 
         try {
-            int zoneIndex = level != null ? level.getZoneIndex() : -1;
-            int artZoneIndex = activeModZoneRuntimeProfile != null
-                    && !activeModZoneRuntimeProfile.plcLoads() ? -1 : zoneIndex;
+            int artZoneIndex = objectArtZoneIndex();
             provider.loadArtForZone(artZoneIndex);
 
             objectRenderManager = new ObjectRenderManager(provider);
@@ -4270,11 +4273,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Both exact-SST policies have already restored and reconciled that owner
             // in rebuildManagersForActTransition. Marking it unregistered here makes
             // the next player update insert the same identity twice (MHZ/HCZ handoff).
-            // Only the legacy policy still needs lazy registration in the new manager;
+            // The non-exact policies still need lazy registration in the new manager;
             // exact carry has also invalidated the shield DPLC during reconciliation.
-            if (playable.getInstaShieldObject() != null
-                    && request.objectSurvivalPolicy()
-                    == SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_ONLY) {
+            if (playable.getInstaShieldObject() != null && !request.usesExactObjectSlots()) {
                 playable.markInstaShieldForReregistration();
                 playable.getInstaShieldObject().invalidateDplcCache();
             }
@@ -4358,8 +4359,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             objectManager.enablePermanentDestroyLatch();
         }
         collisionSystem.setObjectManager(objectManager);
-        boolean exactSstCarry = request != null && request.objectSurvivalPolicy()
-                != SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_ONLY;
+        boolean exactSstCarry = request != null && request.usesExactObjectSlots();
         if (exactSstCarry) {
             objectManager.resetForSynchronousActTransition(cameraX);
         } else {

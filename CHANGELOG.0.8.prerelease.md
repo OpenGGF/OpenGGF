@@ -64,6 +64,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Extras > Boss Rush** links the Sonic 2 zone bosses with fades after each killing
+  hit. Choose Sonic or Tails, starting rings, lives and whether a death retries
+  the boss or starts the route again. Rings and shield carry between encounters,
+  and the native HUD times the fights.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
@@ -2331,6 +2335,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
+  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
+
+- Seamless reloads can opt into a clean entry that drops outgoing level objects
+  and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
+  also loads the destination zone's object art.
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
   coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
@@ -2388,9 +2398,6 @@ under the matching area heading; see the
   list; the remaining pending examples migrated off `InputActionMasks`,
   `Sonic2Music`, `GameRules` terminal constructors, and `ScriptedVelocityAnimationProfile`
   downcasts.
-
-- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
-  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
