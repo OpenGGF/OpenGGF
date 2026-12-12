@@ -1110,7 +1110,10 @@ under the matching area heading; see the
   Launch Base Act 1 changes the upper camera limit.
 
 - **First-run setup guide:** the first time you reach the hub, a short guide
-  adds your games, asks **How do you want to play?** and starts one. It finds
+  opens on **Select Language**, adds your games, asks **How do you want to play?**
+  and starts one. The language list is the one Settings and the legal screen use,
+  with Automatic first and any language already chosen preselected; a choice is
+  saved and the guide and hub switch to it at once. It finds
   Sonic 1 and Sonic 2 (REV00 or REV01), combined Sonic 3 & Knuckles or a split
   Sonic 3 + Sonic & Knuckles pair, and the optional Knuckles in Sonic 2 lock-on
   dump. It saves the paths even when the files are in separate subfolders.
