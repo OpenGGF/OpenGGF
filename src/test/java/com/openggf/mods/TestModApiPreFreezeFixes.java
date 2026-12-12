@@ -97,14 +97,16 @@ class TestModApiPreFreezeFixes {
                 GraphicsManager.class.getMethod("destroyForReinit"),
                 GraphicsManager.class.getMethod("resetState"),
                 GraphicsManager.class.getMethod("resetPatternAndPaletteState"),
-                Rom.class.getMethod("close"),
                 Rom.class.getMethod("open", String.class))) {
             assertTrue(m.isAnnotationPresent(EngineOnly.class),
                     m.getDeclaringClass().getSimpleName() + "." + m.getName() + " must be @EngineOnly");
         }
         SortedSet<String> surface = ModApiSignatureSurface.snapshotLines();
         assertFalse(surface.stream().anyMatch(line -> line.contains("GraphicsManager") && line.contains("cleanup()")));
-        assertFalse(surface.stream().anyMatch(line -> line.contains("data.Rom ") && line.contains("close()")));
+        assertFalse(surface.stream().anyMatch(line -> line.contains("data.Rom ") && line.contains("open(")));
+        // Mods close the Rom.fromReader views they own with try-with-resources.
+        assertFalse(Rom.class.getMethod("close").isAnnotationPresent(EngineOnly.class));
+        assertTrue(surface.stream().anyMatch(line -> line.contains("data.Rom ") && line.contains("void close()")));
     }
 
     @Test
