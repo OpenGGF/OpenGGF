@@ -43,6 +43,17 @@ public final class Bodies {
         return body.startsWith("animal:") ? 0.7f : 0.8f;
     }
 
+    /**
+     * A standing body's pose. Robotnik is Sonic 1's SBZ2 Eggman, whose idle is one still frame
+     * (Ani_SEgg .stand) until Sonic comes within 128 pixels; then he laughs, frames 1 and 2
+     * (SEgg_ChkSonic (docs/s1disasm/_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:86-93),
+     * Ani_SEgg (docs/s1disasm/_anim/Eggman - Scrap Brain 2 & Final.asm:5-21)). Minding his
+     * shop he laughs in bursts rather than without end; everyone else just stands.
+     */
+    public static int idlePose(String body, long ticks, float distance) {
+        return body.equals("robotnik") && distance <= 128 && ticks % 96 < 56 ? LAUGH : IDLE;
+    }
+
     /** How high a body floats: Flickies hover, the Egg Robo flies on its jet. */
     public static float lift(String body, long ticks) {
         if (body.equals("animal:flicky")) {

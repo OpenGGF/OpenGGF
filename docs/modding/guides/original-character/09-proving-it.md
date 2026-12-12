@@ -1,7 +1,7 @@
 # Part 9: proving it
 
-*[MICA and TALON tutorial](README.md), part 9 of 9. Checkpoint: the finished example and
-[`TestMicaCharacterIntegration`](../../../../src/test/java/com/openggf/mods/integration/TestMicaCharacterIntegration.java).*
+*[MICA and TALON tutorial](README.md), part 9 of 9. Checkpoint: the finished
+[MICA and TALON example](../../../../examples/mica-and-talon/README.md).*
 
 | You build | You learn | Checkpoint |
 | --- | --- | --- |

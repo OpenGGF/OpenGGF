@@ -31,15 +31,17 @@ final class Landmarks {
     static Spec spec(int number) {
         int dry = Chamber.NO_WATER;
         return switch (number) {
-            // MZ2: grassy pillars stepping up to a ruined temple.
-            case 5 -> new Spec(5, "THE BROKEN TEMPLE", 1, 11, 1, 4, 2, dry, 96, 270,
-                    new String[] {"lava_ruby"}, new int[] {900, 190});
+            // MZ2: a grassy pillar stepping down to a ruined temple. (Column 11's first pillar is
+            // gone: the room's edge walled a lava pit beside it, a pocket with no way out.)
+            case 5 -> new Spec(5, "THE BROKEN TEMPLE", 1, 12, 1, 4, 2, dry, 96, 124,
+                    new String[] {"lava_ruby"}, new int[] {644, 190});
             // MZ1 underground: the long hall under the battlements. Pud's seed is at the far end (§7).
             case 10 -> new Spec(10, "THE BATTLEMENTS", 0, 9, 3, 4, 2, dry, 310, 320,
                     new String[] {"super_sunflower_seeds"}, new int[] {960, 220});
-            // MZ3: a stepped mound above a pillared shrine, a lava pool to the west.
-            case 15 -> new Spec(15, "THE PILLARED SHRINE", 2, 18, 5, 4, 2, dry, 575, 64,
-                    new String[] {"record_marble"}, new int[] {640, 448});
+            // MZ3: a stepped mound above a pillared shrine. (Column 18's lava pool to the west was
+            // walled in by the room's edge: a pocket with no way out.)
+            case 15 -> new Spec(15, "THE PILLARED SHRINE", 2, 19, 5, 4, 2, dry, 319, 64,
+                    new String[] {"record_marble"}, new int[] {384, 448});
             // LZ1: crystal beds, the lower galleries flooded.
             case 20 -> new Spec(20, "THE CRYSTAL GALLERY", 0, 19, 2, 4, 2, 300, 64, 128,
                     new String[] {"tide_sapphire"}, new int[] {350, 380});
@@ -61,9 +63,11 @@ final class Landmarks {
 
     Chamber build(int number, long seed) {
         Spec spec = spec(number);
-        if (spec == null) {
-            return null;
-        }
+        return spec == null ? null : build(spec, seed);
+    }
+
+    Chamber build(Spec spec, long seed) {
+        int number = spec.number();
         int band = RuinsRules.band(number);
         int zone = RuinsRules.zone(band);
         Kit kit = kits.kit(zone, spec.act());
@@ -122,7 +126,7 @@ final class Landmarks {
         reach.explore(bestEntry);
         SnapshotRandom rng = new SnapshotRandom(seed);
         new ChamberGen(kits).furnish(chamber, reach, bestEntry, rng);
-        return chamber;
+        return ChamberGen.rescue(chamber) ? chamber : null;
     }
 
     /** A landmark's finds (also used when its chamber had to be generated). */

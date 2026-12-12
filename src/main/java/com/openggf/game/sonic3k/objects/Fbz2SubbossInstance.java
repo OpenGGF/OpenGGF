@@ -370,7 +370,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
 
     private void loadArtAndPalette() {
         if (tryServices() == null) return;
-        if (services().renderManager() != null && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider p) {
+        if (services().renderManager() != null && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider p) {
             p.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ2_SUBBOSS);
             p.ensureStandaloneArtLoaded(Fbz2SubbossCharacterChild.standArtKey(character));
             p.ensureStandaloneArtLoaded(Fbz2SubbossCharacterChild.runArtKey(character));

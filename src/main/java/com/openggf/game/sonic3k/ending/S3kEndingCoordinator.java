@@ -46,7 +46,7 @@ public final class S3kEndingCoordinator {
                     "PAL".equalsIgnoreCase(services.configuration().getString(SonicConfiguration.REGION)));
             services.camera().setY((short) 0); services.camera().setYCopy((short) 0);
             state.art().loadRaw(services, S3kEndingResources.CREDIT_FONT, S3kEndingResources.CREDIT_TILE);
-            var provider = (Sonic3kObjectArtProvider) services.levelManager().getGameModule().getObjectArtProvider();
+            var provider = Sonic3kObjectArtProvider.of(services.levelManager().getGameModule().getObjectArtProvider());
             provider.refreshSheetPatterns(S3kEndingArt.FONT, S3kEndingArt.font(services.rom()));
             provider.ensurePatternsCached(services.graphicsManager(), PatternAtlasRange.OBJECTS.base());
             // loc_5B1D2 writes only these two palette cells; the island palette survives.

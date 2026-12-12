@@ -5,7 +5,7 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tests.trace.s1.TestS1Ghz1TraceReplay;
 import com.openggf.tests.trace.s2.TestS2Ehz1TraceReplay;
-import com.openggf.tests.trace.s3k.TestS3kAizZoneSliceTraceReplay;
+import com.openggf.tests.trace.s3k.TestS3kAizTraceReplay;
 import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
 import org.junit.jupiter.api.Test;
@@ -299,7 +299,7 @@ class TestS2ReplayReferenceClosureIntegration extends TestS2Ehz1TraceReplay {
 }
 
 @RequiresRom(SonicGame.SONIC_3K)
-class TestS3kReplayReferenceClosureIntegration extends TestS3kAizZoneSliceTraceReplay {
+class TestS3kReplayReferenceClosureIntegration extends TestS3kAizTraceReplay {
     private int validations;
 
     @Override

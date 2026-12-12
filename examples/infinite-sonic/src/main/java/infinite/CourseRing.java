@@ -5,12 +5,12 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.objects.mod.*;
 import java.util.List;
 
 /** Procedural pickup using the ordinary ROM ring renderer, award and touch contracts. */
 public final class CourseRing extends AbstractObjectInstance
-        implements ModRewindRecreatable, TouchResponseProvider, TouchResponseListener {
+        implements ModRewindRecreatable, TouchResponseProvider, ModTouchPolicy {
     private int x;
     private int y;
     private int ticks;
@@ -54,17 +54,20 @@ public final class CourseRing extends AbstractObjectInstance
     }
     @Override public int getCollisionProperty() { return 0; }
     @Override public boolean requiresContinuousTouchCallbacks() { return true; }
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (isCollected() || isDestroyed() || result.category() != TouchCategory.SPECIAL
-                || !(entity instanceof AbstractPlayableSprite player) || player.getDead()
-                || player.isDebugMode() || player.isTouchResponseSuppressedByObjectControl()) return;
+    @Override public TouchResolution resolve(TouchContact contact) {
+        var player = contact.player();
+        if (isCollected() || isDestroyed() || !player.specialPickupEligible()) {
+            return TouchResolution.nativeDispatch();
+        }
         // S1 ReactToItem col_item checks flashtime >= 90 before advancing Ring_Collect.
-        if (player.getInvulnerableFrames() >= 90) return;
+        if (player.recoveryFrames() >= 90) return TouchResolution.nativeDispatch();
+        return TouchResolution.pickup(PickupReward.rings(1), false);
+    }
+
+    @Override public void resolved(TouchOutcome outcome) {
+        if (outcome.effect() != TouchEffect.PICKUP) return;
         sparkleAge = 0;
         services().audioManager().playSecondarySfx(GameSound.RING);
-        // Reuse the HUD, hurt-protection and extra-life award path. Shipped FixBugs=0
-        // CollectRing does not apply the fixed branch's 999-ring cap.
-        player.addRings(1);
     }
     @Override public int getPriorityBucket() {
         // S1 Ring_Main priority 2; Ring_Collect switches sparkles to priority 1.

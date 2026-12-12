@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.constants;
 
 public final class Sonic2ObjectIds {
+    public static final int WATER_SURFACE = 0x04; // Level-owned surface sprite (Obj04)
     public static final int RING = 0x25;
     public static final int LAYER_SWITCHER = 0x03;
     public static final int OIL = 0x07;                  // OOZ oil surface (Obj07)
@@ -44,6 +45,9 @@ public final class Sonic2ObjectIds {
     public static final int SPINY = 0xA5;
     public static final int SPINY_ON_WALL = 0xA6;
     public static final int GRABBER = 0xA7;
+    public static final int GRABBER_LEGS = 0xA8;
+    public static final int GRABBER_BOX = 0xA9;
+    public static final int GRABBER_STRING = 0xAA;
 
     // SCZ Badniks
     public static final int NEBULA = 0x99;          // Nebula (bomber badnik from SCZ)

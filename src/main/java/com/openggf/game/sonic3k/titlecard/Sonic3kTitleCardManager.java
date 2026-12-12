@@ -1662,7 +1662,7 @@ public class Sonic3kTitleCardManager
 
     /** Called only by the surviving fresh owner at its native SST dispatch. */
     public void retireFreshTitleCardSstOwner() {
-        if (GameServices.module().getObjectArtProvider() instanceof Sonic3kObjectArtProvider art
+        if (Sonic3kObjectArtProvider.of(GameServices.module().getObjectArtProvider()) instanceof Sonic3kObjectArtProvider art
                 && art.retireSkippedFreshTitleCardSstOwner()) return;
         consumeRuntimeArtAdmissionIfNeeded(true);
     }

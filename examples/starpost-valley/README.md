@@ -112,6 +112,13 @@ frosts Green Hill, and the Emerald Aurora lights its night sky.
 
 **A day** runs from 6:00 to 2:00 (14 real minutes; 20 or 28 in Options). Sleep at the farmhouse door
 to ship, grow, and see the night's tally; stay out past 2:00 and you pass out, losing some rings.
+On the farm Sonic yawns, dozes off under a "zzz" and keels over on his back before the fade.
+The light follows the day and the season on the farm and in the valley, changing gradually:
+a dawn glow (peaking at 6:00 in summer, 6:30 in spring, 7:00 in autumn and 7:30 in winter)
+gives way to neutral midday, the afternoon warms into sunset (from 16:00 in winter, 17:00 in
+autumn, 18:00 in spring and 19:00 in summer), night follows an hour later and then deepens;
+a short summer night never reaches the darkest step. A small yellow arrow marks the neighbour, sign or doorway
+that the action button (or Up) would use, and a card shows each harvest's item and count.
 
 **Choose your farmer.** The other two become your neighbours, and each farms differently:
 

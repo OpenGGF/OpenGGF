@@ -29,7 +29,7 @@ public final class TownBackdrop {
     }
     public void draw(SceneCanvas canvas,Art.Seasonal look,int light,SceneDraw tint) {
         int cx=Math.round(camX),cy=Math.round(camY);
-        canvas.drawBackdrop(sky!=null?sky:look.backdrop(light),0,0,canvas.width(),canvas.height(),
+        canvas.drawBackdrop(sky!=null?sky:look.lit(),0,0,canvas.width(),canvas.height(),
             Math.max(0,Math.min(32,Math.round(8+camY*.1f))),camX,shell.ticks);
         for(int col=Math.max(0,cx/256);col<=Math.min(valley.blocks.length-1,(cx+canvas.width())/256);col++) {
             var block=look.block(valley.blocks[col]); if(block!=null) canvas.draw(block,col*256-cx,-cy,tint);
@@ -41,6 +41,10 @@ public final class TownBackdrop {
         }
         for(var actor:actors.apply(Actor.VALLEY)) if(Math.abs(actor.x()-camX-canvas.width()/2f)<canvas.width()) actor.draw(shell,canvas,cx,cy,tint);
         Bodies.draw(peopleArt,canvas,"hero:"+shell.game.farmer,Bodies.IDLE,shell.ticks,pose.x-cx,pose.y-cy,pose.facingLeft,0,tint);
+    }
+    /** Bubbles and names: drawn after the night shade, so night never dims them. */
+    public void drawOverlay(SceneCanvas canvas) {
+        int cx=Math.round(camX),cy=Math.round(camY);
         for(var actor:actors.apply(Actor.VALLEY)) if(Math.abs(actor.x()-camX-canvas.width()/2f)<canvas.width()) actor.drawOver(shell,canvas,cx,cy);
     }
 }

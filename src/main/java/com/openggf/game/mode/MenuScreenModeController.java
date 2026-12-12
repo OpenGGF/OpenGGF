@@ -51,7 +51,7 @@ public final class MenuScreenModeController {
     public void updateTitleScreen(TitleScreenProvider titleScreen, InputHandler inputHandler,
                                   java.util.function.BooleanSupplier onUpdated, Runnable onExit) {
         if (titleScreen != null) {
-            titleScreen.update(inputHandler);
+            titleScreen.update(inputHandler, com.openggf.game.GameServices.audio());
             if (!onUpdated.getAsBoolean() && titleScreen.isExiting() && onExit != null) {
                 onExit.run();
             }

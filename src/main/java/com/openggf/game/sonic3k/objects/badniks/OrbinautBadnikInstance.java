@@ -43,17 +43,13 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
     private static final int X_SPEED = 0x80;              // loc_8C662: move.w #-$80,d1.
     private static final int CHILD_COUNT = 4;
     private static final int WAIT_OFFSCREEN_HALF_SIZE = 0x20;
-    private static final int ORBIT_ANGLE_STEP = 8;
-    private static final int WAIT_OFFSCREEN_RESTORE_PASSES = 2;
 
+    /** loc_85B02 has restored the saved Obj_Orbinaut operation. */
     private boolean initialized;
     private boolean movementEnabled;
     private int movementEnableDelay = -1;
-    private boolean deferredWaitOffscreenActive;
-    private boolean waitPlaceholderPassedAboveCamera;
-    private int deferredWaitOffscreenDelay = WAIT_OFFSCREEN_RESTORE_PASSES;
-    private int deferredMovementCount;
-    private int deferredOrbitAngle;
+    /** The placeholder reached Draw_Sprite on the previous pass (Render_Sprites will rewrite bit 7). */
+    private boolean waitDisplayedLastPass;
 
     public OrbinautBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Orbinaut",
@@ -67,71 +63,20 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
             return;
         }
 
+        if (!initialized) {
+            updateWaitOffscreen();
+            return;
+        }
+
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite sprite
                 ? sprite : null;
-        if (!initialized && !deferredWaitOffscreenActive && isWaitPlaceholderOutsideCoarseRange()) {
-            // loc_85AD2 deletes a placeholder which never reached
-            // Render_Sprites once its coarse X falls outside the live window.
-            setDestroyedByOffscreen();
-            return;
-        }
-        if (!initialized) {
-            boolean placeholderRendered = isWithinRenderSpriteBounds(
-                    WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
-            if (waitPlaceholderPassedAboveCamera && !placeholderRendered) {
-                return;
-            }
-            if (placeholderRendered) {
-                waitPlaceholderPassedAboveCamera = false;
-            } else if (!deferredWaitOffscreenActive
-                    && isWaitPlaceholderAboveCamera()
-                    && (player == null || player.getYSpeed() >= 0)) {
-                // The engine materializes placements before the ROM
-                // placeholder's render pass. Once the player is travelling
-                // downward away from an already-above-camera placeholder, do
-                // not fabricate its child graph unless the camera later
-                // actually renders that placeholder.
-                waitPlaceholderPassedAboveCamera = true;
-                return;
-            }
-        }
-        if (!initialized && !isOnScreenX()) {
-            if (isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE)) {
-                // Obj_WaitOffscreen has observed render_flags bit 7 and restored
-                // the saved callback. Keep advancing that ROM state while child
-                // slot allocation remains deferred to the engine's centre window.
-                deferredWaitOffscreenActive = true;
-                advanceDeferredWaitOffscreen(player);
-            }
-            return;
-        }
-
-        if (!initialized) {
-            if (deferredWaitOffscreenActive) {
-                advanceDeferredWaitOffscreen(player);
-            }
-            initialized = true;
-            movementEnabled = isWithinRenderSpriteBounds(
-                    WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
-            if (movementEnabled) {
-                spawnOrbitingOrbs();
-            }
-            return;
-        }
-
         updateFacingAndVelocity(player);
         if (!movementEnabled) {
-            if (movementEnableDelay < 0) {
-                if (!isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE)) {
-                    return;
-                }
-                movementEnableDelay = 2;
-            }
             if (movementEnableDelay > 0) {
                 if (--movementEnableDelay == 0) {
-                    // loc_85B02 (sonic3k.asm:180389-180392) restores the body.
-                    // The following loc_8C64E dispatch creates the orbs
-                    // (sonic3k.asm:191737-191741) before the first movement.
+                    // The first restored dispatch is routine 0, loc_8C64E
+                    // (sonic3k.asm:191737-191741): SetUp_ObjAttributes and
+                    // CreateChild1_Normal, with no movement on this pass.
                     spawnOrbitingOrbs();
                 }
                 return;
@@ -143,54 +88,38 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
         }
     }
 
-    private boolean isWaitPlaceholderOutsideCoarseRange() {
-        if (tryServices() == null || services().camera() == null) {
-            return false;
-        }
-        int objectCoarse = currentX & 0xFF80;
-        int cameraCoarseBack = (services().camera().getX() - 0x80) & 0xFF80;
-        boolean isBehindCamera = (short) (currentX - services().camera().getX()) < 0;
-        return isBehindCamera && ((objectCoarse - cameraCoarseBack) & 0xFFFF) > 0x280;
-    }
-
-    private boolean isWaitPlaceholderAboveCamera() {
-        if (tryServices() == null || services().camera() == null) {
-            return false;
-        }
-        return currentY + WAIT_OFFSCREEN_HALF_SIZE < services().camera().getY();
-    }
-
-    private void advanceDeferredWaitOffscreen(AbstractPlayableSprite player) {
-        // The restored callback and the parent's setup/child-creation callback
-        // each consume a pass without movement before loc_8C662 can run.
-        if (deferredWaitOffscreenDelay > 0) {
-            deferredWaitOffscreenDelay--;
+    /**
+     * Obj_Orbinaut opens with {@code jsr Obj_WaitOffscreen}, which saves the
+     * rest of the routine and parks the SST at loc_85AD2
+     * (sonic3k.asm:180362-180393, 191724-191730). Each pass tests render_flags
+     * bit 7. Render_Sprites rewrites that bit only for sprites queued by
+     * Draw_Sprite, from the camera after DeformBgLayer, which is the camera
+     * this object pass reads (LevelLoop, sonic3k.asm:7916-7943). With bit 7
+     * set, loc_85B02 restores the saved operation and returns at once.
+     * Otherwise a coarse-X window miss deletes the placeholder
+     * (loc_85AF0/loc_85AFC), and anything else draws the empty
+     * Map_Offscreen frame with the $20/$20 extent.
+     */
+    private void updateWaitOffscreen() {
+        boolean renderFlagOnScreen = waitDisplayedLastPass
+                && isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
+        waitDisplayedLastPass = false;
+        if (renderFlagOnScreen) {
+            initialized = true;
+            movementEnableDelay = 1;
             return;
         }
-        advanceDeferredOperation(player);
-    }
-
-    private void advanceDeferredOperation(AbstractPlayableSprite player) {
-        updateFacingAndVelocity(player);
-        if (!canMoveThisFrame(player)) {
+        if (!isInRange()) {
+            setDestroyedByOffscreen();
             return;
         }
-        moveWithVelocity();
-        deferredMovementCount++;
-        int angleStep = isFacingRight() ? -ORBIT_ANGLE_STEP : ORBIT_ANGLE_STEP;
-        deferredOrbitAngle = (deferredOrbitAngle + angleStep) & 0xFF;
+        waitDisplayedLastPass = true;
     }
 
     private void spawnOrbitingOrbs() {
         for (int i = 0; i < CHILD_COUNT; i++) {
             final int index = i;
-            // When the engine delays slot materialisation, reconstruct both the
-            // accumulated circular phase and whether loc_8C692's setup callback
-            // has already yielded to loc_8C6B0. This keeps the ROM lifecycle
-            // without reserving four live SST slots outside the centre window.
-            spawnChild(() -> new OrbinautOrbInstance(
-                    spawn, this, index, deferredOrbitAngle,
-                    deferredMovementCount > WAIT_OFFSCREEN_RESTORE_PASSES));
+            spawnChild(() -> new OrbinautOrbInstance(spawn, this, index));
         }
     }
 
@@ -252,13 +181,11 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
         private int currentY;
         private int angle;
 
-        OrbinautOrbInstance(ObjectSpawn ownerSpawn, OrbinautBadnikInstance parent, int index,
-                int initialAngleOffset, boolean nativeRoutineActive) {
+        OrbinautOrbInstance(ObjectSpawn ownerSpawn, OrbinautBadnikInstance parent, int index) {
             super(ownerSpawn, "OrbinautOrb");
             this.parent = parent;
-            this.initialized = nativeRoutineActive;
-            this.angle = (index * 0x40 + initialAngleOffset) & 0xFF;
-            updateOrbitPosition();
+            this.angle = (index * 0x40) & 0xFF;
+            placeAtChildOffset();
         }
 
         @Override
@@ -271,7 +198,7 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
             if (liveParent == null) {
                 return null;
             }
-            return new OrbinautOrbInstance(ctx.spawn(), liveParent, 0, 0, false);
+            return new OrbinautOrbInstance(ctx.spawn(), liveParent, 0);
         }
 
         private static OrbinautBadnikInstance findNearestLiveParentForRewind(
@@ -306,7 +233,7 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
 
             if (!initialized) {
                 initialized = true;
-                updateOrbitPosition();
+                placeAtChildOffset();
                 return;
             }
 
@@ -383,11 +310,30 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
             renderer.drawFrameIndex(MAPPING_FRAME, currentX, currentY, false, false);
         }
 
+        /**
+         * CreateChild1_Normal (sonic3k.asm:177015-177044) writes word positions:
+         * the parent's pixel plus the ChildObjDat_8C704 offset, which is the
+         * subtype angle's radius-$10 point. loc_8C692 does not move the orb.
+         */
+        private void placeAtChildOffset() {
+            currentX = parent.getX() + ((TrigLookupTable.sinHex(angle) * ORBIT_RADIUS) >> 8);
+            currentY = parent.getY() + ((TrigLookupTable.cosHex(angle) * ORBIT_RADIUS) >> 8);
+        }
+
+        /**
+         * loc_8C6B0 calls MoveSprite_CircularSimple with d2 = 4
+         * (sonic3k.asm:191771-191786, 178515-178532): the sine/cosine words
+         * become 16.16 longs shifted right by four and are added to the
+         * parent's whole x_pos/y_pos longs, so the parent's MoveSprite2
+         * subpixel carries into the orb's pixel.
+         */
         private void updateOrbitPosition() {
-            int dx = (TrigLookupTable.sinHex(angle) * ORBIT_RADIUS) >> 8;
-            int dy = (TrigLookupTable.cosHex(angle) * ORBIT_RADIUS) >> 8;
-            currentX = parent.getX() + dx;
-            currentY = parent.getY() + dy;
+            int xFixed = ((parent.getX() << 8) | (parent.xSubpixel & 0xFF))
+                    + TrigLookupTable.sinHex(angle) * ORBIT_RADIUS;
+            int yFixed = ((parent.getY() << 8) | (parent.ySubpixel & 0xFF))
+                    + TrigLookupTable.cosHex(angle) * ORBIT_RADIUS;
+            currentX = xFixed >> 8;
+            currentY = yFixed >> 8;
         }
     }
 }

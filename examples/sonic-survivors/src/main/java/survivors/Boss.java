@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
+import com.openggf.level.objects.mod.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 
@@ -16,7 +17,7 @@ import java.util.List;
  * hitpoints come through the constructor.
  */
 public final class Boss extends AbstractObjectInstance
-        implements ModRewindRecreatable, TouchResponseProvider, TouchResponseListener, TouchResponseAttackable {
+        implements ModRewindRecreatable, TouchResponseProvider, ModTouchPolicy, TouchResponseAttackable {
     static final int ENTER = 0, SWEEP = 1, VOLLEY = 2, SWOOP = 3, RISE = 4, DEFEATED = 5;
     // Silver Sonic.
     static final int WALK = 10, CROUCH = 11, SPIN = 12, LEAP = 13;
@@ -388,9 +389,13 @@ public final class Boss extends AbstractObjectInstance
     /** Arena objects are always near the camera; touch them without waiting for a render pass. */
     @Override public boolean requiresRenderFlagForTouch() { return false; }
 
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (isDestroyed() || !(entity instanceof AbstractPlayableSprite player) || player.isCpuControlled()) return;
-        if (Guard.absorb(services(), player, result)) laugh();
+    @Override public TouchResolution resolve(TouchContact contact) {
+        if (isDestroyed()) return TouchResolution.nativeDispatch();
+        return Guard.resolve(services(), contact, false);
+    }
+
+    @Override public void resolved(TouchOutcome outcome) {
+        if (Guard.afterResolved(services(), outcome)) laugh();
     }
 
     @Override public void onPlayerAttack(PlayableEntity entity, TouchResponseResult result) {

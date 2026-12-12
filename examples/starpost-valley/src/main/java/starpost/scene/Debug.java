@@ -62,6 +62,7 @@ final class Debug {
                         return false;
                     }
                     play.debugPlace(p[0].equals("farm"), Float.parseFloat(p[1]), p.length > 2 ? Float.parseFloat(p[2]) : 30);
+                    play.showSceneValley();
                 }
                 case "demo" -> demo(shell.game);
                 case "close" -> shell.closeOverlays();
