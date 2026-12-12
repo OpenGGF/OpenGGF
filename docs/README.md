@@ -66,7 +66,7 @@ Architecture artifacts are classified by the question they answer:
   link published author notes to executed support and limitation checks.
 
 External trace producers and analysis utilities are documented in the pinned
-[`OpenGGF/TraceChaser`](https://git.openggf.com/OpenGGF/TraceChaser) submodule under
+[`OpenGGF/TraceChaser`](https://github.com/OpenGGF/TraceChaser) submodule under
 `tools/tracechaser/docs/`. OpenGGF's dated extraction design, plan, inventory,
 and validation records remain here as historical engineering evidence.
 

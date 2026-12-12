@@ -54,7 +54,7 @@ These are areas where we think help will make a meaningful difference:
 
 A useful first contribution can be a small bug reproduction, a test of an uncovered
 lifecycle boundary, or a report of a confusing reading path. Open an
-[issue](https://git.openggf.com/OpenGGF/OpenGGF/issues) describing what you tried, where
+[issue](https://github.com/OpenGGF/OpenGGF/issues) describing what you tried, where
 you got stuck and which files or instructions led you there. You do not need to
 solve the problem before reporting it.
 
