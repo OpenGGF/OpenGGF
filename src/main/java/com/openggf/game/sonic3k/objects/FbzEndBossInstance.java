@@ -421,7 +421,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
 
     private void loadArtAndPalette() {
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ_END_BOSS);
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ_ROBOTNIK_HEAD);
             if (resolveCharacter() == PlayerCharacter.KNUCKLES) {
@@ -474,7 +474,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     private boolean publishExitArtConsumers() {
         if (exitArtConsumersPublished) return true;
         if (services().renderManager()==null
-                || !(services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider)
+                || !(Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider)
                 || services().currentLevel()==null) {
             exitArtConsumersPublished=true;
             return true;

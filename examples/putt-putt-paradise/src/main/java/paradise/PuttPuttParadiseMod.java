@@ -2,6 +2,9 @@ package paradise;
 
 import com.openggf.game.GameModule;
 import com.openggf.game.patch.*;
+import com.openggf.level.objects.mod.NativeSpringRecipe;
+import com.openggf.level.objects.mod.NativeSprings;
+import com.openggf.level.objects.mod.SpringSideEntry;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
 import java.util.List;
@@ -10,8 +13,8 @@ import java.util.Set;
 /** ROM-backed Sonic 2 Mini Golf creator entry point. */
 public final class PuttPuttParadiseMod implements GgfMod {
     @Override public void register(ModContext context) {
-        context.registerObject("up-spring", (spawn, registry) ->
-                new paradise.objects.GolfUpSpring(spawn, registry.getPrimaryName(spawn.objectId())));
+        context.registerObject("up-spring", NativeSprings.factory(
+                NativeSpringRecipe.up(SpringSideEntry.ROLLING_APPROACH_PRESERVE_MOMENTUM)));
         context.registerServiceBundle("golf", () -> {
             var mode = new paradise.GolfMode();
             return com.openggf.game.GameServiceBundle.builder().service(paradise.GolfMode.class, mode)
@@ -34,6 +37,8 @@ public final class PuttPuttParadiseMod implements GgfMod {
         }
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S2); }
         @Override public List<String> providedMainCharacters() { return List.of(); }
-        @Override public GameModule apply(GameModule base, PatchContext context) { return new GolfModule(base); }
+        @Override public GameModule apply(GameModule base, PatchContext context) {
+            return new GolfModule(base, context == null ? null : context.configService());
+        }
     }
 }

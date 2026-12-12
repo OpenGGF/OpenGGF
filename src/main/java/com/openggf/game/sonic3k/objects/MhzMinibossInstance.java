@@ -440,7 +440,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // loc_7529E loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
         // Use the existing ROM-backed shared sheet path, also used by MHZ2.
         if (svc.renderManager() != null
-                && svc.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
+                && Sonic3kObjectArtProvider.of(svc.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider artProvider) {
             artProvider.ensureBossExplosionArtLoaded();
         }
         loadBossPalette();

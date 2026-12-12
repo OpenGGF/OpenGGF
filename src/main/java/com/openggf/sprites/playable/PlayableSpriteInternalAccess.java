@@ -317,12 +317,6 @@ public final class PlayableSpriteInternalAccess {
     }
 
     /**
-     * Writes a native scripted logical word without rewriting the follower history
-     * already recorded by the player slot. Unlike legacy forced-right steering,
-     * a logical word can retain both horizontal buttons (Sonic_ChgJumpDir,
-     * sonic3k.asm:23129-23158).
-     */
-    /**
      * Forces the held and pressed bytes of the logical pad word separately
      * (Ctrl_*_held_logical / Ctrl_*_pressed_logical). Only the pressed jump bit
      * is consumed; it supplies the frame's logical jump press.
@@ -355,6 +349,12 @@ public final class PlayableSpriteInternalAccess {
         PlayableForcedInput.write(sprite, held, (packed >>> 8) & 0xFF);
     }
 
+    /**
+     * Writes a native scripted logical word without rewriting the follower history
+     * already recorded by the player slot. Unlike legacy forced-right steering,
+     * a logical word can retain both horizontal buttons (Sonic_ChgJumpDir,
+     * sonic3k.asm:23129-23158).
+     */
     public static void writeScriptedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
         sprite.setForcedInputMask(heldMask);
         PlayableForcedInput.write(sprite, heldMask, jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);

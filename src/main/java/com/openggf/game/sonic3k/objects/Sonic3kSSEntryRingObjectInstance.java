@@ -268,7 +268,7 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
     private void retireRing() {
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager != null
-                && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             if (!provider.tryQueueRingExplosionRestoration()) {
                 // loc_6196A restores explosion art then deletes the ring. A wide
                 // viewport can reach this during the startup enemy-art batch.

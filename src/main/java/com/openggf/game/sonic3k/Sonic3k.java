@@ -425,6 +425,8 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
                         level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
             }
+            level.attachPreparedStandaloneArt(
+                    Sonic3kObjectArtProvider.buildStandaloneArtSheets(rom, zoneAct[0], zoneAct[1]));
             return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null, null);
         };
     }
@@ -441,6 +443,8 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         return () -> {
             Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false,
                     inputs, Sonic3kLevel.ResidentChunkPatterns.EMPTY, Sonic3kLevel.TerrainBuild.TRANSITION_PREFIX);
+            level.attachPreparedStandaloneArt(
+                    Sonic3kObjectArtProvider.buildStandaloneArtSheets(rom, target[0], target[1]));
             return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null, inputs);
         };
     }
@@ -479,6 +483,10 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
             Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
             int[] zoneAct = zoneAndActOf(levelIndex);
             warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
+            level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                    level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+            level.attachPreparedStandaloneArt(
+                    Sonic3kObjectArtProvider.buildStandaloneArtSheets(rom, zoneAct[0], zoneAct[1]));
             return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), inputs, null);
         };
     }

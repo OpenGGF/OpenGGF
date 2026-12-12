@@ -74,6 +74,7 @@ public final class HeadlessStateTeardownExtension
         try {
             TestEnvironment.resetAll();
         } finally {
+            com.openggf.graphics.GraphicsManager.getInstance().setGlInitialized(false);
             try {
                 SmpsDriverTestAccess.closeAll();
             } finally {
