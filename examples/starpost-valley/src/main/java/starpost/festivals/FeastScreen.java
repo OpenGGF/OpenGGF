@@ -107,7 +107,7 @@ final class FeastScreen extends FestivalScreen {
             case 4 -> {
                 if (since % 14 == 0) {
                     sparks.add(burst());
-                    shell.sfx(starpost.scene.Sfx.RING);
+                    shell.sfx(starpost.scene.Sfx.EXPLODE);
                 }
                 if (since > 260) {
                     next(5);

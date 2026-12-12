@@ -69,6 +69,11 @@ held bounds; Sonic 1's `SignpostArtLoad`, for one, locks the left boundary once 
 within `$100` of the right bound, so keep a Sonic 1 area's camera X range at most `$100` wide.
 The five-argument constructor plays the whole act from its usual start.
 
+Use `RunArea.entryAt(x, y)` for a custom spawn with the level's own camera bounds.
+The act still chooses the facing through its stock level initialization. For
+example, a zone boss's event code can lock the native camera once the player
+reaches the trigger after a positioned launch or a death restart.
+
 ### A run behind your scene
 
 `ctx.gameplay().launchBehind(spec, host)` starts the run without suspending your scene: it keeps
@@ -85,7 +90,8 @@ the stock HUD's TIME instead of the act's timer (a negative value restores the a
 it from `afterStep` and the HUD shows it that frame. `RunHandle.setHudTimeHundredths(true)` adds
 hundredths (`0:00.00`), as Sonic CD shows them, in the game's own HUD digits. Both are
 presentation only: the act's timer, its time-over and its warning flash do not change, and both
-clear when the run ends. When the run ends, `resumed` follows as usual; launching the
+clear when the run ends. If the host calls `leave()` from a scene-launched run,
+the outgoing level retains the last displayed time through its return fade. When the run ends, `resumed` follows as usual; launching the
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
@@ -203,6 +209,11 @@ Read the live supplies through `playerRings()` and `playerShield()` in `afterSte
 supplies again when `onLevelReady` announces a retry or restart. These operations require
 a loaded act and an active run handle.
 
+During hosted acts, `RunStep.playerDead()` reports the native death state after
+the executed step. A host can pause a timer on the first dead step and wait for
+`onLevelReady` to restore its encounter loadout after a fast death restart.
+Competition arenas report their own respawns through `RunLevelStart.cause()`.
+
 ### Runways and seamless encounter advance
 
 Call `prepareEncounter(zone, act)` during the loaded act to submit a stock
@@ -224,6 +235,16 @@ whole viewport fits and subtracting one repeat stays inside the strip. The engin
 shifts the team and its position history with the camera and keeps the outgoing
 background moving through each wrap.
 
+After starting the runway, call `prepareEncounter(encounter)` to provide the
+arrival early enough for a background crossfade. On a loader that supplies a
+preview, the engine starts the fade when it samples a completed build and reports
+`encounterReady()` after 22 level frames of crossfade. Keep stepping the run
+until the sample is ready. Pass the same encounter to `advanceEncounter`.
+The preview uses the destination's prepared art and scroll handler under the
+running foreground and sprites. Installation dissolves from the displayed
+background and outgoing foreground into the live destination terrain.
+Preparing by zone and act keeps the original installation dissolve.
+
 Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
 when the player reaches your departure condition and the matching destination is ready.
 The command returns false if the sampled build is unavailable, belongs to another
@@ -232,8 +253,9 @@ cases. A successful command reserves the prepared build for the next boundary.
 Use the destination's engine zone and act indices, an arrival centre in world pixels,
 and its native music ID. Pass `-1` to keep
 the current music. The reload preserves the team's relative screen positions and the main
-player's loadout. The outgoing scenery and sprites dissolve into the new scene over 22
-level frames while the HUD and run overlay draw normally. The destination's native events
+player's loadout. The tile planes dissolve over 22 level frames. The destination's
+sprites use their normal opacity and tile priority, and the HUD and run overlay draw
+normally. The destination's native events
 take over on the next gameplay step. The host stays active and retries start at the new encounter's arrival position.
 `onLevelReady` still announces full loads such as retries. Record runway and advance
 commands with their step numbers if you replay a hosted attempt.

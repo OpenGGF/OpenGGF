@@ -24,12 +24,12 @@ final class LevelPreparedLoads {
     record EncounterBuild(EncounterTarget target, PreparedLevelBuild build) { }
     record ActData(Level level, PreparedLevelBuild prepared) { }
 
-    EncounterTarget prepareHostedEncounter(LevelManager manager, int zone, int act) {
+    EncounterTarget prepareHostedEncounter(LevelManager manager, int zone, int act, boolean preview) {
         if (!(manager.game instanceof PreparableLevelLoader loader) || !loader.isActTransitionBuildReadyOnly()) {
             return null;
         }
         int levelIndex = stockLevelIndex(manager, zone, act);
-        var task = levelIndex < 0 ? null : loader.prepareLevelBuildTask(levelIndex, null);
+        var task = levelIndex < 0 ? null : loader.prepareHostedEncounter(levelIndex, preview);
         if (task == null || !hosted.prepareHostedEncounter(loader, levelIndex, task)) return null;
         return new EncounterTarget(zone, act, levelIndex, loader);
     }

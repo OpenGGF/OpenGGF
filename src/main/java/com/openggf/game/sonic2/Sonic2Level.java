@@ -103,6 +103,20 @@ public class Sonic2Level extends AbstractLevel {
         for (var script : scripts) script.primeInto(patterns);
     }
 
+    Pattern[] prepareRunwayPatterns(Rom rom, List<com.openggf.level.animation.AniPlcScriptState> scripts) {
+        Pattern[] base = patterns;
+        int count = patternCount;
+        patterns = base.clone();
+        try {
+            extendHtzDynamicArt(rom);
+            primeDetachedAnimation(scripts);
+            return patterns;
+        } finally {
+            patterns = base;
+            patternCount = count;
+        }
+    }
+
     public Sonic2Level(Rom rom,
             int zoneIndex,
             int characterPaletteAddr,
@@ -760,9 +774,8 @@ public class Sonic2Level extends AbstractLevel {
      * <p>Dynamic_HTZ then streams position-specific mountain/cloud art every
      * frame at runtime, overwriting these initial values.
      */
-    private void fillHtzDynamicArtPatterns(GraphicsManager graphicsMan, int startIndex) {
+    private void fillHtzDynamicArtPatterns(Rom rom, GraphicsManager graphicsMan, int startIndex) {
         try {
-            Rom rom = GameServices.rom().getRom();
             if (rom == null) {
                 fillEmptyPatterns(graphicsMan, startIndex);
                 return;
@@ -971,7 +984,7 @@ public class Sonic2Level extends AbstractLevel {
                 }
             }
             if (extendHtzDynamicArt && patternCount > loadedCount) {
-                fillHtzDynamicArtPatterns(graphicsMan, loadedCount);
+                fillHtzDynamicArtPatterns(GameServices.rom().getRom(), graphicsMan, loadedCount);
             }
         } finally {
             if (graphicsMan != null) {
@@ -980,15 +993,18 @@ public class Sonic2Level extends AbstractLevel {
         }
     }
 
-    void finishPreparedLoad() {
-        applyCrossGamePalette();
+    private void extendHtzDynamicArt(Rom rom) {
         if (zoneIndex == Sonic2Constants.ZONE_HTZ && patternCount < Sonic2Constants.HTZ_DYNAMIC_TILES_END) {
-            // PatchHTZTiles samples the active cartridge on the frame thread.
             int loadedCount = patternCount;
             patternCount = Sonic2Constants.HTZ_DYNAMIC_TILES_END;
             patterns = Arrays.copyOf(patterns, patternCount);
-            fillHtzDynamicArtPatterns(null, loadedCount);
+            fillHtzDynamicArtPatterns(rom, null, loadedCount);
         }
+    }
+
+    void finishPreparedLoad(Rom rom) {
+        applyCrossGamePalette();
+        extendHtzDynamicArt(rom);
 
         GraphicsManager graphics = GameServices.graphics();
         publishPaletteCaches(graphics);

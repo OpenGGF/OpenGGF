@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.render.ScenePresentationPass;
+import com.openggf.level.render.ZonePictureSource;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.mock;
 
 class TestEncounterDissolve {
     @Test
-    void retainedWorldBlendsLinearlyWithTheLiveWorldBelowTheHud() {
+    void retainedTerrainBlendsLinearlyWithTheLiveTerrainBelowTheHud() {
         try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, CORE_41)) {
             var graphics = new GraphicsManager();
             var pass = new ScenePresentationPass();
@@ -23,8 +24,8 @@ class TestEncounterDissolve {
                 graphics.setViewport(0, 0, 32, 24);
                 glDisable(GL_DITHER);
                 clear(1, 0, 0);
-                pass.retainScene();
-                drawHud(0, 1, 1, 0);
+                pass.retainTerrain();
+                drawBand(0, 1, 1, 0);
                 var level = mock(LevelManager.class);
                 var runway = new LevelRunway(level);
                 int installFrame = 100;
@@ -35,18 +36,18 @@ class TestEncounterDissolve {
                 for (int frame = 0; frame <= LevelRunway.DISSOLVE_FRAMES; frame++) {
                     level.frameCounter = installFrame + frame;
                     clear(0, 0, 1);
-                    pass.blendRetainedScene(graphics, runway.opacity());
-                    drawHud(6, 0, 1, 0);
+                    pass.blendRetainedTerrain(graphics, runway.opacity());
+                    drawBand(6, 0, 1, 0);
                     var image = ScreenshotCapture.captureFramebuffer(32, 24);
                     int colour = image.argb(16, 12);
-                    assertWorldColour(frame, colour);
+                    assertTerrainColour(frame, colour);
                     int red = (colour >>> 16) & 255;
                     assertTrue(red < lastRed, "outgoing contribution decreases every frame");
                     lastRed = red;
-                    assertWorldColour(frame, image.argb(2, 2));
+                    assertTerrainColour(frame, image.argb(2, 2));
                     assertEquals(0xff00ff00, image.argb(8, 2), "current HUD uses its original colour");
                     if (frame == 11) {
-                        assertThrows(AssertionFailedError.class, () -> assertWorldColour(11, 0xffff0000));
+                        assertThrows(AssertionFailedError.class, () -> assertTerrainColour(11, 0xffff0000));
                     }
                     assertEquals(GL_NO_ERROR, glGetError());
                 }
@@ -56,7 +57,39 @@ class TestEncounterDissolve {
         }
     }
 
-    private static void assertWorldColour(int frame, int colour) {
+    @Test
+    void runwayRetainsTheBlendedBackgroundAndForegroundBeforeSprites() {
+        try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, CORE_41)) {
+            var graphics = new GraphicsManager();
+            var preview = new ScenePresentationPass();
+            var terrain = new ScenePresentationPass();
+            try {
+                glViewport(0, 0, 32, 24);
+                graphics.setViewport(0, 0, 32, 24);
+                glDisable(GL_DITHER);
+                clear(1, 0, 0);
+                preview.blendPicture(graphics, new ZonePictureSource.Picture(1, 1, new int[]{0xff0000ff}), 0.5f);
+                drawBand(6, 0, 1, 0);
+                terrain.retainTerrain();
+                var mixed = ScreenshotCapture.captureFramebuffer(32, 24);
+                assertTerrainColour(11, mixed.argb(16, 12));
+                assertEquals(0xff00ff00, mixed.argb(8, 2));
+
+                drawBand(12, 1, 0, 1);
+                clear(1, 1, 0);
+                terrain.blendRetainedTerrain(graphics, 1f);
+                var installed = ScreenshotCapture.captureFramebuffer(32, 24);
+                assertArrayEquals(mixed.pixels(), installed.pixels(),
+                        "frame zero retains the blended background and foreground, before the sprite draw");
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                terrain.cleanup();
+                preview.cleanup();
+            }
+        }
+    }
+
+    private static void assertTerrainColour(int frame, int colour) {
         int red = (colour >>> 16) & 255;
         int blue = colour & 255;
         float incoming = frame / (float) LevelRunway.DISSOLVE_FRAMES;
@@ -65,7 +98,7 @@ class TestEncounterDissolve {
         assertEquals(Math.round(255 * incoming), blue, tolerance);
     }
 
-    private static void drawHud(int x, float r, float g, float b) {
+    private static void drawBand(int x, float r, float g, float b) {
         glEnable(GL_SCISSOR_TEST);
         glScissor(x, 20, 4, 4);
         clear(r, g, b);
