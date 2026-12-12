@@ -100,6 +100,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     private WaterDataProvider chipWaterDataProvider;
     private Kis2SpecialStageProvider specialStageProvider;
     private Kis2TitleScreen titleScreen;
+    private com.openggf.game.sonic2.titlecard.TitleCardManager titleCardProvider;
     private com.openggf.game.sonic2.attract.Sonic2AttractProgram attractProgram;
     private Kis2LevelSelect levelSelect;
     private com.openggf.level.objects.ObjectRegistry objectRegistry;
@@ -257,6 +258,18 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         if (kis2Image().isEmpty()) return base().getTitleScreenProvider();
         if (titleScreen == null) titleScreen = new Kis2TitleScreen(lockOnAddressSpace());
         return titleScreen;
+    }
+
+    @Override
+    public com.openggf.game.TitleCardProvider getTitleCardProvider() {
+        if (titleCardProvider == null) {
+            // LoadTitleCard0 (docs/kis2disasm/s2.asm:30672-30679): gameRevision=3
+            // overwrites ArtTile_ArtNem_TitleCard+$5A..+$5B with $44444444
+            // (palette index 4, green in Pal_BGND) after ArtNem_TitleCard loads.
+            titleCardProvider = com.openggf.game.sonic2.titlecard.TitleCardManager
+                    .withBackgroundFillColorIndex(4);
+        }
+        return titleCardProvider;
     }
 
     @Override

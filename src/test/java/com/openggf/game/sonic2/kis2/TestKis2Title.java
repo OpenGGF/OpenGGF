@@ -1,10 +1,32 @@
 package com.openggf.game.sonic2.kis2;
 
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomByteReader;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameMode;
+import com.openggf.game.GameModule;
+import com.openggf.game.GameServices;
+import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.patch.PatchContext;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.titlecard.TitleCardManager;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.level.Pattern;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
+
+import java.nio.file.Path;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+@Isolated
 class TestKis2Title {
     @Test void chipTitleMappingsAddressUploadedArtAndUseKnucklesPalette() {
         RomByteReader dump = Kis2TestRoms.lockOnDumpOrNull();
@@ -94,5 +116,107 @@ class TestKis2Title {
             reaches |= top < emblemY + 8 && bottom > emblemY;
         }
         assertTrue(reaches);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void kis2TitleCardOverridesBackgroundFillTilesToPaletteIndexFour(@TempDir Path tempDir) {
+        RomByteReader dump = Kis2TestRoms.lockOnDumpOrNull();
+        assumeTrue(dump != null, "KiS2 lock-on dump required");
+        Sonic2GameModule stock = new Sonic2GameModule();
+        PatchContext context = new PatchContext(rom -> switch (rom) {
+            case KIS2 -> dump;
+            case SK -> dump.window(0, 0x200000);
+            default -> throw new IllegalStateException("Unexpected ROM " + rom);
+        }, SonicConfigurationService.createStandalone(tempDir));
+        GameModule kis2 = new Kis2GamePatch().apply(stock, context);
+
+        TitleCardManager stockCard = assertInstanceOf(TitleCardManager.class, stock.getTitleCardProvider());
+        TitleCardManager kis2Card = assertInstanceOf(TitleCardManager.class, kis2.getTitleCardProvider());
+        stockCard.prepareLevelDisplayArt(0);
+        kis2Card.prepareLevelDisplayArt(0);
+
+        Pattern[] stockPatterns = stockCard.capture().combinedPatterns();
+        Pattern[] kis2Patterns = kis2Card.capture().combinedPatterns();
+        for (int tile : new int[]{0x5A, 0x5B}) {
+            for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+                for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                    assertEquals((byte) 4, kis2Patterns[tile].getPixel(x, y),
+                            "KiS2 LoadTitleCard0 overwrites tile 0x" + Integer.toHexString(tile) + " with index 4");
+                    assertEquals((byte) 3, stockPatterns[tile].getPixel(x, y),
+                            "Stock Sonic 2 keeps tile 0x" + Integer.toHexString(tile) + " at index 3");
+                }
+            }
+        }
+        // Adjacent ArtNem_TitleCard stripe tile ($58) remains identical to stock Sonic 2.
+        for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+            for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                assertEquals(stockPatterns[0x58].getPixel(x, y), kis2Patterns[0x58].getPixel(x, y));
+            }
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void kis2TitleScreenKeepsDrawingArtDuringExitFade() throws Exception {
+        TestEnvironment.resetAll();
+        Kis2TestRoms.configureExplicitCatalogue(SonicConfigurationService.getInstance());
+        assumeTrue(Kis2TestRoms.lockOnDumpOrNull() != null, "KiS2 lock-on dump required");
+
+        var settings = new GameplayCaptureSession.Settings(320, "knuckles", "",
+                "off", null, null, null, null, true, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            assertInstanceOf(Kis2GameModule.class, GameServices.module());
+
+            Kis2TitleScreen title = assertInstanceOf(Kis2TitleScreen.class,
+                    session.loop().getTitleScreenProvider());
+            int frame = 0;
+            while (frame < 1200 && title.getState() != TitleScreenProvider.State.ACTIVE) {
+                session.step(null);
+                frame++;
+            }
+            assertEquals(TitleScreenProvider.State.ACTIVE, title.getState());
+            // Skip reveal animation on first Start edge, then let the settled title draw.
+            if (!title.animation().complete) {
+                session.step(new Bk2FrameInput(frame++, 0, 0, true, "Start"));
+                session.step(null);
+                frame++;
+            }
+            assertTrue(title.animation().complete);
+            RgbaImage activeFrame = session.render();
+            int activeNonBackdrop = countNonBackdropPixels(activeFrame);
+            assertTrue(activeNonBackdrop > activeFrame.width() * activeFrame.height() / 3,
+                    "Active KiS2 title should draw substantial foreground art, got " + activeNonBackdrop);
+
+            // Second Start edge enters State.EXITING while the exit fade-to-black runs.
+            session.step(new Bk2FrameInput(frame++, 0, 0, true, "Start"));
+            assertTrue(title.isExiting(), "Start on settled KiS2 title must enter EXITING");
+            assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode(),
+                    "Title screen remains the active mode during the exit fade");
+            for (int i = 0; i < 4; i++) {
+                session.step(null);
+            }
+            assertTrue(title.isExiting());
+            assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode());
+
+            RgbaImage exitingFrame = session.render();
+            int exitingNonBackdrop = countNonBackdropPixels(exitingFrame);
+            assertTrue(exitingNonBackdrop > activeFrame.width() * activeFrame.height() / 3,
+                    "KiS2 title must keep drawing artwork during EXITING fade rather than flat clear colour; "
+                            + "non-backdrop pixels=" + exitingNonBackdrop);
+        }
+    }
+
+    private static int countNonBackdropPixels(RgbaImage image) {
+        int backdrop = image.argb(0, 0) & 0xFFFFFF;
+        int count = 0;
+        for (int pixel : image.pixels()) {
+            if ((pixel & 0xFFFFFF) != backdrop) {
+                count++;
+            }
+        }
+        return count;
     }
 }
