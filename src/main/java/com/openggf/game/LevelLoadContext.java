@@ -62,7 +62,7 @@ public class LevelLoadContext {
     private InitialProcessSpritesLifecycle requestedInitialProcessSpritesLifecycle =
             InitialProcessSpritesLifecycle.NONE;
 
-    public Rom getRom() { return rom; }
+    public Rom getRom() { return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom); }
     public void setRom(Rom rom) { this.rom = rom; }
 
     public int getLevelIndex() { return levelIndex; }

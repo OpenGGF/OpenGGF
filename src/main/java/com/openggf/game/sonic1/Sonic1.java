@@ -75,7 +75,7 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
 
     @Override
     public Rom getRom() {
-        return rom;
+        return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom);
     }
 
     @Override

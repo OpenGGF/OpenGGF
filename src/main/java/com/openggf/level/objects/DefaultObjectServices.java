@@ -463,8 +463,9 @@ public class DefaultObjectServices implements ObjectServices {
 
     @Override
     public Rom rom() throws IOException {
-        return worldSession.getDataSource().rom()
+        Rom host = worldSession.getDataSource().rom()
                 .orElseThrow(() -> new IOException("Owning world data source does not provide a ROM"));
+        return com.openggf.data.RomBorrowedViewAccess.borrowedView(host);
     }
 
     @Override
