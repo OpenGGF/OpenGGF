@@ -567,9 +567,6 @@
   },
   "menu.setup.games.empty_hint": "Escanea la carpeta con tus juegos o busca un archivo.",
   "menu.setup.later_note": "Agrega juegos desde el hub cuando quieras.",
-  "menu.setup.style.stock_note": "Imagen original 4:3, sin retroceso",
-  "menu.setup.style.balanced_note": "Imagen original, con retroceso",
-  "menu.setup.style.enhanced_note": "Pantalla panorámica, movimiento fluido, retroceso",
   "menu.setup.ready.no_games": "Agrega un juego desde el hub para empezar a jugar.",
   "menu.setup.leave.detail": "Los juegos agregados se quedan. No cambia nada más.",
   "menu.setup.upgrade.kept": "Tus juegos y configuración se conservaron.",
@@ -601,27 +598,6 @@
       "reviewed": false
     }
   },
-  "@menu.setup.style.balanced_note": {
-    "x-openggf": {
-      "origin": "claude-opus-5-5",
-      "sourceHash": "0c77eb6abcbf6cfd496041bf089527dae038cf7d23855af252b37111cdd55cd2",
-      "reviewed": false
-    }
-  },
-  "@menu.setup.style.enhanced_note": {
-    "x-openggf": {
-      "origin": "claude-opus-5-5",
-      "sourceHash": "37f3fc5ecda3ba8dfe0a8b56c426a581642f72402f7ea3c126e07af8a293672b",
-      "reviewed": false
-    }
-  },
-  "@menu.setup.style.stock_note": {
-    "x-openggf": {
-      "origin": "claude-opus-5-5",
-      "sourceHash": "8f873594efdc109f289502bfb9c4f12c8a69aae5be7d74e16959b8486737739f",
-      "reviewed": false
-    }
-  },
   "@menu.setup.upgrade.kept": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
@@ -629,19 +605,139 @@
       "reviewed": false
     }
   },
-  "menu.onboarding.split_s3_and_sk_pair": "Par de S3 y S&K separados",
-  "@menu.onboarding.split_s3_and_sk_pair": {
+  "import.details.guide": "Arrastra un archivo o una carpeta a cualquier lugar de la pantalla de importación, o elige una ruta abajo. El campo de ruta admite escritura normal, teclado para control y Arriba para explorar rutas.\n\nProyectos editables: .ogfproject, o una carpeta o ZIP de proyecto nativo\nNiveles: una carpeta de nivel, level.json o un ZIP que contenga un nivel\nMods y mutadores: archivos JAR de mod o un ZIP que contenga un JAR\n\nRevisa el nombre, el tipo y la acción antes de confirmar. Los proyectos y niveles se abren en el editor. Los mods se instalan desactivados; usa Mods en la pantalla de título para revisarlos, activarlos, confiar en su código si es necesario y aplicarlos. La inspección no ejecuta código del creador. Cancelar deja la pantalla actual sin cambios.",
+  "@import.details.guide": {
     "x-openggf": {
-      "sourceHash": "9ba65fc494b3c3dfc830600b0db02835c12521e4e0388e1981eadca9b02690cf",
-      "origin": "openai-codex-gpt-6",
+      "sourceHash": "de0b1aba48266657df16e1414bff98e380eefb4c956826da5e75c9afd2857d27",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
-  "menu.onboarding.kis2_lock_on": "Lock-on de Knuckles in Sonic 2",
-  "@menu.onboarding.kis2_lock_on": {
+  "import.help": "Arrastra un archivo o una carpeta a cualquier lugar de la pantalla de importación, o elige Explorar archivos. El campo de ruta admite escritura normal, teclado para control y Arriba para explorar rutas.\n\nProyectos editables: .ogfproject, o una carpeta o ZIP de proyecto nativo\nNiveles: una carpeta de nivel, level.json o un ZIP que contenga un nivel\nMods y mutadores: archivos JAR de mod o un ZIP que contenga un JAR\n\nRevisa el nombre, el tipo y la acción antes de confirmar. Los proyectos y niveles se abren en el editor. Los mods se instalan desactivados; usa Mods en la pantalla de título para revisarlos, activarlos, confiar en su código si es necesario y aplicarlos. La inspección no ejecuta código del creador. Cancelar conserva el proyecto actual y la selección de mods.",
+  "@import.help": {
     "x-openggf": {
-      "sourceHash": "0e92b552cd0ff8a701d5770b1d81fab7bcedfb17d6bd384b62fdff7d73755588",
-      "origin": "openai-codex-gpt-6",
+      "sourceHash": "987e22b436075a648546eac7537c6087ea74464ac67f3b101a8f0f6739519374",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_add": "Agregar",
+  "@editor.route_tape.action_add": {
+    "x-openggf": {
+      "sourceHash": "b60c463bee0bb5c41c3aca963cfbee4785be25a4bda7728c9475d44e3a443904",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.action_add_leg": "Agregar tramo",
+  "@editor.route_tape.action_add_leg": {
+    "x-openggf": {
+      "sourceHash": "d2c36757fa30dd67caa8f6b0f796846fbb10e76ece8175b7b7ae0c8f7824ed9f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.goals_text_too_long": "Este programa de objetivos es demasiado largo para editarlo como texto; agrega o quita tramos en su lugar.",
+  "@editor.route_tape.goals_text_too_long": {
+    "x-openggf": {
+      "sourceHash": "ac3980e54d618c070472eb585e56349e265b16feba7ba6f3ecf5a04acc142361",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.level_settings": "Configuración de nivel",
+  "@editor.route_tape.level_settings": {
+    "x-openggf": {
+      "sourceHash": "1978e10ae02277ec407773521edd2d77d8e12df433e96d5aab81c82ef468c58b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.missing_anchors": "Agrega anclajes nativos observados antes de exportar",
+  "@editor.route_tape.missing_anchors": {
+    "x-openggf": {
+      "sourceHash": "102da5da24c98025818039b177137b34b5ce5a758be755cd78ea6fe21c96ce7f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.route_tape.plan_needs_legs": "Agrega primero un tramo de objetivo.",
+  "@editor.route_tape.plan_needs_legs": {
+    "x-openggf": {
+      "sourceHash": "dd5ab1e5f1a61a35051697116f4fea2a69e89e3aa2db2d1ff33073f8f2976032",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.reduce_failed": "No se pudo guardar el equipo más pequeño. Elige menos compañeros en la configuración de equipo e inténtalo de nuevo.",
+  "@hub.team_art_capacity.reduce_failed": {
+    "x-openggf": {
+      "sourceHash": "04d2a1817893dc8355f504776629656cd68ea906acb012721deed1834d9a6427",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.help": "Usa Atrás para detener un video y volver aquí.",
+  "@menu.soniccd.visual_mode.help": {
+    "x-openggf": {
+      "sourceHash": "be83c4ec5693996a4a71119abeda460a9923c5a790a25d0b05e48e41a4238cf6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.soniccd.visual_mode.opening": "Video de introducción",
+  "@menu.soniccd.visual_mode.opening": {
+    "x-openggf": {
+      "sourceHash": "66dfbf77ed63e15d32f0973c1c4e25ae09d1d5bf38d8167c7736afa92da0e707",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.heroes.needs_a_sidekick": "Necesita un compañero: este juego no tiene ninguno. Toma uno de otro juego en Configuración del juego o usa un mod que agregue personajes.",
+  "@settings.heroes.needs_a_sidekick": {
+    "x-openggf": {
+      "sourceHash": "4ee73b079348263864fa6025d899740fbe08db2e3fbdf1ccf2143ba6c89bfcb6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_mode.help": "Con un equipo de compañeros, los atajos de cambio o los gatillos del control pasan el control a otro miembro del equipo.",
+  "@settings.key.heroes_mode.help": {
+    "x-openggf": {
+      "sourceHash": "2c3ce9b7c76f97a8764f9308ae01152695f0c48855bd108e58df1d907f034f95",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_switch_back_key.help": "En modo Heroes, toma el control del miembro anterior del equipo; el gatillo izquierdo del control hace lo mismo.",
+  "@settings.key.heroes_switch_back_key.help": {
+    "x-openggf": {
+      "sourceHash": "fdb5e8e73ef5dd2e0fbd4dfad32ae99ca5cb19eaed5bd2bac5c272b224281f2e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.heroes_switch_forward_key.help": "En modo Heroes, toma el control del siguiente miembro del equipo; el gatillo derecho del control hace lo mismo.",
+  "@settings.key.heroes_switch_forward_key.help": {
+    "x-openggf": {
+      "sourceHash": "c33575ba8a6ac942c35c2c1ad32324f744ef59ae98af9273e9531ba426bd23ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.key.object_slot_capacity.help": "Automático agrega espacio para objetos en pantalla ancha Borde o cuando un mutador lo necesita. Se aplica en la siguiente carga de nivel.",
+  "@settings.key.object_slot_capacity.help": {
+    "x-openggf": {
+      "sourceHash": "cd2ea07e3a30e3f466d4fbab20dec02f29c3f171121b88d9b3bab4b52cd50260",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.sidekicks.add_help": "Agrega un compañero al final de la fila.",
+  "@settings.sidekicks.add_help": {
+    "x-openggf": {
+      "sourceHash": "b9cefa1412887819c9b1f3e278a9998cf1219489e7acd15f3fdb8f84e1047e75",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   }

@@ -455,6 +455,8 @@ public final class ConfigCatalog {
                 "Toggle the special stage sprite debug viewer"));
         put(SPECIAL_STAGE_PLANE_DEBUG_KEY, of("debug.keys", "specialStagePlaneDebug", KEY,
                 "Cycle special stage plane visibility debug modes"));
+        put(AUDIO_FM_CORE_TOGGLE_KEY, of("debug.keys", "fmCoreToggle", KEY,
+                "Optional debug shortcut to switch between the fast and accurate FM sound chips live (unbound by default)"));
 
         // debug.startup
         put(LEVEL_SELECT_ON_STARTUP, of("debug.startup", "levelSelectOnStartup", BOOL,

@@ -38,6 +38,21 @@ public final class SuperStateInternalAccess {
         if (controller != null) controller.revertWithTeam();
     }
 
+    /** Heroes mode: whether ring drain is currently suppressed on this controller. */
+    public static boolean isTeamDrainSuppressed(SuperStateController controller) {
+        return controller != null && controller.isTeamDrainSuppressed();
+    }
+
+    /** Heroes mode: reads a controller's ring-drain frame countdown. */
+    public static int getTeamRingDrainCounter(SuperStateController controller) {
+        return controller != null ? controller.getTeamRingDrainCounter() : 0;
+    }
+
+    /** Heroes mode: synchronizes a controller's ring-drain frame countdown to the team's active cadence. */
+    public static void setTeamRingDrainCounter(SuperStateController controller, int counter) {
+        if (controller != null) controller.setTeamRingDrainCounter(counter);
+    }
+
     /**
      * Heroes mode: marks a body as a member of a switchable team, whose form rules apply wherever
      * it stands in the team (Tails's Super form does not require Player 1's slot).
