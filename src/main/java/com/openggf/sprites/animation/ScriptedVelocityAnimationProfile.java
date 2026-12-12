@@ -824,6 +824,15 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         return tumbleTypeFrameBases.clone();
     }
 
+    @Override
+    public java.util.Optional<SpriteAnimationProfile> withVelocityAnimation(VelocityAnimationEdit edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        if (this.runSpeedThreshold == edit.runSpeedThreshold()) {
+            return java.util.Optional.of(this);
+        }
+        return java.util.Optional.of(withRunSpeedThreshold(edit.runSpeedThreshold()));
+    }
+
     public ScriptedVelocityAnimationProfile withRunSpeedThreshold(int newThreshold) {
         ScriptedVelocityAnimationProfile copy = new ScriptedVelocityAnimationProfile();
         copy.idleAnimId = this.idleAnimId;

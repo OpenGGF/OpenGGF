@@ -312,7 +312,7 @@ public final class FbzVisualScenarioExecutor {
 
     private void publishExitArt() {
         var render = GameServices.level().getObjectRenderManager();
-        if (render == null || !(render.getArtProvider() instanceof Sonic3kObjectArtProvider provider)) {
+        if (render == null || !(Sonic3kObjectArtProvider.of(render.getArtProvider()) instanceof Sonic3kObjectArtProvider provider)) {
             throw new IllegalStateException("FBZ exit art requires Sonic3kObjectArtProvider");
         }
         try {

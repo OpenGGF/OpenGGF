@@ -20,6 +20,7 @@ public final class ChaosPreferences {
                         .filter(settings.selected()::contains).toList());
                 return VersionedSettings.empty(1).with("interval",Integer.toString(settings.intervalSeconds()))
                         .with("durationQuarters",Integer.toString(settings.durationQuarters()))
+                        .with("maxActive",Integer.toString(settings.maxActive()))
                         .with("selected",selected).with("enabled",Boolean.toString(settings.enabled()))
                         .with("seed",Long.toString(settings.seed())).serialize();
             }
@@ -34,15 +35,17 @@ public final class ChaosPreferences {
                     var document=VersionedSettings.parse(text);
                     if(document.version()!=1) return ModSaveLoadResult.rejected(ModSaveLoadResult.Status.INCOMPATIBLE);
                     var values=document.entries();
-                    if(!values.keySet().equals(Set.of("formatVersion","interval","durationQuarters","selected","enabled","seed")))
-                        return ModSaveLoadResult.rejected(ModSaveLoadResult.Status.CORRUPT);
+                    // maxActive is optional: files written before MAX ACTIVE existed load with the default of 2.
+                    var required=Set.of("formatVersion","interval","durationQuarters","selected","enabled","seed");
+                    var keys=new HashSet<>(values.keySet());keys.remove("maxActive");
+                    if(!keys.equals(required)) return ModSaveLoadResult.rejected(ModSaveLoadResult.Status.CORRUPT);
                     String enabled=values.get("enabled");
                     if(!enabled.equals("true") && !enabled.equals("false")) throw new IllegalArgumentException("Invalid toggle");
                     String ids=values.get("selected");
                     List<String> selected=ids.isEmpty()?List.of():List.of(ids.split(",",-1));
                     if(new HashSet<>(selected).size()!=selected.size()) throw new IllegalArgumentException("Duplicate effect");
                     var settings=new ChaosSettings(Integer.parseInt(values.get("interval")),
-                            Integer.parseInt(values.get("durationQuarters")),new LinkedHashSet<>(selected),
+                            Integer.parseInt(values.get("durationQuarters")),values.containsKey("maxActive")?Integer.parseInt(values.get("maxActive")):2,new LinkedHashSet<>(selected),
                             Boolean.parseBoolean(enabled),Long.parseLong(values.get("seed"))).validate(catalogue);
                     return ModSaveLoadResult.valid(settings);
                 } catch(RuntimeException invalid) {

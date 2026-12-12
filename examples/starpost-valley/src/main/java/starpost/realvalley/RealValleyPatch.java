@@ -3,7 +3,6 @@ package starpost.realvalley;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameModule;
-import com.openggf.game.RomDetectionService;
 import com.openggf.game.modzone.ModZoneRuntimeContribution;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.GamePatch;
@@ -100,7 +99,7 @@ public final class RealValleyPatch implements GamePatch {
             if (terrain == null) {
                 try (Rom rom = Rom.fromReader(openSonic1(), "Starpost Valley: Sonic 1")) {
                     // Decode through the published game contract, before the host publishes its own level art.
-                    GameModule source = RomDetectionService.getInstance().detectAndCreateModule(rom)
+                    GameModule source = context.detectModule(rom)
                             .orElseThrow(() -> new IOException("Unrecognised Sonic 1 ROM"));
                     terrain = S1TerrainReader.read(source.createGame(rom)
                             .loadLevel(RealValley.S1_GHZ1_LEVEL_INDEX));

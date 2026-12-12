@@ -19,6 +19,7 @@ import java.util.List;
  * Part buckets may change at runtime (ROM {@code priority} rewrites); the
  * render-bucket cache re-reads them once per frame.
  */
+@com.openggf.game.ModApi
 public interface MultiBucketRenderable extends ObjectInstance {
 
     /**

@@ -1149,7 +1149,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     private void ensureBossArtLoaded() {
         try {
             if (services().renderManager() != null
-                    && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                    && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
                 provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_FINAL_BOSS_2);
             }
         } catch (RuntimeException ex) {
@@ -1161,7 +1161,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     private void ensurePostCapsuleArtLoaded() {
         try {
             if (services().renderManager() != null
-                    && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                    && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
                 provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
                 provider.ensureBossExplosionArtLoaded();
             }
@@ -1173,7 +1173,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     private void ensureEggRoboHeadArtLoaded() {
         try {
             if (services().renderManager() != null
-                    && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                    && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
                 provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.EGG_ROBO_HEAD);
             }
         } catch (RuntimeException ex) {

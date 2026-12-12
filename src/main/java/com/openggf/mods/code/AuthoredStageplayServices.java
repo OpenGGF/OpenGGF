@@ -196,6 +196,7 @@ public final class AuthoredStageplayServices {
         }
         @Override public boolean retainRolling() { var p = active(); return p != null && p.controller().retainRolling(); }
         @Override public boolean drawScene() { var p = active(); return p != null && p.controller().drawScene(); }
+        @Override public boolean drawScene(com.openggf.level.LevelManager levelManager) { var p = active(); return p != null && p.controller().drawScene(levelManager); }
         @Override public void drawOverlay() { var p = active(); if (p != null) p.controller().drawOverlay(); }
         @Override public com.openggf.game.presentation.RewindPresentation rewindPresentation() {
             var p = active(); return p == null ? com.openggf.game.presentation.RewindPresentation.NONE : p.controller().rewindPresentation();

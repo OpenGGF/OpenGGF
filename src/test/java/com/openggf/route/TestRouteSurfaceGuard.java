@@ -1,9 +1,9 @@
 package com.openggf.route;
 
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -26,9 +26,12 @@ class TestRouteSurfaceGuard {
     /** One import, held only for this method: the guards fork shares its heap with other whole-graph guards. */
     @Test
     void routeBoundariesHold() {
-        JavaClasses classes = new ClassFileImporter().importPackages("com.openggf");
-        var host = hostSpiViolations(classes);
-        var core = coreDependencyViolations(classes);
+        var host = new TreeSet<String>();
+        var core = new TreeSet<String>();
+        var production = SharedArchUnitClasses.production();
+        host.addAll(hostSpiViolations(production));
+        core.addAll(coreDependencyViolations(production));
+        host.addAll(hostSpiViolations(SharedArchUnitClasses.testsOnly()));
         assertTrue(host.isEmpty(), "front-ends and tests must use RoutePlanner/RouteReplay/RouteFiles, "
                 + "not the host SPI:\n  " + String.join("\n  ", host));
         assertTrue(core.isEmpty(), "the route core must stay game-, trace- and front-end-neutral:\n  "

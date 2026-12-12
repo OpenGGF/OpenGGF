@@ -258,14 +258,9 @@ failing, skipped and passing evidence. Do not disable tests to make compliance g
 
 | Example | Pattern to reuse | Limit |
 | --- | --- | --- |
-| [FBZ compatibility](../../../src/test/java/com/openggf/tests/TestFbzCompatibilityMatrix.java) | Independent reload, local interactions, checkpoint/authority checks and eleven exhaustive routes | Earlier measured complete routes all failed; this is not proof of level completion or full rewind breadth |
-| [FBZ Act 1](../../../src/test/java/com/openggf/tests/TestFbzAct1RouteHeadless.java) | Short results/reload lifecycle across 75 width/donor/team combinations | Audit against the complete standard; do not assume every obligation is represented |
 | [AIZ intro/log](../../../src/test/java/com/openggf/tests/TestS3kAiz1SkipHeadless.java) | Collision, reveal, re-entry and bounded mechanic scenarios | Local/debug setup is not authentic full-route evidence |
-| [AIZ transient child](../../../src/test/java/com/openggf/game/sonic3k/TestAiz2TransientChildRewind.java) | Restore non-default child state and parent relationship | Constructed objects do not establish production placement/spawn |
-| [FBZ boss graph](../../../src/test/java/com/openggf/game/sonic3k/events/TestFbzBossGraphRewind.java) | Recreate children, relink owners and compare forward replay | Focused harness does not establish all resource/load/pixel behavior |
-| [FBZ event state](../../../src/test/java/com/openggf/game/sonic3k/events/TestFbzEventRewindRoundTrip.java) | Snapshot ownership and state restoration | Add production replay evidence for event/camera/load boundaries |
-| [MGZ loop](../../../src/test/java/com/openggf/tests/TestS3kMgzTwistingLoopSpindashRouteRegression.java) | Bounded mechanic regression | Expected bounds need independently justified source evidence |
-| [HCZ trace slice](../../../src/test/java/com/openggf/tests/trace/s3k/TestS3kHczZoneSliceTraceReplay.java) | Independent timing evidence and explicit known-divergence diagnosis | Matching a subset of outputs does not establish object-slot/state parity |
+| [Constructor child family](../../../src/test/java/com/openggf/level/objects/TestConstructorChildFamilyRewind.java) | Recreate children, relink owners and verify surviving-parent/retired-child restoration | Constructed objects do not establish production placement/spawn |
+| [S3K complete emerald run chain](../../../src/test/java/com/openggf/tests/trace/runs/TestS3kSonicTailsCompleteEmeraldRunChain.java) | Continuous clean-boot parity proof earning progression across acts and stages | Requires ROM fixtures; localizing a failure uses `-Ptrace-segment` |
 
 The [FBZ benchmark](../../architecture/validation/2026-09-13-fbz-test-lanes.md)
 records the measured separation benefit. Example links are source references,

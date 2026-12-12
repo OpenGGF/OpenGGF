@@ -1368,7 +1368,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         if (renderManager == null) {
             return;
         }
-        if (renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider s3kProvider) {
+        if (Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider s3kProvider) {
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_ENDBOSS);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_ENDBOSS_SCALED);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);

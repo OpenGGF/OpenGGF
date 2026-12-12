@@ -234,10 +234,10 @@ eligible for future draws, not currently running.
 
 | Setting | Proposed default and behavior |
 | --- | --- |
-| Duration between effects | 30 active-play seconds; range 5–120. One selection opportunity per interval. |
+| Duration between effects | 30 active-play seconds; range 1–120 (menu steps 1, 2, 3, 5, then every 5 seconds). One selection opportunity per interval. |
 | Effect duration multiplier | 1.0×; range 0.25–3.0×. Applies to each effect's base duration, bounded by its own maximum. |
 | Selected effects | Balanced preset selects 52 effects; Gravity Roulette, Glitch Step and Bullet Magnet start unselected. Add All is an explicit player choice. |
-| Overlap | At most two timed effects, at most one nonvisual effect, and at most one member of each conflict family. |
+| Overlap | MAX ACTIVE timed effects (1–5, default 2), at most one nonvisual effect, and at most one member of each conflict family. A draw is skipped while MAX ACTIVE effects run. |
 | Seed | Generate once per new run; advanced settings can accept a nonzero repeatable seed. |
 | Pause / clear | Pause Chaos freezes its countdown and cancels its current effects. Clear Active Effects cancels current effects while keeping future selection enabled. |
 

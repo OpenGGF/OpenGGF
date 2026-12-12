@@ -146,10 +146,13 @@ Find routines and the stage's dialect with `scddisasm-guide`.
   engine row is compared with the last native row of the same level frame
   (`CdFixtureReplay.completedRow`): native samples some rows mid-pass. It only
   selects the native row; never move the engine to match one.
-- Run every test through the queue, never plain `mvn test`:
-  `python3 tools/testing/maven_queue.py --normal -Dmse=off
+- Run every test through `maven_queue.py` (backed by `agent-run` on Linux), never plain `mvn test`:
+  `python3 tools/testing/maven_queue.py -Dmse=off
   "-Dsoniccd.media.root=$HOME/Downloads/Sonic-CD/media" -Dtest=... test -B`;
-  GL tests add `-Dopenggf.headless.gl=surfaceless-egl` with `DISPLAY` unset.
+  the wrapper strips `DISPLAY`/`WAYLAND_DISPLAY` and injects
+  `-Dopenggf.headless.gl=surfaceless-egl` automatically.
+  Canonical Sonic CD trace chains run via `--suite trace` (`-Ptrace-replay`) or
+  `--suite trace-torture`.
   Without the media root the queue passes a USA CHD from the project folder as
   `-Dsoniccd.disc.path`, which covers the disc but not the captures.
   Native captures default to `<media root>/../native` (`-Dsoniccd.native.root`);

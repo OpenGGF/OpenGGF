@@ -25,7 +25,7 @@ final class TeamSuperShield {
 
     void draw(AbstractPlayableSprite body, GameModule module, Level level, GraphicsManager graphics,
               int frameCounter) {
-        if (module == null || !(module.getObjectArtProvider() instanceof TeamSuperShieldArt art)) return;
+        if (module == null || !(com.openggf.game.ObjectArtOverlayProvider.owner(module.getObjectArtProvider()) instanceof TeamSuperShieldArt art)) return;
         RenderContext context = context(art, level, graphics);
         if (context != null) art.drawTeamSuperShield(body, frameCounter, context);
     }

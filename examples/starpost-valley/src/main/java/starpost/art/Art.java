@@ -111,7 +111,13 @@ public final class Art implements AutoCloseable {
         public final SceneImage water;
         private final SceneImage[] blocks;
         private final SceneBackdrop[] backdrops = new SceneBackdrop[3];
-
+        /** The background under the live day's light, re-tinted by {@link #relight}. */
+        private SceneImage litImage;
+        private SceneBackdrop lit;
+        /** The background's distinct colours, each pixel's index into them, and their lit colours. */
+        private int[] litSources;
+        private int[] litIndex;
+        private int[] litColours;
         Seasonal(Tone tone) {
             this.tone = tone;
             SceneImage stock = kit.backdrop().image();
@@ -146,6 +152,46 @@ public final class Art implements AutoCloseable {
                         backdrops[0].bands());
             }
             return backdrops[light];
+        }
+
+        /** Green Hill's background under the day's light, as last set by {@link #relight}. */
+        public SceneBackdrop lit() {
+            if (lit == null) {
+                SceneImage day = backdrops[0].image();
+                int[] px = day.pixels();
+                Map<Integer, Integer> seen = new HashMap<>();
+                litIndex = new int[px.length];
+                for (int i = 0; i < px.length; i++) {
+                    litIndex[i] = seen.computeIfAbsent(px[i], c -> seen.size());
+                }
+                litSources = new int[seen.size()];
+                seen.forEach((colour, index) -> litSources[index] = colour);
+                litImage = SceneImage.streaming(day.width(), day.height());
+                lit = new SceneBackdrop(litImage, backdrops[0].bands());
+                relight(0, 0);
+            }
+            return lit;
+        }
+
+        /**
+         * Re-tints the lit background. Each of the sky's few dozen colours is mixed and snapped to
+         * the Mega Drive's levels; the picture is only rebuilt when one of them steps.
+         */
+        public void relight(float dusk, float night) {
+            lit();
+            int[] colours = new int[litSources.length];
+            for (int i = 0; i < colours.length; i++) {
+                colours[i] = Tone.lit(litSources[i], dusk, night, false);
+            }
+            if (java.util.Arrays.equals(colours, litColours)) {
+                return;
+            }
+            litColours = colours;
+            int[] px = new int[litIndex.length];
+            for (int i = 0; i < px.length; i++) {
+                px[i] = colours[litIndex[i]];
+            }
+            litImage.update(px);
         }
 
         public SceneImage block(int id) {

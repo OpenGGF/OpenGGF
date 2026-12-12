@@ -47,8 +47,21 @@ final class FixedSstObjectInstaller implements FixedSstSlotSink {
         return installed;
     }
 
+    /**
+     * Dynamic-window slots go through the allocator. A reserved band below the
+     * window, such as S2's CPZPylon/Oil/WaterSurface slots before
+     * Dynamic_Object_RAM (s2.constants.asm), is never allocated: a level
+     * routine writes the id and RunObjects then reaches it in slot order.
+     */
+    private boolean reserveFixedSlot(int slotIndex) {
+        if (slotLayout.isDynamicSlot(slotIndex)) {
+            return slotAllocator.reserve(slotIndex);
+        }
+        return slotIndex < slotLayout.firstDynamicSlot() && slotLayout.isExecutableSlot(slotIndex);
+    }
+
     <T extends ObjectInstance> T create(Supplier<T> factory, int slotIndex) {
-        if (!slotLayout.isDynamicSlot(slotIndex) || !slotAllocator.reserve(slotIndex)) {
+        if (!reserveFixedSlot(slotIndex)) {
             return null;
         }
         return ObjectConstructionContext.construct(services, () -> {

@@ -468,7 +468,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     /** ROM: Load_PLC $71 (LBZFinalBoss1 + BossExplosion; ship art from PLC $77). */
     private void ensureBossArtLoaded() {
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_FINAL_BOSS_1);
             provider.ensureBossExplosionArtLoaded();
         }
@@ -883,7 +883,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private void loadBossExplosionPlcRaw() {
         bossExplosionPlcQueued = true;
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureBossExplosionArtLoaded();
         }
         if (!(services().currentLevel() instanceof Sonic3kLevel level)) {
@@ -903,7 +903,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private void queueDeathEggSmallArt() {
         deathEggSmallArtQueued = true;
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ2_DEATH_EGG_SMALL);
         }
         if (deathEggSmallArtLoaded || deathEggSmallArtOrdinal >= 0

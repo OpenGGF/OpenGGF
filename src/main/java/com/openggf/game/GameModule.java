@@ -348,6 +348,14 @@ public interface GameModule {
         return null;
     }
 
+    /** Creates a native spring instance for the requested recipe on modules that support native springs. */
+    default com.openggf.level.objects.ObjectInstance createNativeSpring(
+            com.openggf.level.objects.ObjectSpawn spawn,
+            String name,
+            com.openggf.level.objects.mod.NativeSpringRecipe recipe) {
+        throw new UnsupportedOperationException("Native springs are not supported by module " + getGameCode());
+    }
+
     /** Returns an additive-zone background scroll override, or {@code null} for stock behavior. */
     default int[] getBackgroundScrollOverride(int levelIndex, int cameraX, int cameraY) {
         return null;
@@ -947,5 +955,28 @@ public interface GameModule {
             return donor.resolveNativeId(fallback);
         }
         return -1;
+    }
+
+    /**
+     * Checks whether the main player is in an established game-specific native flight
+     * custody state (for example {@code "ESCORT"} on Sonic 2's Sky Chase Tornado prelude
+     * or {@code "FINALE"} in Sonic 3 &amp; Knuckles' Doomsday Zone).
+     */
+    default boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return false;
+    }
+
+    /**
+     * Resolves optional game-specific detached ROM sprite sheets (such as standalone boss
+     * archives or foreground crops) into {@code sheets} without submitting native PLCs or
+     * mutating live VRAM.
+     */
+    default void resolveDetachedSectionSheets(com.openggf.level.Level level,
+            com.openggf.data.Rom rom, com.openggf.data.RomByteReader reader,
+            int zone, int act, java.util.Set<String> wanted,
+            java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
+            throws java.io.IOException {
+        // Default no-op
     }
 }

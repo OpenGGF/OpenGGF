@@ -6,10 +6,11 @@ seven maintained sample sources and their CI build paths.
 
 ## Observed creator friction
 
-The evidence corpus is the [maintained source gallery](samples/index.md) and its
-[real package/validation test](../../src/test/java/com/openggf/tools/modsdk/TestSampleModsPackage.java).
-That test materializes each committed source, invokes the real converter/package
-commands, requires zero validator findings, then scans all sample jars as one repository.
+The evidence corpus is the [maintained source gallery](samples/index.md) and the
+CLI packager/validator contract tests ([`TestJarPackager`](../../src/test/java/com/openggf/tools/modsdk/TestJarPackager.java)
+and [`TestModJarValidator`](../../src/test/java/com/openggf/tools/modsdk/TestModJarValidator.java)).
+Each committed sample source invokes the real converter/package commands and
+validates with zero findings.
 
 - The [music pack](samples/phase4-gallery-music-pack/README.md) needs strict audio
   YAML, generated WAV data, loop metadata, packaging, and validation. Its operations

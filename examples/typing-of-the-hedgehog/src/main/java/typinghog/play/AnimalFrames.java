@@ -1,7 +1,6 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
-import com.openggf.level.objects.AnimalType;
+import com.openggf.level.objects.ObjectRenderManager;
 
 /** Resolves the loaded zone pair, exactly as native S1 Anml_FromEnemy / S2 Obj28 / S3K Obj_Animal. */
 final class AnimalFrames {
@@ -10,11 +9,8 @@ final class AnimalFrames {
     private AnimalFrames() { }
 
     /** Selects one of the zone's two ROM art banks; no duplicated zone/species tables. */
-    static void select(Stagehand.Visual visual, int variant) {
-        var render = GameServices.level().getObjectRenderManager();
-        int species = variant == 0 ? render.getAnimalTypeA() : render.getAnimalTypeB();
-        int mapping = AnimalType.fromIndex(species).mappingSet().ordinal();
-        visual.frame = (mapping * 2 + variant) * FRAMES_PER_ANIMAL + 2;
+    static void select(ObjectRenderManager render, Stagehand.Visual visual, int variant) {
+        visual.frame = render.getAnimalReleaseFrame(variant);
     }
 
     /** Keeps the species and art bank while changing its local pose (0/1 hopping, 2 released). */

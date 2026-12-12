@@ -152,6 +152,7 @@ final class EventScreen implements Screen {
                 } else if ("farmer".equals(step.who())) {
                     sys.farmerEmote = step.text();
                     sys.farmerEmoteUntil = shell.ticks + step.a();
+                    sys.farmerEmoteAbove = 40;
                 }
                 if (step.text().equals("!")) {
                     shell.sfx(Sfx.SWITCH);
