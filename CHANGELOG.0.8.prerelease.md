@@ -1129,7 +1129,9 @@ under the matching area heading; see the
   Its text is a machine draft in every shipped language, awaiting native review.
   The hub now routes stock game titles and short labels through the UI catalogs
   alongside localized MODS tabs, character chips, setup-guide scan titles and
-  hub notices across every shipped locale.
+  hub notices, and all 18 full UI locale catalogs now cover every English source
+  message with zero missing or stale entries (plus Latin American Spanish
+  regional overrides in `es-419`).
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
