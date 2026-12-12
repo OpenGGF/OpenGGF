@@ -1127,6 +1127,9 @@ under the matching area heading; see the
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
   Its text is a machine draft in every shipped language, awaiting native review.
+  The hub now routes stock game titles and short labels through the UI catalogs
+  alongside localized MODS tabs, character chips, setup-guide scan titles and
+  hub notices across every shipped locale.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
