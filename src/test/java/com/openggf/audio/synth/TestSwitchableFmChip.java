@@ -297,11 +297,20 @@ class TestSwitchableFmChip {
         assertNotEquals(treeA, json.valueToTree(b.captureSnapshot()),
                 "perturbing one FM register must change the serialized snapshot");
 
-        // Mid-transition snapshots also serialize their standby transition state cleanly.
-        a.requestCore(FmCoreSelection.FAST);
-        JsonNode midTree = json.valueToTree(a.captureSnapshot());
+        // Mid-transition snapshots also serialize their standby transition state cleanly
+        // (using an accurate standby core since FastYm2612Dsp is not Jackson-serializable).
+        SwitchableFmChip transitioning = new SwitchableFmChip(FmCoreSelection.ACCURATE, core -> new Ym2612Chip());
+        transitioning.write(0, 0x22, 0x0B);
+        transitioning.requestCore(FmCoreSelection.FAST);
+        SwitchableFmChip.Snapshot midSnap = transitioning.captureSnapshot();
+        assertNotNull(midSnap.transition());
+        assertEquals(FmCoreSelection.FAST, midSnap.transition().targetCore());
+        assertEquals(SwitchableFmChip.TransitionPhase.WARMUP, midSnap.transition().phase());
+        JsonNode midTree = json.valueToTree(midSnap);
         assertTrue(midTree.has("transition") && !midTree.get("transition").isNull());
         assertEquals("FAST", midTree.get("transition").get("targetCore").asText());
+        assertEquals("WARMUP", midTree.get("transition").get("phase").asText());
+        assertTrue(midTree.get("transition").has("standbySnapshot"));
         assertNotEquals(treeA, midTree);
     }
 
