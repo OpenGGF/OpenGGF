@@ -1072,6 +1072,12 @@ under the matching area heading; see the
   SONIC shows the logo again instead of stray tiles. While rising, Knuckles stays
   behind the emblem as on the cartridge.
 
+- **Knuckles in Sonic 2 title screen and title cards:** pressing Start on the
+  lock-on title screen keeps the title artwork drawn through the exit fade
+  instead of dropping to the flat sky-blue backdrop. Title cards now overwrite
+  the two background fill tiles (`$5A` and `$5B`) with palette index 4 so the
+  card background renders in KiS2 green instead of dark red.
+
 - **Knuckles in Sonic 2 starts from the hub again.** Choosing Knuckles for
   Sonic 2 in Game Setup or the setup guide used to start the game as Sonic,
   because Start re-checked the profile without the built-in Knuckles option.

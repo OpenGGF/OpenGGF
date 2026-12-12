@@ -113,7 +113,9 @@ public final class Kis2TitleScreen implements TitleScreenProvider,
         }
     }
     @Override public void draw() {
-        if (state == State.INACTIVE || state == State.EXITING) return;
+        // Keep drawing during State.EXITING so the exit fade-to-black fades the title art
+        // rather than exposing the backdrop clear colour (matches TitleScreenManager.draw).
+        if (state == State.INACTIVE) return;
         if (state == State.SEGA_LOGO) { boot.draw(); return; }
         GraphicsManager gm = GameServices.graphics();
         if (gm.isHeadlessMode()) return;

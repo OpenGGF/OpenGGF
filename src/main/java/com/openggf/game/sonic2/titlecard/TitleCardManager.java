@@ -130,6 +130,9 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     private static final int VRAM_BASE = 0x580;
     private static final int VRAM_END = 0x700;  // Conservative upper bound
     private static final int VRAM_TITLE_CARD2_START = 0x5DE;  // Where TitleCard2 letters start
+    /** Offset and count of background fill tiles in ArtNem_TitleCard (ArtTile_ArtNem_TitleCard+$5A..+$5B). */
+    private static final int BACKGROUND_FILL_TILE_OFFSET = 0x5A;
+    private static final int BACKGROUND_FILL_TILE_COUNT = 2;
 
     /**
      * Charset lookup for title card letters.
@@ -324,16 +327,44 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
 
     private final java.util.function.Supplier<ZoneRegistry> zoneRegistry;
     private final java.util.function.BooleanSupplier skipModCards;
+    private final int backgroundFillColorIndex;
 
     public TitleCardManager() {
+        this(-1);
+    }
+
+    /**
+     * Creates a title card manager whose background fill tiles
+     * ({@code ArtTile_ArtNem_TitleCard+$5A..+$5B}) are overwritten with a solid
+     * palette index after {@code ArtNem_TitleCard} decompresses.
+     */
+    public static TitleCardManager withBackgroundFillColorIndex(int paletteIndex) {
+        if (paletteIndex < 0 || paletteIndex > 0x0F) {
+            throw new IllegalArgumentException("Invalid palette index: " + paletteIndex);
+        }
+        return new TitleCardManager(paletteIndex);
+    }
+
+    private TitleCardManager(int backgroundFillColorIndex) {
         this(() -> GameServices.module().getZoneRegistry(),
-                () -> GameServices.configuration().getBoolean(SonicConfiguration.SKIP_MOD_ZONE_TITLE_CARDS));
+                () -> GameServices.configuration().getBoolean(SonicConfiguration.SKIP_MOD_ZONE_TITLE_CARDS),
+                backgroundFillColorIndex);
     }
 
     TitleCardManager(java.util.function.Supplier<ZoneRegistry> zoneRegistry,
                      java.util.function.BooleanSupplier skipModCards) {
+        this(zoneRegistry, skipModCards, -1);
+    }
+
+    TitleCardManager(java.util.function.Supplier<ZoneRegistry> zoneRegistry,
+                     java.util.function.BooleanSupplier skipModCards,
+                     int backgroundFillColorIndex) {
+        if (backgroundFillColorIndex < -1 || backgroundFillColorIndex > 0x0F) {
+            throw new IllegalArgumentException("Invalid palette index: " + backgroundFillColorIndex);
+        }
         this.zoneRegistry = Objects.requireNonNull(zoneRegistry, "zoneRegistry");
         this.skipModCards = Objects.requireNonNull(skipModCards, "skipModCards");
+        this.backgroundFillColorIndex = backgroundFillColorIndex;
     }
 
     @Override
@@ -423,6 +454,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         // Load base art if needed
         if (!artLoaded) {
             loadArt();
+            applyBackgroundFillOverride();
         }
 
         // Load zone-specific letters if zone changed
@@ -517,6 +549,33 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             LOGGER.log(Level.WARNING, "Failed to load title card art", e);
             artLoaded = false;
         }
+    }
+
+    /**
+     * LoadTitleCard0 (docs/kis2disasm/s2.asm:30672-30679) overwrites
+     * {@code ArtTile_ArtNem_TitleCard+$5A} and {@code +$5B} with solid palette
+     * index 4 ({@code $44444444}, green in KiS2 {@code Pal_BGND}) right after
+     * decompressing {@code ArtNem_TitleCard}.
+     */
+    private void applyBackgroundFillOverride() {
+        if (!artLoaded || combinedPatterns == null || backgroundFillColorIndex < 0) {
+            return;
+        }
+        for (int i = 0; i < BACKGROUND_FILL_TILE_COUNT; i++) {
+            int tileIndex = BACKGROUND_FILL_TILE_OFFSET + i;
+            if (tileIndex < combinedPatterns.length) {
+                combinedPatterns[tileIndex] = solidPattern(backgroundFillColorIndex);
+            }
+        }
+    }
+
+    private static Pattern solidPattern(int paletteIndex) {
+        byte packedPair = (byte) ((paletteIndex << 4) | paletteIndex);
+        byte[] segaBytes = new byte[Pattern.PATTERN_SIZE_IN_ROM];
+        Arrays.fill(segaBytes, packedPair);
+        Pattern pattern = new Pattern();
+        pattern.fromSegaFormat(segaBytes);
+        return pattern;
     }
 
     /**
