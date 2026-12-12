@@ -6055,6 +6055,7 @@ METHOD com.openggf.data.Rom public  java.lang.String readDomesticName() THROWS j
 METHOD com.openggf.data.Rom public  java.lang.String readInternationalName() THROWS java.io.IOException
 METHOD com.openggf.data.Rom public  long getSize() THROWS java.io.IOException
 METHOD com.openggf.data.Rom public,static  com.openggf.data.Rom fromReader(com.openggf.data.RomByteReader,java.lang.String)
+METHOD com.openggf.data.Rom public,synchronized  void close()
 METHOD com.openggf.data.RomByteReader public  byte[] slice(int,int)
 METHOD com.openggf.data.RomByteReader public  com.openggf.data.RomByteReader window(int,int)
 METHOD com.openggf.data.RomByteReader public  int readPointer16(int,int)

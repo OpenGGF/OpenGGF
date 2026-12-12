@@ -124,9 +124,11 @@ public class Rom implements AutoCloseable {
 
     /**
      * Closes the ROM file channel and releases resources.
+     *
+     * <p>Not {@code @EngineOnly}: mods own the {@link #fromReader} views they create and
+     * close them with try-with-resources.
      */
     @Override
-    @com.openggf.game.EngineOnly
     public synchronized void close() {
         byteReader = null;
         memoryOpen = false;
