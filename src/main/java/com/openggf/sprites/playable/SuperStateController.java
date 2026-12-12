@@ -565,6 +565,21 @@ public abstract class SuperStateController {
         if (state != SuperState.NORMAL) revertToNormal();
     }
 
+    /** Heroes mode: whether ring drain is currently suppressed because another team member drains. */
+    boolean isTeamDrainSuppressed() {
+        return teamDrainSuppressed;
+    }
+
+    /** Heroes mode: reads the ring-drain frame countdown so the team shares one cadence across handovers. */
+    int getTeamRingDrainCounter() {
+        return ringDrainCounter;
+    }
+
+    /** Heroes mode: synchronizes the ring-drain frame countdown across transformed team members. */
+    void setTeamRingDrainCounter(int counter) {
+        this.ringDrainCounter = counter;
+    }
+
     void setTeamDrainSuppressed(boolean suppressed) {
         teamDrainSuppressed = suppressed;
     }

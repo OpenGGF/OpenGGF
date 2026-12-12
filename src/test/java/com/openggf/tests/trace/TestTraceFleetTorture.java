@@ -57,19 +57,35 @@ public class TestTraceFleetTorture {
             "s1/credits_07_ghz1b",
             "s1/ghz1_fullrun",
             "s1/mz1_fullrun",
+            "s2/arz",
+            "s2/arz2",
+            "s2/cnz",
+            "s2/cnz2",
+            "s2/cpz",
+            "s2/cpz2",
+            "s2/dez_ending",
             "s2/ehz1_fullrun",
+            "s2/htz",
+            "s2/htz2",
+            "s2/mcz",
+            "s2/mcz2",
+            "s2/mtz",
+            "s2/mtz2",
+            "s2/mtz3",
+            "s2/ooz",
+            "s2/ooz2",
+            "s2/scz",
             "s2/special_stage",
+            "s2/wfz",
             "s3k/aiz1_to_hcz_fullrun",
             "s3k/cnz",
             "s3k/mgz",
-            "s3k/ssz1_cold_route_native",
-            "scd/R11A",
-            "scd/R51A"
+            "s3k/ssz1_cold_route_native"
     );
 
     private static final Set<String> CARTRIDGE_GAMES = Set.of("s1", "s2", "kis2", "s3k");
 
-    static List<String> standaloneFixtures() throws IOException {
+    public static List<String> standaloneFixtures() throws IOException {
         Path root = TraceFixtureRoot.resolve(TRACES_ROOT);
         if (!Files.isDirectory(root)) {
             return List.of();
