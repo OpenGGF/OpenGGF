@@ -267,6 +267,13 @@ public enum SonicConfiguration {
 	AUDIO_FM_CORE,
 
 	/**
+	 * Optional debug shortcut to flip {@link #AUDIO_FM_CORE} between
+	 * {@code fast} and {@code accurate} live while playing. Unbound by default;
+	 * requires {@link #DEBUG_VIEW_ENABLED} and honours configured modifiers.
+	 */
+	AUDIO_FM_CORE_TOGGLE_KEY,
+
+	/**
 	 * Whether to mute FM6 when playing a note on it (if DAC is enabled).
 	 * Parity hack from SMPSPlay.
 	 */

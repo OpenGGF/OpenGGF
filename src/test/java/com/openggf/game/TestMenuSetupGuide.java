@@ -9,6 +9,8 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.media.SyntheticProgramDisc;
+import com.openggf.i18n.UiMessages;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,7 +23,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.*;
 
@@ -50,6 +54,8 @@ class TestMenuSetupGuide {
         }, reentry, this::library);
     }
 
+    @AfterEach void restoreEnglish() { UiMessages.selectLanguage("en"); }
+
     private SonicConfigurationService config() { return SonicConfigurationService.createStandalone(dir); }
     private SonicConfigurationService saved() { return SonicConfigurationService.createStandalone(dir); }
 
@@ -68,12 +74,26 @@ class TestMenuSetupGuide {
         return new InputHandler(InputBindingFactory.supplier(config), List::of);
     }
 
-    @Test void aFreshPlayerWithAGameReachesPlayInThreePressesWithBalancedSaved() {
+    /** Confirms the preselected language, the guide's first step, and lands on the games page. */
+    private static void keepLanguage(MenuSetupGuide guide, InputHandler input) {
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step(), "the guide opens on Select Language");
+        key(guide, input, GLFW_KEY_ENTER);
+        assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+    }
+
+    /** Moves the language list down to {@code tag}. */
+    private static void focusLanguage(MenuSetupGuide guide, InputHandler input, String tag) {
+        for (int i = 0; i <= UiMessages.languages().size() && !guide.focusedLanguageForTest().equals(tag); i++)
+            key(guide, input, GLFW_KEY_DOWN);
+        assertEquals(tag, guide.focusedLanguageForTest());
+    }
+
+    @Test void aFreshPlayerWithAGameReachesPlayInFourPressesWithBalancedSaved() {
         available.put("s2", dir.resolve("s2.gen"));
         var config = config();
         var guide = guide(config, new SetupGuideSession(false), false);
         var input = keyboard(config);
-        assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+        keepLanguage(guide, input);
         assertEquals(2, guide.focus(), "Continue is focused when a game is ready");
         key(guide, input, GLFW_KEY_ENTER);
         assertEquals(MenuSetupGuide.Step.STYLE, guide.step());
@@ -96,9 +116,9 @@ class TestMenuSetupGuide {
         var config = config();
         var guide = guide(config, new SetupGuideSession(false), false);
         var input = keyboard(config);
-        assertEquals(0, guide.focus(), "an empty library focuses Scan a folder");
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step());
         key(guide, input, GLFW_KEY_ESCAPE);
-        assertTrue(guide.promptOpen());
+        assertTrue(guide.promptOpen(), "Back on the first step, Select Language, asks before skipping");
         key(guide, input, GLFW_KEY_ESCAPE);
         assertFalse(guide.promptOpen(), "Back on the prompt keeps setting up");
         assertNull(guide.outcome());
@@ -118,6 +138,7 @@ class TestMenuSetupGuide {
         ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_INTERPOLATION, true));
         var guide = guide(config, new SetupGuideSession(true), false);
         var input = keyboard(config);
+        keepLanguage(guide, input);
         key(guide, input, GLFW_KEY_ENTER);
         assertEquals(SetupGuidePreset.KEEP, guide.styles().getFirst());
         assertEquals(SetupGuidePreset.KEEP, guide.styles().get(guide.focus()), "Keep my settings is the default");
@@ -148,6 +169,7 @@ class TestMenuSetupGuide {
         ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_INTERPOLATION, true));
         var guide = guide(config, new SetupGuideSession(true), false);
         var input = keyboard(config);
+        keepLanguage(guide, input);
         key(guide, input, GLFW_KEY_ENTER);
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_DOWN);
@@ -166,6 +188,7 @@ class TestMenuSetupGuide {
         ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "ULTRA_21_9"));
         var guide = guide(config, new SetupGuideSession(true), false);
         var input = keyboard(config);
+        keepLanguage(guide, input);
         key(guide, input, GLFW_KEY_ENTER);
         key(guide, input, GLFW_KEY_ENTER);
         assertFalse(guide.promptOpen());
@@ -180,6 +203,7 @@ class TestMenuSetupGuide {
         var config = config();
         var guide = guide(config, new SetupGuideSession(false), false);
         var input = keyboard(config);
+        keepLanguage(guide, input);
         key(guide, input, GLFW_KEY_ENTER);
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_DOWN);
@@ -199,6 +223,7 @@ class TestMenuSetupGuide {
         var config = config();
         var guide = guide(config, new SetupGuideSession(false), false);
         var input = keyboard(config);
+        keepLanguage(guide, input);
         key(guide, input, GLFW_KEY_ENTER);
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_DOWN);
@@ -219,6 +244,8 @@ class TestMenuSetupGuide {
         var pad = new Pad();
         var input = new InputHandler(InputBindingFactory.supplier(config), pad);
         var guide = guide(config, new SetupGuideSession(false), false);
+        pad.press(guide, input, GLFW_GAMEPAD_BUTTON_A);
+        assertEquals(MenuSetupGuide.Step.GAMES, guide.step(), "A confirms the preselected language");
         pad.press(guide, input, GLFW_GAMEPAD_BUTTON_A);
         assertEquals(MenuSetupGuide.Step.STYLE, guide.step());
         pad.press(guide, input, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
@@ -242,17 +269,20 @@ class TestMenuSetupGuide {
         var session = new SetupGuideSession(false);
         var guide = guide(config, session, true);
         var input = keyboard(config);
+        keepLanguage(guide, input);
         key(guide, input, GLFW_KEY_ENTER);
         assertEquals(SetupGuidePreset.KEEP, guide.styles().getFirst(), "re-entry offers Keep my settings");
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_ESCAPE);
+        assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+        key(guide, input, GLFW_KEY_ESCAPE);
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step(), "Back on the games page returns to Select Language");
         key(guide, input, GLFW_KEY_ESCAPE);
         assertEquals(MenuSetupGuide.Exit.CLOSED, guide.outcome().exit(), "a settled guide closes without the leave prompt");
         assertEquals(SetupGuidePreset.SKIPPED, saved().getString(SonicConfiguration.SETUP_GUIDE));
         var again = guide(config, session, true);
-        assertEquals(MenuSetupGuide.Step.GAMES, again.step());
-        assertEquals(2, again.focus(), "progress resumes in the same run");
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, again.step(), "progress resumes in the same run");
     }
 
     @Test void aScannedSonicCdIsFoundNotReadyAndADifferentDiscForAWorkingGameAsksFirst() throws Exception {
@@ -299,11 +329,100 @@ class TestMenuSetupGuide {
             var guide = guide(config, new SetupGuideSession(true), false);
             var input = keyboard(config);
             var font = new TestHubDialogGeometry.Recorder().font;
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 guide.render(font, width);
                 key(guide, input, GLFW_KEY_ENTER);
             }
         }
+    }
+
+    @Test void theLanguageStepPreselectsTheChoiceAlreadySavedOnTheLegalScreen() throws Exception {
+        var config = config();
+        UiLanguageSettings.save(config, "ja");
+        UiMessages.selectLanguage("en");
+        var guide = guide(config, new SetupGuideSession(false), false);
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step(), "shown on first run even after the legal screen's picker");
+        assertEquals("ja", guide.focusedLanguageForTest());
+        var fresh = SonicConfigurationService.createStandalone(dir.resolve("fresh"));
+        assertEquals("auto", guide(fresh, new SetupGuideSession(false), false).focusedLanguageForTest(),
+                "Automatic stays available and is the preselection with nothing saved");
+    }
+
+    @Test void choosingALanguageSavesItAndTheRestOfTheGuideDrawsInItAtOnce() {
+        available.put("s2", dir.resolve("s2.gen"));
+        var config = config();
+        var guide = guide(config, new SetupGuideSession(false), false);
+        var input = keyboard(config);
+        var recorder = new TestHubDialogGeometry.Recorder();
+        guide.render(recorder.font, 320);
+        assertTrue(recorder.texts.stream().anyMatch(t -> t.text().equals("SELECT LANGUAGE")), "English heading");
+        focusLanguage(guide, input, "ja");
+        List<MenuFeedback.Cue> cues = new ArrayList<>();
+        MenuFeedback.withSink(cues::add, () -> key(guide, input, GLFW_KEY_ENTER));
+        assertEquals(List.of(MenuFeedback.Cue.CONFIRM), cues);
+        assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+        assertEquals("ja", saved().getString(SonicConfiguration.UI_LANGUAGE), "saved the way the other pickers save");
+        assertEquals("ja", UiMessages.locale().toLanguageTag(), "applied live");
+        recorder.clear();
+        guide.render(recorder.font, 320);
+        String heading = UiMessages.text("menu.setup.games.title_caps");
+        assertEquals(UiMessages.forLanguage("ja").text("menu.setup.games.title_caps"), heading);
+        assertTrue(recorder.texts.stream().anyMatch(t -> t.text().contains(heading)), "the next page draws in Japanese");
+        key(guide, input, GLFW_KEY_ESCAPE);
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step());
+        assertEquals("ja", guide.focusedLanguageForTest(), "returning preselects the language just chosen");
+    }
+
+    @Test void aControllerChoosesALanguageWithTheDpadAndA() {
+        var config = config();
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_PLAYER1, "auto");
+        var pad = new Pad();
+        var input = new InputHandler(InputBindingFactory.supplier(config), pad);
+        var guide = guide(config, new SetupGuideSession(false), false);
+        String first = UiMessages.languages().getFirst().tag();
+        pad.press(guide, input, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        assertEquals(first, guide.focusedLanguageForTest());
+        pad.press(guide, input, GLFW_GAMEPAD_BUTTON_A);
+        assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+        assertEquals(first, saved().getString(SonicConfiguration.UI_LANGUAGE));
+        pad.press(guide, input, GLFW_GAMEPAD_BUTTON_B);
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide.step(), "B goes back to the language step");
+        pad.press(guide, input, GLFW_GAMEPAD_BUTTON_B);
+        assertTrue(guide.promptOpen(), "B on the first step asks before skipping, as Escape does");
+    }
+
+    @Test void aPointerClickOnALanguageRowChoosesIt() {
+        var config = config();
+        var guide = guide(config, new SetupGuideSession(false), false);
+        var input = keyboard(config);
+        guide.render(new TestHubDialogGeometry.Recorder().font, 320);
+        int pitch = new LanguagePickerScreen("auto", tag -> { }).rowPitch();
+        guide.pointer(100, LanguagePickerScreen.TOP + pitch + pitch / 2, true, true, false, 0);
+        guide.update(input);
+        assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+        assertEquals(UiMessages.languages().getFirst().tag(), saved().getString(SonicConfiguration.UI_LANGUAGE),
+                "the second row, below Automatic, is the first catalog language");
+    }
+
+    @Test void keptProgressRestoresTheStepByNameIncludingTheLanguageStep() {
+        available.put("s2", dir.resolve("s2.gen"));
+        var config = config();
+        var session = new SetupGuideSession(false);
+        var guide = guide(config, session, true);
+        guide.showForTest(MenuSetupGuide.Step.STYLE, 1, SetupGuidePreset.ENHANCED);
+        guide.close();
+        assertEquals(new SetupGuideSession.Progress(MenuSetupGuide.Step.STYLE, SetupGuidePreset.ENHANCED, 1), session.progress());
+        var resumed = guide(config, session, true);
+        assertEquals(MenuSetupGuide.Step.STYLE, resumed.step());
+        assertEquals(SetupGuidePreset.ENHANCED, resumed.style());
+        assertEquals(1, resumed.focus());
+        resumed.showForTest(MenuSetupGuide.Step.LANGUAGE, 0, SetupGuidePreset.ENHANCED);
+        resumed.close();
+        assertEquals(MenuSetupGuide.Step.LANGUAGE, guide(config, session, true).step());
+        assertThrows(NullPointerException.class, () -> new SetupGuideSession.Progress(null, null, 0),
+                "a step that cannot be named is refused when kept, never restored onto another page");
+        assertNotNull(session.progress());
     }
 
     private static final class Pad implements GamepadStateSource {

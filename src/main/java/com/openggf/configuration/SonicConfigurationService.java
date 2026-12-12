@@ -815,6 +815,7 @@ public class SonicConfigurationService {
         putDefault(SonicConfiguration.HUB_CONTINUE_S3K_ACT, 0);
 		putDefault(SonicConfiguration.AUDIO_INTERNAL_RATE_OUTPUT, false);
 		putDefault(SonicConfiguration.AUDIO_FM_CORE, "fast");
+		putDefault(SonicConfiguration.AUDIO_FM_CORE_TOGGLE_KEY, "");
 		putDefault(SonicConfiguration.REGION, "NTSC");
 		putDefaultKey(SonicConfiguration.UP, GLFW_KEY_UP);
 		putDefaultKey(SonicConfiguration.DOWN, GLFW_KEY_DOWN);
