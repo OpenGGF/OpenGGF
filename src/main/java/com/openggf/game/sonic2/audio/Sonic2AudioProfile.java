@@ -118,9 +118,12 @@ public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMa
 
         Map<GameMusic, Integer> music = new EnumMap<>(GameMusic.class);
         music.put(GameMusic.ACT_CLEAR, Sonic2Music.ACT_CLEAR.id);
+        music.put(GameMusic.BOSS, Sonic2Music.BOSS.id);
         music.put(GameMusic.DROWNING, Sonic2Music.UNDERWATER.id);
         music.put(GameMusic.EMERALD, Sonic2Music.GOT_EMERALD.id);
+        music.put(GameMusic.ENDING, Sonic2Music.ENDING.id);
         music.put(GameMusic.EXTRA_LIFE, Sonic2Music.EXTRA_LIFE.id);
+        music.put(GameMusic.FINAL_BOSS, Sonic2Music.FINAL_BOSS.id);
         music.put(GameMusic.INVINCIBILITY, Sonic2Music.INVINCIBILITY.id);
         music.put(GameMusic.SPECIAL_STAGE, Sonic2Music.SPECIAL_STAGE.id);
         music.put(GameMusic.SUPER, Sonic2Music.SUPER_SONIC.id);

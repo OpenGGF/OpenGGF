@@ -21,7 +21,16 @@ public final class ActivityController extends AbstractObjectInstance implements 
         var session=services().gameService(ActivitySession.class);
         if(session==null || !session.active() || !(entity instanceof AbstractPlayableSprite player) || !session.claim(spawn.subtype())) return;
         var seasons=services().gameService(starpost.realvalley.ActSeasons.class);
-        if(seasons!=null) seasons.bind(services().paletteOwnershipRegistryOrNull(),session.game());
+        if(seasons!=null) {
+            seasons.bind(services().paletteOwnershipRegistryOrNull(),session.game());
+            seasons.layers().bindScenery((graphics,camera)->ActivityPresentation.scenery(graphics,camera,session));
+            int id=spawn.subtype();
+            seasons.layers().bindOverlay((graphics,camera)->{
+                if(!session.active() || !session.owns(id)) return;
+                if(presentation==null) presentation=new ActivityPresentation(session);
+                presentation.draw(services(),session);
+            });
+        }
         int width=CourseLevel.blocks(session.kind(),session.game().calendar.year()).length*256;
         var ground=new ActGround(services(),width,128);
         services().camera().setMaxX((short)Math.max(0,width-320));
@@ -62,16 +71,15 @@ public final class ActivityController extends AbstractObjectInstance implements 
             int pace=session.crash()>0?2:8; if(player.getGSpeed()<pace*256) player.setGSpeed((short)(pace*256));
         }
         session.tick(player,x->ground.floorBelow(x,128));
+        // As in Ice Cap's opening, the rider is drawn as Map_SonicSnowboard's pose, board included.
+        if(session.kind().equals("snowboard"))
+            player.setHidden(session.exit()==null && !player.isHurt() && !player.getDead());
         if(session.exit()!=null) services().requestActExit(session.exit(),session.result(player));
         session.clearInput(); services().levelGamestate().pauseTimer();
         session.shell().music.want(session.kind().equals("snowboard")?"s3k":"s1",
             session.kind().equals("snowboard")?0x0B:session.kind().equals("hunt")?0x89:0x81);
         session.shell().music.update();
     }
-    public void appendRenderCommands(List<GLCommand> commands) {
-        var session=services().gameService(ActivitySession.class);
-        if(session==null || !session.active() || !session.owns(spawn.subtype())) return;
-        if(presentation==null) presentation=new ActivityPresentation(session);
-        presentation.draw(services(),session);
-    }
+    /** The activity HUD, rivals and the rider draw in the act's overlay stage, over every sprite. */
+    public void appendRenderCommands(List<GLCommand> commands) {}
 }

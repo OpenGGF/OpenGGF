@@ -29,4 +29,14 @@ public interface Kit {
 
     /** Whether the block's picture is drawn at this pixel (false where the background shows). */
     boolean opaque(int block, int x, int y);
+
+    /** Whether {@link #lava} knows where the stock act draws its lava (else pools are guessed). */
+    default boolean knowsLava() {
+        return false;
+    }
+
+    /** Whether the stock act draws lava (Marble Zone's animated lava tiles) at this block pixel. */
+    default boolean lava(int block, int x, int y) {
+        return false;
+    }
 }

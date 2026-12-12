@@ -102,7 +102,7 @@ public class TestSonic2LevelInitProfile {
     @Test
     public void levelLoadStepsContainsInitialPlcStepWithoutPostLoad() {
         List<InitStep> steps = profile.levelLoadSteps(new com.openggf.game.LevelLoadContext());
-        assertEquals(16, steps.size());
+        assertEquals(17, steps.size());
         assertEquals("InitGameModule", steps.get(0).name());
         assertEquals("ConfigureAudio", steps.get(1).name());
         assertEquals("QueueLevelEntryFadeOut", steps.get(2).name());
@@ -110,6 +110,8 @@ public class TestSonic2LevelInitProfile {
                 "the timing model must capture prior live state before load mutations");
         assertEquals("LoadLevelData", steps.get(4).name());
         assertEquals("InitBackgroundRenderer", steps.get(15).name());
+        // Level_ChkWater fills the two reserved surface slots (s2.asm:4954-4959).
+        assertEquals("InstallWaterSurfaceObjects", steps.get(16).name());
     }
 
     @Test
@@ -266,7 +268,7 @@ public class TestSonic2LevelInitProfile {
         ctx.setIncludePostLoadAssembly(true);
         List<InitStep> steps = profile.levelLoadSteps(ctx);
 
-        assertEquals(26, steps.size());
+        assertEquals(27, steps.size());
 
         // Original 12 ROM-aligned resource loading steps
         // (InitObjectManager + InitCameraBounds merged into InitObjectSystem)
@@ -306,6 +308,8 @@ public class TestSonic2LevelInitProfile {
         assertEquals("SpawnSidekick", steps.get(23).name());
         assertEquals("InitNativePlayerSpeedWords", steps.get(24).name());
         assertEquals("RequestTitleCard", steps.get(25).name());
+        // Level_ChkWater fills the two reserved surface slots (s2.asm:4954-4959).
+        assertEquals("InstallWaterSurfaceObjects", steps.get(26).name());
     }
 
     @Test

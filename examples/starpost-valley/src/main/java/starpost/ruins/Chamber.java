@@ -64,6 +64,8 @@ public final class Chamber implements Ground {
     public int waterY = NO_WATER;
     public final List<Thing> things = new ArrayList<>();
     public final List<Lava> lava = new ArrayList<>();
+    /** The stock lava's 8x8 cells, row by row ({@code width / 8} across), when the kit knows them. */
+    public java.util.BitSet lavaCells;
     public int entryX;
     public int entryY;
     /** The shaft down; {@code exitX < 0} when the chamber has none (the last one). */
@@ -127,6 +129,10 @@ public final class Chamber implements Ground {
      * above the surface down 24 pixels.
      */
     public void findLava() {
+        if (kit.knowsLava()) {
+            findStockLava();
+            return;
+        }
         int runX = -1, runY = -1;
         for (int x = 0; x <= width; x++) {
             int surface = -1;
@@ -160,6 +166,121 @@ public final class Chamber implements Ground {
                 runY = surface;
             }
         }
+    }
+
+    /**
+     * Lava where the stock act draws it, for kits that know (Sonic 1's patterns): each 8x8 cell of
+     * Marble Zone's animated lava and magma tiles, merged into rectangles. Native Marble Zone fills
+     * its pits and basins with those tiles from the surface down to the bed and across to the
+     * stone, so the rectangles meet the terrain with no gap. A small pocket of bare background
+     * walled in by lava and stone (where the stock act parks an object) is filled too.
+     */
+    private void findStockLava() {
+        int across = width / 8, down = height / 8;
+        lavaCells = new java.util.BitSet(across * down);
+        for (int y = 0; y < down; y++) {
+            for (int x = 0; x < across; x++) {
+                int id = cells[x * 8 / size + y * 8 / size * cols];
+                if (id > 0 && kit.lava(id, x * 8 % size, y * 8 % size)) {
+                    lavaCells.set(y * across + x);
+                }
+            }
+        }
+        fillPockets(across, down);
+        List<Lava> open = new ArrayList<>();
+        for (int y = 0; y < down; y++) {
+            List<Lava> next = new ArrayList<>();
+            int runX = -1;
+            for (int x = 0; x <= across; x++) {
+                boolean cell = x < across && lavaCells.get(y * across + x);
+                if (cell && runX < 0) {
+                    runX = x;
+                } else if (!cell && runX >= 0) {
+                    Lava row = new Lava(runX * 8, y * 8, (x - runX) * 8, 8);
+                    for (Lava above : open) {
+                        if (above.x() == row.x() && above.w() == row.w() && above.y() + above.h() == row.y()) {
+                            open.remove(above);
+                            row = new Lava(above.x(), above.y(), above.w(), above.h() + 8);
+                            break;
+                        }
+                    }
+                    next.add(row);
+                    runX = -1;
+                }
+            }
+            lava.addAll(open);
+            open = next;
+        }
+        lava.addAll(open);
+    }
+
+    /** Largest bare pocket (in 8x8 cells) under lava that is filled rather than left showing. */
+    static final int POCKET = 48;
+
+    /** Bare cells with lava above them, closed in by lava and stone, become lava. */
+    private void fillPockets(int across, int down) {
+        java.util.BitSet seen = new java.util.BitSet(across * down);
+        int[] queue = new int[across * down];
+        for (int start = 0; start < across * down; start++) {
+            if (seen.get(start) || !bare(start, across) || start < across || !lavaCells.get(start - across)) {
+                continue;
+            }
+            int head = 0, tail = 0;
+            boolean edge = false;
+            queue[tail++] = start;
+            seen.set(start);
+            while (head < tail) {
+                int cell = queue[head++], x = cell % across, y = cell / across;
+                edge |= x == 0 || y == 0 || x == across - 1 || y == down - 1;
+                int[] around = {x > 0 ? cell - 1 : -1, x < across - 1 ? cell + 1 : -1, y > 0 ? cell - across : -1, y < down - 1 ? cell + across : -1};
+                for (int next : around) {
+                    if (next >= 0 && !seen.get(next) && bare(next, across)) {
+                        seen.set(next);
+                        queue[tail++] = next;
+                    }
+                }
+            }
+            if (tail <= POCKET && !edge) {
+                for (int i = 0; i < tail; i++) {
+                    lavaCells.set(queue[i]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether stock lava meets bare background below or beside it (the window cut through a lava
+     * body). Its surface may face the air; the rest of it should meet stone or the chamber edge.
+     */
+    public boolean looseLava() {
+        if (lavaCells == null) {
+            return false;
+        }
+        int across = width / 8, cellsTotal = across * (height / 8);
+        for (int cell = lavaCells.nextSetBit(0); cell >= 0; cell = lavaCells.nextSetBit(cell + 1)) {
+            int x = cell % across;
+            if (cell + across < cellsTotal && bare(cell + across, across)
+                    || x > 0 && bare(cell - 1, across) || x < across - 1 && bare(cell + 1, across)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** An 8x8 cell that is neither lava nor drawn: the background shows through all of it. */
+    private boolean bare(int cell, int across) {
+        if (lavaCells.get(cell)) {
+            return false;
+        }
+        int x0 = cell % across * 8, y0 = cell / across * 8;
+        for (int y = y0; y < y0 + 8; y++) {
+            for (int x = x0; x < x0 + 8; x++) {
+                if (opaque(x, y)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** Walls: only fully solid pixels stop the runner from the side. */

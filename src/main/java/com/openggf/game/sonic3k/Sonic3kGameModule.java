@@ -793,6 +793,141 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     }
 
     @Override
+    public boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return "FINALE".equals(mode)
+                && zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DDZ && act == 0
+                && player.isSuperSonic() && player.getSuperStateController() != null
+                && player.getSuperStateController().getState() == com.openggf.sprites.playable.SuperState.SUPER
+                && player.isObjectControlAllowsCpu()
+                && objects.getActiveObjects().stream().anyMatch(object ->
+                        object instanceof com.openggf.game.sonic3k.objects.DdzFlightControllerObjectInstance
+                                && !object.isDestroyed());
+    }
+
+    @Override
+    public void resolveDetachedSectionSheets(com.openggf.level.Level level,
+            com.openggf.data.Rom rom, RomByteReader reader,
+            int zone, int act, java.util.Set<String> wanted,
+            java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
+            throws IOException {
+        var art = new Sonic3kObjectArt(level, reader);
+        for (var entry : Sonic3kPlcArtRegistry.getPlan(zone, act).standaloneArt()) {
+            if (wanted.contains(entry.key())) sheets.put(entry.key(), art.loadStandaloneSheet(rom, entry));
+        }
+        if (wanted.contains("robotnik_ship")) {
+            putStandaloneSheet(sheets, art, rom, "robotnik_ship", Sonic3kConstants.ART_NEM_ROBOTNIK_SHIP_ADDR,
+                    com.openggf.level.resources.CompressionType.NEMESIS, Sonic3kConstants.MAP_ROBOTNIK_SHIP_ADDR, 0, -1);
+        }
+        if (wanted.contains("cnz_end_boss")) {
+            var parts = com.openggf.level.resources.PlcParser.decompressAll(rom,
+                    Sonic3kPlcLoader.parsePlc(rom, Sonic3kConstants.PLC_CNZ_END_BOSS));
+            if (!parts.isEmpty()) sheets.put("cnz_end_boss", new com.openggf.level.objects.ObjectSpriteSheet(
+                    parts.getFirst(), S3kSpriteDataLoader.loadMappingFrames(reader, Sonic3kConstants.MAP_CNZ_END_BOSS_ADDR), 1, 1));
+        }
+        if (wanted.contains("lrz_end_boss")) {
+            for (var entry : Sonic3kPlcArtRegistry.getPlan(0x16, 0).standaloneArt()) {
+                if (entry.key().equals("lrz_end_boss")) sheets.put(entry.key(), art.loadStandaloneSheet(rom, entry));
+            }
+        }
+        if (wanted.contains("dez_end_boss")) {
+            putStandaloneSheet(sheets, art, rom, "dez_end_boss", Sonic3kConstants.ART_KOSM_DEZ_END_BOSS_ADDR,
+                    com.openggf.level.resources.CompressionType.KOSINSKI_MODULED, Sonic3kConstants.MAP_DEZ_END_BOSS_ADDR, 1, 40);
+        }
+        if (wanted.contains("dez_miniboss")) {
+            putStandaloneSheet(sheets, art, rom, "dez_miniboss", Sonic3kConstants.ART_KOSM_DEZ_MINIBOSS_ADDR,
+                    com.openggf.level.resources.CompressionType.KOSINSKI_MODULED, Sonic3kConstants.MAP_DEZ_MINIBOSS_ADDR, 1, 39);
+        }
+        if (wanted.contains("dez_robotnik_run")) {
+            putStandaloneSheet(sheets, art, rom, "dez_robotnik_run", Sonic3kConstants.ART_NEM_FBZ_ROBOTNIK_RUN_ADDR,
+                    com.openggf.level.resources.CompressionType.NEMESIS, Sonic3kConstants.MAP_FBZ_ROBOTNIK_RUN_ADDR, 0, 7);
+        }
+        if (wanted.contains("typing_ddz_hull")) sheets.put("typing_ddz_hull", buildDdzHullSheet(level));
+        if (zone == 0x0C && wanted.contains("ddz_misc")) {
+            var misc = sheets.get("ddz_misc");
+            sheets.put("ddz_misc", new com.openggf.level.objects.ObjectSpriteSheet(
+                    misc.getPatterns(), copyFrames(misc), 2, misc.getFrameDelay()));
+        }
+        if (wanted.contains("typing_ddz_asteroid")) {
+            var misc = art.loadStandaloneSheet(rom,
+                    Sonic3kPlcArtRegistry.getPlan(0x0C, 0).standaloneArt().stream()
+                            .filter(entry -> entry.key().equals("ddz_misc")).findFirst().orElseThrow());
+            sheets.put("typing_ddz_asteroid", new com.openggf.level.objects.ObjectSpriteSheet(
+                    misc.getPatterns(), copyFrames(misc), 1, misc.getFrameDelay()));
+        }
+    }
+
+    private record DetachedPlaneTile(Pattern pixels, boolean flipX, boolean flipY, int palette, boolean priority) { }
+
+    private static com.openggf.level.objects.ObjectSpriteSheet buildDdzHullSheet(com.openggf.level.Level level) {
+        List<Pattern> patterns = new ArrayList<>();
+        List<SpriteMappingFrame> frames = new ArrayList<>();
+        for (int quadrant = 0; quadrant < 4; quadrant++) {
+            int sourceX = 0x200 + (quadrant & 1) * 128;
+            int sourceY = 0x100 + (quadrant >> 1) * 128;
+            List<com.openggf.level.render.SpriteMappingPiece> pieces = new ArrayList<>();
+            for (int py = 0; py < 128; py += 32) for (int px = 0; px < 128; px += 32) {
+                DetachedPlaneTile[][] tiles = new DetachedPlaneTile[4][4];
+                java.util.Set<Integer> attributes = new java.util.LinkedHashSet<>();
+                for (int tx = 0; tx < 4; tx++) for (int ty = 0; ty < 4; ty++) {
+                    DetachedPlaneTile tile = samplePlaneTile(level, sourceX + px + tx * 8, sourceY + py + ty * 8);
+                    tiles[tx][ty] = tile;
+                    if (tileHasPixels(tile.pixels())) attributes.add(tile.palette() | (tile.priority() ? 4 : 0));
+                }
+                for (int attribute : attributes) {
+                    int base = patterns.size();
+                    for (int tx = 0; tx < 4; tx++) for (int ty = 0; ty < 4; ty++) {
+                        DetachedPlaneTile tile = tiles[tx][ty];
+                        Pattern packed = new Pattern();
+                        if (tile.pixels() != null && (tile.palette() | (tile.priority() ? 4 : 0)) == attribute) {
+                            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+                                packed.setPixel(x, y, tile.pixels().getPixel(tile.flipX() ? 7 - x : x,
+                                        tile.flipY() ? 7 - y : y));
+                            }
+                        }
+                        patterns.add(packed);
+                    }
+                    pieces.add(new com.openggf.level.render.SpriteMappingPiece(px, py, 4, 4, base, false, false,
+                            attribute & 3, (attribute & 4) != 0));
+                }
+            }
+            frames.add(new SpriteMappingFrame(List.copyOf(pieces)));
+        }
+        return new com.openggf.level.objects.ObjectSpriteSheet(patterns.toArray(Pattern[]::new), List.copyOf(frames), 0, 1);
+    }
+
+    private static DetachedPlaneTile samplePlaneTile(com.openggf.level.Level level, int x, int y) {
+        int block = level.getMap().getValue(0, x / 128, y / 128) & 0xFF;
+        var chunk = level.getBlock(block).getChunkDesc((x & 127) / 16, (y & 127) / 16);
+        int tx = (x & 15) / 8, ty = (y & 15) / 8;
+        var pattern = level.getChunk(chunk.getChunkIndex()).getPatternDesc(
+                chunk.getHFlip() ? 1 - tx : tx, chunk.getVFlip() ? 1 - ty : ty);
+        return new DetachedPlaneTile(level.getPattern(pattern.getPatternIndex()),
+                chunk.getHFlip() ^ pattern.getHFlip(), chunk.getVFlip() ^ pattern.getVFlip(),
+                pattern.getPaletteIndex(), pattern.getPriority());
+    }
+
+    private static boolean tileHasPixels(Pattern pattern) {
+        if (pattern == null) return false;
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) if (pattern.getPixel(x, y) != 0) return true;
+        return false;
+    }
+
+    private static List<SpriteMappingFrame> copyFrames(com.openggf.level.objects.ObjectSpriteSheet sheet) {
+        List<SpriteMappingFrame> frames = new ArrayList<>();
+        for (int i = 0; i < sheet.getFrameCount(); i++) frames.add(sheet.getFrame(i));
+        return List.copyOf(frames);
+    }
+
+    private static void putStandaloneSheet(java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets,
+            Sonic3kObjectArt art, com.openggf.data.Rom rom, String key, int address,
+            com.openggf.level.resources.CompressionType compression, int map, int palette,
+            int frames) throws IOException {
+        sheets.put(key, art.loadStandaloneSheet(rom, new Sonic3kPlcArtRegistry.StandaloneArtEntry(
+                key, address, compression, 0, map, palette, -1, frames)));
+    }
+
+    @Override
     public java.util.function.Function<com.openggf.game.PlayableEntity,
             com.openggf.level.objects.AbstractObjectInstance> getInvincibilityStarsFactory() {
         return com.openggf.game.sonic3k.objects.Sonic3kInvincibilityStarsObjectInstance::new;

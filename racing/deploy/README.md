@@ -311,7 +311,8 @@ packaged JNDI DNS witness, on each platform.
 
 ### Deploying
 
-After smoke passes on a develop or next push, CI's `deploy-multiplayer` job first runs
+After smoke passes on a develop or next push, the Integration smoke workflow's
+`deploy-multiplayer` job first runs
 the SRV drift check, then builds
 `target/racing-server/dist`, replaces the branch's rolling prerelease asset
 `openggf-racing-server.zip` (moving its tag to the tested commit), and runs:

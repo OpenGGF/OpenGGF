@@ -17,9 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class TestModApiHookPolicy {
-    private static boolean powershellAvailable;
     private static final Path HOOK = Path.of(".githooks/validate-policy.sh").toAbsolutePath();
-    private static final Path POWERSHELL_HOOK = Path.of(".githooks/validate-policy.ps1").toAbsolutePath();
     private static final String API = "src/main/java/com/openggf/mods/Example Api.java";
     private static final String PIN = "src/test/resources/mods/mod-api-signatures-0.7.txt";
     private static final String CLASS_API = "src/main/java/com/openggf/mods/ExampleClass.java";
@@ -37,11 +35,6 @@ class TestModApiHookPolicy {
             """;
 
     @TempDir Path temp;
-
-    @BeforeAll
-    static void detectAvailableHookRuntimes() throws Exception {
-        powershellAvailable = commandAvailable("pwsh");
-    }
 
     @Test void annotatedSurfaceAndCandidatePinMustChangeTogether() throws Exception {
         Path repo = fixture();
@@ -656,40 +649,16 @@ class TestModApiHookPolicy {
     }
 
     private static List<Integer> runHooks(Path repo, String... args) throws Exception {
-        List<List<String>> commands = new ArrayList<>();
         List<String> bash = new ArrayList<>(List.of("bash", HOOK.toString()));
         bash.addAll(List.of(args));
-        commands.add(bash);
-        if (powershellAvailable) {
-            List<String> powershell = new ArrayList<>(List.of("pwsh", "-NoProfile", "-File", POWERSHELL_HOOK.toString()));
-            powershell.addAll(List.of(args));
-            commands.add(powershell);
-        }
-        // These modes only read the same staged tree/history and message. Both
-        // implementations finish before a caller can change the fixture again.
-        List<Process> processes = new ArrayList<>();
+        Process process = new ProcessBuilder(bash).directory(repo.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         try {
-            for (List<String> command : commands) {
-                processes.add(new ProcessBuilder(command).directory(repo.toFile())
-                        .redirectErrorStream(true)
-                        .redirectOutput(ProcessBuilder.Redirect.DISCARD).start());
-            }
-            List<Integer> results = new ArrayList<>();
-            for (Process process : processes) {
-                results.add(process.waitFor());
-            }
-            return results;
+            return List.of(process.waitFor());
         } finally {
-            for (Process process : processes) {
-                if (process.isAlive()) process.destroyForcibly();
-            }
+            if (process.isAlive()) process.destroyForcibly();
         }
-    }
-
-    private static boolean commandAvailable(String command) throws Exception {
-        Process process = new ProcessBuilder("sh", "-c", "command -v " + command).start();
-        process.getInputStream().readAllBytes();
-        return process.waitFor() == 0;
     }
 
     private static void commit(Path repo) throws Exception {

@@ -62,6 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LUA_BIN: lua5.4
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -92,11 +93,11 @@ jobs:
 
       - name: Run tests (push)
         if: github.event_name == 'push'
-        run: mvn -Dmse=off -Pfull-suite test -B -DmodApi.destinationBranch="${{ github.ref_name }}"
+        run: mvn -Dmse=off -Pfull-suite test -B -Dopenggf.headless.gl=surfaceless-egl -DmodApi.destinationBranch="${{ github.ref_name }}"
 
       - name: Run tests (manual)
         if: github.event_name == 'workflow_dispatch'
-        run: mvn -Dmse=off -Pfull-suite test -B
+        run: mvn -Dmse=off -Pfull-suite test -B -Dopenggf.headless.gl=surfaceless-egl
 
       - name: Assert cloud test coverage
         run: |
@@ -249,6 +250,7 @@ jobs:
             # incomplete runs; comparison decides whether known debt is unchanged.
             set +e
             mvn -Dmse=off test -Ptrace-replay -B \
+              -Dopenggf.headless.gl=surfaceless-egl \
               -Dsonic1.rom.path="${SONIC1_ROM_PATH}" \
               -Dsonic2.rom.path="${SONIC2_ROM_PATH}" \
               -Ds3k.rom.path="${S3K_ROM_PATH}" > target/release-evidence/trace.log 2>&1

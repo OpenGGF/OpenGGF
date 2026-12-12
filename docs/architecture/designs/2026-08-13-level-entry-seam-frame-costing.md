@@ -1067,3 +1067,43 @@ ragged level seams. It changes nothing at `ss_4` and nothing on any seam the tes
 reaches, so it is **unverifiable by measurement today**. Landing an unverifiable change to
 this heavily contested harness path was judged the wrong call; it is recommended for a round
 that can reach those seams.
+
+## 2026-12-04: the V-int census, and the S3K Super Emerald clock drift
+
+The admission census records only whether the main loop ran on a gap row. The
+walk then serviced a V-int on every non-admitted row. That is wrong for a row
+whose V-blank falls entirely inside a masked section. In the S3K complete run,
+each Super Emerald round left `V_int_run_count` one tick low, and by the second
+Gumball return the RNG seed taken from that clock was four ticks off.
+
+Two ROM facts explain the drift. Neither is a fitted measurement.
+
+1. **Masked rows.** `SpecialStage_Results` runs `j_LevelSetup` between
+   `move #$2700,sr` and `move #$2300,sr` (sonic3k.asm:63224-63226). That spans
+   two whole V-blanks, and the interrupt fires late on the third row. The
+   recorder now reads `V_int_run_count` before and after each physical frame.
+   It emits `gap_unserviced_vint_runs` beside `gap_admission_runs`: run-length
+   encoded, alternating, starting serviced, and covering the same rows. A row
+   can be unserviced only if it is unadmitted; both the recorder and
+   `TraceRunManifest` reject anything else. The walk services nothing on a
+   masked row (`AbstractRunChainTest.GapVint.MASKED`). Each Super Emerald
+   results gap reads `[87, 2, 1705, 2, 2]`, and the native per-row clock
+   confirms both masked pairs.
+2. **The sanctuary rebuild row.** `loc_2E0C4` takes its `VInt_ID_1E` wait
+   before the drained queues let it fall through (sonic3k.asm:63143-63152).
+   `VInt_Done` counts that wait (sonic3k.asm:558-561). On the same row, the
+   engine rebuilds the HPZ backdrop through `loadCurrentLevel`, which swaps in
+   a new object manager that carries the counter through unchanged.
+   `suppressedRowOwesVint` declined every row with a swapped manager, so this
+   row lost its tick. A row the census marks serviced now owes its tick across
+   a reload that carries the counter. Transitions without a census keep the
+   old rule, so S1 and S2 walks are unchanged.
+
+Fixing only the masked rows overshoots, turning +1 per round into −1. The
+other −1 was hidden because the walk's tick ordering differs by path. The
+special-stage interior and suppressed gap rows service their V-int *after* the
+production hook. Engine-owned rows service it *before*. A per-row clock probe
+therefore reads one tick low through each special stage. Chaos rounds showed a
+compensating +2 where the walk hands back to the engine, so their totals
+always matched. Measure the clock at compared level rows, not inside the
+interior drive.
