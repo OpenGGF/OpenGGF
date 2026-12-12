@@ -1,5 +1,7 @@
 package com.openggf;
 
+import com.openggf.audio.synth.FmCoreSelection;
+import com.openggf.configuration.KeyChord;
 import com.openggf.control.InputHandler;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.BonusStageType;
@@ -64,7 +66,35 @@ final class GameLoopDebugShortcuts {
         overlay.updateInput(input.get(), debugShortcutsEnabled, config);
         if (debugShortcutsEnabled && allowArtViewerInput) {
             overlay.getObjectArtViewer().updateInput(input.get());
+            handleFmCoreToggleShortcut(input.get(), config);
         }
+    }
+
+    /**
+     * Optional debug shortcut ({@link SonicConfiguration#AUDIO_FM_CORE_TOGGLE_KEY}, unbound by
+     * default) that flips {@link SonicConfiguration#AUDIO_FM_CORE} between {@code fast} and
+     * {@code accurate} live for in-play A/B listening without overwriting {@code config.yaml}.
+     */
+    static FmCoreSelection handleFmCoreToggleShortcut(InputHandler input,
+                                                      SonicConfigurationService config) {
+        if (input == null || config == null) {
+            return null;
+        }
+        KeyChord chord = config.getKeyChord(SonicConfiguration.AUDIO_FM_CORE_TOGGLE_KEY);
+        if (!chord.isBound()
+                || !input.isKeyPressed(chord.keyCode())
+                || !chord.matchesModifiers(input.isShiftDown(), input.isControlDown(),
+                        input.isAltDown(), input.isSuperDown())) {
+            return null;
+        }
+        FmCoreSelection current = FmCoreSelection.fromConfig(
+                config.getString(SonicConfiguration.AUDIO_FM_CORE));
+        FmCoreSelection next = current == FmCoreSelection.FAST
+                ? FmCoreSelection.ACCURATE
+                : FmCoreSelection.FAST;
+        config.setConfigValue(SonicConfiguration.AUDIO_FM_CORE, next.configValue());
+        LOGGER.info("DEBUG: Switched FM core to " + next.configValue());
+        return next;
     }
 
     static BonusStageType resolveBonusStageDebugShortcut(InputHandler inputHandler) {

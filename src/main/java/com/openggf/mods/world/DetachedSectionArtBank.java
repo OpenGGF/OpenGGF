@@ -4,14 +4,18 @@ import com.openggf.game.ModApi;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.ObjectVisualGraphicsAccess;
+import com.openggf.level.Pattern;
 import com.openggf.level.metadata.ObjectArtPreviewSource;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.level.render.SpriteMappingFrame;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -69,7 +73,28 @@ public final class DetachedSectionArtBank implements AutoCloseable {
         } catch (IOException failure) {
             throw new UncheckedIOException("Cannot prepare " + game + ":" + zone + ":" + act + " ROM art", failure);
         }
-        return sources;
+        Map<String, ObjectSpriteSheet> detached = new LinkedHashMap<>();
+        for (var entry : sources.entrySet()) {
+            detached.put(entry.getKey(), copyDetachedSheet(entry.getValue()));
+        }
+        return detached;
+    }
+
+    private static ObjectSpriteSheet copyDetachedSheet(ObjectSpriteSheet source) {
+        Pattern[] srcPatterns = source.getPatterns();
+        Pattern[] copiedPatterns = new Pattern[srcPatterns.length];
+        for (int i = 0; i < srcPatterns.length; i++) {
+            Pattern copy = new Pattern();
+            copy.copyFrom(srcPatterns[i]);
+            copiedPatterns[i] = copy;
+        }
+        int frameCount = source.getFrameCount();
+        List<SpriteMappingFrame> frames = new ArrayList<>(frameCount);
+        for (int i = 0; i < frameCount; i++) {
+            frames.add(source.getFrame(i));
+        }
+        return new ObjectSpriteSheet(copiedPatterns, List.copyOf(frames),
+                source.getPaletteIndex(), source.getFrameDelay());
     }
 
     /** Returns the lazily cached renderer for {@code key}, reacquiring the art bank after a graphics reset. */
@@ -104,6 +129,9 @@ public final class DetachedSectionArtBank implements AutoCloseable {
             int base = ObjectVisualGraphicsAccess.artBase(bank, graphics, this);
             int count = sheets.values().stream().mapToInt(sheet -> sheet.getPatterns().length).sum();
             for (int i = 0; i < count; i++) graphics.uncachePattern(base + i);
+        }
+        for (PatternSpriteRenderer renderer : renderers.values()) {
+            renderer.invalidatePatternBase();
         }
         ObjectVisualGraphicsAccess.releaseArt(bank, this);
         bank = null;

@@ -13,8 +13,13 @@ import java.util.Objects;
  * Hubs built without a session (tools and tests) keep the earlier behaviour and never open the guide.
  */
 public final class SetupGuideSession {
-    /** Where the guide was left: its step, the style chosen so far (null before one), and the focused row. */
-    public record Progress(int step, SetupGuidePreset style, int focus) { }
+    /**
+     * Where the guide was left: its step, the style chosen so far (null before one), and the focused row. The
+     * step is held by name, not ordinal, so adding a step never shifts kept progress onto another page.
+     */
+    public record Progress(MenuSetupGuide.Step step, SetupGuidePreset style, int focus) {
+        public Progress { Objects.requireNonNull(step, "step"); }
+    }
 
     private final boolean existingInstall;
     private boolean autoOpened;

@@ -25,7 +25,7 @@ public final class LanguagePickerScreen {
     }
 
     record Choice(String tag, String name) { }
-    private static final int TOP = 43;
+    static final int TOP = 43;
     private static final int BOTTOM = 178;
     private final List<Choice> choices;
     private final Selection selection;
@@ -110,37 +110,7 @@ public final class LanguagePickerScreen {
         try {
             MenuChrome.background(font, width);
             MenuChrome.header(font, width, UiMessages.text("language.picker.title"), null);
-            int pitch = rowPitch();
-            for (int row = 0; row < visibleRows(); row++) {
-                int index = scroll + row;
-                if (index >= choices.size()) break;
-                Choice choice = choices.get(index);
-                int y = TOP + row * pitch;
-                boolean focused = index == selected;
-                if (focused) MenuChrome.focus(font, 12, y, width - 24, pitch - 1, ticks);
-                String name = name(choice);
-                TextLanguage language = language(choice);
-                int textY = y + 2 + HostText.shared().lineMetrics(TextFace.COMPACT, language).above();
-                float[] color = focused ? MenuChrome.GOLD : MenuChrome.TEXT;
-                int labelWidth = width - 44;
-                if (font instanceof MenuPixelFont menuFont) {
-                    menuFont.drawText(MenuStyle.pageText(language, name, labelWidth, MenuStyle.COMPACT, ticks),
-                            21, textY, MenuStyle.COMPACT, color[0], color[1], color[2], 1, language);
-                } else {
-                    String fitted = MenuStyle.pageText(language, name, labelWidth, MenuStyle.COMPACT, ticks);
-                    font.drawText(fitted, 21, textY, MenuStyle.COMPACT, color[0], color[1], color[2], 1);
-                }
-            }
-            if (choices.size() > visibleRows()) {
-                int track = bodyBottom() - TOP;
-                int thumb = Math.max(8, track * visibleRows() / choices.size());
-                int y = TOP + (track - thumb) * scroll / Math.max(1, choices.size() - visibleRows());
-                MenuChrome.fill(font, width - 7, TOP, 2, track, MenuChrome.EDGE);
-                MenuChrome.fill(font, width - 8, y, 4, thumb, MenuChrome.CYAN);
-            }
-            MenuChrome.compact(font, MenuStyle.pageText(error == null ? quality() : error, width - 24, MenuStyle.COMPACT, ticks),
-                    12, MenuChrome.FOOTER_Y - 3 - MenuChrome.compactLineHeight() + MenuChrome.compactMetrics().above(),
-                    error == null ? MenuChrome.MUTED : MenuChrome.AMBER);
+            renderBody(font);
             MenuChrome.footer(font, width, null, List.of(
                     MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("language.picker.choose")),
                     MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("language.picker.back"))),
@@ -149,6 +119,54 @@ public final class LanguagePickerScreen {
             font.endMegaBatch();
         }
     }
+
+    /**
+     * The rows, scrollbar and status line only, for a host page that draws its own header and footer (the
+     * setup guide's language step). Runs inside the caller's mega-batch.
+     */
+    void renderBody(PixelFont font, int viewportWidth) {
+        if (font == null) return;
+        width = Math.max(320, viewportWidth);
+        keepVisible();
+        renderBody(font);
+    }
+
+    private void renderBody(PixelFont font) {
+        int pitch = rowPitch();
+        for (int row = 0; row < visibleRows(); row++) {
+            int index = scroll + row;
+            if (index >= choices.size()) break;
+            Choice choice = choices.get(index);
+            int y = TOP + row * pitch;
+            boolean focused = index == selected;
+            if (focused) MenuChrome.focus(font, 12, y, width - 24, pitch - 1, ticks);
+            String name = name(choice);
+            TextLanguage language = language(choice);
+            int textY = y + 2 + HostText.shared().lineMetrics(TextFace.COMPACT, language).above();
+            float[] color = focused ? MenuChrome.GOLD : MenuChrome.TEXT;
+            int labelWidth = width - 44;
+            if (font instanceof MenuPixelFont menuFont) {
+                menuFont.drawText(MenuStyle.pageText(language, name, labelWidth, MenuStyle.COMPACT, ticks),
+                        21, textY, MenuStyle.COMPACT, color[0], color[1], color[2], 1, language);
+            } else {
+                String fitted = MenuStyle.pageText(language, name, labelWidth, MenuStyle.COMPACT, ticks);
+                font.drawText(fitted, 21, textY, MenuStyle.COMPACT, color[0], color[1], color[2], 1);
+            }
+        }
+        if (choices.size() > visibleRows()) {
+            int track = bodyBottom() - TOP;
+            int thumb = Math.max(8, track * visibleRows() / choices.size());
+            int y = TOP + (track - thumb) * scroll / Math.max(1, choices.size() - visibleRows());
+            MenuChrome.fill(font, width - 7, TOP, 2, track, MenuChrome.EDGE);
+            MenuChrome.fill(font, width - 8, y, 4, thumb, MenuChrome.CYAN);
+        }
+        MenuChrome.compact(font, MenuStyle.pageText(error == null ? quality() : error, width - 24, MenuStyle.COMPACT, ticks),
+                12, MenuChrome.FOOTER_Y - 3 - MenuChrome.compactLineHeight() + MenuChrome.compactMetrics().above(),
+                error == null ? MenuChrome.MUTED : MenuChrome.AMBER);
+    }
+
+    /** The language tag the focused row selects ({@code auto} for the system language). */
+    String selectedTag() { return choices.get(selected).tag(); }
 
     private static TextLanguage language(Choice choice) {
         return choice.tag().equals("auto") ? HostTextContext.current() : TextLanguage.of(choice.tag());
@@ -167,7 +185,7 @@ public final class LanguagePickerScreen {
                 java.util.Map.of("translated", language.translated(), "total", language.total()));
     }
 
-    private int rowPitch() {
+    int rowPitch() {
         int pitch = MenuChrome.compactLineHeight() + 5;
         for (Choice choice : choices) {
             pitch = Math.max(pitch, HostText.shared().lineMetrics(TextFace.COMPACT, language(choice)).lineHeight() + 5);
