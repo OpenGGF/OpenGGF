@@ -3286,6 +3286,62 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return true;
         }
 
+        /**
+         * Applies motion-only hurt knockback for a {@code ModTouchPolicy} {@code SURVIVE}
+         * replacement hit whose ring, shield, and recovery edits were already applied.
+         * Never re-checks invulnerability, modifies rings/shields, or triggers death.
+         */
+        @EngineOnly
+        public boolean applyMotionOnlyHurtKnockback(int sourceX, DamageCause cause) {
+                if (dead || com.openggf.game.LevelDebugPlacement.isActiveFor(this)) {
+                        return false;
+                }
+                PlayerStageHooks.beforeHurt(this);
+                hurt = true;
+                doubleJumpFlag = 0;
+                doubleJumpProperty = 0;
+                objectMappingFrameControl = false;
+                abilityMappingFrameControl = false;
+                forcedAnimationId = -1;
+                setSpringing(0);
+                SpinDashState.cancelCharge(this);
+                PlayableHurtRadiusTransition.apply(this);
+                setCrouching(false);
+                setPushing(false);
+                setRollingJump(false);
+                setJumping(false);
+                setAir(true);
+                setGSpeed((short) 0);
+                int dir = (getCentreX() >= sourceX) ? 1 : -1;
+                if (inWater) {
+                        setXSpeed((short) (0x100 * dir));
+                        setYSpeed((short) -0x200);
+                } else {
+                        setXSpeed((short) (0x200 * dir));
+                        setYSpeed((short) -0x400);
+                }
+                controller.publishRawAnimation(CanonicalAnimation.HURT);
+                currentAudioManager().playSfx(resolveDamageSound(cause));
+                return true;
+        }
+
+        /**
+         * Unconditionally kills the player for a {@code ModTouchPolicy} {@code DIE}
+         * replacement hit, clearing any existing shield first so it cannot spare a lethal hit.
+         */
+        @EngineOnly
+        public boolean applyForcedDeath(DamageCause cause) {
+                if (shield) {
+                        shield = false;
+                        shieldType = null;
+                        if (shieldObject != null) {
+                                shieldObject.destroy();
+                                shieldObject = null;
+                        }
+                }
+                return applyDeath(cause);
+        }
+
         public boolean applyHurtOrDeath(int sourceX, boolean spikeHit, boolean hadRings) {
                 DamageCause cause = spikeHit ? DamageCause.SPIKE : DamageCause.NORMAL;
                 return applyHurtOrDeath(sourceX, cause, hadRings);
