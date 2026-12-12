@@ -43,6 +43,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+          fetch-tags: false
 
       - name: Verify policy base selection
         run: python3 -m unittest discover -s tools/git -p 'test_policy_push_base.py'
