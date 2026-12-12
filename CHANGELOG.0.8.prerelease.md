@@ -64,15 +64,16 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways
-  and seamless dissolves. Choose Sonic or Tails, starting rings, lives and whether
-  a death retries the current arrival or starts the route again. Rings, shield
-  and lives carry between encounters. Each runway has an untimed rest stop.
-  Restock offers a plain shield and three rings at each stop. Shared stock draws
-  from ten rings and three plain shields across the run. The fight HUD shows
-  current times, personal-best targets and deltas for completed splits. Clear and game-over
-  results show the splits, deaths, retries and remaining supplies, with local
-  records for each ruleset.
+- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways,
+  background crossfades and seamless foreground dissolves. Choose Sonic or Tails,
+  starting rings, lives and whether a death retries the current arrival or starts
+  the route again. Rings, shield and lives carry between encounters. Each runway
+  has an untimed rest stop. Restock offers a plain shield and three rings at each
+  stop. Shared stock draws from ten rings and three plain shields across the run.
+  The card opens on the just-cleared split and waits for a fresh button press.
+  The fight HUD shows current times, personal-best targets and deltas for
+  completed splits. Clear and game-over results show the splits, deaths, retries
+  and remaining supplies, with local records for each ruleset.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
@@ -2343,13 +2344,6 @@ under the matching area heading; see the
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.
-- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
-  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
-- Hosted runs can repeat a strip of native foreground terrain between
-  encounters while the next act builds. Once the run observes a ready build,
-  it can install the next act in place without waiting on the worker. Player supplies and screen
-  position carry through, retries start in the new act, and the incoming
-  scene appears under a 22-frame dissolve with a live HUD.
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
   coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins
@@ -2407,6 +2401,18 @@ under the matching area heading; see the
   list; the remaining pending examples migrated off `InputActionMasks`,
   `Sonic2Music`, `GameRules` terminal constructors, and `ScriptedVelocityAnimationProfile`
   downcasts.
+
+- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
+  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
+- Hosted runs can repeat a strip of native foreground terrain between
+  encounters while the next act builds. Once the run observes a ready build,
+  it can install the next act in place without waiting on the worker. Player supplies and screen
+  position carry through and retries start in the new act. The tile planes
+  dissolve over 22 frames while live sprites keep their normal opacity and
+  tile priority beneath the HUD. Hosts that provide the arrival when preparing a
+  runway encounter can crossfade to the next background during the run, including
+  the destination's camera-driven art and entry deformation. Installing the next
+  act clears the previous act's screen shake and dissolves from the displayed terrain.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.

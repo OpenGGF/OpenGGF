@@ -79,6 +79,7 @@ final class BossRushRun implements RunHost {
         if (phase == Phase.START_RUNWAY) {
             // Retire the outgoing arena before the next native collision list is built.
             handle.startRunway(route.get(encounterIndex).departure().runway());
+            handle.prepareEncounter(route.get(encounterIndex + 1).destination());
             restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock());
             phase = Phase.RUNWAY;
         }
@@ -87,15 +88,11 @@ final class BossRushRun implements RunHost {
 
     void updateRestStop(LogicalInputSnapshot input) {
         if (handle == null) return;
-        boolean menuOpen = restStop != null && !restStop.continued();
-        boolean accept = menuOpen && input.menuAccept();
+        boolean accept = restStop != null && !restStop.continued() && restStop.update(input, handle);
         if (controlsHeld != accept) {
             // A menu action owns the controller for one step. The runway keeps moving.
             handle.holdControls(accept);
             controlsHeld = accept;
-        }
-        if (menuOpen) {
-            restStop.update(input, handle);
         }
     }
 
@@ -144,8 +141,6 @@ final class BossRushRun implements RunHost {
             if (encounterIndex + 1 == route.size()) {
                 finish(true);
             } else {
-                var next = route.get(encounterIndex + 1);
-                handle.prepareEncounter(next.zone(), next.act());
                 phase = Phase.ESCAPE;
             }
         } else if (step.playerDead()) {

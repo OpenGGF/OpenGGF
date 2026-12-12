@@ -149,6 +149,10 @@ public final class BossRushTestDriver implements ModScene {
         return run.restStop().selected().name();
     }
 
+    public String restStopSplitId() {
+        return run.splits().get(run.restStop().splitIndex()).encounter().id();
+    }
+
     public boolean restStopOffersShield() {
         return run.restStop().shieldAvailable(handle.playerShield());
     }

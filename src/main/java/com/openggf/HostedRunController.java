@@ -815,6 +815,13 @@ final class HostedRunController {
         }
 
         @Override
+        public boolean prepareEncounter(Encounter encounter) {
+            Objects.requireNonNull(encounter, "encounter");
+            return encounterControlAllowed() && LevelFrameRuntimeAccess.prepareEncounter(encounterLevel(),
+                    encounter.zone(), encounter.act(), encounter.centreX(), encounter.centreY(), encounter.musicId());
+        }
+
+        @Override
         public boolean encounterReady() {
             return active && levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT
                     && encounterControlAllowed() && LevelFrameRuntimeAccess.encounterReady(GameServices.levelOrNull());

@@ -6,9 +6,11 @@ import com.openggf.game.GameServices;
 import com.openggf.game.ScrollHandlerProvider;
 import com.openggf.game.sonic2.DynamicHtz;
 import com.openggf.level.Level;
+import com.openggf.level.Pattern;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.io.IOException;
+import java.util.function.IntConsumer;
 import java.util.logging.Logger;
 
 /**
@@ -24,13 +26,25 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
     private static final Logger LOGGER = Logger.getLogger(Sonic2ScrollHandlerProvider.class.getName());
 
     private final boolean writesFinalTwoEhzLines;
+    private final boolean detached;
 
     public Sonic2ScrollHandlerProvider() {
         this(false);
     }
 
     public Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines) {
+        this(writesFinalTwoEhzLines, false);
+    }
+
+    private Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines, boolean detached) {
         this.writesFinalTwoEhzLines = writesFinalTwoEhzLines;
+        this.detached = detached;
+    }
+
+    public static Sonic2ScrollHandlerProvider detached(Rom rom) throws IOException {
+        var provider = new Sonic2ScrollHandlerProvider(false, true);
+        provider.load(rom);
+        return provider;
     }
 
     private ParallaxTables tables;
@@ -67,20 +81,22 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
             tables = new ParallaxTables(rom);
             bgCamera = new BackgroundCamera();
 
-            arzHandler = new SwScrlArz(tables);
+            arzHandler = detached ? new SwScrlArz(tables, () -> false) : new SwScrlArz(tables);
             cnzHandler = new SwScrlCnz(tables);
             cpzHandler = new SwScrlCpz(tables);
             dezHandler = new SwScrlDez(tables, bgCamera);
             ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines);
-            htzHandler = new SwScrlHtz(tables, bgCamera);
-            mczHandler = new SwScrlMcz(tables);
+            htzHandler = new SwScrlHtz(tables, bgCamera, detached);
+            mczHandler = detached ? new SwScrlMcz(tables, () -> false) : new SwScrlMcz(tables);
             mtzHandler = new SwScrlMtz(bgCamera);
-            oozHandler = new SwScrlOoz(tables);
+            oozHandler = new SwScrlOoz(tables, detached);
             sczHandler = new SwScrlScz();
             wfzHandler = new SwScrlWfz(tables, bgCamera);
 
-            dynamicHtz = new DynamicHtz();
-            dynamicHtz.init();
+            if (!detached) {
+                dynamicHtz = new DynamicHtz();
+                dynamicHtz.init();
+            }
 
             loaded = true;
             LOGGER.info("Sonic 2 scroll handlers loaded.");
@@ -161,7 +177,7 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
                 }
                 // SCZ camera is driven by Tornado velocity, not player following.
                 // Freeze camera to prevent normal updatePosition() from overriding.
-                GameServices.camera().setFrozen(true);
+                if (!detached) GameServices.camera().setFrozen(true);
             }
             default -> {
                 // Other zones only need the bgCamera init (already done above)
@@ -175,6 +191,15 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
                 && dynamicHtz != null && level != null && htzHandler != null) {
             dynamicHtz.update(level, cameraX, htzHandler);
         }
+    }
+
+    /** A preview owns its ROM art stream alongside its private scroll handler, if the zone streams tiles. */
+    public IntConsumer prepareDetachedDynamicArt(Rom rom, int romZone, Pattern[] patterns)
+            throws IOException {
+        if (!detached) throw new IllegalStateException("Background preview requires a detached scroll provider");
+        if (romZone != Sonic2ZoneConstants.ROM_ZONE_HTZ) return null;
+        var art = DynamicHtz.fromRom(rom);
+        return cameraX -> art.updateDetached(patterns, cameraX, htzHandler);
     }
 
     @Override

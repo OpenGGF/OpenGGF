@@ -60,6 +60,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
     private int lastCameraY;
     private boolean initialized;
     private int currentAct;
+    private final java.util.function.BooleanSupplier screenShaking;
 
     // Pre-allocated array for row scroll speeds
     private final int[] rowScrollPx = new int[16];
@@ -67,7 +68,12 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
 
     public SwScrlArz(ParallaxTables tables) {
+        this(tables, () -> GameServices.gameState().isScreenShakeActive());
+    }
+
+    SwScrlArz(ParallaxTables tables, java.util.function.BooleanSupplier screenShaking) {
         this.tables = tables;
+        this.screenShaking = screenShaking;
         this.initialized = false;
     }
 
@@ -160,7 +166,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
         // shipped ROM has no d3: the row search below uses the unshaken BG Y, so the ARZ
         // boss shake distorts the background parallax. Reproduce that; the shake reaches
         // only the Vscroll factors and the camera position copies.
-        boolean shaking = GameServices.gameState().isScreenShakeActive();
+        boolean shaking = screenShaking.getAsBoolean();
 
         // Reset shake offsets each frame
         this.shakeOffsetX = 0;
