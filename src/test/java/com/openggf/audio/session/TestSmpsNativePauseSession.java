@@ -297,7 +297,9 @@ class TestSmpsNativePauseSession {
                                 int fadeOutTimeout, int fadeInTimeout, boolean driverOwnedFade) { }
 
     private static Ym2612Chip.Snapshot ym(SmpsDriverSession session) {
-        return assertInstanceOf(Ym2612Chip.Snapshot.class, session.captureSnapshot().physical().synth().ym());
+        return assertInstanceOf(Ym2612Chip.Snapshot.class,
+                com.openggf.audio.synth.SwitchableFmChip.unwrapSnapshot(
+                        session.captureSnapshot().physical().synth().ym()));
     }
 
     private static int[] toInts(short[] values) {

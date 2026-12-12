@@ -47,6 +47,7 @@ failed.
 | [ ] | Fade start through terminal cleanup | Immediate channel silencing, fade length/steps, absence of an extra final step, and silence after completion | |
 | [ ] | Speed-up enable and disable | Tempo transition phase, effect/envelope cadence, and restoration of normal tempo | |
 | [ ] | First and repeated 1-up over active music | Jingle takeover, SFX blocking, saved-song identity, restore timing/fade, and repeated-jingle stability | |
+| [ ] | Live FM core A/B switch (`fast` ↔ `accurate`) mid-track | Switch during a sustained FM chord, percussion, DAC/SFX, and fade via Settings (`audio.fmCore`) or `debug.keys.fmCoreToggle` without restarting; check for audible clicks, re-attacks, underruns, and timbre match across the 20 ms crossfade | |
 
 ## Sonic 1 REV01
 

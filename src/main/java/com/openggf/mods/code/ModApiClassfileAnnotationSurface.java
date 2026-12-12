@@ -179,6 +179,9 @@ final class ModApiClassfileAnnotationSurface {
                     String signature, Object value) {
                 if (!supported(access) || excluded.contains(name + descriptor)) return null;
                 String target = "FIELD " + owner + " " + name + " " + descriptor;
+                if (value != null) {
+                    lines.add("CF-CONSTANT " + target + " " + canonical(value));
+                }
                 return new FieldVisitor(Opcodes.ASM9) {
                     @Override public AnnotationVisitor visitAnnotation(String desc, boolean visible) {
                         return annotation(lines, "CF-ANNOTATION " + target, desc, visible);

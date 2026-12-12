@@ -72,9 +72,11 @@ under the matching area heading; see the
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
   canonical register order on switch, warms it up until outputs correlate (or a
-  500 ms timeout), crossfades over 20 ms, and drops the old core. Rewind
-  snapshots carry the active core identity and restore whichever core was live.
-  Physical audio parity captures remain locked to the accurate core.
+  500 ms timeout), crossfades over 20 ms, and drops the old core. An optional
+  debug shortcut (`debug.keys.fmCoreToggle`, unbound by default) flips the core
+  in play for A/B listening when debug tools are enabled. Rewind snapshots carry
+  the active core identity and restore whichever core was live. Physical audio
+  parity captures remain locked to the accurate core.
 
 - **Heroes mode:** with a sidekick team, the A and S keys (or the left and right
   triggers) hand control to the previous or next team member mid-level; the
@@ -1116,7 +1118,10 @@ under the matching area heading; see the
   Launch Base Act 1 changes the upper camera limit.
 
 - **First-run setup guide:** the first time you reach the hub, a short guide
-  adds your games, asks **How do you want to play?** and starts one. It finds
+  opens on **Select Language**, adds your games, asks **How do you want to play?**
+  and starts one. The language list is the one Settings and the legal screen use,
+  with Automatic first and any language already chosen preselected; a choice is
+  saved and the guide and hub switch to it at once. It finds
   Sonic 1 and Sonic 2 (REV00 or REV01), combined Sonic 3 & Knuckles or a split
   Sonic 3 + Sonic & Knuckles pair, and the optional Knuckles in Sonic 2 lock-on
   dump. It saves the paths even when the files are in separate subfolders.
@@ -1130,6 +1135,11 @@ under the matching area heading; see the
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
   Its text is a machine draft in every shipped language, awaiting native review.
+  The hub now routes stock game titles and short labels through the UI catalogs
+  alongside localized MODS tabs, character chips, setup-guide scan titles and
+  hub notices, and all 18 full UI locale catalogs now cover every English source
+  message with zero missing or stale entries (plus Latin American Spanish
+  regional overrides in `es-419`).
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
