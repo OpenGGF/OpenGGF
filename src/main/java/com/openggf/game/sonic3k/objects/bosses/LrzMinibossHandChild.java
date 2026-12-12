@@ -126,6 +126,8 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
     private boolean staggerElapsed;
     /** Whether this frame's routine reached a {@code Draw_Sprite}. See the class comment. */
     private boolean drawnThisFrame;
+    /** Whether this frame's routine reached {@code loc_789BE}'s collision-list add. */
+    private boolean touchPublished;
 
     /** Restore construction uses the live concrete boss; snapshot fields restore the phase. */
     private LrzMinibossHandChild(LrzMinibossInstance parent) {
@@ -173,6 +175,7 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
             return;
         }
         drawnThisFrame = false;
+        touchPublished = false;
         if (!setupFrameDone) {
             // loc_78922: SetUp_ObjAttributes3, sub_78BD6, then the $34 body is not yet live.
             setupFrameDone = true;
@@ -216,7 +219,20 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
         sub78CF4();
         // move.b $20(a0),d0 / beq -> collision list + draw; btst #0,d0 / bne -> rts.
         drawnThisFrame = hitWindowTimer == 0 || (hitWindowTimer & 1) == 0;
+        touchPublished = hitWindowTimer == 0;
         updateDynamicSpawn();
+    }
+
+    /**
+     * Only {@code loc_7897A} adds the hand to {@code Collision_response_list}, at
+     * {@code loc_789BE} when {@code $20} is clear (sonic3k.asm:160483-160508). {@code loc_78946}
+     * (160464-160481) ends {@code bra.w sub_78B46} with no add, so an idle hand is not an entry
+     * that Super Tails's birds step over in {@code Obj_SuperTailsBirds_FindTarget}
+     * (35333-35386).
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
     }
 
     /**

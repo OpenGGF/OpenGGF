@@ -106,6 +106,13 @@ public interface SceneContext {
     /** Global personal receive/display opt-out for player chat, including Quick Chat. */
     default boolean multiplayerChatDisabled() { return false; }
 
+    /**
+     * Global widescreen HUD placement, live after saving Engine Settings: true when HUD content is
+     * pinned to the screen edges, false (the default) when it stays inside the centred native
+     * 320-pixel frame. Level overlays get the same frame from {@code LevelOverlayCanvas.hudOriginX()}.
+     */
+    default boolean hudEdgeAnchored() { return false; }
+
     /** The mouse, in logical screen pixels. */
     SceneMouse mouse();
 

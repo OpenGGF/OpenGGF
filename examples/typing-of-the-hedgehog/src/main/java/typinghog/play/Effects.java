@@ -69,7 +69,7 @@ public final class Effects {
         boom.bucket = 1;
         props.add(new Prop(boom, Kind.EXPLOSION));
         var animal = stagehand.add("animal", x, y);
-        AnimalFrames.select(animal, course.random().nextInt(2));
+        AnimalFrames.select(course.renderManager(), animal, course.random().nextInt(2));
         Prop hop = new Prop(animal, Kind.ANIMAL);
         hop.vx = course.random().nextBoolean() ? 0x180 : -0x180;
         hop.vy = -0x400;

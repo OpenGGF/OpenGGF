@@ -418,7 +418,9 @@ public record PerObjectRewindSnapshot(
             // restoring the SpeedShoesTimer's remaining duration must not
             // depend on RewindRegistry's cross-subsystem restore ordering.
             boolean speedShoes, int speedShoesRemainingTicks, boolean superSonic,
-            // Input gating / control
+            // Input gating / control. forcedInputMask packs the forced held byte
+            // (Ctrl_*_held_logical) in bits 0-7 and the forced pressed byte
+            // (Ctrl_*_pressed_logical) in bits 8-15; bits 16-31 are zero.
             boolean forceInputRight, int forcedInputMask,
             boolean forcedJumpPress, boolean suppressNextJumpPress,
             boolean deferredObjectControlRelease,

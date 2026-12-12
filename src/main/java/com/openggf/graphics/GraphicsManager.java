@@ -586,6 +586,11 @@ public class GraphicsManager {
 		return camera;
 	}
 
+	/** The bound runtime camera, for {@link LevelPictureAccess}; engine-internal. */
+	Camera levelPictureCamera() {
+		return getCamera();
+	}
+
 	public void bindRuntimeManagedReferences(Camera runtimeCamera, FadeManager runtimeFadeManager) {
 		camera = Objects.requireNonNull(runtimeCamera, "runtimeCamera");
 		setActiveFadeManager(Objects.requireNonNull(runtimeFadeManager, "runtimeFadeManager"));

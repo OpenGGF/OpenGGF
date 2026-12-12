@@ -43,6 +43,14 @@ public final class Calendar {
         return minutes;
     }
 
+    /**
+     * The clock between its ten-minute steps: minutes plus the running tick's share of the next
+     * ten, so lighting moves every frame while the HUD clock still reads in tens.
+     */
+    public float exactMinutes() {
+        return minutes >= DAY_END ? minutes : minutes + 10f * tickInTen / ticksPerTen;
+    }
+
     /** Days since the first morning, from 0. */
     public int dayNumber() {
         return ((year - 1) * 4 + season) * DAYS_PER_SEASON + day - 1;
@@ -67,9 +75,9 @@ public final class Calendar {
         return minutes >= DAY_END;
     }
 
-    /** The light: 0 day, 1 dusk (18:00-20:00), 2 night (20:00 on). */
+    /** The light: 0 day, 1 dusk, 2 night, at the season's times (NightShade's schedule). */
     public int light() {
-        return minutes >= 20 * 60 ? 2 : minutes >= 18 * 60 ? 1 : 0;
+        return NightShade.light(season, minutes);
     }
 
     /** The next morning. */

@@ -14,8 +14,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     }
 
     private final PsgChip psg;
-    private final FmChip ym;
-    private final FmCoreSelection fmCore;
+    private final SwitchableFmChip ym;
     private double outputSampleRate = Ym2612Chip.getDefaultOutputRate();
     private boolean chipWriteObserverEnabled;
 
@@ -86,13 +85,11 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
             ChipWriteObserver observer,
             Initialization initialization,
             FmCoreSelection fmCore) {
-        this.fmCore = Objects.requireNonNull(fmCore, "fmCore");
+        Objects.requireNonNull(fmCore, "fmCore");
         // Clean-room SN76489 core; the FM:PSG balance is set here, not inside the chip.
         this.psg = new PsgChip(outputSampleRate, PsgChip.ChipType.INTEGRATED);
         this.psg.configure(PSG_PREAMP_PERCENT, PSG_PANNING_BOTH);
-        this.ym = fmCore == FmCoreSelection.FAST
-                ? new FastYm2612Chip(com.openggf.audio.synth.fast.FastFmCores.newDsp())
-                : new Ym2612Chip();
+        this.ym = new SwitchableFmChip(fmCore);
         setChipWriteObserver(observer);
         setOutputSampleRate(outputSampleRate);
         if (Objects.requireNonNull(initialization, "initialization")
@@ -118,21 +115,37 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
      * core is rejected rather than substituted.
      */
     public void enableNativeCompatibleOutput(NativeCompatiblePcmOutput.Config config) {
-        if (!(ym instanceof Ym2612Chip accurate)) {
-            throw new IllegalStateException(
-                    "native-compatible output requires the accurate FM core, not " + fmCore.configValue());
-        }
-        accurate.enableNativeCompatibleOutput(config);
+        ym.lockToAccurateForNativeOutput();
+        ym.accurateChipOrNull().enableNativeCompatibleOutput(config);
     }
 
     /** The FM chip's native-compatible output stage, or {@code null} when it is not enabled. */
     public NativeCompatiblePcmOutput nativeCompatibleOutput() {
-        return ym instanceof Ym2612Chip accurate ? accurate.nativeCompatibleOutput() : null;
+        Ym2612Chip accurate = ym.accurateChipOrNull();
+        return accurate != null ? accurate.nativeCompatibleOutput() : null;
     }
 
-    /** The FM core this synthesizer was built with. */
+    /** The currently active FM synthesis core. */
     public FmCoreSelection fmCore() {
-        return fmCore;
+        return ym.activeCore();
+    }
+
+    /** The requested target FM synthesis core (equals {@link #fmCore()} when not switching). */
+    public FmCoreSelection targetFmCore() {
+        return ym.targetCore();
+    }
+
+    /** Returns true while a live FM core switch is warming up or crossfading. */
+    public boolean isSwitchingFmCore() {
+        return ym.isSwitching();
+    }
+
+    /**
+     * Requests a live switch to {@code target}. The standby core is primed from
+     * the live register image, warmed up, crossfaded over 20 ms, and promoted.
+     */
+    public void setFmCore(FmCoreSelection target) {
+        ym.requestCore(target);
     }
 
     public double getOutputSampleRate() {
@@ -343,7 +356,8 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     @Override
     public void writePsg(Object source, int val) {
         psg.write(val);
-        if (ym instanceof Ym2612Chip accurate) {
+        Ym2612Chip accurate = ym.accurateChipOrNull();
+        if (accurate != null) {
             // The native-compatible stage (when enabled) mixes this byte the way GPGX's PSG does.
             accurate.nativeCompatiblePsgWrite(val);
         }

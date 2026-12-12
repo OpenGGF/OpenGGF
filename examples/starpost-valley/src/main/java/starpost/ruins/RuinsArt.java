@@ -41,10 +41,13 @@ public final class RuinsArt implements ChamberGen.Kits {
     private final Map<Integer, SceneSpriteSet> spikes = new HashMap<>();
     public final SceneSpriteSet explosion;
     private SceneSpriteSet bubbles;
-    private SceneSpriteSet surface;
+    private final Map<Integer, SceneSpriteSet> surfaces = new HashMap<>();
     private SceneSpriteSet greenBlock;
     private final SceneImage[] lavaSurface = new SceneImage[3];
-    private final SceneImage[] magma = new SceneImage[3];
+    private final int[][] magmaSource = new int[3][];
+    private final Map<Integer, SceneImage> magma = new HashMap<>();
+    /** v_oscillate+$A over its 360-frame period: oscillator 2 ({@code dc.w $80, 0}, speed 2, limit $20). */
+    private final byte[] magmaOscillation = magmaOscillation();
 
     public RuinsArt(Art art) {
         this(art, art::ticks);
@@ -130,8 +133,15 @@ public final class RuinsArt implements ChamberGen.Kits {
         return kit == null ? null : kit.kit.backdrop();
     }
 
+    /**
+     * The band under Labyrinth's water: sprites loaded for it take Pal_LZWater, cell for cell, as
+     * the VDP switches palettes at the water line. Pass it wherever a band picks a palette.
+     */
+    public static final int UNDERWATER = 3;
+
     /** A band's palette: its first act's four lines (badniks and hazards are coloured with it). */
     public int[] palette(int band) {
+        if (band == UNDERWATER) return lzWater();
         RomKit kit = romKit(RuinsRules.zone(band), 0);
         return kit == null ? art.ghzPalette : kit.kit.palette();
     }
@@ -162,6 +172,38 @@ public final class RuinsArt implements ChamberGen.Kits {
         return set;
     }
 
+    /** Pal_LZWater's 64 colours, read once. */
+    private int[] lzWater;
+    private int[] lzWater() {
+        if (lzWater == null) lzWater = s1.palette(PAL_LZ_WATER, 64);
+        return lzWater;
+    }
+    private final Map<Object, SceneSpriteSet> wet = new HashMap<>();
+    private final Map<Integer, SceneSpriteSet> rings = new HashMap<>();
+
+    /** A Sonic 1 sprite on the player's line 0 (animals): Pal_Sonic's cells to Pal_LZWater's line 0. */
+    public SceneSpriteSet wetPlayerLine(SceneSpriteSet dry) {
+        if (dry == null) return null;
+        return wet.computeIfAbsent(java.util.List.of(dry, "s1-line0"), k -> new WetSprites(dry,
+                java.util.Arrays.copyOf(art.ghzPalette, 16), java.util.Arrays.copyOf(lzWater(), 16)));
+    }
+
+    /**
+     * A Sonic 3 &amp; Knuckles sprite coloured with its player line (explosion, monitors) as it shows
+     * below the line: that line's cells take the host's underwater player line {@code waterLine}.
+     */
+    public SceneSpriteSet wetS3k(SceneSpriteSet dry, int[] waterLine) {
+        if (dry == null || waterLine == null) return dry;
+        return wet.computeIfAbsent(java.util.List.of(dry, java.util.Arrays.hashCode(waterLine)), k -> new WetSprites(dry,
+                java.util.Arrays.copyOf(art.aizPalette, 16), waterLine));
+    }
+
+    /** Sonic 1's ring (Nem_Ring, Map_Ring) on palette line 1 of the band's zone, as Obj25 draws it. */
+    public SceneSpriteSet ring(int band) {
+        art.requireOpen();
+        return rings.computeIfAbsent(band, b -> load(RomSpriteRequest.of(0x39A0E, Compression.NEMESIS, 0xA610, 1), palette(b)));
+    }
+
     /** The Buzz Bomber's missile (Map_Missile, palette line 1). */
     public SceneSpriteSet missile(int band) {
         art.requireOpen();
@@ -185,13 +227,14 @@ public final class RuinsArt implements ChamberGen.Kits {
         return bubbles;
     }
 
-    /** Labyrinth's water surface (Nem_Water, Map_Surf, palette line 2). */
-    public SceneSpriteSet surface() {
+    /**
+     * Labyrinth's water surface (Nem_Water, Map_Surf, palette line 2: Obj1B's Tile_Pal3), dry or
+     * {@link #UNDERWATER}.
+     */
+    public SceneSpriteSet surface(boolean underwater) {
         art.requireOpen();
-        if (surface == null) {
-            surface = load(RomSpriteRequest.of(0x302E6, Compression.NEMESIS, 0x11840, 2), palette(RuinsRules.LABYRINTH));
-        }
-        return surface;
+        int band = underwater ? UNDERWATER : RuinsRules.LABYRINTH;
+        return surfaces.computeIfAbsent(band, b -> load(RomSpriteRequest.of(0x302E6, Compression.NEMESIS, 0x11840, 2), palette(b)));
     }
 
     /** Marble Zone's smashable green block (Nem_MzBlock, Map_Smab, palette line 2). */
@@ -210,25 +253,75 @@ public final class RuinsArt implements ChamberGen.Kits {
     public SceneImage lavaSurface(int frame) {
         art.requireOpen();
         if (lavaSurface[frame] == null) {
-            lavaSurface[frame] = lavaTiles(0x67516, frame * 8, 2);
+            lavaSurface[frame] = lavaTiles(0x67516, frame * 8, 4, 2, true);
         }
         return lavaSurface[frame];
     }
 
-    /** The magma under it (Art_MzLava2: 4x4 tiles a frame, following the surface's frame). */
-    public SceneImage magma(int frame) {
+    /**
+     * The magma under it at a level tick. Art_MzLava2 is not tiles: each of its three frames is a
+     * 32x32 bitmap of 16-byte rows. AniArt_MZ_Magma (s1disasm _inc/AnimateLevelGfx.asm) rebuilds
+     * 16 tiles every second frame as four 8-pixel columns, each taking every row's bytes from
+     * {@code (v_oscillate+$A + 4 * column) & $F} onwards (wrapping in the row), with the source
+     * frame following the lava surface's.
+     */
+    public SceneImage magma(int frame, long ticks) {
         art.requireOpen();
-        if (magma[frame] == null) {
-            magma[frame] = lavaTiles(0x67816, frame * 16, 4);
+        int osc = magmaOscillation[(int) ((ticks & ~1L) % magmaOscillation.length)] & 0xFF;
+        int key = frame * 16 + (osc & 0x0F);
+        SceneImage image = magma.get(key);
+        if (image != null) {
+            return image;
         }
-        return magma[frame];
+        if (magmaSource[frame] == null) {
+            // The frame's 16 "tiles" in ROM order; tile k holds source rows 2k and 2k+1.
+            SceneImage raw = lavaTiles(0x67816, frame * 16, 16, 1, false);
+            if (raw == null) {
+                return null;
+            }
+            int[] source = new int[32 * 32];
+            for (int row = 0; row < 32; row++) {
+                for (int x = 0; x < 32; x++) {
+                    int b = row * 16 + x / 2;
+                    int tile = b / 32, offset = b % 32;
+                    source[row * 32 + x] = raw.pixel(tile * 8 + (offset % 4) * 2 + x % 2, offset / 4);
+                }
+            }
+            magmaSource[frame] = source;
+        }
+        int[] source = magmaSource[frame], out = new int[32 * 32];
+        for (int column = 0; column < 4; column++) {
+            int shift = ((osc + 4 * column) & 0x0F) * 2;
+            for (int row = 0; row < 32; row++) {
+                for (int x = 0; x < 8; x++) {
+                    out[row * 32 + column * 8 + x] = source[row * 32 + ((shift + x) & 31)];
+                }
+            }
+        }
+        image = new SceneImage(32, 32, out);
+        magma.put(key, image);
+        return image;
     }
 
-    private SceneImage lavaTiles(int address, int first, int heightTiles) {
+    private static byte[] magmaOscillation() {
+        byte[] table = new byte[360];
+        int value = 0x80, delta = 0;
+        boolean down = false;
+        for (int i = 0; i < table.length; i++) {
+            delta = (delta + (down ? -2 : 2)) & 0xFFFF;
+            value = (value + delta) & 0xFFFF;
+            int high = value >> 8;
+            down = high >= 0x20; // OscillateNumDo flips at the limit both ways
+            table[i] = (byte) high;
+        }
+        return table;
+    }
+
+    private SceneImage lavaTiles(int address, int first, int widthTiles, int heightTiles, boolean columnMajor) {
         int[] line = new int[16];
         System.arraycopy(palette(RuinsRules.MARBLE), 48, line, 0, 16);
         return failures.load("ruins:tiles:" + address + ":" + first,
-                () -> s1.tiles(address, Compression.UNCOMPRESSED, first, 4, heightTiles, true, line));
+                () -> s1.tiles(address, Compression.UNCOMPRESSED, first, widthTiles, heightTiles, columnMajor, line));
     }
 
     private SceneSpriteSet load(RomSpriteRequest request, int[] palette) {

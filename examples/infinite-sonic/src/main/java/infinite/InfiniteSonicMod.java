@@ -129,6 +129,7 @@ public final class InfiniteSonicMod implements GgfMod {
             // CONTINUE revives in place, so every load starts a fresh run at 1x.
             clock.reset();
             session.reset();
+            session.unbindObjects();
             rewind.reset();
             run = new CourseRun(System.nanoTime());
             if (!active) return super.loadLevelOverride(index);
@@ -161,8 +162,7 @@ public final class InfiniteSonicMod implements GgfMod {
         }
         /** The course's controller as currently restored, or null off the course. */
         private CourseController courseController() {
-            var level = active ? GameServices.levelOrNull() : null;
-            var objects = level == null ? null : level.getObjectManager();
+            var objects = active ? session.activeObjects() : null;
             if (objects == null) return null;
             for (var object : objects.getActiveObjects()) {
                 if (object instanceof CourseController course) return course;
@@ -202,34 +202,9 @@ public final class InfiniteSonicMod implements GgfMod {
             if (stock == null) return null;
             if (title == null || title.base() != stock) {
                 title = new TitleWordmark(stock, courseZoneNames(), new LeaderboardScreen(courseZoneNames(), this::leaderboard),
-                        this::titleLevel, this::titleCameraY);
+                        base().getZoneRegistry(), COURSE_ZONES);
             }
             return title;
-        }
-        // Act 1 of each course zone, read once for the title background; empty if it could not be read.
-        private final java.util.Map<Integer, java.util.Optional<Level>> titleLevels = new java.util.HashMap<>();
-        private Game titleGame;
-        /**
-         * A course zone's stock act 1, for its title background. Uses its own {@code Sonic1} reader
-         * rather than createGame, which would replace the session's PLC service.
-         */
-        private Level titleLevel(int zone) {
-            if (zone < 0 || zone >= COURSE_ZONES) return null;
-            return titleLevels.computeIfAbsent(zone, z -> {
-                try {
-                    if (titleGame == null) titleGame = new com.openggf.game.sonic1.Sonic1(GameServices.rom().getRom());
-                    return java.util.Optional.of(titleGame.loadLevel(base().getZoneRegistry().getLevelDataForZone(z).get(0).levelIndex()));
-                } catch (IOException | RuntimeException e) {
-                    java.util.logging.Logger.getLogger(InfiniteSonicMod.class.getName())
-                            .log(java.util.logging.Level.WARNING, "No title background for zone " + z, e);
-                    return java.util.Optional.empty();
-                }
-            }).orElse(null);
-        }
-        /** The camera Y the title shows a zone's background for: framing its stock act 1 start. */
-        private int titleCameraY(int zone) {
-            var act = base().getZoneRegistry().getLevelDataForZone(zone).get(0);
-            return Math.max(0, act.startY() - 112);
         }
         private List<String> courseZoneNames() {
             var registry = base().getZoneRegistry();

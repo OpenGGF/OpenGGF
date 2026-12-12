@@ -27,6 +27,8 @@ public final class DayEndScreen implements Screen {
     private final List<Item> items = new ArrayList<>();
     private final List<Integer> counts = new ArrayList<>();
     private int paid;
+    /** Rings dropped by fainting (shown under the heading). */
+    private int lost;
     private long started;
     private long phaseAt;
     private boolean applied;
@@ -44,7 +46,10 @@ public final class DayEndScreen implements Screen {
             items.add(game.item(e.getKey()));
             counts.add(e.getValue());
         }
+        int before = game.rings;
         paid = game.sleep(fainted);
+        lost = Math.max(0, before + paid - game.rings);
+        shell.clearToasts();   // the world's last toasts and pickups belong to the day that ended
         shell.save();
         started = shell.ticks;
         phaseAt = shell.ticks;
@@ -86,13 +91,16 @@ public final class DayEndScreen implements Screen {
             SceneSprite sign = shell.art.signpost.frame(frame);
             canvas.draw(sign, w / 2f, 64, SceneDraw.plain().withScale(1));
         }
+        int listY = 118;
         if (fainted) {
-            Text.centred(canvas, game.farmer.toUpperCase() + " PASSED OUT", 100, Text.YELLOW);
+            Text.centred(canvas, game.farmer.toUpperCase() + " PASSED OUT", 96, Text.YELLOW);
+            Text.centred(canvas, (lost > 0 ? "DROPPED " + lost + " RINGS. " : "") + "HALF MOMENTUM", 108, Text.RED);
+            listY = 122;
         } else {
             // The ending-credits letters are clear around each stroke, so they sit straight on the sky.
             shell.art.creditsFont.centred(canvas, HEADING, 94, SceneDraw.plain());
         }
-        int y = 118;
+        int y = listY;
         int total = 0;
         for (int i = 0; i < items.size() && y < h - 30; i++) {
             long shown = age - 60 - i * COUNT_TICKS * 4L;
@@ -112,7 +120,7 @@ public final class DayEndScreen implements Screen {
             Text.right(canvas, paid + " RINGS", w / 2 + 140, y + 6, Text.YELLOW);
         }
         if (items.isEmpty() && age > 60) {
-            Text.centred(canvas, "NOTHING SHIPPED TODAY", 118, Text.GREY);
+            Text.centred(canvas, "NOTHING SHIPPED TODAY", listY, Text.GREY);
         }
     }
 }

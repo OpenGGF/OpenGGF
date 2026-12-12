@@ -574,8 +574,8 @@ sfx:
 loops through decoded EOF — the simplest legal loop declaration (see
 [Music packs](../music-packs.md#audioaudio-manifestyaml) for the full loop-position
 rule). Encoding the OGG is the one non-hermetic step in this sample's asset
-pipeline: the offline generator
-([`SamplePlatformerAssetGenerator`](../../../src/test/java/com/openggf/tools/modsdk/SamplePlatformerAssetGenerator.java))
+pipeline: the sample's offline asset generator
+([sample-platformer source](../../../src/test/resources/mods/sample-platformer-src/README.md))
 writes a deterministic WAV chiptune arpeggio, and the checked-in
 `audio/zone-theme.ogg` was produced exactly once, by hand, with:
 

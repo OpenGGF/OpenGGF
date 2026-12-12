@@ -119,7 +119,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         phase=1;timer=120;
         applyPalette(Sonic3kConstants.PAL_SOZ_MINIBOSS_FADE_ADDR);
         services().playMusic(Sonic3kSmpsConstants.CMD_FADE_OUT); // cmd_FadeOut, Obj_SOZMiniboss at $76A56.
-        if(services().renderManager()!=null && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider art)
+        if(services().renderManager()!=null && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider art)
             art.ensureBossExplosionArtLoaded();
     }
     private void waitCallback(){timer=(short)(timer-1);if(timer<0)runCallback();}

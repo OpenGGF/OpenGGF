@@ -221,11 +221,26 @@ public abstract class AbstractLevelInitProfile implements LevelInitProfile {
     // state reset, camera, level events, sidekick, title card).
     // Subclasses override individual factories for game-specific behavior.
 
-    /** Step 14: Restore checkpoint state after loadLevel() clears it. */
+    /**
+     * Step 14: Restore checkpoint state after loadLevel() clears it, including
+     * the banked act timer. A fresh level state starts at zero, and the ROM's
+     * checkpoint-load routine is what puts {@code Saved_Timer} back into
+     * {@code Timer}. In S2, {@code LevelSizeLoad} (s2.asm:14665-14776) calls
+     * {@code Obj79_LoadData} (s2.asm:44776-44786) when {@code Last_star_pole_hit}
+     * is set, after {@code Level_ClrHUD} (s2.asm:4969-4974) skipped the timer
+     * clear. S1 and S3K use the same three instructions; see
+     * {@link CheckpointState}.
+     */
     protected InitStep restoreCheckpointStep(LevelLoadContext ctx) {
         return new InitStep("RestoreCheckpoint",
             "S1: Lamp_LoadInfo, S2: Obj79_LoadData, S3K: Saved_zone_and_act restore",
-            () -> GameServices.level().restoreCheckpointState(ctx));
+            () -> {
+                LevelManager level = GameServices.level();
+                level.restoreCheckpointState(ctx);
+                if (level.getCheckpointState() instanceof CheckpointState checkpoint) {
+                    checkpoint.reinstateActTimerForLoad(ctx);
+                }
+            });
     }
 
     /** Step 15: Set player position from checkpoint or level start. */

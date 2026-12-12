@@ -12,6 +12,9 @@ import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.rings.RingManager;
+import com.openggf.level.rings.RingManagerInternalAccess;
+import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
@@ -77,6 +80,8 @@ public final class TraceSegmentCarriedStateImport {
     private static final int LIGHTNING_SHIELD = 1 << 5;
     private static final int BUBBLE_SHIELD = 1 << 6;
     private static final int SAVED_SHIELD_MASK = FIRE_SHIELD | LIGHTNING_SHIELD | BUBBLE_SHIELD;
+    /** The recorder's Player 1 slot label (s3k-aux-events.md section 3.10). */
+    static final String PLAYER_1_SLOT_LABEL = "sonic";
 
     private TraceSegmentCarriedStateImport() {
     }
@@ -182,7 +187,7 @@ public final class TraceSegmentCarriedStateImport {
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
-                List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+                List.of(), List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
         if (derived) {
             applyEmeraldState(carried);
         } else if (count != null && GameServices.gameStateOrNull() != null) {
@@ -418,8 +423,8 @@ public final class TraceSegmentCarriedStateImport {
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(
-                    null, null, null, null, null, List.of(), List.of(), null, null, null, null,
-                    meta.lastStarPostHit(), null, null, null, null, null, List.of(),
+                    null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null,
+                    null, meta.lastStarPostHit(), null, null, null, null, null, List.of(),
                     List.of("no run manifest names this segment"));
         }
         RunContext run = located.get();
@@ -479,6 +484,10 @@ public final class TraceSegmentCarriedStateImport {
         List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors =
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? brokenMonitorsInKeptRespawnTable(run, target, meta, unresolved)
+                        : List.of();
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> consumedLayoutRings =
+                "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
+                        ? consumedRingsInKeptRingStatusTable(run, target, meta, unresolved)
                         : List.of();
         Integer aizVineAngle =
                 ("level".equals(segment.kind()) || "bonus_stage".equals(segment.kind()))
@@ -552,7 +561,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 provenance, rings, chaos, emeraldStates, superCount,
                 ringArray != null ? List.of() : giantRings,
-                brokenMonitors, aizVineAngle,
+                brokenMonitors, consumedLayoutRings, aizVineAngle,
                 null, cursor, superSet, meta.lastStarPostHit(), restore, lives,
                 ringArray, recordedCursor,
                 "s3k".equals(run.manifest().game()) && "level".equals(segment.kind())
@@ -844,6 +853,207 @@ public final class TraceSegmentCarriedStateImport {
         return List.copyOf(broken);
     }
 
+    /**
+     * Layout rings consumed earlier while the {@code Ring_status_table} this load
+     * keeps was live. {@code Load_Rings}' first routine calls {@code sub_EB1A},
+     * which wipes the table unless {@code Respawn_table_keep} is set
+     * (loc_E8BE, sonic3k.asm:18268-18270; sub_EB1A, 18599-18609). The level
+     * init decides the flag before {@code Load_Rings} runs (loc_63B4 to
+     * loc_6400, sonic3k.asm:7826-7851, ahead of 7883).
+     *
+     * <p>The walk follows the table's life back from the destination through the
+     * level segments before it, using each one's recorded level-mode
+     * {@code zone_act_state} timeline (the manifest names only where a segment
+     * starts):
+     * <ul>
+     * <li>A segment that ends in the destination's zone and act contributes the
+     * {@code ring_consumed} events of that final phase. If the phase began
+     * mid-segment, a seamless act reload began it, and every such reload clears
+     * {@code Rings_manager_routine} and {@code Respawn_table_keep} together, so
+     * the next {@code Load_Rings} wiped the table there (loc_4FD62,
+     * sonic3k.asm:104776-104784; the same pair at 105804-105806 and the other
+     * act-transition events): the walk ends. Otherwise the segment's own load
+     * decides, as for the monitors.</li>
+     * <li>A segment that ends in another layout held the same kept table in
+     * between (for example the Hidden Palace shrine, $1701, which keeps it). With
+     * no ring consumed there it is transparent and its own load decides; a
+     * consumed ring there indexes another layout's words, so the walk stops with
+     * the rest unresolved.</li>
+     * </ul>
+     */
+    private static List<TraceSegmentCarriedState.ConsumedLayoutRing>
+            consumedRingsInKeptRingStatusTable(RunContext run, int target, TraceMetadata meta,
+                                               List<String> unresolved) {
+        List<TraceRunManifest.Segment> segments = run.manifest().segments();
+        TraceRunManifest.Segment destination = segments.get(target);
+        Boolean kept = respawnTableKeptAtLoad(destination, meta);
+        if (kept == null) {
+            unresolved.add("Ring_status_table: entry Respawn_table_keep not recorded");
+            return List.of();
+        }
+        if (!kept) {
+            return List.of();
+        }
+        List<LevelActPhase> destinationPhases =
+                recordedLevelActPhases(run.runDir().resolve(destination.dir()), destination);
+        if (destinationPhases.isEmpty()) {
+            unresolved.add("Ring_status_table: destination zone and act not recorded");
+            return List.of();
+        }
+        LevelActPhase layout = destinationPhases.get(0);
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> consumed = new ArrayList<>();
+        boolean reachedClearingLoad = false;
+        boolean complete = true;
+        for (int i = target - 1; i >= 0; i--) {
+            TraceRunManifest.Segment s = segments.get(i);
+            if (!"level".equals(s.kind())) {
+                continue;
+            }
+            Path dir = run.runDir().resolve(s.dir());
+            TraceMetadata predecessor = segmentMetadata(dir);
+            List<LevelActPhase> phases = recordedLevelActPhases(dir, s);
+            if (phases.isEmpty()) {
+                unresolved.add("Ring_status_table: zone and act of " + s.dir()
+                        + " not recorded; rings consumed before it are unknown");
+                complete = false;
+                break;
+            }
+            LevelActPhase last = phases.get(phases.size() - 1);
+            boolean sameLayout = last.zone() == layout.zone() && last.act() == layout.act();
+            if (predecessor == null || !predecessor.hasPerFrameRingConsumed()) {
+                unresolved.add("Ring_status_table: " + s.dir()
+                        + " has no recorded ring_consumed events; rings consumed there are unknown");
+                complete = false;
+                if (!sameLayout) {
+                    break;
+                }
+            } else {
+                List<TraceSegmentCarriedState.ConsumedLayoutRing> events =
+                        recordedRingConsumptions(dir, s.dir());
+                List<TraceSegmentCarriedState.ConsumedLayoutRing> inPhase = new ArrayList<>();
+                for (TraceSegmentCarriedState.ConsumedLayoutRing ring : events) {
+                    if (last.frame() == 0 || ring.frame() > last.frame()) {
+                        inPhase.add(ring);
+                    } else if (ring.frame() == last.frame()) {
+                        unresolved.add("Ring_status_table: " + s.dir() + " consumed a ring on the"
+                                + " row of its act switch (f" + ring.frame() + "); it is not carried");
+                    }
+                }
+                if (!sameLayout && !inPhase.isEmpty()) {
+                    unresolved.add("Ring_status_table: " + s.dir() + " consumed rings of another"
+                            + " layout in the kept table; rings consumed before it are unknown");
+                    complete = false;
+                    break;
+                }
+                consumed.addAll(inPhase);
+            }
+            if (last.frame() > 0) {
+                // A seamless act reload began the final phase and wiped the table.
+                reachedClearingLoad = true;
+                break;
+            }
+            Boolean predecessorKept = respawnTableKeptAtLoad(s, predecessor);
+            if (predecessorKept == null) {
+                unresolved.add("Ring_status_table: Respawn_table_keep not recorded at "
+                        + s.dir() + "; rings consumed before it are unknown");
+                complete = false;
+                break;
+            }
+            if (!predecessorKept) {
+                reachedClearingLoad = true;
+                break;
+            }
+        }
+        if (!reachedClearingLoad && complete) {
+            unresolved.add("Ring_status_table: no recorded load that cleared the table"
+                    + " precedes this one; earlier consumed rings are unknown");
+        }
+        if (!consumed.isEmpty() || reachedClearingLoad) {
+            // The recorder's first row of each segment is its diff baseline.
+            unresolved.add("Ring_status_table: a ring consumed on a predecessor's first"
+                    + " recorded row has no ring_consumed event");
+        }
+        return List.copyOf(consumed);
+    }
+
+    /** A level-mode zone and act (0-based) a segment held from {@code frame} on. */
+    record LevelActPhase(int frame, int zone, int act) {
+    }
+
+    /** {@code Game_mode} $0C: {@code GameMode_Level} (sonic3k.asm:450). */
+    private static final int GAME_MODE_LEVEL = 0x0C;
+
+    /**
+     * The recorded level-mode {@code zone_act_state} changes of a segment, in
+     * order. Without any, the manifest's own zone and act from frame 0.
+     */
+    static List<LevelActPhase> recordedLevelActPhases(Path segmentDir,
+                                                      TraceRunManifest.Segment segment) {
+        List<LevelActPhase> phases = new ArrayList<>();
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        if (aux != null) {
+            try (BufferedReader reader = TraceFiles.openReader(aux)) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (!line.contains("\"zone_act_state\"")) {
+                        continue;
+                    }
+                    int zone = parseHex(stringValue(line, "actual_zone_id"));
+                    int act = parseHex(stringValue(line, "actual_act"));
+                    int mode = parseHex(stringValue(line, "game_mode"));
+                    int frame = leadingFrame(line);
+                    if (zone < 0 || act < 0 || mode != GAME_MODE_LEVEL || frame < 0) {
+                        continue;
+                    }
+                    LevelActPhase previous = phases.isEmpty() ? null : phases.get(phases.size() - 1);
+                    if (previous == null || previous.zone() != zone || previous.act() != act) {
+                        phases.add(new LevelActPhase(phases.isEmpty() ? 0 : frame, zone, act));
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        if (phases.isEmpty() && segment != null && segment.zoneId() != null && segment.act() != null) {
+            phases.add(new LevelActPhase(0, segment.zoneId(), Math.max(0, segment.act() - 1)));
+        }
+        return List.copyOf(phases);
+    }
+
+    /**
+     * The {@code ring_consumed} aux events of one segment: the
+     * {@code Ring_status_table} index, the layout ring's position and the kind
+     * ({@code touch}, loc_EAC6, sonic3k.asm:18549; {@code attract}, 18588).
+     */
+    static List<TraceSegmentCarriedState.ConsumedLayoutRing> recordedRingConsumptions(
+            Path segmentDir, String dirName) {
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        if (aux == null) {
+            return List.of();
+        }
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings = new ArrayList<>();
+        try (BufferedReader reader = TraceFiles.openReader(aux)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.contains("\"ring_consumed\"")) {
+                    continue;
+                }
+                int index = parseHex(stringValue(line, "index"));
+                int x = parseHex(stringValue(line, "x"));
+                int y = parseHex(stringValue(line, "y"));
+                String kind = stringValue(line, "kind");
+                if (index < 0 || x < 0 || y < 0 || kind == null) {
+                    continue;
+                }
+                rings.add(new TraceSegmentCarriedState.ConsumedLayoutRing(
+                        dirName, index, x, y, leadingFrame(line), kind));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return List.copyOf(rings);
+    }
+
     /** {@code ChangeRingFrame}: {@code addi.w #$180,(AIZ_vine_angle).w} (sonic3k.asm:9729). */
     static final int AIZ_VINE_ANGLE_STEP = 0x180;
     /** Title_Screen's demo wait, {@code 15*60} frames (sonic3k.asm:5552). */
@@ -901,6 +1111,11 @@ public final class TraceSegmentCarriedStateImport {
                 return null;
             }
             firstLevelRow = false;
+            if (counter.wrapped()) {
+                unresolved.add("AIZ_vine_angle: " + s.dir() + " drops Level_frame_counter from $FFFF;"
+                        + " a 16-bit wrap and a reload are indistinguishable there");
+                return null;
+            }
             if (counter.first() != 1) {
                 unresolved.add("AIZ_vine_angle: " + s.dir() + " starts at Level_frame_counter "
                         + counter.first() + ", not its load's first iteration");
@@ -927,10 +1142,13 @@ public final class TraceSegmentCarriedStateImport {
      * One segment's recorded {@code Level_frame_counter} column: the first value,
      * ChangeRingFrame calls in the epochs that a reload closed inside the
      * segment (maximum - 1 each), and the maximum of the epoch still open at its
-     * last row.
+     * last row. {@code Level_frame_counter} is a word ({@code addq.w},
+     * sonic3k.asm:7921), so after $FFFF iterations it wraps to 0, which a reload
+     * also shows; {@code wrapped} flags any drop from $FFFF so the caller reports
+     * the count as unresolved instead of closing an epoch on it.
      */
     record LevelLoopCounter(int first, int firstVblankCounter, long closedEpochIterations,
-            int openEpochMax) { }
+            int openEpochMax, boolean wrapped) { }
 
     static LevelLoopCounter recordedLevelLoopCounter(Path segmentDir) {
         Path physics = TraceFiles.resolve(segmentDir, "physics.csv");
@@ -953,6 +1171,7 @@ public final class TraceSegmentCarriedStateImport {
             int previous = 0;
             int epochMax = 0;
             long closed = 0;
+            boolean wrapped = false;
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] cells = line.split(",");
@@ -961,6 +1180,7 @@ public final class TraceSegmentCarriedStateImport {
                     first = value;
                     firstVblank = Integer.parseInt(cells[vblankColumn].trim(), 16);
                 } else if (value < previous) {
+                    wrapped |= previous == 0xFFFF;
                     closed += Math.max(0, epochMax - 1);
                     epochMax = 0;
                 }
@@ -968,7 +1188,7 @@ public final class TraceSegmentCarriedStateImport {
                 previous = value;
             }
             return first == null ? null
-                    : new LevelLoopCounter(first, firstVblank, closed, epochMax);
+                    : new LevelLoopCounter(first, firstVblank, closed, epochMax, wrapped);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -1025,18 +1245,48 @@ public final class TraceSegmentCarriedStateImport {
      * break, which sets its respawn bit 0 (sonic3k.asm:40710); a monitor that
      * loads broken stays at routine $02 (sonic3k.asm:40510-40518). The
      * recorder samples slots near the player, and a break needs player
-     * contact. At import each break is confirmed against the loaded level's
-     * monitor placements (same position).
+     * contact. This scan does not filter by object type: any slot stepping
+     * from $02 to $04 in place is collected. The monitor filter is applied at
+     * import, where each break is confirmed against the loaded level's monitor
+     * placements (same position).
      */
-    static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
-            Path segmentDir, String dirName) {
+    private record AuxObjectScanKey(Path path, long lastModifiedMillis, long sizeBytes, String dirName) {}
+
+    private record AuxObjectScan(
+            List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors,
+            List<TraceSegmentCarriedState.ConsumedGiantRing> giantRingTouches) {}
+
+    private static final int MAX_AUX_SCAN_CACHE_ENTRIES = 512;
+    private static final java.util.concurrent.ConcurrentHashMap<AuxObjectScanKey, AuxObjectScan>
+            AUX_OBJECT_SCAN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static AuxObjectScan scanRecordedAuxObjects(Path segmentDir, String dirName) {
         Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
         if (aux == null) {
-            return List.of();
+            return new AuxObjectScan(List.of(), List.of());
+        }
+        Path normalized = aux.toAbsolutePath().normalize();
+        AuxObjectScanKey key;
+        try {
+            key = new AuxObjectScanKey(
+                    normalized,
+                    Files.getLastModifiedTime(normalized).toMillis(),
+                    Files.size(normalized),
+                    dirName);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        AuxObjectScan cached = AUX_OBJECT_SCAN_CACHE.get(key);
+        if (cached != null) {
+            return cached;
         }
         java.util.Map<String, TraceSegmentCarriedState.BrokenMonitor> breaks =
                 new java.util.LinkedHashMap<>();
         java.util.Map<Integer, String> mainAt = new java.util.HashMap<>();
+        java.util.Map<String, TraceSegmentCarriedState.ConsumedGiantRing> touches =
+                new java.util.LinkedHashMap<>();
+        java.util.Map<String, Set<Integer>> slotsThisFrame = new java.util.HashMap<>();
+        int currentFrame = Integer.MIN_VALUE;
         try (BufferedReader reader = TraceFiles.openReader(aux)) {
             String line;
             while ((line = reader.readLine()) != null) {
@@ -1046,25 +1296,53 @@ public final class TraceSegmentCarriedStateImport {
                 int slot = parseHex(stringValue(line, "slot"));
                 int x = parseHex(stringValue(line, "x"));
                 int y = parseHex(stringValue(line, "y"));
-                int routine = parseHex(stringValue(line, "routine"));
-                if (slot < 0 || x < 0 || y < 0 || routine < 0) {
+                if (slot < 0 || x < 0 || y < 0) {
                     continue;
                 }
-                String position = x + ":" + y;
-                if (routine == 0x04 && position.equals(mainAt.get(slot))) {
-                    breaks.putIfAbsent(position, new TraceSegmentCarriedState.BrokenMonitor(
-                            dirName, x, y, leadingFrame(line)));
+                int frame = leadingFrame(line);
+                if (frame != currentFrame) {
+                    slotsThisFrame.clear();
+                    currentFrame = frame;
                 }
-                if (routine == 0x02) {
-                    mainAt.put(slot, position);
-                } else {
-                    mainAt.remove(slot);
+                int routine = parseHex(stringValue(line, "routine"));
+                if (routine >= 0) {
+                    String position = x + ":" + y;
+                    if (routine == 0x04 && position.equals(mainAt.get(slot))) {
+                        breaks.putIfAbsent(position, new TraceSegmentCarriedState.BrokenMonitor(
+                                dirName, x, y, frame));
+                    }
+                    if (routine == 0x02) {
+                        mainAt.put(slot, position);
+                    } else {
+                        mainAt.remove(slot);
+                    }
+                }
+                int subtype = parseHex(stringValue(line, "subtype"));
+                if (subtype >= 0) {
+                    String keyStr = x + ":" + y + ":" + subtype;
+                    Set<Integer> slots = slotsThisFrame.computeIfAbsent(keyStr, k -> new LinkedHashSet<>());
+                    if (slots.add(slot) && slots.size() == 2) {
+                        touches.putIfAbsent(keyStr, new TraceSegmentCarriedState.ConsumedGiantRing(
+                                dirName, x, y, subtype, frame));
+                    }
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return List.copyOf(breaks.values());
+        AuxObjectScan scanned = new AuxObjectScan(
+                List.copyOf(breaks.values()),
+                List.copyOf(touches.values()));
+        if (AUX_OBJECT_SCAN_CACHE.size() >= MAX_AUX_SCAN_CACHE_ENTRIES) {
+            AUX_OBJECT_SCAN_CACHE.clear();
+        }
+        AUX_OBJECT_SCAN_CACHE.put(key, scanned);
+        return scanned;
+    }
+
+    static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
+            Path segmentDir, String dirName) {
+        return scanRecordedAuxObjects(segmentDir, dirName).brokenMonitors();
     }
 
     /**
@@ -1084,43 +1362,7 @@ public final class TraceSegmentCarriedStateImport {
      */
     static List<TraceSegmentCarriedState.ConsumedGiantRing> recordedGiantRingTouches(
             Path segmentDir, String dirName) {
-        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
-        if (aux == null) {
-            return List.of();
-        }
-        java.util.Map<String, TraceSegmentCarriedState.ConsumedGiantRing> touches =
-                new java.util.LinkedHashMap<>();
-        java.util.Map<String, Set<Integer>> slotsThisFrame = new java.util.HashMap<>();
-        int currentFrame = Integer.MIN_VALUE;
-        try (BufferedReader reader = TraceFiles.openReader(aux)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (!line.contains("\"object_state\"")) {
-                    continue;
-                }
-                int frame = leadingFrame(line);
-                if (frame != currentFrame) {
-                    slotsThisFrame.clear();
-                    currentFrame = frame;
-                }
-                int slot = parseHex(stringValue(line, "slot"));
-                int x = parseHex(stringValue(line, "x"));
-                int y = parseHex(stringValue(line, "y"));
-                int subtype = parseHex(stringValue(line, "subtype"));
-                if (slot < 0 || x < 0 || y < 0 || subtype < 0) {
-                    continue;
-                }
-                String key = x + ":" + y + ":" + subtype;
-                Set<Integer> slots = slotsThisFrame.computeIfAbsent(key, k -> new LinkedHashSet<>());
-                if (slots.add(slot) && slots.size() == 2) {
-                    touches.putIfAbsent(key, new TraceSegmentCarriedState.ConsumedGiantRing(
-                            dirName, x, y, subtype, frame));
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return List.copyOf(touches.values());
+        return scanRecordedAuxObjects(segmentDir, dirName).giantRingTouches();
     }
 
     /** A top-level scalar of one aux JSON line, unquoted, or {@code null}. */
@@ -1186,14 +1428,21 @@ public final class TraceSegmentCarriedStateImport {
         }
     }
 
-    private static Integer recordedEntryShield(TraceData trace) {
+    /**
+     * Player 1's recorded entry shield bits. The recorder labels its fixed
+     * player slots, not the character in them: {@code interact_state} reports
+     * the Player 1 SST as {@code "sonic"} and the sidekick SST as
+     * {@code "tails"} whatever the main character is (s3k-aux-events.md
+     * section 3.10; the recorder's write is a literal {@code "sonic"}), so a
+     * Tails or Knuckles main's shield is on the {@code "sonic"} row.
+     */
+    static Integer recordedEntryShield(TraceData trace) {
         if (trace.frameCount() == 0) {
             return null;
         }
-        String main = trace.metadata().mainCharacter();
         for (TraceEvent event : trace.getEventsForFrame(0)) {
             if (event instanceof TraceEvent.InteractState state
-                    && main != null && main.equalsIgnoreCase(state.character())) {
+                    && PLAYER_1_SLOT_LABEL.equalsIgnoreCase(state.character())) {
                 return state.statusSecondary() & SAVED_SHIELD_MASK;
             }
         }
@@ -1205,7 +1454,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 base.provenance(), base.ringCount(), base.chaosEmeraldCount(),
                 base.emeraldStates(), base.superEmeraldCount(), base.consumedGiantRings(),
-                base.brokenMonitors(), base.aizVineAngleWord(),
+                base.brokenMonitors(), base.consumedLayoutRings(), base.aizVineAngleWord(),
                 shield, base.specialStageCursor(), base.superEmeraldStageSet(),
                 base.lastStarPostHit(), base.entryRestore(), base.lifeCount(),
                 base.collectedSpecialRingArray(), base.recordedSpecialStageCursor(),
@@ -1382,6 +1631,7 @@ public final class TraceSegmentCarriedStateImport {
         // After the entry camera snap, which re-seats placement from the load's
         // kept table, and before the first object pass builds any monitor.
         applyBrokenMonitors(carried);
+        applyConsumedLayoutRings(carried);
         applyAizVineAngle(carried);
         if (carried.entryRestore() == null) {
             return;
@@ -1467,6 +1717,33 @@ public final class TraceSegmentCarriedStateImport {
                 }
             }
         }
+    }
+
+    /**
+     * Marks each derived consumed layout ring collected on the fresh ring
+     * manager, as the kept {@code Ring_status_table} word leaves it: nonzero, so
+     * {@code Test_Ring_Collisions} skips it (Test_Ring_Collisions_NextRing,
+     * sonic3k.asm:18514-18516) and the
+     * draw never shows it. A position that is not a loaded layout ring is
+     * ignored.
+     */
+    private static void applyConsumedLayoutRings(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        RingManager rings = level == null ? null : level.getRingManager();
+        if (carried.consumedLayoutRings().isEmpty() || rings == null) {
+            return;
+        }
+        java.util.BitSet kept = new java.util.BitSet();
+        for (TraceSegmentCarriedState.ConsumedLayoutRing ring : carried.consumedLayoutRings()) {
+            RingSpawn spawn = rings.resolveCanonicalSpawn(ring.x(), ring.y());
+            if (spawn != null) {
+                int index = RingManagerInternalAccess.spawnIndexForRewind(rings, spawn);
+                if (index >= 0) {
+                    kept.set(index);
+                }
+            }
+        }
+        rings.restoreRingStatusTable(kept.toLongArray());
     }
 
     /**

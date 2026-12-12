@@ -1,6 +1,5 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
 import java.util.ArrayList;
 import java.util.List;
 import typinghog.core.Prompt;
@@ -160,8 +159,8 @@ public final class Encounter {
     Boss bossFight() { return bossFight; }
 
     /** True when {@code target} belongs to something inside the camera view (or to the boss). */
-    boolean onScreen(int target) {
-        var camera = com.openggf.game.GameServices.camera();
+    boolean onScreen(Course course, int target) {
+        var camera = course.camera();
         int left = camera.getX() + 8, right = camera.getX() + camera.getWidth() - 8;
         if (bossFight != null && bossFight.owns(target)) return true;
         for (Enemy enemy : enemies) {
@@ -208,7 +207,7 @@ public final class Encounter {
     }
 
     private void spawn(Course course, Arrival arrival, int px, int py) {
-        var camera = GameServices.camera();
+        var camera = course.camera();
         int width = camera.getWidth();
         int x = arrival.fromLeft() ? camera.getX() - SPAWN_MARGIN : camera.getX() + width + SPAWN_MARGIN;
         Species species = arrival.species();
@@ -234,10 +233,10 @@ public final class Encounter {
      * slopes, so a fixed height would float or sink it. A read-only terrain query on a mod-drawn
      * badnik; the stock world is untouched.
      */
-    private static void followFloor(Enemy enemy, Species species) {
+    private static void followFloor(Course course, Enemy enemy, Species species) {
         int feet = enemy.y() + species.halfHeight();
-        var floor = com.openggf.physics.ObjectTerrainUtils.checkFloorDist(enemy.x(), feet);
-        if (!floor.foundSurface() || Math.abs(floor.distance()) > FLOOR_SEARCH) return;
+        var floor = course.activeCourse().checkFloorDistance(enemy.x(), feet);
+        if (!floor.found() || Math.abs(floor.distance()) > FLOOR_SEARCH) return;
         int step = Math.max(-FLOOR_STEP, Math.min(FLOOR_STEP, floor.distance()));
         enemy.y += step << 8;
     }
@@ -265,7 +264,7 @@ public final class Encounter {
     }
 
     private void spawnPickup(Course course, PickupArrival arrival, int px, int py) {
-        var camera = GameServices.camera();
+        var camera = course.camera();
         var intent = course.intent();
         var art = course.assets().props(intent.game()).get(arrival.kind().prop);
         String word = arrival.kind().word;
@@ -287,7 +286,7 @@ public final class Encounter {
         }
         var visual = course.stagehand().add(art == null ? "animal" : art.artKey(), x, y);
         visual.frame = art == null ? 0 : art.frame();
-        if (arrival.kind() == Pickup.Kind.RESCUE) AnimalFrames.select(visual, course.random().nextInt(2));
+        if (arrival.kind() == Pickup.Kind.RESCUE) AnimalFrames.select(course.renderManager(), visual, course.random().nextInt(2));
         visual.visible = art != null || arrival.kind() == Pickup.Kind.RESCUE;
         int id = course.field().add(prompt, arrival.kind().monitor() ? Pickup.MONITOR_ROWS : 90);
         if (arrival.kind() == Pickup.Kind.DECOY) course.say(typinghog.audio.VoiceLine.ANNOUNCER_TRAP);
@@ -304,7 +303,7 @@ public final class Encounter {
             pickup.visual.y = pickup.y - (hop < 12 ? hop : 24 - hop);
             pickup.visual.flipX = pickup.vx > 0;
             AnimalFrames.animate(pickup.visual, hop < 12 ? 1 : 0);
-            var camera = GameServices.camera();
+            var camera = course.camera();
             if (pickup.px() < camera.getX() - 16 || pickup.px() > camera.getX() + camera.getWidth() + 16) removePickup(course, pickup);
         } else if (pickup.rows > Pickup.MONITOR_ROWS) {
             removePickup(course, pickup);
@@ -399,7 +398,7 @@ public final class Encounter {
             case DYING, GONE -> { }
         }
         if (!enemy.airborne && species.archetype() != Species.Archetype.SURFACER
-                && enemy.state != Enemy.State.DYING) followFloor(enemy, species);
+                && enemy.state != Enemy.State.DYING) followFloor(course, enemy, species);
         body.visual.x = enemy.x();
         body.visual.y = enemy.y();
         body.visual.frame = species.frameAt(enemy.tick);

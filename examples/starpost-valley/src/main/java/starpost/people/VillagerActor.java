@@ -242,7 +242,8 @@ final class VillagerActor implements Actor {
         if (view == FARM) {
             Bodies.shadow(canvas, sx, sy, body.startsWith("animal:") ? 10 : 18);
         }
-        int drawPose = walking ? Bodies.WALK : pose;
+        int drawPose = walking ? Bodies.WALK
+                : pose == Bodies.IDLE ? Bodies.idlePose(body, shell.ticks, Math.abs(x - sys.farmerX())) : pose;
         boolean hopper = body.startsWith("animal:") && !body.equals("animal:flicky");
         float hop = walking && hopper ? Math.abs((float) Math.sin(anim * 0.18)) * 5 : 0;
         long since = shell.ticks - hopAt;
@@ -275,6 +276,8 @@ final class VillagerActor implements Actor {
         } else if (shell.ticks >= heartAt && shell.ticks - heartAt < 48) {
             float rise = (shell.ticks - heartAt) * 0.4f;
             sys.drawEmote(canvas, heartUp ? "heart" : "sad", sx, top - rise);
+        } else if (!scripted && sys.labelled == this && sys.inReach(this)) {
+            starpost.ui.Prompt.draw(canvas, sx, top - 2, shell.ticks);
         }
         if (!scripted && sys.labelled == this) {
             // The name sits on the ground under their feet, clear of the doorway labels above.

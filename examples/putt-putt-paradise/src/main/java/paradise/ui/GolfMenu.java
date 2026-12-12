@@ -1,5 +1,6 @@
 package paradise.ui;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.game.TitleScreenProvider;
@@ -8,6 +9,7 @@ import paradise.model.RewindAllowance;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 
@@ -53,11 +55,13 @@ public final class GolfMenu implements TitleScreenProvider {
         }
     }
 
-    private final GraphicsManager graphics;
-    private final IntSupplier logicalWidth;
+    private GraphicsManager graphics;
+    private IntSupplier logicalWidth;
     private final Consumer<Selection> launchConsumer;
     private final GolfTitleArt titleArt;
-    private final Consumer<Cue> cues;
+    private final BiConsumer<AudioManager, Cue> cues;
+    private AudioManager audio;
+    private boolean musicPending;
     private long animationTick;
     // Presentation-only easing anchors: when the panel last changed page and the highlight last moved.
     private long pageTick = -100, rowTick = -100;
@@ -93,18 +97,28 @@ public final class GolfMenu implements TitleScreenProvider {
     }
     public GolfMenu(GraphicsManager graphics, IntSupplier logicalWidth, Consumer<Selection> launchConsumer,
                     GolfTitleArt titleArt, Consumer<Cue> cues) {
+        this(graphics, logicalWidth, launchConsumer, titleArt, (ignored, cue) -> cues.accept(cue));
+    }
+    private GolfMenu(GraphicsManager graphics, IntSupplier logicalWidth, Consumer<Selection> launchConsumer,
+                     GolfTitleArt titleArt, BiConsumer<AudioManager, Cue> cues) {
         this.graphics = graphics;
         this.logicalWidth = Objects.requireNonNull(logicalWidth, "logicalWidth");
         this.launchConsumer = Objects.requireNonNull(launchConsumer, "launchConsumer");
         this.titleArt = titleArt;
         this.cues = Objects.requireNonNull(cues, "cues");
     }
+    /** Factory for runtime title screens receiving injected graphics and audio from the host. */
+    public static GolfMenu create(Consumer<Selection> launchConsumer, GolfTitleArt titleArt,
+                                  BiConsumer<AudioManager, Cue> cues) {
+        return new GolfMenu(null, () -> 320, launchConsumer, titleArt, cues);
+    }
     public GolfMenu(GraphicsManager graphics, Consumer<Selection> launchConsumer) { this(graphics, () -> 320, launchConsumer); }
 
     @Override public void initialize() {
         if (titleArt != null) titleArt.initialize();
         animationTick = 0; pageTick = rowTick = -100; fromRow = 0;
-        cues.accept(Cue.MUSIC);
+        musicPending = audio == null;
+        if (!musicPending) cues.accept(audio, Cue.MUSIC);
         state = State.ACTIVE; setup = false; row = 0; editing = false; error = "";
         selected = null; exitAction = TitleScreenAction.OTHER;
         pointerX = pointerY = Integer.MIN_VALUE;
@@ -125,6 +139,15 @@ public final class GolfMenu implements TitleScreenProvider {
     public String controlsHint() { return controlsHint; }
     public Field focusedField() { return setup ? fields().get(row) : Field.MODE; }
 
+    @Override public void update(InputHandler input, AudioManager audio) {
+        this.audio = audio;
+        if (musicPending && audio != null && state == State.ACTIVE) {
+            musicPending = false;
+            cues.accept(audio, Cue.MUSIC);
+        }
+        update(input);
+    }
+
     @Override public void update(InputHandler input) {
         if (state == State.ACTIVE) animationTick++;
         if (input == null || state != State.ACTIVE) return;
@@ -136,10 +159,10 @@ public final class GolfMenu implements TitleScreenProvider {
         if (setup != wasSetup) { pageTick = animationTick; fromRow = 0; rowTick = -100; }
         else if (newRow != oldRow) { fromRow = oldRow; rowTick = animationTick; }
         // Sonic 2's title menu blips on each selection change (s2.asm Obj0F); the adapter maps cues to ROM sounds.
-        if (state == State.EXITING) cues.accept(Cue.LAUNCH);
-        else if (!error.isEmpty() && !error.equals(oldError)) cues.accept(Cue.ERROR);
-        else if (setup && !wasSetup || editing && !wasEditing) cues.accept(Cue.ENTER);
-        else if (setup != wasSetup || newRow != oldRow || !values().equals(oldValues) || wasEditing && !editing) cues.accept(Cue.MOVE);
+        if (state == State.EXITING) cues.accept(audio, Cue.LAUNCH);
+        else if (!error.isEmpty() && !error.equals(oldError)) cues.accept(audio, Cue.ERROR);
+        else if (setup && !wasSetup || editing && !wasEditing) cues.accept(audio, Cue.ENTER);
+        else if (setup != wasSetup || newRow != oldRow || !values().equals(oldValues) || wasEditing && !editing) cues.accept(audio, Cue.MOVE);
     }
 
     private String values() { return playerOne + "/" + playerTwo + "/" + practiceAct + "/" + viewport + "/" + rewinds + "/" + address + "/" + portText + "/" + lanHost; }
@@ -282,11 +305,19 @@ public final class GolfMenu implements TitleScreenProvider {
     /** The ROM-backed backdrop covers the viewport without a direct GL clear-color call. */
     @Override public void setClearColor() { }
 
+    @Override public void draw(GraphicsManager injectedGraphics) {
+        if (injectedGraphics != null) {
+            this.graphics = injectedGraphics;
+            this.logicalWidth = injectedGraphics::getProjectionWidth;
+        }
+        draw();
+    }
+
     @Override public void draw() {
         if (state == State.INACTIVE) return;
         Objects.requireNonNull(graphics, "Rendering the menu requires injected graphics");
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
-        if (titleArt != null) titleArt.draw(width, animationTick);
+        if (titleArt != null) titleArt.draw(graphics, width, animationTick);
         else backdrop(width); // Geometry-only preview and input fixtures need no ROM.
         var c = new GolfCanvas(graphics, width, 224);
         // The banner drops in and settles; the menu panel rises after it.

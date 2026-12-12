@@ -189,6 +189,7 @@ public final class CourseController extends AbstractObjectInstance implements Mo
     }
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (player == null || exitRequested) return;
+        session().bindObjects(services().objectManager());
         if (Math.floorMod(vIntRunCount, 120) == 0) services().gameService(Leaderboard.class).flush();
         services().levelGamestate().pauseTimer();
         services().levelManager().setForceHudSuppressed(true);
@@ -296,10 +297,14 @@ public final class CourseController extends AbstractObjectInstance implements Mo
     /** Lowers the profile's Run/Roll2 threshold so cruising Sonic shows his full-speed frames. */
     private static void showRunAtCourseSpeed(PlayableEntity player) {
         if (player instanceof com.openggf.sprites.playable.AbstractPlayableSprite sprite
-                && sprite.getAnimationProfile()
-                        instanceof com.openggf.sprites.animation.ScriptedVelocityAnimationProfile profile
-                && profile.getRunSpeedThreshold() != RUN_ANIMATION_SPEED) {
-            sprite.setAnimationProfile(profile.withRunSpeedThreshold(RUN_ANIMATION_SPEED));
+                && sprite.getAnimationProfile() != null) {
+            sprite.getAnimationProfile()
+                    .withVelocityAnimation(new com.openggf.sprites.animation.VelocityAnimationEdit(RUN_ANIMATION_SPEED))
+                    .ifPresent(updated -> {
+                        if (updated != sprite.getAnimationProfile()) {
+                            sprite.setAnimationProfile(updated);
+                        }
+                    });
         }
     }
 
@@ -712,10 +717,7 @@ public final class CourseController extends AbstractObjectInstance implements Mo
     }
 
     private boolean spilledRings() {
-        for (var object : services().objectManager().getActiveObjects()) {
-            if (object instanceof com.openggf.level.rings.LostRingObjectInstance && !object.isDestroyed()) return true;
-        }
-        return false;
+        return services().objectManager().hasActiveLostRings();
     }
 
     /** Loaded stock platforms. The course places no other stock objects with these ids. */
