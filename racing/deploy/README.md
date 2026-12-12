@@ -247,7 +247,7 @@ the isolated fixture's containers, volumes and generated data after inspection.
 The project's own testbed runs the master (no verifier) as
 [CubeCoders AMP](https://cubecoders.com/AMP) instances on a shared host, from the
 `openggf-multi` template in
-[OpenGGF/openggf-amp-templates](https://git.openggf.com/OpenGGF/openggf-amp-templates).
+[OpenGGF/openggf-amp-templates](https://github.com/OpenGGF/openggf-amp-templates).
 Routing is by port: the master terminates TLS itself and enforces per-IP limits, so
 an SNI or HTTP reverse proxy in front of it would hide client addresses.
 
@@ -333,10 +333,6 @@ start/stop/restart/update and console reading. The branch's GitHub environment
 `AMP_INSTANCE_ID`, `RELEASE_TAG` and the `AMP_PASSWORD` secret. The endpoint comes from
 the catalogue; an old `MULTI_ENDPOINT` environment variable is no longer read.
 Every deploy restarts the master, which disconnects rooms (see below).
-On Forgejo, CI uses per-branch repository variables and publishes the rolling
-zip at `https://git.openggf.com/OpenGGF/OpenGGF/releases/download/<RELEASE_TAG>/openggf-racing-server.zip`.
-Set the AMP instance's download source to the Forgejo releases base. See the
-[Forgejo rollout](../../docs/project/release-publishing.md#forgejo-rollout).
 
 ## Operation and updates
 

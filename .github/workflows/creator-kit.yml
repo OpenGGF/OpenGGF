@@ -22,15 +22,10 @@ permissions:
   contents: read
   pull-requests: read
 
-# Forgejo Actions compatibility (docs/project/release-publishing.md#forgejo-rollout):
-# the artifact upload uses v3 on the project's Forgejo Actions backend.
-env:
-  ON_GITHUB: ${{ github.server_url == 'https://github.com' }}
-
 jobs:
   creator-kit:
     if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && github.event.action != 'closed')
-    runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'openggf-ci-maven' }}
+    runs-on: ubuntu-latest
     steps:
       - name: Skip if pull request is closed or merged
         id: pr_state
@@ -49,8 +44,7 @@ jobs:
           def fetch(use_auth):
               headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
               if use_auth and token:
-                  scheme = "Bearer" if os.environ.get("ON_GITHUB") == "true" else "token"
-                  headers["Authorization"] = f"{scheme} {token}"
+                  headers["Authorization"] = f"Bearer {token}"
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
                   return json.load(resp)
           skip = False
@@ -74,10 +68,10 @@ jobs:
           PY
       - name: Checkout code
         if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Java 25
         if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: temurin
@@ -89,7 +83,7 @@ jobs:
         run: mkdir -p target/maven-tmp
       - name: Set up Python 3.12
         if: steps.pr_state.outputs.skip != 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install bundled character art tooling
@@ -141,8 +135,8 @@ jobs:
           # A later ordinary build must not execute stale compiled integration tests.
           mvn -B -q -f examples/hello-scene/pom.xml package -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
       - name: Upload candidate creator kit
-        if: env.ON_GITHUB == 'true' && steps.pr_state.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
+        if: steps.pr_state.outputs.skip != 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: OpenGGF-unpublished-creator-kit
           path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
