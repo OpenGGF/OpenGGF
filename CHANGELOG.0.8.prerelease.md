@@ -2338,6 +2338,34 @@ under the matching area heading; see the
   the top bar flashes for the last third of intervals under nine seconds. Settings
   saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
+- **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
+  `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,
+  `MultiBucketRenderable`, `ObjectRenderManager.getAnimalMappingOrdinal/getAnimalReleaseFrame`,
+  `GameplayFrameController.drawScene(GraphicsManager, Camera, LevelManager)`, and
+  `CourseControl` directed-hold/flight/floor helpers. **Typing of the Hedgehog** now
+  builds cleanly under the strict supported-consumption guard, emptying
+  `tools/modding/supported-consumption-pending.txt` (0 official examples remaining).
+
+- **Supported Mod API title zone preview & Infinite Sonic:** Added
+  `StockTitleBackground.attachSonic1ZonePreview(...)` and
+  `ObjectManager.hasActiveLostRings()`, and migrated **Infinite Sonic**
+  onto `ModTouchPolicy` and injected title audio/graphics. **Infinite Sonic**
+  now builds cleanly under the strict supported-consumption guard and leaves
+  the pending-migration list (1 example remaining: `typing-of-the-hedgehog`).
+
+- **Supported Mod API springs, title art & Putt-Putt Paradise:** Added
+  `NativeSprings` (`NativeSpringRecipe`, `SpringSideEntry`), `StockTitleArtwork`
+  for detached Sonic 2 title art, and `TitleScreenProvider.draw(GraphicsManager)`.
+  **Putt-Putt Paradise** now builds cleanly under the strict supported-consumption
+  guard and leaves the pending-migration list (2 examples remaining).
+
+- **Supported Mod API interaction & Sonic Survivors:** Added `ModTouchPolicy`
+  (pre-dispatch touch resolution with validated `PlayerHitEdit` and `PickupReward`
+  outcomes), `ObjectServices.spawnAuxiliary(Supplier)`, `PatternSpriteRenderer.drawFrameIndexScaled`,
+  and `TitleScreenProvider.update(InputHandler, AudioManager)`. **Sonic Survivors**
+  now builds cleanly under the strict supported-consumption guard and leaves the
+  pending-migration list (3 examples remaining).
+
 - **Supported Mod API vocabulary:** Added `PlayerInputState.Action` action queries
   and immutable edits, `PatchContext.detectModule(Rom)`, `GameMusic` boss and
   ending cues (`BOSS`, `FINAL_BOSS`, `ENDING`), `GameRules.withPowerUp`,

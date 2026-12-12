@@ -1,7 +1,7 @@
 package paradise;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameMusic;
-import com.openggf.game.GameServices;
 import paradise.ui.GolfFeedback;
 
 /**
@@ -27,8 +27,8 @@ final class GolfSounds {
 
     private GolfSounds() { }
 
-    static void play(GolfFeedback.Cue cue) {
-        var audio = GameServices.audio();
+    static void play(AudioManager audio, GolfFeedback.Cue cue) {
+        if (audio == null) return;
         switch (cue) {
             case HANDOFF -> audio.playSfx(CHECKPOINT);
             case READY -> audio.playSfx(RING);
@@ -40,8 +40,8 @@ final class GolfSounds {
         }
     }
 
-    static void menu(paradise.ui.GolfMenu.Cue cue) {
-        var audio = GameServices.audio();
+    static void menu(AudioManager audio, paradise.ui.GolfMenu.Cue cue) {
+        if (audio == null) return;
         switch (cue) {
             case MUSIC -> audio.playMusic(MENU_MUSIC);
             case MOVE -> audio.playSfx(BLIP);

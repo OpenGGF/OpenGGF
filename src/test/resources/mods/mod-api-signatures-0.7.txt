@@ -353,6 +353,7 @@ CF-ANNOTATION TYPE com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewTy
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseCheckpoint visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$DirectedPlayerState visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$FloorDistance visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$PlayerState visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameController visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameDisposition visible @com.openggf.game.ModApi
@@ -677,6 +678,7 @@ CF-ANNOTATION TYPE com.openggf.level.objects.HudRow visible @com.openggf.game.Mo
 CF-ANNOTATION TYPE com.openggf.level.objects.HudStaticArt visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.HudWarningPolicy visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ModRewindRecreatable visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.MultiBucketRenderable visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectArtKeys visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectCombatRules visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.ObjectFactory visible @com.openggf.game.ModApi
@@ -775,6 +777,23 @@ CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$W
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredStageplayService visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredStageplayService visible @java.lang.FunctionalInterface
 CF-ANNOTATION TYPE com.openggf.level.objects.boss.BossChildComponent visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.HitDisposition visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.HitKnockback visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.ModTouchPolicy visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.NativeSpringRecipe visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.NativeSprings visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.PickupReward visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.PlayerHitEdit visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.ShieldChange visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.SpringSideEntry visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchContact visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchEffect visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchOutcome visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchPlayerFacts visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchResolution visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchResolution$NativeTouch visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchResolution$ReplacedHit visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.mod.TouchResolution$SpecialPickup visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.render.BackgroundRenderer visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.render.PatternSpriteRenderer visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.render.PatternSpriteRenderer$FrameBounds visible @com.openggf.game.ModApi
@@ -1015,6 +1034,8 @@ CF-ANNOTATION TYPE com.openggf.mods.state.ModSaveSlot visible @com.openggf.game.
 CF-ANNOTATION TYPE com.openggf.mods.state.ModSaveWriteResult visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.state.SnapshotRandom visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.state.VersionedSettings visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.title.StockTitleArtwork visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.title.StockTitleBackground visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.AtlasFont visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.AtlasFont$GlyphCase visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.BitmapFont visible @com.openggf.game.ModApi
@@ -1038,6 +1059,7 @@ CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Alignment visible @com.openggf
 CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Metrics visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.TextLayout$Metrics visible @java.lang.FunctionalInterface
 CF-ANNOTATION TYPE com.openggf.mods.ui.UiPrimitives visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.world.DetachedSectionArtBank visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.chat.EnglishQuickChat visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.chat.QuickChatContent visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.net.client.ClientRaceSession visible @com.openggf.game.ModApi
@@ -1324,9 +1346,14 @@ CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$PuppetSample visible 
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$PuppetStatus visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$TransitionPose visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayTimeline$WorldSample visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.DirectedWorldPresenter visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.runtime.StageplayNativeBinding visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.runtime.StageplayNativeBinding$FinishMode visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.runtime.StageplayNativeBinding$State visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Sample visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Site visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.tools.disasm.CompressionType visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.IntIndexedView visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.util.ShortIndexedView visible @com.openggf.game.ModApi
@@ -1518,6 +1545,7 @@ CONSTRUCTOR com.openggf.game.dataselect.DataSelectPresentationProvider public  <
 CONSTRUCTOR com.openggf.game.dataselect.DataSelectSessionController public  <init>(com.openggf.game.dataselect.DataSelectHostProfile)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String,java.lang.Integer)
+CONSTRUCTOR com.openggf.game.mode.CourseControl$FloorDistance public  <init>(int,int,boolean)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$PlayerState public  <init>(java.lang.String,int,int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,int,int,int,int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  <init>(int,int)
@@ -1824,6 +1852,15 @@ CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZo
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  <init>(int,int,com.openggf.game.MusicReference,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger public  <init>(int,int,java.lang.String,com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger,boolean,boolean,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$Warp public  <init>(int,int,java.lang.String,boolean)
+CONSTRUCTOR com.openggf.level.objects.mod.NativeSpringRecipe public  <init>(com.openggf.level.objects.mod.SpringSideEntry)
+CONSTRUCTOR com.openggf.level.objects.mod.PickupReward public  <init>(int,com.openggf.level.objects.mod.ShieldChange)
+CONSTRUCTOR com.openggf.level.objects.mod.PlayerHitEdit public  <init>(com.openggf.level.objects.mod.HitDisposition,int,com.openggf.level.objects.mod.ShieldChange,int,com.openggf.level.objects.mod.HitKnockback)
+CONSTRUCTOR com.openggf.level.objects.mod.TouchContact public  <init>(com.openggf.level.objects.mod.TouchPlayerFacts,com.openggf.level.objects.TouchResponseResult,int)
+CONSTRUCTOR com.openggf.level.objects.mod.TouchOutcome public  <init>(com.openggf.level.objects.mod.TouchContact,com.openggf.level.objects.mod.TouchEffect,com.openggf.level.objects.mod.TouchPlayerFacts,boolean)
+CONSTRUCTOR com.openggf.level.objects.mod.TouchPlayerFacts public  <init>(int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean)
+CONSTRUCTOR com.openggf.level.objects.mod.TouchResolution$NativeTouch public  <init>()
+CONSTRUCTOR com.openggf.level.objects.mod.TouchResolution$ReplacedHit public  <init>(com.openggf.level.objects.mod.PlayerHitEdit,boolean)
+CONSTRUCTOR com.openggf.level.objects.mod.TouchResolution$SpecialPickup public  <init>(com.openggf.level.objects.mod.PickupReward,boolean)
 CONSTRUCTOR com.openggf.level.render.BackgroundRenderer public  <init>()
 CONSTRUCTOR com.openggf.level.render.BackgroundRenderer public  <init>(com.openggf.graphics.GraphicsManager)
 CONSTRUCTOR com.openggf.level.render.PatternSpriteRenderer public  <init>(com.openggf.level.render.SpriteSheet<? extends com.openggf.level.render.SpriteFrame<? extends com.openggf.level.render.SpriteFramePiece>>)
@@ -2263,8 +2300,11 @@ CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$PuppetSample public  <init>(
 CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$PuppetSample public  <init>(java.lang.String,java.lang.String,com.openggf.stageplay.StageplayTimeline$PuppetStatus,double,double,double,boolean,int,int,com.openggf.stageplay.StageplayTimeline$PuppetAccessory)
 CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$TransitionPose public  <init>(com.openggf.stageplay.StageplayDocument$Transition,double,boolean)
 CONSTRUCTOR com.openggf.stageplay.StageplayTimeline$WorldSample public  <init>(int,int,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveActor>,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveObject>,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveRing>,java.util.List<com.openggf.stageplay.StageplayTimeline$LiveEvent>)
+CONSTRUCTOR com.openggf.stageplay.runtime.DirectedWorldPresenter public  <init>()
 CONSTRUCTOR com.openggf.stageplay.runtime.StageplayNativeBinding public  <init>(java.lang.String)
 CONSTRUCTOR com.openggf.stageplay.runtime.StageplayNativeBinding$State public  <init>(java.lang.String,com.openggf.game.mode.CourseControl$DirectedPlayerState)
+CONSTRUCTOR com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  <init>(double,double,int,int,boolean,boolean,int,boolean,boolean,int,int,int)
+CONSTRUCTOR com.openggf.stageplay.runtime.TerrainRehearsal$Site public  <init>(int,int,int)
 FIELD com.openggf.audio.AudioRules public,static,final com.openggf.audio.AudioRules DEFAULT
 FIELD com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy public,static,final com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy DEFER_UNTIL_RESTORE
 FIELD com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy public,static,final com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy REPLACE_IMMEDIATELY
@@ -3399,6 +3439,8 @@ FIELD com.openggf.level.objects.HudMetric public,static,final com.openggf.level.
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy NONE
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy TIMER_FLASH
 FIELD com.openggf.level.objects.HudWarningPolicy public,static,final com.openggf.level.objects.HudWarningPolicy ZERO_FLASH
+FIELD com.openggf.level.objects.MultiBucketRenderable public,static,final int HIGH_PARTS
+FIELD com.openggf.level.objects.MultiBucketRenderable public,static,final int LOW_PARTS
 FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL
 FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_ENDING
 FIELD com.openggf.level.objects.ObjectArtKeys public,static,final java.lang.String ANIMAL_TYPE_A
@@ -3601,6 +3643,19 @@ FIELD com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseConditi
 FIELD com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition NONE
 FIELD com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger BUTTON
 FIELD com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger PROXIMITY
+FIELD com.openggf.level.objects.mod.HitDisposition public,static,final com.openggf.level.objects.mod.HitDisposition DIE
+FIELD com.openggf.level.objects.mod.HitDisposition public,static,final com.openggf.level.objects.mod.HitDisposition SURVIVE
+FIELD com.openggf.level.objects.mod.HitKnockback public,static,final com.openggf.level.objects.mod.HitKnockback NATIVE
+FIELD com.openggf.level.objects.mod.HitKnockback public,static,final com.openggf.level.objects.mod.HitKnockback NONE
+FIELD com.openggf.level.objects.mod.ShieldChange public,static,final com.openggf.level.objects.mod.ShieldChange GRANT_STANDARD
+FIELD com.openggf.level.objects.mod.ShieldChange public,static,final com.openggf.level.objects.mod.ShieldChange KEEP
+FIELD com.openggf.level.objects.mod.ShieldChange public,static,final com.openggf.level.objects.mod.ShieldChange REMOVE
+FIELD com.openggf.level.objects.mod.SpringSideEntry public,static,final com.openggf.level.objects.mod.SpringSideEntry NATIVE_ONLY
+FIELD com.openggf.level.objects.mod.SpringSideEntry public,static,final com.openggf.level.objects.mod.SpringSideEntry ROLLING_APPROACH_PRESERVE_MOMENTUM
+FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect NATIVE
+FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect PICKUP
+FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect REPLACED_HIT
+FIELD com.openggf.level.objects.mod.TouchEffect public,static,final com.openggf.level.objects.mod.TouchEffect SUPPRESSED
 FIELD com.openggf.level.render.BackgroundRenderer public,static,final int SCREEN_HEIGHT
 FIELD com.openggf.level.render.BackgroundRenderer public,static,final int SCREEN_WIDTH
 FIELD com.openggf.level.resources.CompressionType public,static,final com.openggf.level.resources.CompressionType KOSINSKI
@@ -4362,6 +4417,7 @@ INTERFACE com.openggf.level.objects.AbstractBadnikInstance com.openggf.level.obj
 INTERFACE com.openggf.level.objects.AbstractBadnikInstance com.openggf.level.objects.TouchResponseProvider
 INTERFACE com.openggf.level.objects.AbstractObjectInstance com.openggf.level.objects.ObjectInstance
 INTERFACE com.openggf.level.objects.ModRewindRecreatable com.openggf.level.objects.RewindRecreatable
+INTERFACE com.openggf.level.objects.MultiBucketRenderable com.openggf.level.objects.ObjectInstance
 INTERFACE com.openggf.level.objects.ObjectSpawn com.openggf.level.spawn.SpawnPoint
 INTERFACE com.openggf.level.objects.ObjectSpriteSheet com.openggf.level.render.SpriteSheet<com.openggf.level.render.SpriteMappingFrame>
 INTERFACE com.openggf.level.objects.PerObjectRewindSnapshot$ArzPlatformRewindExtra com.openggf.level.objects.PerObjectRewindSnapshot$ObjectSubclassRewindExtra
@@ -4379,6 +4435,9 @@ INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone 
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$Warp com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.boss.BossChildComponent com.openggf.level.objects.ObjectInstance
+INTERFACE com.openggf.level.objects.mod.TouchResolution$NativeTouch com.openggf.level.objects.mod.TouchResolution
+INTERFACE com.openggf.level.objects.mod.TouchResolution$ReplacedHit com.openggf.level.objects.mod.TouchResolution
+INTERFACE com.openggf.level.objects.mod.TouchResolution$SpecialPickup com.openggf.level.objects.mod.TouchResolution
 INTERFACE com.openggf.level.render.SpriteMappingFrame com.openggf.level.render.SpriteFrame<com.openggf.level.render.SpriteMappingPiece>
 INTERFACE com.openggf.level.render.SpriteMappingPiece com.openggf.level.render.SpriteFramePiece
 INTERFACE com.openggf.level.resources.KosinskiModuleQueue com.openggf.game.rewind.RewindSnapshottable<com.openggf.level.resources.KosinskiModuleQueue$Snapshot>
@@ -4445,6 +4504,7 @@ INTERFACE com.openggf.mods.scene.art.SceneArtCache java.lang.AutoCloseable
 INTERFACE com.openggf.mods.ui.LevelOverlayCanvas com.openggf.mods.ui.PixelCanvas
 INTERFACE com.openggf.mods.ui.SceneCanvasTransform com.openggf.mods.scene.SceneCanvas
 INTERFACE com.openggf.mods.ui.SceneCanvasTransform java.lang.AutoCloseable
+INTERFACE com.openggf.mods.world.DetachedSectionArtBank java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.DirectRoomRegistration java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.MasterClient java.lang.AutoCloseable
 INTERFACE com.openggf.net.client.RaceClient com.openggf.net.client.RaceConnection
@@ -4534,6 +4594,8 @@ INTERFACE com.openggf.sprites.playable.AbstractPlayableSprite com.openggf.game.P
 INTERFACE com.openggf.stageplay.StageplayPlayback com.openggf.game.mode.GameplayFrameController
 INTERFACE com.openggf.stageplay.StageplayPlayback com.openggf.game.rewind.RewindSnapshottable<com.openggf.stageplay.StageplayPlayback$State>
 INTERFACE com.openggf.stageplay.StageplayPlayback com.openggf.stageplay.StageplayControl
+INTERFACE com.openggf.stageplay.runtime.DirectedWorldPresenter java.lang.AutoCloseable
+INTERFACE com.openggf.stageplay.runtime.TerrainRehearsal java.lang.AutoCloseable
 METHOD com.openggf.SpritePriorityLayerHook public,abstract  void beforePriorityLayer(int,boolean)
 METHOD com.openggf.audio.AudioManager public  boolean endDonorMusicOverride(java.lang.String,com.openggf.audio.GameMusic)
 METHOD com.openggf.audio.AudioManager public  boolean endMusicOverride(com.openggf.audio.GameMusic)
@@ -6192,6 +6254,7 @@ METHOD com.openggf.game.GameMode public,static  com.openggf.game.GameMode valueO
 METHOD com.openggf.game.GameMode public,static  com.openggf.game.GameMode[] values()
 METHOD com.openggf.game.GameModule public  boolean hasSeparateTailsTailArt()
 METHOD com.openggf.game.GameModule public  boolean hasTrailInvincibilityStars()
+METHOD com.openggf.game.GameModule public  boolean isNativeFlightReady(java.lang.String,int,int,com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.level.objects.ObjectManager)
 METHOD com.openggf.game.GameModule public  boolean isSidekickSuppressedForZone(int)
 METHOD com.openggf.game.GameModule public  boolean requestsPresentationInterpolation()
 METHOD com.openggf.game.GameModule public  boolean requiresSkippedActIntros()
@@ -6236,6 +6299,7 @@ METHOD com.openggf.game.GameModule public  com.openggf.game.timing.LoadTimeProfi
 METHOD com.openggf.game.GameModule public  com.openggf.level.InitialFixedSstDispatcher createInitialFixedSstDispatcher(com.openggf.sprites.managers.SpriteManager,com.openggf.level.objects.ObjectManager,com.openggf.game.ZoneFeatureProvider)
 METHOD com.openggf.game.GameModule public  com.openggf.level.Level loadLevelOverride(int) THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public  com.openggf.level.Level transformDecodedLevel(com.openggf.level.Level)
+METHOD com.openggf.game.GameModule public  com.openggf.level.objects.ObjectInstance createNativeSpring(com.openggf.level.objects.ObjectSpawn,java.lang.String,com.openggf.level.objects.mod.NativeSpringRecipe)
 METHOD com.openggf.game.GameModule public  com.openggf.level.objects.TouchResponseTable createTouchResponseTable(com.openggf.game.GameDataSource) THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public  com.openggf.level.rings.RingSpriteSheet getAdditiveLevelRingSpriteSheet() THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public  com.openggf.sprites.art.SpriteArtSet loadTailsTailArt()
@@ -6268,6 +6332,7 @@ METHOD com.openggf.game.GameModule public  void applySeamlessMutation(com.opengg
 METHOD com.openggf.game.GameModule public  void onLevelLoad()
 METHOD com.openggf.game.GameModule public  void onNewGameFromTitle(com.openggf.game.GameStateManager)
 METHOD com.openggf.game.GameModule public  void resetModuleScopedState()
+METHOD com.openggf.game.GameModule public  void resolveDetachedSectionSheets(com.openggf.level.Level,com.openggf.data.Rom,com.openggf.data.RomByteReader,int,int,java.util.Set<java.lang.String>,java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>) THROWS java.io.IOException
 METHOD com.openggf.game.GameModule public <T> T getGameService(java.lang.Class<T>)
 METHOD com.openggf.game.GameModule public,abstract  com.openggf.audio.GameAudioProfile getAudioProfile()
 METHOD com.openggf.game.GameModule public,abstract  com.openggf.game.DebugOverlayProvider getDebugOverlayProvider()
@@ -7145,9 +7210,11 @@ METHOD com.openggf.game.TitleScreenProvider public  boolean supportsLevelSelectO
 METHOD com.openggf.game.TitleScreenProvider public  com.openggf.game.TitleScreenProvider$TitleScreenAction consumeExitAction()
 METHOD com.openggf.game.TitleScreenProvider public  int startActIndex()
 METHOD com.openggf.game.TitleScreenProvider public  int startZoneIndex()
+METHOD com.openggf.game.TitleScreenProvider public  void draw(com.openggf.graphics.GraphicsManager)
 METHOD com.openggf.game.TitleScreenProvider public  void drawFrozenForLevelSelect()
 METHOD com.openggf.game.TitleScreenProvider public  void drawOverlay(com.openggf.mods.ui.PixelCanvas)
 METHOD com.openggf.game.TitleScreenProvider public  void setExitToLevelHandler(java.lang.Runnable)
+METHOD com.openggf.game.TitleScreenProvider public  void update(com.openggf.control.InputHandler,com.openggf.audio.AudioManager)
 METHOD com.openggf.game.TitleScreenProvider public,abstract  boolean isActive()
 METHOD com.openggf.game.TitleScreenProvider public,abstract  boolean isExiting()
 METHOD com.openggf.game.TitleScreenProvider public,abstract  com.openggf.game.TitleScreenProvider$State getState()
@@ -7481,13 +7548,17 @@ METHOD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,st
 METHOD com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType public,static  com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType[] values()
 METHOD com.openggf.game.mode.CourseControl public  boolean advanceEntryPresentation()
 METHOD com.openggf.game.mode.CourseControl public  boolean isDirectedPlayerCurrent(com.openggf.game.mode.CourseControl$DirectedPlayerState)
+METHOD com.openggf.game.mode.CourseControl public  boolean isNativeFlightReady(java.lang.String,java.lang.String,int,int)
+METHOD com.openggf.game.mode.CourseControl public  boolean isReadyForDirectedHold()
 METHOD com.openggf.game.mode.CourseControl public  boolean keyDown(int)
 METHOD com.openggf.game.mode.CourseControl public  boolean keyPressed(int)
 METHOD com.openggf.game.mode.CourseControl public  boolean presentationReady()
 METHOD com.openggf.game.mode.CourseControl public  boolean rewindHeld()
+METHOD com.openggf.game.mode.CourseControl public  boolean skipsActIntros()
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.audio.AudioReplay recordAudioReplay(int)
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseCheckpoint capture()
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseControl$DirectedPlayerState captureDirectedPlayer()
+METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseControl$FloorDistance checkFloorDistance(int,int)
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.game.mode.CourseControl$PlayerState playerState()
 METHOD com.openggf.game.mode.CourseControl public  com.openggf.level.objects.ObjectServices objectServices()
 METHOD com.openggf.game.mode.CourseControl public  int actIndex()
@@ -7511,6 +7582,12 @@ METHOD com.openggf.game.mode.CourseControl public  void selectCharacter(java.lan
 METHOD com.openggf.game.mode.CourseControl public  void settle()
 METHOD com.openggf.game.mode.CourseControl$DirectedPlayerState public  java.lang.String character()
 METHOD com.openggf.game.mode.CourseControl$DirectedPlayerState public  java.lang.String gameId()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public  boolean found()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public  int angle()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public  int distance()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public,final  int hashCode()
+METHOD com.openggf.game.mode.CourseControl$FloorDistance public,final  java.lang.String toString()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public  boolean airborne()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public  boolean dead()
 METHOD com.openggf.game.mode.CourseControl$PlayerState public  boolean floorSupport()
@@ -7535,6 +7612,8 @@ METHOD com.openggf.game.mode.GameplayFrameController public  boolean allowsDebug
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean capturesKeyboardText()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean consumeTitleRequest()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene()
+METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene(com.openggf.graphics.GraphicsManager,com.openggf.camera.Camera,com.openggf.level.LevelManager)
+METHOD com.openggf.game.mode.GameplayFrameController public  boolean drawScene(com.openggf.level.LevelManager)
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean presentationPaused()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean requiresExclusiveControl()
 METHOD com.openggf.game.mode.GameplayFrameController public  boolean retainRolling()
@@ -7543,6 +7622,7 @@ METHOD com.openggf.game.mode.GameplayFrameController public  com.openggf.game.mo
 METHOD com.openggf.game.mode.GameplayFrameController public  com.openggf.game.presentation.RewindPresentation rewindPresentation()
 METHOD com.openggf.game.mode.GameplayFrameController public  void close()
 METHOD com.openggf.game.mode.GameplayFrameController public  void drawOverlay()
+METHOD com.openggf.game.mode.GameplayFrameController public  void drawOverlay(com.openggf.graphics.GraphicsManager,com.openggf.camera.Camera,com.openggf.level.LevelManager)
 METHOD com.openggf.game.mode.GameplayFrameController public,abstract  boolean beforeTick(com.openggf.game.mode.CourseControl,com.openggf.control.LogicalInputSnapshot)
 METHOD com.openggf.game.mode.GameplayFrameController public,abstract  void afterTick(com.openggf.game.mode.CourseControl,boolean)
 METHOD com.openggf.game.mode.GameplayFrameDisposition public,static  com.openggf.game.mode.GameplayFrameDisposition valueOf(java.lang.String)
@@ -7749,6 +7829,7 @@ METHOD com.openggf.game.palette.PaletteWrite public,static  com.openggf.game.pal
 METHOD com.openggf.game.palette.PaletteWrite public,static  com.openggf.game.palette.PaletteWrite underwater(java.lang.String,int,int,int,byte[])
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean hasSeparateTailsTailArt()
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean hasTrailInvincibilityStars()
+METHOD com.openggf.game.patch.DelegatingGameModule public  boolean isNativeFlightReady(java.lang.String,int,int,com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.level.objects.ObjectManager)
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean isSidekickSuppressedForZone(int)
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean requestsPresentationInterpolation()
 METHOD com.openggf.game.patch.DelegatingGameModule public  boolean requiresSkippedActIntros()
@@ -7806,6 +7887,7 @@ METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.game.timi
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.InitialFixedSstDispatcher createInitialFixedSstDispatcher(com.openggf.sprites.managers.SpriteManager,com.openggf.level.objects.ObjectManager,com.openggf.game.ZoneFeatureProvider)
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.Level loadLevelOverride(int) THROWS java.io.IOException
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.Level transformDecodedLevel(com.openggf.level.Level)
+METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.ObjectInstance createNativeSpring(com.openggf.level.objects.ObjectSpawn,java.lang.String,com.openggf.level.objects.mod.NativeSpringRecipe)
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.ObjectPlacementEncoding getObjectPlacementEncoding()
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.ObjectRegistry createObjectRegistry()
 METHOD com.openggf.game.patch.DelegatingGameModule public  com.openggf.level.objects.PlaneSwitcherConfig getPlaneSwitcherConfig()
@@ -7844,6 +7926,7 @@ METHOD com.openggf.game.patch.DelegatingGameModule public  void applySeamlessMut
 METHOD com.openggf.game.patch.DelegatingGameModule public  void onLevelLoad()
 METHOD com.openggf.game.patch.DelegatingGameModule public  void onNewGameFromTitle(com.openggf.game.GameStateManager)
 METHOD com.openggf.game.patch.DelegatingGameModule public  void resetModuleScopedState()
+METHOD com.openggf.game.patch.DelegatingGameModule public  void resolveDetachedSectionSheets(com.openggf.level.Level,com.openggf.data.Rom,com.openggf.data.RomByteReader,int,int,java.util.Set<java.lang.String>,java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>) THROWS java.io.IOException
 METHOD com.openggf.game.patch.DelegatingGameModule public <T> T getGameService(java.lang.Class<T>)
 METHOD com.openggf.game.patch.DelegatingGameModule public,final  com.openggf.game.GameModule base()
 METHOD com.openggf.game.patch.DelegatingGameModule public,final  java.lang.String patchId()
@@ -10350,6 +10433,16 @@ METHOD com.openggf.level.objects.HudWarningPolicy public,static  com.openggf.lev
 METHOD com.openggf.level.objects.HudWarningPolicy public,static  com.openggf.level.objects.HudWarningPolicy[] values()
 METHOD com.openggf.level.objects.ModRewindRecreatable public  com.openggf.level.objects.AbstractObjectInstance recreateForRewind(com.openggf.level.objects.RewindRecreateContext)
 METHOD com.openggf.level.objects.ModRewindRecreatable public,abstract  com.openggf.level.objects.AbstractObjectInstance recreateForRewind(com.openggf.level.objects.ObjectReconstructionContext)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  int getTileOcclusionPaletteMask(int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  int partSlotIndex(int,boolean)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  int partTilePriorities(int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public  void appendRenderCommands(java.util.List<com.openggf.graphics.GLCommand>,int,boolean)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,abstract  boolean isHighPriority(int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,abstract  int[] extraRenderBuckets()
+METHOD com.openggf.level.objects.MultiBucketRenderable public,abstract  void appendRenderCommands(java.util.List<com.openggf.graphics.GLCommand>,int)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,static  int extraBucketSignature(com.openggf.level.objects.MultiBucketRenderable)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,static  int partSlotSignature(com.openggf.level.objects.MultiBucketRenderable)
+METHOD com.openggf.level.objects.MultiBucketRenderable public,static  int tileOcclusionPaletteMask(boolean)
 METHOD com.openggf.level.objects.ObjectCombatRules public,static  boolean permitsFiring(com.openggf.level.objects.ObjectServices,int)
 METHOD com.openggf.level.objects.ObjectCombatRules public,static  boolean permitsTargeting(com.openggf.level.objects.ObjectServices)
 METHOD com.openggf.level.objects.ObjectCombatRules public,static  int firingCooldown(com.openggf.level.objects.ObjectServices,int)
@@ -10418,6 +10511,7 @@ METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void markSpawn
 METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void releaseParentSlotKeepingChildren(com.openggf.level.objects.ObjectManager,com.openggf.level.objects.AbstractObjectInstance)
 METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void releaseSpawnForRespawn(com.openggf.level.objects.ObjectManager,com.openggf.level.objects.ObjectInstance,com.openggf.level.objects.ObjectSpawn)
 METHOD com.openggf.level.objects.ObjectLifetimeOps public,static  void removeSpawnFromActive(com.openggf.level.objects.ObjectManager,com.openggf.level.objects.ObjectSpawn)
+METHOD com.openggf.level.objects.ObjectManager public  boolean hasActiveLostRings()
 METHOD com.openggf.level.objects.ObjectManager public  boolean hasFreeDynamicSlot()
 METHOD com.openggf.level.objects.ObjectManager public  boolean hasObjectStandingBit(com.openggf.game.PlayableEntity,com.openggf.level.objects.ObjectInstance)
 METHOD com.openggf.level.objects.ObjectManager public  boolean isRemembered(com.openggf.level.objects.ObjectSpawn)
@@ -10531,6 +10625,8 @@ METHOD com.openggf.level.objects.ObjectRenderManager public  com.openggf.sprites
 METHOD com.openggf.level.objects.ObjectRenderManager public  com.openggf.sprites.animation.SpriteAnimationSet getSignpostAnimations()
 METHOD com.openggf.level.objects.ObjectRenderManager public  com.openggf.sprites.animation.SpriteAnimationSet getSpringAnimations()
 METHOD com.openggf.level.objects.ObjectRenderManager public  int ensurePatternsCached(com.openggf.graphics.GraphicsManager,int)
+METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalMappingOrdinal(int)
+METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalReleaseFrame(int)
 METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalTypeA()
 METHOD com.openggf.level.objects.ObjectRenderManager public  int getAnimalTypeB()
 METHOD com.openggf.level.objects.ObjectRenderManager public  int getRegularPatternCount()
@@ -10570,6 +10666,7 @@ METHOD com.openggf.level.objects.ObjectServices public  void requestSpecialStage
 METHOD com.openggf.level.objects.ObjectServices public  void requestZoneAndAct(int,int,boolean,int)
 METHOD com.openggf.level.objects.ObjectServices public  void spawnLostRingsAfterCurrentFrame(com.openggf.game.PlayableEntity,int)
 METHOD com.openggf.level.objects.ObjectServices public  void spawnLostRingsWithDeferredOwner(com.openggf.game.PlayableEntity,int)
+METHOD com.openggf.level.objects.ObjectServices public <T extends com.openggf.level.objects.AbstractObjectInstance> T spawnAuxiliary(java.util.function.Supplier<T>)
 METHOD com.openggf.level.objects.ObjectServices public <T> T gameService(java.lang.Class<T>)
 METHOD com.openggf.level.objects.ObjectServices public,abstract  boolean areAllRingsCollected()
 METHOD com.openggf.level.objects.ObjectServices public,abstract  com.openggf.audio.AudioManager audioManager()
@@ -11411,6 +11508,87 @@ METHOD com.openggf.level.objects.boss.BossChildComponent public,abstract  void a
 METHOD com.openggf.level.objects.boss.BossChildComponent public,abstract  void setDestroyed(boolean)
 METHOD com.openggf.level.objects.boss.BossChildComponent public,abstract  void syncPositionWithParent()
 METHOD com.openggf.level.objects.boss.BossChildComponent public,abstract  void update(int,com.openggf.game.PlayableEntity)
+METHOD com.openggf.level.objects.mod.HitDisposition public,static  com.openggf.level.objects.mod.HitDisposition valueOf(java.lang.String)
+METHOD com.openggf.level.objects.mod.HitDisposition public,static  com.openggf.level.objects.mod.HitDisposition[] values()
+METHOD com.openggf.level.objects.mod.HitKnockback public,static  com.openggf.level.objects.mod.HitKnockback valueOf(java.lang.String)
+METHOD com.openggf.level.objects.mod.HitKnockback public,static  com.openggf.level.objects.mod.HitKnockback[] values()
+METHOD com.openggf.level.objects.mod.ModTouchPolicy public  void resolved(com.openggf.level.objects.mod.TouchOutcome)
+METHOD com.openggf.level.objects.mod.ModTouchPolicy public,abstract  com.openggf.level.objects.mod.TouchResolution resolve(com.openggf.level.objects.mod.TouchContact)
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public  com.openggf.level.objects.mod.SpringSideEntry sideEntry()
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.NativeSpringRecipe public,static  com.openggf.level.objects.mod.NativeSpringRecipe up(com.openggf.level.objects.mod.SpringSideEntry)
+METHOD com.openggf.level.objects.mod.NativeSprings public,static  com.openggf.level.objects.ObjectFactory factory(com.openggf.level.objects.mod.NativeSpringRecipe)
+METHOD com.openggf.level.objects.mod.PickupReward public  com.openggf.level.objects.mod.ShieldChange shield()
+METHOD com.openggf.level.objects.mod.PickupReward public  int addRings()
+METHOD com.openggf.level.objects.mod.PickupReward public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.PickupReward public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.PickupReward public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.PickupReward public,static  com.openggf.level.objects.mod.PickupReward rings(int)
+METHOD com.openggf.level.objects.mod.PickupReward public,static  com.openggf.level.objects.mod.PickupReward standardShield()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public  com.openggf.level.objects.mod.HitDisposition disposition()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public  com.openggf.level.objects.mod.HitKnockback knockback()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public  com.openggf.level.objects.mod.ShieldChange shield()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public  int recoveryFrames()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public  int ringsAfter()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public,static  com.openggf.level.objects.mod.PlayerHitEdit lethal()
+METHOD com.openggf.level.objects.mod.PlayerHitEdit public,static  com.openggf.level.objects.mod.PlayerHitEdit survive(int,com.openggf.level.objects.mod.ShieldChange,int)
+METHOD com.openggf.level.objects.mod.ShieldChange public,static  com.openggf.level.objects.mod.ShieldChange valueOf(java.lang.String)
+METHOD com.openggf.level.objects.mod.ShieldChange public,static  com.openggf.level.objects.mod.ShieldChange[] values()
+METHOD com.openggf.level.objects.mod.SpringSideEntry public,static  com.openggf.level.objects.mod.SpringSideEntry valueOf(java.lang.String)
+METHOD com.openggf.level.objects.mod.SpringSideEntry public,static  com.openggf.level.objects.mod.SpringSideEntry[] values()
+METHOD com.openggf.level.objects.mod.TouchContact public  com.openggf.level.objects.TouchResponseResult response()
+METHOD com.openggf.level.objects.mod.TouchContact public  com.openggf.level.objects.mod.TouchPlayerFacts player()
+METHOD com.openggf.level.objects.mod.TouchContact public  int vIntRunCount()
+METHOD com.openggf.level.objects.mod.TouchContact public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.TouchContact public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.TouchContact public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.TouchEffect public,static  com.openggf.level.objects.mod.TouchEffect valueOf(java.lang.String)
+METHOD com.openggf.level.objects.mod.TouchEffect public,static  com.openggf.level.objects.mod.TouchEffect[] values()
+METHOD com.openggf.level.objects.mod.TouchOutcome public  boolean objectConsumed()
+METHOD com.openggf.level.objects.mod.TouchOutcome public  com.openggf.level.objects.mod.TouchContact contact()
+METHOD com.openggf.level.objects.mod.TouchOutcome public  com.openggf.level.objects.mod.TouchEffect effect()
+METHOD com.openggf.level.objects.mod.TouchOutcome public  com.openggf.level.objects.mod.TouchPlayerFacts playerAfter()
+METHOD com.openggf.level.objects.mod.TouchOutcome public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.TouchOutcome public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.TouchOutcome public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean airborne()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean attacking()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean cpu()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean dead()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean debug()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean harmfulHitEligible()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean shield()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean specialPickupEligible()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  boolean superForm()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  int centreX()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  int centreY()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  int playerIndex()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  int recoveryFrames()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public  int rings()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.TouchPlayerFacts public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.TouchResolution public,static  com.openggf.level.objects.mod.TouchResolution nativeDispatch()
+METHOD com.openggf.level.objects.mod.TouchResolution public,static  com.openggf.level.objects.mod.TouchResolution pickup(com.openggf.level.objects.mod.PickupReward,boolean)
+METHOD com.openggf.level.objects.mod.TouchResolution public,static  com.openggf.level.objects.mod.TouchResolution replaceHit(com.openggf.level.objects.mod.PlayerHitEdit,boolean)
+METHOD com.openggf.level.objects.mod.TouchResolution$NativeTouch public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.TouchResolution$NativeTouch public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.TouchResolution$NativeTouch public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.TouchResolution$ReplacedHit public  boolean consumeObject()
+METHOD com.openggf.level.objects.mod.TouchResolution$ReplacedHit public  com.openggf.level.objects.mod.PlayerHitEdit edit()
+METHOD com.openggf.level.objects.mod.TouchResolution$ReplacedHit public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.TouchResolution$ReplacedHit public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.TouchResolution$ReplacedHit public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.mod.TouchResolution$SpecialPickup public  boolean consumeObject()
+METHOD com.openggf.level.objects.mod.TouchResolution$SpecialPickup public  com.openggf.level.objects.mod.PickupReward reward()
+METHOD com.openggf.level.objects.mod.TouchResolution$SpecialPickup public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.mod.TouchResolution$SpecialPickup public,final  int hashCode()
+METHOD com.openggf.level.objects.mod.TouchResolution$SpecialPickup public,final  java.lang.String toString()
 METHOD com.openggf.level.render.BackgroundRenderer public  boolean isInitialized()
 METHOD com.openggf.level.render.BackgroundRenderer public  com.openggf.graphics.ParallaxShaderProgram getParallaxShader()
 METHOD com.openggf.level.render.BackgroundRenderer public  int getFBOAllocWidth()
@@ -11441,6 +11619,7 @@ METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameInde
 METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameIndexFilteredByPriority(int,int,int,boolean,boolean,int,boolean)
 METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameIndexFilteredByPriority(int,int,int,boolean,boolean,int,boolean,com.openggf.graphics.SpriteMaskReplayRole)
 METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameIndexForcedPriority(int,int,int,boolean,boolean,int,boolean)
+METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameIndexScaled(int,int,int,boolean,boolean,float)
 METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameIndexWithPaletteBase(int,int,int,boolean,boolean,int)
 METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFrameIndexWithSatReplayRole(int,int,int,boolean,boolean,int,com.openggf.graphics.SpriteMaskReplayRole)
 METHOD com.openggf.level.render.PatternSpriteRenderer public  void drawFramePieceByIndex(int,int,int,int,boolean,boolean)
@@ -12914,6 +13093,21 @@ METHOD com.openggf.mods.state.VersionedSettings public  java.lang.String seriali
 METHOD com.openggf.mods.state.VersionedSettings public  java.util.Map<java.lang.String,java.lang.String> entries()
 METHOD com.openggf.mods.state.VersionedSettings public,static  com.openggf.mods.state.VersionedSettings empty(int)
 METHOD com.openggf.mods.state.VersionedSettings public,static  com.openggf.mods.state.VersionedSettings parse(java.lang.String)
+METHOD com.openggf.mods.title.StockTitleArtwork public  int prepareAndGetSkyRgb()
+METHOD com.openggf.mods.title.StockTitleArtwork public  void drawEmblem(com.openggf.graphics.GraphicsManager,float,float,int,float)
+METHOD com.openggf.mods.title.StockTitleArtwork public  void drawScrollingBackground(com.openggf.graphics.GraphicsManager,int,long)
+METHOD com.openggf.mods.title.StockTitleArtwork public  void drawSpriteFrame(com.openggf.graphics.GraphicsManager,int,float,float,int,int,float,boolean)
+METHOD com.openggf.mods.title.StockTitleArtwork public  void initialize()
+METHOD com.openggf.mods.title.StockTitleArtwork public,static  com.openggf.mods.title.StockTitleArtwork sonic2()
+METHOD com.openggf.mods.title.StockTitleBackground public  com.openggf.level.Level previewLevel(int)
+METHOD com.openggf.mods.title.StockTitleBackground public  int backgroundVScroll()
+METHOD com.openggf.mods.title.StockTitleBackground public  int showingZone()
+METHOD com.openggf.mods.title.StockTitleBackground public  int[] scrollLines()
+METHOD com.openggf.mods.title.StockTitleBackground public  void reset()
+METHOD com.openggf.mods.title.StockTitleBackground public  void setActive(boolean)
+METHOD com.openggf.mods.title.StockTitleBackground public  void update(int)
+METHOD com.openggf.mods.title.StockTitleBackground public,static  com.openggf.mods.title.StockTitleBackground attachSonic1ZonePreview(com.openggf.game.TitleScreenProvider,com.openggf.game.ZoneRegistry,int,java.util.function.IntSupplier)
+METHOD com.openggf.mods.title.StockTitleBackground public,static  int backgroundTileWord(com.openggf.level.Level,int,int)
 METHOD com.openggf.mods.ui.AtlasFont public  int height()
 METHOD com.openggf.mods.ui.AtlasFont public  int width(java.lang.String)
 METHOD com.openggf.mods.ui.AtlasFont public  void draw(com.openggf.mods.scene.SceneCanvas,java.lang.String,int,int,int,int)
@@ -13015,6 +13209,10 @@ METHOD com.openggf.mods.ui.TextLayout$Metrics public,abstract  int width(java.la
 METHOD com.openggf.mods.ui.UiPrimitives public,static  void frame(com.openggf.mods.ui.PixelCanvas,int,int,int,int,int)
 METHOD com.openggf.mods.ui.UiPrimitives public,static  void gradient(com.openggf.mods.ui.PixelCanvas,int,int,int,int,int,int)
 METHOD com.openggf.mods.ui.UiPrimitives public,static  void meter(com.openggf.mods.ui.PixelCanvas,int,int,int,int,int,int,int,int)
+METHOD com.openggf.mods.world.DetachedSectionArtBank public  com.openggf.level.render.PatternSpriteRenderer renderer(java.lang.String,com.openggf.graphics.GraphicsManager)
+METHOD com.openggf.mods.world.DetachedSectionArtBank public  void close()
+METHOD com.openggf.mods.world.DetachedSectionArtBank public,static  com.openggf.mods.world.DetachedSectionArtBank open(java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>)
+METHOD com.openggf.mods.world.DetachedSectionArtBank public,static  java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet> resolveSheets(com.openggf.level.objects.ObjectServices,java.lang.String,int,int,java.util.Set<java.lang.String>)
 METHOD com.openggf.net.chat.EnglishQuickChat public,static  java.lang.String text(com.openggf.net.protocol.QuickChatPhrase,java.lang.String)
 METHOD com.openggf.net.chat.QuickChatContent public  com.openggf.net.protocol.QuickChatPhrase phrase()
 METHOD com.openggf.net.chat.QuickChatContent public  int act()
@@ -15350,6 +15548,9 @@ METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public  java.util.Lis
 METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public,final  int hashCode()
 METHOD com.openggf.stageplay.StageplayTimeline$WorldSample public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.runtime.DirectedWorldPresenter public  void close()
+METHOD com.openggf.stageplay.runtime.DirectedWorldPresenter public  void draw(com.openggf.graphics.GraphicsManager,com.openggf.level.LevelManager,com.openggf.camera.Camera)
+METHOD com.openggf.stageplay.runtime.DirectedWorldPresenter public,static  com.openggf.game.GameServiceBundle$Builder enableDirectedScroll(com.openggf.game.GameServiceBundle$Builder)
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding public  boolean current(com.openggf.game.mode.CourseControl)
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding public  com.openggf.stageplay.runtime.StageplayNativeBinding$State capture()
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding public  void abandon()
@@ -15365,6 +15566,39 @@ METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public  java.l
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public,final  int hashCode()
 METHOD com.openggf.stageplay.runtime.StageplayNativeBinding$State public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  boolean advance()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  boolean isClosed()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  com.openggf.stageplay.runtime.TerrainRehearsal$Sample sample()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot capture()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  int arrived()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  int nativeTicks()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  int settled()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  java.util.List<com.openggf.stageplay.runtime.TerrainRehearsal$Site> sites()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  void close()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  void present(com.openggf.sprites.playable.AbstractPlayableSprite,com.openggf.camera.Camera)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public  void restore(com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal public,static  com.openggf.stageplay.runtime.TerrainRehearsal prepare(com.openggf.level.Level,com.openggf.game.GameModule,int,int,com.openggf.sprites.art.SpriteArtSet,int,int,int,int,int,int)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean airborne()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean flipX()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean flipY()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  boolean grounded()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  double x()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  double y()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int angle()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int animation()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int groundSpeed()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int mappingFrame()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int xSpeed()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public  int yRadius()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public,final  int hashCode()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Sample public,final  java.lang.String toString()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public  int floorY()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public  int x()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public  int y()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public,final  int hashCode()
+METHOD com.openggf.stageplay.runtime.TerrainRehearsal$Site public,final  java.lang.String toString()
 METHOD com.openggf.tools.disasm.CompressionType public  java.lang.String getDisplayName()
 METHOD com.openggf.tools.disasm.CompressionType public  java.lang.String getExtension()
 METHOD com.openggf.tools.disasm.CompressionType public,static  com.openggf.tools.disasm.CompressionType fromExtension(java.lang.String)
@@ -15532,6 +15766,7 @@ NESTED com.openggf.game.arena.RaceEvent com.openggf.game.arena.RaceEvent$SwapFal
 NESTED com.openggf.game.arena.RaceEventResult com.openggf.game.arena.RaceEventResult$Outcome
 NESTED com.openggf.game.dataselect.HostSlotPreview com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$DirectedPlayerState
+NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$FloorDistance
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$PlayerState
 NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$StockScrollSource
 NESTED com.openggf.game.modzone.ModLevelSettingsProvider com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption
@@ -15641,6 +15876,9 @@ NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.l
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Warp
+NESTED com.openggf.level.objects.mod.TouchResolution com.openggf.level.objects.mod.TouchResolution$NativeTouch
+NESTED com.openggf.level.objects.mod.TouchResolution com.openggf.level.objects.mod.TouchResolution$ReplacedHit
+NESTED com.openggf.level.objects.mod.TouchResolution com.openggf.level.objects.mod.TouchResolution$SpecialPickup
 NESTED com.openggf.level.render.PatternSpriteRenderer com.openggf.level.render.PatternSpriteRenderer$FrameBounds
 NESTED com.openggf.level.resources.KosinskiModuleQueue com.openggf.level.resources.KosinskiModuleQueue$ArchiveState
 NESTED com.openggf.level.resources.KosinskiModuleQueue com.openggf.level.resources.KosinskiModuleQueue$DmaChunk
@@ -15940,6 +16178,9 @@ NESTED com.openggf.stageplay.StageplayTimeline com.openggf.stageplay.StageplayTi
 NESTED com.openggf.stageplay.StageplayTimeline com.openggf.stageplay.StageplayTimeline$WorldSample
 NESTED com.openggf.stageplay.runtime.StageplayNativeBinding com.openggf.stageplay.runtime.StageplayNativeBinding$FinishMode
 NESTED com.openggf.stageplay.runtime.StageplayNativeBinding com.openggf.stageplay.runtime.StageplayNativeBinding$State
+NESTED com.openggf.stageplay.runtime.TerrainRehearsal com.openggf.stageplay.runtime.TerrainRehearsal$Sample
+NESTED com.openggf.stageplay.runtime.TerrainRehearsal com.openggf.stageplay.runtime.TerrainRehearsal$Site
+NESTED com.openggf.stageplay.runtime.TerrainRehearsal com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot
 PERMITS com.openggf.audio.rewind.AudioCommand com.openggf.audio.rewind.AudioCommand$ChangeMusicTempo
 PERMITS com.openggf.audio.rewind.AudioCommand com.openggf.audio.rewind.AudioCommand$EndMusicOverride
 PERMITS com.openggf.audio.rewind.AudioCommand com.openggf.audio.rewind.AudioCommand$FadeOutMusic
@@ -15985,6 +16226,9 @@ PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Warp
+PERMITS com.openggf.level.objects.mod.TouchResolution com.openggf.level.objects.mod.TouchResolution$NativeTouch
+PERMITS com.openggf.level.objects.mod.TouchResolution com.openggf.level.objects.mod.TouchResolution$ReplacedHit
+PERMITS com.openggf.level.objects.mod.TouchResolution com.openggf.level.objects.mod.TouchResolution$SpecialPickup
 PERMITS com.openggf.mods.code.ModLevelDefinition$Music com.openggf.mods.code.ModLevelDefinition$StockMusic
 PERMITS com.openggf.mods.code.ModLevelDefinition$Music com.openggf.mods.code.ModLevelDefinition$TrackMusic
 PERMITS com.openggf.mods.code.ModLevelDefinition$ObjectEntry com.openggf.mods.code.ModLevelDefinition$KeyedObjectSpawn
@@ -16636,6 +16880,9 @@ RECORD-COMPONENT com.openggf.game.dataselect.DataSelectExitTransition revealTerm
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview type com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneDisplayNumber java.lang.Integer
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneLabelText java.lang.String
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance angle int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance distance int
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$FloorDistance found boolean
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState airborne boolean
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState angle int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$PlayerState cameraX int
@@ -17723,6 +17970,39 @@ RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$War
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Warp link java.lang.String
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Warp twoWay boolean
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Warp width int
+RECORD-COMPONENT com.openggf.level.objects.mod.NativeSpringRecipe sideEntry com.openggf.level.objects.mod.SpringSideEntry
+RECORD-COMPONENT com.openggf.level.objects.mod.PickupReward addRings int
+RECORD-COMPONENT com.openggf.level.objects.mod.PickupReward shield com.openggf.level.objects.mod.ShieldChange
+RECORD-COMPONENT com.openggf.level.objects.mod.PlayerHitEdit disposition com.openggf.level.objects.mod.HitDisposition
+RECORD-COMPONENT com.openggf.level.objects.mod.PlayerHitEdit knockback com.openggf.level.objects.mod.HitKnockback
+RECORD-COMPONENT com.openggf.level.objects.mod.PlayerHitEdit recoveryFrames int
+RECORD-COMPONENT com.openggf.level.objects.mod.PlayerHitEdit ringsAfter int
+RECORD-COMPONENT com.openggf.level.objects.mod.PlayerHitEdit shield com.openggf.level.objects.mod.ShieldChange
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchContact player com.openggf.level.objects.mod.TouchPlayerFacts
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchContact response com.openggf.level.objects.TouchResponseResult
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchContact vIntRunCount int
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchOutcome contact com.openggf.level.objects.mod.TouchContact
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchOutcome effect com.openggf.level.objects.mod.TouchEffect
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchOutcome objectConsumed boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchOutcome playerAfter com.openggf.level.objects.mod.TouchPlayerFacts
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts airborne boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts attacking boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts centreX int
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts centreY int
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts cpu boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts dead boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts debug boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts harmfulHitEligible boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts playerIndex int
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts recoveryFrames int
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts rings int
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts shield boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts specialPickupEligible boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchPlayerFacts superForm boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchResolution$ReplacedHit consumeObject boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchResolution$ReplacedHit edit com.openggf.level.objects.mod.PlayerHitEdit
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchResolution$SpecialPickup consumeObject boolean
+RECORD-COMPONENT com.openggf.level.objects.mod.TouchResolution$SpecialPickup reward com.openggf.level.objects.mod.PickupReward
 RECORD-COMPONENT com.openggf.level.render.PatternSpriteRenderer$FrameBounds maxX int
 RECORD-COMPONENT com.openggf.level.render.PatternSpriteRenderer$FrameBounds maxY int
 RECORD-COMPONENT com.openggf.level.render.PatternSpriteRenderer$FrameBounds minX int
@@ -18927,6 +19207,21 @@ RECORD-COMPONENT com.openggf.stageplay.StageplayTimeline$WorldSample rings java.
 RECORD-COMPONENT com.openggf.stageplay.StageplayTimeline$WorldSample vIntRunCount int
 RECORD-COMPONENT com.openggf.stageplay.runtime.StageplayNativeBinding$State actorId java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.runtime.StageplayNativeBinding$State entry com.openggf.game.mode.CourseControl$DirectedPlayerState
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample airborne boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample angle int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample animation int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample flipX boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample flipY boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample groundSpeed int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample grounded boolean
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample mappingFrame int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample x double
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample xSpeed int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample y double
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Sample yRadius int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Site floorY int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Site x int
+RECORD-COMPONENT com.openggf.stageplay.runtime.TerrainRehearsal$Site y int
 TYPE annotation public,abstract com.openggf.architecture.CompositionRoot SUPER <none>
 TYPE annotation public,abstract com.openggf.game.ModApi SUPER <none>
 TYPE annotation public,abstract com.openggf.game.rewind.RewindTransient SUPER <none>
@@ -19091,6 +19386,7 @@ TYPE class public,final com.openggf.level.objects.RomObjectSnapshot SUPER java.l
 TYPE class public,final com.openggf.level.objects.ShieldProjectileMotion SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.SpringBounceHelper SUPER java.lang.Object
 TYPE class public,final com.openggf.level.objects.SubpixelMotion SUPER java.lang.Object
+TYPE class public,final com.openggf.level.objects.mod.NativeSprings SUPER java.lang.Object
 TYPE class public,final com.openggf.level.resources.KosinskiModuleQueue SUPER java.lang.Object
 TYPE class public,final com.openggf.level.rings.SpillAnimationState SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.assets.PresentationImages SUPER java.lang.Object
@@ -19131,6 +19427,8 @@ TYPE class public,final com.openggf.mods.state.CapturedPool<T> SUPER java.lang.O
 TYPE class public,final com.openggf.mods.state.ModSaveSlot<T> SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.state.SnapshotRandom SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.state.VersionedSettings SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.title.StockTitleArtwork SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.title.StockTitleBackground SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.AtlasFont SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.BitmapFont SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.CompactFont SUPER java.lang.Object
@@ -19143,6 +19441,7 @@ TYPE class public,final com.openggf.mods.ui.SceneCanvasTransform SUPER java.lang
 TYPE class public,final com.openggf.mods.ui.SceneMenuChrome SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.TextLayout SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.UiPrimitives SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.world.DetachedSectionArtBank SUPER java.lang.Object
 TYPE class public,final com.openggf.net.chat.EnglishQuickChat SUPER java.lang.Object
 TYPE class public,final com.openggf.net.client.ClientRaceSession SUPER java.lang.Object
 TYPE class public,final com.openggf.net.client.DirectRoomRegistration SUPER java.lang.Object
@@ -19177,7 +19476,9 @@ TYPE class public,final com.openggf.sprites.playable.TailsCarryController SUPER 
 TYPE class public,final com.openggf.stageplay.StageplayDialogue SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayPlayback SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.StageplayTimeline SUPER java.lang.Object
+TYPE class public,final com.openggf.stageplay.runtime.DirectedWorldPresenter SUPER java.lang.Object
 TYPE class public,final com.openggf.stageplay.runtime.StageplayNativeBinding SUPER java.lang.Object
+TYPE class public,final com.openggf.stageplay.runtime.TerrainRehearsal SUPER java.lang.Object
 TYPE class public,static com.openggf.debug.MemoryStats$Snapshot SUPER java.lang.Object
 TYPE class public,static com.openggf.level.Palette$Color SUPER java.lang.Object
 TYPE class public,static com.openggf.level.WaterSystem$DynamicWaterState SUPER java.lang.Object
@@ -19201,6 +19502,7 @@ TYPE class public,static,final com.openggf.level.SeamlessLevelTransitionRequest$
 TYPE class public,static,final com.openggf.level.objects.SubpixelMotion$State SUPER java.lang.Object
 TYPE class public,static,final com.openggf.level.objects.art.ObjectArtBundle$Builder SUPER java.lang.Object
 TYPE class public,static,final com.openggf.net.client.RaceClient$JoinRejectedException SUPER java.lang.RuntimeException
+TYPE class public,static,final com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot SUPER java.lang.Object
 TYPE enum public,final com.openggf.audio.GameMusic SUPER java.lang.Enum<com.openggf.audio.GameMusic>
 TYPE enum public,final com.openggf.audio.GameSound SUPER java.lang.Enum<com.openggf.audio.GameSound>
 TYPE enum public,final com.openggf.configuration.SonicConfiguration SUPER java.lang.Enum<com.openggf.configuration.SonicConfiguration>
@@ -19288,6 +19590,11 @@ TYPE enum public,final com.openggf.level.objects.TouchCategory SUPER java.lang.E
 TYPE enum public,final com.openggf.level.objects.TouchCategoryDecodeMode SUPER java.lang.Enum<com.openggf.level.objects.TouchCategoryDecodeMode>
 TYPE enum public,final com.openggf.level.objects.TouchOverlapStopPolicy SUPER java.lang.Enum<com.openggf.level.objects.TouchOverlapStopPolicy>
 TYPE enum public,final com.openggf.level.objects.TouchShieldDeflectCapability SUPER java.lang.Enum<com.openggf.level.objects.TouchShieldDeflectCapability>
+TYPE enum public,final com.openggf.level.objects.mod.HitDisposition SUPER java.lang.Enum<com.openggf.level.objects.mod.HitDisposition>
+TYPE enum public,final com.openggf.level.objects.mod.HitKnockback SUPER java.lang.Enum<com.openggf.level.objects.mod.HitKnockback>
+TYPE enum public,final com.openggf.level.objects.mod.ShieldChange SUPER java.lang.Enum<com.openggf.level.objects.mod.ShieldChange>
+TYPE enum public,final com.openggf.level.objects.mod.SpringSideEntry SUPER java.lang.Enum<com.openggf.level.objects.mod.SpringSideEntry>
+TYPE enum public,final com.openggf.level.objects.mod.TouchEffect SUPER java.lang.Enum<com.openggf.level.objects.mod.TouchEffect>
 TYPE enum public,final com.openggf.level.resources.CompressionType SUPER java.lang.Enum<com.openggf.level.resources.CompressionType>
 TYPE enum public,final com.openggf.level.scroll.BgTilemapUpdateMode SUPER java.lang.Enum<com.openggf.level.scroll.BgTilemapUpdateMode>
 TYPE enum public,final com.openggf.mods.code.RomArtCompression SUPER java.lang.Enum<com.openggf.mods.code.RomArtCompression>
@@ -19549,6 +19856,7 @@ TYPE interface public,abstract com.openggf.level.Level SUPER <none>
 TYPE interface public,abstract com.openggf.level.LevelDescriptor SUPER <none>
 TYPE interface public,abstract com.openggf.level.animation.AnimatedPaletteManager SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ModRewindRecreatable SUPER <none>
+TYPE interface public,abstract com.openggf.level.objects.MultiBucketRenderable SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ObjectFactory SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ObjectInstance SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.ObjectPlacementEncoding SUPER <none>
@@ -19566,6 +19874,7 @@ TYPE interface public,abstract com.openggf.level.objects.TouchResponseAttackable
 TYPE interface public,abstract com.openggf.level.objects.TouchResponseProvider SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.authored.AuthoredStageplayService SUPER <none>
 TYPE interface public,abstract com.openggf.level.objects.boss.BossChildComponent SUPER <none>
+TYPE interface public,abstract com.openggf.level.objects.mod.ModTouchPolicy SUPER <none>
 TYPE interface public,abstract com.openggf.level.render.SpriteFrame<P extends com.openggf.level.render.SpriteFramePiece> SUPER <none>
 TYPE interface public,abstract com.openggf.level.render.SpriteFramePiece SUPER <none>
 TYPE interface public,abstract com.openggf.level.render.SpriteSheet<F extends com.openggf.level.render.SpriteFrame<? extends com.openggf.level.render.SpriteFramePiece>> SUPER <none>
@@ -19630,6 +19939,7 @@ TYPE interface public,abstract,sealed com.openggf.game.patch.ResolutionResult SU
 TYPE interface public,abstract,sealed com.openggf.io.ModAssetRoot SUPER <none>
 TYPE interface public,abstract,sealed com.openggf.io.PackedModAssetRoot SUPER <none>
 TYPE interface public,abstract,sealed com.openggf.level.objects.authored.AuthoredObjectProperties SUPER <none>
+TYPE interface public,abstract,sealed com.openggf.level.objects.mod.TouchResolution SUPER <none>
 TYPE interface public,abstract,sealed com.openggf.mods.mutators.MutatorOption SUPER <none>
 TYPE interface public,abstract,sealed com.openggf.mods.mutators.MutatorPolicy SUPER <none>
 TYPE interface public,abstract,sealed com.openggf.mods.mutators.StartingStatePolicy SUPER <none>
@@ -19805,6 +20115,12 @@ TYPE record public,final com.openggf.level.objects.TerrainSurface SUPER java.lan
 TYPE record public,final com.openggf.level.objects.TouchResponseProfile SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.TouchResponseResult SUPER java.lang.Record
 TYPE record public,final com.openggf.level.objects.art.ObjectArtBundle SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.NativeSpringRecipe SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.PickupReward SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.PlayerHitEdit SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.TouchContact SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.TouchOutcome SUPER java.lang.Record
+TYPE record public,final com.openggf.level.objects.mod.TouchPlayerFacts SUPER java.lang.Record
 TYPE record public,final com.openggf.level.render.SpriteDplcFrame SUPER java.lang.Record
 TYPE record public,final com.openggf.level.render.SpriteMappingFrame SUPER java.lang.Record
 TYPE record public,final com.openggf.level.render.SpriteMappingPiece SUPER java.lang.Record
@@ -19949,6 +20265,7 @@ TYPE record public,static,final com.openggf.game.ZoneProgressionPlan$Successor S
 TYPE record public,static,final com.openggf.game.ZoneProgressionPlan$ZoneMetadata SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.arena.RaceEvent$SwapApply SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.arena.RaceEvent$SwapFallback SUPER java.lang.Record
+TYPE record public,static,final com.openggf.game.mode.CourseControl$FloorDistance SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.mode.CourseControl$PlayerState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettings$StockScrollSource SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption SUPER java.lang.Record
@@ -20009,6 +20326,9 @@ TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjec
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Warp SUPER java.lang.Record
+TYPE record public,static,final com.openggf.level.objects.mod.TouchResolution$NativeTouch SUPER java.lang.Record
+TYPE record public,static,final com.openggf.level.objects.mod.TouchResolution$ReplacedHit SUPER java.lang.Record
+TYPE record public,static,final com.openggf.level.objects.mod.TouchResolution$SpecialPickup SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.render.PatternSpriteRenderer$FrameBounds SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.render.SpritePieceRenderer$FrameBounds SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.render.SpritePieceRenderer$PreparedPiece SUPER java.lang.Record
@@ -20206,6 +20526,8 @@ TYPE record public,static,final com.openggf.stageplay.StageplayTimeline$PuppetSa
 TYPE record public,static,final com.openggf.stageplay.StageplayTimeline$TransitionPose SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayTimeline$WorldSample SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.runtime.StageplayNativeBinding$State SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.runtime.TerrainRehearsal$Sample SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.runtime.TerrainRehearsal$Site SUPER java.lang.Record
 TYPE-ANNOTATION com.openggf.SpritePriorityLayerHook @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.SpritePriorityLayerHook @java.lang.FunctionalInterface
 TYPE-ANNOTATION com.openggf.architecture.CompositionRoot @com.openggf.game.ModApi
@@ -20561,6 +20883,7 @@ TYPE-ANNOTATION com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType 
 TYPE-ANNOTATION com.openggf.game.mode.CourseCheckpoint @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$DirectedPlayerState @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.mode.CourseControl$FloorDistance @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.CourseControl$PlayerState @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameController @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameDisposition @com.openggf.game.ModApi
@@ -20885,6 +21208,7 @@ TYPE-ANNOTATION com.openggf.level.objects.HudRow @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.HudStaticArt @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.HudWarningPolicy @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ModRewindRecreatable @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.MultiBucketRenderable @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectArtKeys @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectCombatRules @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.ObjectFactory @com.openggf.game.ModApi
@@ -20983,6 +21307,23 @@ TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$Warp
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredStageplayService @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredStageplayService @java.lang.FunctionalInterface
 TYPE-ANNOTATION com.openggf.level.objects.boss.BossChildComponent @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.HitDisposition @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.HitKnockback @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.ModTouchPolicy @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.NativeSpringRecipe @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.NativeSprings @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.PickupReward @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.PlayerHitEdit @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.ShieldChange @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.SpringSideEntry @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchContact @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchEffect @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchOutcome @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchPlayerFacts @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchResolution @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchResolution$NativeTouch @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchResolution$ReplacedHit @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.mod.TouchResolution$SpecialPickup @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.render.BackgroundRenderer @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.render.PatternSpriteRenderer @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.render.PatternSpriteRenderer$FrameBounds @com.openggf.game.ModApi
@@ -21223,6 +21564,8 @@ TYPE-ANNOTATION com.openggf.mods.state.ModSaveSlot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.ModSaveWriteResult @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.SnapshotRandom @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.state.VersionedSettings @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.title.StockTitleArtwork @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.title.StockTitleBackground @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.AtlasFont @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.AtlasFont$GlyphCase @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.BitmapFont @com.openggf.game.ModApi
@@ -21246,6 +21589,7 @@ TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Alignment @com.openggf.game.ModAp
 TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Metrics @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.TextLayout$Metrics @java.lang.FunctionalInterface
 TYPE-ANNOTATION com.openggf.mods.ui.UiPrimitives @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.world.DetachedSectionArtBank @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.chat.EnglishQuickChat @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.chat.QuickChatContent @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.net.client.ClientRaceSession @com.openggf.game.ModApi
@@ -21532,9 +21876,14 @@ TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$PuppetSample @com.opengg
 TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$PuppetStatus @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$TransitionPose @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayTimeline$WorldSample @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.DirectedWorldPresenter @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.runtime.StageplayNativeBinding @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.runtime.StageplayNativeBinding$FinishMode @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.runtime.StageplayNativeBinding$State @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal$Sample @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal$Site @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.runtime.TerrainRehearsal$Snapshot @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.tools.disasm.CompressionType @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.util.IntIndexedView @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.util.ShortIndexedView @com.openggf.game.ModApi

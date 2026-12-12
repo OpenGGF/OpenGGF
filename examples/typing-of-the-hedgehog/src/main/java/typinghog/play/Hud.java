@@ -1,6 +1,7 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
+import com.openggf.camera.Camera;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.mods.ui.PixelCanvas;
 import typinghog.art.KeyboardPack;
@@ -98,21 +99,21 @@ public final class Hud {
 
     // ---- drawing --------------------------------------------------------------------------------
 
-    void draw(Course course) {
+    void draw(Course course, GraphicsManager graphics, Camera camera) {
+        if (graphics == null || camera == null) return;
         presented++;
-        var camera = GameServices.camera();
         int width = camera.getWidth();
         int height = camera.getHeight();
-        PixelCanvas canvas = new LevelOverlayCanvas(GameServices.graphics(), width, height);
+        PixelCanvas canvas = new LevelOverlayCanvas(graphics, width, height);
         int cameraX = camera.getX(), cameraY = camera.getY();
         Encounter encounter = course.encounter();
         if (encounter != null) {
             drawRings(canvas, encounter.effects(), cameraX, cameraY);
             drawPlates(canvas, course, encounter, cameraX, cameraY);
             drawSparks(canvas, encounter.effects(), cameraX, cameraY);
-            if (encounter.bossFight() != null) drawBoss(canvas, course, encounter.bossFight(), width);
+            if (encounter.bossFight() != null) drawBoss(canvas, course, encounter.bossFight(), width, cameraX, cameraY);
         }
-        drawBackpack(canvas, course, cameraX, cameraY);
+        drawBackpack(canvas, course, camera, cameraX, cameraY);
         drawPanel(canvas, course, width);
         drawCues(canvas, course.countdownBeat() != null);
         if (course.phase() == Course.Phase.TALLY && tally != null) drawTally(canvas, course, width, course.phaseRows());
@@ -189,9 +190,9 @@ public final class Hud {
      * Sonic's keyboard backpack (the Dreamcast nod), worn on his back while he stands or runs and
      * hidden while he is a spinning ball. Drawn as runs of fills from the shipped pixel art.
      */
-    private void drawBackpack(PixelCanvas canvas, Course course, int cameraX, int cameraY) {
+    private void drawBackpack(PixelCanvas canvas, Course course, Camera camera, int cameraX, int cameraY) {
         keyboard.tick();
-        if (!(GameServices.camera().getFocusedSprite() instanceof com.openggf.sprites.playable.AbstractPlayableSprite sonic)) return;
+        if (!(camera.getFocusedSprite() instanceof com.openggf.sprites.playable.AbstractPlayableSprite sonic)) return;
         if (sonic.getRolling() || sonic.getAir() || sonic.isHidden()) return;
         boolean left = sonic.getDirection() == com.openggf.physics.Direction.LEFT;
         // Strapped along his back, its top at his head, its bottom near his knees, with a strap
@@ -236,7 +237,7 @@ public final class Hud {
     /** A key the player pressed lights on Sonic's keyboard. */
     void keyPressed(int codePoint, boolean hit) { keyboard.press(codePoint, hit); }
 
-    private void drawBoss(PixelCanvas canvas, Course course, Boss boss, int width) {
+    private void drawBoss(PixelCanvas canvas, Course course, Boss boss, int width, int cameraX, int cameraY) {
         TypingField field = course.field();
         boolean punctuation = course.intent().punctuation();
         int[] targets = boss.openTargets();
@@ -254,8 +255,8 @@ public final class Hud {
         for (int i = 0; i < targets.length; i++) {
             var target = field.target(targets[i]);
             if (target == null) continue;
-            int cx = boss.targetX(targets[i], i, targets.length) - GameServices.camera().getX();
-            int bottom = boss.targetBottom(targets[i], i, targets.length) - GameServices.camera().getY();
+            int cx = boss.targetX(targets[i], i, targets.length) - cameraX;
+            int bottom = boss.targetBottom(targets[i], i, targets.length) - cameraY;
             boolean locked = field.locked() == targets[i];
             plates.draw(canvas, target.prompt(), target.progress(), locked ? Plates.Style.LOCKED : Plates.Style.BOSS,
                     cx, bottom, punctuation, 0);

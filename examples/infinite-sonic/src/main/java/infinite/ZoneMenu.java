@@ -1,7 +1,7 @@
 package infinite;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
-import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
 import java.util.List;
 
@@ -114,6 +114,10 @@ final class ZoneMenu {
      * press reveals the menu at once so the choice is never made blind.
      */
     void update(InputHandler input, boolean interactive) {
+        update(input, interactive, null);
+    }
+
+    void update(InputHandler input, boolean interactive, AudioManager audio) {
         frame++;
         if (revealed >= 0 && revealed < REVEAL_FRAMES) revealed++;
         if (slide < SLIDE_FRAMES) slide++;
@@ -125,7 +129,7 @@ final class ZoneMenu {
         if (step == 0) return;
         revealed = REVEAL_FRAMES;
         select(Math.floorMod(selected + step, names.size()), step);
-        GameServices.audio().playSfx(SFX_SWITCH);
+        if (audio != null) audio.playSfx(SFX_SWITCH);
     }
 
     void select(int zone, int step) {
