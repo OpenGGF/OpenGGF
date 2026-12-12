@@ -90,14 +90,3 @@ jobs:
             target/windows-friends-native/OpenGGF-*.zip.sha256
           if-no-files-found: error
           retention-days: 3
-
-      - name: Upload experimental native image (Gitea)
-        if: env.ON_GITHUB != 'true'
-        uses: actions/upload-artifact@v3
-        with:
-          name: OpenGGF-experimental-windows-x64-with-mods
-          path: |
-            target/windows-friends-native/OpenGGF-*.zip
-            target/windows-friends-native/OpenGGF-*.zip.sha256
-          if-no-files-found: error
-          retention-days: 3

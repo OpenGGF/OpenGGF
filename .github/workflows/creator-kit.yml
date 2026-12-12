@@ -143,10 +143,3 @@ jobs:
           path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
-      - name: Upload candidate creator kit (Gitea)
-        if: env.ON_GITHUB != 'true' && steps.pr_state.outputs.skip != 'true'
-        uses: actions/upload-artifact@v3
-        with:
-          name: OpenGGF-unpublished-creator-kit
-          path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
-          if-no-files-found: error
