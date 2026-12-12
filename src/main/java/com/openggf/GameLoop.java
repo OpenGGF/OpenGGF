@@ -2203,15 +2203,7 @@ public class GameLoop {
      * ActiveGameplayTeamResolver path the rest of GameLoop uses.
      */
     AbstractPlayableSprite getMainPlayableSprite() {
-        if (spriteManager == null) {
-            return null;
-        }
-        String mainCode = resolveMainCharacterCode();
-        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
-        if (sprite instanceof AbstractPlayableSprite playable) {
-            return playable;
-        }
-        return null;
+        return spriteManager == null ? null : resolveMainPlayableSprite();
     }
 
     String resolveMainCharacterCode() {
@@ -2238,52 +2230,8 @@ public class GameLoop {
         if (currentGameMode != GameMode.SPECIAL_STAGE || !debugShortcutsEnabled()) {
             return;
         }
-
-        SpecialStageProvider ssProvider = getActiveSpecialStageProvider();
-        SpecialStageDebugCapabilities debugCapabilities =
-                SpecialStageDebugCapabilities.orNone(ssProvider.debugCapabilities());
-        int leftKey = configService.getInt(SonicConfiguration.LEFT);
-        int rightKey = configService.getInt(SonicConfiguration.RIGHT);
-        int upKey = configService.getInt(SonicConfiguration.UP);
-        int downKey = configService.getInt(SonicConfiguration.DOWN);
-
-        if (isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_KEY))
-                || (debugCapabilities.stageSelection()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_X))
-                || (debugCapabilities.layoutSelection()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_Z))
-                || isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_COMPLETE_KEY))
-                || isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_FAIL_KEY))
-                || (debugCapabilities.spriteViewer()
-                && isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_SPRITE_DEBUG_KEY)))
-                || (debugCapabilities.planeVisibility()
-                && isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_PLANE_DEBUG_KEY)))
-                || (debugCapabilities.gameplayMovement()
-                && isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.DEBUG_MODE_KEY)))
-                || (debugCapabilities.alignment()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_F4))
-                || (debugCapabilities.lagCompensation()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_F1))) {
-            severSpecialStageRewindForLiveOnlyShortcut();
-            return;
-        }
-
-        if (debugCapabilities.spriteViewer() && ssProvider.isSpriteDebugMode()
-                && ssProvider.getDebugProvider() != null
-                && (isUnmodifiedDebugKeyPressed(leftKey)
-                || isUnmodifiedDebugKeyPressed(rightKey)
-                || isUnmodifiedDebugKeyPressed(upKey)
-                || isUnmodifiedDebugKeyPressed(downKey))) {
-            severSpecialStageRewindForLiveOnlyShortcut();
-            return;
-        }
-
-        if (debugCapabilities.alignment() && ssProvider.isAlignmentTestMode()
-                && (isUnmodifiedDebugKeyPressed(leftKey)
-                || isUnmodifiedDebugKeyPressed(rightKey)
-                || isUnmodifiedDebugKeyPressed(upKey)
-                || isUnmodifiedDebugKeyPressed(downKey)
-                || isUnmodifiedDebugKeyPressed(GLFW_KEY_SPACE))) {
+        if (GameLoopDebugShortcuts.isSpecialStageLiveOnlyShortcutPressed(
+                getActiveSpecialStageProvider(), configService, this::isUnmodifiedDebugKeyPressed)) {
             severSpecialStageRewindForLiveOnlyShortcut();
         }
     }

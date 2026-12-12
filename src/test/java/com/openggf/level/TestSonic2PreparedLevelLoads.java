@@ -85,6 +85,23 @@ class TestSonic2PreparedLevelLoads {
     }
 
     @Test
+    void executeActTransitionPreservesGlobalVintClockAndShake() throws Exception {
+        LevelManager manager = GameServices.level();
+        manager.getObjectManager().initVblaCounter(0x4567);
+        GameServices.gameState().setScreenShakeActive(true);
+
+        manager.executeActTransition(SeamlessLevelTransitionRequest
+                .builder(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                .targetZoneAct(0, 1)
+                .preserveMusic(true)
+                .build());
+
+        assertEquals(0x4567, manager.getObjectManager().getVblaCounter(),
+                "Load_Level rebuilds object RAM but must not reset global V_int_run_count");
+        assertTrue(GameServices.gameState().isScreenShakeActive(), "in-place Load_Level skips LevelSizeLoad");
+    }
+
+    @Test
     void mismatchedTargetLoadsSynchronously() throws Exception {
         LevelManager manager = GameServices.level();
         Sonic2 game = (Sonic2) manager.getGame();

@@ -181,7 +181,7 @@ public final class TraceSuppressedRowClosure {
                         }
                         if (titleCardProvider
                                 .ownsRetainedResultsHeldLevelCounter()
-                                && context.gameModule().getObjectArtProvider()
+                                && com.openggf.game.ObjectArtOverlayProvider.owner(context.gameModule().getObjectArtProvider())
                                 instanceof com.openggf.game.internal.RuntimeObjectArtQueue runtimeQueue) {
                             // Retained Obj_TitleCardWait2 reaches LoadEnemyArt
                             // during this held object dispatch. Pump the

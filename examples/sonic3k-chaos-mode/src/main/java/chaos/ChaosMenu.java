@@ -2,6 +2,7 @@ package chaos;
 
 import com.openggf.control.*;
 import com.openggf.configuration.*;
+import com.openggf.audio.GameSound;
 import com.openggf.game.LevelInputOverlay;
 import com.openggf.mods.ui.*;
 import java.util.*;
@@ -9,7 +10,7 @@ import java.util.*;
 /** One title/pause menu; selected pool entries never toggle a backing definition permanently. */
 public final class ChaosMenu implements LevelInputOverlay {
     /** Configuration controls in reading order; Up/Down visit them in this order. */
-    private static final int INTERVAL=0,DURATION=1,SEARCH=2,FILTER=3,ADD=4,REMOVE=5,DONE=6,CONTROLS=7;
+    private static final int INTERVAL=0,DURATION=1,MAX_ACTIVE=2,SEARCH=3,FILTER=4,ADD=5,REMOVE=6,DONE=7,CONTROLS=8;
     private static final int ROW_HEIGHT=11,HOME_ROW=16;
     private final ChaosController controller;
     private final ChaosCatalog catalogue;
@@ -22,6 +23,24 @@ public final class ChaosMenu implements LevelInputOverlay {
     private long age,messageAt;
     private String search="",message="",confirm="Enter",back="Esc",directions="Arrows",sideways="Left/Right";
     private Command command=Command.NONE;
+    /** S3K sfx_Switch ($5B), the native menu cursor sound (MICA settings and the shared mutator screen use it too). */
+    static final int SFX_SWITCH=0x5B;
+    /** Native sound sink; the title runs outside a gameplay world, so cursor cues cannot wait for an observation callback. */
+    private java.util.function.IntConsumer sound=MenuSounds::playNative;
+    /** Semantic sink for the title's ring/skid cues, which the controller only plays inside gameplay. */
+    private java.util.function.Consumer<GameSound> titleCue=MenuSounds::play;
+    void sound(java.util.function.IntConsumer value) {sound=Objects.requireNonNull(value);}
+    void titleCue(java.util.function.Consumer<GameSound> value) {titleCue=Objects.requireNonNull(value);}
+    /** Same cue choices as the controller; on the title there is no observation callback, so play them now. */
+    private void cue(boolean error) {
+        if(title)titleCue.accept(error?ChaosController.refusal():GameSound.RING);
+        else controller.cue(error);
+    }
+    /** One cursor click when Up/Down/Left/Right visibly moved the cursor or changed a value. */
+    private void navigated(long before) {if(cursor()!=before)sound.accept(SFX_SWITCH);}
+    private long cursor() {
+        return Objects.hash(row,panel,availableRow,selectedRow,filter,draft.intervalSeconds(),draft.durationQuarters(),draft.maxActive());
+    }
     public ChaosMenu(ChaosController controller,ChaosCatalog catalogue,ChaosPreferences preferences) {
         this.controller=controller;this.catalogue=catalogue;this.preferences=preferences;draft=preferences.saved();
     }
@@ -42,7 +61,7 @@ public final class ChaosMenu implements LevelInputOverlay {
                 || configuration!=null && input.isKeyPressed(configuration.getInt(SonicConfiguration.PAUSE_KEY)));
         if(!open) {
             if(!pause || controller.sidegameActive()) return false;
-            open=true;configure=false;row=0;draft=preferences.saved();message=preferences.error();controller.cue(false);return true;
+            open=true;configure=false;row=0;draft=preferences.saved();message=preferences.error();cue(false);return true;
         }
         if(!waiting) handle(input);
         return true;
@@ -59,17 +78,17 @@ public final class ChaosMenu implements LevelInputOverlay {
                 List.of("Resume play","Configure Chaos",draft.enabled()?"Pause Chaos":"Enable Chaos","Clear active effects","Restart act","Return to hub");
     }
     private String homeHelp(int index) {
-        String every="a new surprise every "+draft.intervalSeconds()+" seconds";
+        String every="a new surprise every "+(draft.intervalSeconds()==1?"second":draft.intervalSeconds()+" seconds");
         if(title) return switch(index) {
             case 0 -> "Play Sonic 3 & Knuckles with "+every+". Save select comes next.";
             case 1 -> "Plain Sonic 3 & Knuckles. You can switch Chaos on later from the pause menu.";
-            case 2 -> "Choose which effects can appear, how often, and how long they last.";
-            case 3 -> "Restore the 30 second interval, normal durations and the default effects.";
+            case 2 -> "Choose which effects can appear, how often, how many at once and how long they last.";
+            case 3 -> "Restore the 30 second interval, normal durations, 2 at once and the default effects.";
             default -> "Leave this mod and return to the OpenGGF hub.";
         };
         return switch(index) {
             case 0 -> "Back to the action. Any changes apply as you resume.";
-            case 1 -> "Choose which effects can appear, how often, and how long they last.";
+            case 1 -> "Choose which effects can appear, how often, how many at once and how long they last.";
             case 2 -> draft.enabled()?"Stop new effects and clear the ones running now.":"Start drawing effects again: "+every+".";
             case 3 -> "End every running effect immediately. The timer keeps going.";
             case 4 -> "Start this act again from the beginning.";
@@ -88,7 +107,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         return list(!selected).isEmpty()?"No matches":selected?"Nothing selected":"All selected";
     }
     private int visibleRows() {return Math.max(3,(cardTop()-2-listTop()-16)/ROW_HEIGHT);}
-    private int listTop() {return 62;}
+    private int listTop() {return 73;}
     private int cardTop() {return height-11-44;}
     private int listLeft(boolean selected) {return selected?width/2+2:4;}
     private int listWidth() {return width/2-6;}
@@ -111,7 +130,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         if(configure && searchEditing) {
             // Only Esc/Enter or a physical pad end typing: Space (A), Backspace (Start)
             // and letters bound to game buttons stay text.
-            if(MenuInput.textBack(input)) {searchEditing=false;controller.cue(false);return;}
+            if(MenuInput.textBack(input)) {searchEditing=false;cue(false);return;}
             String typed=MenuInput.consumeText(input);
             for(int i=0;i<typed.length() && search.length()<24;i++) if(!Character.isISOControl(typed.charAt(i)))search+=typed.charAt(i);
             if(MenuInput.textKeyRepeated(input,259) && !search.isEmpty())search=search.substring(0,search.length()-1);
@@ -123,19 +142,22 @@ public final class ChaosMenu implements LevelInputOverlay {
             if(configure) {configure=false;row=title?2:1;message="";}
             else if(title) {message="Choose Play normally or Return to hub.";}
             else message="Choose Resume play to apply settings.";
-            controller.cue(false);return;
+            cue(false);return;
         }
+        long before=cursor();
         if(configure) {
             int horizontal=(MenuInput.right(input)?1:0)-(MenuInput.left(input)?1:0);
             int vertical=(MenuInput.down(input)?1:0)-(MenuInput.up(input)?1:0);
             if(panel==0) {
                 if(vertical!=0)row=Math.floorMod(row+vertical,CONTROLS);
                 if(horizontal!=0) {
-                    if(row==INTERVAL)draft=draft.interval(Math.clamp(draft.intervalSeconds()+horizontal*5,5,120));
+                    if(row==INTERVAL)draft=draft.interval(ChaosSettings.stepInterval(draft.intervalSeconds(),horizontal));
                     else if(row==DURATION)draft=draft.multiplier(Math.clamp(draft.durationQuarters()+horizontal,1,12));
+                    else if(row==MAX_ACTIVE)draft=draft.maxActive(Math.clamp(draft.maxActive()+horizontal,ChaosSettings.MIN_ACTIVE,ChaosSettings.MAX_ACTIVE));
                     else if(row==FILTER) {filter=Math.floorMod(filter+horizontal,4);availableRow=selectedRow=availableFirst=selectedFirst=0;}
                     else panel=horizontal>0?1:2;
                 }
+                navigated(before);
                 if(MenuInput.accept(input)) activateControl(row);
             } else {
                 boolean selected=panel==2;List<ChaosCatalog.Effect> entries=list(selected);
@@ -145,7 +167,8 @@ public final class ChaosMenu implements LevelInputOverlay {
                 follow(selected,focus,entries.size());
                 // Settings, Available and Selected form one Left/Right cycle.
                 if(horizontal!=0)panel=Math.floorMod(panel+horizontal,3);
-                else if(MenuInput.accept(input) && !entries.isEmpty()) move(entries.get(Math.min(focus,entries.size()-1)),!selected);
+                navigated(before);
+                if(horizontal==0 && MenuInput.accept(input) && !entries.isEmpty()) move(entries.get(Math.min(focus,entries.size()-1)),!selected);
             }
             pointerConfigure(MenuInput.pointer(input,width,height));
             return;
@@ -153,6 +176,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         List<String> rows=homeRows();
         if(MenuInput.down(input))row=Math.floorMod(row+1,rows.size());
         if(MenuInput.up(input))row=Math.floorMod(row-1,rows.size());
+        navigated(before);
         if(MenuInput.accept(input)) activateHome();
         var pointer=MenuInput.pointer(input,width,height);
         if(pointer.leftPressed()) for(int i=0;i<rows.size();i++) if(pointer.over(homeLeft(),homeTop()+i*HOME_ROW,homeWidth(),HOME_ROW)) {row=i;activateHome();break;}
@@ -172,7 +196,7 @@ public final class ChaosMenu implements LevelInputOverlay {
             boolean add=control==ADD;var next=new LinkedHashSet<>(draft.selected());
             var shown=filtered()?list(!add).stream().map(ChaosCatalog.Effect::id).toList():catalogue.effects().stream().map(ChaosCatalog.Effect::id).toList();
             if(add)next.addAll(shown);else shown.forEach(next::remove);
-            draft=new ChaosSettings(draft.intervalSeconds(),draft.durationQuarters(),next,draft.enabled(),draft.seed());
+            draft=draft.selection(next);
             message=(add?"Added ":"Removed ")+shown.size()+(shown.size()==1?" effect":" effects");messageAt=age;
             availableRow=selectedRow=availableFirst=selectedFirst=0;
         }
@@ -192,13 +216,13 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     private boolean save() {
-        if(!preferences.save(draft)) {message=preferences.error();messageAt=age;controller.cue(true);return false;}
+        if(!preferences.save(draft)) {message=preferences.error();messageAt=age;cue(true);return false;}
         controller.requestSettings(draft);return true;
     }
     private void activateHome() {
         if(row==1 && !title || row==2 && title) {configure=true;searchEditing=false;panel=0;row=0;message="";return;}
         if(title) {
-            if(row==0 || row==1) {draft=draft.enabled(row==0);if(save()){open=false;launch=true;controller.cue(false);}}
+            if(row==0 || row==1) {draft=draft.enabled(row==0);if(save()){open=false;launch=true;cue(false);}}
             else if(row==3) {if(preferences.reset()){draft=preferences.saved();controller.requestSettings(draft);message="Defaults restored and saved.";}else message=preferences.error();}
             else if(row==4 && save()) {command=Command.RETURN_TO_HUB;waiting=true;}
         } else {
@@ -237,7 +261,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         String choose=(controllerHints?"D-Pad":directions)+" choose";
         if(!configure) return choose+"  "+confirm+" select";
         if(searchEditing) return "Type to search  Backspace delete  Enter done";
-        if(panel==0) return (row<=DURATION || row==FILTER?choose+"  "+sideways+" change":confirm+" select  "+sideways+" lists")+"  "+back+" done";
+        if(panel==0) return (row<=MAX_ACTIVE || row==FILTER?choose+"  "+sideways+" change":confirm+" select  "+sideways+" lists")+"  "+back+" done";
         return confirm+(panel==1?" add":" remove")+"  "+sideways+" lists  "+back+" done";
     }
     private void drawHome(PixelCanvas canvas) {
@@ -271,14 +295,15 @@ public final class ChaosMenu implements LevelInputOverlay {
         int helpTop=top+rows.size()*HOME_ROW+8;
         var help=ChaosUi.wrap(homeHelp(row),width-32,2);
         for(int i=0;i<help.size();i++)ChaosUi.centred(canvas,help.get(i),width/2,helpTop+i*10,1,ChaosUi.TEXT);
-        String summary="Every "+draft.intervalSeconds()+"s  /  "+quarters()+" duration  /  "+draft.selected().size()+" of "+catalogue.effects().size()+" effects";
+        String summary="Every "+draft.intervalSeconds()+"s / "+quarters()+" duration / "+draft.maxActive()+" at once / "+draft.selected().size()+(draft.selected().size()==1?" effect":" effects");
         if(helpTop+24<height-24)ChaosUi.centred(canvas,ChaosUi.fit(summary,width-16,1),width/2,helpTop+24,1,ChaosUi.GOLD);
     }
     private int controlX(int control) {
         int column=width/2+6;
-        return switch(control) {case INTERVAL,SEARCH,ADD->12;case REMOVE->12+CompactFont.width(controlLabel(ADD),1)+12;default->column;};
+        return switch(control) {case INTERVAL,MAX_ACTIVE,SEARCH,ADD->12;case REMOVE->12+CompactFont.width(controlLabel(ADD),1)+12;default->column;};
     }
-    private int controlY(int control) {return 26+switch(control) {case INTERVAL,DURATION->0;case SEARCH,FILTER->11;default->22;};}
+    /** Four rows: interval/duration, max active, search/filter, then add/remove/done. */
+    private int controlY(int control) {return 26+switch(control) {case INTERVAL,DURATION->0;case MAX_ACTIVE->11;case SEARCH,FILTER->22;default->33;};}
     private int controlWidth(int control) {return CompactFont.width(controlLabel(control),1);}
     private String controlLabel(int control) {
         boolean focus=panel==0 && row==control;
@@ -286,6 +311,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         return switch(control) {
             case INTERVAL -> "INTERVAL "+(focus?"< "+draft.intervalSeconds()+"S >":draft.intervalSeconds()+"S");
             case DURATION -> "DURATION "+(focus?"< "+quarters()+" >":quarters());
+            case MAX_ACTIVE -> "MAX ACTIVE "+(focus?"< "+draft.maxActive()+" >":Integer.toString(draft.maxActive()));
             case FILTER -> "FILTER "+(focus?"< "+filterName+" >":filterName);
             case SEARCH -> "SEARCH: "+(search.isEmpty() && !searchEditing?"-":ChaosUi.fit(search,72,1))+(searchEditing && ChaosUi.pulse(age,30)>0.5?"_":"");
             case ADD -> filtered()?"ADD SHOWN":"ADD ALL";
@@ -295,8 +321,9 @@ public final class ChaosMenu implements LevelInputOverlay {
     }
     private String controlHelp(int control) {
         return switch(control) {
-            case INTERVAL -> "Time between effects: a new one every "+draft.intervalSeconds()+" seconds (5-120).";
+            case INTERVAL -> "Time between effects: a new one every "+draft.intervalSeconds()+(draft.intervalSeconds()==1?" second":" seconds")+" (1-120).";
             case DURATION -> "Effect length: "+quarters()+" each effect's normal duration (0.25-3X).";
+            case MAX_ACTIVE -> "Up to "+draft.maxActive()+(draft.maxActive()==1?" effect":" effects")+" at once (1-5). Only one non-visual effect runs at a time.";
             case FILTER -> "Show only one kind of effect in both lists.";
             case SEARCH -> searchEditing?"Type part of an effect name.":"Press "+confirm+" and type part of an effect name.";
             case ADD -> filtered()?"Select every effect currently shown in Available.":"Select every effect in the catalogue.";
@@ -307,7 +334,7 @@ public final class ChaosMenu implements LevelInputOverlay {
     private void drawConfigure(PixelCanvas canvas) {
         ChaosUi.text(canvas,"CONFIGURE CHAOS",8,3,2,ChaosUi.GOLD);
         ChaosUi.right(canvas,draft.selected().size()+"/"+catalogue.effects().size()+" ON",width-6,7,1,ChaosUi.WHITE);
-        ChaosUi.panel(canvas,4,22,width-8,36,ChaosUi.NAVY,ChaosUi.EDGE);
+        ChaosUi.panel(canvas,4,22,width-8,47,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int control=0;control<CONTROLS;control++) {
             boolean focus=panel==0 && row==control;int x=controlX(control),y=controlY(control);
             String label=controlLabel(control);

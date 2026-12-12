@@ -1,9 +1,9 @@
 package survivors;
 
+import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -564,7 +564,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         statHpSpawned += hp;
         ArenaObjects.spawn(services(), () -> new Boss(spawn, hp));
         banner("WARNING! " + Stages.bossName(stage) + "!", 150, Draw.RED);
-        services().audioManager().playMusic(stage == Stages.DEZ ? Sonic2Music.FINAL_BOSS.id : Sonic2Music.BOSS.id);
+        services().audioManager().playMusic(stage == Stages.DEZ ? GameMusic.FINAL_BOSS : GameMusic.BOSS);
     }
 
     /**
@@ -801,7 +801,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         }
         if (t == CHEST_BURST) {
             services().playSfx(0xC1); // The lid bursts.
-            services().audioManager().playMusic(Sonic2Music.SUPER_SONIC.id);
+            services().audioManager().playMusic(GameMusic.SUPER);
         }
         if (t > CHEST_BURST && t < CHEST_BURST + 40 && t % 8 == 0) {
             services().audioManager().playSecondarySfx(GameSound.RING);
@@ -814,7 +814,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         if (!menuConfirmAny(player)) return;
         if (t < chestRevealEnd()) {
             // Skip straight to every prize revealed; a second press continues.
-            if (t < CHEST_BURST) services().audioManager().playMusic(Sonic2Music.SUPER_SONIC.id);
+            if (t < CHEST_BURST) services().audioManager().playMusic(GameMusic.SUPER);
             overlayFrames = chestRevealEnd();
             return;
         }
@@ -827,7 +827,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     private void restoreMusic() {
         var audio = services().audioManager();
         if (phase == BOSS) {
-            audio.playMusic(arena().stage() == Stages.DEZ ? Sonic2Music.FINAL_BOSS.id : Sonic2Music.BOSS.id);
+            audio.playMusic(arena().stage() == Stages.DEZ ? GameMusic.FINAL_BOSS : GameMusic.BOSS);
         } else if (phase == FIGHT) {
             int music = services().levelManager().getCurrentLevelMusicId();
             if (music >= 0) audio.playMusic(music);
@@ -893,12 +893,12 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             var spawn = Boss.runnerAt(x, y);
             ArenaObjects.spawn(services(), () -> new Boss(spawn, Boss.RUNNER_HITS));
             banner("EGGMAN IS ESCAPING!", 150, Draw.RED);
-            services().audioManager().playMusic(Sonic2Music.FINAL_BOSS.id);
+            services().audioManager().playMusic(GameMusic.FINAL_BOSS);
             return;
         }
         phase = CLEAR_WAIT;
         phaseFrames = 0;
-        services().audioManager().playMusic(Sonic2Music.ACT_CLEAR.id);
+        services().audioManager().playMusic(GameMusic.ACT_CLEAR);
         int stage = arena.stage();
         // Every boss leaves a treasure chest: three prizes, sometimes five.
         if (stage != Stages.DEZ) {
@@ -923,7 +923,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             profile.save();
             run.emeraldsWon |= 1 << stage;
             emeraldNew = true;
-            services().audioManager().playMusic(Sonic2Music.GOT_EMERALD.id);
+            services().audioManager().playMusic(GameMusic.EMERALD);
         }
         banner("CHAOS EMERALD!", 150, Draw.GREEN);
         phaseFrames = Math.max(phaseFrames, 200);
@@ -1670,7 +1670,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         phaseFrames = 0;
         menuIndex = 0;
         jumpHeld = true;
-        services().audioManager().playMusic(Sonic2Music.ENDING.id);
+        services().audioManager().playMusic(GameMusic.ENDING);
     }
 
     /** Ends the run voluntarily: at a zone clear it banks held rings; mid-fight it is a forfeit. */

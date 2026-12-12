@@ -4,6 +4,10 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
+import com.openggf.level.objects.mod.ModTouchPolicy;
+import com.openggf.level.objects.mod.TouchContact;
+import com.openggf.level.objects.mod.TouchOutcome;
+import com.openggf.level.objects.mod.TouchResolution;
 import com.openggf.physics.TrigLookupTable;
 import java.util.List;
 
@@ -13,7 +17,7 @@ import java.util.List;
  * {@link #HOVER} for a flyer that holds its place over a pit for Sonic to bounce off.
  */
 public final class CourseBadnik extends AbstractBadnikInstance
-        implements ModRewindRecreatable, TouchResponseListener {
+        implements ModRewindRecreatable, ModTouchPolicy {
     /** Subtype flag: bob in place instead of patrolling ({@link PlatformPlan.Bouncer}). */
     public static final int HOVER = 0x40;
     @com.openggf.game.rewind.RewindTransient(reason = "Immutable traits derived from the restored spawn identity")
@@ -112,10 +116,11 @@ public final class CourseBadnik extends AbstractBadnikInstance
                 currentY + (TrigLookupTable.sinHex(angle) >> 4)};
     }
     /** Runs before the engine's hurt pass: a shield or 20 rings absorb the hit (see {@link CourseGuard}). */
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (!isDestroyed() && entity instanceof com.openggf.sprites.playable.AbstractPlayableSprite player) {
-            CourseGuard.absorb(services(), player, result, frameCounter);
-        }
+    @Override public TouchResolution resolve(TouchContact contact) {
+        return isDestroyed() ? TouchResolution.nativeDispatch() : CourseGuard.resolve(contact);
+    }
+    @Override public void resolved(TouchOutcome outcome) {
+        if (!isDestroyed()) CourseGuard.resolved(services(), outcome);
     }
     @Override protected DestructionEffects.DestructionConfig getDestructionConfig() {
         // S1 sfx_BreakItem=$C1. Shared destruction owns scoring and replacement-slot transfer.

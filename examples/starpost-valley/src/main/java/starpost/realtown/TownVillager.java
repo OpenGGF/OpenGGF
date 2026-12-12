@@ -54,8 +54,8 @@ public final class TownVillager extends AbstractObjectInstance implements ModRew
         if (Math.abs(dx)>0.5f) {
             float next=x+Math.signum(dx)*Math.min(Math.abs(dx),Bodies.speed(def.body()));
             int floor=town.walkFloor(Math.round(next));
-            // Neighbours and native solid decks share one continuous, bounded-step footpath.
-            if (floor<4096 && Math.abs(floor-feet)<=32) { x=next; feet=floor; walking=true; facingLeft=dx<0; }
+            // Neighbours walk the route's ground and bridges; only an unbridged pit stops them.
+            if (floor<4096 && Math.abs(floor-feet)<=48) { x=next; feet=floor; walking=true; facingLeft=dx<0; }
         } else {
             x=target;
             if (goal.inside() || goal.farm()) { visible=false; insideAt=goal.farm()?"farm_gate":goal.anchor(); }

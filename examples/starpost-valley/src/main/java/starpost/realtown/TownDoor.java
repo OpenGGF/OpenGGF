@@ -21,8 +21,6 @@ public final class TownDoor extends AbstractObjectInstance implements ModRewindR
     }
     public void update(int vIntRunCount, PlayableEntity player) {}
     public AbstractObjectInstance recreateForRewind(ObjectReconstructionContext context) { return new TownDoor(context.spawn()); }
-    public void appendRenderCommands(List<GLCommand> commands) {
-        TownSession town=town();
-        if (town!=null && town.active() && town.presentation()!=null) town.presentation().door(services(),town,place());
-    }
+    /** The building is drawn by the town's scenery pass, behind the act's sprites. */
+    public void appendRenderCommands(List<GLCommand> commands) {}
 }

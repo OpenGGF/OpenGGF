@@ -81,6 +81,9 @@ at rotation. "Line" is the entry's line in the pinned ledger.
 | `TestS3kHczZoneSliceTraceReplay` | Passes. The random-number generator matches the recording to f14209. | 2026-12-02 | 134942 |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | Segments 0–7 are clean. Segment 8 first errors on `rings` at row 1911 and fails source closure at the AIZ2 reload into generation 11. The run does not reach HCZ. | 2026-11-29 | 125454 |
 | r7 Knuckles Super and solo Tails, LBZ1 | Flybot slot admission advances Knuckles to frame 10308 (Y speed; 1,600 → 1,008 error groups). The solo Tails elevator path advances Tails to frame 2205 (X; 1,736 → 1,213 groups). | 2026-12-03 | 135205, 135243 |
+| Standalone S3K kept-table entries (bundle 7, L1) | The kept `Ring_status_table` is rebuilt from recorded `ring_consumed` events, and Tails and Knuckles mains carry their recorded entry shield. Solo Tails LRZ3 f73 → f8938; Knuckles LRZ3 and Sonic and Tails AIZ5 go green. | 2026-12-10 | — |
+
+| r7 Ice Cap leaves (solo Tails, Knuckles Super) | Breakable wall render box, side-spring glide clear and wrapped-camera mask advance Tails to f10794 (signpost pose; 1,432 → 136 errors) and Knuckles to f8824 (KosM readiness row; 1,108 → 272). The end boss's damaged-phase timing moves Tails' later run to f21047. f10794 needs the ICZ1 end-sign control moved into the miniboss's slot. | 2026-12-10 | this branch |
 | `TestS3kKnucklesSuperEmeraldRunChain` | Segment 2 (`aiz_2`) death camera dispatch at frame 4194 recorded and corrected. | 2026-12-02 | 134784 |
 
 ### Sonic CD
@@ -3497,3 +3500,301 @@ recorded before the corrected loc_64DC observer, numbers that pair
 run-wide Knuckles recapture, which in turn waits on the Gumball-cut
 timing kind.
 
+### 2026-12-04 — S3K complete run: the Super Emerald rounds keep the V-int clock
+
+The four-tick seed error at the second Gumball return comes from the four
+Super Emerald rounds. Each loses one `V_int_run_count` tick. The walk got
+two things wrong in each `SpecialStage_Results` gap:
+
+- It serviced a V-int on the two rows that `j_LevelSetup` spends masked
+  (sonic3k.asm:63224-63226). That added two ticks per round.
+- It lost the tick of the `loc_2E0C4` wait (sonic3k.asm:63143-63152) on the row where
+  the engine rebuilds the Hidden Palace backdrop. The reload swaps the
+  object manager and carries the counter through unchanged, and
+  `suppressedRowOwesVint` refused every swapped row. That lost one tick per
+  round.
+
+The new recorder field `gap_unserviced_vint_runs` (TraceChaser `a4408cc`)
+marks the masked rows. Where it is present, a serviced row owes its tick
+across a counter-carrying reload. The BizHawk 2.11 recapture matched every
+decoded payload in the canonical fixture. Only the manifest field was
+installed. Each Super Emerald results gap reads `[87, 2, 1705, 2, 2]`.
+
+The native and Java clocks now agree at the first and last compared row of
+every level segment from AIZ through `dez23_5`. Before the change they
+agreed only through `dez23` and fell one tick further behind on each round.
+This was measured with the lane branch plus L11's unbundled ICZ/LBZ branch
+(`bugfix/ai-trace-s3k-icz-lbz-fbz`); without it the walk still stops at
+ICZ f12930 and the LBZ exit (BK2 226307). Second Gumball and MHZ6 now
+compare clean. The next walk failure is unconsumed initialization timing
+before raw frame 277591 in `mhz_7`. Segments 28 (`mhz_3` f172
+`sidekick_x`) and 31 (`mhz_4` f100) diverge as before, with identical
+error counts.
+
+Per-row clock probes mislead inside a special stage. The interior drive
+and suppressed gap rows service their V-int after the production hook,
+while engine rows service it before. A probe therefore reads one tick
+low through each special stage. Chaos rounds show a compensating +2 at
+the engine hand-back. Compare compared level rows instead.
+
+### 2026-12-04 — L10 reds on the S3K run-chain lane: guards, Mega MGZ and Tails HPZ22
+
+L10 merged run-chain head `d218a0c4a6` and reported three reds. The lane
+fixes or attributes each one. The matched pair compares develop
+`7e8a3a0337` (the lane's merge base) with the lane branch.
+
+- **Guards.** The lane had moved the `tools/tracechaser` gitlink without the
+  `TestTraceChaserBoundaryGuard` pin. The lane now pins TraceChaser `a4408cc`,
+  which records the V-int census. A broad `catch (Throwable)` in
+  `TraceSessionLauncher.finishRunReplayLaunch` also became a new,
+  uninventoried site. Its only caller already catches the same failures
+  and runs `abortLaunchFailure`, so the inner catch is gone.
+  `TestTraceChaserBoundaryGuard`, `TestBuildToolingGuard` and
+  `TestBroadCatchSwallowingGuard` pass in both arms.
+- **Mega MGZ.** The segment diverges at f1516 on develop (529 errors). The
+  lane added its initialization companion, and the diverged engine never
+  starts the starpost bonus load that the ROM's `Level:` entry
+  (`loc_6000`, sonic3k.asm:7531-7573) begins at f8592. The strict port then
+  aborted with "unconsumed initialization timing before raw frame 8593".
+  An unstarted load is now recorded as `initialization_timing.unbegun_load`
+  on its row, and the port detaches. The engine never asked for admission,
+  so nothing was held or released. The lane reports 530 errors: the same
+  529 groups plus that row, still first at f1516.
+- **Tails HPZ22.** The FIFO error is identical on develop. `Obj_SuperTailsBirds`
+  (sonic3k.asm:35045-35059) submits `ArtKosM_SuperTailsBirds` as module 710;
+  the engine's flock never does, so the LRZ end boss art takes ordinal 710
+  and waits forever. L7's `93e227db82` adds the submission, but Bundle 4
+  deferred it until the native Flicky contact order lands (see the
+  2026-12-03 Super Tails Flicky entry). The lane does not take it alone.
+
+### 2026-12-05 — S3K initial object pass splits at its first clock read
+
+The Knuckles complete run's Gumball load (BK2 row 63809) takes routine zero
+inside slot 17's `Obj_GumballTriangleBumper` init, between its `lea` and
+its attribute-setup call (sonic3k.asm:127693-127695). The recorder at
+TraceChaser `055bf65` aborted there. A diagnostic recapture listed the
+remaining heads: more bumper inits, then `Obj_GumballMachine` in slot
+`$B65C`, which had not yet run. The machine copies `V_int_run_count` into
+`RNG_seed` at `$60C7A` (127458-127466). The interrupt therefore precedes the
+seed, and moving it to the end of the pass would raise the seed by one.
+
+The lead ruled on 2026-12-04 under the user's timing ruling. The fix is
+generic and keyed on the clock read. The pass now splits into two
+`initial_objects` operations at the dispatch of a reviewed clock reader.
+Production prepares the read in the second operation (`NativeInitialClockRead`,
+`Sonic3kLevelInitProfile.initialClockReadOperation`). The recorder at
+TraceChaser `b3b7ccc` admits a dry cut before the read only when every
+callback dispatched before the reader is reviewed clock- and RNG-free. An
+unreviewed callback, a wet cut, or a reader that is never dispatched rejects
+the capture. The bumper suffix reads ROM attributes, `$FF2020` and the
+players, and dry `VInt_0_NoWater` (633-670) changes none of them.
+
+Both committed run-wide initialization streams that contain Gumball loads
+were recaptured at `b3b7ccc`: `s3-knux-multibonus-ss` in 9 minutes 27
+seconds, and `s3k-sonic-tails-complete-emeralds` in 50 minutes 24 seconds.
+In each, the Gumball loads gain one `initial_objects` boundary at the
+machine's dispatch. Their interrupts stay after the seed. Every other
+decoded payload and both hardware streams are byte-identical, so only the
+two `initialization_timing.jsonl.gz` files changed. The second-Gumball seed
+drift (`$3FC4D` against `$3FC49`) is not explained by this split: those
+loads service after the seed. The gap V-int census already closed that
+drift. Only the Knuckles load serves the seed one earlier interrupt.
+
+Matched pair (lane `ce0f52615a` against the amended lane at TraceChaser pin
+`4f535a3`):
+
+- All ten Gumball segment replays (Sonic and Tails, Mega, Knuckles super and
+  Tails full chain) pass in both arms.
+- `TestS3kMegaRunChain`'s failure is identical in both arms: segment 8 loses
+  production ownership at BK2 cursor 27480.
+- `TestS3kSonicTailsCompleteEmeraldRunChain`'s two findings are identical in
+  both arms: the walk failure at raw frame 226307, and segment 18 diverging
+  first at f12930 `rings` with 11353 errors.
+- `TestTraceChaserBoundaryGuard` and `TestBuildToolingGuard` pass at the new
+  pin.
+
+Not yet run: the Knuckles recapture itself. L10 owns it.
+
+### 2026-12-10 — S3K: standalone kept ring tables, entry shields and LRZ3
+
+- SHA: `bde09938ea` on `bugfix/ai-trace-b7-lrz3` (lane L1, no PR),
+  base `4930182598`. Head `d5d78c5cf6` only scopes a test assertion.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off -P<profile>
+  -Dtrace.context.diagnosticChars=full test -B` for `trace-replay-r7`,
+  `trace-segments` and `trace-replay`, matched against the same profiles
+  on the base.
+- Verdict / first divergence: zero newly divergent rows in all three
+  profiles. `trace-replay`: 992 tests, identical outcomes including the run
+  chains (9 failures, 7 skips on both arms); one report changes.
+  `trace-segments`: 72 tests; Sonic and Tails AIZ5 goes from f324 rings to
+  green. `trace-replay-r7`: 215 tests; Knuckles LRZ3 goes from f49 rings to
+  green. Other moves, all from a first `rings` row:
+
+  | Replay | Before → after | Errors |
+  | --- | --- | --- |
+  | Solo Tails LRZ3 | f73 → f8938 Y speed `-$024C/-$0202` | 1122 → 636 |
+  | Solo Tails SOZ2 | f976 → f13600 X speed | 1234 → 193 |
+  | Solo Tails HPZ2 | f208 → f2648 Y speed | 683 → 677 |
+  | Solo Tails HPZ22_2 | f138 → f4464 hardware-timing completions | 251 → 13 |
+  | Solo Tails SSZ3 | f115 → f3834 Y | 21 → 10 |
+  | Sonic and Tails HPZ2 | f119 → f2082 Y speed | 203 → 193 |
+  | Sonic and Tails AIZ3 | f519 → f619 Y speed | 1436 → 1431 |
+  | Knuckles AIZ4 | f47 → f6271 Kosinski direct queue | 375 → 12 |
+  | Knuckles SOZ2 | f99 → f11390 Kosinski direct queue | 2288 → 88 |
+  | Knuckles MGZ2 | f223 → f6317 Y | 3416 → 2587 |
+  | Knuckles HCZ2 | f51 → f1310 animation | 178 → 161 |
+  | Knuckles MHZ5 | f256 → f1548 routine | 15 → 14 |
+  | Knuckles FBZ2 | f152 → f812 rings | 15 → 13 |
+  | Knuckles LBZ2 | f76 → f1454 Kosinski module queue | 337 → 331 |
+  | Mega AIZ2 | f92 → f2025 Kosinski direct queue | 16 → 12 |
+  | Mega AIZ3 | f97 → f105 X subpixel | 516 → 514 |
+  | Mega AIZ4 | f96 → f3124 Kosinski direct queue | 213 → 12 |
+  | Mega HCZ2 | f91 → f9012 Y speed | 28 → 1 |
+  | Mega MGZ3 | f267 → f2845 Y | 919 → 917 |
+
+  The behaviours, each with its own commit and test: the kept
+  `Ring_status_table` rebuild (sub_EB1A, sonic3k.asm:18599-18609), which
+  follows seamless act reloads (loc_4FD62, 104776-104784) and the kept
+  Hidden Palace shrine load; the Player 1 slot label for the entry shield
+  (s3k-aux-events.md section 3.10); LRZ miniboss hands listed only from
+  loc_789BE (160483-160508); and the LRZ miniboss balance width `$30`
+  (ObjDat_LRZMiniboss, 160872-160876). Ring reconstruction alone added
+  newly divergent rows (Lightning attracts without the shield), so the
+  checkpoint carries all of them. The rings come from L2's recaptured
+  `ring_consumed` aux in the Tails, Sonic and Tails, Mega and Knuckles runs.
+- Next owner: L1, Tails LRZ3 f8938 (Tails Y speed after the miniboss).
+
+### 2026-12-10 — Angel Island and Lava Reef rock push latch after a push slide
+
+The rock's own push release, which bundle 6 left out, cleared the player's
+push whenever the checkpoint reported no current contact. That release
+hid a separate defect. On the Sonic + Tails AIZ zone slice without it,
+f4352 keeps Sonic's status at `$21` where the cartridge records `$01`.
+Slot 10 holds pushable rock `$1FAF2` (subtype `$22`, status `$60`) at
+`($28AF,$0442)`. At f4351 `AIZLRZEMZRock_UpdatePlayerPushOffset`
+(sonic3k.asm:44513-44539) moves the rock and Tails one pixel left. Sonic,
+still at X `$28D2`, is outside the rock's side range on the next pass.
+The cartridge then takes `loc_1E0A2` / `sub_1E0C2`
+(sonic3k.asm:41557-41577): the rock's status byte still has P1's push
+bit, so it writes Walk and clears `Status_Push`, and the rock's status
+becomes `$00`.
+
+A probe on the engine showed the solver reaching its miss tail with no
+object push bit for Sonic. The rock's `updateDynamicSpawn` had rebuilt
+its spawn after the move, and the solid latch key that held the bit
+changed with it. The rock now keys its solid latches on the instance, as
+the Lava Reef moving platform already does, and the release stays in the
+solid routine.
+
+Strict reports on base `4930182598` and on candidate `7cbb7a851f`:
+
+| Strict replay | Base first mismatch | Candidate first mismatch | Errors |
+| --- | --- | --- | ---: |
+| Sonic + Tails AIZ zone slice | green | green | 0 → 0 |
+| Sonic + Tails LRZ | f12000 Tails X `$1CCC/$1CCD` | f38840 routine `$00/$02` | 4,821 → 12 |
+| Complete LRZ | f15065 Tails X `$21FF/$2200` | f19208 rings `1/0` | 3,308 → 2,729 |
+
+Neither LRZ replay has a newly divergent row. Sonic + Tails LRZ clears
+26,816 rows and complete LRZ clears 4,122. Their added pairs (2 and 18)
+are all on rows that already failed on base. The focused tests cover a
+pushed rock that slides and then sees an out-of-range miss, and the
+offscreen sidekick case from `6c8f3de241` / `be00ea1ea1`.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestSolidObjectManager,TestAizLrzRockPlayerParticipation" test -B
+```
+
+### 2026-12-10 — S3K: LBZ Orbinaut orbit carry and the solo Tails FBZ2 companion
+
+The parked Orbinaut wake fix (2026-12-05) turned the LBZ zone slice red at
+f10857 `tails_x_speed`. Slot order was not the cause. Native Tails is hurt
+there by orbs at `$216D`/`$2183`; Java's orbs sat one pixel short at
+`$216C`/`$2182` and missed his touch box. The orb routine `loc_8C6B0`
+(sonic3k.asm:191771-191786) calls `MoveSprite_CircularSimple`
+(178515-178532) with d2 = 4, which adds `sin<<12` to the parent's whole 16.16 position,
+so the Orbinaut's MoveSprite2 subpixel (`$80` here) carries into the orb's
+pixel. Java added a truncated pixel offset to the parent's pixel. Before
+the wake fix the orbs were not yet present at f10857. Reverting only the
+orbit math reproduces the regression exactly (f10857, 1527 errors).
+
+With the wake fix, the orbit carry and the coarse-X tunnel exhaust delete
+(loc_29AB8 / loc_29B36 -> Delete_Sprite_If_Not_In_Range, 37341-37347),
+solo Tails full-chain LBZ moves from f2205 `x` to f12474 `status_byte`
+(a tube elevator ride), and Knuckles Super LBZ from f10308 `y_speed` to
+f12327 `x_speed` (a wall Java lacks at x `$39F5`). The slice and Sonic and
+Tails LBZ stay green.
+
+That wall is Knuckles' own LBZ1 layout. `LBZ1_ScreenInit`
+(sonic3k.asm:110892-110918) sends Knuckles straight to `loc_53F06`, which
+always calls `LBZ1_ModEndingLayout` (111116-111142), the routine that
+"doubles as the layout used by Knuckles in his version of the level". Java
+returned early for Knuckles and kept Sonic's building. With the layout
+applied at init, Knuckles Super LBZ moves from f12327 to f12940
+`queue.s3k_kos_direct.busy` (1383 -> 772 errors, no newly divergent rows).
+Every other r7, segment and release report is unchanged.
+
+The solo Tails `fbz_2` leaf now has its titleless Hidden Palace
+companion, captured as `fbz` was: 33 events, `display_clear` HOLD on f14420
+through `level_setup` HOLD on f14481. The leaf goes from 11 errors at
+f14421 `y` (`$03AC`/`$03B0`) to green (13 pairs removed, none added).
+
+Against develop `4930182598`, r7 changes only these three reports, with no
+newly divergent rows. The other 235 reports are byte-identical, run chains
+included. Segments (69 reports) and release (129 reports) are
+byte-identical, with the same failing cases and skips.
+
+### 2026-12-10 — S3K: r7 Ice Cap leaves, breakable wall, side spring and wrapped camera
+
+- SHA: the commit that adds this entry, on `bugfix/ai-trace-b7-icz`, base `4930182598`.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 "-Dtest=TestS3kTailsFullChainIczSegmentTraceReplay,TestS3kKnucklesSuperIczSegmentTraceReplay" test -B`
+- Verdict / first divergence: both still red, both later, with zero newly
+  divergent rows against base reports.
+  - Solo Tails `icz`: f3865 `player_animation_id` $08/$00 → f10794
+    `player_animation_id` $05/$13 (act-end signpost pose), 1,432 → 150
+    errors, 215,018 mismatch pairs removed, 19 added on rows already red.
+    Two causes. `IczBreakableWallObjectInstance` used the default 16×16
+    render box, so its on-screen bit dropped while the camera looked down
+    and loc_1DF88 skipped the wall's side push; ObjDat gives $20/$40. Then,
+    with `Camera_min_Y_pos` at −$100, `MoveCameraY` masks the player-camera
+    distance unsigned, so a player above the camera top scrolls the camera
+    down through the wrap (f3893 `camera_y` $057E/$0566).
+  - Knuckles Super `icz`: f6971 `x_sub` $2D75/$5D75 → f8824
+    `queue.s3k_kos_direct.busy` (one-row KosM readiness), 1,108 → 272
+    errors, 246,136 pairs removed, 1,686 added on rows already red. The
+    side spring's loc_2324C clears `double_jump_flag` and loc_231BE writes
+    the walking pose, ending the glide fall.
+- Next owner: L13 (bundle 7).
+
+### 2026-12-10 — S3K: r7 Ice Cap end boss damaged phase (checkpoint 2)
+
+- SHA: the commit that adds this entry, on `bugfix/ai-trace-b7-icz`, base `4930182598`.
+- Command: `python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestS3kTailsFullChainIczSegmentTraceReplay,TestS3kKnucklesSuperIczSegmentTraceReplay" test`
+- Verdict: solo Tails `icz` stays first-red at f10794 with 150 → 136
+  errors; the later run moves from f21002 (missed end-boss hit) to f21047.
+  Zero newly divergent rows against base `4930182598`. Knuckles is unchanged.
+  - f21002: `loc_71C16` dispatches the routine before `sub_7225C`, so the
+    hit that leaves `collision_property` at 2 still runs that frame's swing
+    (x $43D1.8 → $43D2) before routine 6 (sonic3k.asm:150672-150676,
+    151275-151285). The engine entered the damaged phase from the touch
+    callback and stopped at $43D2 − 1, one pixel outside Touch_Width for the
+    next hit.
+  - f21038: `loc_71D64` decrements `$3C` before `bmi`, so `$7F` gives 127
+    descent steps (sonic3k.asm:150776-150786). The engine took 128 and swung
+    one frame late.
+  - Next: f21047 — the engine freezes Tails (`player_animation_id` $1A)
+    right after the final hit while native keeps falling. Suspect a damaged
+    top-steam capture window (loc_71E82) still active after defeat.
+- f10794 finding (not fixed): two compensating one-frame errors. The engine's
+  touch runs before the miniboss's update in the same frame, and
+  `IczMinibossInstance.applyHit` lets that update decrement the defeat wait.
+  `sub_718DA` only installs `Wait_FadeToLevelMusic` and returns
+  (sonic3k.asm:150453-150487). Knuckles hides it: the engine's sign control
+  runs from a later child slot (28) than the sign (8), so the sign's Init
+  slips a frame. In the ROM the control stays in the boss's slot
+  (`loc_713E8`, 149935-149938). Fixing only the decrement regressed
+  Knuckles (f8824 anim $13/$05, 850 errors), so both changes must land
+  together. That needs the miniboss's debris moved off its slot.
+- Knuckles f8824 KosM readiness row: hardware-timing finding, left for the
+  timing contract owner.
+- Next owner: L13 (bundle 7).

@@ -89,7 +89,7 @@ public final class OrchardSystem {
                 game.xp(starpost.core.Skills.FARMING, 2);
             } else {
                 shell.sfx(Sfx.GRAB);
-                shell.toast("+" + pick.count() + " " + game.item(pick.item()).name());
+                shell.pickup(game.item(pick.item()), pick.count());
                 game.xp(starpost.core.Skills.RANGING, 3 * pick.count());
             }
             return true;

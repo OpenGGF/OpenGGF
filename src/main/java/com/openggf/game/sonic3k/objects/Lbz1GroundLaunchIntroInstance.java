@@ -240,7 +240,7 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
             return null;
         }
         ObjectArtProvider provider = module.getObjectArtProvider();
-        return (provider instanceof Sonic3kObjectArtProvider s3k) ? s3k.getSurfaceSplashRenderer() : null;
+        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k.getSurfaceSplashRenderer() : null;
     }
 
     private void releasePlayer(AbstractPlayableSprite player) {

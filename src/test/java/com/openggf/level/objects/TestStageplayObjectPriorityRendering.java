@@ -29,7 +29,7 @@ import static org.lwjgl.opengl.GL11.*;
 class TestStageplayObjectPriorityRendering {
     @Test
     void directedMotobugKeepsNativePixelsBehindGreenHillLoop() throws Exception {
-        Path rom = Path.of(System.getProperty("sonic1.rom.path"));
+        Path rom = com.openggf.tests.RomTestUtils.ensureSonic1RomAvailable().toPath();
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, 5680, 680);
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(rom, 0, 0, settings);

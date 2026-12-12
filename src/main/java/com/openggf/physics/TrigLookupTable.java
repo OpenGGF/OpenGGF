@@ -10,6 +10,7 @@ package com.openggf.physics;
  * - 0x80 = 180° (left)
  * - 0xC0 = 270° (up)
  */
+@com.openggf.game.ModApi
 public final class TrigLookupTable {
 
     private static final int TABLE_SIZE = 256;

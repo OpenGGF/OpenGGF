@@ -57,6 +57,7 @@ class TestSonic3kSpecialStageManagerSnapshot {
     @BeforeEach
     void configureServices() {
         TestEnvironment.resetAll();
+        GraphicsManager.getInstance().initHeadless();
         AudioManager.getInstance().resetState();
         AudioManager.getInstance().setBackend(new AudioTestFixtures.RecordingAudioBackend());
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());

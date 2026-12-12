@@ -199,21 +199,8 @@ final class Draw {
     /** Scales ROM mapping tiles about their native origin without allocating replacement art. */
     static void scaledSprite(ObjectServices s, String key, int frame, int x, int y,
                              boolean flip, float scale) {
-        var manager = s.renderManager();
-        var sheet = manager.getSheet(key);
-        var renderer = manager.getRenderer(key);
-        if (sheet == null || renderer == null || !renderer.isReady()
-                || frame < 0 || frame >= sheet.getFrameCount()) return;
-        var desc = new com.openggf.level.PatternDesc();
-        for (var piece : sheet.getFrame(frame).pieces()) {
-            com.openggf.level.render.SpritePieceRenderer.renderPiece(piece, 0, 0,
-                    renderer.getPatternBase(), sheet.getPaletteIndex(), flip, false,
-                    (pattern, h, v, palette, dx, dy) -> {
-                        desc.set((pattern & 0x7FF) | (h ? 0x800 : 0) | (v ? 0x1000 : 0)
-                                | ((palette & 3) << 13) | (piece.priority() ? 0x8000 : 0));
-                        s.graphicsManager().renderPatternWithIdScaled(pattern, desc,
-                                x + dx * scale, y + dy * scale, 8 * scale, 8 * scale);
-                    });
-        }
+        var renderer = s.renderManager().getRenderer(key);
+        if (renderer == null || !renderer.isReady()) return;
+        renderer.drawFrameIndexScaled(frame, x, y, flip, false, scale);
     }
 }

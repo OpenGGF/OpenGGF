@@ -224,7 +224,7 @@ public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
 
     private PatternSpriteRenderer renderer(boolean ensure) {
         if (getRenderManager() == null) return null;
-        if (ensure && getRenderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+        if (ensure && Sonic3kObjectArtProvider.of(getRenderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.HYPER_SONIC_STARS);
         }
         return getRenderer(Sonic3kObjectArtKeys.HYPER_SONIC_STARS);

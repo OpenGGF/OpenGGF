@@ -150,7 +150,9 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                     "Level_MainLoop's pause restart (Level/Main.asm:368-395) and ObjSonic_Restart's "
                             + "death restart (Level/_Objects/Sonic/Main.asm:2459-2491)",
                     () -> restartSpawnMode(ctx)));
-            steps.add(restoreCheckpointStep(ctx));
+            // CdLoadCheckpointData below owns this game's time reinstatement.
+            steps.add(new InitStep("RestoreCheckpoint", "LoadCheckpointData's saved checkpoint bank",
+                    () -> com.openggf.game.GameServices.level().restoreCheckpointState(ctx)));
             steps.add(spawnPlayerStep(ctx));
             steps.add(resetPlayerStateStep(ctx));
             steps.add(new InitStep("InitCdPlayerSpeedWords",

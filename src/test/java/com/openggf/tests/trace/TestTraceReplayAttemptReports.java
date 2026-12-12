@@ -7,7 +7,6 @@ import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.TestSessionOutputPaths.ReportAllocation;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import com.openggf.tests.trace.s3k.sonictails.TestS3kSonicTailsHczSegmentTraceReplay;
 import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.DivergenceReport.ReplayGate;
 import com.openggf.trace.FieldComparison;
@@ -240,7 +239,23 @@ class TestTraceReplayAttemptReports {
 
     // The trace profiles exclude *Probe*: this fixture is driven only by the
     // Launcher above, after active is installed. Preserve that naming contract.
-    static class ReplayProbe extends TestS3kSonicTailsHczSegmentTraceReplay {
+    @RequiresRom(SonicGame.SONIC_3K)
+    static class ReplayProbe extends AbstractTraceReplayTest {
+        @Override
+        protected SonicGame game() {
+            return SonicGame.SONIC_3K;
+        }
+
+        @Override
+        protected int zone() {
+            return 1;
+        }
+
+        @Override
+        protected int act() {
+            return 0;
+        }
+
         @BeforeEach
         void seedPreviousEvidence() throws IOException {
             active.seed();
@@ -249,7 +264,8 @@ class TestTraceReplayAttemptReports {
         @Override
         protected Path traceDirectory() {
             return active.boundary == Boundary.MISSING_FIXTURE || active.boundary == Boundary.MALFORMED_METADATA
-                    ? active.fixture : super.traceDirectory();
+                    ? active.fixture
+                    : Path.of("src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/hcz");
         }
 
         @Override
