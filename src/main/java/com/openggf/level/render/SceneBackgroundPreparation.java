@@ -53,7 +53,11 @@ public final class SceneBackgroundPreparation {
 
     /** CPU composition of native scanline offsets, with an independently decoded RGB palette. */
     public static ZonePictureSource.Picture sample(DetachedBackground background, int width, int height) {
-        var source = background.picture(width);
+        return sample(background, background.picture(width), width, height);
+    }
+
+    static ZonePictureSource.Picture sample(DetachedBackground background, ZonePictureSource.Picture source,
+                                             int width, int height) {
         int period = background.periodWidth(width), rows = background.periodHeight();
         int[] pixels = new int[Math.multiplyExact(width, height)];
         for (int y = 0; y < height; y++) {

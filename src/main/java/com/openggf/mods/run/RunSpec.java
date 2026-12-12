@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param act       act index within the zone
  * @param character stock main character ({@code sonic}, {@code tails}, {@code knuckles})
  * @param policy    what the run permits beyond its starting act
- * @param area      a fenced part of the act the run is held in, or null for the whole act from
+ * @param area      a positioned entry with an optional camera fence, or null for the whole act from
  *                  its usual start
  * @param kind      an act, or a game's competition arena ({@code zone} is then its native menu index)
  * @param swapEnabled whether the run admits race swaps

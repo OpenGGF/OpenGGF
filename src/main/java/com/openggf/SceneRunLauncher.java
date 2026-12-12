@@ -97,6 +97,7 @@ final class SceneRunLauncher implements SceneGameplay {
                 gameLoop.fadeOutTo(() -> returnToScene.accept(reason));
             }
         });
+        gameLoop.hostedRuns.keepClockForSceneExit();
         if (behindScene) {
             gameLoop.hostedRuns.setSceneOverlay(new HostedRunController.SceneOverlay() {
                 @Override public void update(com.openggf.control.InputHandler input) {

@@ -172,11 +172,16 @@ stops appear at tier boundaries and game changes. In a Cross-game collation run 
 at almost every boss, so rest stops follow rounds of encounters instead. The default grant is 3 rings and a shield of the player's choice.
 
 The **Rest stop supplies** option decides whether that grant renews. With **Restock**, every
-rest stop offers its full supplies. With **Shared stock**, all rest stops draw on one stock for
-the run: the room shows only what remains, anything taken is gone for every later stop, and
-anything left is still there next time. The stock is part of the run's recorded state, so a
-retry or a restart restores it with the rest of the entry supplies. Shared stock turns each rest
-stop into a decision about what to save for the finales.
+rest stop offers its full supplies. With **Shared stock**, all rest stops in the Sonic 2 mod
+draw from a single pool of ten rings and three plain shields for the run, regardless of its
+length. The card shows the remaining stock. Each ring take grants up to three rings, and the
+player can take rings repeatedly at the same stop. A shield take grants one plain shield when
+the player has no shield equipped. Unavailable choices stay visible in grey, and **Continue**
+starts selected.
+
+**Retry boss** restores the stock as it was on arrival at the current encounter, alongside
+the player's entry supplies. **Restart run** refills the pool. Shared stock lets the player
+save supplies for the finales.
 
 ## 8. Moveset option
 
@@ -263,5 +268,5 @@ M4 and M5.
   fades to black at almost every transition. That raises M8's priority if it becomes the default.
 - Whether Cross-game collation is ranked, and how bosses are placed when the games have different
   numbers of zones (by fraction of the game, with finales grouped last, is the proposal).
-- The default for **Rest stop supplies** (Restock is assumed until decided), the size of the
-  shared stock, and whether Shared stock is a ranked preset rule.
+- The long-term default for **Rest stop supplies** (the Sonic 2 mod defaults to Restock) and
+  whether Shared stock is a ranked preset rule.

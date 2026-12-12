@@ -47,6 +47,15 @@ public interface RunHandle {
     default boolean prepareEncounter(int zone, int act) { return false; }
 
     /**
+     * Prepares the destination with its arrival position for a runway background crossfade.
+     * Start a runway before preparing. The readiness sample includes crossfade completion
+     * for destinations with a preview.
+     */
+    default boolean prepareEncounter(Encounter encounter) {
+        return prepareEncounter(encounter.zone(), encounter.act());
+    }
+
+    /**
      * Whether the prepared destination was ready at the start of this hosted step.
      * Worker completion cannot change the result between the host's admission and
      * after-step callbacks. A new preparation clears it until the next sample.

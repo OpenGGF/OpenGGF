@@ -144,7 +144,7 @@ public final class ScenePresentationPass {
             glViewport(0, 0, width, height);
             graphics.setViewport(0, 0, width, height);
             if (scenery != null) {
-                drawScenery(scenery, logicalWidth, logicalHeight);
+                drawScenery(scenery, logicalWidth, logicalHeight, 1f);
             }
             PatternRenderCommand.resetFrameState();
         }
@@ -228,7 +228,7 @@ public final class ScenePresentationPass {
         vao = glGenVertexArrays();
     }
 
-    /** Copies both tile planes after terrain composition and before sprite submission. */
+    /** Copies the displayed terrain, including any background blend, before sprite submission. */
     public void retainTerrain() {
         int[] viewport = new int[4];
         glGetIntegerv(GL_VIEWPORT, viewport);
@@ -255,6 +255,29 @@ public final class ScenePresentationPass {
         } finally {
             glBindTexture(GL_TEXTURE_2D, binding);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+        }
+    }
+
+    public void releaseRetainedTerrain() {
+        if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
+        retainedTerrainTexture = retainedWidth = retainedHeight = 0;
+    }
+
+    public void blendPicture(GraphicsManager graphics, ZonePictureSource.Picture picture, float opacity) {
+        if (opacity <= 0) return;
+        var saved = new State(graphics);
+        try {
+            ensureShader();
+            if (sceneryTexture == 0) sceneryTexture = glGenTextures();
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+            drawScenery(picture, picture.width(), picture.height(), opacity);
+        } finally {
+            saved.restore(graphics);
+            PatternRenderCommand.resetFrameState();
         }
     }
 
@@ -295,7 +318,7 @@ public final class ScenePresentationPass {
         } catch (RuntimeException | Error failure) { glDeleteFramebuffers(fbo); throw failure; }
     }
 
-    private void drawScenery(ZonePictureSource.Picture picture, int logicalWidth, int logicalHeight) {
+    private void drawScenery(ZonePictureSource.Picture picture, int logicalWidth, int logicalHeight, float opacity) {
         ByteBuffer pixels = BufferUtils.createByteBuffer(picture.width() * picture.height() * 4);
         // CPU pictures are top-to-bottom; OpenGL textures are bottom-to-top.
         for (int y = picture.height() - 1; y >= 0; y--) for (int x = 0; x < picture.width(); x++) {
@@ -306,7 +329,8 @@ public final class ScenePresentationPass {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width(), picture.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-        drawTexture(sceneryTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1, false, new float[]{0, 0, 0, 1});
+        drawTexture(sceneryTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1, opacity < 1f,
+                new float[]{0, 0, 0, 1}, opacity);
     }
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
@@ -342,8 +366,7 @@ public final class ScenePresentationPass {
 
     public void cleanup() {
         destroyBuffers();
-        if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
-        retainedTerrainTexture = retainedWidth = retainedHeight = 0;
+        releaseRetainedTerrain();
         if (shader != null) {
             int program = glGetInteger(GL_CURRENT_PROGRAM), ownedProgram = shader.getProgramId();
             shader.cleanup(); shader = null;

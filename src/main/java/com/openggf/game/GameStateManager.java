@@ -104,7 +104,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     private boolean screenLocked;
 
     /**
-     * Screen shake flag (ROM: Screen_Shaking_Flag at $FFFFF72C).
+     * Screen shake flag (ROM: Screen_Shaking_Flag).
      * When active, scroll handlers should apply shake offsets from ripple data.
      * Used by boss fights and events like pillar rising in ARZ.
      */
@@ -302,6 +302,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         // when the boss spawns. Resetting here prevents a prior act's screen lock
         // from leaking into the next act's free-scroll approach.
         screenLocked = false;
+        // LevelSizeLoad (s2.asm:14682-14688) clears the outgoing shake before
+        // the destination's first background deformation.
+        screenShakeActive = false;
         bossDefeatedFlag = false;
         bossDefeatConfirmedThisStep = false;
         // Current_Boss_ID is cleared by the same level-load RAM wipe as the two
