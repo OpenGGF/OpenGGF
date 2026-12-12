@@ -2470,6 +2470,7 @@ CONSTRUCTOR com.openggf.mods.run.RunSpec public  <init>(java.lang.String,int,int
 CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean)
 CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean,com.openggf.game.arena.RaceClock,com.openggf.game.arena.RaceSignal,com.openggf.game.arena.RaceEventResult)
 CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean,com.openggf.game.arena.RaceClock,com.openggf.game.arena.RaceSignal,com.openggf.game.arena.RaceEventResult,int,int)
+CONSTRUCTOR com.openggf.mods.run.RunStep public  <init>(long,int,boolean,com.openggf.mods.run.PlayerPose,boolean,int,boolean,com.openggf.game.arena.RaceClock,com.openggf.game.arena.RaceSignal,com.openggf.game.arena.RaceEventResult,int,int,boolean,boolean)
 CONSTRUCTOR com.openggf.mods.scene.ActLaunch public  <init>(com.openggf.game.ZoneKey$Mod,int,com.openggf.game.CharacterKey,java.util.List<com.openggf.game.CharacterKey>,java.util.OptionalInt,java.util.OptionalInt,int,java.util.Map<java.lang.String,java.lang.String>)
 CONSTRUCTOR com.openggf.mods.scene.ActResult public  <init>(com.openggf.game.ZoneKey$Mod,com.openggf.game.ActExit,int,long,java.util.Map<java.lang.String,java.lang.String>)
 CONSTRUCTOR com.openggf.mods.scene.RomSpriteRequest public  <init>(int,com.openggf.mods.scene.RomSpriteRequest$Compression,int,int,int,com.openggf.mods.scene.RomSpriteRequest$DplcLayout,int,int)
@@ -13048,7 +13049,9 @@ METHOD com.openggf.mods.run.RunArea public,final  int hashCode()
 METHOD com.openggf.mods.run.RunArea public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason valueOf(java.lang.String)
 METHOD com.openggf.mods.run.RunEndReason public,static  com.openggf.mods.run.RunEndReason[] values()
+METHOD com.openggf.mods.run.RunHandle public  com.openggf.game.ShieldType playerShield()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$Viewport viewport()
+METHOD com.openggf.mods.run.RunHandle public  int playerRings()
 METHOD com.openggf.mods.run.RunHandle public  void holdControls(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void queueRaceEvent(com.openggf.game.arena.RaceEvent)
 METHOD com.openggf.mods.run.RunHandle public  void setHudProfile(com.openggf.level.objects.HudProfile)
@@ -13056,6 +13059,7 @@ METHOD com.openggf.mods.run.RunHandle public  void setHudTime(int)
 METHOD com.openggf.mods.run.RunHandle public  void setHudTimeHundredths(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void setLevelCovered(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerAppearance(com.openggf.net.identity.PlayerAppearance)
+METHOD com.openggf.mods.run.RunHandle public  void setPlayerLoadout(int,com.openggf.game.ShieldType)
 METHOD com.openggf.mods.run.RunHandle public,abstract  boolean isActive()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void leave()
 METHOD com.openggf.mods.run.RunHandle public,abstract  void retry()
@@ -13106,6 +13110,8 @@ METHOD com.openggf.mods.run.RunSpec public,final  boolean equals(java.lang.Objec
 METHOD com.openggf.mods.run.RunSpec public,final  int hashCode()
 METHOD com.openggf.mods.run.RunSpec public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunStep public  boolean actComplete()
+METHOD com.openggf.mods.run.RunStep public  boolean bossArenaActive()
+METHOD com.openggf.mods.run.RunStep public  boolean bossDefeated()
 METHOD com.openggf.mods.run.RunStep public  boolean debugAssisted()
 METHOD com.openggf.mods.run.RunStep public  boolean startHeld()
 METHOD com.openggf.mods.run.RunStep public  com.openggf.game.arena.RaceClock race()
@@ -18770,6 +18776,8 @@ RECORD-COMPONENT com.openggf.mods.run.RunSpec swapEnabled boolean
 RECORD-COMPONENT com.openggf.mods.run.RunSpec zone int
 RECORD-COMPONENT com.openggf.mods.run.RunStep actComplete boolean
 RECORD-COMPONENT com.openggf.mods.run.RunStep applied com.openggf.game.arena.RaceEventResult
+RECORD-COMPONENT com.openggf.mods.run.RunStep bossArenaActive boolean
+RECORD-COMPONENT com.openggf.mods.run.RunStep bossDefeated boolean
 RECORD-COMPONENT com.openggf.mods.run.RunStep checkpointCentreX int
 RECORD-COMPONENT com.openggf.mods.run.RunStep checkpointCentreY int
 RECORD-COMPONENT com.openggf.mods.run.RunStep checkpointIndex int

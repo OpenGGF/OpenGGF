@@ -520,7 +520,7 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         if (state.hitCount == 0 && !state.defeated) {
             state.defeated = true;
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
             return;
         }
 

@@ -2389,6 +2389,9 @@ under the matching area heading; see the
   `Sonic2Music`, `GameRules` terminal constructors, and `ScriptedVelocityAnimationProfile`
   downcasts.
 
+- Hosted gameplay runs report native boss arena entry and the step that confirms defeat.
+  Run hosts can also set and read the main player's rings and shield for encounter loadouts.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 
