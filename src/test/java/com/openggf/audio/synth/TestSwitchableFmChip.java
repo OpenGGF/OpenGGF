@@ -1,5 +1,7 @@
 package com.openggf.audio.synth;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.audio.smps.DacData;
 import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
@@ -270,6 +272,125 @@ class TestSwitchableFmChip {
     @Test
     void settingTimingClassifiesAudioFmCoreAsNow() {
         assertEquals(SettingTiming.NOW, SettingTiming.of(SonicConfiguration.AUDIO_FM_CORE));
+    }
+
+    @Test
+    void snapshotSerializesRealStateAndDetectsPerturbation() {
+        ObjectMapper json = new ObjectMapper();
+        SwitchableFmChip a = new SwitchableFmChip(FmCoreSelection.ACCURATE);
+        SwitchableFmChip b = new SwitchableFmChip(FmCoreSelection.ACCURATE);
+        a.write(0, 0x22, 0x0B);
+        b.write(0, 0x22, 0x0B);
+
+        SwitchableFmChip.Snapshot snapA = a.captureSnapshot();
+        SwitchableFmChip.Snapshot snapB = b.captureSnapshot();
+        assertInstanceOf(Ym2612Chip.Snapshot.class, SwitchableFmChip.unwrapSnapshot(snapA));
+
+        JsonNode treeA = json.valueToTree(snapA);
+        assertEquals("ACCURATE", treeA.get("activeCore").asText());
+        assertTrue(treeA.has("inner") && treeA.get("inner").has("core"));
+        assertTrue(treeA.has("image") && treeA.get("image").has("registers"));
+        assertTrue(treeA.has("transition") && treeA.get("transition").isNull());
+        assertEquals(treeA, json.valueToTree(snapB));
+
+        b.write(0, 0x22, 0x0C);
+        assertNotEquals(treeA, json.valueToTree(b.captureSnapshot()),
+                "perturbing one FM register must change the serialized snapshot");
+
+        // Mid-transition snapshots also serialize their standby transition state cleanly
+        // (using an accurate standby core since FastYm2612Dsp is not Jackson-serializable).
+        SwitchableFmChip transitioning = new SwitchableFmChip(FmCoreSelection.ACCURATE, core -> new Ym2612Chip());
+        transitioning.write(0, 0x22, 0x0B);
+        transitioning.requestCore(FmCoreSelection.FAST);
+        SwitchableFmChip.Snapshot midSnap = transitioning.captureSnapshot();
+        assertNotNull(midSnap.transition());
+        assertEquals(FmCoreSelection.FAST, midSnap.transition().targetCore());
+        assertEquals(SwitchableFmChip.TransitionPhase.WARMUP, midSnap.transition().phase());
+        JsonNode midTree = json.valueToTree(midSnap);
+        assertTrue(midTree.has("transition") && !midTree.get("transition").isNull());
+        assertEquals("FAST", midTree.get("transition").get("targetCore").asText());
+        assertEquals("WARMUP", midTree.get("transition").get("phase").asText());
+        assertTrue(midTree.get("transition").has("standbySnapshot"));
+        assertNotEquals(treeA, midTree);
+    }
+
+    @Test
+    void snapshotRestoreMidTransitionMatchesUninterruptedPlayback() {
+        SwitchableFmChip chip = new SwitchableFmChip(FmCoreSelection.FAST);
+        chip.setOutputSampleRate(44100.0);
+        configureSustainedLfoChord(chip);
+
+        int[] l = new int[256];
+        int[] r = new int[256];
+        chip.renderStereo(l, r);
+
+        // Request switch and advance partway into warm-up/crossfade.
+        chip.requestCore(FmCoreSelection.ACCURATE);
+        chip.renderStereo(l, r);
+        assertTrue(chip.isSwitching(), "expected chip to be mid-transition");
+
+        FmChip.Snapshot midTransition = chip.captureSnapshot();
+
+        // Render through completion of the transition to record reference PCM and promotion timing.
+        int blocks = 40;
+        int[][] expectedL = new int[blocks][256];
+        int[][] expectedR = new int[blocks][256];
+        boolean[] expectedTransitioning = new boolean[blocks];
+        FmCoreSelection[] expectedCores = new FmCoreSelection[blocks];
+        for (int b = 0; b < blocks; b++) {
+            chip.renderStereo(expectedL[b], expectedR[b]);
+            expectedTransitioning[b] = chip.isSwitching();
+            expectedCores[b] = chip.activeCore();
+        }
+        assertFalse(chip.isSwitching());
+        assertEquals(FmCoreSelection.ACCURATE, chip.activeCore());
+
+        // Restore mid-transition snapshot and verify bit-identical PCM and promotion timing.
+        chip.restoreSnapshot(midTransition);
+        assertTrue(chip.isSwitching());
+        assertEquals(FmCoreSelection.FAST, chip.activeCore());
+        for (int b = 0; b < blocks; b++) {
+            int[] actualL = new int[256];
+            int[] actualR = new int[256];
+            chip.renderStereo(actualL, actualR);
+            assertArrayEquals(expectedL[b], actualL, "left PCM mismatch at block " + b);
+            assertArrayEquals(expectedR[b], actualR, "right PCM mismatch at block " + b);
+            assertEquals(expectedTransitioning[b], chip.isSwitching(), "transition state mismatch at block " + b);
+            assertEquals(expectedCores[b], chip.activeCore(), "active core mismatch at block " + b);
+        }
+    }
+
+    @Test
+    void mutationRollbackMidTransitionPreservesStandbyAndFadeProgress() {
+        SwitchableFmChip chip = new SwitchableFmChip(FmCoreSelection.FAST);
+        chip.setOutputSampleRate(44100.0);
+        configureSustainedLfoChord(chip);
+
+        int[] l = new int[256];
+        int[] r = new int[256];
+        chip.renderStereo(l, r);
+
+        chip.requestCore(FmCoreSelection.ACCURATE);
+        chip.renderStereo(l, r);
+        assertTrue(chip.isSwitching());
+
+        FmChip.MutationBackup backup = chip.createMutationBackup();
+        chip.captureMutation(backup);
+
+        int[] expectedL = new int[256];
+        int[] expectedR = new int[256];
+        chip.renderStereo(expectedL, expectedR);
+        boolean expectedTrans = chip.isSwitching();
+
+        chip.restoreMutation(backup);
+        assertTrue(chip.isSwitching());
+
+        int[] actualL = new int[256];
+        int[] actualR = new int[256];
+        chip.renderStereo(actualL, actualR);
+        assertArrayEquals(expectedL, actualL);
+        assertArrayEquals(expectedR, actualR);
+        assertEquals(expectedTrans, chip.isSwitching());
     }
 
     private static void configureSustainedLfoChord(FmChip chip) {
