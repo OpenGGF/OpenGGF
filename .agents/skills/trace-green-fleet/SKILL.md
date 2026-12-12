@@ -13,8 +13,16 @@ rules in root `AGENTS.md`.
 
 Prefer a supplied failing list with test class, fixture/route, first-error
 frame/field, and known passing regressions. Otherwise discover the scoped replay
-inventory and run its appropriate Maven profile using the measurement procedure
-in `trace-replay-bug-fixing`. The ordinary suite is not a trace sweep.
+inventory (`python3 tools/testing/summarize_trace_torture.py --inventory`) and
+run its appropriate Maven profile through `tools/testing/maven_queue.py` using
+the measurement procedure in `trace-replay-bug-fixing`:
+
+- Canonical accuracy chains: `python3 tools/testing/maven_queue.py --suite trace --forks 2`
+- Single-segment localization (no new wrapper classes): `python3 tools/testing/maven_queue.py --suite segment <relative-dir>` (`TestTraceSegmentLocalizer`)
+- Full-fleet torture sweep (all 442 fixtures / 3.31M frames, R6 + R7 + standalone): `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 [--filter REGEX]`
+- Frame-ledger summary from existing reports: `python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports [--json <out.json>]`
+
+The ordinary suite is not a trace sweep.
 
 Respect explicit exclusions before discovery or execution. Build a concrete test
 allowlist for a scoped request; do not run a broad wildcard and filter afterward.
@@ -42,8 +50,11 @@ For concurrent tests/edits, give each worker an isolated worktree branched from
 the selected release destination's updated remote tip. Use cow worktrees and
 follow repository worktree conventions, using
 `.worktrees/trace-<game>-<route>` and `bugfix/ai-trace-<game>-<route>` when free.
-Each worktree owns its `target/`. Discover ROMs once and pass absolute paths
-(`sonic1.rom.path`, `sonic2.rom.path`, `s3k.rom.path`); never create ROM aliases.
+Each worktree owns its `target/`. `tools/testing/maven_queue.py` coordinates
+CPU/RAM through `agent-run`, guards `target/` per worktree, enables
+`surfaceless-egl`, and discovers verified ROMs/CHD automatically (passing
+`sonic1.rom.path`, `sonic2.rom.path`, `s3k.rom.path`, `soniccd.disc.path`);
+never create ROM aliases.
 
 A worker brief needs only:
 

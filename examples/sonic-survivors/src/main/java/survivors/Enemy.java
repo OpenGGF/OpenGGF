@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.*;
+import com.openggf.level.objects.mod.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 
@@ -15,7 +16,7 @@ import java.util.List;
  * {@link #hurt}. Defeat uses the stock Sonic 2 destruction (explosion and freed animal)
  * and drops rings. Movement is one of the species' AI archetypes, all held to the arena.
  */
-public final class Enemy extends AbstractBadnikInstance implements ModRewindRecreatable, TouchResponseListener {
+public final class Enemy extends AbstractBadnikInstance implements ModRewindRecreatable, ModTouchPolicy {
     static final int ELITE = 0x20;
     static final int GRAVITY = 0x38;
     // Frames an enemy ignores further weapon hits after one lands.
@@ -299,9 +300,13 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
         return (spikedNow() ? 0x80 : 0x00) | getCollisionSizeIndex();
     }
 
-    @Override public void onTouchResponse(PlayableEntity entity, TouchResponseResult result, int frameCounter) {
-        if (isDestroyed() || !(entity instanceof AbstractPlayableSprite player) || player.isCpuControlled()) return;
-        Guard.absorb(services(), player, result);
+    @Override public TouchResolution resolve(TouchContact contact) {
+        if (isDestroyed()) return TouchResolution.nativeDispatch();
+        return Guard.resolve(services(), contact, false);
+    }
+
+    @Override public void resolved(TouchOutcome outcome) {
+        Guard.afterResolved(services(), outcome);
     }
 
     /** A stomp or roll: stomp damage times the combo, and a guaranteed rebound when from above. */

@@ -188,6 +188,7 @@ com.openggf.game.sonic2.objects.LeafParticleObjectInstance
 com.openggf.game.sonic2.objects.LeavesGeneratorObjectInstance
 com.openggf.game.sonic2.objects.MCZBrickObjectInstance
 com.openggf.game.sonic2.objects.MCZBridgeObjectInstance
+com.openggf.game.sonic2.objects.MCZDrawbridgeLogChildInstance
 com.openggf.game.sonic2.objects.MCZDrawbridgeObjectInstance
 com.openggf.game.sonic2.objects.MCZRotPformsObjectInstance
 com.openggf.game.sonic2.objects.MTZLavaBubbleObjectInstance
@@ -204,6 +205,7 @@ com.openggf.game.sonic2.objects.OOZLauncherObjectInstance
 com.openggf.game.sonic2.objects.OOZLauncherObjectInstance$LauncherFragmentInstance
 com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance
 com.openggf.game.sonic2.objects.OOZSpringObjectInstance
+com.openggf.game.sonic2.objects.OilSurfaceObjectInstance
 com.openggf.game.sonic2.objects.PipeExitSpringObjectInstance
 com.openggf.game.sonic2.objects.PlatformObjectInstance
 com.openggf.game.sonic2.objects.PointPokeyObjectInstance
@@ -252,6 +254,7 @@ com.openggf.game.sonic2.objects.WFZShipFireObjectInstance
 com.openggf.game.sonic2.objects.WFZWheelObjectInstance
 com.openggf.game.sonic2.objects.WallTurretObjectInstance
 com.openggf.game.sonic2.objects.WallTurretShotInstance
+com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance
 com.openggf.game.sonic2.objects.badniks.AquisBadnikInstance
 com.openggf.game.sonic2.objects.badniks.AsteronBadnikInstance
 com.openggf.game.sonic2.objects.badniks.BadnikProjectileInstance
@@ -264,6 +267,7 @@ com.openggf.game.sonic2.objects.badniks.CrawlBadnikInstance
 com.openggf.game.sonic2.objects.badniks.CrawltonBadnikInstance
 com.openggf.game.sonic2.objects.badniks.FlasherBadnikInstance
 com.openggf.game.sonic2.objects.badniks.GrabberBadnikInstance
+com.openggf.game.sonic2.objects.badniks.GrabberChildInstance
 com.openggf.game.sonic2.objects.badniks.GrounderBadnikInstance
 com.openggf.game.sonic2.objects.badniks.MasherBadnikInstance
 com.openggf.game.sonic2.objects.badniks.NebulaBadnikInstance

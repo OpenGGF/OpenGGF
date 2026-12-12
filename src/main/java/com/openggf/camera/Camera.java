@@ -281,7 +281,18 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// updated by ground collision across the wrap boundary between frames).
 		short focusedSpriteRealY;
 		int focusCentreY = currentFocusCentreY();
-		if (verticalWrapEnabled && !beforeLevelSetup) {
+		CameraRules verticalRules = cameraRulesFor(focusedSprite);
+		if (verticalWrapEnabled && !beforeLevelSetup && minY == (short) -0x100
+				&& verticalRules != null && verticalRules.playerControlAppliesVerticalWrapMask()) {
+			// S2 ScrollVerti (s2.asm:18144-18150) and S3K MoveCameraY
+			// (sonic3k.asm:38480-38486) mask the local y_pos - Camera_Y_pos word
+			// with $7FF / Screen_Y_wrap_value only while Camera_min_Y_pos is -$100
+			// (the same gate as applyScreenYWrapValue). The
+			// result is unsigned: a player above the camera top reads as a large
+			// positive distance, and the airborne window then scrolls DOWN at the
+			// cap (loc_1C146 -> loc_1C1B0, sonic3k.asm:38499-38510,38552-38559).
+			focusedSpriteRealY = (short) ((focusCentreY - y) & verticalWrapMask);
+		} else if (verticalWrapEnabled && !beforeLevelSetup) {
 			int diff = focusCentreY - (int) y;
 			diff = ((diff % verticalWrapRange) + verticalWrapRange) % verticalWrapRange;
 			if (diff > verticalWrapRange / 2) {

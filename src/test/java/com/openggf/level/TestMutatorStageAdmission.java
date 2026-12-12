@@ -233,6 +233,13 @@ class TestMutatorStageAdmission {
         @Override public LevelState levelGamestate() { return level; }
         @Override public Camera camera() { return camera; }
         @Override public ObjectManager objectManager() { return manager; }
+        // loc_90926 saves Player_1 status_secondary into Saved2 through the
+        // level's transition coordinator before its special stage.
+        @Override public com.openggf.level.LevelManager levelManager() {
+            var levelManager = mock(com.openggf.level.LevelManager.class);
+            when(levelManager.getTransitions()).thenReturn(transitions);
+            return levelManager;
+        }
         @Override public void playSfx(int id) { sounds++; }
         @Override public void requestBonusStageEntry(BonusStageType type) { transitions.requestBonusStageEntry(type); }
         @Override public void requestSpecialStageEntry() { transitions.requestSpecialStageEntry(); }

@@ -679,6 +679,10 @@ public final class ModSceneHost {
             return configuration.get().getBoolean(SonicConfiguration.MULTIPLAYER_CHAT_DISABLED);
         }
 
+        @Override public boolean hudEdgeAnchored() {
+            return "LEFT_EDGE".equals(configuration.get().getString(SonicConfiguration.DISPLAY_HUD_ANCHOR));
+        }
+
         @Override public SceneNetwork network() { return network; }
 
         @Override public SceneMusic music() {

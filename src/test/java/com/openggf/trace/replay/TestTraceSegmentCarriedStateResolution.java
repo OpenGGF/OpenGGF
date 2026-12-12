@@ -322,6 +322,82 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
+    void keptRingStatusTableCarriesRingsConsumedSinceTheActsClearingLoad() throws Exception {
+        // lrz_3 and lrz_2 both return from a star-post bonus stage with
+        // Respawn_table_keep set and a post hit, so sub_EB1A skips the
+        // Ring_status_table wipe (sonic3k.asm:18599-18609). lrz's own load
+        // cleared it (no post). Ring 329 was attracted in lrz_2 at f9289; the
+        // ROM never offers it again in lrz_3.
+        TraceSegmentCarriedState lrz3 = resolve(TAILS, "lrz_3");
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings = lrz3.consumedLayoutRings();
+        assertTrue(rings.stream().anyMatch(r -> r.segmentDir().equals("lrz_2") && r.index() == 329
+                && r.x() == 0x2AE8 && r.y() == 0x07B0 && r.kind().equals("attract")),
+                rings.toString());
+        assertEquals(java.util.Set.of("lrz", "lrz_2"), rings.stream()
+                .map(TraceSegmentCarriedState.ConsumedLayoutRing::segmentDir)
+                .collect(java.util.stream.Collectors.toSet()));
+        assertEquals(58 + 118, rings.size());
+        assertFalse(lrz3.unresolved().stream().anyMatch(n -> n.contains("no recorded load")),
+                lrz3.unresolved().toString());
+        assertTrue(resolve(TAILS, "lrz_2").consumedLayoutRings().stream()
+                .allMatch(r -> r.segmentDir().equals("lrz")));
+        assertTrue(resolve(TAILS, "lrz").consumedLayoutRings().isEmpty(),
+                "keep set without a star post is cleared before Load_Rings");
+    }
+
+    @Test
+    void entryShieldIsReadFromThePlayerOneSlotRowWhateverTheMainCharacter() throws Exception {
+        // The recorder writes Player 1's interact_state with the literal label
+        // "sonic" (s3k-aux-events.md section 3.10). Solo Tails enters lrz_3 holding
+        // the Lightning Shield (status_secondary $21 on row 0).
+        Path segment = TraceFixtureRoot.resolve(RUNS.resolve(TAILS).resolve("lrz_3"));
+        assumeTrue(Files.isDirectory(segment), "fixture absent");
+        var trace = com.openggf.trace.TraceData.load(segment);
+        assertEquals("tails", trace.metadata().mainCharacter());
+        assertEquals(0x20, TraceSegmentCarriedStateImport.recordedEntryShield(trace));
+        assertEquals(0x20, TraceSegmentCarriedStateImport.resolve(trace).player1ShieldStatus());
+    }
+
+    @Test
+    void seamlessActReloadStartsTheKeptRingTable() throws Exception {
+        // Mega aiz_3 is AIZ2 entered from a star-post bonus with the table kept.
+        // aiz_2 starts in AIZ1 and crosses into AIZ2 at f1629 (loc_4FD62 clears
+        // Rings_manager_routine and Respawn_table_keep, sonic3k.asm:104776-104784),
+        // so only its one ring taken after the switch is carried and the walk ends.
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings =
+                resolve("s3-knux-multibonus-ss", "aiz_3").consumedLayoutRings();
+        assertEquals(List.of(new TraceSegmentCarriedState.ConsumedLayoutRing(
+                "aiz_2", 1, 0x03A8, 0x02D4, 1851, "attract")), rings);
+    }
+
+    @Test
+    void theKeptShrineLoadDoesNotEndTheRingTable() throws Exception {
+        // Knuckles fbz_2 returns from a special stage entered through the Hidden
+        // Palace shrine ($1701), whose load keeps the table and consumes no ring.
+        // The FBZ1 rings taken in fbz therefore survive into fbz_2.
+        TraceSegmentCarriedState fbz2 = resolve(KNUCKLES, "fbz_2");
+        assertEquals(169, fbz2.consumedLayoutRings().size());
+        assertTrue(fbz2.consumedLayoutRings().stream().allMatch(r -> r.segmentDir().equals("fbz")));
+        assertFalse(fbz2.unresolved().stream().anyMatch(n -> n.startsWith("Ring_status_table")
+                        && n.contains("no recorded load")),
+                fbz2.unresolved().toString());
+    }
+
+    @Test
+    void ringConsumedEventsCarryIndexPositionAndKind(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
+                "{\"frame\":3,\"vfc\":4,\"event\":\"ring_consumed\",\"index\":12,"
+                        + "\"x\":\"0x0100\",\"y\":\"0x0200\",\"kind\":\"touch\"}",
+                row(4, 5, "0x02", 0x0100, 0x0200),
+                "{\"frame\":5,\"vfc\":6,\"event\":\"ring_consumed\",\"index\":13,"
+                        + "\"x\":\"0x0118\",\"y\":\"0x0200\",\"kind\":\"attract\"}") + "\n");
+        assertEquals(List.of(
+                new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 12, 0x0100, 0x0200, 3, "touch"),
+                new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 13, 0x0118, 0x0200, 5, "attract")),
+                TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "seg"));
+    }
+
+    @Test
     void aMonitorBreakIsTheSameSlotStepFromMainToBreakInPlace(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("aux_state.jsonl"), String.join("\n",
                 // slot 5: Obj_MonitorMain then Obj_MonitorBreak at its position
@@ -367,7 +443,17 @@ class TestTraceSegmentCarriedStateResolution {
                 "0004,0003,0104", "0005,0000,0105", "0006,0001,0106", "0007,0002,0107") + "\n");
         TraceSegmentCarriedStateImport.LevelLoopCounter counter =
                 TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir);
-        assertEquals(new TraceSegmentCarriedStateImport.LevelLoopCounter(1, 0x100, 2, 2), counter);
+        assertEquals(new TraceSegmentCarriedStateImport.LevelLoopCounter(1, 0x100, 2, 2, false), counter);
+    }
+
+    @Test
+    void aLevelFrameCounterDropFromFfffIsReportedAsAPossibleWrap(@TempDir Path dir) throws Exception {
+        // Level_frame_counter is a word (addq.w, sonic3k.asm:7921). A drop from
+        // $FFFF is a wrap or a reload; the two look the same in the rows.
+        Files.writeString(dir.resolve("physics.csv"), String.join("\n",
+                "frame,gameplay_frame_counter,vblank_counter",
+                "0000,FFFE,0100", "0001,FFFF,0101", "0002,0000,0102", "0003,0001,0103") + "\n");
+        assertTrue(TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir).wrapped());
     }
 
     private static String row(int frame, int slot, String routine, int x, int y) {

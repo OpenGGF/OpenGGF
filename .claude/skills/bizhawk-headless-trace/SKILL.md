@@ -85,7 +85,13 @@ gzip -9 -n -c vint_service_timing.jsonl > vint_service_timing.jsonl.gz
 ```
 
 Run relevant native capture tests, Java fixture-load/schema/compression/reference
-guards, and applicable replay tests with absolute ROM or disc paths. Report skips and
+guards, and applicable replay tests with absolute ROM or disc paths. Newly
+committed standalone fixtures under `src/test/resources/traces/{s1,s2,kis2,s3k}`
+are automatically picked up by `TestTraceSegmentLocalizer`
+(`python3 tools/testing/maven_queue.py --suite segment <relative-dir>`) and
+`TestTraceFleetTorture` (`--suite trace-torture`) without adding per-segment
+wrapper classes; run `python3 tools/testing/summarize_trace_torture.py --inventory`
+to verify fixture discovery and frame totals. Report skips and
 first-error frame/field, including pre-existing failures. Use
 `trace-replay-bug-fixing` for parity interpretation and append frontier evidence
 when required by root guidance. Keep original capture evidence until publication

@@ -397,7 +397,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     private void loadArtAndPalette() {
         if (tryServices() == null) return;
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ_MINIBOSS);
             provider.ensureBossExplosionArtLoaded();
         }

@@ -104,7 +104,7 @@ Choose one option. Native release packages need no Java install.
 
 Source builds also need Git, Python 3 and Maven; see
 [Developer Setup](../contributing/dev-setup.md#prerequisites). Run these from a
-terminal. On Windows, use `tools/testing/install-hooks.ps1` and your Python 3 launcher.
+terminal:
 
 ```bash
 git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git

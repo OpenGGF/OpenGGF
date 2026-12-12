@@ -77,7 +77,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             throw new IllegalStateException(UiMessages.text("mutator.mutator_configuration_screen.no_prepared_mutator_world_for_this_screen_xahk93"));
         return new MutatorConfigurationScreen(world, title, backdrop, cue -> {
             if (SessionManager.getCurrentWorldSession() == world)
-                GameServices.audio().playSfx(ids[cue.ordinal()]);
+                com.openggf.mods.ui.MenuSounds.playNative(ids[cue.ordinal()]);
         });
     }
 

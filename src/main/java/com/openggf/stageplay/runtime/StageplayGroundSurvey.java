@@ -100,4 +100,31 @@ final class StageplayGroundSurvey {
                 ? new Answer(q.id(),Outcome.INCOMPLETE,List.of(),List.of(),false)
                 : refused(q,Outcome.CONTEXT_UNAVAILABLE,Reason.CONTEXT_UNAVAILABLE,detail)).toList(),work.snapshot());
     }
+
+    record FootingSupport(int y, int surfaceY, int angle) { }
+
+    static final class FootingProbe {
+        private final NativePlayerTerrainPlacement placement;
+        private final PlayablePlacementProfile profile;
+        private final Map<Long, FootingSupport> near = new HashMap<>();
+        private final Map<Long, Boolean> exact = new HashMap<>();
+
+        FootingProbe(com.openggf.level.LevelManager collision, Runnable onSensor, PlayablePlacementProfile profile) {
+            this.placement = new NativePlayerTerrainPlacement(collision, onSensor);
+            this.profile = profile;
+        }
+
+        private static long key(int x, int y) { return (long) x << 32 | y & 0xffffffffL; }
+
+        FootingSupport near(int x, int y) {
+            return near.computeIfAbsent(key(x, y), ignored -> {
+                var proposal = placement.near(profile, x, y).proposal();
+                return proposal == null ? null : new FootingSupport(proposal.y(), proposal.surfaceY(), proposal.angle());
+            });
+        }
+
+        boolean exact(int x, int y) {
+            return exact.computeIfAbsent(key(x, y), ignored -> placement.exact(profile, x, y).proposal() != null);
+        }
+    }
 }
