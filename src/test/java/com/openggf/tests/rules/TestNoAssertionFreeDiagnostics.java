@@ -79,13 +79,6 @@ class TestNoAssertionFreeDiagnostics {
     private static final Pattern ORACLE_HELPER_CALL = Pattern.compile(
             "\\b\\w*(?:assert|verify|expect)\\w*\\s*\\(", Pattern.CASE_INSENSITIVE);
 
-    /**
-     * Named delegated test-base oracle methods that carry their own assertions when
-     * invoked on a helper instance rather than through {@code super.}.
-     */
-    private static final Pattern RECOGNIZED_ORACLE_DELEGATE_CALL = Pattern.compile(
-            "\\breplayMatchesTrace\\s*\\(");
-
     /** Keywords that look like {@code name(...) {} } but are not helper methods. */
     private static final Set<String> NON_METHOD_KEYWORDS = Set.of(
             "if", "for", "while", "switch", "catch", "synchronized", "do", "else",
@@ -122,25 +115,6 @@ class TestNoAssertionFreeDiagnostics {
         List<String> violations = new ArrayList<>();
         scanSource("Sample", "Sample.java", source, violations);
         assertEquals(List.of("  Sample#printingWrapper has no assertion/verify/fail oracle (Sample.java)"),
-                violations);
-    }
-
-    @Test
-    void recognizedDelegatedTraceOracleCountsAndUnrecognizedReplayCallStillFails() {
-        String source = String.join("\n",
-                "class Sample {",
-                "    @ParameterizedTest @MethodSource(\"fixtures\")",
-                "    void delegatedTraceReplay(String dir) throws Exception {",
-                "        new Runner(dir).replayMatchesTrace();",
-                "    }",
-                "    @ParameterizedTest @MethodSource(\"fixtures\")",
-                "    void unrecognizedReplayCall(String dir) {",
-                "        new Runner(dir).replayOnly();",
-                "    }",
-                "}");
-        List<String> violations = new ArrayList<>();
-        scanSource("Sample", "Sample.java", source, violations);
-        assertEquals(List.of("  Sample#unrecognizedReplayCall has no assertion/verify/fail oracle (Sample.java)"),
                 violations);
     }
 
@@ -201,9 +175,6 @@ class TestNoAssertionFreeDiagnostics {
             return true;
         }
         if (ORACLE_HELPER_CALL.matcher(body).find()) {
-            return true;
-        }
-        if (RECOGNIZED_ORACLE_DELEGATE_CALL.matcher(body).find()) {
             return true;
         }
         for (String helper : oracleHelperNames) {
