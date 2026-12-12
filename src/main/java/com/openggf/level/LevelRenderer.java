@@ -1692,6 +1692,7 @@ public final class LevelRenderer {
         com.openggf.level.render.ZonePictureSource.Picture scenery = runtime == null ? null : runtime.sceneryPicture();
         if (sceneFrame.sceneryIndex() >= 0 && scenery == null) sceneFrame = sceneFrame.withoutScenery();
         if (sceneFrame.active() && runtime != null) runtime.registerRenderResource(scenePresentationPass, scenePresentationPass::cleanup);
+        var runway = cinematicDraw || lm.graphicsManager.isHeadlessMode() ? null : lm.runway.background();
         ScenePresentationPass.Scope sceneScope = sceneFrame.active() && !lm.graphicsManager.isHeadlessMode()
                 ? scenePresentationPass.open(lm.graphicsManager, sceneFrame, scenery, lm.cachedScreenWidth, lm.cachedScreenHeight) : null;
         GraphicsSceneInternalAccess.noteLevelViewport(lm.graphicsManager, viewportBuffer,
@@ -1702,7 +1703,8 @@ public final class LevelRenderer {
             viewportBuffer[0] = 0; viewportBuffer[1] = 0;
         }
         try {
-            drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope);
+            drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope, runway);
+            enqueueRunwayTerrainDissolve(options);
             drawSceneSprites(spriteManager, options, camera);
             if (sceneScope != null) lm.graphicsManager.registerCommand(sceneScope.endCommand());
         } finally {
@@ -1744,8 +1746,29 @@ public final class LevelRenderer {
         lm.graphicsManager.enqueueDefaultShaderState();
     }
 
+    /**
+     * Both planes and the runway preview are already composited here. Retain
+     * that picture before sprites draw. The sprite pass reads the live priority
+     * mask, which stays independent of the retained colors.
+     */
+    private void enqueueRunwayTerrainDissolve(LevelManager.LevelRenderOptions options) {
+        if (cinematicDraw || !options.hasGameplayPass() || lm.graphicsManager.isHeadlessMode()) return;
+        if (lm.runway.retaining()) {
+            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
+        } else {
+            float opacity = lm.runway.opacity();
+            if (opacity > 0) lm.graphicsManager.registerCommand(
+                    (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
+        }
+    }
+
+    void releaseRunwayTerrain() {
+        if (lm.graphicsManager.isGlInitialized()) scenePresentationPass.releaseRetainedTerrain();
+    }
+
     private void drawSceneTerrain(Camera camera, List<GLCommand> collisionCommands,
-                                  ScenePresentationPass.Frame sceneFrame, ScenePresentationPass.Scope sceneScope) {
+                                  ScenePresentationPass.Frame sceneFrame, ScenePresentationPass.Scope sceneScope,
+                                  RunwayBackground runway) {
         PerformanceProfiler profiler = lm.profiler;
         // Update water shader state before rendering level
         profiler.beginSection("render.water_setup");
@@ -1771,6 +1794,7 @@ public final class LevelRenderer {
             profiler.endSection("render.bg");
         }
         if (lm.zoneFeatureProvider != null) lm.zoneFeatureProvider.renderAfterBackground(camera, lm.frameCounter);
+        if (runway != null) runway.enqueue(lm.frameCounter, lm.cachedScreenWidth, lm.cachedScreenHeight);
         dispatchSpecialRenderEffects(SpecialRenderEffectStage.AFTER_BACKGROUND, lm.frameCounter);
         if (sceneScope != null && !currentAdvancedRenderFrameState.reversePlaneAssignment())
             lm.graphicsManager.registerCommand(sceneScope.beginTerrainCommand());
@@ -1844,7 +1868,6 @@ public final class LevelRenderer {
         if (!replaceFrontScenery) enqueueForegroundTilemapPass(1);
         if (sceneScope != null && !currentAdvancedRenderFrameState.reversePlaneAssignment())
             lm.graphicsManager.registerCommand(sceneScope.endTerrainCommand());
-
     }
 
     private void drawSceneSprites(SpriteManager spriteManager, LevelManager.LevelRenderOptions options, Camera camera) {

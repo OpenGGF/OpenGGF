@@ -926,7 +926,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         // (sonic3k.asm:180905-180915). The calling routine's Obj_Wait tail then spends one
         // entry on this dispatch, before Wait_FadeToLevelMusic takes over.
         waitTimer = BOSS_DEFEATED_WAIT;
-        onDefeatStarted();
+        beginDefeat();
     }
 
     /**

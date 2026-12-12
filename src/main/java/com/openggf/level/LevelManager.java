@@ -82,7 +82,6 @@ import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.level.resources.DeferredLevelResourceTracker;
-import com.openggf.level.resources.DeferredLevelResourceLoader;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
@@ -432,6 +431,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     // Rendering pipeline (extracted from LevelManager — see LevelRenderer).
     private final LevelRenderer levelRenderer = new LevelRenderer(this);
     final LevelFrameRuntimeUpdater frameRuntimeUpdater = new LevelFrameRuntimeUpdater(this);
+    final LevelRunway runway = new LevelRunway(this);
     private final LevelPlayableArtInitializer playableArtInitializer;
     private final LevelDirtyRegionDispatcher dirtyRegionDispatcher;
     final LevelWaterCoordinator waterCoordinator;
@@ -797,7 +797,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * <p>Call this from the transition owner at the point where the ROM itself
      * starts its own target-level resource work (for example when it queues the
      * target's Kos jobs), so the host-side build shares that existing wait. The
-     * later install always joins the build; it never moves the install frame.
+     * loader controls whether to wait for a running build or load synchronously.
+     * Either path installs on the frame the transition owner selected.
      *
      * @param mutationKey the seamless mutation the transition will apply after
      *                    the install, so the build can pre-apply its layout part
@@ -828,13 +829,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     /** Drops any level build prepared for a transition that will no longer happen. */
     @EngineOnly
     public void discardPreparedLevelLoad() {
-        preparedLoads.preparer.discard();
+        preparedLoads.discard();
     }
 
     /** Number of level installs served from a prepared build; test observability. */
     @EngineOnly
     public int preparedLevelInstallCount() {
-        return preparedLoads.preparer.installedFromPreparedCount();
+        return preparedLoads.installedCount();
     }
 
     @EngineOnly
@@ -850,6 +851,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             int levelIndex,
             DeferredLevelResourceTracker deferredResources,
             String mutationKey) throws IOException {
+        return loadActTransitionLevelData(levelIndex, deferredResources, mutationKey, null);
+    }
+
+    Level loadActTransitionLevelData(int levelIndex, DeferredLevelResourceTracker deferredResources,
+                                     String mutationKey, LevelPreparedLoads.EncounterBuild encounter) throws IOException {
         installGameplayInputFilter();
         contributedZoneRuntime.clear();
         activeModZoneRuntimeContribution = gameModule == null ? null
@@ -859,30 +865,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         activeCustomZonePaletteBridge = null;
         DeferredLevelResourceTracker activeDeferredResources = deferredResources != null
                 ? deferredResources : DeferredLevelResourceTracker.none();
-        Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
-        PreparedLevelBuild prepared = null;
-        if (loaded != null) {
-            discardPreparedLevelLoad();
-        } else {
-            prepared = preparedLoads.takeActTransition(this, levelIndex, mutationKey, activeDeferredResources);
-            if (prepared != null) {
-                loaded = ((PreparableLevelLoader) game).installPreparedLevel(prepared);
-            } else if (activeDeferredResources.hasExplicitPolicy()
-                    && game instanceof DeferredLevelResourceLoader loader) {
-                loaded = loader.loadLevelWithDeferredResources(levelIndex, activeDeferredResources);
-            } else {
-                if (!activeDeferredResources.isEmpty()) {
-                    throw new IllegalStateException(
-                            game.getIdentifier() + " does not support deferred level resources");
-                }
-                loaded = game.loadLevel(levelIndex);
-            }
-        }
+        var data = preparedLoads.loadActData(this, levelIndex, mutationKey, activeDeferredResources, encounter);
+        Level loaded = data.level();
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
         writeCurrentLevel(loaded);
         installHudProfile();
         rebuildLevelDerivedState();
-        preparedLoads.adoptTilemaps(this, gameState, prepared);
+        preparedLoads.adoptTilemaps(this, gameState, data.prepared());
         return loaded;
     }
 
@@ -1058,6 +1047,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void initObjectManager() throws IOException {
+        runway.resetPhase();
         int inheritedClock = !nativeLoads.prefix ? 0 : objectManager != null ? objectManager.getVblaCounter()
                 : com.openggf.game.session.EngineTiming.vIntRunCounter(engineServices).objectClockSeed();
         int inheritedPhase = objectManager != null ? objectManager.getVIntRunCounterPhaseOffset() : 0;
@@ -1442,6 +1432,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void prepareTouchResponseSnapshots() {
+        runway.releaseBounds();
         if (objectManager != null) objectManager.snapshotTouchResponseState(touchResponseUsesPreviousCollisionResponseList());
         if (ringManager != null) ringManager.prepareAttractedRingTouchSnapshot();
     }
@@ -1595,6 +1586,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void postCameraObjectPlacementSync() {
+        runway.beforePlacement();
         if (objectManager != null) {
             objectManager.postCameraPlacementUpdate(camera.getX());
         }
@@ -1614,6 +1606,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public boolean advanceCameraDrivenScrollForFrame() {
+        runway.releaseBounds();
         return parallaxManager != null
                 && parallaxManager.advanceCameraDrivenScroll(currentZone, currentAct, camera, frameCounter);
     }
@@ -1861,6 +1854,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     void initObjectArt() { PatternAtlasBatchScope.run(graphicsManager, this::installObjectArt); }
 
+    int objectArtZoneIndex() {
+        return level == null || (activeModZoneRuntimeProfile != null
+                && !activeModZoneRuntimeProfile.plcLoads()) ? -1 : level.getZoneIndex();
+    }
+
     private void installObjectArt() {
         activeCustomZonePaletteBridge = null;
         PatternAtlas patternAtlas = graphicsManager.getPatternAtlas();
@@ -1876,9 +1874,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
 
         try {
-            int zoneIndex = level != null ? level.getZoneIndex() : -1;
-            int artZoneIndex = activeModZoneRuntimeProfile != null
-                    && !activeModZoneRuntimeProfile.plcLoads() ? -1 : zoneIndex;
+            int artZoneIndex = objectArtZoneIndex();
             provider.loadArtForZone(artZoneIndex);
 
             objectRenderManager = new ObjectRenderManager(provider);
@@ -4269,11 +4265,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Both exact-SST policies have already restored and reconciled that owner
             // in rebuildManagersForActTransition. Marking it unregistered here makes
             // the next player update insert the same identity twice (MHZ/HCZ handoff).
-            // Only the legacy policy still needs lazy registration in the new manager;
+            // The non-exact policies still need lazy registration in the new manager;
             // exact carry has also invalidated the shield DPLC during reconciliation.
-            if (playable.getInstaShieldObject() != null
-                    && request.objectSurvivalPolicy()
-                    == SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_ONLY) {
+            if (playable.getInstaShieldObject() != null && !request.usesExactObjectSlots()) {
                 playable.markInstaShieldForReregistration();
                 playable.getInstaShieldObject().invalidateDplcCache();
             }
@@ -4357,8 +4351,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             objectManager.enablePermanentDestroyLatch();
         }
         collisionSystem.setObjectManager(objectManager);
-        boolean exactSstCarry = request != null && request.objectSurvivalPolicy()
-                != SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_ONLY;
+        boolean exactSstCarry = request != null && request.usesExactObjectSlots();
         if (exactSstCarry) {
             objectManager.resetForSynchronousActTransition(cameraX);
         } else {
@@ -4866,20 +4859,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void resetGameplayState() {
+        runway.resetForMissingSnapshot();
         com.openggf.level.objects.ObjectManagerInternalAccess.retireInitialDispatch(objectManager);
         discardPreparedLevelLoad();
         discardInitialProcessSpritesLifecycle();
         lostRingSpawnCoordinator.reset();
-        com.openggf.game.session.GameplayModeContext gameplayMode =
-                com.openggf.game.session.SessionManager.getCurrentGameplayMode();
-        if (gameplayMode != null && gameplayMode.getRewindRegistry() != null) {
-            gameplayMode.getRewindRegistry().deregister("level");
-            com.openggf.game.LevelRingDisplay.unregister(gameplayMode.getRewindRegistry());
-            LevelLostRingSpawnRewindAccess.unregister(gameplayMode.getRewindRegistry());
-            gameplayMode.getRewindRegistry().deregister("level-transition");
-            gameplayMode.getRewindRegistry().deregister("object-manager");
-            gameplayMode.getRewindRegistry().deregister("level-event");
-        }
+        LevelFrameRuntimeAccess.unregisterLevelRewind();
         level = null;
         game = null;
         gameModule = null;
@@ -5071,7 +5056,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     /** @see LevelTransitionCoordinator#consumeSeamlessTransitionRequest() */
     @EngineOnly
-    public SeamlessLevelTransitionRequest consumeSeamlessTransitionRequest() { return transitions.consumeSeamlessTransitionRequest(); }
+    public SeamlessLevelTransitionRequest consumeSeamlessTransitionRequest() {
+        var nativeRequest = transitions.consumeSeamlessTransitionRequest();
+        return nativeRequest != null ? nativeRequest : runway.takeAdvance();
+    }
 
     /**
      * Applies a seamless transition immediately.

@@ -106,12 +106,15 @@ public class ShieldObjectInstance extends AbstractObjectInstance
     }
 
     private void appendNativeRenderCommands(List<GLCommand> commands) {
-        if (destroyed || !visible || renderer == null) {
+        ObjectRenderManager renderManager = tryServices() != null ? getRenderManager() : null;
+        PatternSpriteRenderer activeRenderer = renderManager != null
+                ? renderManager.getShieldRenderer() : renderer;
+        if (destroyed || !visible || activeRenderer == null) {
             return;
         }
 
         int currentFrame = getCurrentFrame();
-        renderer.drawFrameIndex(currentFrame, player.getCentreX(), player.getCentreY(), false, false);
+        activeRenderer.drawFrameIndex(currentFrame, player.getCentreX(), player.getCentreY(), false, false);
     }
 
     @Override

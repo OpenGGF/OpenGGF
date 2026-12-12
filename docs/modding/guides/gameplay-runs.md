@@ -69,6 +69,11 @@ held bounds; Sonic 1's `SignpostArtLoad`, for one, locks the left boundary once 
 within `$100` of the right bound, so keep a Sonic 1 area's camera X range at most `$100` wide.
 The five-argument constructor plays the whole act from its usual start.
 
+Use `RunArea.entryAt(x, y)` for a custom spawn with the level's own camera bounds.
+The act still chooses the facing through its stock level initialization. For
+example, a zone boss's event code can lock the native camera once the player
+reaches the trigger after a positioned launch or a death restart.
+
 ### A run behind your scene
 
 `ctx.gameplay().launchBehind(spec, host)` starts the run without suspending your scene: it keeps
@@ -85,7 +90,8 @@ the stock HUD's TIME instead of the act's timer (a negative value restores the a
 it from `afterStep` and the HUD shows it that frame. `RunHandle.setHudTimeHundredths(true)` adds
 hundredths (`0:00.00`), as Sonic CD shows them, in the game's own HUD digits. Both are
 presentation only: the act's timer, its time-over and its warning flash do not change, and both
-clear when the run ends. When the run ends, `resumed` follows as usual; launching the
+clear when the run ends. If the host calls `leave()` from a scene-launched run,
+the outgoing level retains the last displayed time through its return fade. When the run ends, `resumed` follows as usual; launching the
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
@@ -135,7 +141,7 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 |---|---|
 | `onLevelReady(RunLevelStart)` | after the level loads, on launch, every retry and every fast death restart; carries the spec, a determinism fingerprint (engine build + ROM), whether a debug aid was already on, the act's size and whether this load is a fast death restart |
 | `admitStep(RunInput)` | before every level step; return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
-| `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
+| `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, boss arena and defeat signals, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
 | `ghosts()` | each frame: up to eight `GhostPose`s the engine draws translucently with stock character art in the correct sprite layer. A stock `appearance` draws a desaturated ghost; any other look draws it in that player's palette. A `nameplate` floats above it in the player's name colour (`NameFont`) and fades with it |
 | `drawOverlay(LevelOverlayCanvas)` | screen-space drawing above the level and HUD (use `CompactFont`) |
 | `retryOnActCompletion()` | when a `RETURN_TO_HOST` run completes its act; return `true` to restart the act as a retry (`onLevelReady` follows) instead of ending the run. Defaults to `false` |
@@ -144,10 +150,9 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 At act completion a pending `leave()` or host failure still ends the run (a failure as
 `ABORTED`), and a `retry()` requested on that frame restarts the act without asking.
 
-`RunHandle` commands take effect at the next safe boundary: `retry()` reloads the starting act
-and clears star-post progress, `leave()` ends the run, and `spectate(active, dx, dy)` pans the
-camera within the level bounds — honoured only after the act's completion signal, so it can
-never move the camera during play.
+`retry()` reloads the current encounter at its entry position and clears star-post
+progress. `leave()` ends the run. After the act-completion signal, `spectate(active, dx, dy)`
+can pan the camera within the level bounds.
 `setPlayerAppearance(PlayerAppearance)` draws the run's own character in a player's look from
 the next frame: its palette line with the look's entries applied wherever the live colour is
 still the stock one, so Super/Hyper cycles still show. Only that sprite changes; rings, the HUD
@@ -168,8 +173,96 @@ that canvas width, honouring the HUD anchor setting. Add native offsets (such as
 align compact overlay text beneath the native rows. With no native HUD installed it returns
 the centered 320-pixel origin; a bonus-stage HUD uses zero.
 
+### Boss encounters and entry supplies
+
+`RunStep.bossArenaActive()` reports the native boss ID or flag at the end of the step.
+In Sonic 2 it becomes true on the frame the native camera-lock sequence sets the boss ID
+and stays true until the next level load. For example, Emerald Hill sets it when the
+arena's horizontal bounds lock, while Aquatic Ruin sets it when the approach locks the
+left bound ahead of the final arena lock. Sonic 1 clears its ID on the boss's own release
+path or at the prison, depending on the fight. Sonic 3&K clears its flag at the native
+unlock or event update. `afterStep` sees each change on the step that writes the flag.
+
+`RunStep.bossDefeated()` is true for the single step on which a supported boss's native
+routine confirms the killing hit. A boss that checks the hit in its own update, such as
+Aquatic Ruin, reports it after that update in the same step. If defeat entry waits for its
+required work to be admitted, the pulse is on the step that confirms entry. Mushroom Hill's
+Sonic 3&K act boss confirms defeat when its last hit flash ends. In Sonic 2 the
+game also has a separate flag for escape. The defeat pulse is already over when the escape
+begins and `actComplete()` follows its usual prison or end-of-act timing.
+
+The shared defeat path covers the eight Sonic 2 zone bosses from Emerald Hill through
+Metropolis (EHZ, CPZ, ARZ, CNZ, HTZ, MCZ, OOZ and MTZ) and bosses in other games that confirm
+defeat through the same path, including Sonic 1 Green Hill. Encounters still awaiting a
+defeat signal include Sonic 1 Final Zone's cylinder retraction, Labyrinth 3's chase and
+Scrap Brain 2's cutscene, Sonic 2's Death Egg Robot, Sonic 3&K bosses outside the shared
+defeat path (including IceCap's bosses, the Marble Garden end boss, Hidden Palace, Death Egg
+and Doomsday), and all Sonic CD bosses. Hosted race arenas leave both signals false.
+
+From `onLevelReady`, call `RunHandle.setPlayerLoadout(rings, shield)` to give the main player
+entry supplies before their first step. The call takes effect immediately on the engine
+thread. Use `null` for no shield or `ShieldType.BASIC` for a plain shield. `FIRE`, `LIGHTNING`
+and `BUBBLE` require the player's game or active donor to support elemental shields. An
+unsupported shield is rejected before the loadout changes. The game creates the shield
+through its normal monitor-reward path, and setting rings gives no ring-collection bonus.
+Read the live supplies through `playerRings()` and `playerShield()` in `afterStep`. Apply
+supplies again when `onLevelReady` announces a retry or restart. These operations require
+a loaded act and an active run handle.
+
+During hosted acts, `RunStep.playerDead()` reports the native death state after
+the executed step. A host can pause a timer on the first dead step and wait for
+`onLevelReady` to restore its encounter loadout after a fast death restart.
+Competition arenas report their own respawns through `RunLevelStart.cause()`.
+
+### Runways and seamless encounter advance
+
+Call `prepareEncounter(zone, act)` during the loaded act to submit a stock
+destination on a ready-only loader. The return value reports submission.
+`encounterReady()` reports the most recently submitted destination's readiness,
+sampled before the host's admission callback and held through `afterStep`.
+Starting a new preparation clears the sample. Keep running while the sample is false.
+Worker timing makes a run that polls readiness non-frame-deterministic. Readiness
+belongs to hosted orchestration outside trace-visible and native gameplay paths.
+
+Call `startRunway(new RunHandle.Runway(sourceX, sourceWidth, left, right, wrapCameraX))`
+between steps in a loaded act. Supply flat ROM terrain at the departure floor and a
+strip that covers the current camera. Use native layout-block
+boundaries for `left` and `right`. A source can span whole layout columns, or select a
+16-pixel-aligned slice inside one column whose width divides the layout block. The
+engine repeats that terrain, retires arena objects in the strip, and opens the horizontal
+camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
+whole viewport fits and subtracting one repeat stays inside the strip. The engine
+shifts the team and its position history with the camera and keeps the outgoing
+background moving through each wrap.
+
+After starting the runway, call `prepareEncounter(encounter)` to provide the
+arrival early enough for a background crossfade. On a loader that supplies a
+preview, the engine starts the fade when it samples a completed build and reports
+`encounterReady()` after 22 level frames of crossfade. Keep stepping the run
+until the sample is ready. Pass the same encounter to `advanceEncounter`.
+The preview uses the destination's prepared art and scroll handler under the
+running foreground and sprites. Installation dissolves from the displayed
+background and outgoing foreground into the live destination terrain.
+Preparing by zone and act keeps the original installation dissolve.
+
+Call `advanceEncounter(new RunHandle.Encounter(zone, act, centreX, centreY, musicId))`
+when the player reaches your departure condition and the matching destination is ready.
+The command returns false if the sampled build is unavailable, belongs to another
+destination, or an advance is already queued. It leaves the current act running in those
+cases. A successful command reserves the prepared build for the next boundary.
+Use the destination's engine zone and act indices, an arrival centre in world pixels,
+and its native music ID. Pass `-1` to keep
+the current music. The reload preserves the team's relative screen positions and the main
+player's loadout. The tile planes dissolve over 22 level frames. The destination's
+sprites use their normal opacity and tile priority, and the HUD and run overlay draw
+normally. The destination's native events
+take over on the next gameplay step. The host stays active and retries start at the new encounter's arrival position.
+`onLevelReady` still announces full loads such as retries. Record runway and advance
+commands with their step numbers if you replay a hosted attempt.
+
 ## Determinism and fairness
 
 Because runs admit no mod content and record their policy, two players with the same engine
 build and ROM produce the same simulation from the same inputs; `RunLevelStart.determinismFingerprint()`
-names that pair. Record the admitted `RunStep.heldMask()` per step to replay or verify a run.
+names that pair. Record the admitted `RunStep.heldMask()` per step and any loadouts your host
+applies to replay or verify a run.

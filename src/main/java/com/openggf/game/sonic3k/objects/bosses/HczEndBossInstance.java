@@ -346,7 +346,7 @@ public class HczEndBossInstance extends AbstractBossInstance
             state.hitCount = 0;
             state.defeated = true;
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
             // The player touch pass precedes this boss slot. ROM loc_6BC1C
             // installs Wait_FadeToLevelMusic/BossDefeated at the tail of the
             // already-running loc_6AF0C dispatch, so its $3F wait cannot tick

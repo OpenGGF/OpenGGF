@@ -1,15 +1,77 @@
 package com.openggf.mods.run;
 
-import com.openggf.game.arena.RaceEvent;
-
 import com.openggf.game.ModApi;
+import com.openggf.game.ShieldType;
+import com.openggf.game.arena.RaceEvent;
 import com.openggf.net.identity.PlayerAppearance;
 
-/** Commands a host may issue to its running run. They take effect at the next safe boundary. */
+/** Commands and queries for a hosted run. Transition commands take effect at the next safe boundary. */
 @ModApi
 public interface RunHandle {
-    /** Reloads the run's starting act from its beginning, clearing star-post progress. */
+    /** Reloads the current encounter from its entry position, clearing star-post progress. */
     void retry();
+
+    /**
+     * A foreground strip in level pixels. Source X and width select native tile columns.
+     * Left and right bound the repeated terrain. At wrapCameraX the engine wraps back
+     * by one whole repeat, keeping the team and the camera together.
+     */
+    @ModApi
+    record Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) {
+        public Runway {
+            if (sourceX < 0 || sourceWidth <= 0 || sourceWidth % 16 != 0
+                    || left < 0 || right <= left || right > Short.MAX_VALUE
+                    || wrapCameraX < left || wrapCameraX >= right) {
+                throw new IllegalArgumentException("Invalid runway geometry");
+            }
+        }
+    }
+
+    /** Destination act, player centre in world pixels, and native music ID (-1 keeps the music). */
+    @ModApi
+    record Encounter(int zone, int act, int centreX, int centreY, int musicId) {
+        public Encounter {
+            if (zone < 0 || act < 0 || centreX < 0 || centreX > Short.MAX_VALUE
+                    || centreY < Short.MIN_VALUE || centreY > Short.MAX_VALUE || musicId < -1) {
+                throw new IllegalArgumentException("Invalid encounter destination");
+            }
+        }
+    }
+
+    /** Starts the runway in a loaded act. Call on the engine thread between steps. */
+    default void startRunway(Runway runway) {
+        throw new UnsupportedOperationException("This run does not support a runway");
+    }
+
+    /** Submits a destination build on a ready-only loader and clears the previous readiness sample. */
+    default boolean prepareEncounter(int zone, int act) { return false; }
+
+    /**
+     * Prepares the destination with its arrival position for a runway background crossfade.
+     * Start a runway before preparing. The readiness sample includes crossfade completion
+     * for destinations with a preview.
+     */
+    default boolean prepareEncounter(Encounter encounter) {
+        return prepareEncounter(encounter.zone(), encounter.act());
+    }
+
+    /**
+     * Whether the prepared destination was ready at the start of this hosted step.
+     * Worker completion cannot change the result between the host's admission and
+     * after-step callbacks. A new preparation clears it until the next sample.
+     * Worker timing makes polling runs non-frame-deterministic. Use only in hosted
+     * orchestration outside trace-visible and native gameplay paths.
+     */
+    default boolean encounterReady() { return false; }
+
+    /**
+     * Reserves the completed build and queues its reload at the next level boundary.
+     * Returns false without changing the level if the matching destination has no
+     * ready sample or an advance is already queued. This command never waits on a
+     * worker or decodes a fallback. The player keeps their screen position and
+     * supplies, and retries load the destination at the arrival.
+     */
+    default boolean advanceEncounter(Encounter encounter) { return false; }
 
     /** Ends the run and returns to the host. */
     void leave();
@@ -72,6 +134,29 @@ public interface RunHandle {
      * Debug and bonus-stage HUDs retain their dedicated layouts. The default ignores it.
      */
     default void setHudProfile(com.openggf.level.objects.HudProfile profile) { }
+
+    /**
+     * Sets the main player's rings and shield immediately on the engine thread of a loaded act.
+     * Apply entry supplies from {@link RunHost#onLevelReady(RunLevelStart)}. Pass {@code null}
+     * for no shield. Elemental shields require support from the player's game or donor.
+     * Setting rings uses the normal ring counter without awarding collection bonuses.
+     *
+     * @throws IllegalArgumentException if the shield is unsupported by the current player
+     * @throws IllegalStateException if the handle has no loaded act
+     */
+    default void setPlayerLoadout(int rings, ShieldType shield) {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** Returns the main player's current ring count. Requires a loaded act. */
+    default int playerRings() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** Returns the main player's current shield, or {@code null}. Requires a loaded act. */
+    default ShieldType playerShield() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
 
     /** The current camera's drawn world rectangle in logical pixels. */
     @ModApi

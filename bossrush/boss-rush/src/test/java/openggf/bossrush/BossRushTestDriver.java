@@ -1,0 +1,205 @@
+package openggf.bossrush;
+
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.game.ShieldType;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHandle;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunInput;
+import com.openggf.mods.run.RunLevelStart;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.run.RunStep;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneContext;
+import com.openggf.mods.scene.SceneGameplay;
+import com.openggf.mods.ui.LevelOverlayCanvas;
+import com.openggf.mods.ui.SceneMenuChrome;
+
+import java.util.HashMap;
+import java.util.List;
+
+/** Observes the real mod's host through the same API a title-entry scene receives. */
+public final class BossRushTestDriver implements ModScene {
+    private final BossRushSettings settings;
+    private final List<BossRushEncounter> route;
+    private BossRushRun run;
+    private BossRushRecords records;
+    private BossRushRecords.Bests previousBests;
+    private boolean saved;
+    private int comparisonTotal;
+    private int[] comparisonSplits;
+    private SceneGameplay launcher;
+    private boolean launched;
+    public RunHandle handle;
+    public RunLevelStart ready;
+    public RunStep step;
+    public LogicalInputSnapshot input;
+    public RunEndReason ended;
+    public int loads;
+    public long arenaStep = -1;
+
+    public BossRushTestDriver(int rings, int lives, boolean restart, boolean tails, int... zones) {
+        this(rings, lives, restart, tails, false, zones);
+    }
+
+    public BossRushTestDriver(int rings, int lives, boolean restart, boolean tails, boolean sharedStock, int... zones) {
+        settings = new BossRushSettings(rings, lives,
+                restart ? BossRushSettings.LifeLoss.RESTART_RUN : BossRushSettings.LifeLoss.RETRY_BOSS,
+                tails ? BossRushSettings.Character.TAILS : BossRushSettings.Character.SONIC,
+                sharedStock ? BossRushSettings.RestStopSupplies.SHARED_STOCK : BossRushSettings.RestStopSupplies.RESTOCK);
+        var catalogue = BossRushEncounter.sonic2();
+        route = java.util.Arrays.stream(zones).mapToObj(catalogue::get).toList();
+    }
+
+    public BossRushTestDriver withComparisonTimes(int total, int... splits) {
+        comparisonTotal = total;
+        comparisonSplits = splits.clone();
+        return this;
+    }
+
+    @Override
+    public void enter(SceneContext ctx) {
+        records = new BossRushRecords(ctx.storage());
+        if (comparisonSplits != null) {
+            var frames = new HashMap<BossRushEncounter, Integer>();
+            for (int index = 0; index < comparisonSplits.length; index++) {
+                frames.put(route.get(index), comparisonSplits[index]);
+            }
+            if (!records.save(settings, new BossRushRun.Result(true, List.of(), comparisonTotal, 0, 0, 0, null, frames))) {
+                throw new IllegalStateException("Could not seed the fixture's previous times");
+            }
+        }
+        previousBests = records.load(settings, route);
+        run = new BossRushRun(settings, route, previousBests);
+        launcher = new SceneGameplay() {
+            @Override public List<String> availableGames() { return ctx.gameplay().availableGames(); }
+
+            @Override
+            public RunHandle launch(RunSpec spec, RunHost host) {
+                throw new UnsupportedOperationException("Boss Rush plays behind its scene");
+            }
+
+            @Override
+            public RunHandle launchBehind(RunSpec spec, RunHost host) {
+                handle = ctx.gameplay().launchBehind(spec, new RunHost() {
+                    @Override
+                    public void onLevelReady(RunLevelStart start) {
+                        loads++;
+                        ready = start;
+                        step = null;
+                        arenaStep = -1;
+                        host.onLevelReady(start);
+                    }
+
+                    @Override public boolean admitStep(RunInput input) { return host.admitStep(input); }
+
+                    @Override
+                    public void afterStep(RunStep next) {
+                        if (next.bossArenaActive() && (step == null || !step.bossArenaActive())) {
+                            arenaStep = next.ordinal();
+                        }
+                        step = next;
+                        host.afterStep(next);
+                    }
+
+                    @Override public void drawOverlay(LevelOverlayCanvas canvas) { host.drawOverlay(canvas); }
+
+                    @Override public void onRunEnded(RunEndReason reason) { host.onRunEnded(reason); }
+                });
+                return handle;
+            }
+        };
+    }
+
+    @Override
+    public void update(SceneContext ctx) {
+        if (!launched) {
+            launched = true;
+            run.launch(launcher);
+        } else if (ended == null) {
+            input = ctx.input();
+            run.updateRestStop(input);
+        }
+    }
+
+    @Override
+    public void resumed(SceneContext ctx, RunEndReason reason) {
+        if (!run.chainFrom(launcher, reason)) {
+            ended = reason;
+            if (run.result() != null) {
+                saved = records.save(settings, run.result());
+            }
+        }
+    }
+
+    @Override
+    public void draw(SceneContext ctx, SceneCanvas canvas) {
+        if (ended != null && run.result() != null) {
+            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0,
+                    List.of(SceneMenuChrome.hint("A", "Choose"), SceneMenuChrome.hint("B", "Back")));
+        }
+    }
+
+    public boolean restStopVisible() {
+        return run.restStop() != null && !run.restStop().continued();
+    }
+
+    public String restStopFocus() {
+        return run.restStop().selected().name();
+    }
+
+    public String restStopSplitId() {
+        return run.splits().get(run.restStop().splitIndex()).encounter().id();
+    }
+
+    public boolean restStopOffersShield() {
+        return run.restStop().shieldAvailable(handle.playerShield());
+    }
+
+    public boolean restStopOffersRings() {
+        return run.restStop().ringsAvailable();
+    }
+
+    public List<String> hudRows() {
+        var rows = run.hudRows();
+        return rows == null ? List.of() : List.of(rows.split(), rows.total());
+    }
+
+    public int previousBestTotal() {
+        return previousBests.total();
+    }
+
+    public int previousBestSplit(int encounter) {
+        return previousBests.split(route.get(encounter));
+    }
+
+    public Result result() {
+        var result = run.result();
+        return result == null ? null : new Result(result.cleared(), result.totalFrames(), result.deaths(),
+                result.retries(), result.rings(), result.shield(), saved);
+    }
+
+    public record Result(boolean cleared, int totalFrames, int deaths, int retries, int rings, ShieldType shield,
+                         boolean saved) { }
+
+    public static int runwayRepeatWidth() {
+        return BossRushEncounter.REPEAT_WIDTH;
+    }
+
+    public static RunHandle.Runway runway(int zone) {
+        return BossRushEncounter.sonic2().get(zone).departure().runway();
+    }
+
+    public static RunHandle.Encounter arrival(int zone) {
+        return BossRushEncounter.sonic2().get(zone).destination();
+    }
+
+    public static int referenceCameraX(int zone) {
+        return BossRushEncounter.sonic2().get(zone).arrival().cameraX();
+    }
+
+    public List<Integer> splitFrames() {
+        return run.splits().stream().map(BossRushRun.Split::frames).toList();
+    }
+}

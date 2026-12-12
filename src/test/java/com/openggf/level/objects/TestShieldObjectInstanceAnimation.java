@@ -1,6 +1,7 @@
 package com.openggf.level.objects;
 
 import com.openggf.game.ObjectArtProvider;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.snapshot.GenericObjectSnapshot;
 import com.openggf.graphics.GraphicsManager;
@@ -13,8 +14,46 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class TestShieldObjectInstanceAnimation {
+
+    @Test
+    void playerEffectsDrawWithTheReplacementZoneRenderers() {
+        var provider = mock(ObjectArtProvider.class);
+        var source = mock(PatternSpriteRenderer.class);
+        var destinationShield = mock(PatternSpriteRenderer.class);
+        var destinationStars = mock(PatternSpriteRenderer.class);
+        var renderManager = new ObjectRenderManager(provider);
+        var services = new StubObjectServices() {
+            @Override
+            public ObjectRenderManager renderManager() {
+                return renderManager;
+            }
+        };
+        when(provider.getRenderer(ObjectArtKeys.SHIELD)).thenReturn(source);
+        when(provider.getRenderer(ObjectArtKeys.INVINCIBILITY_STARS)).thenReturn(source);
+        var player = mock(PlayableEntity.class);
+        var shield = ObjectConstructionContext.construct(services, () -> new ShieldObjectInstance(player));
+        var stars = ObjectConstructionContext.construct(services, () -> new InvincibilityStarsObjectInstance(player));
+        shield.setServices(services);
+        stars.setServices(services);
+
+        when(provider.getRenderer(ObjectArtKeys.SHIELD)).thenReturn(destinationShield);
+        when(provider.getRenderer(ObjectArtKeys.INVINCIBILITY_STARS)).thenReturn(destinationStars);
+        shield.appendRenderCommands(List.of());
+        stars.appendRenderCommands(List.of());
+
+        verify(source, never()).drawFrameIndex(anyInt(), anyInt(), anyInt(), eq(false), eq(false));
+        verify(destinationShield).drawFrameIndex(eq(5), anyInt(), anyInt(), eq(false), eq(false));
+        verify(destinationStars, times(8)).drawFrameIndex(anyInt(), anyInt(), anyInt(), eq(false), eq(false));
+    }
 
     @Test
     void sonic1ShieldUsesRomFrameSequenceAndItsOwnAnimateSpriteCountdown() {

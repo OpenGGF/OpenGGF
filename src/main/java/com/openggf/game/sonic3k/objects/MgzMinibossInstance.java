@@ -751,7 +751,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             state.hitCount = 0;
             state.defeated = true;
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
             return;
         }
 

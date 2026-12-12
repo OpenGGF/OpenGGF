@@ -1343,6 +1343,20 @@ class TestArchitecturalSourceGuard {
     }
 
     @Test
+    void bossesEnterDefeatThroughTheSharedConfirmation() throws IOException {
+        Pattern bypass = Pattern.compile("\\bonDefeatStarted\\s*\\(\\s*\\)(?!\\s*(?:\\{|throws\\b))"
+                + "|::\\s*onDefeatStarted\\b");
+        List<String> violations = new ArrayList<>();
+        for (Path file : productionFiles()) {
+            String relative = relative(file);
+            if (!relative.equals("com/openggf/level/objects/boss/AbstractBossInstance.java")) {
+                violations.addAll(scanPattern(relative, Files.readString(file), bypass));
+            }
+        }
+        assertNoViolations("Bosses must enter defeat through AbstractBossInstance.beginDefeat()", violations);
+    }
+
+    @Test
     void runtimeProductionCodeDoesNotMutateGameModuleRegistry() throws IOException {
         List<String> violations = new ArrayList<>();
         for (Path file : productionFiles()) {

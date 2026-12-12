@@ -703,12 +703,12 @@ public final class GameplayModeContext implements ModeContext {
         return runPolicy;
     }
 
-    /** Zone the current run started in, or -1 for an ordinary campaign session. */
+    /** Zone of the current run encounter, or -1 for an ordinary campaign session. */
     public int getRunZone() {
         return runZone;
     }
 
-    /** Act the current run started in, or -1 for an ordinary campaign session. */
+    /** Act of the current run encounter, or -1 for an ordinary campaign session. */
     public int getRunAct() {
         return runAct;
     }
@@ -996,6 +996,7 @@ public final class GameplayModeContext implements ModeContext {
         levelEventExtraRewindKeys.clear();
         rewindRegistry.register(levelManager.levelRewindSnapshottable());
         com.openggf.level.LevelFrameRuntimeAccess.registerWaterSurfaceRewind(levelManager, rewindRegistry);
+        com.openggf.level.LevelFrameRuntimeAccess.registerRunwayRewind(levelManager, rewindRegistry);
         com.openggf.level.LevelSpritePresentation.register(levelManager, rewindRegistry);
         LevelLostRingSpawnRewindAccess.register(levelManager, rewindRegistry);
         RewindSnapshottable<?> transitionAdapter =

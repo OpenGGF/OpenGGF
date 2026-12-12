@@ -22,8 +22,9 @@ import java.util.concurrent.Callable;
  *   <li>{@link #installPreparedLevel} runs on the frame thread and performs
  *       everything the synchronous load does after construction (graphics
  *       publication, load-time palette overrides).</li>
- *   <li>The transition owner chooses the install frame. A build that is not
- *       available uses the synchronous load on that same frame.</li>
+ *   <li>Native transition owners choose the install frame and can load
+ *       synchronously when their build is unavailable. Hosted encounters on
+ *       ready-only loaders reserve a completed build before requesting an install.</li>
  * </ul>
  */
 public interface PreparableLevelLoader {
@@ -31,6 +32,7 @@ public interface PreparableLevelLoader {
     /**
      * Captures load inputs on the frame thread and returns the ROM-only build task.
      * The task must not resolve current-session services when it later executes.
+     * Returns {@code null} if this loader cannot prepare the requested level.
      *
      * @param levelIndex  the game's level index
      * @param mutationKey the seamless-transition mutation the install will
@@ -39,6 +41,16 @@ public interface PreparableLevelLoader {
      *                    this level already match the post-mutation layout
      */
     Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey);
+
+    /** A hosted build may carry separate draw-only presentation data. */
+    default Callable<PreparedLevelBuild> prepareHostedEncounter(int levelIndex, boolean preview) {
+        return prepareLevelBuildTask(levelIndex, null);
+    }
+
+    /** Whether a seamless install uses the synchronous path if preparation is still running. */
+    default boolean isActTransitionBuildReadyOnly() {
+        return false;
+    }
 
     /**
      * Prepares the destination's ROM data without sampling any predecessor resource bank.
