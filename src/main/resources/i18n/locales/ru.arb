@@ -11477,11 +11477,11 @@
       "reviewed": false
     }
   },
-  "menu.onboarding.choose_a_rom_file_any_filename": "Выберите файл ROM (любое имя)",
+  "menu.onboarding.choose_a_rom_file_any_filename": "Выберите образ картриджа или диска",
   "@menu.onboarding.choose_a_rom_file_any_filename": {
     "x-openggf": {
-      "sourceHash": "39e058739677f291b6d165d206a6acff6c3fa30985bf8dd3e010060ad88fe024",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "7c8e62e0a11efe84a1c3d7156106d4bc4ec90bee52c291cf8d7676036d99622a",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -11517,11 +11517,11 @@
       "reviewed": false
     }
   },
-  "menu.onboarding.choose_a_rom_file": "Выберите файл ROM",
+  "menu.onboarding.choose_a_rom_file": "Выберите файл игры",
   "@menu.onboarding.choose_a_rom_file": {
     "x-openggf": {
-      "sourceHash": "42fae49d3f74411760886fe1890d6a7564b43b430898517d2002206bd59dd439",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "f8e7a5f185b8afccac57ec9d9727dd3ecb18be081a7ce7c5ff5469d7cdf2b7ba",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -11565,19 +11565,19 @@
       "reviewed": false
     }
   },
-  "menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": "Играйте в Sonic 1, Sonic 2 и Sonic 3 & Knuckles.",
+  "menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": "Играйте в Sonic 1, Sonic 2, Sonic 3 & Knuckles и Sonic CD.",
   "@menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": {
     "x-openggf": {
-      "sourceHash": "c9a2180dd71db4025fdfc2fe96150f3d219b655bba5ce25e00429a54f519925d",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "89c76fd6d08b97e7d1c293e371d1afebb526db3737050ee179bedb21f2806706",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
-  "menu.onboarding.choose_your_own_mega_drive_genesis_roms": "Выберите ваши собственные ROM Mega Drive / Genesis.",
+  "menu.onboarding.choose_your_own_mega_drive_genesis_roms": "Выберите свои образы картриджей или дисков.",
   "@menu.onboarding.choose_your_own_mega_drive_genesis_roms": {
     "x-openggf": {
-      "sourceHash": "450cbf5ebb4a28e07e2bc110af84c46a80f5e406b4b691fb6023ff8e6f4d58f5",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "a568730293abad02abf5c7bd6b9bac10ba23e45fc02fef3c3856e77112689866",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -12269,11 +12269,11 @@
       "reviewed": false
     }
   },
-  "hub.ui.mods_caps": "MODS",
+  "hub.ui.mods_caps": "МОДЫ",
   "@hub.ui.mods_caps": {
     "x-openggf": {
       "sourceHash": "ba085b1e4d0c1768bb92135ec8865c855302a5453bf344de0ceac3d4edaaad26",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -12709,11 +12709,11 @@
       "reviewed": false
     }
   },
-  "hub.tab.mods": "MODS",
+  "hub.tab.mods": "МОДЫ",
   "@hub.tab.mods": {
     "x-openggf": {
       "sourceHash": "e4073a3da15e2dab9880ced8e88e768ff9b5131e644aa9ebfa9306ee44488b6c",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -12757,11 +12757,11 @@
       "reviewed": false
     }
   },
-  "hub.tab.mods_count": "MODS {count}",
+  "hub.tab.mods_count": "МОДЫ {count}",
   "@hub.tab.mods_count": {
     "x-openggf": {
       "sourceHash": "48224a5f64114bf849eab0860920be340b28bd20b9084a699d1abc8000b567e9",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -18397,27 +18397,27 @@
       "reviewed": false
     }
   },
-  "hub.chip.character.sonic": "SONIC",
+  "hub.chip.character.sonic": "СОНИК",
   "@hub.chip.character.sonic": {
     "x-openggf": {
       "sourceHash": "4fbde5291a8ed5487c527e8d1f8b0c05953f043f8ed8f05a99d1614b6367b491",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
-  "hub.chip.character.tails": "TAILS",
+  "hub.chip.character.tails": "ТЕЙЛЗ",
   "@hub.chip.character.tails": {
     "x-openggf": {
       "sourceHash": "7aebf88e0d8088afa6bbbaea37a2686d777f55c0d0b29cc705e740879981d75e",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
-  "hub.chip.character.knuckles": "KNUCKLES",
+  "hub.chip.character.knuckles": "НАКЛЗ",
   "@hub.chip.character.knuckles": {
     "x-openggf": {
       "sourceHash": "b5d2f1584b7797fe4867d755b27a196fe90407f550c675b197798057e5d6bc5d",
-      "origin": "claude-haiku-5-5",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -20973,11 +20973,11 @@
       "reviewed": false
     }
   },
-  "menu.menugameonboarding.choose_one_rom_file": "Выберите один файл ROM",
+  "menu.menugameonboarding.choose_one_rom_file": "Выберите образ картриджа или диска",
   "@menu.menugameonboarding.choose_one_rom_file": {
     "x-openggf": {
-      "sourceHash": "ea986cc76e247d06949eaef6b74a6a18c3d02e7784e4c7fc21826b7d332ac02c",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "8d7c512317f418290c2113da9725fcc45250cc5caad912dbb9d68f42a2df8ba9",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -24122,6 +24122,126 @@
     "x-openggf": {
       "sourceHash": "0e92b552cd0ff8a701d5770b1d81fab7bcedfb17d6bd384b62fdff7d73755588",
       "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.notice.kis2_tier_one.body": "На первом уровне Knuckles in Sonic 2 использует титульный экран, выбор уровня, спецуровни и концовку Sonic 2 без Super Knuckles и без графики, палитр и раскладок Casino Night с чипа.\nДля второго уровня поместите образ lock-on Sonic & Knuckles + Sonic 2 в папку ROM.",
+  "@hub.notice.kis2_tier_one.body": {
+    "x-openggf": {
+      "sourceHash": "76ca2319ec11e7e3b8583771671f8d65b22962107f74967448ca262dcda6eafd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.notice.kis2_tier_one.tag_caps": "УРОВЕНЬ ОДИН",
+  "@hub.notice.kis2_tier_one.tag_caps": {
+    "x-openggf": {
+      "sourceHash": "9691e3cf98f1a634a588b15b1b4360ac9d691c7fbd950161f1195bc99e1efba2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.detail_fixed": "Этой команде нужно больше места для графики персонажей, чем есть в игре. Она помещается {count, plural, =0 {без помощников} one {с первым помощником} few {с первыми # помощниками} many {с первыми # помощниками} other {с первыми # помощниками}}, но задана модом или записью, поэтому её нельзя сократить здесь.",
+  "@hub.team_art_capacity.detail_fixed": {
+    "x-openggf": {
+      "sourceHash": "d1b618c5bf7d61393f58e39e0b776113fbafa7c1cb4218770054b43d1e1839bf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.reduce": "{count, plural, =0 {Убрать всех помощников} one {Сократить команду до # помощника} few {Сократить команду до # помощников} many {Сократить команду до # помощников} other {Сократить команду до # помощников}}",
+  "@hub.team_art_capacity.reduce": {
+    "x-openggf": {
+      "sourceHash": "490158acc19f1de5b0356aa30ba4ca9391f0ec7691a951326a810946f51ce062",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.action.reduce_team": "СОКРАТИТЬ КОМАНДУ",
+  "@hub.action.reduce_team": {
+    "x-openggf": {
+      "sourceHash": "f1ee8be6e4cb509b868c25e1ec575326db45f72def04fcf2f3a64c67c07c13ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.onboarding.sonic_cd": "Sonic CD",
+  "@menu.onboarding.sonic_cd": {
+    "x-openggf": {
+      "sourceHash": "7665650d62fb002fb01afd5d4ff1fe92ff5798d93215a1aee0fe332483f7f1b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.reduce_failed": "Не удалось сохранить меньшую команду. Выберите меньше помощников в настройках команды и повторите попытку.",
+  "@hub.team_art_capacity.reduce_failed": {
+    "x-openggf": {
+      "sourceHash": "04d2a1817893dc8355f504776629656cd68ea906acb012721deed1834d9a6427",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.ui.disc_missing_caps": "НЕТ ДИСКА",
+  "@hub.ui.disc_missing_caps": {
+    "x-openggf": {
+      "sourceHash": "8ed48b88d8f505aa6b28bee1f4784eab11cd296984c6bc669ab0862e2b87e2b1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.detail_reducible": "Этой команде нужно больше места для графики персонажей, чем есть в игре. Она помещается {count, plural, =0 {без помощников} one {с первым помощником} few {с первыми # помощниками} many {с первыми # помощниками} other {с первыми # помощниками}}.",
+  "@hub.team_art_capacity.detail_reducible": {
+    "x-openggf": {
+      "sourceHash": "d15c49d611a7ee1aa814c715d287b9c8ce85379713c8702e73bb4838fc6a7cbd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.choose_game_disc": "Поместите образ диска {game} в папку ROM",
+  "@hub.choose_game_disc": {
+    "x-openggf": {
+      "sourceHash": "95571365bb93f436b11100d587feb3c996f122a81e66b6c9f7825bce7494a382",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.title_caps": "ЛИМИТ ГРАФИКИ КОМАНДЫ",
+  "@hub.team_art_capacity.title_caps": {
+    "x-openggf": {
+      "sourceHash": "aecd3120d9c87bc2489719fb5c158d9f37cc61088a7a5948bccee18ddf40a435",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.team_art_capacity.detail": "Этой команде нужно больше места для графики персонажей. Выберите меньше помощников и повторите попытку.",
+  "@hub.team_art_capacity.detail": {
+    "x-openggf": {
+      "sourceHash": "ecbec6720f254867dd6b4637d49e49b2041b9006a5a91f3e93e9303924aca5b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.extras.blue_spheres": "Blue Spheres",
+  "@hub.extras.blue_spheres": {
+    "x-openggf": {
+      "sourceHash": "d7627594244072b6f10df680ba25802f85a8b015c61819a93d88a9a61a3dc718",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.ui.extra_modes": "Доп. режимы",
+  "@hub.ui.extra_modes": {
+    "x-openggf": {
+      "sourceHash": "8b09646b7b69ff011e5f069d22c320ef378137e39581c82dabff78b5804c407c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "hub.ui.start_for_details": "Start — подробности",
+  "@hub.ui.start_for_details": {
+    "x-openggf": {
+      "sourceHash": "c502f9911a029e6239b079b2ba390995d40307298eaf78f904ddfd44782fb502",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   }
