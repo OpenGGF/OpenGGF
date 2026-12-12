@@ -38,6 +38,10 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
       - name: Verify trace replay ROM paths
         shell: bash

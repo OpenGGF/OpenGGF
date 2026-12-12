@@ -166,6 +166,11 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+      - name: Create Maven temp directory
+        if: steps.pr_state.outputs.skip != 'true'
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
       # Pixel tests create a Mesa surfaceless EGL context without a desktop.
       - name: Install offscreen rendering dependencies

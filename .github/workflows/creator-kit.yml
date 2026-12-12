@@ -82,6 +82,11 @@ jobs:
           java-version: '25'
           distribution: temurin
           cache: maven
+      - name: Create Maven temp directory
+        if: steps.pr_state.outputs.skip != 'true'
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
       - name: Set up Python 3.12
         if: steps.pr_state.outputs.skip != 'true'
         uses: actions/setup-python@v5
@@ -143,10 +148,3 @@ jobs:
           path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
-      - name: Upload candidate creator kit (Gitea)
-        if: env.ON_GITHUB != 'true' && steps.pr_state.outputs.skip != 'true'
-        uses: actions/upload-artifact@v3
-        with:
-          name: OpenGGF-unpublished-creator-kit
-          path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
-          if-no-files-found: error
