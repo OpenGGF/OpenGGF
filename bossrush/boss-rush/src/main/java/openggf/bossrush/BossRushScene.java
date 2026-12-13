@@ -17,9 +17,10 @@ import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushScene implements ModScene {
     private static final int ROW_HEIGHT = 20;
-    private static final int START_ROW = 6;
+    private static final int START_ROW = 7;
     private BossRushSettings settings = BossRushSettings.defaults();
-    private final List<BossRushEncounter> route = BossRushEncounter.sonic2();
+    private List<BossRushGames> choices = List.of();
+    private List<BossRushEncounter> route = List.of();
     private BossRushRun run;
     private BossRushRecords records;
     private BossRushRecords.Bests previousBests;
@@ -28,13 +29,16 @@ final class BossRushScene implements ModScene {
     private int resultPage;
     private boolean saved;
     private int selected = START_ROW;
-    private boolean available;
     private boolean controller;
     private boolean loadFailed;
 
     @Override
     public void enter(SceneContext ctx) {
-        available = ctx.gameplay().availableGames().contains(BossRushSettings.GAME_SET);
+        choices = BossRushGames.available(ctx.gameplay().availableGames());
+        if (!choices.isEmpty()) {
+            settings = settings.withGames(choices.getFirst());
+            route = settings.route();
+        }
         records = new BossRushRecords(ctx.storage());
     }
 
@@ -76,7 +80,7 @@ final class BossRushScene implements ModScene {
             ctx.exitToMasterTitle();
             return;
         }
-        if (!available) return;
+        if (choices.isEmpty()) return;
 
         if (ctx.buttonRepeated(SceneButtons.UP)) move(-1);
         if (ctx.buttonRepeated(SceneButtons.DOWN)) move(1);
@@ -111,23 +115,26 @@ final class BossRushScene implements ModScene {
         var character = settings.character();
         var supplies = settings.restStopSupplies();
         var carry = settings.finalCarry();
-        settings = switch (selected) {
-            case 0 -> new BossRushSettings(Math.clamp(rings + delta, 0, 50), lives, lifeLoss, character, supplies, carry);
-            case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character, supplies, carry);
-            case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta),
-                    character, supplies, carry);
-            case 3 -> new BossRushSettings(rings, lives, lifeLoss,
-                    next(character, BossRushSettings.Character.forRoute(route), delta), supplies, carry);
-            case 4 -> new BossRushSettings(rings, lives, lifeLoss, character,
-                    next(supplies, BossRushSettings.RestStopSupplies.values(), delta), carry);
-            case 5 -> new BossRushSettings(rings, lives, lifeLoss, character, supplies,
-                    next(carry, BossRushSettings.Carry.values(), delta));
-            default -> settings;
-        };
+        var games = settings.games();
+        switch (selected) {
+            case 0 -> games = next(games, choices, delta);
+            case 1 -> rings = Math.clamp(rings + delta, 0, 50);
+            case 2 -> lives = Math.clamp(lives + delta, 0, 99);
+            case 3 -> lifeLoss = next(lifeLoss, List.of(BossRushSettings.LifeLoss.values()), delta);
+            case 4 -> character = next(character, games.characters(), delta);
+            case 5 -> supplies = next(supplies, List.of(BossRushSettings.RestStopSupplies.values()), delta);
+            case 6 -> carry = next(carry, List.of(BossRushSettings.Carry.values()), delta);
+            default -> { return; }
+        }
+        boolean refresh = games != settings.games() || character != settings.character();
+        settings = games != settings.games() ? settings.withGames(games)
+                : new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games);
+        if (refresh) route = settings.route();
+        loadFailed = false;
     }
 
-    private static <T extends Enum<T>> T next(T value, T[] values, int delta) {
-        return values[Math.floorMod(value.ordinal() + delta, values.length)];
+    private static <T> T next(T value, List<T> values, int delta) {
+        return values.get(Math.floorMod(values.indexOf(value) + delta, values.size()));
     }
 
     @Override
@@ -158,27 +165,37 @@ final class BossRushScene implements ModScene {
             return;
         }
         SceneMenuChrome.page(canvas, "BOSS RUSH");
-        if (!available) {
+        if (choices.isEmpty()) {
             SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.INFO,
-                    "Add your Sonic 2 ROM from the title screen to play Boss Rush.",
+                    "Add Sonic 1, Sonic 2 or Sonic 3 & Knuckles from the title screen to play Boss Rush.",
                     MARGIN, BODY_TOP, canvas.width() - 2 * MARGIN);
             SceneMenuChrome.footer(canvas, List.of(SceneMenuChrome.hint(back, "Back")));
             return;
         }
-        row(canvas, 0, "Starting rings", Integer.toString(settings.rings()));
-        row(canvas, 1, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
-        row(canvas, 2, "Life loss", settings.lifeLoss().label);
-        row(canvas, 3, "Character", settings.character().label);
-        row(canvas, 4, "Rest stop supplies", settings.restStopSupplies().label);
-        row(canvas, 5, "Carry into Final Boss", settings.finalCarry().label);
-        row(canvas, START_ROW, "Start run", "");
-        if (loadFailed) {
-            SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.ERROR, "The encounter could not be loaded.",
-                    MARGIN, BODY_TOP + (START_ROW + 1) * ROW_HEIGHT + 8, canvas.width() - 2 * MARGIN);
-        }
+        row(canvas, 0, "Games", settings.games().label);
+        row(canvas, 1, "Starting rings", Integer.toString(settings.rings()));
+        row(canvas, 2, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
+        row(canvas, 3, "Life loss", settings.lifeLoss().label);
+        row(canvas, 4, "Character", settings.character().label);
+        row(canvas, 5, "Rest stop supplies", settings.restStopSupplies().label);
+        row(canvas, 6, "Carry into Final Boss", settings.finalCarry().label);
+        row(canvas, START_ROW, "Start run", loadFailed ? "Load failed" : route.size() + " fights");
         var action = selected == START_ROW ? SceneMenuChrome.hint(confirm, "Start")
                 : SceneMenuChrome.hint(ARROWS_LR, "Change");
-        SceneMenuChrome.footer(canvas, List.of(action, SceneMenuChrome.hint(back, "Back")));
+        var move = SceneMenuChrome.hint("UP/DOWN", "Select");
+        var leave = SceneMenuChrome.hint(back, "Back");
+        var hints = selected != START_ROW && !adjustable(selected)
+                ? List.of(move, leave) : List.of(move, action, leave);
+        SceneMenuChrome.footer(canvas, SceneMenuChrome.hintsWidth(hints) <= canvas.width() - 2 * MARGIN
+                ? hints : List.of(action, leave));
+    }
+
+    private boolean adjustable(int index) {
+        return switch (index) {
+            case 0 -> choices.size() > 1;
+            case 4 -> settings.games().characters().size() > 1;
+            default -> index != START_ROW;
+        };
     }
 
     private void row(SceneCanvas canvas, int index, String label, String value) {
@@ -188,8 +205,15 @@ final class BossRushScene implements ModScene {
         if (index == START_ROW) {
             canvas.text(label, MARGIN + 9, y + 5, GOLD);
         } else {
-            NameFont.draw(canvas, label, MARGIN + 9, y + 5, TEXT);
-            NameFont.draw(canvas, value, MARGIN + 154, y + 5, TEXT);
+            NameFont.draw(canvas, label, MARGIN + 9, y + 4, TEXT);
         }
+        int left = MARGIN + width / 2 + 2;
+        boolean enabled = adjustable(index);
+        if (index == selected && enabled) {
+            SceneMenuChrome.arrow(canvas, left - 10, y + 6, -1);
+            SceneMenuChrome.arrow(canvas, left + NameFont.width(value) + 6, y + 6, 1);
+        }
+        int colour = index == START_ROW ? (loadFailed ? RED : GOLD) : (enabled ? TEXT : MUTED);
+        NameFont.draw(canvas, value, left, y + 4, colour);
     }
 }

@@ -30,6 +30,9 @@ public final class BossRushTestDriver implements ModScene {
     private int[] comparisonSplits;
     private SceneGameplay launcher;
     private boolean launched;
+    private BossRushScene menu;
+    private SceneContext menuContext;
+    public boolean entered;
     public RunHandle handle;
     public RunLevelStart ready;
     public RunStep step;
@@ -46,6 +49,33 @@ public final class BossRushTestDriver implements ModScene {
 
     public BossRushTestDriver(String... ids) {
         this(false, ids);
+    }
+
+    /** Use the actual setup, launch, results and storage path, with the same frame observer. */
+    public static BossRushTestDriver menu(List<String> installed) {
+        return menu(installed, "sonic");
+    }
+
+    public static BossRushTestDriver menu(List<String> installed, String expectedRunner) {
+        var choices = BossRushGames.available(installed);
+        var character = BossRushSettings.Character.valueOf(expectedRunner.toUpperCase(java.util.Locale.ROOT));
+        var settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS, character);
+        if (!choices.isEmpty()) settings = settings.withGames(choices.getFirst());
+        return new BossRushTestDriver(settings);
+    }
+
+    private BossRushTestDriver(BossRushSettings setup) {
+        settings = setup;
+        route = settings.route();
+        menu = new BossRushScene();
+    }
+
+    public int storedTotal() {
+        return records.load(settings, route).total();
+    }
+
+    public String encounterGame(int index) {
+        return route.get(index).gameId();
     }
 
     public static BossRushTestDriver island(String characterCode) {
@@ -164,10 +194,29 @@ public final class BossRushTestDriver implements ModScene {
         }
         previousBests = records.load(settings, route);
         observe(ctx.gameplay());
+        if (menu != null) {
+            menuContext = observing(ctx);
+            menu.enter(menuContext);
+        }
+        entered = true;
+    }
+
+    /** Forward input, canvas, storage and launch to the actual scene context.
+     * Decorate only the gameplay port so the fixture can see the native callbacks. */
+    private SceneContext observing(SceneContext ctx) {
+        return (SceneContext) java.lang.reflect.Proxy.newProxyInstance(SceneContext.class.getClassLoader(),
+                new Class<?>[]{SceneContext.class}, (proxy, method, args) -> {
+                    if (method.getReturnType() == SceneGameplay.class) return launcher;
+                    try {
+                        return method.invoke(ctx, args);
+                    } catch (java.lang.reflect.InvocationTargetException failure) {
+                        throw failure.getCause();
+                    }
+                });
     }
 
     private void observe(SceneGameplay gameplay) {
-        run = new BossRushRun(settings, route, previousBests);
+        if (menu == null) run = new BossRushRun(settings, route, previousBests);
         launcher = new SceneGameplay() {
             @Override public List<String> availableGames() { return gameplay.availableGames(); }
 
@@ -178,6 +227,10 @@ public final class BossRushTestDriver implements ModScene {
 
             @Override
             public RunHandle launchBehind(RunSpec spec, RunHost host) {
+                if (menu != null) {
+                    run = (BossRushRun) host;
+                    ended = null;
+                }
                 handle = gameplay.launchBehind(spec, new RunHost() {
                     @Override
                     public void onLevelReady(RunLevelStart start) {
@@ -211,6 +264,11 @@ public final class BossRushTestDriver implements ModScene {
 
     @Override
     public void update(SceneContext ctx) {
+        if (menu != null) {
+            input = ctx.input();
+            menu.update(menuContext);
+            return;
+        }
         if (!launched) {
             launched = true;
             run.launch(launcher);
@@ -222,6 +280,12 @@ public final class BossRushTestDriver implements ModScene {
 
     @Override
     public void resumed(SceneContext ctx, RunEndReason reason) {
+        if (menu != null) {
+            ended = reason;
+            menu.resumed(menuContext, reason);
+            if (run.result() != null) saved = storedTotal() == run.result().totalFrames();
+            return;
+        }
         if (!run.chainFrom(launcher, reason)) {
             ended = reason;
             if (run.result() != null) {
@@ -232,6 +296,10 @@ public final class BossRushTestDriver implements ModScene {
 
     @Override
     public void draw(SceneContext ctx, SceneCanvas canvas) {
+        if (menu != null) {
+            menu.draw(ctx, canvas);
+            return;
+        }
         if (ended != null && run.result() != null) {
             BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0, 0, "A", "B");
         }

@@ -21,7 +21,6 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     private static final int MAX_VIEWPORT_WIDTH = 800;
     // Sonic_Boundary clamps the player's centre to Camera_Max_X_pos + $128 during the fight.
     private static final int LOCKED_RIGHT_WALL = 0x128;
-    private static final int HTZ_EXIT_BANK_X = 0x3090;
 
     // The native triggers are DLE_* in _inc/DynamicLevelEvents.asm. These are
     // approach positions on the outgoing side of each camera threshold.
@@ -68,10 +67,11 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                         exit(0x2A40, 0x2A40, 0x2AC0)),
                 zone("CNZ", "Casino Night", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83),
                         exit(0x2860, 0x28E0, 0x2970)),
-                // Stitch once the player reaches the right bank of the lava trench. The
-                // $0504 grass surface suits the native arena's $0478-$0480 camera bounds.
+                // HTZ_2's foreground has grass at $3090/$0504 and lava at $0540.
+                // A hurt runner can reach the same X below the bank. Let them
+                // jump out before replacing the terrain under the camera.
                 zone("HTZ", "Hill Top", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
-                        exit(0x2EE0, 0x2F5E, HTZ_EXIT_BANK_X, HTZ_EXIT_BANK_X)),
+                        exit(0x2EE0, 0x2F5E, 0x3090, 0x504)),
                 zone("MCZ", "Mystic Cave", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
                         exit(0x20F0, 0x20F0, 0x21C0)),
                 zone("OOZ", "Oil Ocean", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),
@@ -97,12 +97,13 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         return exit(arenaMin, arenaMax, sourceX, 0);
     }
 
-    private static Departure exit(int arenaMin, int arenaMax, int sourceX, int minPlayerX) {
+    private static Departure exit(int arenaMin, int arenaMax, int sourceX, int bankY) {
+        var bank = bankY == 0 ? new ExitBank(0) : new ExitBank(sourceX, bankY);
         int left = Math.floorDiv(arenaMin, REPEAT_WIDTH) * REPEAT_WIDTH;
         int wrapCameraX = arenaMax + 2 * REPEAT_WIDTH;
         int right = Math.ceilDiv(wrapCameraX + MAX_VIEWPORT_WIDTH, REPEAT_WIDTH) * REPEAT_WIDTH;
-        return new Departure(arenaMax, minPlayerX, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX),
-                REPEAT_WIDTH, false);
+        return new Departure(arenaMax, bank, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX),
+                REPEAT_WIDTH, false, null);
     }
 
     private static Departure strip(int end, int sourceX, int left, int right, int wrap) {
@@ -153,13 +154,24 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         }
     }
 
-    record Departure(int lockedCameraMaxX, int minPlayerX, RunHandle.Runway runway, int repeatWidth, boolean onResolution, RunHandle.Runway upperDeck) {
+    record ExitBank(int x, int surfaceY) {
+        ExitBank(int x) {
+            this(x, Integer.MAX_VALUE);
+        }
+
+        boolean reached(RunStep step) {
+            return step.player().centreX() >= x && step.player().centreY() < surfaceY;
+        }
+    }
+
+    record Departure(int lockedCameraMaxX, ExitBank bank, RunHandle.Runway runway,
+                     int repeatWidth, boolean onResolution, RunHandle.Runway upperDeck) {
         Departure(int lock, int minX, RunHandle.Runway strip, int period, boolean immediate) {
-            this(lock, minX, strip, period, immediate, null);
+            this(lock, new ExitBank(minX), strip, period, immediate, null);
         }
 
         Departure upperDeck(int sourceX, int width, int floorY) {
-            return new Departure(lockedCameraMaxX, minPlayerX, runway, repeatWidth, onResolution,
+            return new Departure(lockedCameraMaxX, bank, runway, repeatWidth, onResolution,
                     new RunHandle.Runway(sourceX, width, runway.left(), runway.right(), runway.wrapCameraX(), floorY));
         }
 
@@ -168,8 +180,8 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         }
 
         Departure floor(int y) {
-            return new Departure(lockedCameraMaxX, minPlayerX, new RunHandle.Runway(runway.sourceX(),
-                    runway.sourceWidth(), runway.left(), runway.right(), runway.wrapCameraX(), y), repeatWidth, onResolution);
+            return new Departure(lockedCameraMaxX, bank, new RunHandle.Runway(runway.sourceX(),
+                    runway.sourceWidth(), runway.left(), runway.right(), runway.wrapCameraX(), y), repeatWidth, onResolution, upperDeck);
         }
 
         RunHandle.Runway forView(RunHandle.Viewport view) {
@@ -196,7 +208,7 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
             // widens the native bounds. The viewport can scroll past its old limit,
             // or the player can pass the old wall even in a wider presentation.
             int playerX = step.player().centreX();
-            return playerX >= minPlayerX
+            return bank.reached(step)
                     && (view.left() > lockedCameraMaxX || playerX > lockedCameraMaxX + LOCKED_RIGHT_WALL);
         }
 

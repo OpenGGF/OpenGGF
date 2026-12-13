@@ -268,17 +268,23 @@ abstract class BossRushSceneFixture {
             advanceUntil(() -> player().getCentreX() >= jumpFrom, 140, "reach the approach ledge");
             input.handleKeyEvent(jump, GLFW_PRESS);
         }
-        advanceUntil(() -> driver.arenaStep >= 0, 260, "native arena flag rises");
+        if (GameServices.level().getCurrentZone() == 4) {
+            // LevEvents_HTZ2_Routine7 (s2.asm:21254-21267) watches camera X.
+            // In a wide view that lock comes later in the jump. Start
+            // braking over the island's left bank, before passing its
+            // right edge at $3000. Keep the trigger check independent.
+            advanceUntil(() -> player().getCentreX() >= 0x2F80 || driver.step != null && driver.step.bossArenaActive(),
+                    260, "reach the middle island");
+            input.handleKeyEvent(right, GLFW_RELEASE);
+            input.handleKeyEvent(GameServices.configuration().getInt(SonicConfiguration.LEFT), GLFW_PRESS);
+        }
+        advanceUntil(() -> driver.step != null && driver.step.bossArenaActive(), 260, "native arena flag rises");
         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "the trigger is the clock's zero point");
         advanceUntil(() -> GameServices.camera().getMinX() == min && GameServices.camera().getMaxX() == max,
                 260, "native camera locks");
         if (GameServices.level().getCurrentZone() == 4) {
-            // Brake onto the middle island after clearing the first lava gap.
-            input.handleKeyEvent(right, GLFW_RELEASE);
-            int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
-            input.handleKeyEvent(left, GLFW_PRESS);
             advanceUntil(() -> player().getXSpeed() <= 0, 75, "brake onto Hill Top's middle island");
-            input.handleKeyEvent(left, GLFW_RELEASE);
+            input.handleKeyEvent(GameServices.configuration().getInt(SonicConfiguration.LEFT), GLFW_RELEASE);
         } else if (jumpFrom >= 0) {
             for (int i = 0; i < 26; i++) tick();
         }

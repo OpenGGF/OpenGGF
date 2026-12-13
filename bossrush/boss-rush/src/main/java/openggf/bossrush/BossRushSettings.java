@@ -4,8 +4,11 @@ import java.util.List;
 import java.util.Objects;
 
 record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
-                        RestStopSupplies restStopSupplies, Carry finalCarry) {
-    static final String GAME_SET = "s2";
+                        RestStopSupplies restStopSupplies, Carry finalCarry, BossRushGames games) {
+    BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
+                     RestStopSupplies supplies, Carry carry) {
+        this(rings, lives, lifeLoss, character, supplies, carry, BossRushGames.SONIC_2);
+    }
 
     BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character) {
         this(rings, lives, lifeLoss, character, RestStopSupplies.RESTOCK);
@@ -27,11 +30,22 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
         Objects.requireNonNull(character, "character");
         Objects.requireNonNull(restStopSupplies, "restStopSupplies");
         Objects.requireNonNull(finalCarry, "finalCarry");
+        Objects.requireNonNull(games, "games");
+    }
+
+    BossRushSettings withGames(BossRushGames choice) {
+        var runners = choice.characters();
+        var runner = runners.contains(character) ? character : runners.getFirst();
+        return new BossRushSettings(rings, lives, lifeLoss, runner, restStopSupplies, finalCarry, choice);
+    }
+
+    List<BossRushEncounter> route() {
+        return games.route(character);
     }
 
     String fingerprint() {
         // The shorter eight-fight route has a different total and different approaches.
-        String rules = String.join("-", "track1", GAME_SET, character.code, Integer.toString(rings), Integer.toString(lives),
+        String rules = String.join("-", "track1", games.code, character.code, Integer.toString(rings), Integer.toString(lives),
                 lifeLoss == LifeLoss.RETRY_BOSS ? "retry" : "restart",
                 restStopSupplies == RestStopSupplies.RESTOCK ? "restock" : "shared");
         // Leave room for the encounter ID within scene storage's 64-character names.
@@ -77,13 +91,6 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
 
     enum Character {
         SONIC("sonic", "Sonic"), TAILS("tails", "Tails"), KNUCKLES("knuckles", "Knuckles");
-
-        /** Keep a single stock player through every cartridge on the route. */
-        static Character[] forRoute(List<BossRushEncounter> route) {
-            if (route.stream().anyMatch(fight -> fight.gameId().equals("s1"))) return new Character[] {SONIC};
-            if (route.stream().anyMatch(fight -> fight.gameId().equals("s2"))) return new Character[] {SONIC, TAILS};
-            return values();
-        }
 
         final String code;
         final String label;

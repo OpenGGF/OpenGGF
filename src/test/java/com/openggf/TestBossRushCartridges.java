@@ -1,22 +1,12 @@
 package com.openggf;
 
-import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
-import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
-import com.openggf.game.sonic1.objects.bosses.Sonic1FZBossInstance;
-import com.openggf.game.sonic1.objects.bosses.Sonic1LZBossInstance;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.graphics.RgbaImage;
-import com.openggf.graphics.ScreenshotCapture;
-import com.openggf.level.LevelFrameRuntimeAccess;
-import com.openggf.level.LevelManager;
-import com.openggf.level.PreparedLevelWorkerTestSync;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.mods.run.RunEndReason;
-import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -28,11 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 /** Runs the real bundled host against stock level events, bosses, rest inputs and retries. */
-class TestBossRushCartridges extends BossRushSceneFixture {
-    private Path output;
-    private int timeAtEntry;
-    private String arrivalFrom;
-
+class TestBossRushCartridges extends BossRushClassicRoute {
     @ParameterizedTest
     @CsvSource({"s1,GHZ", "s1,MZ", "s1,SYZ", "s1,LZ", "s1,SLZ", "s1,SBZ", "s1,FZ", "s2,WFZ", "s2,DEZ1"})
     void retry(String game, String id) throws Exception {
@@ -75,7 +61,7 @@ class TestBossRushCartridges extends BossRushSceneFixture {
                 assertEquals(1, driver.loads);
                 arrivalFrom = first;
                 approach(second);
-                save(first + "-arena");
+                saveClassic(first + "-arena");
                 resolve(second);
                 advanceUntil(() -> driver.ended == RunEndReason.LEFT, 140, "return to results");
                 assertTrue(driver.result().cleared());
@@ -164,6 +150,42 @@ class TestBossRushCartridges extends BossRushSceneFixture {
         assertTrue(driver.result().totalFrames() > driver.splitFrames().stream().mapToInt(Integer::intValue).sum());
     }
 
+    @Test
+    void hillTopKeepsTheRealBankWhileTheRunnerIsBelowIt() throws Exception {
+        screenWidth = 426;
+        boot(false, List.of("s2"));
+        open(new BossRushTestDriver(true, "CNZ", "HTZ", "MCZ"));
+        approach("CNZ");
+        resolve("CNZ");
+        depart("CNZ");
+        approach("HTZ");
+        resolve("HTZ");
+        advanceUntil(() -> GameServices.camera().getMaxX() > ARENA_MAX[4], 850, "exit unlocked");
+        player().setInvulnerableFrames(300);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        // Intentionally miss the jump off the middle island.
+        advanceUntil(() -> player().getCentreY() > 0x520, 160, "below the grass bank");
+        advanceUntil(() -> player().getCentreX() >= 0x3090, 80, "under the lip of the exit");
+        assertTrue(player().getCentreY() > 0x504);
+        advanceUntil(() -> driver.restStopVisible() || driver.step.playerDead(), 100, "missed the bank");
+        assertFalse(driver.restStopVisible(), "the exit cannot cover the player with a new floor");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        advanceUntil(() -> driver.loads == 2, 750, "retry on the near bank");
+        assertEquals(1, driver.splitFrames().size(), "retain the split before Hill Top");
+        approach("HTZ");
+        resolve("HTZ");
+        // The retry starts from rest. The first jump reaches the lower
+        // step at the left of the island. Hop up before crossing the pit.
+        input.handleKeyEvent(right, GLFW_PRESS);
+        input.handleKeyEvent(jump, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreX() >= 0x2FC8, 60, "clear the step");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        input.handleKeyEvent(jump, GLFW_RELEASE);
+        advanceUntil(() -> !player().getAir(), 60, "land on the grass");
+        depart("HTZ");
+        approach("MCZ");
+    }
+
     @ParameterizedTest
     @CsvSource({"426,false", "320,true"})
     void classicChain(int width, boolean tails) throws Exception {
@@ -184,234 +206,5 @@ class TestBossRushCartridges extends BossRushSceneFixture {
         assertEquals(1, driver.loads);
         assertEquals(ids.length, driver.splitFrames().size());
         assertEquals(driver.splitFrames().stream().mapToInt(Integer::intValue).sum(), driver.result().totalFrames());
-    }
-
-    private void approach(String id) throws Exception {
-        int elapsed = timeAtEntry = loop.hostedRuns.hudTimeFrames();
-        int zone = List.of(IDS).indexOf(id);
-        if (zone >= 0) {
-            approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
-            save(id + "-trigger");
-            return;
-        }
-        input.handleKeyEvent(right, GLFW_PRESS);
-        tick(); // discard the outgoing arena sample at the install boundary
-        if (id.equals("MZ")) {
-            // Hop onto the first stone bank, then jump over the second lava pool.
-            advanceUntil(() -> player().getCentreX() >= 0x1758 && !player().getAir(), 480, "Marble ridge");
-            input.handleKeyEvent(jump, GLFW_PRESS);
-            tick();
-            input.handleKeyEvent(jump, GLFW_RELEASE);
-            advanceUntil(() -> !player().getAir() && player().getCentreX() >= 0x1800, 140, "Marble bank");
-            advanceUntil(() -> player().getCentreX() >= 0x1830, 140, "Marble second takeoff");
-            input.handleKeyEvent(jump, GLFW_PRESS);
-        }
-        advanceUntil(() -> driver.step != null && driver.step.bossArenaActive(), 600, id + " native trigger");
-        assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "start the clock at the trigger");
-        if (id.equals("MZ")) input.handleKeyEvent(jump, GLFW_RELEASE);
-        if (!List.of("LZ", "FZ", "SBZ").contains(id)) input.handleKeyEvent(right, GLFW_RELEASE);
-        tick();
-        save(id + "-trigger");
-        assertEquals(elapsed + 1, loop.hostedRuns.hudTimeFrames(), id + " clock runs");
-    }
-
-    private void resolve(String id) throws Exception {
-        player().setInvulnerableFrames(2500);
-        int zone = List.of(IDS).indexOf(id);
-        if (zone >= 0) {
-            defeat(timeAtEntry);
-            save(id + "-resolved");
-            return;
-        }
-        switch (id) {
-            case "SBZ" -> { } // Eggman must walk up to the switch and drop the floor.
-            case "LZ" -> {
-                advanceUntil(() -> vulnerableBoss() instanceof Sonic1LZBossInstance boss
-                        && boss.getState().routineSecondary >= 2, 300, "ship starts climbing");
-                input.handleKeyEvent(right, GLFW_RELEASE);
-                // Assist the climb to the summit while the ship runs its own waypoint sequence.
-                NativePositionOps.writeXPosResetSubpixel(player(), 0x1EF0);
-                NativePositionOps.writeYPosResetSubpixel(player(), 0xEC);
-                player().setXSpeed((short) 0);
-                player().setYSpeed((short) 0);
-                player().setGSpeed((short) 0);
-            }
-            case "FZ" -> {
-                advanceUntil(() -> exposedCylinder() != null, 800, "Eggman descends into the room");
-                var boss = exposedCylinder();
-                duringObjectPass(() -> {
-                    boss.collapseToFinalHit();
-                    int y = player().getCentreY();
-                    NativePositionOps.writeYPosResetSubpixel(player(), boss.getY());
-                    player().setAnimationId(Sonic1AnimationIds.ROLL);
-                    boss.onSolidContact(player(), new SolidContact(false, true, false, false, false), 0);
-                    NativePositionOps.writeYPosResetSubpixel(player(), y);
-                });
-            }
-            default -> {
-                if (id.equals("SYZ")) {
-                    // Brake on the central blocks before Eggman reaches the last one.
-                    int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
-                    input.handleKeyEvent(left, GLFW_PRESS);
-                    advanceUntil(() -> player().getGSpeed() <= 0, 90, "brake on the Spring Yard floor");
-                    input.handleKeyEvent(left, GLFW_RELEASE);
-                } else if (id.equals("WFZ")) {
-                    // ObjC5_CaseBoundary (s2.asm:81399-81411) lowers the camera maximum.
-                    // Jump up onto the platforms to bring the laser case into view on a cold start.
-                    advanceUntil(() -> vulnerableBoss() != null, 1200, "Wing Fortress opens the case");
-                    if (vulnerableBoss().getY() < GameServices.camera().getY()) input.handleKeyEvent(jump, GLFW_PRESS);
-                }
-                advanceUntil(() -> {
-                    var boss = vulnerableBoss();
-                    if (boss == null) return false;
-                    if (id.equals("MZ") && boss.getState().routineSecondary == 0) return false; // still flying in
-                    var camera = GameServices.camera();
-                    int x = boss.getX() - camera.getX();
-                    int y = boss.getY() - camera.getY();
-                    return x >= 0 && x < screenWidth && boss.getX() < camera.getMaxX() + WIDTH
-                            && y >= 0 && y < HEIGHT;
-                }, 1200, id + " attackable body inside the viewport");
-                input.handleKeyEvent(jump, GLFW_RELEASE);
-                if (arrivalFrom != null) save(arrivalFrom + "-fight");
-                hitDuringObjectPass(vulnerableBoss(), true);
-            }
-        }
-        advanceUntil(() -> driver.step.bossDefeated(), id.equals("LZ") || id.equals("SBZ") ? 1600 : 16,
-                id + " native resolution");
-        player().setInvulnerableFrames(0);
-        save(id + "-resolved");
-        input.handleKeyEvent(right, GLFW_RELEASE);
-    }
-
-    private Sonic1FZBossInstance exposedCylinder() {
-        return GameServices.level().getObjectManager().getActiveObjects().stream()
-                .filter(Sonic1FZBossInstance.class::isInstance).map(Sonic1FZBossInstance.class::cast)
-                .filter(b -> b.getState().routineSecondary == 2 && b.getY() > 0x510 && b.getY() < 0x5B0)
-                .findFirst().orElse(null);
-    }
-
-    private void depart(String id) throws Exception {
-        var source = GameServices.level();
-        var linked = id.equals("DEZ1");
-        int clock = loop.hostedRuns.hudTimeFrames();
-        int zone = List.of(IDS).indexOf(id);
-        if (zone >= 0) {
-            int loads = driver.loads;
-            advanceUntil(() -> GameServices.camera().getMaxX() > ARENA_MAX[zone]
-                            || driver.step.playerDead() || driver.loads != loads,
-                    850, id + " native escape widens the bounds");
-            assertFalse(driver.step.playerDead(), () -> id + " safe escape " + driver.step);
-            assertEquals(loads, driver.loads, id + " no restart waiting for the escape");
-            player().setInvulnerableFrames(0);
-        }
-        input.handleKeyEvent(right, GLFW_PRESS);
-        boolean continued = false;
-        int start = -1;
-        int ringsAtOpening = -1;
-        RgbaImage previous = null;
-        for (int i = 0; i < 1650; i++) {
-            if (id.equals("HTZ") && start < 0 && !player().getAir() && player().getCentreX() >= 0x2FEC) {
-                input.handleKeyEvent(jump, GLFW_PRESS);
-            }
-            tick();
-            assertTrue(driver.handle.isActive(), id + " keeps the run");
-            assertFalse(loop.resolveFadeManager().isActive(), () -> id + " unexpected "
-                    + loop.resolveFadeManager().getState() + " at " + driver.step
-                    + ", camera %04x/%04x, player %04x/%04x".formatted((int) GameServices.camera().getX(),
-                    (int) GameServices.camera().getY(), (int) player().getCentreX(), (int) player().getCentreY()));
-            assertFalse(driver.step.playerDead(), () -> id + " alive during exit " + driver.step);
-            assertEquals(clock, loop.hostedRuns.hudTimeFrames(), id + " clock paused");
-            if (driver.restStopVisible() && start < 0) {
-                assertEquals(id, driver.restStopSplitId());
-                input.handleKeyEvent(jump, GLFW_RELEASE);
-                start = i;
-                ringsAtOpening = driver.handle.playerRings();
-            }
-            if (start < 0) continue;
-            if (!linked && source == GameServices.level()) {
-                assertEquals(ringsAtOpening, driver.handle.playerRings(), id + " no pickups while waiting");
-                assertTrue(source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings retire with the floor");
-            }
-            int since = i - start;
-            assertTrue(driver.step.race().suspended(), id + " holds the race clock");
-            if (id.equals("SYZ") && since == 24) {
-                assertFalse(player().isOnObject(), "the boss blocks have retired");
-                assertFalse(player().getAir());
-                assertEquals(0x561, player().getCentreY() + player().getYRadius() + 1,
-                        "the runner stands on the donor's one-way surface");
-            }
-            if (!linked && since == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
-            if (source != GameServices.level()) {
-                assertFalse(linked, "linked fights stay in their own native act");
-                assertTrue(continued);
-                assertFalse(driver.step.bossArenaActive());
-                var target = GameServices.level();
-                assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(target));
-                assertTrue(LevelFrameRuntimeAccess.runwayHoldsClock(target));
-                assertTrue(player().getGSpeed() > 0, "carry running velocity");
-                if (output != null) {
-                    var first = drawRun();
-                    ScreenshotCapture.savePNG(previous, output.resolve(id + "-before.png"));
-                    ScreenshotCapture.savePNG(first, output.resolve(id + "-install.png"));
-                    assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), id + " no repeated picture");
-                    assertTrue(driver.handle.runwayJoin().x() >= GameServices.camera().getWidth(),
-                            "publish before the boundary is visible");
-                    for (int step = 1; step <= 24; step++) {
-                        tick();
-                        var frame = drawRun();
-                        assertFalse(loop.resolveFadeManager().isActive());
-                        if (step == 24) {
-                            assertTrue(driver.handle.runwayJoin().x() < GameServices.camera().getWidth(),
-                                    "the physical join enters from ahead");
-                            ScreenshotCapture.savePNG(frame, output.resolve(id + "-approach.png"));
-                        }
-                    }
-                }
-                return;
-            }
-            if (output != null) {
-                previous = drawRun();
-                if (since == 2 || since == 24 || linked && since == 240) {
-                    ScreenshotCapture.savePNG(previous, output.resolve(id + "-run-" + since + ".png"));
-                }
-            }
-            // Wing Fortress places rings across the native exit. Keep running
-            // for several complete wraps past them before leaving the card.
-            if (linked && !continued) {
-                assertFalse(driver.step.bossArenaActive(), "the player controls the next lock");
-                assertEquals(0, driver.step.heldMask(), "held right belongs to the linked rest menu");
-                if (since == 36) {
-                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-                    pressPad(GLFW_GAMEPAD_BUTTON_X);
-                    assertEquals(com.openggf.game.ShieldType.BASIC, driver.handle.playerShield());
-                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
-                }
-            }
-            int hold = linked ? 600 : id.equals("WFZ") ? 240 : 28;
-            if (!continued && since >= hold) {
-                pad(GLFW_GAMEPAD_BUTTON_X);
-                continued = true;
-            } else {
-                pads = NEUTRAL_PAD;
-            }
-            if (linked && continued && !driver.restStopVisible()) {
-                assertSame(source, GameServices.level());
-                assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(source));
-                assertFalse(driver.step.bossArenaActive());
-                save(id + "-corridor");
-                return;
-            }
-        }
-        fail(id + " no native passage after escape " + driver.step);
-    }
-
-    private RgbaImage drawRun() {
-        renderGameplay(LevelManager.LevelRenderOptions.gameplay());
-        loop.renderHostedRunOverlay();
-        return ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-    }
-
-    private void save(String name) throws Exception {
-        if (output != null) ScreenshotCapture.savePNG(drawRun(), output.resolve(name + ".png"));
     }
 }

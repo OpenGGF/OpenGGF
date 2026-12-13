@@ -1370,6 +1370,94 @@ that ends past the map. In both viewport checks the camera reached
 B0B before the runway opened and returned inside the finite strip
 with the runner still visible. The order stays unchanged.
 
+## Selecting games and finishing a combined run
+
+The fifth change connects the catalogues from `c3b73b7f26` to
+**Extras > Boss Rush**. A single setup, host, life count and record
+set cover the run. The order on the Games row is independent of
+the order in which the ROMs were added. The first choice contains
+every configured cartridge. Selecting a smaller set offers only
+runners who can finish that whole route.
+
+| Games in play order | Sonic | Tails | Knuckles |
+| --- | ---: | ---: | ---: |
+| Sonic 1 | 7 | — | — |
+| Sonic 2 | 11 | 11 | — |
+| Sonic 3 & Knuckles | 31 | 30 | 23 |
+| Sonic 1 and 2 | 18 | — | — |
+| Sonic 1 and 3 & Knuckles | 38 | — | — |
+| Sonic 2 and 3 & Knuckles | 42 | 41 | — |
+| All three | 49 | — | — |
+
+The first attempt to package the mod rejected the game lists as
+static state inside an enum. Only the label and save code live
+on each choice now. The lookup constructs the list when the player
+changes the setup. The eleven-fight Sonic 2 code remains `s2`.
+All other combinations get their own code, including for the same
+split inside a longer run.
+
+### Hill Top on a wide display
+
+On the first wide run Tails passed the lip of the middle island
+at `$3000` and landed at `$300C/$0540`. The old test released Right
+at the camera lock. LevEvents_HTZ2_Routine7 (s2.asm:21254-21267)
+reads the camera position, which reaches its threshold later in
+a wide view. The driver now brakes over the island and observes
+the native flag and camera lock independently.
+
+A second problem affected play. A protected runner could reach
+the exit at `$3090` *under* the grass at `$0504`. Checking X alone
+made the runway replace the lava with a floor above the player.
+The bank now requires the runner to be above its surface too.
+`hillTopKeepsTheRealBankWhileTheRunnerIsBelowIt` starts in Casino
+Night, misses the jump after Hill Top's boss, checks for a native
+death, retries from rest and reaches Mystic Cave with the earlier
+split intact. The test failed before the new height check.
+
+### Observing the setup and the finish
+
+`TestBossRushIsland` forwards the scene's normal gameplay port to
+the engine and observes its level starts and run steps. The public
+menu selects the route, the host plays the approaches and the
+results scene saves the records. The checks reuse the contact
+helpers from both cartridge suites.
+
+* `allCartridgesFromSetup` runs Green Hill through The Doomsday
+  as Sonic. `lastTwoCartridgesFromSetup` chooses Tails and finishes
+  at the Death Egg chase. Both checks require one launch, one run
+  handle and a positive split for every fight. The sum must match
+  the recorded finish. The results wrap from page one to the last.
+* `skipSecondCartridgeAndDieInAngelIsland` crosses from Final Zone
+  directly to the burning island. Retry keeps all seven splits and
+  reloads Angel Island. Restart takes the same life loss but clears
+  the splits and returns to Green Hill. Both keep time spent on the
+  failed attempt.
+* `setupChangesGamesAndStartsTheChosenCharacter` selects the third
+  game from a full installation and plays the first Knuckles fight.
+  With no cartridges the scene cannot start a host.
+* `TestBossRushRecords` checks each subset, compatible runners,
+  default ordering, links between fights, split pagination and
+  isolated records through the real file store. Packaging uses
+  `TestBossRushModPackage`.
+
+The wide display preset draws a 400-pixel logical scene into the
+426-pixel output. The first test capture passed the physical width
+as the projection and left 26 transparent columns on the right.
+Use the same scene drawing entry as the engine and check the
+rightmost header pixel on every setup and results capture.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Pguards -Dsurefire.forkCount=1 \
+  -Dopenggf.test.trackFrames=true -Dopenggf.test.trackWidth=426 \
+  -Dtest=TestBossRushRecords,TestBossRushModPackage,TestBossRushCartridges,TestBossRushIsland test
+```
+
+Run again at 320. The [setup and combined crossings](../../modding/guides/gameplay-runs.md#combining-cartridges)
+use representative frames from the same executions. The scripted
+contacts limit what a recorded total proves. Compare runs at the
+same viewport with identical input when assessing loading delays.
+
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.
