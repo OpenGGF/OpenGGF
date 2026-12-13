@@ -1038,6 +1038,65 @@ display setup. The guard passed on the development base. A missing
 shader now reports the I/O failure through the caller. Other failures
 propagate directly. The previous exception allowance has been removed.
 
+### Reader, atlas and display review
+
+At `94bbd5448a` the temporary primary view could own a second reader
+for the same donor. Publishing the world closed that reader with the
+view. A detached session now asks the engine to open donors. The
+lifetime test opens the first cartridge as a donor while preparing
+the third from the second, publishes the prepared session, then reads
+the same donor's header again. Logical image queries take the image
+catalogue lock without holding the active reader's monitor. A lookup on
+another thread completes while the test owns the primary monitor.
+
+Replacing the atlas discarded shared entries even when the destination
+had no replacement. Use the same level ranges as ordinary reclamation.
+Capture immutable slot addresses before submission and reserve them on
+the worker. A destination write takes precedence. Copy up to 128 missing
+patterns per runway step before uploading the private pages. Tests
+exercise aliases across two pages, verify the player's DPLC address
+and read back dust, donor shield and menu texels from the new GL texture
+on both Green Hill routes.
+
+Obj01_Init (s2.asm:36179-36185) assigns bucket 2 to Sonic and
+Obj38_Main (s2.asm:42394-42401) assigns bucket 1 to the shield.
+The outgoing actor drew these in reverse. The new check samples
+contrasting pixels over the player near the seam and preserves the
+priority of high foreground tiles. The first version of the test
+treated an occluding leaf as a shield pixel.
+
+The display resolver always selects 224 logical lines. A direct call
+with 240 lines could index beyond the runway shader's table. The pass
+and shader now agree on a 240-row capacity. The last-row test moves
+the background seven pixels and checks the preceding row stays still.
+A 16-pixel shift repeated the source art exactly, so it could not
+distinguish a moving row. Unknown game codes now decline both setup
+and advance and leave the prepared encounter available.
+
+At `3a8c65ca73` the focused selection passed 1,707 tests with zero
+skips. The cold checks used the same two-core reservation, renderer,
+four-second delay, fresh JVMs and empty shader caches as the first
+review. Times include drawing and are in milliseconds.
+
+| Crossing | Width | Runway ticks | Approach ticks | Peak runway | Publication | Peak approach |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 369 | 365 | 7.54 | 8.80 | 8.80 |
+| Green Hill to Emerald Hill | 320 | 321 | 522 | 7.01 | 8.04 | 9.84 |
+| Green Hill to Death Egg | 320 | 321 | 350 | 6.71 | 7.63 | 7.63 |
+| Emerald Hill to Angel Island | 426 | 369 | 377 | 10.68 | 7.29 | 7.85 |
+| Green Hill to Emerald Hill | 426 | 321 | 535 | 8.77 | 7.93 | 10.90 |
+| Green Hill to Death Egg | 426 | 333 | 363 | 10.82 | 6.77 | 6.77 |
+
+Boss Rush missed 0 of 4,546 ticks and native play missed 0 of 4,573.
+The longest interval between completed pictures was 27.08 ms. No
+whole refresh period was lost. There were no adjacent repeats in the
+858 consecutive RGB frames. All 20 samples of Green Hill's waterfall
+band matched independent native draws at the corresponding camera
+coordinates. The 18 runs with 0, 4 and 15 seconds of worker delay agreed
+on timer history, splits and destination state for each route and width.
+The 426-pixel rerun passed all 28 cartridge and handoff cases. The guide
+retains the matching 24 wide frames and updates the 12 shielded frames.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.
