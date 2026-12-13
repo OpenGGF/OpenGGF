@@ -222,6 +222,8 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
         if (tryServices() != null) {
             if (services().levelGamestate() != null) services().levelGamestate().pauseTimer();
             if (services().gameState() != null) {
+                // loc_6F9DE (sonic3k.asm:147988-147993) confirms the final spike strike.
+                services().gameState().setBossDefeatConfirmedThisStep(true);
                 services().gameState().setBossDefeatedFlag(true);
                 services().gameState().addScore(1000);
             }

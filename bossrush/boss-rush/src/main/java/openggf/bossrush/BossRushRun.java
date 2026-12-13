@@ -95,10 +95,16 @@ final class BossRushRun implements RunHost {
                     throw new IllegalStateException("Could not prepare " + next.name());
                 }
             }
-            restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock());
+            // Supplies belong to the current runway. A basic shield keeps
+            // travelling until a hit removes it, even on an elemental route.
+            restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock(),
+                    route.get(encounterIndex).gameId().equals("s3k"));
             phase = Phase.RUNWAY;
         }
-        return true;
+        // Scripted transfers start the next machine by themselves. Keep the
+        // normal scene input alive while holding those scripts at their first
+        // boundary. A finite walkable corridor can continue with neutral input.
+        return phase != Phase.RUNWAY || route.get(encounterIndex).departure() != null || restStop.continued();
     }
 
     @Override
@@ -164,7 +170,9 @@ final class BossRushRun implements RunHost {
                 finish(true);
             } else {
                 phase = Phase.ESCAPE;
-                if (encounter.departure().onResolution()) armRunwayWhenReleased(encounter.departure(), step);
+                if (encounter.departure() == null || encounter.departure().onResolution()) {
+                    armRunwayWhenReleased(encounter.departure(), step);
+                }
             }
         } else if (step.playerDead()) {
             onDeath();
@@ -172,6 +180,10 @@ final class BossRushRun implements RunHost {
     }
 
     private void armRunwayWhenReleased(BossRushEncounter.Departure departure, RunStep step) {
+        if (departure == null) {
+            phase = Phase.START_RUNWAY;
+            return;
+        }
         var view = handle.viewport();
         if (!departure.released(step, view)) {
             return;

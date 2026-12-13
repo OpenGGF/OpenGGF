@@ -515,6 +515,20 @@ public class LevelTilemapManager {
         }
     }
 
+    private LevelRunway.Strip foregroundStrip;
+
+    void setForegroundStrip(LevelRunway.Strip strip) {
+        if (foregroundStrip == strip) return;
+        markStrip(foregroundStrip);
+        foregroundStrip = strip;
+        markStrip(strip);
+        foregroundTilemapDirty = true;
+    }
+
+    private void markStrip(LevelRunway.Strip strip) {
+        if (strip != null) foregroundBaseline.markOverwrittenColumns(strip.recipe().left(), strip.recipe().right());
+    }
+
     /**
      * Ensures foreground tilemap data is built and uploaded to the GPU renderer.
      *
@@ -529,7 +543,7 @@ public class LevelTilemapManager {
                                             int currentZone,
                                             ParallaxManager parallaxManager,
                                             boolean verticalWrapEnabled) {
-        if (ensureRetainedPlane(zoneFeatureProvider, true)) {
+        if (foregroundStrip == null && ensureRetainedPlane(zoneFeatureProvider, true)) {
             return;
         }
         long descriptorRevision = cinematicParameters != null ? cinematicParameters.foregroundRevision()
@@ -1921,15 +1935,21 @@ public class LevelTilemapManager {
         int widthPx = record.widthPx();
         int heightPx = record.heightPx();
         int x0 = cellX * blockPixelSize;
+        // Columns still streaming when the old fight ended must see the
+        // same immutable period as the collision probes and drawn cells.
+        boolean covered = foregroundStrip != null && foregroundStrip.test(x0);
         for (int cellY = 0; cellY < record.cellsHigh(); cellY++) {
             int block = record.cellBlock(cellX, cellY);
             int y0 = cellY * blockPixelSize;
+            Block replacement = covered ? foregroundStrip.blockAt(x0, y0) : null;
             for (int slotY = 0; slotY < side && y0 + slotY * LevelConstants.CHUNK_HEIGHT < heightPx; slotY++) {
                 int chunkY = (y0 + slotY * LevelConstants.CHUNK_HEIGHT) / LevelConstants.CHUNK_HEIGHT;
                 for (int slotX = firstSlot; slotX < endSlot && x0 + slotX * LevelConstants.CHUNK_WIDTH < widthPx; slotX++) {
                     int chunkX = (x0 + slotX * LevelConstants.CHUNK_WIDTH) / LevelConstants.CHUNK_WIDTH;
                     writeRecordedChunk(data, widthTiles, heightTiles, chunkX, chunkY,
-                            record.blockDescriptor(block, slotX, slotY));
+                            covered && foregroundStrip.test(chunkX * LevelConstants.CHUNK_WIDTH)
+                                    ? record.descriptor(replacement, slotY * side + slotX)
+                                    : record.blockDescriptor(block, slotX, slotY));
                 }
             }
         }
@@ -2003,6 +2023,7 @@ public class LevelTilemapManager {
                         geometry.fgWidthPx(), geometry.fgHeightPx(), geometry.blockPixelSize())) {
             return;
         }
+        previous.markStrip(previous.foregroundStrip);
         foregroundBaseline.takeFrom(previous.foregroundBaseline);
         foregroundBaseline.rebind(level);
         foregroundTilemapData = image;

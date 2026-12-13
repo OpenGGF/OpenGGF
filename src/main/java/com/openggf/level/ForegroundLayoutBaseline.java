@@ -130,6 +130,17 @@ final class ForegroundLayoutBaseline {
         return map != null && map.getWidth() >= cellsWide && map.getHeight() >= cellsHigh;
     }
 
+    /** Overlays leave the map bytes alone. A redraw must still visit every
+     * covered cell when the overlay is installed, replaced or removed. */
+    void markOverwrittenColumns(int left, int right) {
+        if (image == null) return;
+        int start = Math.clamp(left / blockPixelSize, 0, cellsWide);
+        int end = Math.clamp(Math.ceilDiv(right, blockPixelSize), start, cellsWide);
+        for (int y = 0; y < cellsHigh; y++) {
+            overwrittenCells.set(y * cellsWide + start, y * cellsWide + end);
+        }
+    }
+
     /** Records that tile ({@code tileX}, {@code tileY}) was written straight into the image. */
     void markOverwrittenTile(int tileX, int tileY) {
         if (image == null) {
@@ -365,7 +376,7 @@ final class ForegroundLayoutBaseline {
     }
 
     /** The fields the tilemap writer reads from one chunk descriptor: index and flips. */
-    private int descriptor(Block block, int slot) {
+    int descriptor(Block block, int slot) {
         if (block == null) {
             return NULL_BLOCK;
         }

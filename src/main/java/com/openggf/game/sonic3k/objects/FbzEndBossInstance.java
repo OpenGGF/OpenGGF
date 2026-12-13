@@ -227,7 +227,11 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         exitHallArtOrdinal = serviceExitArt(exitHallArtOrdinal);
         if (!nativeStarted) {
             nativeStarted = true;
-            if (services().gameState() != null) services().gameState().setCurrentBossId(OBJECT_ID);
+            if (services().gameState() != null) {
+                services().gameState().setCurrentBossId(OBJECT_ID);
+                // Obj_FBZEndBoss (sonic3k.asm:148766-148768) re-locks the same act.
+                services().gameState().setHostedBossArena(true);
+            }
             if (services().levelEventProvider() instanceof AbstractLevelEventManager events) events.setBossActive(true);
             loadArtAndPalette();
             if (services().audioManager() != null) services().audioManager().fadeOutMusic(0x28, 6);

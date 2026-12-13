@@ -427,6 +427,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         // ROM loc_729DE: Boss_flag = 1 for every character.
         if (services().gameState() != null) {
             services().gameState().setCurrentBossId(OBJECT_ID);
+            services().gameState().setHostedBossArena(true);
         }
         ensureBossArtLoaded();
         if (currentPlayerCharacter() != PlayerCharacter.KNUCKLES) {
@@ -619,6 +620,9 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private void startDefeat() {
         // BossDefeated: +100 (tens) score.
         if (services().gameState() != null) {
+            // loc_735B6 (sonic3k.asm:153107-153115) resolves this ship before the next phase.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+            services().gameState().setHostedBossArena(false);
             services().gameState().addScore(DEFEAT_SCORE);
         }
         mappingFrame = DEFEAT_FRAME;

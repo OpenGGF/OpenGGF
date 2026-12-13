@@ -30,7 +30,7 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                         new Departure(0x1800, 0x18E0, new RunHandle.Runway(0x18F0, 16, 0x1700, 0x1C00, 0x1A00), 256, false), Tier.ZONE),
                 // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-635) installs the floor before the ship.
                 first("SYZ", "Spring Yard", 2, 2, new Arrival(0x2BC0, 0x54D, 0x2B20, 0x85),
-                        strip(0x2C00, 0x2D60, 0x2B00, 0x3100, 0x2E00), Tier.ZONE),
+                        strip(0x2C00, 0x2D60, 0x2B00, 0x3100, 0x2E00).floor(0x560), Tier.ZONE),
                 // DLE_LZ3 (_inc/DynamicLevelEvents.asm:225-264). The chase starts below the shaft.
                 first("LZ", "Labyrinth", 3, 2, new Arrival(0x1D18, 0x5EC, 0x1C78, 0x82),
                         resolved(0x1E20, 0x2010, 0x1D00, 0x2300, 0x2000, 256), Tier.SPECIAL),
@@ -119,7 +119,8 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     RunSpec spec(BossRushSettings.Character character) {
         requireEntrance();
         var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
-        return new RunSpec(gameId, zone, act, character.code, policy, RunArea.entryAt(arrival.x(), arrival.y()));
+        var entry = RunArea.entryAt(arrival.x(), arrival.y(), apparentAct);
+        return new RunSpec(gameId, zone, act, character.code, policy, entry);
     }
 
     boolean started(RunStep step) {
@@ -136,12 +137,16 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     }
 
     RunHandle.Destination target() {
-        return new RunHandle.Destination(gameId, destination(), apparentAct);
+        return new RunHandle.Destination(gameId, destination(), apparentAct, arrival.leadIn());
     }
 
     // The reference camera is for a player running right in the 320-pixel viewport.
     // A staged world adds flat ground before this point. The retry starts at the listed entrance.
-    record Arrival(int x, int y, int cameraX, int musicId) { }
+    record Arrival(int x, int y, int cameraX, int musicId, int leadIn) {
+        Arrival(int x, int y, int cameraX, int musicId) {
+            this(x, y, cameraX, musicId, 0);
+        }
+    }
 
     record Departure(int lockedCameraMaxX, int minPlayerX, RunHandle.Runway runway, int repeatWidth, boolean onResolution) {
         Departure(int lockedCameraMaxX, int minPlayerX, int repeatWidth, RunHandle.Runway runway) {

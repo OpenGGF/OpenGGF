@@ -232,6 +232,12 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private void startDefeat() {
         if (defeated) return;
         defeated = true;
+        // loc_6FE28 (sonic3k.asm:148191-148193) exhausts the laser cycles.
+        // loc_6FE6E (sonic3k.asm:148222-148228) starts the automatic escape.
+        if (tryServices() != null && services().gameState() != null) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+            services().gameState().setHostedBossArena(false);
+        }
         statusBits |= 1 << STATUS_CHARACTER_DEFEAT;
         controlBits |= 1 << CONTROL_DELETE_MASK;
         phaseOrdinal = Phase.DEFEAT_QUEUE_WAIT.ordinal(); timer = 0x5F;

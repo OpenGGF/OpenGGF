@@ -360,6 +360,8 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             state.defeated = true;
             defeatTimer = DEFEAT_EXPLOSION_FRAMES;
             if (services().gameState() != null) {
+                // loc_6D66A (sonic3k.asm:144513-144516) enters the Knuckles defeat sequence.
+                services().gameState().setBossDefeatConfirmedThisStep(true);
                 services().gameState().addScore(1000);
             }
             services().playSfx(Sonic3kSfx.EXPLODE.id);

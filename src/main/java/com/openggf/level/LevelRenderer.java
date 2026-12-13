@@ -1839,12 +1839,14 @@ public final class LevelRenderer {
         if (!cinematicDraw && lm.runway.gameChange() != null && lm.runway.gameChange().retainingStrip()
                 && !lm.graphicsManager.isHeadlessMode()) {
             int cameraX = presentationCameraXWithShake();
-            lm.runway.noteDisplayed(cameraX);
+            int[] scroll = presentationHScroll();
+            boolean perLine = currentAdvancedRenderFrameState.enableForegroundHeatHaze()
+                    || currentAdvancedRenderFrameState.enablePerLineForegroundScroll();
+            int top = (int) foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
+            var floor = lm.runway.retainGround(cameraX, top, perLine ? scroll : null);
             int phase = lm.runway.sourcePhase();
             int travel = cameraX + lm.runway.distance();
-            var floor = lm.runway.groundImage();
             var actor = lm.runway.gameChange().outgoingActor();
-            int[] scroll = presentationHScroll();
             lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainRunway(
                     lm.graphicsManager, floor, actor, phase, travel, scroll, lm.cachedScreenWidth, lm.cachedScreenHeight));
         }

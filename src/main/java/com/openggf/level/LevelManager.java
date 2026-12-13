@@ -1057,7 +1057,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         com.openggf.level.objects.ObjectManagerInternalAccess.retireInitialDispatch(objectManager);
         lostRingSpawnCoordinator.reset();
         touchResponseTable = gameModule.createTouchResponseTable(worldSession.getDataSource());
-        objectManager = new ObjectManager(nativeLoads.prefix ? java.util.List.of() : level.getObjects(),
+        objectManager = new ObjectManager(nativeLoads.prefix ? java.util.List.of() : preparedLoads.approachSpawns(level.getObjects()),
                 gameModule.createObjectRegistry(),
                 gameModule.getPlaneSwitcherObjectId(),
                 gameModule.getPlaneSwitcherConfig(),
@@ -1132,9 +1132,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 objectManager, spriteManager, resolveMainCharacterCode());
     }
 
-    /**
-     * Phase G: Reset camera bounds and initialize object placement window.
-     */
+    /** Phase G: Reset camera bounds and initialize object placement window. */
     @EngineOnly
     public void initCameraBounds() {
         LevelManagerInitializationSupport.resetCameraBounds(
@@ -2235,7 +2233,6 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         levelRenderer.dispatchSpecialRenderEffects(stage, frameCounter);
     }
 
-
     void ensureBackgroundTilemapData() {
         ensureBackgroundTilemapData(parallaxManager != null ? parallaxManager.getBgCameraX() : Integer.MIN_VALUE);
     }
@@ -2328,6 +2325,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             if (camera != null) {
                 tilemapManager.setForegroundStreamFocus(camera.getX(), cachedScreenWidth);
             }
+            tilemapManager.setForegroundStrip(runway.foregroundStrip());
             tilemapManager.ensureForegroundTilemapData(this::getBlockAtPosition,
                     zoneFeatureProvider, currentZone, parallaxManager, verticalWrapEnabled);
             // The render-side ensure draws one slice of a streamed foreground; gameplay
@@ -3301,6 +3299,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                             getFeatureZoneId(), getFeatureActId(), savedEntry);
                 }
             }
+            preparedLoads.positionApproachCamera(this);
             // loc_62B6 (sonic3k.asm:7762-7767) and loc_2D7AC (sonic3k.asm:62231-62245)
             // install the title graph before loc_6468 loads the positioned
             // layout. Reseeking its window must preserve those live SSTs.

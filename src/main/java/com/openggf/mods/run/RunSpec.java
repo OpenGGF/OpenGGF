@@ -53,6 +53,9 @@ public record RunSpec(String gameId, int zone, int act, String character, Gamepl
         policy = new GameplayRunPolicy(policy.specialStageEntry(), policy.bonusStageEntry(),
                 policy.actCompletion(), policy.liveRewind(), policy.editorEntry(), policy.deathRestart(),
                 policy.livesCounter(), policy.zoneIntros(), policy.monitors(), swapEnabled, policy.teamSwitch());
+        if (area != null && area.apparentAct() >= 0 && (kind != TrackKind.ACT || area.apparentAct() > act)) {
+            throw new IllegalArgumentException("Positioned entry requires the current act or an earlier act");
+        }
         if (zone < 0 || act < 0) {
             throw new IllegalArgumentException("zone and act must be non-negative");
         }

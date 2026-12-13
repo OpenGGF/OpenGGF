@@ -1097,6 +1097,116 @@ on timer history, splits and destination state for each route and width.
 The 426-pixel rerun passed all 28 cartridge and handoff cases. The guide
 retains the matching 24 wide frames and updates the 12 shielded frames.
 
+## Angel Island to Launch Base and Flying Battery
+
+The third change builds on `9d9a55de60`, merged in `82d658c90e`.
+It adds 16 fights per character. The Flying Battery pair and its
+laser sequence are included here to exercise the second type of linked
+transfer. Mushroom Hill will precede Flying Battery in the complete
+route. Selection still belongs to the integration change.
+
+### Approach matrix
+
+These are world-space player centres in hexadecimal. The second column
+covers Sonic and Tails. A shared row uses the same marker for all
+three characters. Each [catalogue entry](../../../bossrush/boss-rush/src/main/java/openggf/bossrush/BossRushSonic3k.java)
+also records the departure column and the event or object routine
+that owns the fight. Paired fights have two splits and one retry point.
+
+| Encounter | Sonic and Tails | Knuckles | What the check exercises |
+| --- | --- | --- | --- |
+| Angel Island 1 | 0F60 / 02FB | 0F50 / 047A | Fire map under act 1 events |
+| Angel Island 2 | 4830 / 01F9 | 40A0 / 067A | Late terrain and palette after the ship |
+| Hydrocity 1 | 3550 / 03EC | Shared | Drop from the ledge |
+| Hydrocity 2 | 3F10 / 07EC | 44F0 / 036C | Waterline and submarine palette |
+| Marble Garden 1 | 2C80 / 0EBC | Shared | Pillar approach |
+| Marble Garden 2 | 3C00 / 073C | 3C00 / 007C | Airborne fight or the other drilling machine |
+| Carnival Night 1 | 31B0 / 022C | Shared | Spin top breaks the floor |
+| Carnival Night 2 | 4780 / 02EC | Shared | Late height limits, no teleporter |
+| IceCap 1 | 0630 / 0370 | 0690 / 096E | First fight on act 2 terrain |
+| IceCap 2 | 43B0 / 06B0 | Shared | 128 pixels of flat ice before the room |
+| Launch Base 1 | 3D80 / 01EC | 3C80 / 096C | One machine or both machines in the lower room |
+| Launch Base 2 | 38D0 / 05EC | 4330 / 03CC | First machine on each route |
+| Beam Rocket or Big Arm | Shuttle to Beam Rocket | Big Arm in the same room | Two possible continuations after the first fight |
+| Flying Battery 1 | 2D40 / 05EC | Shared | Cage contact, release from the plunger |
+| Laser | 2910 / 066C | Shared | Native laser cycles through the last shot |
+| Flying Battery 2 | Climb after Laser | Shared | Moving plane, swing and return to the deck |
+
+### What changed after playing the route
+
+* The Angel Island ship changes both the 16×16 table and its patterns.
+  Entering beyond it with the initial table left the wrong terrain and
+  could overflow the module FIFO. Build the already-crossed load on the
+  worker using AIZ2_SonicResize4 (sonic3k.asm:39145-39164) and
+  AIZ2_KnuxResize4 (sonic3k.asm:39256-39272). The event code still
+  owns the waterfall boss. At Launch Base the opening launch waited
+  on a title card that the run omits. The hosted policy now suppresses
+  those opening actions on positioned entries.
+* The first placement pass can already have spawned an IceCap column's
+  children by the time a later resync deletes the parent. Admit only
+  reachable spawns before the first pass. Position the approach camera
+  before placement so the first miniboss stays eligible.
+* Borrowing a level block number for the runway fails when the dictionary
+  is full. Use one detached period instead. The layout reader, foreground
+  stream, retained floor and both collision paths read it. An exact-edge
+  redraw respects the last partial block. With the short lead-in, the
+  previous sky and support clear IceCap 2 and both of Knuckles' Launch
+  Base arenas before contact. Moving the Carnival Night 2 marker back
+  to the earlier bank achieves the same thing there.
+* The Spring Yard platform top is lower than the one-way terrain at
+  2D60 / 0560. Releasing every mount straight into the air put the
+  runner under that surface and killed them. The paired classic and
+  bounds fixtures passed 53/53 at `9d9a55de60`. Give the strip the
+  decoded top at 0561 and raise feet that would be embedded. The
+  same rule covers broken Carnival Night floors. From above a strip,
+  release the Flying Battery plunger and let the player fall normally.
+  Isolated frame descriptors can have no runway and keep native bounds.
+* CNZ1_BossLevelScroll2 (sonic3k.asm:107772-107780) follows a finite
+  room and scrolls into empty layout on a long wait. Use the normal
+  repeating night sky after the fight. Retire the water wave sprites
+  and Flying Battery's temporary plane reversal with the arena. The
+  outgoing actor and floor use the published palette at each waterline
+  and the floor follows the live line scroll. Shared shields retain
+  their animation cursor and front or back priority.
+
+### Checks and limits
+
+`TestBossRushIsland.uninterrupted` runs each solo character in one
+hosted world chain and checks the clock, the final total and every
+split. `retryWithRestStopShield` uses the controller to select Bubble,
+then kills the player in the second Angel Island fight on both routes,
+IceCap 1 as Tails and each of the three linked continuations. It
+requires the correct retry marker, restored supplies and retained
+failed time. `TestHostedElementalShield` exercises Fire, Lightning and
+Bubble with a late pickup and compares the animation before and after
+publication.
+
+The fixture steers into each room. It protects the player from ordinary
+damage, waits for a vulnerable machine and submits a shortened final
+contact to the live object. The cage uses its own plunger and spike
+contacts. Laser runs through the native cycles. Travel through the
+shuttle and moving ship uses player inputs. The rest card holds those
+scripts for 360 host steps in the check. A route abort, lost split,
+unexpected load, fade, duplicated picture at publication or join
+remaining at contact fails the check. The floor probe compares the
+retained pixels to the actual gameplay frame outside the player.
+This does not certify complete fights, damage strategies, whole
+levels or frame-by-frame native parity.
+
+Run the following with the three verified cartridges. Set
+`-Dopenggf.test.trackWidth=320` for the other viewport. The
+[approach captures](../../modding/guides/gameplay-runs.md#short-approaches-and-linked-fights)
+show both types of transfer. A second probe can print the terrain
+under a resolved boss. Use `-Dopenggf.probe.exit=BEAM` with
+`TestBossRushIsland` to inspect the changed Launch Base map. The
+ground used after the shuttle is absent on a fresh load.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.test.trackWidth=426 -Dopenggf.test.trackFrames=true \
+  -Dtest=TestBossRushIsland,TestHostedElementalShield,TestBossRushCartridges,TestHostedCartridgeHandoff,TestHostedRunwayLifetime test
+```
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

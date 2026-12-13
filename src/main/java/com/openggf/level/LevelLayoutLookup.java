@@ -35,6 +35,8 @@ final class LevelLayoutLookup {
     }
 
     Block getBlockAtPosition(byte layer, int x, int y) {
+        var strip = owner.runway.stripAt(layer, x);
+        if (strip != null) return strip.blockAt(x, y);
         if (owner.level == null || owner.level.getMap() == null) {
             LevelManager.LOGGER.warning("Level or Map is not initialized.");
             return null;
@@ -122,6 +124,8 @@ final class LevelLayoutLookup {
     }
 
     ChunkDesc getChunkDescAt(byte layer, int x, int y) {
+        var strip = owner.runway.stripAt(layer, x);
+        if (strip != null) return strip.chunkAt(x, y);
         var track = owner.runway.approach;
         if (layer == 0 && track != null && track.extendsGround(x)) return track.ground(x, y);
         if (owner.level instanceof com.openggf.game.internal.EncodedCollisionLayout encoded
@@ -180,6 +184,8 @@ final class LevelLayoutLookup {
     }
 
     ChunkDesc getChunkDescAt(byte layer, int x, int y, boolean loopLowPlane) {
+        var strip = owner.runway.stripAt(layer, x);
+        if (strip != null) return strip.chunkAt(x, y);
         var track = owner.runway.approach;
         if (layer == 0 && track != null && track.extendsGround(x)) return track.ground(x, y);
         com.openggf.game.internal.PlayerLoopChunks stageRule =

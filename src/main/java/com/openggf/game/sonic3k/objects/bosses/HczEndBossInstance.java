@@ -410,8 +410,11 @@ public class HczEndBossInstance extends AbstractBossInstance
         // gate so the boss owns the slot the ROM load pass observes.
         services().objectManager().reallocateToFirstFreeDynamicSlot(this);
 
-        // Set Boss_flag on HCZ events
+        // HCZEndBoss_CheckCameraRange (sonic3k.asm:140854-140858) calls
+        // sub_85D6A (sonic3k.asm:180647-180660) before the wait, so start
+        // the split here even though the moving ship gets its ID later.
         setBossFlag(true);
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
 
         // Fade out current music
         services().fadeOutMusic();

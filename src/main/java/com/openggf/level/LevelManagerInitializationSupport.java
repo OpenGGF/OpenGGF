@@ -147,7 +147,8 @@ final class LevelManagerInitializationSupport {
         }
         Level level = levelManager.getCurrentLevel();
         RingManager rings = new RingManager(
-                level.getRings(), level.getRingSpriteSheet(), levelManager, touchResponseTable, audioManager);
+                levelManager.preparedLoads.approachSpawns(level.getRings()), level.getRingSpriteSheet(),
+                levelManager, touchResponseTable, audioManager);
         if (streaming != null) {
             com.openggf.level.rings.RingManagerInternalAccess.enableNativeCompetitionStreaming(rings, streaming);
         }

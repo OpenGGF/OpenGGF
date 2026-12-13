@@ -301,6 +301,12 @@ class TestBossRushCartridges extends BossRushSceneFixture {
             }
             int since = i - start;
             assertTrue(driver.step.race().suspended(), id + " holds the race clock");
+            if (id.equals("SYZ") && since == 24) {
+                assertFalse(player().isOnObject(), "the boss blocks have retired");
+                assertFalse(player().getAir());
+                assertEquals(0x561, player().getCentreY() + player().getYRadius() + 1,
+                        "the runner stands on the donor's one-way surface");
+            }
             if (!linked && since == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
             if (source != GameServices.level()) {
                 assertFalse(linked, "linked fights stay in their own native act");

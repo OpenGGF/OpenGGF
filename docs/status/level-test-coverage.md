@@ -3,10 +3,13 @@
 The [Boss Rush encounter matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#sonic-1-and-sonic-2-encounter-matrix)
 tracks seven Sonic 1 and eleven Sonic 2 approaches, including the shared
 Death Egg retry. The [continuous track checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#continuous-track-results-13-december)
-also cover Angel Island's first fight on its second map. These checks
-cover positioned entries, scripted last contacts, special resolutions
-and transfers at 320 or 426 pixels. Full fights, the Labyrinth climb,
-other teams and native comparisons stay with each act's existing matrix.
+also cover the change of cartridge. The [Angel Island and Flying Battery
+matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#angel-island-to-launch-base-and-flying-battery)
+covers both reloaded maps, Knuckles' route and the linked Launch Base
+and Flying Battery fights. These checks cover positioned entries,
+scripted last contacts, special resolutions and transfers at 320 and
+426 pixels. Full fights, the Labyrinth climb, other teams and native
+comparisons stay with each act's existing matrix.
 
 S3K character events have focused ROM-backed checks for the
 [MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ObjectArtProvider;
@@ -22,7 +23,7 @@ import java.util.List;
  * Lightning Shield visual object for S3K.
  * Uses DPLC-driven ROM art with animation scripts from Ani_LightningShield.
  */
-public class LightningShieldObjectInstance extends ShieldObjectInstance {
+public class LightningShieldObjectInstance extends ShieldObjectInstance implements CarriedShieldAnimation {
     private static final int REAR_FRAME_THRESHOLD = 0x0E;
 
     private final ShieldAnimationArtLifecycle animationLifecycle = new ShieldAnimationArtLifecycle(0);
@@ -151,6 +152,21 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance {
         // ROM Obj_LightningShield_Display switches from priority $80 to $200 once the
         // mapping frame reaches $0E, putting the rear half of the animation behind Sonic.
         return RenderPriority.clamp(animationLifecycle.mappingFrame() >= REAR_FRAME_THRESHOLD ? 4 : 1);
+    }
+
+    @Override public Cursor shieldCursor() {
+        return animationLifecycle.captureRewindStateValue();
+    }
+
+    @Override public void resumeShield(Cursor cursor) {
+        animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
+    }
+
+    @Override public Pose shieldPose() {
+        var player = (AbstractPlayableSprite) getPlayer();
+        if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;
+        animationLifecycle.ensureArtLoaded(this::loadShieldArt);
+        return animationLifecycle.pose(animationLifecycle.mappingFrame() >= REAR_FRAME_THRESHOLD, false, shieldRenderVFlip());
     }
 
     private ShieldAnimationArtLifecycle.Art loadShieldArt() {

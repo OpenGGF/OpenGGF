@@ -71,7 +71,11 @@ under the matching area heading; see the
   Sonic 1 encounters now use the same approach in the run host. The runner
   keeps the shield in front as the next arena comes into view. Changing
   cartridges keeps shared character and shield graphics available.
-  Choose Sonic or Tails,
+  The run host now supports Sonic 3 & Knuckles fights from Angel Island
+  through Launch Base and the three Flying Battery encounters. These
+  routes include Knuckles' fights, elemental shield choices and shared
+  retries for encounters linked by an in-game sequence.
+  In the Sonic 2 menu choose Sonic or Tails,
   starting rings, lives and whether a death retries the current arrival or starts
   the route again. Rings, shield and lives carry between encounters. Each runway
   has an untimed rest stop. Restock offers a plain shield and three rings at each

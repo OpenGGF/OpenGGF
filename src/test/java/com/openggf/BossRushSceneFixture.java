@@ -180,7 +180,7 @@ abstract class BossRushSceneFixture {
             graphics.setHeadlessMode(false);
             graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
             SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
-            graphics.setProjectionMatrixBuffer(SceneSurface.projection(screenWidth, HEIGHT));
+            graphics.setProjectionMatrixBuffer(SceneSurface.projection(config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), HEIGHT));
             graphics.setViewport(0, 0, screenWidth, HEIGHT);
             glViewport(0, 0, screenWidth, HEIGHT);
         }

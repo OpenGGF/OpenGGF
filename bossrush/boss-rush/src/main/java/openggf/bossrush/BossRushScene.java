@@ -114,7 +114,7 @@ final class BossRushScene implements ModScene {
             case 0 -> new BossRushSettings(Math.clamp(rings + delta, 0, 50), lives, lifeLoss, character, supplies);
             case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character, supplies);
             case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta), character, supplies);
-            case 3 -> new BossRushSettings(rings, lives, lifeLoss, next(character, BossRushSettings.Character.values(), delta), supplies);
+            case 3 -> new BossRushSettings(rings, lives, lifeLoss, next(character, BossRushSettings.Character.forRoute(route), delta), supplies);
             case 4 -> new BossRushSettings(rings, lives, lifeLoss, character,
                     next(supplies, BossRushSettings.RestStopSupplies.values(), delta));
             default -> settings;

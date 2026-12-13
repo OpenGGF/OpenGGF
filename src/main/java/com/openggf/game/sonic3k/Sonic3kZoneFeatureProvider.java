@@ -969,7 +969,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (state == null) {
             return false;
         }
-        return state.bossBackgroundScrollActive();
+        return state.bossBackgroundScrollActive()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
     }
 
     @Override
@@ -998,7 +999,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             return -1;
         }
         CnzZoneRuntimeState state = S3kRuntimeStates.currentCnz(GameServices.zoneRuntimeRegistry()).orElse(null);
-        if (state == null || state.backgroundRoutine() != Sonic3kCNZEvents.BG_BOSS) {
+        if (state == null || state.backgroundRoutine() != Sonic3kCNZEvents.BG_BOSS
+                || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
             return -1;
         }
         return Sonic3kCNZEvents.CNZ_BOSS_BG_LOOP_BAND_BASE_Y;
@@ -1306,7 +1308,10 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
 
     @Override
     public void render(Camera camera, int frameCounter) {
-        if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()) {
+        // The wave sprites retire with the arena. The runway still uses
+        // the level's waterline and published underwater palette.
+        if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
             waterSurfaceManager.render(camera, frameCounter);
         }
         // Render water skim splash sprites (at water level, following player)

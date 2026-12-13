@@ -354,6 +354,9 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     }
 
     private void initializeNative() {
+        // loc_742A8 (sonic3k.asm:154338-154351) arms Big Arm in the
+        // same locked room. No additional camera lock announces it.
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         initialized = true;
         // SetUp_ObjAttributes advances routine from $00 to $02.
         routine = ROUTINE_WAIT;
@@ -730,6 +733,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         defeatStage = DefeatStage.DELAY;
         pauseLevelTimer();
         if (services().gameState() != null) {
+            // loc_75046 (sonic3k.asm:155518-155523) stops the timer before the explosions.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
             services().gameState().addScore(1000);
         }
         defeatExplosionController = recordChild(ChildKind.DEFEAT_EXPLOSION_CONTROLLER,

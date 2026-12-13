@@ -281,7 +281,7 @@ extends that surface to the left and keeps the original terrain to its right.
 The example below uses the fire map approach to the first Angel Island boss.
 
 ```java
-var fireMap = new RunHandle.Encounter(0, 1, 0x0F60, 0x02FB, 2);
+var fireMap = new RunHandle.Encounter(0, 1, 0x0F60, 0x02FB, 1);
 var next = new RunHandle.Destination("s3k", fireMap, 0);
 // Once, at the start of the runway
 boolean submitted = handle.prepareEncounter(next);
@@ -318,7 +318,7 @@ profile ends the hosted run with `ABORTED` before the old world retires.
 With a `Destination`, `encounterReady()` includes the player's
 running stride. Run on the level strip at full speed. A completed load
 can wait through a jump, a roll or a turn until the next steady run.
-A carried plain shield also finishes whole animation cycles. This keeps
+Plain and elemental shields finish whole animation cycles. This keeps
 the running pose, shield flash and velocity independent of the worker.
 The input on the last outgoing step can still launch a jump or a roll.
 
@@ -345,6 +345,34 @@ the same actor through the corridor and into the second room. The
 dark edges in the last column are outside the locked arena.
 
 ![Five continuous approaches and a linked corridor at 426 pixels](images/continuous-cartridges.png)
+
+### Short approaches and linked fights
+
+Use `RunArea.entryAt(x, y, apparentAct)` for a positioned launch or retry
+on later map data. For example, use act index 1 in the run specification
+and apparent act 0 in the area for Angel Island's first boss. The same
+pair goes into the encounter and its destination for a moving entry.
+Both paths run the first act's events. Gameplay owns the lock, fade
+and fight.
+
+For a room that locks before the join can scroll off screen, pass a
+fourth argument to `RunHandle.Destination`. This is the length in pixels
+of the flat ground to draw in the destination's own tiles before the
+marker. It must be a multiple of 16. At zero the two zones meet at
+the marker. A positive length moves the join to the left without
+moving the retry point, the room's objects or its controls.
+
+```java
+var iceCap = new RunHandle.Encounter(5, 1, 0x43B0, 0x6B0, 12);
+var room = new RunHandle.Destination("s3k", iceCap, 1, 128);
+```
+
+In a scripted transfer, neutral input alone can start the next fight.
+Have the host's `admitStep` hold the world on the rest card. Keep
+polling the menu and release the hold on Continue. The last three
+rows show the handoffs that keep the same level and retry point.
+
+![Angel Island, flooded terrain, shield selection and three linked fights](images/island-approaches.png)
 
 ### Timing and drawing a runway
 

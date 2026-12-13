@@ -589,6 +589,8 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         hitInvulnerabilityTimer = 0;
         defeatWaitTimer = 0x3F;
         defeatWaitJustStarted = true;
+        // loc_6ECF6 (sonic3k.asm:146672-146675) confirms the defeat before the scatter.
+        services().gameState().setBossDefeatConfirmedThisStep(true);
         services().gameState().addScore(1000);
     }
 

@@ -21,10 +21,15 @@ import com.openggf.game.ModApi;
  * @param minY   topmost camera Y
  * @param maxY   bottommost camera Y
  * @param cameraFenced whether the run overrides the native camera bounds
+ * @param apparentAct act whose events are running after a mid-act map change, or -1 for the loaded act
  */
 @ModApi
 public record RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY,
-                      boolean cameraFenced) {
+                      boolean cameraFenced, int apparentAct) {
+    public RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY, boolean cameraFenced) {
+        this(spawnX, spawnY, minX, maxX, minY, maxY, cameraFenced, -1);
+    }
+
     public RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY) {
         this(spawnX, spawnY, minX, maxX, minY, maxY, true);
     }
@@ -34,7 +39,13 @@ public record RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int 
         return new RunArea(spawnX, spawnY, 0, 0, 0, 0, false);
     }
 
+    /** Enters a later map while its preceding act is still in progress. */
+    public static RunArea entryAt(int spawnX, int spawnY, int apparentAct) {
+        return new RunArea(spawnX, spawnY, 0, 0, 0, 0, false, apparentAct);
+    }
+
     public RunArea {
+        if (apparentAct < -1) throw new IllegalArgumentException("invalid apparent act");
         if (spawnX < 0 || spawnY < 0 || spawnX > 0x7FFF || spawnY > 0x7FFF) {
             throw new IllegalArgumentException("spawn must be within 0..0x7FFF");
         }
