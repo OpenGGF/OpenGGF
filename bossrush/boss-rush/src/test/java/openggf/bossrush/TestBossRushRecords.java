@@ -59,6 +59,25 @@ class TestBossRushRecords {
     }
 
     @Test
+    void aLongerRunKeepsTheEightFightRecordAndShowsEverySplit() {
+        var store = ModStorageFactory.forOwner(saveRoot, "boss-rush");
+        String old = "best-s2-sonic-3-3-retry_boss-restock-total.txt";
+        assertTrue(store.write(old, "720"));
+        assertEquals(BossRushRecords.NO_BEST, records().load(defaults, route).total());
+
+        var splits = route.stream().map(fight -> new BossRushRun.Split(fight, 120, 0, null, null)).toList();
+        var complete = new BossRushRun.Result(true, splits, 1320, 0, 0, 3, null, Map.of());
+        assertEquals(2, BossRushPresentation.resultPages(complete));
+        assertEquals(splits.subList(0, 8), BossRushPresentation.resultSplits(complete, 0));
+        assertEquals(splits.subList(8, 11), BossRushPresentation.resultSplits(complete, 1));
+        assertTrue(records().save(defaults, complete));
+        assertEquals(1320, records().load(defaults, route).total());
+        assertEquals("720", store.read(old).orElseThrow());
+        assertEquals(1, BossRushPresentation.resultPages(
+                new BossRushRun.Result(false, List.of(), 0, 1, 0, 0, null, Map.of())));
+    }
+
+    @Test
     void comparesOnlyMatchingCompletedSplits() {
         var second = route.get(1);
         var bests = new BossRushRecords.Bests(300, Map.of(first, 120, second, 60));

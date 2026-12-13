@@ -139,6 +139,11 @@ public final class OwnedSceneFactory {
             }
 
             @Override
+            public boolean holdsPlayerInput() {
+                return boundary.call(ownerModId, host::holdsPlayerInput);
+            }
+
+            @Override
             public void afterStep(com.openggf.mods.run.RunStep step) {
                 boundary.run(ownerModId, () -> host.afterStep(step));
             }

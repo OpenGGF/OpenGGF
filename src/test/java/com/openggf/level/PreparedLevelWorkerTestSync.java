@@ -10,6 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public final class PreparedLevelWorkerTestSync {
     private PreparedLevelWorkerTestSync() { }
 
+    public static <T> T assemble(java.util.concurrent.Callable<T> task) throws Exception {
+        return LevelLoadPreparer.submit(task).get(10, TimeUnit.SECONDS);
+    }
+
     /** Inject latency ahead of the next build on its real single-thread executor. */
     public static CompletableFuture<Long> delayNextBuild(int millis) {
         if (millis <= 0) return CompletableFuture.completedFuture(0L);

@@ -86,6 +86,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     @RewindTransient(reason = "Hosted run observation, cleared before every executed step and never read by gameplay")
     private boolean bossDefeatConfirmedThisStep;
 
+    @RewindTransient(reason = "Run host observation reset at level entry, never consulted by native gameplay")
+    private Boolean hostedBossArena;
+
     /**
      * Screen-lock flag (ROM: {@code f_lockscreen} at $FFFFF7AA).
      *
@@ -262,6 +265,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.currentBossId = 0;
         this.bossDefeatedFlag = false;
         this.bossDefeatConfirmedThisStep = false;
+        hostedBossArena = null;
         this.screenLocked = false;
         this.screenShakeActive = false;
         this.backgroundCollisionFlag = false;
@@ -307,6 +311,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         screenShakeActive = false;
         bossDefeatedFlag = false;
         bossDefeatConfirmedThisStep = false;
+        hostedBossArena = null;
         // Current_Boss_ID is cleared by the same level-load RAM wipe as the two
         // flags above: S2 Level_ClrRam runs `clearRAM Misc_Variables,Misc_Variables_End`
         // (docs/s2disasm/s2.asm:4810) and Current_Boss_ID (s2.constants.asm:1597) lies
@@ -794,6 +799,17 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.bossDefeatedFlag = bossDefeatedFlag;
     }
 
+    /** Some fights use other native locks, or share one boss ID across successive fights. */
+    @EngineOnly
+    public boolean hostedBossArenaActive() {
+        return hostedBossArena != null ? hostedBossArena : isBossFightActive();
+    }
+
+    @EngineOnly
+    public void setHostedBossArena(boolean active) {
+        hostedBossArena = active;
+    }
+
     /** The native defeat entry was confirmed during the hosted step. */
     @EngineOnly
     public boolean isBossDefeatConfirmedThisStep() {
@@ -1074,6 +1090,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.currentBossId = snapshot.currentBossId();
         this.bossDefeatedFlag = snapshot.bossDefeatedFlag();
         this.bossDefeatConfirmedThisStep = false;
+        hostedBossArena = null;
         this.screenShakeActive = snapshot.screenShakeActive();
         this.backgroundCollisionFlag = snapshot.backgroundCollisionFlag();
         this.bigRingCollected = snapshot.bigRingCollected();

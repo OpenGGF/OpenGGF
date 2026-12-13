@@ -1,6 +1,5 @@
 package openggf.bossrush;
 
-import java.util.Locale;
 import java.util.Objects;
 
 record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
@@ -25,8 +24,10 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     String fingerprint() {
-        return String.join("-", GAME_SET, character.code, Integer.toString(rings), Integer.toString(lives),
-                lifeLoss.name().toLowerCase(Locale.ROOT), restStopSupplies.name().toLowerCase(Locale.ROOT));
+        // The shorter eight-fight route has a different total and different approaches.
+        return String.join("-", "track1", GAME_SET, character.code, Integer.toString(rings), Integer.toString(lives),
+                lifeLoss == LifeLoss.RETRY_BOSS ? "retry" : "restart",
+                restStopSupplies == RestStopSupplies.RESTOCK ? "restock" : "shared");
     }
 
     enum RestStopSupplies {

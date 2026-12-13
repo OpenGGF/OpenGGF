@@ -916,6 +916,187 @@ trigger snapshots, including the player, shield, RNG and native clocks.
 | Green Hill to Emerald Hill | 426 | 143 / 299 / 947 | +87 | 150 / 449 | 599 |
 | Green Hill to Death Egg | 426 | 147 / 303 / 963 | +104 | 150 / 260 | 410 |
 
+## Sonic 1 and Sonic 2 encounter matrix
+
+The next branch starts at `868a475fb4`. Its scope is the cartridge
+catalogue and the host path. The public setup still launches Sonic 2 until
+the selection layer. The ordinary encounter overload retains its old
+semantics for other creators. Boss Rush uses a destination even when the
+two acts belong to one cartridge. That gives every loaded act its own
+terrain, event owners, graphics and driver. The incoming session pins the
+active image for a same-game load. An unavailable destination aborts the
+run.
+
+For the first cartridge, `TestSonic1PreparedLevelLoads` compares ordinary
+and detached loads for all seven fights, including loop flags. A prepared
+entry rejects a different source or explicit resident-resource policy.
+`TestSonic2PreparedLevelLoads` includes Wing Fortress and the Death Egg.
+The next two tables distinguish the selected centre of an approach from
+the game's event. The marker is a mode choice on the decoded floor.
+The camera and boss come from the original event. Coordinates are hex.
+
+| Fight | Approach centre | Native owner |
+| --- | --- | --- |
+| Green Hill 3 | 29F0 / 03AC | DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-190) |
+| Marble 3 | 16A0 / 0287 | DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-471) |
+| Spring Yard 3 | 2BC0 / 054D | DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-635) installs the arena floor |
+| Labyrinth 3 | 1D18 / 05EC | DLE_LZ3 (_inc/DynamicLevelEvents.asm:225-264) starts the chase. BLZ_ShipWait (_incObj/77 Boss - LZ Main.asm:304-321) resolves the climb |
+| Star Light 3 | 1FF0 / 02CC | DLE_SLZ3_Main (_inc/DynamicLevelEvents.asm:513-542) |
+| Scrap Brain 2 | 1FA0 / 05AC | Got_SBZ2_Boundary (_incObj/3A Got Through Card.asm:269-276) opens the corridor. SEgg_Leap (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:113-153) signals the floor release |
+| Final Zone | 2320 / 05AC | DLE_FZ_Main (_inc/DynamicLevelEvents.asm:763-796). BossFinal_Eggman_Crush (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:235-260) takes the last contact before retraction |
+
+| Fight | Approach centre | Native owner |
+| --- | --- | --- |
+| Emerald Hill 2 | 28A0 / 042D | LevEvents_EHZ2_Routine2 (s2.asm:20428-20441) |
+| Chemical Plant 2 | 2AA8 / 04EC | LevEvents_CPZ2_Routine2 (s2.asm:21637-21650) |
+| Aquatic Ruin 2 | 2898 / 0463 | LevEvents_ARZ2_Routine1 (s2.asm:21769-21779) before the final camera lock |
+| Casino Night 2 | 2918 / 06EC | LevEvents_CNZ2_Routine2 (s2.asm:21552-21566) |
+| Hill Top 2 | 2EC0 / 0510 | LevEvents_HTZ2_Routine7 (s2.asm:21254-21267) |
+| Mystic Cave 2 | 2178 / 066C | LevEvents_MCZ2_Routine2 (s2.asm:21445-21469) |
+| Oil Ocean 2 | 28C0 / 024C | LevEvents_OOZ2_Routine2 (s2.asm:21356-21369) |
+| Metropolis 3 | 2B08 / 04AC | LevEvents_MTZ3_Routine3 (s2.asm:20536-20549) |
+| Wing Fortress | 2B10 / 04EC | LevEvents_WFZ_Routine5 (s2.asm:20681-20692) loads the case. ObjC5_CaseStart (s2.asm:81422-81445) fades the music without a boss ID |
+| Silver Sonic | 0170 / 012C | LevEvents_DEZ_Routine1 (s2.asm:21698-21710) creates the boss. The corridor keeps the same ID at loc_39BA4 (s2.asm:78063-78075) |
+| Death Egg Robot | Live corridor | LevEvents_DEZ_Routine3 (s2.asm:21720-21730) queues art. LevEvents_DEZ_Routine4 (s2.asm:21732-21743) locks the room. ObjC7_CheckHit (s2.asm:83863-83877) leads to ObjC7_Beaten (s2.asm:83899-83908) |
+
+Each half of the Death Egg has a split. The corridor keeps the level,
+actor, camera, objects and event script. Retry uses the Silver Sonic
+entrance and original supplies, removes a now-incomplete pair from the
+split list and keeps charged frames and spent stock. No hidden launch or
+second arrival can substitute for that corridor.
+
+### Corrections from the route checks
+
+* A cold Emerald Hill entrance at Y 0430 settled three pixels higher.
+  The catalogue uses the standing centre on the measured terrain.
+* A prepared Casino Night reached shader construction on the level
+  worker. The native driver aborted at `glCreateShader`. The provider
+  now keeps slot pictures pending during private assembly. A real display
+  request creates the overlay resources on the render thread. The route
+  test checks both sides of that request.
+* The Star Light source repeated a lamp every 16 pixels. A floor row
+  removes the scenery above the floor from both drawing and collision.
+  This also removes the door in front of Silver Sonic. Wing Fortress
+  exposed separate native ring placements after object retirement.
+  Suppress stage ring drawing and collection for the lifetime of the
+  repeated strip. The approach retains its own original ring list beyond
+  the join.
+* At 426 pixels, braking on the Chemical Plant lock left the test runner
+  at X 2B0B. The first panel at 2B10 opened during the escape and the
+  player fell through the water. The placement is in `level/objects/CPZ_2.bin`.
+  Obj0B_Init (s2.asm:45879-45898) supplies the half-width. The player can
+  walk back to the permanent bank. Change only the test inputs.
+* A short press to continue concealed an input bug. Holding right for
+  600 steps while the card was open let the next arena start. The scene
+  guard did not forward the host's input hold. The guard now routes
+  that callback through the creator boundary. A one-frame supply action
+  and the longer hold combine until both release.
+* Collision can turn on while a ship is still flying into the picture.
+  Wait until the body enters the visible arena before submitting a hit.
+  Marble's check waits for the first attack. In Spring Yard the player
+  brakes on the central blocks. For a cold Wing Fortress arrival the
+  camera starts at Y 048C. ObjC5_CaseBoundary (s2.asm:81399-81411) sets
+  the maximum to 0442. Jumping towards the platforms brings the case
+  into view. The prepared arrival already has it in view.
+* The previous eight-boss total is incomparable with an eleven-boss
+  total. Preserve existing files. Scope the new times to the longer
+  route and page through groups of eight on the result screen.
+
+### Scope of the checks
+
+The inputs in `TestBossRushCartridges` and `TestBossRushEncounters` operate
+the live scene, controller, camera and event routines. They exercise the
+native hit windows, accelerate remaining hit counts and submit the last
+contact during the actual object pass. Labyrinth uses an assisted climb
+after the ship starts moving. Its waypoint sequence runs normally.
+Final Zone submits a contact against an exposed cylinder. These checks
+qualify entries, resolution signals, rests, retries and transfers. They
+do not play complete fights or certify the rest of the acts.
+
+The [426-pixel captures](../../modding/guides/images/continuous-cartridges.png)
+include the card and status strip. Each picture is a whole gameplay draw.
+The locked arenas show their native margins at the edges. The preceding
+runway and the join fill the whole width. The corridor sequence has no
+publication between Silver Sonic and the robot.
+
+On the classic-route branch, the focused queue ran 1,591 tests with
+no failures or skips, including all four Sonic 3 & Knuckles loading
+checks, the headless and object guards, the signature pin and both
+cartridges. A second pass of the 23 cartridge cases with
+`-Dopenggf.test.trackWidth=426` covered the wider drawings.
+The saved figure matches its 24 full-size source frames pixel for
+pixel in RGB. The two complete chain tests play Sonic across the
+18 encounters at 426 and Tails across the 11 second-cartridge
+encounters at 320. The tests check both paths to a linked retry
+and an exit into an earlier cartridge.
+
+### Rechecking the classic route
+
+The first ROM-free run on `c210effb36` passed Main. The broad catch
+guard caught the old Casino Night shader handler moving into deferred
+display setup. The guard passed on the development base. A missing
+shader now reports the I/O failure through the caller. Other failures
+propagate directly. The previous exception allowance has been removed.
+
+### Reader, atlas and display review
+
+At `94bbd5448a` the temporary primary view could own a second reader
+for the same donor. Publishing the world closed that reader with the
+view. A detached session now asks the engine to open donors. The
+lifetime test opens the first cartridge as a donor while preparing
+the third from the second, publishes the prepared session, then reads
+the same donor's header again. Logical image queries take the image
+catalogue lock without holding the active reader's monitor. A lookup on
+another thread completes while the test owns the primary monitor.
+
+Replacing the atlas discarded shared entries even when the destination
+had no replacement. Use the same level ranges as ordinary reclamation.
+Capture immutable slot addresses before submission and reserve them on
+the worker. A destination write takes precedence. Copy up to 128 missing
+patterns per runway step before uploading the private pages. Tests
+exercise aliases across two pages, verify the player's DPLC address
+and read back dust, donor shield and menu texels from the new GL texture
+on both Green Hill routes.
+
+Obj01_Init (s2.asm:36179-36185) assigns bucket 2 to Sonic and
+Obj38_Main (s2.asm:42394-42401) assigns bucket 1 to the shield.
+The outgoing actor drew these in reverse. The new check samples
+contrasting pixels over the player near the seam and preserves the
+priority of high foreground tiles. The first version of the test
+treated an occluding leaf as a shield pixel.
+
+The display resolver always selects 224 logical lines. A direct call
+with 240 lines could index beyond the runway shader's table. The pass
+and shader now agree on a 240-row capacity. The last-row test moves
+the background seven pixels and checks the preceding row stays still.
+A 16-pixel shift repeated the source art exactly, so it could not
+distinguish a moving row. Unknown game codes now decline both setup
+and advance and leave the prepared encounter available.
+
+At `3a8c65ca73` the focused selection passed 1,707 tests with zero
+skips. The cold checks used the same two-core reservation, renderer,
+four-second delay, fresh JVMs and empty shader caches as the first
+review. Times include drawing and are in milliseconds.
+
+| Crossing | Width | Runway ticks | Approach ticks | Peak runway | Publication | Peak approach |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 369 | 365 | 7.54 | 8.80 | 8.80 |
+| Green Hill to Emerald Hill | 320 | 321 | 522 | 7.01 | 8.04 | 9.84 |
+| Green Hill to Death Egg | 320 | 321 | 350 | 6.71 | 7.63 | 7.63 |
+| Emerald Hill to Angel Island | 426 | 369 | 377 | 10.68 | 7.29 | 7.85 |
+| Green Hill to Emerald Hill | 426 | 321 | 535 | 8.77 | 7.93 | 10.90 |
+| Green Hill to Death Egg | 426 | 333 | 363 | 10.82 | 6.77 | 6.77 |
+
+Boss Rush missed 0 of 4,546 ticks and native play missed 0 of 4,573.
+The longest interval between completed pictures was 27.08 ms. No
+whole refresh period was lost. There were no adjacent repeats in the
+858 consecutive RGB frames. All 20 samples of Green Hill's waterfall
+band matched independent native draws at the corresponding camera
+coordinates. The 18 runs with 0, 4 and 15 seconds of worker delay agreed
+on timer history, splits and destination state for each route and width.
+The 426-pixel rerun passed all 28 cartridge and handoff cases. The guide
+retains the matching 24 wide frames and updates the 12 shielded frames.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

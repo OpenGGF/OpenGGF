@@ -15,12 +15,19 @@ public interface RunHandle {
      * A foreground strip in level pixels. Source X and width select native tile columns.
      * Left and right bound the repeated terrain. At wrapCameraX the engine wraps back
      * by one whole repeat, keeping the team and the camera together.
+     * An optional floorY clears obstructions above this aligned terrain row.
+     * Zero keeps the whole native column.
      */
     @ModApi
-    record Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) {
+    record Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX, int floorY) {
+        public Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) {
+            this(sourceX, sourceWidth, left, right, wrapCameraX, 0);
+        }
+
         public Runway {
             if (sourceX < 0 || sourceWidth <= 0 || sourceWidth % 16 != 0
                     || left < 0 || right <= left || right > Short.MAX_VALUE
+                    || floorY < 0 || floorY % 16 != 0
                     || wrapCameraX < left || wrapCameraX >= right) {
                 throw new IllegalArgumentException("Invalid runway geometry");
             }
@@ -78,6 +85,14 @@ public interface RunHandle {
      */
     default void startRunway(Runway runway) {
         throw new UnsupportedOperationException("This run does not support a runway");
+    }
+
+    /**
+     * Keeps the current act, event state and retry point for a linked fight.
+     * Suspends timing through the next arena trigger, as on a prepared runway.
+     */
+    default void startLinkedApproach() {
+        throw new UnsupportedOperationException("This run does not support linked fights");
     }
 
     /** Submits a destination build on a ready-only loader and clears the previous readiness sample. */

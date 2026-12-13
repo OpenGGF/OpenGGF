@@ -33,6 +33,9 @@ public final class ScenePresentationPass {
     private int actorTexture;
     private ByteBuffer actorUpload;
     private ZonePictureSource.Picture floorSource;
+    // Match LineRate in shader_scene_presentation.frag. The normal logical
+    // height is 224. A taller offscreen surface repeats the last supported row.
+    private static final int LINE_RATE_CAPACITY = 240;
     private float[] parallax;
     private int[] previousLines;
     private int previousX;
@@ -253,7 +256,7 @@ public final class ScenePresentationPass {
             glViewport(0, 0, width, height);
             floorTexture = texture(16, 2 * height);
             actorTexture = glGenTextures();
-            parallax = new float[height];
+            parallax = new float[Math.min(height, LINE_RATE_CAPACITY)];
             var blank = new ZonePictureSource.Picture(80, 80, new int[80 * 80]);
             drawTexture(sky, Frame.stock(0, 0), width, height,
                     -1, false, new float[4], 1, 0, 0, 0, height / 2, 16, blank, width / 2, height / 2);
@@ -435,7 +438,7 @@ public final class ScenePresentationPass {
                 glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
                 uploadPicture(ground, floorTexture);
                 if (floorSource == null) {
-                    parallax = new float[height];
+                    parallax = new float[Math.min(height, LINE_RATE_CAPACITY)];
                     previousLines = null;
                     if (actor != null) {
                         // Populate the final runner texture against the real
@@ -461,7 +464,7 @@ public final class ScenePresentationPass {
             // on worker completion made identical departures scroll differently.
             // A stride can overshoot the boundary. Use the actual distance to
             // convert each displayed row's low word into a scroll rate.
-            for (int i = 0; i < Math.min(height, scroll.length); i++) {
+            for (int i = 0; i < Math.min(parallax.length, scroll.length); i++) {
                 int delta = (short) (previousLines[i] - scroll[i]);
                 parallax[i] = Math.clamp(delta / (float) span, 0, 1);
             }

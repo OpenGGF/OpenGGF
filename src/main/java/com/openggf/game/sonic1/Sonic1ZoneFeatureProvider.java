@@ -39,7 +39,8 @@ import com.openggf.game.GameServices;
  * </ul>
  */
 public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
-        com.openggf.game.internal.DynamicWaterMotionPolicy, RetainedPlaneDescriptorSource {
+        com.openggf.game.internal.DynamicWaterMotionPolicy, RetainedPlaneDescriptorSource,
+        com.openggf.game.internal.LevelStartCameraPosition {
     private static final Logger LOGGER = Logger.getLogger(Sonic1ZoneFeatureProvider.class.getName());
     private static final int NATIVE_SCREEN_WIDTH = 320;
 
@@ -53,6 +54,19 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
     private LevelManager retainedBackgroundOwner;
     private SwScrlGhz retainedBackgroundHandler;
     private Plane retainedBackground;
+
+    @Override
+    public void initializeLevelStartCamera(Camera camera, AbstractPlayableSprite player,
+                                           int zone, int act, boolean checkpoint) {
+        // Got_SBZ2_Boundary (_incObj/3A Got Through Card.asm:269-276) opens the
+        // post-signpost corridor. A hosted entry there omits the preceding tally.
+        if (zone == Sonic1Constants.ZONE_SBZ && act == 1 && !checkpoint
+                && GameServices.level().runPolicy().returnsToHostOnActCompletion()
+                && player.getCentreX() > camera.getMaxX() + 0x140) {
+            camera.setMaxX((short) (Sonic1Constants.BOSS_SBZ2_X + 0xB0));
+            camera.updatePosition(true);
+        }
+    }
 
     @Override
     public Plane foregroundPlane() {

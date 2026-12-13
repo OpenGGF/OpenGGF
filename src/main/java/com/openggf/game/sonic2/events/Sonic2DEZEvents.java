@@ -74,6 +74,8 @@ public class Sonic2DEZEvents extends Sonic2ZoneEvents {
                 // Wait for Camera_X >= $680
                 if (camera().getX() >= 0x680) {
                     eventRoutine += 2;
+                    // LevEvents_DEZ_Routine4 (s2.asm:21732-21743) locks the robot arena.
+                    gameState().setHostedBossArena(true);
                     // Lock camera for Death Egg Robot arena
                     // ROM: move.w d0,(Camera_Min_X_pos).w
                     camera().setMinX((short) 0x680);

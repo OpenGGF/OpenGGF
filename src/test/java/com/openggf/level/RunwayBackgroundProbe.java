@@ -5,10 +5,16 @@ import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.PatternAtlas;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.graphics.color.DisplayColorConverter;
+import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.ScenePresentationPass;
+import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.TestSessionOutputPaths;
 
@@ -19,6 +25,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL30.*;
 
 /** Background-only readback and state observations for the hosted runway route. */
 public final class RunwayBackgroundProbe implements SpecialRenderEffect {
@@ -39,13 +46,57 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         register();
     }
 
+    /** Use real native DPLC addresses plus distinctive session tiles which
+     * the next level does not itself upload. Read the actual staged GL page. */
+    public SessionArt reservePlayerAndSessionArt() {
+        var atlas = level.graphicsManager.getPatternAtlas();
+        var player = com.openggf.sprites.render.PlayerResidentBanks.presentationArt(
+                level.camera.getFocusedSprite().getSpriteRenderer());
+        var bank = atlas.getEntry(player.basePatternIndex());
+        assertNotNull(bank, "native player bank");
+        var saved = new ArrayList<PatternAtlas.Entry>();
+        for (int id : new int[]{PatternAtlasRange.WATER_SURFACE.base() + 0x4000,
+                PatternAtlasRange.TRANSIENT_EFFECTS.base() + 0x1000,
+                PatternAtlasRange.MENU_AND_DATA_SELECT.base() + 0x7fff}) {
+            var tile = new Pattern();
+            tile.setPixel(3, 5, (byte) (7 + saved.size()));
+            saved.add(atlas.cachePattern(tile, id));
+        }
+        return new SessionArt(bank, saved);
+    }
+
+    public record SessionArt(PatternAtlas.Entry player, java.util.List<PatternAtlas.Entry> tiles) {
+        public void verifyInstalledArt() {
+            var atlas = GameServices.graphics().getPatternAtlas();
+            assertEquals(player, atlas.getEntry(player.patternId()), "native bank moved");
+            int read = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
+            int target = GL_READ_FRAMEBUFFER;
+            int fbo = glGenFramebuffers();
+            try {
+                glBindFramebuffer(target, fbo);
+                var pixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                for (int i = 0; i < tiles.size(); i++) {
+                    var saved = tiles.get(i);
+                    assertEquals(saved, atlas.getEntry(saved.patternId()), "session bank moved");
+                    glFramebufferTexture2D(target, GL_COLOR_ATTACHMENT0,
+                            GL_TEXTURE_2D, atlas.getTextureId(saved.atlasIndex()), 0);
+                    glReadPixels(saved.tileX() * 8 + 3, saved.tileY() * 8 + 5, 1, 1, GL_RED, GL_UNSIGNED_BYTE, pixel);
+                    assertEquals(7 + i, pixel.get(0) & 255, "resident pattern " + saved.patternId());
+                }
+            } finally {
+                glBindFramebuffer(target, read);
+                glDeleteFramebuffers(fbo);
+            }
+        }
+    }
+
     private int[] expected;
     private int[] plain;
 
     /** The staging admission runs before the next physics and animation pass. */
     public void captureSourceShield() {
         var nativeArt = level.gameModule.getObjectArtProvider().getSheet(
-                com.openggf.level.objects.ObjectArtKeys.SHIELD);
+                ObjectArtKeys.SHIELD);
         expected = new RunwayActor(level, nativeArt).visible().pixels().argb();
         plain = new RunwayActor(level, null).visible().pixels().argb();
     }
@@ -56,6 +107,67 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         assertFalse(Arrays.equals(plain, expected), "control must include visible shield pixels");
         assertArrayEquals(expected, actual.argb(), "incoming palette remap changed the departing shield");
         return true;
+    }
+
+    /** Compare real, overlapping mapping pixels at the seam. A body-only
+     * control makes the assertion fail when the two queue buckets are reversed. */
+    public final class ShieldOverlap {
+        private final AbstractPlayableSprite runner = level.camera.getFocusedSprite();
+        private final com.openggf.game.PowerUpObject power = runner.getShieldObject();
+        private final RunwayActor body = new RunwayActor(level, null);
+        private final ObjectSpriteSheet sheet =
+                level.gameModule.getObjectArtProvider().getSheet(ObjectArtKeys.SHIELD);
+        private final int[] colours = new int[64];
+        private java.util.function.IntUnaryOperator sequence;
+        private int age;
+
+        public ShieldOverlap() {
+            rememberLaunchColumn((runner.getXSubpixelRaw() + (runner.getGSpeed() << 8)) >> 16);
+            var graphics = level.graphicsManager;
+            for (int i = 0; i < colours.length; i++) {
+                var rgb = level.level.getPalette(i / 16).getColor(i % 16);
+                colours[i] = 0xff000000 | DisplayColorConverter.toPackedRgb(
+                        rgb.r & 255, rgb.g & 255, rgb.b & 255, graphics.getDisplayColorProfile(),
+                        graphics.getDisplayColorExpansion());
+            }
+        }
+
+        public int check(RgbaImage image) {
+            var live = GameServices.level();
+            var track = live.runway.approach;
+            if (sequence == null) {
+                sequence = ObjectManagerInternalAccess.plainShieldSequence(power);
+                body.seed(runner);
+            } else {
+                body.advance(live.camera.getFocusedSprite(), live.frameCounter);
+            }
+            var pose = track.actor.visible();
+            int index = sequence.applyAsInt(age++);
+            int distance = track.joinX - pose.x();
+            if (distance < 0 || distance > 24) return 0;
+            var shield = SpriteMappingRasterizer.rasterize(sheet.getFrame(index),
+                    sheet.getPatterns(), colours, sheet.getPaletteIndex(), 0);
+            var bare = body.visible().pixels();
+            int overlap = 0;
+            for (int i = 0; i < shield.argb().length; i++) {
+                int expected = shield.argb()[i];
+                int dx = i % shield.width() - shield.originX(), dy = i / shield.width() - shield.originY();
+                int offset = (dy + bare.height() / 2) * bare.width() + dx + bare.width() / 2;
+                int underneath = bare.argb()[offset];
+                if (expected == 0 || underneath == 0 || underneath == expected || dx >= distance) continue;
+                assertEquals(expected, pose.pixels().argb()[offset], "shield must cover the player");
+                int x = pose.x() - com.openggf.camera.CameraPresentationAccess.leftWithShake(live.camera) + dx;
+                int y = pose.y() - track.floorY + track.drawnJoin().floorY() + dy;
+                int phase = launchPhase + track.joinX - track.drawnJoin().x() - track.left;
+                int u = Math.floorMod(x + phase, launchGround.width());
+                int v = y - track.drawnJoin().floorY() + launchGround.height() / 2;
+                if ((launchGround.argb()[v * launchGround.width() + u] >>> 24) == 128) continue;
+                assertEquals(expected & 0xffffff, image.argb(x, y) & 0xffffff,
+                        "shield at the join " + x + "," + y + " age " + age + " distance " + distance);
+                overlap++;
+            }
+            return overlap;
+        }
     }
 
     public boolean retainingRunner() {

@@ -74,7 +74,16 @@ public final class LevelFrameRuntimeAccess {
 
     public static void startRunway(LevelManager level, int sourceX, int sourceWidth,
                                     int left, int right, int wrapCameraX) {
-        level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX));
+        startRunway(level, sourceX, sourceWidth, left, right, wrapCameraX, 0);
+    }
+
+    public static void startRunway(LevelManager level, int sourceX, int sourceWidth,
+                                   int left, int right, int wrapCameraX, int floorY) {
+        level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX, floorY));
+    }
+
+    public static void startLinkedApproach(LevelManager level) {
+        level.runway.startLinkedApproach();
     }
 
     public static boolean prepareEncounter(LevelManager level, int zone, int act) {

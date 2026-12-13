@@ -44,6 +44,22 @@ class TestRomManagerLocationResolution {
     }
 
     @Test
+    void logicalLookupsNeverAcquireThePrimaryReaderMonitor() throws Exception {
+        var manager = RomManager.getInstance();
+        Files.write(temporaryDirectory.resolve("active.gen"), new byte[] { 0x12 });
+        configureDefaultS2(temporaryDirectory.resolve("active.gen").toString());
+        var query = new java.util.concurrent.FutureTask<>(() -> {
+            assertTrue(manager.isLogicalRomAvailable(RomIdentity.S2));
+            assertTrue(manager.resolveLogicalRom(RomIdentity.S2).isPresent());
+            return manager.openLogicalRom(RomIdentity.S2);
+        });
+        synchronized (manager) {
+            Thread.ofVirtual().start(query);
+            assertEquals(1, query.get(5, java.util.concurrent.TimeUnit.SECONDS).size());
+        }
+    }
+
+    @Test
     void legacyForwarderPreservesCaseInsensitiveGameSelectionAndConfiguredText() {
         configuration.setConfigValue(SonicConfiguration.SONIC_1_ROM, " ./s1 configured.gen ");
         configuration.setConfigValue(SonicConfiguration.SONIC_2_ROM, " ./s2 configured.gen ");

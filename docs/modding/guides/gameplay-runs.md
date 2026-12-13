@@ -175,11 +175,15 @@ the centered 320-pixel origin; a bonus-stage HUD uses zero.
 
 ### Boss encounters and entry supplies
 
-`RunStep.bossArenaActive()` reports the native boss ID or flag at the end of the step.
-In Sonic 2 it becomes true on the frame the native camera-lock sequence sets the boss ID
-and stays true until the next level load. For example, Emerald Hill sets it when the
+`RunStep.bossArenaActive()` reports the live encounter at the end of the step.
+Most Sonic 2 fights start when the camera-lock sequence sets the boss ID
+and keep it until the next level load. For example, Emerald Hill sets it when the
 arena's horizontal bounds lock, while Aquatic Ruin sets it when the approach locks the
-left bound ahead of the final arena lock. Sonic 1 clears its ID on the boss's own release
+left bound ahead of the final arena lock. Wing Fortress uses the laser
+case's music fade. The Death Egg keeps a single ID, so the signal drops on
+Silver Sonic's defeat and rises at the robot's arena lock. The repeated
+runway never reports the old fight as active.
+Sonic 1 clears its ID on the boss's own release
 path or at the prison, depending on the fight. Sonic 3&K clears its flag at the native
 unlock or event update. `afterStep` sees each change on the step that writes the flag.
 
@@ -191,13 +195,12 @@ Sonic 3&K act boss confirms defeat when its last hit flash ends. In Sonic 2 the
 game also has a separate flag for escape. The defeat pulse is already over when the escape
 begins and `actComplete()` follows its usual prison or end-of-act timing.
 
-The shared defeat path covers the eight Sonic 2 zone bosses from Emerald Hill through
-Metropolis (EHZ, CPZ, ARZ, CNZ, HTZ, MCZ, OOZ and MTZ) and bosses in other games that confirm
-defeat through the same path, including Sonic 1 Green Hill. Encounters still awaiting a
-defeat signal include Sonic 1 Final Zone's cylinder retraction, Labyrinth 3's chase and
-Scrap Brain 2's cutscene, Sonic 2's Death Egg Robot, Sonic 3&K bosses outside the shared
-defeat path (including IceCap's bosses, the Marble Garden end boss, Hidden Palace, Death Egg
-and Doomsday), and all Sonic CD bosses. Hosted race arenas leave both signals false.
+The defeat pulse covers the eleven Sonic 2 encounters and the seven
+Sonic 1 encounters. Labyrinth's chase also resolves by reaching the
+summit. Scrap Brain resolves when Eggman commands the floor to collapse.
+Final Zone reports the last hit on the exposed cylinder. Hosted race
+arenas leave both signals false. Check support in the game owner before
+relying on either signal for other fights.
 
 From `onLevelReady`, call `RunHandle.setPlayerLoadout(rings, shield)` to give the main player
 entry supplies before their first step. The call takes effect immediately on the engine
@@ -229,13 +232,19 @@ between steps in a loaded act. Supply flat ROM terrain at the departure floor an
 strip that covers the current camera. Use native layout-block
 boundaries for `left` and `right`. A source can span whole layout columns, or select a
 16-pixel-aligned slice inside one column whose width divides the layout block. The
-engine repeats that terrain, retires arena objects in the strip, and opens the horizontal
-camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
+engine repeats that terrain, retires arena objects, hides placed rings and
+disables their collection on the strip. If the source column includes a
+barrier, use the six-argument constructor with a final `floorY` set to the
+16-pixel row that starts the floor. This clears the rows above that surface
+for drawing and collision. Zero keeps the whole column.
+The strip opens the horizontal camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
 whole viewport fits and subtracting one repeat stays inside the strip. The engine
 shifts the team and its position history with the camera and keeps the outgoing
 background moving through each wrap.
 
-After starting the runway, call `prepareEncounter(encounter)` to provide the
+Use a `RunHandle.Destination` for the continuous approach below. The
+original `RunHandle.Encounter` overload keeps the dissolve for existing
+hosts. In that path, call `prepareEncounter(encounter)` to provide the
 arrival early enough for a background crossfade. On a loader that supplies a
 preview, the engine starts the fade when it samples a completed build and reports
 `encounterReady()` after 22 level frames of crossfade. Keep stepping the run
@@ -260,9 +269,9 @@ take over on the next gameplay step. The host stays active and retries start at 
 `onLevelReady` still announces full loads such as retries. Record runway and advance
 commands with their step numbers if you replay a hosted attempt.
 
-### Running into a different cartridge
+### Running into the next arena
 
-For a cartridge change, wrap the encounter in a
+For a continuous approach within or across cartridges, wrap the encounter in a
 `RunHandle.Destination(gameId, encounter)`. Use the overload with an
 `apparentAct` when the boss runs on later act data before the tally.
 For example, Angel Island's first boss runs on the second map with the first
@@ -306,7 +315,7 @@ driver and waits for the same stride again. Do not resubmit the encounter
 or start its clock on acceptance. A device that rejects the destination
 profile ends the hosted run with `ABORTED` before the old world retires.
 
-For a different cartridge, `encounterReady()` includes the player's
+With a `Destination`, `encounterReady()` includes the player's
 running stride. Run on the level strip at full speed. A completed load
 can wait through a jump, a roll or a turn until the next steady run.
 A carried plain shield also finishes whole animation cycles. This keeps
@@ -320,6 +329,22 @@ from the right. The final column depends on the native introduction.
 These captures use a fixed status panel to isolate terrain movement.
 
 ![Three approaches from publication through an attackable boss](images/continuous-runway.png)
+
+If two fights share a live corridor, call `handle.startLinkedApproach()`
+between steps once the first fight resolves. The original terrain,
+retry position, event script and objects stay live. No new build is
+submitted. The next native lock ends the timing hold. For example,
+Silver Sonic and the Death Egg Robot share one act. The host can hold
+directional input during the rest card, then let the player follow
+Eggman to the robot. Keep the original retry supplies and undo the
+first split on a retry of the pair.
+
+The first five rows below show the rest card, the change of ownership
+on flat ground, the join and the destination. The last row follows
+the same actor through the corridor and into the second room. The
+dark edges in the last column are outside the locked arena.
+
+![Five continuous approaches and a linked corridor at 426 pixels](images/continuous-cartridges.png)
 
 ### Timing and drawing a runway
 

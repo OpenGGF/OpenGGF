@@ -103,6 +103,7 @@ public final class HostedGameHandoff {
 
     private CompletableFuture<Prepared> submit(DriverPreparation audio) {
         var services = EngineServices.current();
+        var banks = new PreparedLevelGraphics.Reservation(services.graphics());
         var timing = GameServices.level().getWorldSession().loadTimeSimulationMode();
         var policy = GameServices.level().runPolicy();
         var resolver = services.moduleResolutionService();
@@ -133,7 +134,7 @@ public final class HostedGameHandoff {
             var session = new SessionManager.PreparedGameplay(root, module, source, save, timing);
             return session.assemble(policy, mode -> {
                 prepareInput.accept(mode.getWorldSession());
-                return prepare(mode, session, rom, audio, shield, colours);
+                return prepare(mode, session, rom, audio, shield, colours, banks);
             });
         });
     }
@@ -152,7 +153,8 @@ public final class HostedGameHandoff {
 
     private Prepared prepare(GameplayModeContext mode, SessionManager.PreparedGameplay session, Rom rom,
                              DriverPreparation audio,
-                             ObjectSpriteSheet shield, Palette colours) throws Exception {
+                             ObjectSpriteSheet shield, Palette colours,
+                             PreparedLevelGraphics.Reservation banks) throws Exception {
         com.openggf.level.resources.HostedEntryLinkage.prepare(
                 Carry.class, RunwayApproach.View.class, LevelRunway.Arrival.class,
                 LevelFrameRuntimeAccess.RunwayJoin.class,
@@ -207,7 +209,7 @@ public final class HostedGameHandoff {
         };
         var entry = new Entry(module, source, game, level);
         var manager = mode.getLevelManager();
-        var graphics = PreparedLevelGraphics.prepare(manager.graphicsManager, () -> {
+        var graphics = banks.prepare(() -> {
             manager.preparedLoads.assembleHostedEntry(manager, entry, arrival);
             manager.writeApparentAct(apparentAct);
             if (module.getPhysicsProvider() instanceof com.openggf.game.internal.NativePlayerSpeedPolicy speeds) {

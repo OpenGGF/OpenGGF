@@ -287,6 +287,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             }
             state.yVel = DESCENT_SPEED;
             state.xVel = 0;
+            // ObjC5_CaseStart (s2.asm:81422-81445) fades the music without setting Current_Boss_ID.
+            services().gameState().setHostedBossArena(true);
             actionTimer = DESCEND_TIMER; // $5A
             // Shipped PlaySound route: SFX admission may crowd out this fade.
             services().playSfx(0xF9);

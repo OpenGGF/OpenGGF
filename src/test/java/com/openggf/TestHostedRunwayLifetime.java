@@ -77,6 +77,17 @@ class TestHostedRunwayLifetime {
         fail("no outgoing actor");
     }
 
+    @Test void nativeShieldCoversSonicAsHeRunsAcrossTheJoin() {
+        waitForStride();
+        var overlaps = probe.new ShieldOverlap();
+        assertTrue(handle.advanceEncounter(target));
+        for (int tick = 0; tick < 100; tick++) {
+            step(session, INPUT_RIGHT);
+            if (overlaps.check(session.render()) > 0) return;
+        }
+        fail("no contrasting shield and body pixels in the last 24 pixels of the strip");
+    }
+
     private void waitForStride() {
         for (int i = 0; i < 360 && !handle.encounterReady(); i++) {
             step(session, INPUT_RIGHT);
@@ -182,12 +193,69 @@ class TestHostedRunwayLifetime {
         assertFalse(probe.retainingRunner());
     }
 
+    @Test void parallaxUsesTheLastOf240LogicalLines() {
+        session.renderFrame();
+        var pass = new com.openggf.level.render.ScenePresentationPass();
+        var graphics = GameServices.graphics();
+        int width = 320, height = 240;
+        var ground = new com.openggf.level.render.ZonePictureSource.Picture(16, height * 2, new int[32 * height]);
+        var scroll = new int[height];
+        try {
+            pass.prepareRunway(graphics, width, height);
+            pass.retainRunway(graphics, ground, null, 0, 0, scroll, width, height);
+            scroll[height - 1] = -16;
+            pass.retainRunway(graphics, ground, null, 0, 16, scroll, width, height);
+            pass.drawRunway(graphics, width, 0, 0, 120, 16, width, height, null, 0, 0);
+            var first = com.openggf.graphics.ScreenshotCapture.captureFramebuffer(width, 224);
+            pass.drawRunway(graphics, width, 7, 0, 120, 16, width, height, null, 0, 0);
+            var second = com.openggf.graphics.ScreenshotCapture.captureFramebuffer(width, 224);
+            assertEquals(org.lwjgl.opengl.GL11.GL_NO_ERROR, org.lwjgl.opengl.GL11.glGetError());
+            // The surface is 224 pixels tall, so the last output row samples logical line 239.
+            int moved = 0;
+            for (int x = 0; x < width - 7; x++) {
+                assertEquals(first.argb(x, 222), second.argb(x, 222));
+                assertEquals(first.argb(x + 7, 223), second.argb(x, 223));
+                if (first.argb(x, 223) != second.argb(x, 223)) moved++;
+            }
+            assertTrue(moved > 0, "line 239 should scroll independently of the previous row");
+        } finally {
+            pass.cleanup();
+        }
+    }
+
+    @Test void donorOpenedByTheLevelWorkerSurvivesPublication() throws Exception {
+        var donorFile = RomTestUtils.ensureSonic1RomAvailable();
+        assumeTrue(donorFile != null);
+        GameServices.configuration().setSessionOverride(GameId.S1.romGame().configurationKey(), donorFile.getAbsolutePath());
+        var engine = GameServices.rom();
+        var outgoing = SessionManager.getCurrentWorldSession();
+        var next = engine.getSecondaryRom("s3k");
+        var module = com.openggf.game.GameModuleRegistry.createStockModule(GameId.S3K);
+        var source = com.openggf.game.StockGameDataSources.pinned(next, module);
+        var save = com.openggf.game.save.SaveSessionContext.noSave("s3k",
+                new com.openggf.game.save.SelectedTeam("sonic", java.util.List.of()), AIZ.zone(), AIZ.act());
+        try (var build = new SessionManager.PreparedGameplay(module, module, source, save,
+                outgoing.loadTimeSimulationMode())) {
+            var donor = PreparedLevelWorkerTestSync.assemble(() ->
+                    build.assemble(GameplayRunPolicy.isolatedAct(), mode -> {
+                        assertSame(next, GameServices.rom().getRom());
+                        return GameServices.rom().getSecondaryRom("s1");
+                    }));
+            var title = donor.readDomesticName();
+            build.install(outgoing);
+            engine.setRom(next);
+            assertTrue(donor.isOpen());
+            assertEquals(title, donor.readDomesticName(), "a live renderer can still read its donor");
+            assertSame(donor, engine.getSecondaryRom("s1"));
+        }
+    }
+
     @Test void twoReadersServeTheWholeRoundTrip() throws Exception {
         var readers = GameServices.rom();
         var first = readers.getRom();
         var second = readers.getSecondaryRom("s3k");
         assertNotSame(first, second);
-        try (var borrow = com.openggf.data.RomManager.forPreparedLoad(second)) {
+        try (var borrow = readers.forPreparedLoad(second)) {
             assertSame(second, borrow.getRom());
         }
         assertTrue(second.isOpen());
