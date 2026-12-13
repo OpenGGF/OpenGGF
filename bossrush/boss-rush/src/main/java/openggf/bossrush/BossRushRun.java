@@ -20,6 +20,7 @@ final class BossRushRun implements RunHost {
     private final BossRushSettings settings;
     private final List<BossRushEncounter> route;
     private final Entry startingEntry;
+    private final int finalGroupStart;
     private final List<Split> splits = new ArrayList<>();
     private final Map<BossRushEncounter, Integer> clearedBestSplits = new HashMap<>();
     private final BossRushRecords.Bests previousBests;
@@ -46,6 +47,9 @@ final class BossRushRun implements RunHost {
         this.settings = settings;
         this.previousBests = previousBests;
         this.route = List.copyOf(route);
+        int last = route.size() - 1;
+        while (last > 0 && route.get(last).linked()) last--;
+        finalGroupStart = last;
         remainingLives = settings.lives();
         startingEntry = new Entry(Math.max(settings.rings(), route.getFirst().minimumRings()), null,
                 BossRushRestStop.Stock.full());
@@ -86,10 +90,11 @@ final class BossRushRun implements RunHost {
     public boolean admitStep(RunInput input) {
         if (startsRunway()) {
             var next = route.get(encounterIndex + 1);
-            var carry = encounterIndex + 2 == route.size() ? settings.finalCarry() : BossRushSettings.Carry.ALL;
-            // The last card must not spend shared stock on excluded supplies.
-            // Apply this before the outgoing actor and its shield are captured.
-            if (carry != BossRushSettings.Carry.ALL) {
+            // Linked fights share a retry point. Apply the filter once, on
+            // arrival at the first of them. Keep excluded supplies off the
+            // later stops without stripping items earned during the fight.
+            var carry = encounterIndex + 1 >= finalGroupStart ? settings.finalCarry() : BossRushSettings.Carry.ALL;
+            if (encounterIndex + 1 == finalGroupStart && carry != BossRushSettings.Carry.ALL) {
                 handle.setPlayerLoadout(carry.rings ? handle.playerRings() : 0, carry.shield ? handle.playerShield() : null);
             }
             if (next.linked()) {

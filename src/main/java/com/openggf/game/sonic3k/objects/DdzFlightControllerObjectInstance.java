@@ -141,7 +141,9 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
             // box and its art. Walk to the edge before ticking the launch.
             if (LevelFrameRuntimeAccess.beforeRunwayEntrance(services().levelManager(), player.getCentreX())) {
                 Camera camera = services().camera();
-                int stride = player.getGSpeed() >> 8;
+                // Object control owns this step. A stop, reversal or jump
+                // after publication cannot supply the scripted walk's speed.
+                int stride = Math.max(1, player.getMax() >> 8);
                 NativePositionOps.writeXPosPreserveSubpixel(player, player.getCentreX() + stride);
                 camera.setX((short) (camera.getX() + stride));
                 return;

@@ -159,7 +159,7 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         }
 
         Departure upperDeck(int sourceX, int width, int floorY) {
-            return new Departure(lockedCameraMaxX, minPlayerX, runway, repeatWidth, false,
+            return new Departure(lockedCameraMaxX, minPlayerX, runway, repeatWidth, onResolution,
                     new RunHandle.Runway(sourceX, width, runway.left(), runway.right(), runway.wrapCameraX(), floorY));
         }
 

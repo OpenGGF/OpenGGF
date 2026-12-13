@@ -388,7 +388,9 @@ the actual floor after defeat. In Death Egg the next room starts with
 a walk on moving platforms. The robot and the chase share a retry,
 so neither the room nor the chase controller should reload in between.
 Sonic then runs off the deck into flight. Apply inventory restrictions
-before the last stop and the flight's minimum ring count after it.
+before entering the last fight or linked pair. Keep the same entry
+loadout for retries. Apply the flight's minimum ring count after
+the final stop.
 
 ![Death Egg exits, the giant, the chase and flight into The Doomsday](images/late-finales.png)
 

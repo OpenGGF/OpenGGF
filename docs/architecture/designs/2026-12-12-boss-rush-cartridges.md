@@ -1267,8 +1267,9 @@ different arrivals.
 | Giant Eggman Robo → chase | 30/CD | — | The native walk crosses a floor made of objects. Tails finishes at the escape ship. |
 | The Doomsday | 5140/EC, Sonic only | — | Run off the track into the flight lane. Steer into the pursuit after the missile phase. |
 
-The last transfer applies **Carry into Final Boss** to rings and
-shields before offering supplies. All keeps existing records. Each
+The transfer into the final fight or linked pair applies **Carry
+into Final Boss** to rings and shields before offering supplies.
+A pair has one entry loadout and retry point. All keeps existing records. Each
 other rule has its own key. Spelling out the shield suffix took
 65 characters for a total with 50 rings, 99 lives, restart and
 restock. The real scene store rejected it at 64. A short carry code
@@ -1341,6 +1342,33 @@ in segment 2 at input 12780 with the second Angel Island map loaded.
 Running `TestS3kKnucklesSuperEmeraldRunChain` alone at `41b5ccbe8d`
 reported the same segment, input and level identity. This inherited
 replay discrepancy remains open.
+
+### Review of the later routes
+
+On `e77a7ebd8a`, nine of thirteen targeted cases failed. The final
+carry choice came one fight late for three Silver Sonic cases and
+both the Knuckles and Tails finales. Resolve the start of the last
+linked group once. Filter its loadout before preparing the transfer
+and keep restricted items off every stop in the group. Death in the
+corridor pair now restores the choice made before Silver Sonic.
+
+Admission normally requires a running stride. The controlled flight
+entry itself also needs to work if that speed is gone. Three cases
+supply a stop, an airborne stop and a reversal after publication.
+The controller advances at the runner's top speed and then follows
+its launch arc. Only a positioned flight owns wide margins.
+The giant walk still holds the collapse script, but the display
+window, queued art and shake have to advance. An approach update
+left the old window at 6C0 after it had moved to 6D0.
+
+The suspected clamp during a late opening did not reproduce.
+`Camera.setXAfterRenderCopy` and `setXCopy` write the coordinates
+directly. In `TestRunwayForegroundStrip`, a lock at 650 and a copy
+at 640 rebase to 3D0 and 3C0 with the player at 480 after five
+repeats. Checking the rider only after rebasing also covers a chase
+that ends past the map. In both viewport checks the camera reached
+B0B before the runway opened and returned inside the finite strip
+with the runner still visible. The order stays unchanged.
 
 ## Earlier handoff prototype
 

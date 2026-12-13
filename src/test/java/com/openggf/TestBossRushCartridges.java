@@ -94,9 +94,15 @@ class TestBossRushCartridges extends BossRushSceneFixture {
     @CsvSource({"ALL,23,true", "RINGS,23,false", "SHIELD,0,true", "NONE,0,false"})
     void carryOnlyIntoLastFight(String carry, int rings, boolean shield) throws Exception {
         boot(false, List.of("s2"));
-        open(BossRushTestDriver.finale("sonic", carry, "DEZ1", "DEZ2"));
-        approach("DEZ1");
+        open(BossRushTestDriver.finale("sonic", carry, "EHZ", "DEZ1", "DEZ2"));
+        approach("EHZ");
         driver.handle.setPlayerLoadout(23, com.openggf.game.ShieldType.BASIC);
+        resolve("EHZ");
+        depart("EHZ");
+        approach("DEZ1");
+        var carried = shield ? com.openggf.game.ShieldType.BASIC : null;
+        assertEquals(rings, driver.handle.playerRings(), "apply carry before the corridor pair");
+        assertEquals(carried, driver.handle.playerShield());
         resolve("DEZ1");
         input.handleKeyEvent(right, GLFW_PRESS);
         advanceUntil(driver::restStopVisible, 1250, "final card");
@@ -105,12 +111,16 @@ class TestBossRushCartridges extends BossRushSceneFixture {
         assertFalse(driver.restStopVisible());
         approach("DEZ2");
         assertEquals(rings, driver.handle.playerRings());
-        assertEquals(shield ? com.openggf.game.ShieldType.BASIC : null, driver.handle.playerShield());
+        assertEquals(carried, driver.handle.playerShield());
         killPlayer();
-        advanceUntil(() -> driver.loads == 2, 750, "retry before the carry rule");
-        assertEquals(3, driver.handle.playerRings());
-        assertNull(driver.handle.playerShield());
-        assertTrue(driver.splitFrames().isEmpty());
+        advanceUntil(() -> driver.loads == 2, 750, "retry at the filtered entry to Silver Sonic");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+        assertEquals(0x170, player().getCentreX());
+        assertEquals(1, driver.splitFrames().size());
+        approach("DEZ1");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
     }
 
     @ParameterizedTest

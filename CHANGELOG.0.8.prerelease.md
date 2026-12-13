@@ -84,7 +84,9 @@ under the matching area heading; see the
   starting rings, lives and whether a death retries the current arrival or starts
   the route again. Rings, shield and lives carry between encounters.
   **Carry into Final Boss** lets you keep both rings and shield, either
-  one or neither. Each choice has its own personal bests. Each runway
+  one or neither. A linked finale uses the choice from its first
+  encounter, including on retries. Each choice has its own personal
+  bests. Each runway
   has an untimed rest stop. Restock offers a plain shield and three rings at each
   stop. Shared stock draws from ten rings and three plain shields across the run.
   The card opens on the just-cleared split and waits for a fresh button press.
