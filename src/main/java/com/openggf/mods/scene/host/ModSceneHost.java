@@ -3,6 +3,8 @@ package com.openggf.mods.scene.host;
 import com.openggf.control.InputActionMasks;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.catalog.StockGameCatalog;
+import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.control.InputHandler;
@@ -30,7 +32,9 @@ import com.openggf.mods.scene.host.music.SceneMusicFactory;
 import com.openggf.mods.scene.host.network.ManagedSceneNetwork;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.lwjgl.glfw.GLFW;
@@ -388,6 +392,9 @@ public final class ModSceneHost {
         private final String owner;
         private final SceneServices services;
         private final SceneArt art;
+        // Master-title entries have no running module. Keep each requested
+        // cartridge independent of the gameplay sessions launched by this visit.
+        private final Map<String, SceneRomLibrary> titleArt = new HashMap<>();
         private final SceneAudio audio;
         private final SceneStorage storage;
         private final com.openggf.mods.scene.SceneGameplay gameplay;
@@ -468,8 +475,9 @@ public final class ModSceneHost {
 
                 @Override
                 public List<String> availableGames() {
-                    return services != null && services.romLibrary() != null
-                            ? services.romLibrary().availableGames() : SceneArt.super.availableGames();
+                    if (services != null && services.romLibrary() != null) return services.romLibrary().availableGames();
+                    if (gameplay == null || rom() != null) return SceneArt.super.availableGames();
+                    return gameplay.availableGames().stream().filter(StockGameCatalog.cartridgeCodes()::contains).toList();
                 }
 
                 @Override
@@ -480,8 +488,24 @@ public final class ModSceneHost {
 
                 @Override
                 public SceneRomArt rom(String gameId) {
-                    return services != null && services.romLibrary() != null
-                            ? services.romLibrary().rom(gameId) : SceneArt.super.rom(gameId);
+                    if (services != null && services.romLibrary() != null) return services.romLibrary().rom(gameId);
+                    if (gameplay == null || rom() != null || !availableGames().contains(gameId)) {
+                        return SceneArt.super.rom(gameId);
+                    }
+                    // availableGames() checks that this visit is live and on its engine thread.
+                    var library = titleArt.get(gameId);
+                    if (library == null) {
+                        try {
+                            var identity = GameId.fromCode(gameId).romGame().identity();
+                            var reader = GameServices.rom().openLogicalRom(identity);
+                            library = SceneRomLibrary.openReaders(Map.of(gameId, reader));
+                            titleArt.put(gameId, library);
+                        } catch (IOException | IllegalStateException unavailable) {
+                            LOG.log(Level.WARNING, "Title scene art unavailable for " + gameId, unavailable);
+                            return null;
+                        }
+                    }
+                    return library.rom(gameId);
                 }
             };
             this.audio = new SceneAudio() {
@@ -649,6 +673,8 @@ public final class ModSceneHost {
                     if (donorMusic != null) donorMusic.close();
                 } finally {
                     if (services != null && services.romLibrary() != null) services.romLibrary().close();
+                    titleArt.values().forEach(SceneRomLibrary::close);
+                    titleArt.clear();
                 }
             }
         }

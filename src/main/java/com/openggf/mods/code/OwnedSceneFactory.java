@@ -164,6 +164,12 @@ public final class OwnedSceneFactory {
             }
 
             @Override
+            public void drawRunwayJoin(com.openggf.mods.ui.LevelOverlayCanvas canvas,
+                                       com.openggf.mods.run.RunHandle.RunwayJoin join) {
+                boundary.run(ownerModId, () -> host.drawRunwayJoin(canvas, join));
+            }
+
+            @Override
             public void drawOverlay(com.openggf.mods.ui.LevelOverlayCanvas canvas) {
                 boundary.run(ownerModId, () -> host.drawOverlay(canvas));
             }

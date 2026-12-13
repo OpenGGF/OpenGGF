@@ -55,6 +55,13 @@ public interface RunHost {
         return List.of();
     }
 
+    /**
+     * Decorate a visible runway join between the level sprites and the HUD.
+     * The same displayed edge clips the two HUDs during a world change.
+     */
+    default void drawRunwayJoin(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
+    }
+
     /** Draws screen-space presentation above the level and stock HUD. */
     default void drawOverlay(LevelOverlayCanvas canvas) {
     }

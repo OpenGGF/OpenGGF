@@ -2521,6 +2521,16 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         return Sonic3kMonitorObjectInstance.breaksUprightMonitor(player);
     }
 
+    // Hold the mirrored Eggman frame from AniRaw_EndSigns1 (sonic3k.asm:176568-176569).
+    // Child1_EndSignStub (sonic3k.asm:176555-176558) sits $18 below the face.
+    // ObjDat_SignpostStub (sonic3k.asm:176545-176549) extends 8 pixels to the ground.
+    private static final List<SignPiece> SUPPLY_SIGN = List.of(
+            new SignPiece(com.openggf.game.sonic3k.Sonic3kObjectArtKeys.END_SIGN, 3, 32),
+            new SignPiece(com.openggf.game.sonic3k.Sonic3kObjectArtKeys.SIGNPOST_STUB, 0, 8));
+
+    @Override
+    public List<SignPiece> supplySign() { return SUPPLY_SIGN; }
+
     @Override
     public SupplyPlatform supplyPlatform(int zone, int act) {
         return switch (zone) {

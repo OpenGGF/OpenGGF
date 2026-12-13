@@ -7,6 +7,10 @@ public interface MutatorPlacementClassifier {
     MonitorContent monitorContent(ObjectSpawn spawn);
     boolean isRingPlacement(ObjectSpawn spawn);
 
+    /** Stationary artwork only. The room never spawns a goal or runs its touch routine. */
+    record SignPiece(String artKey, int frame, int aboveFloor) { }
+    default java.util.List<SignPiece> supplySign() { return java.util.List.of(); }
+
     record MonitorBody(SolidObjectParams bounds, boolean monitorSides) { }
     /**
      * A stationary native placement. Some objects have no stationary subtype.

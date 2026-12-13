@@ -283,10 +283,9 @@ class TestHostedCartridgeHandoff {
         session.enableAudio();
         session.boot(rom.toPath(), spec.zone(), spec.act(), settings);
         SessionManager.getCurrentGameplayMode().beginGameplayRun(spec.policy(), spec.zone(), spec.act());
-        RunHandle[] owner = new RunHandle[1];
-        RunHandle handle = owner[0] = session.loop().beginHostedRun(spec, new RunHost() {
-            @Override public void drawOverlay(com.openggf.mods.ui.LevelOverlayCanvas canvas) {
-                openggf.bossrush.BossRushTestDriver.drawRunStatus(canvas, 856, session.player().getRingCount(), 3, owner[0].runwayJoin());
+        RunHandle handle = session.loop().beginHostedRun(spec, new RunHost() {
+            @Override public void drawRunwayJoin(com.openggf.mods.ui.LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
+                openggf.bossrush.BossRushTestDriver.drawBarrier(canvas, join);
             }
             @Override public void onLevelReady(RunLevelStart start) {
                 var player = session.player();
@@ -309,7 +308,7 @@ class TestHostedCartridgeHandoff {
     }
 
     static void equipRunner(RunHandle handle) {
-        handle.setHudProfile(new com.openggf.level.objects.HudProfile(List.of()));
+        handle.setHudLives(3);
         handle.setHudTime(856);
         handle.setHudTimeHundredths(true);
         handle.setPlayerLoadout(17, ShieldType.BASIC);

@@ -1,0 +1,181 @@
+package openggf.bossrush;
+
+import com.openggf.mods.scene.RomSpriteRequest;
+import com.openggf.mods.scene.SceneArt;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneImage;
+import com.openggf.mods.scene.SceneRomArt;
+import com.openggf.mods.ui.CompactFont;
+
+import static com.openggf.mods.scene.RomSpriteRequest.Compression.*;
+import static com.openggf.mods.ui.MenuTheme.GOLD;
+
+/** A scene-owned snapshot of the finishing cartridge's results graphics. */
+record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
+    static BossRushTally load(SceneArt art, BossRushRun run) {
+        // The last completed fight on a clear, the unfinished fight on a loss.
+        var route = run.route();
+        var result = run.result();
+        var encounter = route.get(Math.min(result.splits().size(), route.size() - 1));
+        return load(art, encounter.gameId(), run.settings().character(), result.cleared());
+    }
+
+    static BossRushTally load(SceneArt art, String game, BossRushSettings.Character runner, boolean cleared) {
+        if (art == null) return null;
+        SceneRomArt rom = art.rom(game);
+        if (rom == null) return null;
+        // Operands from Sonic1RomProfile and Sonic2RomAddresses. Use them only
+        // with the exact cartridge revision they describe.
+        return switch (rom.romSha1()) {
+            case "6ddb7de1e17e7f6cdb88927bd906352030daa194" -> sonic1(rom, cleared, true);
+            case "69e102855d4389c3fd1a8f3dc7d193f8eee5fe5b" -> sonic1(rom, cleared, false);
+            case "14dd06fc3aa19a59a818ea1f6de150c9061b14d4" -> sonic2(rom, runner, cleared, true);
+            case "8bca5dcef1af3e00098666fd892dc1c2a76333f9" -> sonic2(rom, runner, cleared, false);
+            case "cfbf98c36c776677290a872547ac47c53d2761d6" -> sonic3k(rom, runner, cleared);
+            default -> null;
+        };
+    }
+
+    private static BossRushTally sonic1(SceneRomArt rom, boolean cleared, boolean rev00) {
+        int[] palette = rom.palette(rev00 ? 0x23A8 : 0x23A0, 16);
+        // Nem_TitleCard (sonic.asm:4676) supplies M_Got_SonicHas (_maps/Title Cards.asm:185-195)
+        // and M_Got_Passed (_maps/Title Cards.asm:197-204). Spell TOTAL from the same
+        // alphabet, including T and L from M_Card_LZ (_maps/Title Cards.asm:46-55).
+        var font = rom.tiles(rev00 ? 0x38D5A : 0x39204, NEMESIS, 0, 35, 2, true, palette);
+        var title = cleared
+                ? join(8, letters(font, 0x3E, 0x32, 0x2E, 0x20, 8), letters(font, 0x1C, 0, 0x3E),
+                        letters(font, 0x36, 0, 0x3E, 0x3E, 0x10, 0xC))
+                : gameOver(rom, palette, rev00 ? 0x3A1CE : 0x3A678, rev00 ? 0xCBA4 : 0xD232);
+        return new BossRushTally(title, letters(font, 0x42, 0x32, 0x42, 0, 0x26),
+                hudDigits(rom, rev00 ? 0x1CADA : 0x1D2A6, palette));
+    }
+
+    private static SceneImage letters(SceneImage font, int... tiles) {
+        SceneImage[] word = new SceneImage[tiles.length];
+        for (int i = 0; i < tiles.length; i++) {
+            // Two vertically stacked tiles per column. I occupies just one column.
+            word[i] = font.crop(tiles[i] * 4, 0, tiles[i] == 0x20 ? 8 : 16, 16);
+        }
+        return join(0, word);
+    }
+
+    private static BossRushTally sonic2(SceneRomArt rom, BossRushSettings.Character runner,
+                                        boolean cleared, boolean rev00) {
+        // Pal_BGND (s2.asm:3910) includes both shared palette lines.
+        int[] palette = rom.palette(rev00 ? 0x29D6 : 0x29E2, 32);
+        // PlrList_ResultsTails (s2.asm:90025-90030) combines TitleCard at $580
+        // and ResultsText at $5B0 for MapUnc_EOLTitleCards (s2.asm:28824-28841).
+        var results = rom.sprites(RomSpriteRequest.of(0x7E86A, NEMESIS, 0x14CBC, 0)
+                .withTileOffset(0x5B0).withMappingFrameCount(10), palette);
+        SceneImage title;
+        if (cleared) {
+            // EOL_Sonic, EOL_Tails and EOL_Through (s2.asm:28844-28891) reuse
+            // N and O from the title card. Fill only the gaps in the results map.
+            var no = rom.tiles(0x7D22C, NEMESIS, 4, 4, 2, true, palette);
+            boolean tails = runner == BossRushSettings.Character.TAILS;
+            var got = results.frame(tails ? 2 : 0).image();
+            var through = results.frame(3).image();
+            var o = no.crop(16, 0, 16, 16);
+            if (!tails) {
+                got = insert(got, 16, o);
+                got = insert(got, 32, no.crop(0, 0, 16, 16));
+            }
+            title = join(8, insert(got, tails ? 93 : 96, o), insert(through, 48, o));
+        } else {
+            title = gameOver(rom, palette, 0x7B400, 0x14C6C);
+        }
+        // EOL_Total (s2.asm:28904-28910), omitting the score columns and trailing zero.
+        return new BossRushTally(title, results.frame(9).image().crop(0, 0, 44, 16),
+                hudDigits(rom, rev00 ? 0x4133C : 0x4134C, palette));
+    }
+
+    private static SceneImage insert(SceneImage line, int x, SceneImage letter) {
+        int[] row = line.pixels();
+        copyWord(letter, row, line.width(), x);
+        return new SceneImage(line.width(), line.height(), row);
+    }
+
+    private static BossRushTally sonic3k(SceneRomArt rom, BossRushSettings.Character runner, boolean cleared) {
+        // Obj_LevelResultsInit (sonic3k.asm:62557-62569) and loc_2DB1C (sonic3k.asm:62572-62585).
+        // Use the act-one name destination from loc_2DB58 (sonic3k.asm:62587-62592)
+        // and Pal_SonicTails (sonic3k.asm:200671-200673) after gameplay teardown.
+        int[] palette = rom.palette(0xA8A3C, 32);
+        var general = rom.sprites(RomSpriteRequest.of(0xD6A62, KOSINSKI_MODULED, 0x2F26A, 0)
+                .withTileOffset(0x520), palette);
+        SceneImage title;
+        if (cleared) {
+            var name = switch (runner) {
+                case SONIC -> character(rom, palette, 0x15B95C, 0x13);
+                case TAILS -> character(rom, palette, 0x39AB6A, 0x15);
+                case KNUCKLES -> character(rom, palette, 0xD67F0, 0x16);
+            };
+            title = join(8, name, general.frame(0x11).image(), general.frame(0x10).image());
+        } else {
+            title = gameOver(rom, palette, 0x191DE4, 0x2EDD0);
+        }
+        // Map_Results (sonic3k.asm:64315-64316) starts the digits at word_2F2E2.
+        // Crop word_2F332 (General/Sprites/Results/Map - Results.asm:82-85) to the TOTAL letters
+        // within one row, excluding the accent that extends into the preceding split.
+        var digits = new SceneImage[10];
+        for (int i = 0; i < digits.length; i++) digits[i] = general.frame(i + 1).image();
+        return new BossRushTally(title, general.frame(0xB).image().crop(0, 10, 40, 16), join(0, digits));
+    }
+
+    private static SceneImage character(SceneRomArt rom, int[] palette, int address, int frame) {
+        return rom.sprites(RomSpriteRequest.of(address, KOSINSKI_MODULED, 0x2F26A, 0)
+                .withTileOffset(0x578), palette).frame(frame).image();
+    }
+
+    // Hud_TimeRingBonus (_inc/HUD Update.asm:478-514 and s2.asm:88441-88474).
+    private static SceneImage hudDigits(SceneRomArt rom, int address, int[] palette) {
+        return rom.tiles(address, UNCOMPRESSED, 0, 10, 2, true, palette);
+    }
+
+    private static SceneImage gameOver(SceneRomArt rom, int[] palette, int art, int map) {
+        // Map_Over_internal (_maps/Game Over.asm:4-18), Obj39_MapUnc_14C6C (s2.asm:28816)
+        // and Map_GameOver (sonic3k.asm:64311-64312) all use the same 16-pixel gap.
+        var words = rom.sprites(RomSpriteRequest.of(art, NEMESIS, map, 0).withMappingFrameCount(2), palette);
+        return join(16, words.frame(0).image(), words.frame(1).image());
+    }
+
+    private static SceneImage join(int gap, SceneImage... words) {
+        int width = gap * (words.length - 1);
+        for (var word : words) width += word.width();
+        int[] row = new int[width * 16];
+        int x = 0;
+        for (var word : words) {
+            copyWord(word, row, width, x);
+            x += word.width() + gap;
+        }
+        return new SceneImage(width, 16, row);
+    }
+
+    private static void copyWord(SceneImage word, int[] row, int width, int x) {
+        int[] pixels = word.pixels();
+        for (int y = 0; y < 16; y++) {
+            System.arraycopy(pixels, y * word.width(), row, y * width + x, word.width());
+        }
+    }
+
+    void drawHeading(SceneCanvas canvas, String pages) {
+        String caption = "BOSS RUSH" + pages;
+        CompactFont.draw(canvas, caption, (canvas.width() - CompactFont.width(caption, 1)) / 2, 1, 1, GOLD);
+        canvas.draw(heading, (canvas.width() - heading.width()) / 2, 10);
+    }
+
+    void drawTime(SceneCanvas canvas, String time, int left, int x, int y) {
+        canvas.draw(total, left, y);
+        for (int i = 0; i < time.length(); i++) {
+            char c = time.charAt(i);
+            if (c == ':' || c == '.') {
+                if (c == ':') canvas.fill(x + 1, y + 4, 2, 2, GOLD);
+                canvas.fill(x + 1, y + 12, 2, 2, GOLD);
+                x += 4;
+            } else {
+                canvas.drawRegion(digits, (c - '0') * 8, 0, 8, 16, x, y, 8, 16, SceneDraw.plain());
+                x += 8;
+            }
+        }
+    }
+}

@@ -95,6 +95,22 @@ the outgoing level retains the last displayed time through its return fade. When
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
+Use `RunHandle.setHudLives(attempts)` when the run owns a stock of
+lives independently of the act. The HUD reads those lives and the
+player's held rings even while the act is paused for a stop. Without
+an explicit HUD profile the run gets all four stock rows, including
+the life icon on fast retries. Pass -1 to give the act back control.
+This changes presentation only. The run still decides when an
+attempt is spent. The stock TIME row adds room for a second minute
+digit once a hosted clock reaches ten minutes.
+
+During a prepared change, `drawRunwayJoin(canvas, join)` can draw a
+marker between the gameplay sprites and the HUD. Use `join.x()` as
+the edge in the full screen picture. The outgoing stock HUD remains
+to its left and the incoming HUD appears from that column onward.
+The two HUDs keep their respective palettes. Screen coordinates
+already include the widescreen inset and shake.
+
 ## The run policy
 
 `GameplayRunPolicy` is fixed when the run starts and survives retries:
@@ -143,6 +159,7 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 | `admitStep(RunInput)` | before every level step; return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
 | `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, boss arena and defeat signals, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
 | `ghosts()` | each frame: up to eight `GhostPose`s the engine draws translucently with stock character art in the correct sprite layer. A stock `appearance` draws a desaturated ghost; any other look draws it in that player's palette. A `nameplate` floats above it in the player's name colour (`NameFont`) and fades with it |
+| `drawRunwayJoin(LevelOverlayCanvas, RunHandle.RunwayJoin)` | draw a marker on a visible runway seam beneath the HUD |
 | `drawOverlay(LevelOverlayCanvas)` | screen-space drawing above the level and HUD (use `CompactFont`) |
 | `retryOnActCompletion()` | when a `RETURN_TO_HOST` run completes its act; return `true` to restart the act as a retry (`onLevelReady` follows) instead of ending the run. Defaults to `false` |
 | `onRunEnded(RunEndReason)` | once, just before control returns to your scene |
@@ -335,13 +352,15 @@ join, so its original camera and boss triggers keep their world positions.
 
 ![Native end sections, retained scenery and the next approaches](images/native-runway-banks.png)
 
-The four columns below show the publication step, 24 and 48 steps later,
-and the first attackable boss. At publication, the destination is still
-off screen. A moving support marks the join as the new terrain appears
-from the right. The final column depends on the native introduction.
-These captures use a fixed status panel to isolate terrain movement.
+The first column shows the publication step. The destination is still
+off screen. In the second column the support passes through the clock.
+The new cartridge's art and palette start at the join column.
+The last column shows the attackable boss after its native introduction.
+The test holds the time at 856 frames to make the digit change visible.
 
 ![Three approaches from publication through an attackable boss](images/continuous-runway.png)
+
+![The same three HUD changes at 426 pixels](images/runway-hud-426.png)
 
 ### Playable stops
 
@@ -485,6 +504,12 @@ together for 41 fights. The results let you page through the entire
 list of splits.
 
 ![Selecting games, crossing between all three pairs and reading the results](images/combined-routes.png)
+
+The results use the last fight's cartridge for the heading, total label and
+digits. The split list and comparisons use the scene's own text so even a
+49-fight run can show every encounter by name.
+
+![A win and a game over for each cartridge at both widths](images/cartridge-results.png)
 
 ### Timing and drawing a runway
 

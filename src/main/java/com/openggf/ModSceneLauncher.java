@@ -74,9 +74,8 @@ final class ModSceneLauncher {
     }
 
     /**
-     * Opens a mod's master-title entry scene. No game is loaded, so the scene has no ROM art;
-     * {@code gameplay} lets it launch stock runs, after which it is resumed. Both exits return
-     * to the master title.
+     * A master-title entry has no running game. Named cartridge art is opened on demand
+     * by the scene host for games offered by {@code gameplay}. Both exits return to the master title.
      */
     static void openTitleEntryScene(GameLoop gameLoop, long window, GraphicsManager graphics,
             int logicalWidth, int logicalHeight, com.openggf.mods.code.OwnedTitleEntry entry,

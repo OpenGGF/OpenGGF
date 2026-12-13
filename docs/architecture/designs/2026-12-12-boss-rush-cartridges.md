@@ -2052,6 +2052,107 @@ ran 472 checks at 320 and 355 at 426, all with the cartridges and
 surfaceless EGL, with no failures or skips. The two new pairs of
 pictures show the runner standing and rising through a platform.
 
+## Cartridge HUD and results
+
+The scoreboard reads the run's timed frames, current rings and
+remaining attempts. Score comes from the active world. Keep all
+four rows at the native anchor, including lives when the run owns
+retries. Selecting the stock rows leaves the act's timer, time-over,
+lives and ring publication alone. In particular a player can break a
+monitor while a linked encounter is held. Sample the live ring count
+for that picture without republishing the held sprite table. Keep
+the run's time and attempts on its final outgoing picture.
+
+The HUD uses the original score, time, ring and lives art. The
+cartridge time rows count one minute digit and two second digits.
+For hundredths multiply the frame within the second by 100 and
+divide by 60, rounding down. Keep exact frames for records and split
+deltas. Make room for further minute digits after 9:59. The normal
+act clock still saturates.
+
+* In the first game HUD_Update (_inc/HUD Update.asm:6-81) keeps
+  the subsecond count in the timer. Extend the display with the
+  cartridge's own digits. There is no separate competition row.
+* In the second game HudUpdate (s2.asm:87867-87930) drives the
+  ordinary timer. Both loc_410BC (s2.asm:88195-88202) for two players
+  and loc_41222 (s2.asm:88402-88431) read Art_Hud (s2.asm:88564).
+  Use these same cells and the cartridge punctuation.
+* In the third game Render_HUD (sonic3k.asm:17616-17675) and
+  UpdateHUD (sonic3k.asm:17708-17781) own ordinary play. Competition
+  skips these writes at loc_DE7E (sonic3k.asm:17848-17851).
+  Its timer takes five digits from word_37E2A (sonic3k.asm:74895-74905)
+  in word_37E90 (sonic3k.asm:74912-74920). The two punctuation pieces
+  sit eight pixels higher than the digits in that separate display.
+
+### How the barrier moves
+
+Use one displayed X for the bank, its support, the runner and the
+stock HUD. At the last source frame keep the outgoing HUD in its
+own transparent colour target. It retains the old palette after the
+atlas goes away. Transfer that picture with the runway. Render the
+destination HUD to the other target. At each pixel draw the first
+picture strictly left of the displayed column and the second picture
+from that column onward. Transparent points reveal the level. Both
+targets are available before publication. The support draws between
+the level sprites and the HUD so it cannot cover the counters.
+Moving back reverses the cut. Camera shake and the widescreen inset
+apply once. The join does not read a worker clock.
+
+### Stops and results
+
+The native goal face and stub are scenery. They cannot end the act,
+start a tally or award a bonus at the stop. Keep a single caption
+with the next name, last split and any remaining shared stock. These
+phrases and the shared-stock abbreviations have no goal mapping on
+the cartridges. The join marker also belongs to the route. It spans
+the exposed edges of both banks. Nothing interrupts a boss entrance
+for a title card.
+
+Returning to the master title retires the gameplay world. Use named
+art for the finishing cartridge on the scene visit. Limit title
+access to stock cartridges that the launcher actually offers. Release
+those readers on closing the visit. Read the clear heading or game
+over picture, total label and digits from the matching image. Keep
+the split comparisons, page number and buttons in the scene's own
+type. Those rows have no corresponding stock tally. An unrecognised
+revision still gets complete text results without guessing at offsets.
+
+### HUD verification on 13 December
+
+The first framing left a monitor behind RINGS in
+Spring Yard and Labyrinth. Reserving the extra space from the moment
+the runway opened put Sonic at screen Y 142 in Hill Top. Starting
+at room entry left Oil Ocean at 142. Keep the ordinary camera until
+the first platform reaches mid-screen. Then ease up to make space
+above both boxes. Both first wraps now have Sonic at 118, within the
+64 through 128 follow window of ScrollVerti (s2.asm:18144-18155).
+Check the moving boxes against the RINGS row on both sides of a stop.
+Check the sign face and its foot separately against their mappings.
+
+In the held Flying Battery room, drive a jump into the ring monitor.
+Compare the same picture with and without the HUD, before contact and
+on the hit tick. Match the native patterns for RINGS, lives and the
+competition timer at 320 and 426. The ring count increases by three.
+The clock and the held world's frame count stay put. During the
+approach a two-colour control checks every column, including a reversal,
+and the live capture checks the support and labels over the Final Zone wall.
+
+In the initial 4,212 focused checks, the level renderer's reference
+to the mod canvas failed both package ownership rules. All 34
+architecture checks passed on the base at `be8e275163`. Let the level
+own the draw position and pass the surface size to the run host.
+The host creates the canvas within its fault boundary. All 145
+affected checks then passed, including both rules.
+
+The final route and presentation run passed 198 checks at each
+width, with real movement and scripted hits on attackable bosses.
+All 178 panels in the eleven galleries matched the test frames.
+The wrong capture set and a single unframed PNG both failed as
+expected. To check the RGB pixels locally after capturing the corresponding
+routes, pass the diagnostics directory and gallery PNGs to
+`tools/modding/verify_boss_rush_panels.py`. It checks individual panels.
+The order, titles and choice of frames still need a visual review.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

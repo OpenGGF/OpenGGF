@@ -89,6 +89,68 @@ class TestEncounterDissolve {
         }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {320, 426})
+    void stockRowsTravelWithTheDisplayedEdgeIncludingBacktracking(int width) {
+        int height = 224;
+        try (var context = PresentationOffscreenTestContext.openConfigured(width, height, CORE_41)) {
+            var graphics = new GraphicsManager();
+            var source = new ScenePresentationPass();
+            var destination = new ScenePresentationPass();
+            try {
+                glViewport(0, 0, width, height);
+                graphics.setViewport(0, 0, width, height);
+                glDisable(GL_DITHER);
+                clear(0, 0, 1);
+                source.prepareRunway(graphics, width, height);
+                source.retainTerrain();
+                var old = source.runwayHud(graphics, width, height, null);
+                old.beginCommand().execute(0, 0, width, height);
+                drawHudRow(width, 8, 1, 0);
+                old.endCommand().execute(0, 0, width, height);
+                var first = ScreenshotCapture.captureFramebuffer(width, height);
+                assertEquals(0xffff0000, first.argb(18, 9));
+                assertEquals(0xff0000ff, first.argb(18, 15));
+
+                destination.takeTerrainFrom(source);
+                source.cleanup();
+                var cancelled = destination.runwayHud(graphics, width, height, 100);
+                var begin = cancelled.beginCommand();
+                begin.execute(0, 0, width, height);
+                begin.unwindAfterFailure(0, 0, width, height);
+                assertArrayEquals(first.pixels(), ScreenshotCapture.captureFramebuffer(width, height).pixels());
+                for (int edge : new int[]{width + 4, width - 1, width / 2, 99, 78, 79, 80, 1, 0, -4}) {
+                    clear(0, 0, 1);
+                    var next = destination.runwayHud(graphics, width, height, edge);
+                    next.beginCommand().execute(0, 0, width, height);
+                    drawHudRow(width, 10, 0, 1);
+                    next.endCommand().execute(0, 0, width, height);
+                    var image = ScreenshotCapture.captureFramebuffer(width, height);
+                    for (int x = 0; x < width; x++) {
+                        boolean outgoing = x < edge;
+                        assertEquals(outgoing ? 0xffff0000 : 0xff0000ff, image.argb(x, 8));
+                        assertEquals(outgoing ? 0xffff0000 : 0xff00ff00, image.argb(x, 11));
+                        assertEquals(outgoing ? 0xff0000ff : 0xff00ff00, image.argb(x, 13));
+                        assertEquals(0xff0000ff, image.argb(x, 15));
+                    }
+                }
+                destination.releaseRetainedTerrain();
+                assertFalse(destination.hasRetainedTerrain());
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                source.cleanup();
+                destination.cleanup();
+            }
+        }
+    }
+
+    private static void drawHudRow(int width, int top, float red, float green) {
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(0, 224 - top - 4, width, 4);
+        clear(red, green, 0);
+        glDisable(GL_SCISSOR_TEST);
+    }
+
     private static void assertTerrainColour(int frame, int colour) {
         int red = (colour >>> 16) & 255;
         int blue = colour & 255;

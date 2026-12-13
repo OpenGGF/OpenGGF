@@ -25,6 +25,7 @@ final class BossRushScene implements ModScene {
     private BossRushRecords records;
     private BossRushRecords.Bests previousBests;
     private BossRushRun.Result result;
+    private BossRushTally tally;
     private int resultSelection;
     private int resultPage;
     private boolean saved;
@@ -142,6 +143,7 @@ final class BossRushScene implements ModScene {
         if (reason == RunEndReason.LEFT && run != null && run.result() != null) {
             result = run.result();
             saved = records.save(settings, result);
+            tally = BossRushTally.load(ctx.art(), run);
             resultSelection = 0;
             resultPage = 0;
         }
@@ -158,7 +160,7 @@ final class BossRushScene implements ModScene {
         String confirm = ctx.buttonLabel(ButtonPrompts.Button.A, controller).orElse(controller ? "A" : "ENTER");
         if (result != null) {
             BossRushPresentation.drawResults(canvas, result, previousBests, saved, resultSelection,
-                    resultPage, confirm, back);
+                    resultPage, confirm, back, tally);
             return;
         }
         SceneMenuChrome.page(canvas, "BOSS RUSH");

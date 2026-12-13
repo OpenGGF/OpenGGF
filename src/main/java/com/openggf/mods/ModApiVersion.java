@@ -273,6 +273,8 @@ public final class ModApiVersion {
     // RunHandle.Destination identifies the cartridge, apparent act and optional flat lead-in.
     // RunHandle.StopView reports the local runner and monitor hit during a walkable
     // stop. The host chooses the stock, grants and exit on either kind of approach.
+    // Hosts can set the stock HUD lives count independently of death policy
+    // and draw a join marker beneath both cartridges' HUDs.
     // RunHandle.runwayJoin() supplies the presented terrain boundary to the overlay.
     // RaceClock.suspended() excludes the transfer from clocks and recordings.
     // Positioned entries can select the preceding apparent act on a later map, including on retry.

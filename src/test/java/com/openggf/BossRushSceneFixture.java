@@ -42,8 +42,10 @@ import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.code.OwnedTitleEntry;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.host.SceneSurface;
+import com.openggf.mods.ui.MenuTheme;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.TestSessionOutputPaths;
 import openggf.bossrush.BossRushTestDriver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,6 +123,42 @@ abstract class BossRushSceneFixture {
         GameServices.level().drawWithRenderOptions(GameServices.sprites(), options);
         GraphicsSceneInternalAccess.flushHostScene(graphics);
         assertEquals(GL_NO_ERROR, glGetError(), "headless gameplay draw");
+    }
+
+    RgbaImage drawMenu() {
+        glClear(GL_COLOR_BUFFER_BIT);
+        // Use the gameplay projection. The 16:9 preset draws a 400-wide
+        // logical canvas into the full physical output, including at 426.
+        var graphics = GraphicsManager.getInstance();
+        ModSceneLauncher.draw(loop, graphics, graphics.getProjectionMatrixBuffer());
+        var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        assertEquals(MenuTheme.HEAD, frame.argb(screenWidth - 1, 12),
+                "setup and results fill the viewport");
+        return frame;
+    }
+
+    void captureTally() throws Exception {
+        if (!Boolean.getBoolean("openggf.test.trackFrames")) return;
+        var result = driver.result();
+        int index = driver.splitFrames().size() - (result.cleared() ? 1 : 0);
+        String name = driver.encounterGame(index) + (result.cleared() ? "-clear" : "-loss");
+        var frame = drawMenu();
+        assertEquals(GL_NO_ERROR, glGetError(), name);
+        boolean visible = false;
+        for (int y = 10; y < 26; y++) {
+            for (int x = 0; x < screenWidth; x++) visible |= frame.argb(x, y) != MenuTheme.HEAD;
+        }
+        assertTrue(visible, name + " heading reached the framebuffer");
+        // The text fallback draws the small menu font. Require the cartridge
+        // heading and a visible row of native timer digits in this submission.
+        var draws = loop.modSceneHost.recordedFrame();
+        assertTrue(draws.stream().anyMatch(op -> op.image() != null && op.y0() == 10
+                && op.y1() == 26 && op.x1() - op.x0() >= 128), name + " ROM heading");
+        assertTrue(draws.stream().anyMatch(op -> op.image() != null && op.y0() >= MenuTheme.BODY_TOP
+                && op.x1() - op.x0() == 8 && op.y1() - op.y0() == 16), name + " ROM time");
+        var directory = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-results-" + screenWidth);
+        java.nio.file.Files.createDirectories(directory);
+        ScreenshotCapture.savePNG(frame, directory.resolve(name + ".png"));
     }
 
     void pressPad(int button) throws Exception {
@@ -410,29 +448,55 @@ abstract class BossRushSceneFixture {
         return overlap;
     }
 
-    /** Compare the native boxes against the same picture without object sprites. */
-    void verifyStopPicture(String id, boolean linked) {
+    /** During both entry and exit the RINGS row ends at X 88, Y 56 in the stock HUD. */
+    void verifyMovingSupplies(String id) {
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        int anchor = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
+        int left = driver.stopView().left() - anchor;
+        var room = com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level());
+        for (int box : driver.monitors().keySet()) {
+            int x = left + box;
+            if (x + 16 <= 16 || x - 16 >= 88) continue;
+            int top = room.monitorY(box) - 16;
+            assertTrue(top >= 56, () -> id + " monitor at " + x + "," + top + " crosses RINGS");
+        }
+    }
+
+    /** Separate the caption overlay from the native sprites and the terrain beneath them. */
+    RgbaImage verifyStopPicture(String id, boolean linked) {
         var view = driver.stopView();
         int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
         var full = drawGameplay();
         loop.renderHostedRunOverlay();
         var sign = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-        int painted = 0;
+        int hudEnd = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width) + 164;
+        int rightEdge = view.left() + 312;
+        var room = com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level());
+        int highestBox = driver.monitors().keySet().stream().mapToInt(room::monitorY)
+                .min().orElse(view.floorY() - 88) - 16;
+        assertTrue(highestBox >= 56, () -> id + " monitor overlaps the native HUD at " + highestBox);
+        int painted = 0, destination = 0, split = 0;
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < screenWidth; x++) {
                 if (((full.argb(x, y) ^ sign.argb(x, y)) & 0xFFFFFF) == 0) continue;
-                int local = x * width / screenWidth - view.left();
-                if (local < 64 || local >= WIDTH || y < view.floorY() - 154 || y >= view.floorY()) {
+                // Test the centre of the framebuffer pixel. The 426-wide target scales a 400-wide picture.
+                int logicalX = (2 * x + 1) * width / (2 * screenWidth);
+                if (logicalX < hudEnd || logicalX >= rightEdge || y < 4 || y < view.floorY() - 156
+                        || y >= highestBox - 4) {
                     fail(id + " stray stop chrome at " + x + "," + y + " in " + view);
                 }
+                int ink = sign.argb(x, y) & 0xFFFFFF;
+                if (ink == (MenuTheme.GOLD & 0xFFFFFF)) destination++;
+                if (ink == (MenuTheme.TEXT & 0xFFFFFF)) split++;
                 painted++;
             }
         }
-        assertTrue(painted > 600 && view.left() + 308 <= width, () -> id + " roadside sign in view " + view);
+        assertTrue(painted > 600 && rightEdge <= width && destination >= 40 && split >= 40,
+                id + " roadside label in " + view + " next=" + destination + " last=" + split);
         var terrain = drawGameplay(new LevelManager.LevelRenderOptions(true, false, true, true, true, true, true));
         for (var box : driver.monitors().entrySet()) {
             int x = view.left() + box.getKey();
-            int y = com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level()).monitorY(box.getKey());
+            int y = room.monitorY(box.getKey());
             assertTrue(x >= 16 && x + 16 <= width && y >= 16 && y + 16 <= HEIGHT,
                     () -> id + " " + box + " in view " + view);
             assertDrawn(id + " " + box, full, terrain, x, y, width);
@@ -475,8 +539,9 @@ abstract class BossRushSceneFixture {
                     drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
             var scenery = drawGameplay(new LevelManager.LevelRenderOptions(false, true, true, true, true, true, true));
             assertDrawn(id + " local runner", full, scenery, view.left() + view.runnerX(),
-                    com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level()).runnerScreenY(), width);
+                    room.runnerScreenY(), width);
         }
+        return full;
     }
 
     private static void assertDrawn(String id, RgbaImage full, RgbaImage control, int x, int y, int width) {

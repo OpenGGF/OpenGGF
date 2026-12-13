@@ -24,6 +24,7 @@ public final class BossRushTestDriver implements ModScene {
     private List<BossRushEncounter> route;
     private BossRushRun run;
     private BossRushRecords records;
+    private BossRushTally tally;
     private BossRushRecords.Bests previousBests;
     private boolean saved;
     private int comparisonTotal;
@@ -41,10 +42,8 @@ public final class BossRushTestDriver implements ModScene {
     public int loads;
     public long arenaStep = -1;
 
-    public static void drawRunStatus(LevelOverlayCanvas canvas, int frames, int rings, int lives,
-                                     RunHandle.RunwayJoin join) {
+    public static void drawBarrier(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
         BossRushPresentation.drawSupport(canvas, join);
-        BossRushPresentation.drawStatus(canvas, frames, rings, lives);
     }
 
     public BossRushTestDriver(String... ids) {
@@ -259,6 +258,10 @@ public final class BossRushTestDriver implements ModScene {
                         host.afterStep(next);
                     }
 
+                    @Override public void drawRunwayJoin(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
+                        host.drawRunwayJoin(canvas, join);
+                    }
+
                     @Override public void drawOverlay(LevelOverlayCanvas canvas) { host.drawOverlay(canvas); }
 
                     @Override public void onRunEnded(RunEndReason reason) { host.onRunEnded(reason); }
@@ -295,6 +298,7 @@ public final class BossRushTestDriver implements ModScene {
             ended = reason;
             if (run.result() != null) {
                 saved = records.save(settings, run.result());
+                tally = BossRushTally.load(ctx.art(), run);
             }
         }
     }
@@ -306,7 +310,7 @@ public final class BossRushTestDriver implements ModScene {
             return;
         }
         if (ended != null && run.result() != null) {
-            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0, 0, "A", "B");
+            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0, 0, "A", "B", tally);
         }
     }
 
@@ -337,9 +341,12 @@ public final class BossRushTestDriver implements ModScene {
         return run.restStop().ringsAvailable();
     }
 
-    public List<String> hudRows() {
-        var rows = run.hudRows();
-        return rows == null ? List.of() : List.of(rows.split(), rows.total());
+    public record Comparison(String id, int split, int total, Long splitDelta, Long totalDelta) { }
+
+    public Comparison lastComparison() {
+        var last = run.splits().getLast();
+        return new Comparison(last.encounter().id(), last.frames(), last.totalFrames(),
+                last.splitDelta(), last.totalDelta());
     }
 
     public int previousBestTotal() {

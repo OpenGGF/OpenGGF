@@ -61,11 +61,13 @@ more, he keeps them.
 
 Fight time runs from the arena trigger to the killing hit or death. The
 approach, escape, runway, death animation, reload and fades are untimed.
-Failed attempts stay in the run total. The fight HUD shows the current split
-and its personal-best target. A killing hit locks in the split delta and the
-run delta against the sum of personal-best splits through that encounter.
-Those comparisons stay visible on the runway and on the next fight's HUD. The results
-screen shows completed splits, the total, deaths, retries and ending supplies
+Failed attempts stay in the run total. The cartridge HUD shows score,
+run time to hundredths, rings and remaining lives. When the barrier
+moves left, each column changes to the incoming game's HUD as the
+barrier passes it. The paused clock stays readable through the change.
+
+Check the signpost for the last split. Results show your completed
+splits, personal-best comparisons, total, deaths, retries and ending supplies
 after the last encounter or game over. Use Up and Down to turn pages,
 then Left and Right to choose **Retry run** or **Back**.
 

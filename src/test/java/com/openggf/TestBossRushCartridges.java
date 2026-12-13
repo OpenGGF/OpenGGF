@@ -47,7 +47,9 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
             try {
-                boot(render, List.of("s1", "s2"));
+                // Capture each cartridge's own results without a second art source.
+                boolean standalone = second.equals("MZ") || second.equals("DEZ2");
+                boot(render, standalone ? List.of(second.equals("MZ") ? "s1" : "s2") : List.of("s1", "s2"));
                 if (render) {
                     output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-classics-" + screenWidth);
                     Files.createDirectories(output);
@@ -66,6 +68,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
                 advanceUntil(() -> driver.ended == RunEndReason.LEFT, 140, "return to results");
                 assertTrue(driver.result().cleared());
                 assertEquals(2, driver.splitFrames().size());
+                if (render && standalone) captureTally();
                 assertEquals(driver.splitFrames().stream().mapToInt(Integer::intValue).sum(), driver.result().totalFrames());
             } finally {
                 if (render) {

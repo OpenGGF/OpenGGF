@@ -80,7 +80,7 @@ final class BossRushRun implements RunHost {
         handle.setPlayerLoadout(entry.rings(), entry.shield());
         handle.setHudTime(totalFrames);
         handle.setHudTimeHundredths(true);
-        handle.setHudProfile(new com.openggf.level.objects.HudProfile(List.of()));
+        handle.setHudLives(remainingLives);
     }
 
     boolean startsRunway() {
@@ -238,6 +238,7 @@ final class BossRushRun implements RunHost {
         restStop = null;
         if (remainingLives > 0) {
             remainingLives--;
+            handle.setHudLives(remainingLives);
         }
         if (remainingLives == 0) {
             finish(false);
@@ -276,30 +277,17 @@ final class BossRushRun implements RunHost {
     }
 
     @Override
+    public void drawRunwayJoin(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
+        BossRushPresentation.drawSupport(canvas, join);
+    }
+
+    @Override
     public void drawOverlay(LevelOverlayCanvas canvas) {
         if (handle == null) return;
         var room = restStop != null && !restStop.continued() ? handle.runwayStop() : null;
         if (room != null) {
             BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits.getLast(), room);
-            return;
         }
-        BossRushPresentation.drawSupport(canvas, handle.runwayJoin());
-        BossRushPresentation.drawStatus(canvas, totalFrames, handle.playerRings(), remainingLives);
-        var rows = hudRows();
-        if (rows != null) {
-            BossRushPresentation.drawSplits(canvas, rows);
-        }
-    }
-
-    BossRushPresentation.HudRows hudRows() {
-        var latest = splits.isEmpty() ? null : splits.getLast();
-        return switch (phase) {
-            case FIGHT -> BossRushPresentation.liveRows(route.get(encounterIndex), attemptFrames, totalFrames,
-                    previousBests, latest);
-            case ESCAPE, START_RUNWAY, RUNWAY -> BossRushPresentation.completedRows(latest);
-            case DONE -> result.cleared() ? BossRushPresentation.completedRows(latest) : null;
-            default -> null;
-        };
     }
 
     BossRushRestStop restStop() {

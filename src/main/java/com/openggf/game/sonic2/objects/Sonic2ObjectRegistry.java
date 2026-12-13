@@ -767,6 +767,15 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
                         registry.getPrimaryName(spawn.objectId())));
     }
 
+    // Ani_obj0D (s2.asm:34959-34965) holds frame 2. Use the one-player
+    // Map_obj0D_a_0048 (mappings/sprite/obj0D_a.asm:22-26), even on a boss act
+    // where loc_19208 (s2.asm:34650-34660) would retire the actual goal.
+    private static final List<SignPiece> SUPPLY_SIGN = List.of(
+            new SignPiece(com.openggf.level.objects.ObjectArtKeys.SIGNPOST, 2, 32));
+
+    @Override
+    public List<SignPiece> supplySign() { return SUPPLY_SIGN; }
+
     @Override
     public SupplyPlatform supplyPlatform(int zone, int act) {
         return switch (zone) {

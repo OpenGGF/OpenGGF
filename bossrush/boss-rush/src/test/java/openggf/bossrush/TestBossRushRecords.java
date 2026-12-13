@@ -165,15 +165,9 @@ class TestBossRushRecords {
     void comparesOnlyMatchingCompletedSplits() {
         var second = route.get(1);
         var bests = new BossRushRecords.Bests(300, Map.of(first, 120, second, 60));
-        assertEquals(new BossRushPresentation.HudRows("EHZ 0:00.10  PB 0:02.00", "TOTAL 0:00.10  PB 0:05.00"),
-                BossRushPresentation.liveRows(first, 6, 6, bests, null));
-
         var completed = new BossRushRun.Split(first, 114, 126, -6L, bests.prefixDelta(List.of(), first, 126));
-        assertEquals(new BossRushPresentation.HudRows("EHZ 0:01.90  PB -0:00.10", "TOTAL 0:02.10  RUN +0:00.10"),
-                BossRushPresentation.completedRows(completed));
-        assertEquals(new BossRushPresentation.HudRows("CPZ 0:00.10  PB 0:01.00",
-                        "TOTAL 0:02.20  EHZ -0:00.10  RUN +0:00.10"),
-                BossRushPresentation.liveRows(second, 6, 132, bests, completed));
+        assertEquals(-6L, completed.splitDelta());
+        assertEquals(6L, completed.totalDelta());
         assertEquals(12L, bests.prefixDelta(List.of(completed), second, 192));
         assertNull(new BossRushRecords.Bests(300, Map.of(second, 60))
                 .prefixDelta(List.of(completed), second, 192));

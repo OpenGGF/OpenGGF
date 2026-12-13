@@ -1,5 +1,5 @@
 #version 410 core
-// World-only picture transform; the native HUD is submitted after this pass.
+// World transforms and a separate screen-space join for the two native HUDs.
 uniform sampler2D World;
 uniform float Opacity;
 uniform ivec4 Runway;
@@ -17,6 +17,11 @@ out vec4 FragColor;
 void main() {
     vec2 uv = (gl_FragCoord.xy - Viewport.xy) / Viewport.zw;
     vec2 pixel = vec2(uv.x, 1.0 - uv.y) * LogicalSize;
+    if (Period < 0) {
+        // HUD_WIPE uses the same edge as the runway, without its scroll.
+        FragColor = pixel.x < float(Runway.x) ? texture(FloorImage, uv) : texture(World, uv);
+        return;
+    }
     if (Period > 0) {
         if (pixel.x >= float(Runway.x)) discard;
         int row = clamp(int(pixel.y), 0, LineRate.length() - 1);

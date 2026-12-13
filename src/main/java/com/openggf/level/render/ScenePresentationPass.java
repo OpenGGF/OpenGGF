@@ -113,6 +113,15 @@ public final class ScenePresentationPass {
         return new Scope(graphics, frame, scenery, logicalWidth, logicalHeight);
     }
 
+    private static GLCommandable guardedCommand(Runnable action, Runnable abort) {
+        return new GLCommandable() {
+            // Both GraphicsManager queues unwind the failed command too,
+            // and keep any cleanup failures suppressed on the first error.
+            @Override public void execute(int cx, int cy, int cw, int ch) { action.run(); }
+            @Override public void discard() { abort.run(); }
+        };
+    }
+
     public final class Scope {
         private final GraphicsManager graphics;
         private final Frame frame;
@@ -130,17 +139,7 @@ public final class ScenePresentationPass {
         public GLCommandable endTerrainCommand() { return command(this::endTerrain); }
         public GLCommandable endCommand() { return command(this::end); }
         private GLCommandable command(Runnable action) {
-            return new GLCommandable() {
-                @Override public void execute(int cx, int cy, int cw, int ch) {
-                    try { action.run(); }
-                    catch (RuntimeException | Error failure) {
-                        try { abort(); } catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
-                        throw failure;
-                    }
-                }
-                @Override public void unwindAfterFailure(int cx, int cy, int cw, int ch) { abort(); }
-                @Override public void discard() { abort(); }
-            };
+            return guardedCommand(action, this::abort);
         }
         private void begin() {
             saved = new State(graphics);
@@ -270,6 +269,7 @@ public final class ScenePresentationPass {
             scratchFbo = framebuffer(scratch);
             drawTexture(sky, Frame.stock(0, 0), width, height,
                     -1, false, new float[4], 1, width, 0, 0, height / 2, 16, blank, width / 2, height / 2);
+            drawHud(floorTexture, sky, width, height, width / 2);
         } finally {
             if (scratchFbo != 0) glDeleteFramebuffers(scratchFbo);
             if (scratch != 0) glDeleteTextures(scratch);
@@ -317,6 +317,105 @@ public final class ScenePresentationPass {
         }
     }
 
+    // The source HUD holds its own palette after its level atlas goes
+    // away. Clear the second target to transparent every draw. This also
+    // lets pixels between incoming glyphs reveal the incoming scenery.
+    private static final int HUD_WIPE = -1;
+    private HudTargets hudTargets;
+
+    private static final class HudTargets {
+        int previous, current, fbo;
+
+        static HudTargets create(int width, int height) {
+            var targets = new HudTargets();
+            try {
+                targets.previous = texture(width, height);
+                targets.current = texture(width, height);
+                targets.fbo = framebuffer(targets.previous);
+                return targets;
+            } catch (RuntimeException | Error failure) {
+                targets.release();
+                throw failure;
+            }
+        }
+
+        void release() {
+            if (fbo != 0) glDeleteFramebuffers(fbo);
+            if (previous != 0) glDeleteTextures(previous);
+            if (current != 0) glDeleteTextures(current);
+        }
+    }
+
+    /** Null edge captures the outgoing HUD. A displayed edge replays it
+     * through the same logical column test as the two banks. */
+    public HudScope runwayHud(GraphicsManager graphics, int width, int height, Integer edge) {
+        return new HudScope(graphics, width, height, edge);
+    }
+
+    public final class HudScope {
+        private final GraphicsManager graphics;
+        private final int logicalWidth, logicalHeight;
+        private final Integer edge;
+        private State saved;
+
+        private HudScope(GraphicsManager graphics, int width, int height, Integer edge) {
+            this.graphics = graphics;
+            this.logicalWidth = width;
+            this.logicalHeight = height;
+            this.edge = edge;
+        }
+
+        public GLCommandable beginCommand() { return guardedCommand(this::begin, this::abort); }
+        public GLCommandable endCommand() { return guardedCommand(this::end, this::abort); }
+
+        private void begin() {
+            if (!hasRetainedTerrain() || edge != null && hudTargets == null) return;
+            saved = new State(graphics);
+            ensureShader();
+            if (hudTargets == null) {
+                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+                hudTargets = HudTargets.create(logicalWidth, logicalHeight);
+            }
+            glBindFramebuffer(GL_FRAMEBUFFER, hudTargets.fbo);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                    edge == null ? hudTargets.previous : hudTargets.current, 0);
+            glViewport(0, 0, logicalWidth, logicalHeight);
+            graphics.setViewport(0, 0, logicalWidth, logicalHeight);
+            glDisable(GL_SCISSOR_TEST);
+            glColorMask(true, true, true, true);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            PatternRenderCommand.resetFrameState();
+        }
+
+        private void end() {
+            if (saved == null) return;
+            try {
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, saved.drawFbo);
+                glViewport(saved.viewport[0], saved.viewport[1], saved.viewport[2], saved.viewport[3]);
+                drawHud(hudTargets.previous, hudTargets.current, logicalWidth, logicalHeight,
+                        edge == null ? logicalWidth : edge);
+            } finally {
+                abort();
+            }
+        }
+
+        private void abort() {
+            if (saved == null) return;
+            State restore = saved;
+            saved = null;
+            try { restore.restore(graphics); }
+            finally { PatternRenderCommand.resetFrameState(); }
+        }
+    }
+
+    private void drawHud(int previous, int current, int width, int height, int edge) {
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, previous);
+        drawTexture(current, Frame.stock(0, 0), width, height, -1, true, new float[4],
+                1, edge, 0, 0, 0, HUD_WIPE, null, 0, 0);
+    }
+
     /** The retained planes use the source pass's already-linked program. */
     private void takeBlendProgramFrom(ScenePresentationPass source) {
         if (source == this || shader != null || source.shader == null) return;
@@ -331,6 +430,8 @@ public final class ScenePresentationPass {
         if (source == this) return;
         releaseRetainedTerrain();
         takeBlendProgramFrom(source);
+        hudTargets = source.hudTargets;
+        source.hudTargets = null;
         skyFbo = source.skyFbo;
         source.skyFbo = 0;
         retainedTerrainTexture = source.retainedTerrainTexture;
@@ -360,6 +461,8 @@ public final class ScenePresentationPass {
     }
 
     public void releaseRetainedTerrain() {
+        if (hudTargets != null) hudTargets.release();
+        hudTargets = null;
         if (skyFbo != 0) glDeleteFramebuffers(skyFbo);
         skyFbo = 0;
         if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
@@ -607,7 +710,9 @@ public final class ScenePresentationPass {
         glUniform1f(glGetUniformLocation(program, "Opacity"), opacity);
         glUniform4i(glGetUniformLocation(program, "Runway"), edge, dx, dy, floor);
         glUniform1i(glGetUniformLocation(program, "Period"), period);
-        if (period > 0) {
+        if (period == HUD_WIPE) {
+            glUniform1i(glGetUniformLocation(program, "FloorImage"), 1);
+        } else if (period > 0) {
             if (actor != null) {
                 glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);

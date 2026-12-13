@@ -10,6 +10,21 @@ import com.openggf.level.objects.HudProfileAccess;
 public final class LevelHudCoverAccess {
     private LevelHudCoverAccess() { }
 
+    /** Draw the visible join at level resolution, after the actors and before the HUD. */
+    @FunctionalInterface
+    public interface JoinPainter {
+        void draw(com.openggf.graphics.GraphicsManager graphics, int width, int height);
+    }
+
+    public static void setJoinPainter(LevelManager level, JoinPainter painter) {
+        var renderer = level.spritePresentationRenderer();
+        if (renderer != null) renderer.runwayJoinPainter = painter;
+    }
+
+    public static void setRunLives(LevelManager level, int lives) {
+        HudProfileAccess.setHostLives(level.hudRenderManager, lives);
+    }
+
     public static void setCovered(LevelManager level, boolean covered) {
         HudProfileAccess.setCoveredByHost(level.hudRenderManager, covered);
     }
