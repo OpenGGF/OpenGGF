@@ -259,6 +259,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             events.setBossActive(true);
         }
         services().fadeOutMusic();
+        // loc_63D1A (sonic3k.asm:131334-131339).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         timer = 2 * 60;
         hpz.storeCameraBounds(camera.getMinX(), camera.getMaxX(), camera.getMinY(),
                 camera.getMaxYTarget());
@@ -691,6 +693,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     /** {@code loc_64310}: defeat. */
     private void loc64310() {
         routine = 0x18;
+        // loc_64310 (sonic3k.asm:131851-131858).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         // clr.b (Update_HUD_timer).w
         if (services().levelGamestate() != null) {
             services().levelGamestate().pauseTimer();

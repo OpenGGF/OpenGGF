@@ -76,9 +76,17 @@ under the matching area heading; see the
   routes include Knuckles' fights, elemental shield choices and shared
   retries for encounters linked by an in-game sequence. Covered slides no
   longer drive the runner, and Time Attack keeps the usual act entrances.
+  The remaining Sonic 3 & Knuckles encounters now run through Super
+  Mecha Sonic for Knuckles, the Death Egg chase for Tails and The
+  Doomsday for Sonic. Underwater waits preserve air. The flight starts
+  with at least 50 rings and keeps the whole robot in view on wide screens.
   In the Sonic 2 menu choose Sonic or Tails,
   starting rings, lives and whether a death retries the current arrival or starts
-  the route again. Rings, shield and lives carry between encounters. Each runway
+  the route again. Rings, shield and lives carry between encounters.
+  **Carry into Final Boss** lets you keep both rings and shield, either
+  one or neither. A linked finale uses the choice from its first
+  encounter, including on retries. Each choice has its own personal
+  bests. Each runway
   has an untimed rest stop. Restock offers a plain shield and three rings at each
   stop. Shared stock draws from ten rings and three plain shields across the run.
   The card opens on the just-cleared split and waits for a fresh button press.

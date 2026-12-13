@@ -117,6 +117,8 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             return;
         }
         phase=1;timer=120;
+        // loc_76A42 (sonic3k.asm:157892-157899).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         applyPalette(Sonic3kConstants.PAL_SOZ_MINIBOSS_FADE_ADDR);
         services().playMusic(Sonic3kSmpsConstants.CMD_FADE_OUT); // cmd_FadeOut, Obj_SOZMiniboss at $76A56.
         if(services().renderManager()!=null && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider art)
@@ -163,6 +165,8 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
     }
     private void beginSinking(){
         phase=3;xVel=0;yVel=0x40;timer=0xBF;
+        // loc_77364 (sonic3k.asm:158724-158732).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         services().levelGamestate().pauseTimer();
         var camera=services().camera();savedMinX=camera.getMinX();savedMaxX=camera.getMaxX();
         camera.setMinX(camera.getX());camera.setMaxX(camera.getX());

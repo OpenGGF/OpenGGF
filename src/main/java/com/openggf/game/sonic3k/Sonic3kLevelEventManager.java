@@ -234,6 +234,32 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             aizEvents.prepareWaterfallApproach(centreX);
         }
         if (cnzEvents != null && currentAct == 1) cnzEvents.prepareLateApproach(centreX);
+        if (sozEvents != null && currentAct == 0) sozEvents.preparePyramidApproach(centreX, centreY);
+        if (currentZone == Sonic3kZoneIds.ZONE_DDZ) {
+            // Slot 4 leads the first live tick. A positioned load can run
+            // player movement before that pass, outside the collision map.
+            // Reserve the controller's loc_81554 control state now.
+            ObjectControlState.nativeBit7FullControl().applyTo(GameServices.sprites().getMainPlayable());
+        }
+    }
+
+    @Override
+    public java.util.OptionalInt scrollingPlatformLayer() {
+        // DEZ3_ScreenInit (sonic3k.asm:120291-120315) uses the second plane's
+        // layout for the walkway, leaving the first plane for the machine.
+        return currentZone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && currentAct == 0
+                ? java.util.OptionalInt.of(1) : java.util.OptionalInt.empty();
+    }
+
+    @Override
+    public java.util.OptionalInt scriptedApproachFloor() {
+        if (currentZone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && currentAct == 0) {
+            return java.util.OptionalInt.of(com.openggf.game.sonic3k.objects.DezFinalArenaFloor.SURFACE_Y);
+        }
+        // DDZ has no ground. The flight controller takes over at the
+        // outgoing runway's edge, before the first asteroid field.
+        if (currentZone == Sonic3kZoneIds.ZONE_DDZ) return java.util.OptionalInt.of(0x100);
+        return java.util.OptionalInt.empty();
     }
 
     @Override

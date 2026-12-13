@@ -479,6 +479,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         // set mapping_frame 2, and byte_7D2FC[2] is $09 where the slot table left $23.
         if (!initExecuted) {
             runInit(vIntRunCount);
+            // loc_7B2DC (sonic3k.asm:164276-164282).
+            if (services().gameState() != null) services().gameState().setHostedBossArena(services().currentAct() == 0);
             initExecuted = true;
             applyHitAndFlash();
             applyCollisionByte();
@@ -587,6 +589,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     private void waitForCraneCamera() {
         SszZoneRuntimeState ssz = sszState();
         if (ssz == null || !ssz.cutsceneFlag(4)) return;
+        // loc_7B3AC (sonic3k.asm:164329-164342) opens combat only after the pan.
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         attackCounter = 2;
         ssz.setBossLeftX((cameraX() + 0x20) & 0xFFFF);
         ssz.setBossRightX((cameraX() + 0x120) & 0xFFFF);
@@ -1253,6 +1257,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         p1.clearForcedInputMask(); p1.clearLogicalInputState(); p1.setControlLocked(false);
         p1.setXSpeed((short) 0); p1.setYSpeed((short) 0); p1.setGSpeed((short) 0);
         defeated = false; superMode = true;
+        // loc_7BBE0 (sonic3k.asm:165015-165033).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         super.state.defeated = false; super.state.hitCount = HIT_COUNT;
         collisionFlags = 0x23;
         beginSuperCharge();

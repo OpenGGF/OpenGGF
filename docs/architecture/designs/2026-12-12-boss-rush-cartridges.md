@@ -114,6 +114,15 @@ the increment over the previous tip. Leave merging to the reviewer.
 | 3 | Sonic 3 & Knuckles through Launch Base, including act-two data under act-one events | Cold load, prepared entry and retry with the correct visible act, art, palette, lock and resolution |
 | 4 | Mushroom Hill through Doomsday, including special resolutions and the ring floor | Linked encounters, finales, inventory and exits driven by the game owners |
 | 5 | Selection, integrated runs, presentation and records | All seven nonempty subsets, missing-cartridge cases, restart and retry across boundaries, rest, long results, PB separation and the full chain |
+| 6 | Playable stops and repeating terrain, added 13 December | Run in, choose supplies in the world and leave to the right. Check stock, paused clocks, both widths and the same join after a short or long wait. |
+
+The later stop change will replace the rest card. Keep the first
+integrated run independently reviewable. Choose whole pieces of
+native ground that repeat with matching height and collision at
+the seam. Any slope must be in the fixed part of the approach,
+so time on the treadmill cannot select a different landing.
+A separate survey is looking at original act endings such as
+the pyramid door. The runway remains the default.
 
 Budget 13–21 hours after approval to a first integrated run if the
 remaining entry gates pass. Allow 1–2 hours to re-cut the first layer,
@@ -1232,6 +1241,134 @@ the native boss ID. The route check includes Hydrocity 2, Carnival
 Night 1, Big Arm and the swinging machine. The submerged floor keeps
 zero for an absent palette row so a normal colour can show through.
 `TestScopedUnderwaterPaletteFade` also checks real opaque black.
+
+## Mushroom Hill to The Doomsday
+
+The fourth change starts at `41b5ccbe8d`, merged in `82eba891cb`.
+The [catalogue](../../../bossrush/boss-rush/src/main/java/openggf/bossrush/BossRushSonic3k.java)
+puts Mushroom Hill before Flying Battery. It now has 31 splits as
+Sonic, 30 as Tails and 23 as Knuckles. The menu still starts the
+Sonic 2 route until the next change.
+
+### Later approaches
+
+Coordinates below are hexadecimal player centres. An arrow within a
+row marks a continuation with a shared retry. A comma separates
+different arrivals.
+
+| Fight | Sonic and Tails | Knuckles | What changes at the approach |
+| --- | --- | --- | --- |
+| Mushroom Hill 1, 2 | 4210/7AC, 3AE0/2EC | same | The second fight ends in a moving section. Release the tree columns with the chase. |
+| Sandopolis 1, 2 | 4260/9EC, 5010/72C | same | The first approach begins past the priority switch. Use its front layer through the golem fight. |
+| Lava Reef 1 | 2AD0/7B4 | same | The paths divide after the hand. |
+| Lava Reef 2, Hidden Palace | 980/36C, F30/42C | — | The boss map starts on the descent. Run and jump the rocks before the duel in the next room. |
+| Sky Sanctuary | 170/86C, 1670/42C, 19C0/66C | C0/4AC → Super Mecha Sonic | Three camera heights on the main path. Knuckles sees the crane and stays in the same room for both fights. |
+| Death Egg 1, 2 | 34D0/2EC, 3480/32C | — | Exit from either deck when gravity returns. |
+| Giant Eggman Robo → chase | 30/CD | — | The native walk crosses a floor made of objects. Tails finishes at the escape ship. |
+| The Doomsday | 5140/EC, Sonic only | — | Run off the track into the flight lane. Steer into the pursuit after the missile phase. |
+
+The transfer into the final fight or linked pair applies **Carry
+into Final Boss** to rings and shields before offering supplies.
+A pair has one entry loadout and retry point. All keeps existing records. Each
+other rule has its own key. Spelling out the shield suffix took
+65 characters for a total with 50 rings, 99 lives, restart and
+restock. The real scene store rejected it at 64. A short carry code
+fits all four choices without changing the default name.
+An excluded item cannot be bought back
+at the stop. The flight then raises rings to 50 if needed. This is
+the mode rule. The normal transition still adds 50 in loc_8160A
+(sonic3k.asm:173380-173389).
+
+### Findings from the later routes
+
+- A prepared entry has to declare its purpose before the act builds
+  its initial object list. A title request on an already positioned
+  arrival displaced fight art. The reloaded boss map in loc_63C14
+  (sonic3k.asm:131250-131258) and the separate Hidden Palace encounter
+  in loc_63D1A (sonic3k.asm:131334-131339) keep their own events.
+- Long waits exposed air loss in Hydrocity, foreground columns over
+  the runner in Mushroom Hill and Sandopolis, a solid wall in the
+  Lava Reef pool and the end of the sky in Sky Sanctuary. Pause air
+  before the bubble code can consume randomness. Scroll the distant
+  scenery through the wait. In Sandopolis the marker at 41F6/990
+  in `Levels/SOZ/Object Pos/1.bin` uses subtype 22. Apply the player
+  priority from word_1CD34 (sonic3k.asm:39779-39780) and loc_1CE54
+  (sonic3k.asm:39880-39885) on entry.
+- In the crane room, a long approach erased the sky read by loc_58D6E
+  (sonic3k.asm:118081-118100). Retain the native layout from C0.
+  The second phase follows loc_7BBE0 (sonic3k.asm:165015-165033).
+- The upper and lower exits after loc_7FBD6 (sonic3k.asm:170802-170814)
+  meet the runner at 270 and 340 respectively. A clamp to the start
+  of the next map skipped the walk in loc_7FE74
+  (sonic3k.asm:171113-171124). Allow signed movement on the approach
+  and retain the supporting floor until the walk reaches the arena.
+  The escape starts at loc_8011E (sonic3k.asm:171379-171391). A late
+  defeat can put the camera past the last column. Wrap the camera
+  and player together before opening the track.
+- The flight camera advances far beyond the layout. Clipping the
+  robot's separate plane to that camera removed its body at 426.
+  With the old bounds mask, the edge of the ocean read blue 24
+  instead of 255 and only 538 pixels matched the body window from
+  loc_596BC (sonic3k.asm:119013-119022). The flight controller now
+  owns the wide margins. Check the ocean and compare the body with
+  the decoded plane, allowing moving sprites to cover some tiles.
+
+### Reproducing the later route checks
+
+Run the following at 320 and again with `-Dopenggf.test.trackWidth=426`.
+The queue supplies surfaceless EGL and the verified cartridge paths.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Pguards -Dsurefire.forkCount=1 \
+  -Dopenggf.test.trackFrames=true \
+  -Dtest=TestBossRushIsland,TestBossRushCartridges,TestHostedElementalShield test
+```
+
+`TestBossRushIsland` uses the bundled route and the live game loop.
+It checks three continuous runs, ten retries, the lower deck and
+four cases of carry into flight. It holds the worker for 1,200
+steps on each Hydrocity 2 route and on departures from Mushroom
+Hill 2, Sandopolis 1, Lava Reef 2 and Sky Sanctuary. Checks at
+200, 600 and 1,200 cover the runner and the sky. Both underwater
+paths also check air every step. The route helper protects the
+runner on the ground and shortens combat with scripted contacts.
+The pursuit uses steering and the hit offsets at word_82E92
+(sonic3k.asm:175674-175675). The checks establish entry, resolution,
+inventory and transfers. A complete unassisted speedrun remains
+outside their coverage.
+
+The separate Knuckles Super Emerald replay lost production ownership
+in segment 2 at input 12780 with the second Angel Island map loaded.
+Running `TestS3kKnucklesSuperEmeraldRunChain` alone at `41b5ccbe8d`
+reported the same segment, input and level identity. This inherited
+replay discrepancy remains open.
+
+### Review of the later routes
+
+On `e77a7ebd8a`, nine of thirteen targeted cases failed. The final
+carry choice came one fight late for three Silver Sonic cases and
+both the Knuckles and Tails finales. Resolve the start of the last
+linked group once. Filter its loadout before preparing the transfer
+and keep restricted items off every stop in the group. Death in the
+corridor pair now restores the choice made before Silver Sonic.
+
+Admission normally requires a running stride. The controlled flight
+entry itself also needs to work if that speed is gone. Three cases
+supply a stop, an airborne stop and a reversal after publication.
+The controller advances at the runner's top speed and then follows
+its launch arc. Only a positioned flight owns wide margins.
+The giant walk still holds the collapse script, but the display
+window, queued art and shake have to advance. An approach update
+left the old window at 6C0 after it had moved to 6D0.
+
+The suspected clamp during a late opening did not reproduce.
+`Camera.setXAfterRenderCopy` and `setXCopy` write the coordinates
+directly. In `TestRunwayForegroundStrip`, a lock at 650 and a copy
+at 640 rebase to 3D0 and 3C0 with the player at 480 after five
+repeats. Checking the rider only after rebasing also covers a chase
+that ends past the map. In both viewport checks the camera reached
+B0B before the runway opened and returned inside the finite strip
+with the runner still visible. The order stays unchanged.
 
 ## Earlier handoff prototype
 

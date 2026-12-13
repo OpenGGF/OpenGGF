@@ -74,6 +74,8 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
         switch(routine) {
             case 0 -> {
                 routine=2; frame=5; priority=4; halfWidth=halfHeight=0x20; highPriority=false; flipX=true;
+                // loc_80184 (sonic3k.asm:171413-171422) starts a new eight-hit fight.
+                if (services().gameState() != null) services().gameState().setHostedBossArena(true);
                 collision=0xF; collisionProperty=8;
                 writeX(DezFinalCamera.nativeCopyX(services().camera())+0x60);
                 writeY((services().camera().getYCopy()&0xFFFF)+0x140);
@@ -144,6 +146,8 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private void damage() {
         if(collision!=0) return;
         if(collisionProperty==0) {
+            // loc_80EA4 (sonic3k.asm:172630-172639) confirms the escape ship defeat.
+            if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
             codePointer=0x8565E; timer=0x2F; callback=0x8029C; explosion(4);
             services().gameState().addScore(1000); return;
         }

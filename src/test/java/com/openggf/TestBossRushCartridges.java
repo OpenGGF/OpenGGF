@@ -91,6 +91,39 @@ class TestBossRushCartridges extends BossRushSceneFixture {
     }
 
     @ParameterizedTest
+    @CsvSource({"ALL,23,true", "RINGS,23,false", "SHIELD,0,true", "NONE,0,false"})
+    void carryOnlyIntoLastFight(String carry, int rings, boolean shield) throws Exception {
+        boot(false, List.of("s2"));
+        open(BossRushTestDriver.finale("sonic", carry, "EHZ", "DEZ1", "DEZ2"));
+        approach("EHZ");
+        driver.handle.setPlayerLoadout(23, com.openggf.game.ShieldType.BASIC);
+        resolve("EHZ");
+        depart("EHZ");
+        approach("DEZ1");
+        var carried = shield ? com.openggf.game.ShieldType.BASIC : null;
+        assertEquals(rings, driver.handle.playerRings(), "apply carry before the corridor pair");
+        assertEquals(carried, driver.handle.playerShield());
+        resolve("DEZ1");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::restStopVisible, 1250, "final card");
+        tick();
+        pressPad(GLFW_GAMEPAD_BUTTON_X);
+        assertFalse(driver.restStopVisible());
+        approach("DEZ2");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+        killPlayer();
+        advanceUntil(() -> driver.loads == 2, 750, "retry at the filtered entry to Silver Sonic");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+        assertEquals(0x170, player().getCentreX());
+        assertEquals(1, driver.splitFrames().size());
+        approach("DEZ1");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+    }
+
+    @ParameterizedTest
     @CsvSource({"320,false", "426,true"})
     void linkedRetry(int width, boolean afterWingFortress) throws Exception {
         screenWidth = width;

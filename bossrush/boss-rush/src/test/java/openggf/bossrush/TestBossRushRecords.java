@@ -39,6 +39,21 @@ class TestBossRushRecords {
     }
 
     @Test
+    void finalCarryKeepsDistinctRecordsAtTheStorageNameLimit() {
+        var choices = java.util.Arrays.stream(BossRushSettings.Carry.values())
+                .map(carry -> new BossRushSettings(50, 99, BossRushSettings.LifeLoss.RESTART_RUN,
+                        defaults.character(), BossRushSettings.RestStopSupplies.RESTOCK, carry)).toList();
+        for (int i = 0; i < choices.size(); i++) {
+            assertTrue(records().save(choices.get(i), result(true, 300 + i, 60 + i)));
+        }
+        for (int i = 0; i < choices.size(); i++) {
+            var saved = records().load(choices.get(i), route);
+            assertEquals(300 + i, saved.total());
+            assertEquals(60 + i, saved.split(first));
+        }
+    }
+
+    @Test
     void sharedStockHasItsOwnPersonalBests() {
         var shared = new BossRushSettings(defaults.rings(), defaults.lives(), defaults.lifeLoss(), defaults.character(),
                 BossRushSettings.RestStopSupplies.SHARED_STOCK);

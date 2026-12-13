@@ -77,9 +77,12 @@ public final class DezFinalScreenEvents {
         if (!state.screenInitApplied()) return;
         var services = objects.getObjectServices();
         var level = services.levelManager();
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level)) return;
         var camera = services.camera();
         int oldPlaneX = state.planeX(); // sub_5A76C saves _unkEE8E before publishing new words.
-        state.publishPlanePosition(DezFinalCamera.nativeCopyX(camera), state.screenShake().offset());
+        boolean approaching = com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(level);
+        state.publishPlanePosition(DezFinalCamera.nativeCopyX(camera),
+                approaching ? camera.getY() - 0x20 : state.screenShake().offset());
         camera.setYCopy((short) state.screenY());
         if (state.foregroundRoutine() == 0) {
             // loc_5A49A restores the Act3 bank once; zero values leave counters alone.
@@ -98,28 +101,32 @@ public final class DezFinalScreenEvents {
                 state.arenaPlane().writeRow(redraw & 0x1E0, y, 2,
                         (x, sourceY) -> arenaDescriptor(level, x, sourceY));
         }
-        var context = new LayoutMutationContext(LevelMutationSurface.forLevel(services.currentLevel()),
-                level::applyMutationEffects);
-        services.zoneLayoutMutationPipeline().applyImmediately(mutation -> {
-            DezFinalBackgroundEvents.update(state, DezFinalCamera.nativeCopyX(camera), oldPlaneX,
-                    new DezFinalBackgroundEvents.Surface() {
-                        public int descriptor(int x, int y) { return bossDescriptor(level, x, y); }
-                        public void writeChunk(int column, int row, int chunk) {
-                            // Native writes change layout immediately, then draw selected rows.
-                            // Publishing a full automatic redraw would destroy retained cells.
-                            level.applyMutationEffects(mutation.surface()
-                                    .setBlockInMapWithoutRedraw(0, column, row, chunk));
-                        }
-                        public boolean spawnOpeningCollapse() {
-                            return objects.createDynamicObject(DezFinalArenaBreakup::opening) != null;
-                        }
-                        public boolean spawnChaseCollapse(int x) {
-                            return objects.createDynamicObject(() -> DezFinalArenaBreakup.chase(x)) != null;
-                        }
-                        public void updateLaser() { DezFinalLaserArt.update(services, state); }
-                    });
-            return MutationEffects.NONE;
-        }, context);
+        // Leave the arena intact until the walk clears the join.
+        // Display, queued art and shake still advance on every screen event.
+        if (!approaching) {
+            var context = new LayoutMutationContext(LevelMutationSurface.forLevel(services.currentLevel()),
+                    level::applyMutationEffects);
+            services.zoneLayoutMutationPipeline().applyImmediately(mutation -> {
+                DezFinalBackgroundEvents.update(state, DezFinalCamera.nativeCopyX(camera), oldPlaneX,
+                        new DezFinalBackgroundEvents.Surface() {
+                            public int descriptor(int x, int y) { return bossDescriptor(level, x, y); }
+                            public void writeChunk(int column, int row, int chunk) {
+                                // Native writes change layout immediately, then draw selected rows.
+                                // Publishing a full automatic redraw would destroy retained cells.
+                                level.applyMutationEffects(mutation.surface()
+                                        .setBlockInMapWithoutRedraw(0, column, row, chunk));
+                            }
+                            public boolean spawnOpeningCollapse() {
+                                return objects.createDynamicObject(DezFinalArenaBreakup::opening) != null;
+                            }
+                            public boolean spawnChaseCollapse(int x) {
+                                return objects.createDynamicObject(() -> DezFinalArenaBreakup.chase(x)) != null;
+                            }
+                            public void updateLaser() { DezFinalLaserArt.update(services, state); }
+                        });
+                return MutationEffects.NONE;
+            }, context);
+        }
         state.publishDisplayedWindow();
         // Native KosM work belongs to the global queue, including after the root retires.
         state.art().service(services);

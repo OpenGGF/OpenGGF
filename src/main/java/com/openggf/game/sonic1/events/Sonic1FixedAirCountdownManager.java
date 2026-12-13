@@ -2,6 +2,7 @@ package com.openggf.game.sonic1.events;
 
 import com.openggf.game.ShieldType;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.DrowningController;
 
 import java.util.function.Supplier;
@@ -119,7 +120,7 @@ final class Sonic1FixedAirCountdownManager {
         }
 
         void update(AbstractPlayableSprite owner) {
-            if (owner == null) {
+            if (owner == null || LevelFrameRuntimeAccess.airClockPaused(owner)) {
                 return;
             }
             if (!installed) {

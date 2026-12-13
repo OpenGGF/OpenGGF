@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
@@ -134,6 +135,26 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
 
     /** {@code loc_81492}. */
     private void updateMain(DdzZoneRuntimeState ddz, AbstractPlayableSprite player) {
+        if (routine == 2 && timer == INTRO_WAIT
+                && LevelFrameRuntimeAccess.onRunwayApproach(services().levelManager())) {
+            // The first Process_Sprites pass already initialized the flight
+            // box and its art. Walk to the edge before ticking the launch.
+            if (LevelFrameRuntimeAccess.beforeRunwayEntrance(services().levelManager(), player.getCentreX())) {
+                Camera camera = services().camera();
+                // Object control owns this step. A stop, reversal or jump
+                // after publication cannot supply the scripted walk's speed.
+                int stride = Math.max(1, player.getMax() >> 8);
+                NativePositionOps.writeXPosPreserveSubpixel(player, player.getCentreX() + stride);
+                camera.setX((short) (camera.getX() + stride));
+                return;
+            }
+            // Launch from the runner's feet. Cancel the first $20 per tick
+            // of light gravity at the apex instead of entering offscreen.
+            xPos = player.getCentreX() << 16;
+            yPos = player.getCentreY() << 16;
+            xVel = 0x400;
+            yVel = -(INTRO_WAIT + 1) * 0x20;
+        }
         checkFormEnded(player);
         switch (routine) {
             case 0 -> init(ddz, player);
@@ -194,7 +215,11 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         // hides CPU followers; this native writer must retire the actual roster.
         com.openggf.sprites.managers.SpriteManagerInternalAccess
                 .retireAllSidekicksForRewind(services().spriteManager());
-        spawnFreeChild(DdzMusicTempoObjectInstance::new);
+        // The private world has no live ring count yet. Its first object
+        // pass must not send a low-ring command to the outgoing driver.
+        if (!LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            spawnFreeChild(DdzMusicTempoObjectInstance::new);
+        }
         // loc_815F2 (sonic3k.asm:173370-173373): Queue_Kos_Module ArtKosM_DDZMisc at
         // ArtTile_DDZMisc. The module FIFO owns the job after this sprite's init.
         DdzObjectSupport.queueGlobalModule(services(),
@@ -203,6 +228,9 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
 
     /** {@code loc_8160A}. */
     private void introFall(AbstractPlayableSprite player) {
+        // A runner starts near the right of the flight box. Apply the
+        // controller's own horizontal deceleration to its launch impulse.
+        if (LevelFrameRuntimeAccess.onRunwayApproach(services().levelManager())) xVel = decay(xVel);
         // MoveSprite_LightGravity: position with the old y_vel, then y_vel += $20.
         xPos += xVel << 8;
         yPos += yVel << 8;
@@ -249,6 +277,10 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
             return;
         }
         routine = 6;
+        if (LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            spawnFreeChild(DdzMusicTempoObjectInstance::new);
+            services().gameState().setHostedBossArena(true);
+        }
         xVel = 0;
         yVel = 0;
         flags |= 1 << 2;

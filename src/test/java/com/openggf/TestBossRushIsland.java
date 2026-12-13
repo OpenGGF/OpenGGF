@@ -3,16 +3,22 @@ package com.openggf;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
-import com.openggf.graphics.RgbaImage;
-import com.openggf.level.RunwayBackgroundProbe;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesHpzInstance;
+import com.openggf.game.sonic3k.objects.DdzEndBossObjectInstance;
 import com.openggf.game.sonic3k.objects.Fbz2SubbossInstance;
 import com.openggf.game.sonic3k.objects.FbzMinibossInstance;
 import com.openggf.game.sonic3k.objects.FlyingBatteryTestContacts;
+import com.openggf.game.sonic3k.objects.LateIslandContacts;
+import com.openggf.game.sonic3k.objects.SozEndBossInstance;
+import com.openggf.game.sonic3k.objects.SozMinibossInstance;
+import com.openggf.game.sonic3k.objects.bosses.MhzEndBossWeatherMachineChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.PreparedLevelWorkerTestSync;
+import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -21,6 +27,7 @@ import com.openggf.mods.run.RunEndReason;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -40,6 +47,15 @@ class TestBossRushIsland extends BossRushSceneFixture {
     private boolean captured;
     private int expectedLoads = 1;
     private boolean retry;
+    private int initialRings = -1;
+    private int flightRings = -1;
+    private boolean flight;
+    private boolean noFinalCarry;
+    private Short controlledSpeed;
+    private boolean postJump;
+    private boolean lowerDeck;
+    private boolean pursuing;
+    private String prefix = "";
 
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
@@ -49,13 +65,48 @@ class TestBossRushIsland extends BossRushSceneFixture {
 
     @ParameterizedTest
     @CsvSource({"sonic,AIZ1+AIZ2", "knuckles,AIZ1K+AIZ2K", "tails,CNZ2+ICZ1",
-            "sonic,LBZ1+LBZ2+BEAM", "knuckles,LBZ1K+LBZ2K+BIGARM", "sonic,FBZ1+FBZ2+HANG+AIZ1"})
+            "sonic,LBZ1+LBZ2+BEAM", "knuckles,LBZ1K+LBZ2K+BIGARM", "sonic,FBZ1+FBZ2+HANG+AIZ1",
+            "sonic,SKDEZ2+GIANT+CHASE", "knuckles,LRZ1+SSZK+SUPER", "tails,LRZ1+LRZ3", "sonic,AIZ1+DDZ"})
     void retryWithRestStopShield(String character, String ids) throws Exception {
         exercise(character, BossRushTestDriver.cartridges(character, ids.split("[+]")), true);
     }
 
+    @ParameterizedTest
+    @CsvSource({"knuckles,LRZ1,SSZK,SUPER", "tails,SKDEZ2,GIANT,CHASE"})
+    void restrictTheWholeFinalPair(String character, String source, String first, String second) throws Exception {
+        noFinalCarry = true;
+        prefix = "none-";
+        exercise(character, BossRushTestDriver.finale(character, "NONE", source, first, second), false);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,false", "0,true", "-512,false"})
+    void flightControllerOwnsTheWalkAfterPublication(short speed, boolean jumping) throws Exception {
+        controlledSpeed = speed;
+        postJump = jumping;
+        prefix = "stride-" + speed + "-" + jumping + "-";
+        exercise("sonic", BossRushTestDriver.cartridges("sonic", "AIZ1", "DDZ"), false);
+    }
+
+    @Test
+    void deathEggGroundExit() throws Exception {
+        lowerDeck = true;
+        prefix = "low-";
+        exercise("sonic", BossRushTestDriver.cartridges("sonic", "SKDEZ2", "GIANT"), false);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"3,ALL,50", "50,ALL,50", "80,RINGS,80", "80,NONE,50"})
+    void doomsdayFloorAfterCarry(int held, String carry, int expected) throws Exception {
+        prefix = "floor-" + held + "-" + carry + "-";
+        initialRings = held;
+        flightRings = expected;
+        exercise("sonic", BossRushTestDriver.finale("sonic", carry, "AIZ1", "DDZ"), false);
+    }
+
     private void exercise(String character, BossRushTestDriver run, boolean retry) throws Exception {
         this.retry = retry;
+        if (retry) prefix = "retry-";
         screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
         boolean render = PresentationOffscreenTestContext.requested();
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
@@ -68,15 +119,36 @@ class TestBossRushIsland extends BossRushSceneFixture {
                 }
                 var route = run.encounterIds();
                 open(run);
+                if (initialRings >= 0) driver.handle.setPlayerLoadout(initialRings, null);
                 for (int index = 0; index < route.size(); index++) {
                     String id = route.get(index);
-                    segment = (retry ? "retry-" : "") + character + "-" + id;
+                    segment = prefix + character + "-" + id;
+                    flight = id.equals("DDZ");
                     approach(id);
+                    if (noFinalCarry) {
+                        if (index == 0) {
+                            driver.handle.setPlayerLoadout(23, ShieldType.BUBBLE);
+                        } else {
+                            assertEquals(0, driver.handle.playerRings(), id + " no carry into either fight");
+                            assertNull(driver.handle.playerShield());
+                        }
+                    }
+                    if (flight) {
+                        assertTrue(player().isSuperSonic(), "control returns in powered flight");
+                        if (flightRings >= 0) assertEquals(flightRings, driver.handle.playerRings());
+                        if (retry) assertEquals(50, driver.handle.playerRings(), "restore the flight floor");
+                    }
                     save("entered");
                     if (retry && expectedLoads == 1 && (run.linkedEncounter(index) || route.size() == 2 && index == 1)) {
                         assertEquals(ShieldType.BUBBLE, driver.handle.playerShield(), "the supplied shield arrived");
                         buttons(0);
-                        killPlayer();
+                        if (flight) {
+                            // A powered leader ignores ordinary damage. Let the ring
+                            // drain and loc_8179E (sonic3k.asm:173495-173507) end the attempt.
+                            advanceUntil(() -> driver.step.playerDead(), 4500, "out of rings");
+                        } else {
+                            killPlayer();
+                        }
                         int failed = loop.hostedRuns.hudTimeFrames();
                         advanceUntil(() -> driver.loads == 2, 750, id + " retry");
                         expectedLoads++;
@@ -87,7 +159,9 @@ class TestBossRushIsland extends BossRushSceneFixture {
                         continue;
                     }
                     resolve(id, index + 1);
-                    if (index + 1 < route.size()) leave(run.linkedEncounter(index + 1));
+                    if (index + 1 < route.size()) {
+                        leave(run.linkedEncounter(index + 1), route.get(index + 1).equals("DDZ"));
+                    }
                 }
                 advanceUntil(() -> driver.ended == RunEndReason.LEFT, 160, "return to results");
                 assertTrue(driver.result().cleared());
@@ -110,24 +184,33 @@ class TestBossRushIsland extends BossRushSceneFixture {
     private void approach(String id) throws Exception {
         input.handleKeyEvent(right, GLFW_PRESS);
         int start = loop.hostedRuns.hudTimeFrames();
-        FlyingBatteryApproach flight = id.equals("HANG") ? new FlyingBatteryApproach() : null;
+        LavaReefApproach lava = id.equals("LRZ3") ? new LavaReefApproach() : null;
+        FlyingBatteryApproach battery = id.equals("HANG") ? new FlyingBatteryApproach() : null;
         for (int i = 0; i < 4500; i++) {
             if (driver.step != null && driver.step.bossArenaActive() && !driver.step.bossDefeated()) {
                 buttons(INPUT_RIGHT);
                 trace(id + " entrance " + i);
+                if (id.equals("SOZ1")) assertTrue(player().isHighPriority(), "the runner draws over the pyramid door");
                 assertEquals(start, loop.hostedRuns.hudTimeFrames(), "entrance is off the clock");
                 save(id + "-trigger");
                 return;
+            }
+            if (lava != null) buttons(lava.next(player(), GameServices.camera()));
+            if (id.equals("SSZK")) {
+                boolean lift = player().getCentreX() >= 0xF0 && i % 80 >= 8 && i % 80 < 58;
+                buttons(INPUT_RIGHT | (lift ? INPUT_JUMP : 0));
             }
             if (id.equals("BEAM") || id.equals("HANG")) {
                 if (i % 120 == 119) {
                     trace(id + " corridor " + i);
                     if (i == 119 || i == 479 || i == 1199) save(id + "-corridor-" + i);
                 }
-                if (flight != null) buttons(flight.next(player()));
+                if (battery != null) buttons(battery.next(player()));
                 else input.handleKeyEvent(jump, i % 83 >= 20 && i % 83 < 64 ? GLFW_PRESS : GLFW_RELEASE);
             }
             assertEquals(start, loop.hostedRuns.hudTimeFrames(), "approach is off the clock");
+            if (flight && i == 21) save("launch");
+            if (id.equals("GIANT") && i == 35) save("walk");
             stepProtected();
         }
         fail(status(id + " never triggered"));
@@ -144,35 +227,74 @@ class TestBossRushIsland extends BossRushSceneFixture {
 
     private void resolve(String id, int expected) throws Exception {
         captured = false;
-        boolean braking = id.equals("CNZ1") || id.equals("CNZ2") || id.startsWith("LBZ1");
-        for (int i = 0; i < 4000; i++) {
+        pursuing = false;
+        int topMargin = switch (id) {
+            case "CNZ1" -> 12;
+            // The first replica finishes the $68-pixel fall from -$40.
+            // The second descends past this to deploy its orbs.
+            case "SSZG" -> 40;
+            case "SSZM" -> 72;
+            default -> 32;
+        };
+        boolean braking = id.equals("CNZ1") || id.equals("CNZ2") || id.startsWith("LBZ1") || lowerDeck && id.equals("SKDEZ2");
+        for (int i = 0; i < 6000; i++) {
             if (driver.step.bossDefeated()) {
-                if (id.equals(System.getProperty("openggf.probe.exit"))) {
-                    var level = GameServices.level().getCurrentLevel();
-                    int x = player().getCentreX(), y = player().getCentreY();
-                    com.openggf.tools.BossRushTerrainProbe.inspectCurrent(Math.max(0, x - 1024), Math.max(0, y - 128),
-                            Math.min(level.getLayerWidthBlocks(0) * level.getBlockPixelSize(), x + 1024),
-                            Math.min(level.getLayerHeightBlocks(0) * level.getBlockPixelSize(), y + 128));
-                }
                 trace(id + " resolved " + i);
                 if (id.equals("CNZ1") || id.startsWith("HCZ2") || id.equals("HANG") || id.equals("BIGARM")) {
                     assertFalse(driver.step.bossArenaActive(), id + " releases its hosted arena on defeat");
                 }
+                if (flight) assertTrue(pursuing, "closed the gap to the carrier in powered flight");
                 assertEquals(expected, driver.splitFrames().size());
                 return;
             }
-            if (braking && !player().getAir()) {
+            if (braking && !player().getAir()
+                    && !(lowerDeck && id.equals("SKDEZ2") && GameServices.camera().getMinX() < 0x3400)) {
                 // Stay in the room. The machines can follow the player all
                 // the way to the wall and hide the body outside the mask.
                 braking = player().getGSpeed() > 0 || player().getCentreX() - GameServices.camera().getX() > 225;
                 buttons(braking ? INPUT_LEFT : 0);
             }
+            if (id.equals("LRZ1") && GameServices.camera().getMinX() == 0x2C00)
+                buttons(player().getCentreX() > 0x2CA0 ? INPUT_LEFT : INPUT_RIGHT);
+            if (id.equals("MHZ2")) buttons(INPUT_RIGHT | (i % 80 > 40 ? INPUT_JUMP : 0));
             if (id.equals("MGZ2") && output != null) {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
                 if (i % 120 == 119) trace(id + " drill " + i);
             }
             for (var object : GameServices.level().getObjectManager().getActiveObjects()) {
-                if (object instanceof FbzMinibossInstance cage) {
+                if (object instanceof DdzEndBossObjectInstance robot) {
+                    steerFlight(robot, i);
+                    break;
+                } else if (object instanceof MhzEndBossWeatherMachineChild machine
+                        && machine.getCollisionFlags() != 0 && machine.getX() < GameServices.camera().getX() + WIDTH) {
+                    duringObjectPass(() -> machine.onPlayerAttack(player(), null));
+                    break;
+                }
+                if (object instanceof SozMinibossInstance golem) {
+                    int dx = player().getCentreX() - golem.getX();
+                    buttons(dx > 65 ? INPUT_LEFT : dx < 40 ? INPUT_RIGHT : 0);
+                }
+                if (object instanceof SozEndBossInstance machine
+                        && !machine.isDestroyed() && machine.getCollisionFlags() == 0 && i > 90
+                        && machine.getX() > GameServices.camera().getX() + 30
+                        && machine.getX() < GameServices.camera().getX() + WIDTH - 10) {
+                    duringObjectPass(() -> LateIslandContacts.open(machine, player()));
+                }
+                if (object instanceof CutsceneKnucklesHpzInstance opponent) {
+                    if (i == 240) save("duel");
+                    player().setInvincibleFrames(2);
+                    int dx = opponent.getX() - player().getCentreX();
+                    buttons((dx > 8 ? INPUT_RIGHT : dx < -8 ? INPUT_LEFT : 0)
+                            | (i % 55 < 28 ? INPUT_JUMP : 0));
+                } else if (LateIslandContacts.available(object, GameServices.camera())) {
+                    if (!captured) {
+                        save(id + "-contact");
+                        trace(id + " contact " + i);
+                        captured = true;
+                    }
+                    duringObjectPass(() -> LateIslandContacts.drive(object, player()));
+                    break;
+                } else if (object instanceof FbzMinibossInstance cage) {
                     boolean climbing = cage.phaseName().equals("CAMERA_APPROACH") && player().getCentreX() >= 0x2E90;
                     input.handleKeyEvent(jump, climbing ? GLFW_PRESS : GLFW_RELEASE);
                     if (!cage.isDefeated()) duringObjectPass(() -> FlyingBatteryTestContacts.driveCage(cage));
@@ -181,9 +303,13 @@ class TestBossRushIsland extends BossRushSceneFixture {
                         && (touch.getCollisionFlags() & 0xC0) != 0x80 && touch.getCollisionProperty() > 0
                         // Give the sprite list time to publish the vulnerable
                         // machine, with its body inside the native arena.
-                        && i >= 3 && object.getX() >= GameServices.camera().getX() + 24
-                        && object.getX() < GameServices.camera().getX() + WIDTH - 40
-                        && object.getY() >= GameServices.camera().getY() + (id.equals("CNZ1") ? 12 : 32)
+                        && i >= 3 && (!id.equals("SSZK") || !player().isObjectControlled())
+                        && (!id.equals("SSZG") || object.getX() <= GameServices.camera().getMinX() + 0xA0)
+                        && (!id.equals("SSZE") || object.getX() <= GameServices.camera().getMinX() + 0x100)
+                        && (!id.equals("MHZ2") || GameServices.camera().getMinX() == GameServices.camera().getMaxX())
+                        && object.getX() >= GameServices.camera().getX() + 24
+                        && object.getX() < GameServices.camera().getX() + GameServices.camera().getWidth() - (id.equals("LRZ1") ? 18 : 40)
+                        && object.getY() >= GameServices.camera().getY() + topMargin
                         && object.getY() < GameServices.camera().getY() + HEIGHT - 48
                         && player().getCentreY() < GameServices.camera().getY() + HEIGHT) {
                     if (!captured) {
@@ -195,33 +321,96 @@ class TestBossRushIsland extends BossRushSceneFixture {
                         captured = true;
                     }
                     duringObjectPass(() -> {
-                        target.collapseToFinalHit();
+                        if (!id.equals("MHZ2")) target.collapseToFinalHit();
                         hit.onPlayerAttack(player(), null);
                     });
                     break;
                 }
             }
-            if (i % 500 == 499) trace(id + " fight " + i);
+            if (id.equals("GIANT") && i == 1199) save("core");
+            if (i % 500 == 499 || i == 30 || i == 240) trace(id + " fight " + i);
             stepProtected();
         }
         fail(status(id + " no resolution"));
     }
 
-    private void leave(boolean linked) throws Exception {
+    private void steerFlight(DdzEndBossObjectInstance robot, int tick) throws Exception {
+        if (LateIslandContacts.firing(robot)) {
+            if (!captured) {
+                save("DDZ-contact");
+                captured = true;
+            }
+            duringObjectPass(() -> {
+                for (var part : GameServices.level().getObjectManager().getActiveObjects()) {
+                    if (LateIslandContacts.missileHit(part)) break;
+                }
+            });
+        } else if (LateIslandContacts.chasing(robot)) {
+            // word_82E92 (sonic3k.asm:175674-175675) targets the
+            // centre $40 down and right from the carrier origin.
+            int dy = robot.getY() + 0x40 - player().getCentreY();
+            buttons(INPUT_RIGHT | (dy < -6 ? INPUT_UP : dy > 6 ? INPUT_DOWN : 0)
+                    | (Math.abs(dy) <= 6 && tick % 2 == 0 ? INPUT_JUMP : 0));
+            int distance = robot.getX() + 0x40 - player().getCentreX();
+            if (!pursuing && distance > 40 && distance <= 96 && Math.abs(dy) <= 16) {
+                save("pursuit");
+                pursuing = true;
+            }
+        }
+    }
+
+    private void leave(boolean linked, boolean launchesFlight) throws Exception {
         buttons(INPUT_RIGHT);
         int stopped = loop.hostedRuns.hudTimeFrames();
         var source = GameServices.level();
-        for (int t = 0; t <= 20 && !driver.restStopVisible(); t++) stepProtected();
+        int oldCamera = GameServices.camera().getX();
+        // Exercise real worker back-pressure for the two underwater exits
+        // and the rooms where an arena plane ends inside a moving viewport.
+        boolean delay = switch (segment) {
+            case "sonic-HCZ2", "knuckles-HCZ2K", "sonic-MHZ2", "sonic-SOZ1", "sonic-LRZ3", "sonic-SSZE" -> true;
+            default -> false;
+        };
+        try (var hold = delay ? PreparedLevelWorkerTestSync.holdWorker() : null) {
+            visitRestCard(source, stopped, linked, delay);
+            if (segment.endsWith("CHASE")) {
+                var camera = GameServices.camera();
+                assertTrue(oldCamera > camera.getMaxX(), "the moving arena has outrun the finite exit");
+                assertTrue(camera.getX() >= camera.getMinX() && camera.getX() <= camera.getMaxX());
+                assertTrue(player().getCentreX() >= camera.getX()
+                        && player().getCentreX() < camera.getX() + camera.getWidth(), "runner still in view");
+            }
+            if (linked) {
+                assertSame(source, GameServices.level());
+                return;
+            }
+            if (delay) extendRunway(source, stopped);
+        }
+        if (delay) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        crossJoin(source, stopped, launchesFlight);
+    }
+
+    private void visitRestCard(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
+        for (int t = 0; t <= 160 && !driver.restStopVisible(); t++) stepProtected();
         assertTrue(driver.restStopVisible(), () -> status("no rest"));
-        if (!linked) assertFalse(player().isOnObject(), () -> status("retired mount"));
+        if (!linked && !segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
         trace("rest");
+        if (noFinalCarry) {
+            assertEquals(0, driver.handle.playerRings(), "filter before the first fight in the final pair");
+            assertNull(driver.handle.playerShield());
+            assertFalse(driver.restStopOffersRings());
+            assertFalse(driver.restStopOffersShield());
+        }
+        if (segment.endsWith("SKDEZ2")) {
+            assertFalse(GameServices.gameState().isReverseGravityActive());
+            assertEquals(lowerDeck, player().getCentreY() >= 0x270, "exercise both sides of the gravity room");
+        }
         int frame = source.getFrameCounter();
         int centre = player().getCentreX();
         for (int i = 0; i < (linked ? 360 : 30); i++) {
-            if (!linked && i == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            if (!delay && !linked && i == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
             if (i == 25) {
                 trace("card");
-                save(linked ? "linked" : "runway");
+                save(linked ? "linked" : delay ? "waiting" : "runway");
             }
             stepProtected();
             assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
@@ -244,10 +433,58 @@ class TestBossRushIsland extends BossRushSceneFixture {
         }
         pressPad(GLFW_GAMEPAD_BUTTON_X);
         assertFalse(driver.restStopVisible());
-        if (linked) {
+    }
+
+    private void extendRunway(LevelManager source, int stopped) throws Exception {
+        var view = new RunwayBackgroundProbe();
+        if (output != null) view.register(screenWidth);
+        int air = player().getDrowningController().getRemainingAir();
+        boolean submerged = segment.endsWith("HCZ2") || segment.endsWith("HCZ2K");
+        if (submerged) assertTrue(player().isInWater(), segment);
+        for (int step = 1; step <= 1200; step++) {
+            stepProtected();
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
             assertSame(source, GameServices.level());
-            return;
+            if (submerged) assertEquals(air, player().getDrowningController().getRemainingAir(), segment);
+            if (output != null && (step == 200 || step == 600 || step == 1200)) {
+                renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+                var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+                assertRunwayPixels(view.last(), frame);
+                ScreenshotCapture.savePNG(frame, output.resolve(segment + "-step" + step + ".png"));
+            }
         }
+        view.finishReadback();
+    }
+
+    private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
+        // Each row crosses the complete, opaque native forest, desert, lava or sanctuary band.
+        int row = switch (segment) {
+            case "sonic-MHZ2" -> 31;
+            case "sonic-SOZ1" -> 68;
+            case "sonic-LRZ3" -> 103;
+            case "sonic-SSZE" -> 76;
+            default -> -1;
+        };
+        if (row >= 0) {
+            for (int x = 0; x < screenWidth; x++) {
+                assertNotEquals(0, sky.argb(x, row) & 0xffffff, segment);
+            }
+        }
+        // A valid floor alone misses priority tiles that cover the runner.
+        var camera = GameServices.camera();
+        int centre = (player().getCentreX() - com.openggf.camera.CameraPresentationAccess.leftWithShake(camera))
+                * screenWidth / camera.getWidth();
+        int top = player().getCentreY() - camera.getYWithShake() - 8;
+        int body = 0;
+        for (int y = top; y < top + 16; y++) {
+            for (int x = centre - 12; x < centre + 12; x++) {
+                if (sky.argb(x, y) != frame.argb(x, y)) body++;
+            }
+        }
+        assertTrue(body > 80, () -> status("runner occluded by the arena"));
+    }
+
+    private void crossJoin(LevelManager source, int stopped, boolean launchesFlight) throws Exception {
         RgbaImage previous = null;
         for (int i = 0; i < 1400; i++) {
             stepProtected();
@@ -259,7 +496,6 @@ class TestBossRushIsland extends BossRushSceneFixture {
                 loop.renderHostedRunOverlay();
                 previous = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
             }
-            if (i % 300 == 299) trace("leaving " + i);
             assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
             if (source != GameServices.level()) {
                 assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()));
@@ -275,7 +511,24 @@ class TestBossRushIsland extends BossRushSceneFixture {
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
                     assertTrue(driver.handle.runwayJoin().x() >= GameServices.camera().getWidth());
                 }
-                for (int f = 1; f <= 23 && !driver.step.bossArenaActive(); f++) stepProtected();
+                flight = launchesFlight;
+                if (flight && controlledSpeed != null) {
+                    // The public scheduler normally reserves a running stride.
+                    // Exercise the controller's own contract after publication.
+                    int startX = player().getCentreX();
+                    player().setGSpeed(controlledSpeed);
+                    player().setXSpeed(controlledSpeed);
+                    player().setAir(postJump);
+                    player().setJumping(postJump);
+                    player().setYSpeed((short) (postJump ? -0x300 : 0));
+                    buttons(0);
+                    stepProtected();
+                    assertTrue(player().getCentreX() > startX, "controlled approach advances without player speed");
+                }
+                if (lowerDeck) verifyApproachScreenEvents();
+                for (int f = 1; f <= 23 && !driver.step.bossArenaActive(); f++) {
+                    stepProtected();
+                }
                 save("join");
                 return;
             }
@@ -283,17 +536,79 @@ class TestBossRushIsland extends BossRushSceneFixture {
         fail(status("no transfer"));
     }
 
+    private void verifyApproachScreenEvents() throws Exception {
+        var arena = (com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState) GameServices.zoneRuntimeState();
+        assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()));
+        int window = arena.windowBase();
+        arena.windowBase(window + 16);
+        arena.screenShake().writeFlag(1);
+        stepProtected();
+        assertEquals(window + 16, arena.displayedWindowBase(), "publish the live window during the walk");
+        assertEquals(0, arena.screenShake().flag(), "advance the shake clock during the walk");
+        arena.windowBase(window);
+    }
+
     private void stepProtected() throws Exception {
-        player().setInvulnerableFrames(180);
+        // sub_82772 locks steering while the character is invulnerable.
+        if (!flight) player().setInvulnerableFrames(180);
         tick();
         assertNull(driver.ended, () -> status("unexpected exit " + driver.ended));
         assertEquals(expectedLoads, driver.loads, () -> status("unexpected restart"));
         assertFalse(player().getDead(), () -> status("death"));
     }
 
+    private void assertFlightBody() throws Exception {
+        // loc_596BC (sonic3k.asm:119013-119022) scrolls a separate layout
+        // window for the body. The flight camera is far outside that map.
+        var flight = (com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState) GameServices.zoneRuntimeState();
+        var level = GameServices.level().getCurrentLevel();
+        int size = 0x80;
+        int[] body = com.openggf.level.render.PlaneRasterizer.rasterize(level,
+                (ignored, index, x) -> level.getPattern(index), 0, flight.foregroundWindowBase(),
+                0x100, size, size, 0);
+        int left = flight.foregroundWindowBase() - flight.displayedForegroundX();
+        int top = 0x100 - flight.displayedForegroundY();
+        var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        int matching = 0;
+        for (int y = 0; y < size && top + y < HEIGHT; y++) {
+            if (top + y < 0) continue;
+            for (int x = 0; x < screenWidth; x++) {
+                int dx = (2 * x + 1) * GameServices.camera().getWidth() / (2 * screenWidth) - left;
+                if (dx < 0 || dx >= size) continue;
+                int rgb = body[y * size + dx];
+                if (rgb != 0 && frame.argb(x, top + y) == rgb) matching++;
+            }
+        }
+        // Moving arms, flames and the player cover part of the layout.
+        assertTrue(matching >= 1000, "visible robot body pixels " + matching);
+    }
+
     private void save(String suffix) throws Exception {
         if (output == null) return;
         renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+        if (suffix.equals("pursuit")) assertFlightBody();
+        if (suffix.equals("launch")) {
+            // All shades of the ocean in this band have full blue. A camera
+            // lock treated as a wall darkens the entire leading edge at 426.
+            var picture = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+            for (int y = 184; y < 200; y++) {
+                for (int x = screenWidth - 40; x < screenWidth; x++) {
+                    assertEquals(255, picture.argb(x, y) & 0xff, "flight lane beyond moving camera bounds");
+                }
+            }
+        }
+        if (suffix.equals("SSZK-contact")) {
+            // sub_58D3E (sonic3k.asm:118057-118099) still reads sky from
+            // the approach columns even after the floor has panned away.
+            var sky = GameServices.level().getCurrentLevel().getPalette(3).getColor(6);
+            int expected = com.openggf.level.render.PlaneRasterizer.argb(sky);
+            var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+            for (int y = 28; y < 40; y++) {
+                for (int x = screenWidth / 2 - 48; x < screenWidth / 2 - 32; x++) {
+                    assertEquals(expected, frame.argb(x, y), "sky behind the crane");
+                }
+            }
+        }
         if (suffix.equals("runway")) {
             RunwayBackgroundProbe.verifyRunwayFloor(
                     ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT), segment);
@@ -313,8 +628,9 @@ class TestBossRushIsland extends BossRushSceneFixture {
         return "Island %s %s p=%04X/%03X cam=%04X/%03X bounds=%04X-%04X/%03X-%03X %s".formatted(
                 segment, phase, player().getCentreX(), player().getCentreY(), camera.getX(), camera.getY(), camera.getMinX(),
                 camera.getMaxX(), camera.getMinY(), camera.getMaxY(), GameServices.level().getObjectManager().getActiveObjects()
-                        .stream().filter(o -> o instanceof InstagibBossTarget || o instanceof Fbz2SubbossInstance
-                                || o instanceof FbzMinibossInstance).map(TestBossRushIsland::describe).limit(2).toList())
+                        .stream().filter(o -> o instanceof InstagibBossTarget || o instanceof TouchResponseProvider
+                                || o instanceof DdzEndBossObjectInstance || o instanceof CutsceneKnucklesHpzInstance)
+                        .limit(5).map(TestBossRushIsland::describe).toList())
                 + " v=%d/%d/%d air=%s ctrl=%s/%s cpu=%s".formatted(player().getGSpeed(), player().getXSpeed(),
                         player().getYSpeed(), player().getAir(), player().isControlLocked(), player().isObjectControlled(),
                         GameServices.sprites().getSidekicks().stream().map(s -> "%04x/%03x".formatted(s.getCentreX(),s.getCentreY())).toList());

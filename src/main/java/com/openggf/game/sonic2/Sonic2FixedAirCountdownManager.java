@@ -5,6 +5,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.DrowningController;
 import com.openggf.sprites.playable.SidekickCpuController;
 
@@ -153,7 +154,7 @@ final class Sonic2FixedAirCountdownManager {
         }
 
         void update(AbstractPlayableSprite owner) {
-            if (owner == null) {
+            if (owner == null || LevelFrameRuntimeAccess.airClockPaused(owner)) {
                 return;
             }
             if (!installed) {

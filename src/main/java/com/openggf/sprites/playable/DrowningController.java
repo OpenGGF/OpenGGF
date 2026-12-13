@@ -8,6 +8,7 @@ import com.openggf.sprites.playable.PlayableSpriteRuntimeServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.level.objects.BreathingBubbleInstance;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -144,6 +145,7 @@ public class DrowningController {
      * @return true if the player should drown (air depleted)
      */
     public boolean update() {
+        if (LevelFrameRuntimeAccess.airClockPaused(player)) return false;
         // ROM order checks the one-second air timer before the pending
         // mouth-bubble timer, so same-frame expirations use the fresh air-event
         // burst state. See S1 Drown_Countdown, S2 Obj0A_Countdown, and S3K

@@ -408,7 +408,9 @@ public final class LevelRenderer {
             if (background != null && isBackgroundCompositeCurrent(tilemapRenderer)) {
                 // Reuse the completed rear compositor's exact window, scroll,
                 // priority and transparency, including reversed plane assignment.
-                BackgroundRendererInternalAccess.renderPriorityMask(background);
+                // On a hosted strip the old arena is scenery. Its high-priority
+                // tiles (e.g. a recessed door) must not occlude the runner.
+                if (!lm.runway.onStrip()) BackgroundRendererInternalAccess.renderPriorityMask(background);
             } else if (currentAdvancedRenderFrameState.reversePlaneAssignment()) {
                 // Indexed/outline scene terrain bypasses the rear compositor.
                 renderReversedRearHighTiles(true);

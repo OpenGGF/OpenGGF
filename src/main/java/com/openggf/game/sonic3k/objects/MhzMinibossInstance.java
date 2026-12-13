@@ -425,6 +425,8 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // loc_75220 copies the full V_int_run_count long before creating its flames
         // (sonic3k.asm:155713-155725).
         svc.rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
+        // loc_75220 (sonic3k.asm:155713-155717).
+        if (svc.gameState() != null) svc.gameState().setHostedBossArena(true);
         if (svc.levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
             manager.setBossFlag(true);
         }

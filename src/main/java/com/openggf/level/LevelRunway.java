@@ -186,6 +186,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int blockWidth = level.getChunksPerBlockSide() * Chunk.CHUNK_WIDTH;
         int period = Math.max(blockWidth, recipe.sourceWidth());
         var camera = manager.camera;
+        var module = manager.activeGameModule();
+        var platform = module != null && module.getLevelEventProvider() instanceof
+                com.openggf.game.internal.HostedEncounterEntry entry ? entry.scrollingPlatformLayer() : OptionalInt.empty();
         if (recipe.left() % blockWidth != 0 || recipe.right() % blockWidth != 0
                 || recipe.right() / blockWidth > map.getWidth()
                 || recipe.floorY() < 0 || recipe.floorY() >= map.getHeight() * blockWidth
@@ -198,10 +201,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
                         : recipe.sourceWidth() % blockWidth != 0 || recipe.sourceX() % blockWidth != 0)
                 || recipe.wrapCameraX() - period < recipe.left()
                 || recipe.wrapCameraX() > recipe.right() - camera.getWidth()
-                || camera.getX() < recipe.left() || camera.getX() >= recipe.right()) {
+                || camera.getX() < recipe.left() || (platform.isEmpty() && camera.getX() >= recipe.right())) {
             throw new IllegalArgumentException("Runway must enclose the live camera and a complete repeat of the source terrain");
         }
-        var strip = stitch(level, recipe, period);
+        var strip = stitch(level, recipe, period, platform.orElse(0));
         GameServices.zoneLayoutMutationPipeline().queue(context -> {
             approach = null;
             state = new State(strip, 0, true, -1);
@@ -212,7 +215,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // Airborne defeats can open the runway before the first foot contact.
         // Read the donor's actual top surface so the retained floor is valid
         // even while the player is still flying or falling toward that floor.
-        standingFloor = initialSurface(level, strip);
+        standingFloor = platform.isPresent() ? recipe.floorY() : initialSurface(level, strip);
+        if (platform.isPresent()) camera.setScrollLocked(false);
+        // A moving arena can finish beyond the physical map. Rebase its
+        // camera and riders before testing any position against the strip.
+        wrapCameraAndPlayers(strip);
         var player = camera.getFocusedSprite();
         if (player != null && strip.test(player.getCentreX()) && !player.getDead()) {
             int centre = standingFloor - player.getYRadius() - 1;
@@ -232,14 +239,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         rememberFloor();
         releaseBounds();
-        // A moving arena can finish past the first repeat. Publish the strip
-        // and its rebased camera together, even before the next placement pass.
-        wrapCameraAndPlayers(strip);
         // The stitched floor now owns the whole viewport. Reprojecting the
         // departing arena's fading edge would cover the runner and the new
         // ground as the camera catches up. Sample the new bounds from scratch.
         manager.spritePresentationRenderer().boundsMask.reset();
-        retireArenaObjects();
+        // The moving room, including its children outside the finite map,
+        // has retired. Only the platform and carried effects remain live.
+        ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, platform.isPresent() ? x -> true : strip);
     }
 
     private static int initialSurface(Level level, Strip strip) {
@@ -254,6 +260,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     /** Build a single shared period for level drawing, retained pixels and floor sensors. */
     static Strip stitch(Level level, Recipe recipe, int period) {
+        return stitch(level, recipe, period, 0);
+    }
+
+    private static Strip stitch(Level level, Recipe recipe, int period, int layer) {
         int side = level.getChunksPerBlockSide();
         int size = side * Chunk.CHUNK_WIDTH;
         int stride = period / size;
@@ -269,7 +279,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
                 blocks[i] = blank;
                 continue;
             }
-            int id = Byte.toUnsignedInt(level.getMap().getValue(0, source + i % stride, row));
+            int id = Byte.toUnsignedInt(level.getMap().getValue(layer, source + i % stride, row));
             Block donor = level.getBlock(id);
             if (width == side && clear == 0) {
                 blocks[i] = donor;

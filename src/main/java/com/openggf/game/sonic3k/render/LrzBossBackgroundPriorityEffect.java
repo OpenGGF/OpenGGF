@@ -24,6 +24,9 @@ public final class LrzBossBackgroundPriorityEffect implements SpecialRenderEffec
     }
 
     @Override public void render(SpecialRenderEffectContext context) {
+        // The retiring pool has no claim on the replacement ground or runner.
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(
+                com.openggf.game.GameServices.levelOrNull())) return;
         HczBgHighPriorityTileRenderer.render(context, false, mask);
     }
 }

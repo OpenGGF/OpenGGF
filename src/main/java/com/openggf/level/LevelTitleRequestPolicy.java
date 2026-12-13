@@ -13,7 +13,11 @@ record LevelTitleRequestPolicy(boolean bypass, boolean show, boolean suppressed,
         var transitions = level.getTransitions();
         int currentZone = level.getCurrentZone(), currentAct = level.getCurrentAct(), apparentAct = level.getApparentAct();
         var graphicsManager = level.graphicsManager;
-        if (LevelContinuationCarry.bypassInitialPresentation(transitions)
+        // Games with an explicit mid-act entry restore the crossed events themselves.
+        // Omitting only the picture would still submit the title owner's art.
+        boolean afterTitle = LevelFrameRuntimeAccess.enteringEncounter(level)
+                && level.activeGameModule().getLevelEventProvider() instanceof com.openggf.game.internal.HostedEncounterEntry;
+        if (afterTitle || LevelContinuationCarry.bypassInitialPresentation(transitions)
                 || transitions.isDeclaredTitlelessContinuation())
             return new LevelTitleRequestPolicy(true, false, false, false, false, false, currentZone, apparentAct);
         if (!ctx.isShowTitleCard())

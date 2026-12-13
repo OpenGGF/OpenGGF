@@ -53,6 +53,9 @@ final class LevelPreparedLoads {
         if (manager.level != null || manager.activeGameModule() != prepared.module() || entry != null) {
             throw new IllegalStateException("Cartridge entry requires its own fresh world");
         }
+        // Screen events can run after the build has been consumed and
+        // before the first retry spawn is armed. Cover both load phases.
+        LevelFrameRuntimeAccess.armEncounterEntry(manager);
         entry = prepared;
         hostedJoinX = arrival.joinX();
         hostedEntranceX = arrival.entranceX();

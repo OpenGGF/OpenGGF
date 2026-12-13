@@ -906,6 +906,8 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
             return;
         }
         setBossFlag(true);
+        // Obj_SSZMTZBoss (sonic3k.asm:163101-163107).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         allOrbsShouldPop = false;
         if (services().kosinskiModuleQueue() != null) {
             // loc_7A6DC (sonic3k.asm:163113-163119) submits the orb archive

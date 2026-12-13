@@ -10,6 +10,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.DrowningController;
 
 import java.util.List;
@@ -144,7 +145,7 @@ final class S3kFixedAirCountdownManager {
         }
 
         void update(AbstractPlayableSprite owner) {
-            if (owner == null) {
+            if (owner == null || LevelFrameRuntimeAccess.airClockPaused(owner)) {
                 return;
             }
             if (!installed) {

@@ -455,6 +455,8 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         }
         // move.b #1,(Boss_flag).w in the init; loc_7A3F8's clr.b is the only thing that clears it.
         setBossFlag(true);
+        // Obj_SSZGHZBoss (sonic3k.asm:162654-162660).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         if (services().kosinskiModuleQueue() != null) {
             // loc_7A244 (sonic3k.asm:162674-162678) queues the boss misc
             // archive after the Nemesis PLC and before setting the palette.

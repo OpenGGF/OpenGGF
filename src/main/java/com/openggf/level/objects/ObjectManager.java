@@ -1693,7 +1693,9 @@ public class ObjectManager {
 
     void retireRunwayObjects(java.util.function.IntPredicate inStrip) {
         for (ObjectInstance object : List.copyOf(getActiveObjects())) {
-            if (object instanceof com.openggf.game.PowerUpObject) continue;
+            if (object instanceof com.openggf.game.PowerUpObject
+                    || object instanceof com.openggf.game.internal.HostedEncounterEntry.Support support
+                    && support.supportsRunway()) continue;
             ObjectSpawn spawn = population.spawnByInstance.get(object);
             if (!inStrip.test(objectCallbacks.positionX(object))
                     && (spawn == null || !inStrip.test(spawn.x()))) continue;

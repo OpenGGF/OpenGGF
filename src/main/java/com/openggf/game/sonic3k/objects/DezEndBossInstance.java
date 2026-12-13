@@ -126,6 +126,8 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         state.setCenterNativeArenaCamera(true);
         state.lockWidescreenHorizontalArena(0x3400,0x34E0);
         state.setBossFlag(true); state.setBossSignals(0);
+        // Obj_DEZEndBoss (sonic3k.asm:169639-169658).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         state.setCameraStoredMinX(camera.getMinX()); state.setCameraStoredMaxX(camera.getMaxX());
         state.setCameraStoredMinY(camera.getMinY()); state.setCameraStoredMaxY(camera.getMaxYTarget());
         services().fadeOutMusic();
@@ -198,6 +200,8 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         if(xVelocity>=0?getX()>=0x3598:getX()<=0x3488) xVelocity=(short)-xVelocity;
     }
     private void defeat() {
+        // loc_7FBD6 (sonic3k.asm:170802-170814).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         // loc_7FC0A (sonic3k.asm:170813-170814) jumps to BossDefeated_StopTimer,
         // which falls through to BossDefeated (180905-180918) and resets $2E.
         timer=0x3F;

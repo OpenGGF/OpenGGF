@@ -35,7 +35,8 @@ final class SozAct1Events extends Sonic3kZoneEvents {
         // untouched: the ROM also uses it as the player's movement boundary with
         // a fixed 320px offset.
         int wideRight=0x4450-camera().getWidth();
-        boolean wideArena=playerX>=0x4000 && camera().getWidth()>320;
+        boolean wideArena=playerX>=0x4000 && camera().getWidth()>320
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager());
         if(wideArena && (camera().getX()&65535)>wideRight)camera().setX((short)wideRight);
         switch(events.backgroundRoutine()){
             case 0 -> {

@@ -29,6 +29,7 @@ final class BossRushRestStop {
     private Choice selected = Choice.CONTINUE;
     private int splitIndex;
     private final boolean elemental;
+    private final BossRushSettings.Carry carry;
     private int element;
     private boolean shieldTaken;
     private boolean ringsTaken;
@@ -39,6 +40,12 @@ final class BossRushRestStop {
     }
 
     BossRushRestStop(BossRushSettings.RestStopSupplies supplies, int splitCount, Stock stock, boolean elemental) {
+        this(supplies, splitCount, stock, elemental, BossRushSettings.Carry.ALL);
+    }
+
+    BossRushRestStop(BossRushSettings.RestStopSupplies supplies, int splitCount, Stock stock, boolean elemental,
+                     BossRushSettings.Carry carry) {
+        this.carry = carry;
         this.elemental = elemental;
         this.supplies = supplies;
         this.splitCount = splitCount;
@@ -123,10 +130,10 @@ final class BossRushRestStop {
     Stock stock() { return stock; }
 
     boolean shieldAvailable(ShieldType shield) {
-        return shield == null && (usesSharedStock() ? stock.shields() > 0 : !shieldTaken);
+        return carry.shield && shield == null && (usesSharedStock() ? stock.shields() > 0 : !shieldTaken);
     }
 
-    boolean ringsAvailable() { return usesSharedStock() ? stock.rings() > 0 : !ringsTaken; }
+    boolean ringsAvailable() { return carry.rings && (usesSharedStock() ? stock.rings() > 0 : !ringsTaken); }
 
     int ringGrant() { return usesSharedStock() ? Math.min(stock.rings(), RINGS_PER_TAKE) : RINGS_PER_TAKE; }
 

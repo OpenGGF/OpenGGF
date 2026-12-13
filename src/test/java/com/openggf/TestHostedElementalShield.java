@@ -45,6 +45,8 @@ class TestHostedElementalShield {
                 session.renderFrame();
                 if (i == 3) PreparedLevelWorkerTestSync.awaitSubmittedWork();
             }
+            handle.setPlayerLoadout(50, type);
+            assertSame(source, session.player().getShieldObject(), "ring floor preserves the live shield");
             assertTrue(handle.advanceEncounter(target), "repeatable shielded running stride");
             step(session, INPUT_RIGHT);
             assertNotSame(original, SessionManager.getCurrentGameplayMode());

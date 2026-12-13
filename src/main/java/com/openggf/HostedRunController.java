@@ -240,9 +240,11 @@ final class HostedRunController {
         detachRenderer();
         ghostRenderer.clearSlots();
         var level = GameServices.level();
-        var player = GameServices.camera().getFocusedSprite();
+        // The runway can begin to the left of the level origin. A retry
+        // always starts at the authored entrance, never on that extension.
         spec = new RunSpec(GameServices.module().getGameCode(), level.getCurrentZone(), level.getCurrentAct(),
-                spec.character(), spec.policy(), com.openggf.mods.run.RunArea.entryAt(player.getCentreX(), player.getCentreY()));
+                spec.character(), spec.policy(), com.openggf.mods.run.RunArea.entryAt(change.entranceX(), change.entranceY(),
+                        level.getApparentAct()));
         var mode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = com.openggf.game.arena.RaceSwapRuntime.applier(mode.getWorldSession().getGameModule());
         if (raceSwaps != null) raceSwaps.reset();
@@ -1034,9 +1036,8 @@ final class HostedRunController {
             if (shield != player.getShieldType()) {
                 // The fixed-slot basic shield grant does not retire a donor shield.
                 player.removeShield();
-            }
-            if (shield != null) {
-                player.giveShield(shield);
+                // A rings-only edit must keep the live shield and its animation cursor.
+                if (shield != null) player.giveShield(shield);
             }
             player.setRingCount(rings);
         }

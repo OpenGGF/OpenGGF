@@ -21,13 +21,23 @@ class TestRunwayForegroundStrip {
         HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
         var manager = GameServices.level();
         var camera = GameServices.camera();
-        camera.setX((short) 0x450);
-        camera.setXCopy(camera.getX());
+        // Finish five repeats past the first wrap with the old camera
+        // locked ahead of the entire rebased view. Preserve the lagged copy.
+        camera.setMinX((short) 0x650);
+        camera.setMaxX((short) 0x650);
+        camera.setX((short) 0x650);
+        camera.setXCopy((short) 0x640);
         var player = camera.getFocusedSprite();
-        com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player, 0x500);
+        com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player, 0x700);
         manager.runway.start(new LevelRunway.Recipe(0x2900, 16, 0, 0x800, 0x400, 0x440));
         assertEquals(0x3D0, camera.getX());
-        assertEquals(camera.getX(), camera.getXCopy());
+        assertEquals(0x3C0, camera.getXCopy());
+        assertEquals(0x480, player.getCentreX());
+        assertEquals(0x280, manager.runway.distance());
+        assertEquals(0, camera.getMinX());
+        assertEquals(0x800 - camera.getWidth(), camera.getMaxX());
+        manager.runway.beforePlacement();
+        assertEquals(0x3D0, camera.getX());
         assertEquals(0x480, player.getCentreX());
         // Find_Tile (s2.asm:43366-43368) masks the layout row over 16 blocks.
         byte foreground = 0;

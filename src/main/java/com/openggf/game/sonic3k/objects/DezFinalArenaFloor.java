@@ -12,7 +12,8 @@ import java.util.List;
 
 /** DEZ3 Obj_5A7C8 moving support, Obj_5A8E6 entry support and Obj_5A872 falling blocks. */
 public final class DezFinalArenaFloor extends AbstractObjectInstance
-        implements S3kTopSolidProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider {
+        implements S3kTopSolidProvider, com.openggf.game.internal.HostedEncounterEntry.Support,
+        SpawnRewindRecreatable, RomObjectCodePointerProvider {
     public static final int MOVING = 0, ENTRY = 1, FALLING = 2;
     private final SubpixelMotion.State motion = new SubpixelMotion.State(0, 0, 0, 0, 0, 0);
     private int mode;
@@ -20,6 +21,9 @@ public final class DezFinalArenaFloor extends AbstractObjectInstance
     private int frame;
     private boolean initialized;
     private boolean renderOnScreen = true;
+
+    /** Top of both supports, at Y=$F0 minus the $10 top-solid radius. */
+    public static final int SURFACE_Y = 0xE0;
 
     public DezFinalArenaFloor(ObjectSpawn spawn) {
         super(spawn, "DEZFinalArenaFloor");
@@ -31,12 +35,14 @@ public final class DezFinalArenaFloor extends AbstractObjectInstance
     public static DezFinalArenaFloor entry() {
         return new DezFinalArenaFloor(new ObjectSpawn(0, 0, 0, ENTRY, 0, false, 0));
     }
+    @Override public boolean supportsRunway() { return mode == MOVING; }
+
     private DezFinalBossZoneRuntimeState state() {
         return (DezFinalBossZoneRuntimeState) services().zoneRuntimeState();
     }
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (!initialized) {
-            initialized = true; motion.y = 0xF0;
+            initialized = true; motion.y = SURFACE_Y + 0x10;
             if (mode == MOVING) motion.x = 0x130;
             else if (mode == ENTRY) motion.x = 0x40;
             else frame = (motion.x & 0x60) >>> 5;
@@ -51,6 +57,21 @@ public final class DezFinalArenaFloor extends AbstractObjectInstance
             ObjectLifetimeOps.deleteNoRespawn(this); return;
         }
         if (mode == MOVING) {
+            if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(services().levelManager())) {
+                // loc_5A860's moving window still owns the top solid. There
+                // are no more collapse requests as the camera wraps around.
+                motion.x = services().camera().getX() + services().camera().getWidth() / 2;
+                solid();
+                return;
+            }
+            // The first native window is anchored at $80. Advancing it
+            // over the preceding signed extension would count spurious
+            // $20 steps and leave the support ahead of the runner.
+            if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(services().levelManager())
+                    && (short) DezFinalCamera.nativeCopyX(services().camera()) < 0x80) {
+                solid();
+                return;
+            }
             int request = state().breakRequest();
             if (request != 0) {
                 state().breakRequest(0);

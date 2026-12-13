@@ -5,6 +5,7 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.function.Consumer;
 
@@ -56,6 +57,13 @@ public final class LevelFrameRuntimeAccess {
 
     public static boolean onRunwayStrip(LevelManager level) {
         return level != null && level.runway != null && level.runway.onStrip();
+    }
+
+    /** Hold the outgoing underwater clock before any countdown, bubble,
+     * sound or random draw. A death that has already begun still resolves. */
+    public static boolean airClockPaused(AbstractPlayableSprite player) {
+        return player.isInWater() && !player.isDrowningPreDeath()
+                && onRunwayStrip(player.currentLevelManagerIfAvailable());
     }
 
     public static boolean runwayHoldsClock(LevelManager level) {
@@ -132,6 +140,11 @@ public final class LevelFrameRuntimeAccess {
 
     public static RunwayJoin runwayJoin(LevelManager level) {
         return onRunwayApproach(level) ? level.runway.approach.drawnJoin() : null;
+    }
+
+    /** Simulation boundary for scripted entrances. The last drawn view can lag by a tick. */
+    public static boolean beforeRunwayEntrance(LevelManager level, int centreX) {
+        return onRunwayApproach(level) && level.runway.approach.extendsGround(centreX);
     }
 
     public static boolean onRunwayApproach(LevelManager level) {

@@ -1073,6 +1073,8 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                 lrz.setCenterNativeArenaCamera(true);
             }
             objectServices.fadeOutMusic();
+            // Obj_LRZMiniboss (sonic3k.asm:160077-160085).
+            if (objectServices.gameState() != null) objectServices.gameState().setHostedBossArena(true);
             // jmp (PalLoad_Line1).l with Pal_LRZMiniboss1 (sonic3k.asm:160084-160085) is the
             // init dispatch's own tail, and it only runs when Check_CameraInRange let the init
             // continue -- out of range, loc_85C74 drops the return address and the object dies.
