@@ -48,6 +48,37 @@ public final class BossRushTestDriver implements ModScene {
         this(false, ids);
     }
 
+    public static BossRushTestDriver island(String characterCode) {
+        var character = BossRushSettings.Character.valueOf(characterCode.toUpperCase(java.util.Locale.ROOT));
+        var route = new java.util.ArrayList<>(BossRushSonic3k.island(character));
+        route.addAll(BossRushSonic3k.battery());
+        return new BossRushTestDriver(character, route);
+    }
+
+    public List<String> encounterIds() {
+        return route.stream().map(BossRushEncounter::id).toList();
+    }
+
+    public boolean linkedEncounter(int index) {
+        return route.get(index).linked();
+    }
+
+    public static BossRushTestDriver cartridges(String characterCode, String... ids) {
+        var character = java.util.Arrays.stream(BossRushSettings.Character.values())
+                .filter(option -> option.code.equals(characterCode)).findFirst().orElseThrow();
+        var catalogue = java.util.stream.Stream.of(BossRushEncounter.sonic1(), BossRushEncounter.sonic2(),
+                BossRushSonic3k.island(character), BossRushSonic3k.battery()).flatMap(List::stream).toList();
+        var route = java.util.Arrays.stream(ids).map(id -> catalogue.stream()
+                .filter(entry -> entry.id().equals(id)).findFirst().orElseThrow(() -> new IllegalArgumentException(id)))
+                .toList();
+        return new BossRushTestDriver(character, route);
+    }
+
+    private BossRushTestDriver(BossRushSettings.Character character, List<BossRushEncounter> catalogue) {
+        settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS, character);
+        route = catalogue;
+    }
+
     public BossRushTestDriver(boolean tails, String... ids) {
         settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS,
                 tails ? BossRushSettings.Character.TAILS : BossRushSettings.Character.SONIC);
@@ -72,6 +103,14 @@ public final class BossRushTestDriver implements ModScene {
 
     /** Two real encounters without advertising an unfinished catalogue in the scene. */
     public record Fight(String id, String name, RunHandle.Destination target) { }
+
+    /** Cold standalone entry for validating terrain and event owners before cataloguing an encounter. */
+    public BossRushTestDriver(Fight source, String characterCode) {
+        var character = java.util.Arrays.stream(BossRushSettings.Character.values())
+                .filter(option -> option.code.equals(characterCode)).findFirst().orElseThrow();
+        settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS, character);
+        route = List.of(encounter(source, null));
+    }
 
     public BossRushTestDriver(Fight source, RunHandle.Runway strip, int releaseX, int period, Fight destination) {
         settings = new BossRushSettings(17, 3, BossRushSettings.LifeLoss.RETRY_BOSS, BossRushSettings.Character.SONIC);

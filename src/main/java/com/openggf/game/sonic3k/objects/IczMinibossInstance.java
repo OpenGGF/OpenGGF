@@ -1023,6 +1023,8 @@ public final class IczMinibossInstance extends AbstractBossInstance
             ObjectServices services = servicesOrNull();
             if (services != null) {
                 if (services.gameState() != null) {
+                    // loc_71926 (sonic3k.asm:150482-150487) confirms the hit before waiting.
+                    services.gameState().setBossDefeatConfirmedThisStep(true);
                     services.gameState().addScore(1000);
                 }
                 // ROM loc_71926: jmp (BossDefeated_StopTimer).l

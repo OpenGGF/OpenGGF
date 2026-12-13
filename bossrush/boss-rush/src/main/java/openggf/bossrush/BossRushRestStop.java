@@ -14,6 +14,7 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 final class BossRushRestStop {
     private static final int RINGS_PER_TAKE = 3;
+    private final ShieldType[] elements = {ShieldType.FIRE, ShieldType.LIGHTNING, ShieldType.BUBBLE};
 
     enum Choice { CONTINUE, SHIELD, RINGS }
 
@@ -27,11 +28,18 @@ final class BossRushRestStop {
     private PlayerInputState previousInput;
     private Choice selected = Choice.CONTINUE;
     private int splitIndex;
+    private final boolean elemental;
+    private int element;
     private boolean shieldTaken;
     private boolean ringsTaken;
     private boolean continued;
 
     BossRushRestStop(BossRushSettings.RestStopSupplies supplies, int splitCount, Stock stock) {
+        this(supplies, splitCount, stock, false);
+    }
+
+    BossRushRestStop(BossRushSettings.RestStopSupplies supplies, int splitCount, Stock stock, boolean elemental) {
+        this.elemental = elemental;
         this.supplies = supplies;
         this.splitCount = splitCount;
         this.stock = stock;
@@ -49,10 +57,13 @@ final class BossRushRestStop {
         int actions = player.actionPressedMask() & ~previous.actionHeldMask();
         boolean start = player.startPressed() && !previous.startHeld();
 
-        if ((directions & INPUT_LEFT) != 0) {
-            splitIndex = Math.floorMod(splitIndex - 1, splitCount);
-        } else if ((directions & INPUT_RIGHT) != 0) {
-            splitIndex = (splitIndex + 1) % splitCount;
+        int horizontal = (directions & INPUT_LEFT) != 0 ? -1 : (directions & INPUT_RIGHT) != 0 ? 1 : 0;
+        if (horizontal != 0) {
+            if (choosingElement(handle.playerShield())) {
+                element = Math.floorMod(element + horizontal, elements.length);
+            } else {
+                splitIndex = Math.floorMod(splitIndex + horizontal, splitCount);
+            }
         }
         if ((directions & INPUT_UP) != 0) {
             move(-1, handle);
@@ -66,7 +77,7 @@ final class BossRushRestStop {
             case CONTINUE -> continued = true;
             case SHIELD -> {
                 if (shieldAvailable(handle.playerShield())) {
-                    handle.setPlayerLoadout(handle.playerRings(), ShieldType.BASIC);
+                    handle.setPlayerLoadout(handle.playerRings(), offeredShield());
                     if (usesSharedStock()) {
                         stock = new Stock(stock.rings(), stock.shields() - 1);
                     } else {
@@ -98,6 +109,12 @@ final class BossRushRestStop {
     }
 
     Choice selected() { return selected; }
+
+    ShieldType offeredShield() { return elemental ? elements[element] : ShieldType.BASIC; }
+
+    boolean choosingElement(ShieldType carried) {
+        return elemental && selected == Choice.SHIELD && shieldAvailable(carried);
+    }
 
     int splitIndex() { return splitIndex; }
 

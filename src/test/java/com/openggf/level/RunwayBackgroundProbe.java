@@ -94,6 +94,33 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     private int[] plain;
 
     /** The staging admission runs before the next physics and animation pass. */
+    /** Compare actual terrain with the foreground sheet retained for the next world. */
+    public static void verifyRunwayFloor(RgbaImage frame, String id) {
+        var live = GameServices.level();
+        var image = live.runway.groundImage();
+        int floor = live.runway.displayedFloor();
+        int phase = live.runway.sourcePhase();
+        int x0 = live.camera.getFocusedSprite().getCentreX() - live.camera.getXCopy();
+        int checked = 0;
+        for (int y = Math.max(0, floor); y < Math.min(frame.height(), floor + 22); y++) {
+            int row = (y - floor + image.height() / 2) * image.width();
+            for (int x = 0; x < frame.width(); x++) {
+                // A 426px output samples 400 logical pixels at pixel centres.
+                int logical = (2 * x + 1) * live.cachedScreenWidth / (2 * frame.width());
+                if (Math.abs(logical - x0) < 64) continue;
+                int pixel = image.argb()[row + Math.floorMod(logical + phase, image.width())];
+                if ((pixel >>> 24) == 0) continue;
+                int actual = frame.argb(x, y);
+                if (((pixel ^ actual) & 0xffffff) != 0) {
+                    fail("%s foreground mismatch at %d,%d wanted %06x got %06x".formatted(
+                            id, x, y, pixel & 0xffffff, actual & 0xffffff));
+                }
+                checked++;
+            }
+        }
+        assertTrue(checked >= 1024, () -> id + " needs a visible floor at y " + floor);
+    }
+
     public void captureSourceShield() {
         var nativeArt = level.gameModule.getObjectArtProvider().getSheet(
                 ObjectArtKeys.SHIELD);

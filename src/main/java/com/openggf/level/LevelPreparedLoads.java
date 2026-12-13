@@ -10,7 +10,9 @@ import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
+import com.openggf.level.spawn.SpawnPoint;
 
 /**
  * {@link LevelManager}'s level builds prepared ahead of their install on the shared
@@ -24,6 +26,25 @@ final class LevelPreparedLoads {
     private int hostedInstalls;
     private HostedGameHandoff.Entry entry;
     private boolean entryInstalled;
+    private int hostedJoinX;
+    private int hostedEntranceX;
+
+    /**
+     * Filter the unreachable part of the approach before the initial object pass.
+     * Resyncing placed objects afterwards can orphan their dynamic children.
+     */
+    <S extends SpawnPoint> List<S> approachSpawns(List<S> layout) {
+        return entry == null ? layout : layout.stream().filter(spawn -> spawn.x() >= hostedEntranceX).toList();
+    }
+
+    /** Admit the first placements at the leading edge, before any boss is in range. */
+    void positionApproachCamera(LevelManager manager) {
+        if (entry == null) return;
+        var camera = manager.camera;
+        int left = RunwayApproach.left(hostedJoinX, manager.cachedScreenWidth);
+        camera.setX((short) (left + com.openggf.camera.CameraPresentationAccess.centredInset(camera)));
+        camera.setXCopy(camera.getX());
+    }
 
     boolean assemblingHostedEntry() { return entry != null; }
 
@@ -33,6 +54,8 @@ final class LevelPreparedLoads {
             throw new IllegalStateException("Cartridge entry requires its own fresh world");
         }
         entry = prepared;
+        hostedJoinX = arrival.joinX();
+        hostedEntranceX = arrival.entranceX();
         try {
             manager.setSuppressNextMusicChange(true);
             LevelSceneActAccess.prepareSpawn(manager, java.util.OptionalInt.of(arrival.centreX()),

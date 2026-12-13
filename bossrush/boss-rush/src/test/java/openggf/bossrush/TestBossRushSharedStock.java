@@ -24,6 +24,8 @@ import java.util.Map;
 
 import static com.openggf.control.InputActionMasks.ACTION_A;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 import static openggf.bossrush.BossRushSettings.RestStopSupplies.RESTOCK;
 import static openggf.bossrush.BossRushSettings.RestStopSupplies.SHARED_STOCK;
@@ -79,6 +81,35 @@ class TestBossRushSharedStock {
         assertEquals(ShieldType.BASIC, handle.playerShield());
         assertEquals(0, stop.stock().shields());
         assertFalse(stop.shieldAvailable(null));
+    }
+
+    @Test
+    void elementalChoiceConsumesOneSharedShieldAndHandsNavigationBackToSplits() {
+        var route = BossRushEncounter.sonic2();
+        var next = route.getLast();
+        var splits = List.of(new BossRushRun.Split(route.getFirst(), 60, 60, null, null),
+                new BossRushRun.Split(next, 9200, 9260, 630L, -945L));
+        var handle = new TestHandle();
+        var stop = new BossRushRestStop(SHARED_STOCK, splits.size(), BossRushRestStop.Stock.full(), true);
+        stop.update(LogicalInputSnapshot.neutral(), handle);
+        stop.update(input(INPUT_DOWN, 0), handle);
+        assertEquals(ShieldType.FIRE, stop.offeredShield());
+        stop.update(input(INPUT_LEFT, 0), handle);
+        assertEquals(ShieldType.BUBBLE, stop.offeredShield());
+        stop.update(input(INPUT_RIGHT, 0), handle);
+        stop.update(LogicalInputSnapshot.neutral(), handle);
+        stop.update(input(INPUT_RIGHT, 0), handle);
+        assertEquals(ShieldType.LIGHTNING, stop.offeredShield());
+        assertEquals(1, stop.splitIndex());
+        BossRushPresentation.drawRestStop(new RestCardCanvas(), stop, next, splits, 0, null, 96);
+        assertTrue(stop.update(input(0, ACTION_A), handle));
+        assertEquals(ShieldType.LIGHTNING, handle.playerShield());
+        assertEquals(2, stop.stock().shields());
+        BossRushPresentation.drawRestStop(new RestCardCanvas(), stop, next, splits, 0, handle.playerShield(), 172);
+        stop.update(input(INPUT_LEFT, 0), handle);
+        assertEquals(0, stop.splitIndex());
+        stop.update(input(0, ACTION_A), handle);
+        assertEquals(2, stop.stock().shields(), "an equipped shield cannot be replaced at the card");
     }
 
     @Test

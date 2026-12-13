@@ -48,18 +48,26 @@ public interface RunHandle {
     /**
      * A stock cartridge destination. The apparent act can differ from the
      * loaded one when an act changes its data before the results tally.
+     * A positive leadIn repeats the first flat cell of the new level for
+     * that many pixels before the entry marker. This lets a small locked
+     * room scroll fully into view. Use a multiple of 16.
      * A fresh cartridge needs a native music ID and a run with no live rewind
      * or zone intros. Keeping the current music applies only within one world.
      */
     @ModApi
-    record Destination(String gameId, Encounter encounter, int apparentAct) {
+    record Destination(String gameId, Encounter encounter, int apparentAct, int leadIn) {
+        public Destination(String gameId, Encounter encounter, int apparentAct) {
+            this(gameId, encounter, apparentAct, 0);
+        }
+
         public Destination(String gameId, Encounter encounter) {
             this(gameId, encounter, encounter.act());
         }
 
         public Destination {
             java.util.Objects.requireNonNull(encounter);
-            if (gameId == null || gameId.isBlank() || apparentAct < 0 || apparentAct > encounter.act()) {
+            if (gameId == null || gameId.isBlank() || apparentAct < 0 || apparentAct > encounter.act()
+                    || leadIn < 0 || leadIn % 16 != 0 || leadIn > encounter.centreX()) {
                 throw new IllegalArgumentException("Invalid encounter destination");
             }
         }

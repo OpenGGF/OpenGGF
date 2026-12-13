@@ -4,6 +4,11 @@ package com.openggf.graphics;
 public final class GraphicsSceneInternalAccess {
     private GraphicsSceneInternalAccess() { }
 
+    /** The last submitted terrain colour, or zero before a row is resident. */
+    public static int terrainColour(GraphicsManager graphics, int line, int index, boolean submerged) {
+        return graphics.paletteTextures().terrainColour(line, index, submerged);
+    }
+
     public static void noteLevelViewport(GraphicsManager graphics, int[] viewport, boolean foreignTarget) {
         graphics.noteLevelViewport(viewport, foreignTarget);
     }

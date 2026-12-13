@@ -652,12 +652,25 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 new int[] {segaWord});
     }
 
+    private boolean lastMinibossDefeated() {
+        // loc_7289A (sonic3k.asm:151900-151911) scores each robot separately.
+        // loc_8CFC8 (sonic3k.asm:192664-192668) requires both subtypes. Observe
+        // their final hits here, leaving the later box callbacks on their own clock.
+        if (knucklesFightParent == null || services().objectManager() == null) return true;
+        for (var object : services().objectManager().getActiveObjects()) {
+            if (object instanceof LbzMinibossInstance peer && peer != this
+                    && peer.knucklesFightParent == knucklesFightParent && !peer.defeated && !peer.isDestroyed()) return false;
+        }
+        return true;
+    }
+
     private void startDefeat() {
         defeated = true;
         collisionFlags = 0;
         hitReactionTimer = 0;
         restoreBossFlashColor();
         services().gameState().addScore(1000);
+        if (lastMinibossDefeated()) services().gameState().setBossDefeatConfirmedThisStep(true);
         if (!isKnuckles()) {
             // ROM: BossDefeated_StopTimer clears Update_HUD_timer; the Knuckles
             // route's loc_728C2 goes through plain BossDefeated instead.

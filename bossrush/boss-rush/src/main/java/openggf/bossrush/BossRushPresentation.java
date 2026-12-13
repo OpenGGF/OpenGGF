@@ -110,37 +110,61 @@ final class BossRushPresentation {
         if (split.splitDelta() != null) {
             splitText += " " + signedTime(split.splitDelta());
         }
-        if (splits.size() > 1) {
+        if (splits.size() > 1 && !stop.choosingElement(shield)) {
             splitText = "<" + splitText + ">";
         }
-        String info = "Next: " + next.name();
+        String destination = "Next: " + next.name();
+        String supplies;
         if (stop.usesSharedStock()) {
             var stock = stop.stock();
-            info += "  Stock: " + ringCount(stock.rings()) + ", " + stock.shields()
+            supplies = "Stock: " + ringCount(stock.rings()) + ", " + stock.shields()
                     + (stock.shields() == 1 ? " shield" : " shields");
         } else {
-            info += " Rings " + rings + " Shield: " + (shield == null ? "none" : "plain");
+            supplies = "Rings " + rings + " Shield: " + (shield == null ? "none" :
+                    shield == ShieldType.BASIC ? "plain" : shieldName(shield));
         }
-        if (split.totalDelta() != null) {
-            info += " Run " + signedTime(split.totalDelta());
-        }
+        String delta = split.totalDelta() == null ? "" : " Run " + signedTime(split.totalDelta());
+        String info = destination + "  " + supplies + delta;
         boolean shieldAvailable = stop.shieldAvailable(shield);
         boolean ringsAvailable = stop.ringsAvailable();
-        String shieldText = "Shield";
+        String shieldText = shieldName(stop.offeredShield());
+        if (stop.choosingElement(shield)) shieldText = "<" + shieldText + ">";
         int grant = stop.ringGrant();
         String ringText = grant == 0 ? "Rings" : ringCount(grant);
         int actionsWidth = buttonWidth("Continue") + buttonWidth(shieldText) + buttonWidth(ringText) + 4;
         int width = Math.max(NameFont.width(info), NameFont.width(splitText) + 6 + actionsWidth) + 2 * PLATE_PAD;
+        // A long arena name, PB deltas and the elemental picker can take four lines at 320.
+        boolean stacked = width > canvas.width() - 2 * MARGIN;
+        if (stacked) {
+            width = Math.max(Math.max(NameFont.width(destination + delta), NameFont.width(supplies)),
+                    Math.max(NameFont.width(splitText), actionsWidth)) + 2 * PLATE_PAD;
+        }
         int x = canvas.width() - MARGIN - width;
-        // Both lanes clear the native HUD. Switch where either lane clears the runner's shield.
-        int y = playerScreenY <= canvas.height() / 2 + 8 ? canvas.height() - 72 : 64;
-        plate(canvas, x, y, width, 31);
-        NameFont.draw(canvas, info, x + PLATE_PAD, y + 1, TEXT);
-        NameFont.draw(canvas, splitText, x + PLATE_PAD, y + 16, TEXT);
+        // Keep the inner edge of either lane clear of the runner's shield as the card grows.
+        int height = stacked ? 61 : 31;
+        int y = playerScreenY <= canvas.height() / 2 + 8 ? canvas.height() - 72 : 95 - height;
+        plate(canvas, x, y, width, height);
+        if (stacked) {
+            NameFont.draw(canvas, destination + delta, x + PLATE_PAD, y + 1, TEXT);
+            NameFont.draw(canvas, supplies, x + PLATE_PAD, y + 16, TEXT);
+            y += 30;
+        } else {
+            NameFont.draw(canvas, info, x + PLATE_PAD, y + 1, TEXT);
+        }
+        NameFont.draw(canvas, splitText, x + PLATE_PAD, y + (stacked ? 1 : 16), TEXT);
         x += width - PLATE_PAD - actionsWidth;
         x += restButton(canvas, stop, BossRushRestStop.Choice.CONTINUE, "Continue", true, x, y + 15) + 2;
         x += restButton(canvas, stop, BossRushRestStop.Choice.SHIELD, shieldText, shieldAvailable, x, y + 15) + 2;
         restButton(canvas, stop, BossRushRestStop.Choice.RINGS, ringText, ringsAvailable, x, y + 15);
+    }
+
+    private static String shieldName(ShieldType shield) {
+        return switch (shield) {
+            case BASIC -> "Shield";
+            case FIRE -> "Fire";
+            case LIGHTNING -> "Lightning";
+            case BUBBLE -> "Bubble";
+        };
     }
 
     private static String ringCount(int rings) {

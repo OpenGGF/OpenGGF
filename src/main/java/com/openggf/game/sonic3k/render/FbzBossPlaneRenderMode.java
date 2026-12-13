@@ -40,6 +40,9 @@ public final class FbzBossPlaneRenderMode implements AdvancedRenderMode {
     public void contribute(AdvancedRenderModeContext context, AdvancedRenderFrameState.Builder builder) {
         FbzZoneRuntimeState state = stateSupplier.get();
         if (state == null || state.planeAssignmentMode() != Sonic3kFBZEvents.PlaneAssignmentMode.REVERSED) return;
+        // The authored exit uses ordinary foreground cells for drawing
+        // and collision. End the moving ship's plane swap at that boundary.
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(context.levelManager())) return;
         builder.reversePlaneAssignment()
                 // PlainDeformation_Flipped places the moving terrain's X in
                 // the high (physical Plane A) word, independently of camera X.

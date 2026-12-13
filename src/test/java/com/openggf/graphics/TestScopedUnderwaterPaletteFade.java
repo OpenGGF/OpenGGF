@@ -32,6 +32,13 @@ class TestScopedUnderwaterPaletteFade {
         RenderContext.reset();
     }
 
+    @Test
+    void missingWaterRowFallsBackButPublishedBlackStaysOpaque() {
+        graphics.cacheUnderwaterPaletteTexture(new Palette[] {palette(0, 0, 0), null}, null);
+        assertEquals(0xff000000, graphics.paletteTextures().terrainColour(0, 1, true));
+        assertEquals(0, graphics.paletteTextures().terrainColour(1, 1, true));
+    }
+
     @ParameterizedTest
     @CsvSource({"FROM_BLACK,0", "TO_BLACK,21"})
     void revealUploadsFrozenWaterThenRestoresBlackWithoutPublishingPendingWriters(

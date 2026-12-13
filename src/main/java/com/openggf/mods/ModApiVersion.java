@@ -270,9 +270,10 @@ public final class ModApiVersion {
     // Hosted runs also expose the main character's death state and positioned entries with native bounds.
     // Hosted runs can repeat native terrain and advance after sampling a completed encounter build.
     // An arrival-aware preparation can crossfade the background while the runway is still running.
-    // RunHandle.Destination identifies the cartridge and apparent act of a prepared entry.
+    // RunHandle.Destination identifies the cartridge, apparent act and optional flat lead-in.
     // RunHandle.runwayJoin() supplies the presented terrain boundary to the overlay.
     // RaceClock.suspended() excludes the transfer from clocks and recordings.
+    // Positioned entries can select the preceding apparent act on a later map, including on retry.
     // Runway.floorY() crops obstructed strips. startLinkedApproach() preserves a native corridor and retry.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");

@@ -4,6 +4,9 @@ import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.data.RomChannel;
+import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RespawnState;
@@ -57,6 +60,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.logging.Logger;
@@ -2334,6 +2338,43 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             return false;
         }
         return objManager.getActiveObjects().stream().anyMatch(predicate);
+    }
+
+    /**
+     * A clean entrance beyond the ship has already crossed AIZ2_SonicResize4
+     * (sonic3k.asm:39145-39164) or AIZ2_KnuxResize4 (sonic3k.asm:39256-39272).
+     * Both change the block table, patterns and palette. This is part of the
+     * initial decode, before the strip samples collision or uploads the atlas.
+     * There is no ship left to instantiate. Keep Obj_AIZEndBossWait in charge
+     * of the first camera lock and music fade.
+     */
+    public void prepareWaterfallApproach(int centreX) {
+        boolean knuckles = playerCharacter() == PlayerCharacter.KNUCKLES;
+        if (centreX < (knuckles ? AIZ2_KNUX_RESIZE5_TRIGGER_X : BATTLESHIP_WRAP_X_POST_BOMBING)) return;
+
+        try (var blocks = RomChannel.at(rom(), Sonic3kConstants.AIZ2_16X16_BOMBERSHIP_ADDR)) {
+            applyBattleshipTerrain(KosinskiReader.decompress(blocks),
+                    KosinskiReader.decompressModuled(RomByteReader.fromRom(rom()),
+                            Sonic3kConstants.AIZ2_8X8_BOMBERSHIP_ADDR));
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to build the waterfall approach", failure);
+        }
+        eventsFg5 = true;
+        battleshipBgYOffset = knuckles ? -0x198 : 0xA8;
+        var camera = camera();
+        if (knuckles) {
+            // AIZ2_KnuxResize5 (sonic3k.asm:39278-39286).
+            camera.setMinX((short) AIZ2_KNUX_RESIZE5_TRIGGER_X);
+            camera.setMaxY((short) AIZ2_KNUX_RESIZE4_TARGET_MAX_Y);
+            aiz2ResizeRoutine = 0x1C;
+        } else {
+            // AIZ2_SonicResize5 (sonic3k.asm:39168-39199) through the last
+            // resize. loc_50712 (sonic3k.asm:105647-105654) releases the loop.
+            camera.setMaxX((short) BATTLESHIP_END_CAMERA_MAX_X);
+            camera.setMinY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
+            camera.setMaxY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
+            aiz2ResizeRoutine = 0x10;
+        }
     }
 
     private void applyBattleshipTerrain(

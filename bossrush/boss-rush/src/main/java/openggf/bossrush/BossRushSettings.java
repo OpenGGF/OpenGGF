@@ -1,5 +1,6 @@
 package openggf.bossrush;
 
+import java.util.List;
 import java.util.Objects;
 
 record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
@@ -51,7 +52,14 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     enum Character {
-        SONIC("sonic", "Sonic"), TAILS("tails", "Tails");
+        SONIC("sonic", "Sonic"), TAILS("tails", "Tails"), KNUCKLES("knuckles", "Knuckles");
+
+        /** Keep a single stock player through every cartridge on the route. */
+        static Character[] forRoute(List<BossRushEncounter> route) {
+            if (route.stream().anyMatch(fight -> fight.gameId().equals("s1"))) return new Character[] {SONIC};
+            if (route.stream().anyMatch(fight -> fight.gameId().equals("s2"))) return new Character[] {SONIC, TAILS};
+            return values();
+        }
 
         final String code;
         final String label;

@@ -1323,9 +1323,10 @@ public final class IczEndBossInstance extends AbstractBossInstance
         stopBossSnowdustEmitter();
         startRobotnikDefeatExplosions();
         if (services().gameState() != null) {
+            // loc_722E6 (sonic3k.asm:151321-151322) stops the clock on the final hit.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
             services().gameState().addScore(1000);
         }
-        // ROM loc_722E6: jmp (BossDefeated_StopTimer).l (sonic3k.asm:151375).
         stopLevelTimerOnBossDefeat();
     }
 

@@ -31,6 +31,15 @@ final class PaletteTextureOwner {
     private int drawPaletteHeight;
     // Copy the submitted colors, never the mutable palette waiting for the next V-int.
     private final int[][] displayedPaletteArgb = new int[64][];
+    private final int[] submergedTerrain = new int[4 * COLORS_PER_PALETTE];
+
+    int terrainColour(int line, int index, boolean submerged) {
+        if (submerged && underwaterPaletteTextureId != null) {
+            return submergedTerrain[line * COLORS_PER_PALETTE + index];
+        }
+        return paletteRowUploaded[line] ? displayedPaletteArgb[line][index] : 0;
+    }
+
     private final byte[][] uploadedPaletteRgba = new byte[64][];
     private final boolean[] paletteRowUploaded = new boolean[64];
 
@@ -951,6 +960,15 @@ final class PaletteTextureOwner {
 			underwaterPaletteUploadOps.configureTexture(underwaterPaletteTextureId);
 		}
 		underwaterPaletteUploadOps.uploadTexture(underwaterPaletteTextureId, totalLines, paletteBuffer);
+        // Preserve the submitted colours for the four terrain lines, including
+        // any intensity, fade and donor transformations applied above.
+        for (int i = 0; i < submergedTerrain.length; i++) {
+            int offset = i * 4;
+            submergedTerrain[i] = i >= totalLines * COLORS_PER_PALETTE
+                    || underwaterPaletteRowCases[i / COLORS_PER_PALETTE] == UNDERWATER_ROW_ABSENT ? 0
+                    : 0xff000000 | (paletteBuffer.get(offset) & 255) << 16
+                    | (paletteBuffer.get(offset + 1) & 255) << 8 | paletteBuffer.get(offset + 2) & 255;
+        }
 		underwaterPaletteContentKeyLength = pendingUnderwaterPaletteContentKeyLength;
 		underwaterPaletteContentKeyValid = true;
         scopedUnderwaterDirty=false;underwaterCompositionLines=totalLines;

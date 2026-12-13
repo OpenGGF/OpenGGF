@@ -819,6 +819,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     @EngineOnly
     public void setBossDefeatConfirmedThisStep(boolean confirmed) {
         bossDefeatConfirmedThisStep = confirmed;
+        // A hosted lock ends at its own defeat even when the cartridge keeps
+        // its boss ID set through escape. Unmodified native ID gates stay native.
+        if (confirmed && hostedBossArena != null) hostedBossArena = false;
     }
 
     /**

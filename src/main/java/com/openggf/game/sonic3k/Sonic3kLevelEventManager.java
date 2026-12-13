@@ -7,8 +7,10 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.CameraMinimumYPolicy;
+import com.openggf.game.internal.HostedEncounterEntry;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -109,7 +111,7 @@ import java.util.logging.Logger;
  * Zone event handlers will be added incrementally per zone.
  */
 public class Sonic3kLevelEventManager extends AbstractLevelEventManager
-        implements CheckpointRuntimeStateProvider,
+        implements CheckpointRuntimeStateProvider, HostedEncounterEntry,
         AizObjectEventBridge, CnzObjectEventBridge, HczObjectEventBridge, MgzObjectEventBridge,
         FbzObjectEventBridge, IczObjectEventBridge,
         S3kTransitionEventBridge, AizPreparedTransitionArtBridge, CameraMinimumYPolicy {
@@ -224,6 +226,14 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     @Override
     public PlayerCharacter getPlayerCharacter() {
         return ActiveGameplayTeamResolver.resolvePlayerCharacter(GameServices.configuration());
+    }
+
+    @Override
+    public void prepareEncounterEntry(int apparentAct, int centreX, int centreY) {
+        if (aizEvents != null && currentAct == 1 && apparentAct == 1) {
+            aizEvents.prepareWaterfallApproach(centreX);
+        }
+        if (cnzEvents != null && currentAct == 1) cnzEvents.prepareLateApproach(centreX);
     }
 
     @Override
@@ -1144,6 +1154,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     private void applyZonePlayerStateInternal(boolean nativeInitialDispatch) {
+        // A hosted mid-act entry never owns the start-of-act carrier, launch or
+        // cutscene. In particular the LBZ launch would wait on an absent title card.
+        if (LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) return;
         // ROM Level_FromSavedGame leaves Last_star_post_hit-owned player state
         // intact on checkpoint/special-stage/bonus returns. This is runtime
         // saved-state, distinct from the user-facing skip-intros bootstrap
@@ -1358,6 +1371,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public void applyZonePlayerStateAfterTitleCard() {
+        if (LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) return;
         if (!hasSavedPlayerReturnState() && currentZone == Sonic3kZoneIds.ZONE_SOZ
                 && currentAct == 0 && !bootstrap.isSkipIntro()) spawnSozFallingIntro(true);
         // The title-card caller also owns LBZ1's launch below the shared seam.

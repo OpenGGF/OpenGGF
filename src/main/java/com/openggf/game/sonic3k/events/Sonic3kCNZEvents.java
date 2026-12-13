@@ -492,17 +492,16 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         bossBackgroundMode = BossBackgroundMode.ACT1_MINIBOSS_PATH;
         bgRoutine = BG_BOSS_START;
         wallGrabSuppressed = true;
-        // ROM sonic3k.asm:144908 — `move.b #1,(Boss_flag).w`. Setting the
-        // mirrored event-state bit lets CnzMinibossInstance and downstream
-        // CNZ scripts observe the lock without a separate global flag.
+        // Obj_CNZMiniboss (sonic3k.asm:144893-144917) fades the music and
+        // locks the arena here. The two-second wait belongs to the fight.
         bossFlag = true;
+        if (gameState() != null) gameState().setHostedBossArena(true);
         bossFlagPrev = true;
         minibossArenaLocked = true;
         minibossStartReleased = false;
         minibossStartReleaseTimer = MINIBOSS_START_RELEASE_DELAY;
         minibossScrollControlSpawned = false;
 
-        // ROM sonic3k.asm:144906 — `moveq #cmd_FadeOut,d0; jsr Play_Music`.
         // Mirror the music fade through the engine's helper. The miniboss
         // theme starts from updateMinibossStartRelease after the ROM wait.
         if (audio() != null) {
@@ -930,6 +929,12 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         if (levelManager() != null) {
             levelManager().invalidateAllTilemaps();
         }
+    }
+
+    /** CNZ2_ScreenEvent (sonic3k.asm:107935-107943) stops writing the minimum
+     * beyond the exit. A direct late entry inherits the intervening release. */
+    public void prepareLateApproach(int x) {
+        if (x >= ACT2_Y_START_SKIP_X) camera().setMinY((short) 0);
     }
 
     private void updateAct2YStartLock() {

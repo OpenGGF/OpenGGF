@@ -168,6 +168,9 @@ final class HostedRunController {
         if (area != null && level != null) {
             com.openggf.level.LevelSceneActAccess.prepareSpawn(level,
                     java.util.OptionalInt.of(area.spawnX()), java.util.OptionalInt.of(area.spawnY()));
+            if (area.apparentAct() >= 0 && !spec.policy().zoneIntros()) {
+                LevelFrameRuntimeAccess.armEncounterEntry(level);
+            }
         }
     }
 
@@ -275,7 +278,13 @@ final class HostedRunController {
         if (host == null) {
             return;
         }
-        LevelFrameRuntimeAccess.restoreEncounterRetryAct(GameServices.levelOrNull());
+        var loaded = GameServices.levelOrNull();
+        if (loaded != null && spec.area() != null && spec.area().apparentAct() >= 0
+                && !LevelFrameRuntimeAccess.releasesLaunchArea(loaded)) {
+            var area = spec.area();
+            LevelFrameRuntimeAccess.prepareEncounterEntry(loaded, area.apparentAct(), area.spawnX(), area.spawnY());
+        }
+        LevelFrameRuntimeAccess.restoreEncounterRetryAct(loaded);
         if (spec.kind() == com.openggf.mods.run.TrackKind.ACT && !spec.policy().liveRewind()
                 && !spec.policy().zoneIntros()) {
             LevelFrameRuntimeAccess.prepareRunway(GameServices.levelOrNull());
@@ -901,7 +910,7 @@ final class HostedRunController {
                     || spec.policy().zoneIntros() || target.musicId() < 0) return false;
             return LevelFrameRuntimeAccess.prepareGame(encounterLevel(), game, spec.character(), target.zone(),
                     target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId(),
-                    HOSTED_INPUT);
+                    destination.leadIn(), HOSTED_INPUT);
         }
 
         @Override
@@ -909,7 +918,8 @@ final class HostedRunController {
             var target = destination.encounter();
             var game = cartridge(destination);
             if (game == null || !encounterReady() || !LevelFrameRuntimeAccess.advanceGame(encounterLevel(), game, target.zone(),
-                    target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId())) {
+                    target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId(),
+                    destination.leadIn())) {
                 return false;
             }
             actCompleteSeen = false;

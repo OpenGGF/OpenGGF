@@ -1485,6 +1485,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         services().playSfx(Sonic3kSfx.EXPLODE.id);
         spawnFreeChild(() -> new S3kBossExplosionChild(state.x, state.y));
         if (services().gameState() != null) {
+            // loc_6D60A (sonic3k.asm:144476-144479) confirms the defeat before the music wait.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
             services().gameState().addScore(1000);
         }
         // BossDefeated_StopTimer (sonic3k.asm:180905-180907) stops the level clock.

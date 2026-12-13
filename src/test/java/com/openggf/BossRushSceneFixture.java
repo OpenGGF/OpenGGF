@@ -33,6 +33,7 @@ import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.code.ModContextTestAccess;
 import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.code.OwnedTitleEntry;
+import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
@@ -180,7 +181,7 @@ abstract class BossRushSceneFixture {
             graphics.setHeadlessMode(false);
             graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
             SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
-            graphics.setProjectionMatrixBuffer(SceneSurface.projection(screenWidth, HEIGHT));
+            graphics.setProjectionMatrixBuffer(SceneSurface.projection(config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), HEIGHT));
             graphics.setViewport(0, 0, screenWidth, HEIGHT);
             glViewport(0, 0, screenWidth, HEIGHT);
         }
@@ -195,11 +196,15 @@ abstract class BossRushSceneFixture {
     void open(BossRushTestDriver scene) throws Exception {
         if (driver != null) loop.modSceneHost.cleanup();
         driver = scene;
+        launch(scene, () -> scene.loads == 1);
+    }
+
+    void launch(ModScene scene, BooleanSupplier ready) throws Exception {
         var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
                 ignored -> new ModStateSaveResult.Saved(), ignored -> { });
         var owned = ModContextTestAccess.ownedScene("boss-rush-test", () -> scene, boundary);
         engine.openTitleEntryScene(new OwnedTitleEntry("boss-rush-test", "Boss Rush", owned), games);
-        advanceUntil(() -> scene.loads == 1, 150, "cold hosted launch");
+        advanceUntil(ready, 150, "cold hosted launch");
     }
 
     static void hitDuringObjectPass(AbstractBossInstance boss, boolean finalHit) {
@@ -341,7 +346,7 @@ abstract class BossRushSceneFixture {
     void advanceUntil(BooleanSupplier done, int limit, String phase) throws Exception {
         for (int i = 0; i < limit && !done.getAsBoolean(); i++) tick();
         assertTrue(done.getAsBoolean(), () -> phase + " after " + limit + " frames"
-                + (driver.step == null ? "" : ", last step " + driver.step)
+                + (driver == null || driver.step == null ? "" : ", last step " + driver.step)
                 + (GameServices.cameraOrNull() == null ? "" : ", camera %04X/%04X".formatted(
                         (int) GameServices.camera().getX(), (int) GameServices.camera().getY())));
     }

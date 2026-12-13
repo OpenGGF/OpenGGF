@@ -898,6 +898,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                 svc.levelGamestate().pauseTimer();
             }
             if (svc.gameState() != null) {
+                // loc_7403A (sonic3k.asm:154122-154126) stops the timer before the ship ride.
+                svc.gameState().setBossDefeatConfirmedThisStep(true);
+                svc.gameState().setHostedBossArena(false);
                 svc.gameState().addScore(DEFEAT_SCORE);
             }
             defeatStoredMaxX = POST_DEFEAT_CAMERA_MAX_X;

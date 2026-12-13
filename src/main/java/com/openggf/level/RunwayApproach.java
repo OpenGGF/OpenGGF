@@ -34,6 +34,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private int firstSlot;
     RunwayActor actor;
     final int joinX;
+    private final int entranceX;
+    final LevelRunway.Strip leadIn;
     final int floorY;
     final int left;
     private int next;
@@ -46,11 +48,14 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private int installedAt;
     private boolean published;
 
+    static int left(int joinX, int width) { return joinX - width - MARGIN; }
+
     RunwayApproach(LevelManager level, LevelRunway.Encounter entrance) {
         this.level = level;
         blockSize = level.level.getBlockPixelSize();
-        joinX = Math.floorDiv(entrance.centreX(), CELL) * CELL;
-        left = joinX - level.cachedScreenWidth - MARGIN;
+        joinX = entrance.joinX();
+        entranceX = entrance.entranceX();
+        left = left(joinX, level.cachedScreenWidth);
         first = Math.floorDiv(left - CELL, blockSize);
         next = first;
         end = Math.min(level.level.getLayerWidthBlocks(0),
@@ -60,19 +65,16 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         landing = flat.desc();
         row = flat.row();
         floorY = flat.y();
-        // The part of the authored approach covered by the apron is unreachable
-        // in this encounter. Retire its rings before native slots are allocated.
-        if (level.objectManager != null) {
-            level.objectManager.resyncSpawnList(level.level.getObjects().stream()
-                    .filter(spawn -> spawn.x() >= joinX).toList());
-            ObjectManagerInternalAccess.configureStoredLayoutOrder(
-                    level.objectManager, level.gameModule, level.level, entrance.zone());
-            com.openggf.level.rings.RingDrawInternalAccess.bindNativeSlots(level.ringManager);
-        }
-        if (level.ringManager != null) {
-            var spawns = level.level.getRings();
-            var visible = spawns.stream().filter(ring -> ring.x() >= joinX).toList();
-            if (spawns.size() != visible.size()) level.ringManager.resyncSpawnList(visible);
+        // A short room can lock the camera before a join at its first
+        // walkable cell has left the screen. Repeat that same cell on the
+        // destination side. Its triggers stay at their original positions.
+        if (joinX < entranceX) {
+            var recipe = new LevelRunway.Recipe(entranceX, CELL, Math.floorDiv(joinX, blockSize) * blockSize,
+                    entranceX, entranceX, row);
+            leadIn = LevelRunway.stitch(level.level, recipe, blockSize);
+            level.tilemapManager.setForegroundStrip(leadIn);
+        } else {
+            leadIn = null;
         }
     }
 
@@ -82,7 +84,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private Surface findFlatSurface(int footY) {
         Surface nearest = null;
         for (int y = (footY & -CELL) - CELL; y <= footY + CELL; y += CELL) {
-            var desc = level.getChunkDescAt((byte) 0, joinX, y);
+            var desc = level.getChunkDescAt((byte) 0, entranceX, y);
             if (desc == null || desc.getPrimaryCollisionMode() == null
                     || !desc.getPrimaryCollisionMode().isSolid(Direction.DOWN) || desc.getVFlip()) continue;
             var chunk = level.level.getChunk(desc.getChunkIndex());
@@ -130,7 +132,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             layout[y] = index;
             if (index < level.level.getBlockCount()) blocks[y] = level.level.getBlock(index);
         }
-        var ready = new Column(layout, blocks, column * blockSize < joinX ? landing : null);
+        var ready = new Column(layout, blocks, column * blockSize < entranceX ? landing : null);
         GameServices.zoneLayoutMutationPipeline().queue(context -> {
             columns[column - first] = ready;
             next++;
@@ -142,7 +144,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     boolean complete() { return next == end; }
 
     boolean extendsGround(int x) {
-        return x < joinX && x >= first * blockSize;
+        return x < entranceX && x >= first * blockSize;
     }
 
     ChunkDesc ground(int x, int y) {
@@ -230,10 +232,10 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             }
         }
         if (actor != null) actor.advance(camera.getFocusedSprite(), level.frameCounter);
-        if (CameraPresentationAccess.leftWithShake(camera) >= joinX + MARGIN + CELL) {
+        if (CameraPresentationAccess.leftWithShake(camera) >= entranceX + MARGIN + CELL) {
             // Only a fully departed strip can be retired. Reversing during the
             // crossing samples the same world-space join in both directions.
-            if (camera.getMinX() < joinX) camera.setMinX((short) joinX);
+            if (camera.getMinX() < entranceX) camera.setMinX((short) entranceX);
             level.runway.approach = null;
         } else {
             retireBehind();

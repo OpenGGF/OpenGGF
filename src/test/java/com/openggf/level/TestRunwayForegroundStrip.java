@@ -5,6 +5,7 @@ import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -15,6 +16,31 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The strip must follow the live art and palette without replacing the pixel store. */
 @RequiresRom(SonicGame.SONIC_2)
 class TestRunwayForegroundStrip {
+    @Test
+    void lateOpeningRebasesTheCameraAndKeepsTheCollisionRowMask() {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
+        var manager = GameServices.level();
+        var camera = GameServices.camera();
+        camera.setX((short) 0x450);
+        camera.setXCopy(camera.getX());
+        var player = camera.getFocusedSprite();
+        com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player, 0x500);
+        manager.runway.start(new LevelRunway.Recipe(0x2900, 16, 0, 0x800, 0x400, 0x440));
+        assertEquals(0x3D0, camera.getX());
+        assertEquals(camera.getX(), camera.getXCopy());
+        assertEquals(0x480, player.getCentreX());
+        // Find_Tile (s2.asm:43366-43368) masks the layout row over 16 blocks.
+        byte foreground = 0;
+        int x = player.getCentreX(), y = 0x440;
+        var block = manager.getBlockAtPosition(foreground, x, y);
+        var cell = manager.getChunkDescAt(foreground, x, y);
+        assertNotNull(block);
+        assertNotNull(cell);
+        assertSame(block, manager.getBlockAtPosition(foreground, x, y - 0x800));
+        assertSame(cell, manager.getChunkDescAt(foreground, x, y + 0x800));
+        assertSame(cell, manager.getChunkDescAt(foreground, x, y - 0x800, true));
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {16, 128})
     void stableRepeatedDrawsAndLiveTileChanges(int width) {

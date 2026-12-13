@@ -13,6 +13,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.internal.CarriedPlainShieldArt;
+import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.save.SaveSessionContext;
@@ -56,11 +57,12 @@ public final class HostedGameHandoff {
     private boolean reserved;
     private int departureX;
     private boolean presentationReady;
-    private record Stride(int mapping, int index, int remaining, int shield) { }
+    private record Stride(int mapping, int index, int remaining, int shield,
+                          CarriedShieldAnimation.Cursor cursor) { }
     private final java.util.Set<Stride> observed = new java.util.HashSet<>();
     private Stride departure;
     private int animation;
-    private boolean wearingShield;
+    private ShieldType observedShield;
     private volatile boolean retired;
 
     record Entry(GameModule module, GameDataSource source, Game game, PreparedLevelBuild level) { }
@@ -211,7 +213,7 @@ public final class HostedGameHandoff {
         var manager = mode.getLevelManager();
         var graphics = banks.prepare(() -> {
             manager.preparedLoads.assembleHostedEntry(manager, entry, arrival);
-            manager.writeApparentAct(apparentAct);
+            LevelFrameRuntimeAccess.prepareEncounterEntry(manager, apparentAct, arrival.centreX(), arrival.centreY());
             if (module.getPhysicsProvider() instanceof com.openggf.game.internal.NativePlayerSpeedPolicy speeds) {
                 // Link the stock player's type dispatch against the real private
                 // roster. Querying eligibility advances no movement or clocks.
@@ -323,19 +325,23 @@ public final class HostedGameHandoff {
      * The final input after reservation still belongs to the running player.
      */
     boolean departureStride(com.openggf.sprites.playable.AbstractPlayableSprite player) {
-        int shield = ObjectManagerInternalAccess.plainShieldTick(player.getShieldObject());
+        var power = player.getShieldObject();
+        var cursor = power instanceof CarriedShieldAnimation animated ? animated.shieldCursor() : null;
+        // The script for a shield with its own animation advances independently
+        // of the plain shield. Only its own cursor determines a repeated stride.
+        int shield = cursor == null ? ObjectManagerInternalAccess.plainShieldTick(power) : -1;
         boolean running = !player.getAir() && !player.getRolling() && player.getGSpeed() > 0
                 && player.getGSpeed() == player.getMax() && player.getXSpeed() == player.getGSpeed()
                 && player.getYSpeed() == 0 && player.getAngle() == 0;
-        if (!running || shield == 0 || animation != player.getAnimationId() || wearingShield != (shield > 0)) {
+        if (!running || shield == 0 || animation != player.getAnimationId() || observedShield != player.getShieldType()) {
             observed.clear();
             departure = null;
             animation = player.getAnimationId();
-            wearingShield = shield > 0;
+            observedShield = player.getShieldType();
             if (!running || shield == 0) return false;
         }
         var pose = new Stride(player.getMappingFrame(), player.getAnimationFrameIndex(),
-                player.getAnimationTick(), shield);
+                player.getAnimationTick(), shield, cursor);
         if (departure != null) return departure.equals(pose);
         if (observed.add(pose)) return false;
         departure = pose;
@@ -394,7 +400,7 @@ public final class HostedGameHandoff {
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
         sampled.graphics().claim();
         var carry = Carry.from(previous, departureX);
-        if (actor != null) actor.seed(previous.camera.getFocusedSprite());
+        if (actor != null) actor.capture(previous);
         var terrain = new ScenePresentationPass();
         previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
         try {
@@ -427,7 +433,7 @@ public final class HostedGameHandoff {
 
     private record Carry(int screenX, int screenY, int subX, int subY, short groundSpeed, short speedX, short speedY,
                          boolean airborne, boolean jumping, boolean rolling, Direction direction, int rings, ShieldType shield,
-                         int heightAboveFloor, int motion, int period) {
+                         CarriedShieldAnimation.Cursor shieldCursor, int heightAboveFloor, int motion, int period) {
         static Carry from(LevelManager level, int departureX) {
             var camera = level.camera;
             var player = camera.getFocusedSprite();
@@ -435,6 +441,7 @@ public final class HostedGameHandoff {
                     player.getXSubpixelRaw(), player.getYSubpixelRaw(), player.getGSpeed(),
                     player.getXSpeed(), player.getYSpeed(), player.getAir(), player.isJumping(), player.getRolling(), player.getDirection(),
                     player.getRingCount(), player.getShieldType(),
+                    player.getShieldObject() instanceof CarriedShieldAnimation animated ? animated.shieldCursor() : null,
                     level.runway.standingFloor() - player.getCentreY(), camera.getX() + level.runway.distance() - departureX,
                     level.runway.sourcePeriod());
         }
@@ -461,6 +468,10 @@ public final class HostedGameHandoff {
             if (shield != null) {
                 player.giveShield(player.getGameRules().playerCapability().elementalShieldsEnabled()
                         ? shield : ShieldType.BASIC);
+                if (shieldCursor != null && player.getShieldType() == shield
+                        && player.getShieldObject() instanceof CarriedShieldAnimation animated) {
+                    animated.resumeShield(shieldCursor);
+                }
             }
         }
     }

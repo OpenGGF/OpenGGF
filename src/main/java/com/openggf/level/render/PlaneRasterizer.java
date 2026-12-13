@@ -78,41 +78,74 @@ public final class PlaneRasterizer {
         private final int left, width, height;
         private final TileRow row;
         private final TileSource source;
+        private final StripBlocks strip;
         private final int[] pixels;
         private final int[][] colours = new int[8][16];
         // An exact copy of each tile's attributes and four packed words.
         // Animated art can replace a pattern or change it in place.
         private final long[] previous;
-        private int lastFloor, lastTop;
+        private final int[] shifts;
+        private final int[][] underwater = new int[8][16];
+        private int lastFloor, lastTop, lastWaterline;
         private ZonePictureSource.Picture picture;
 
+        @FunctionalInterface
+        public interface StripBlocks { Block blockAt(int x, int y); }
+
         public ForegroundStrip(Level level, int left, int width, int height) {
+            this(level, left, width, height, null);
+        }
+
+        public ForegroundStrip(Level level, int left, int width, int height, StripBlocks strip) {
+            this.strip = strip;
             this.level = level;
             this.left = left;
             this.width = width;
             this.height = height;
             row = new TileRow(left, width);
             source = (layer, index, x) -> level.getPattern(index);
+            shifts = new int[height * 2];
             pixels = new int[width * height * 2];
             previous = new long[5 * row.tiles.length * (1 + Math.ceilDiv(2 * height, Pattern.PATTERN_HEIGHT))];
         }
 
         public ZonePictureSource.Picture update(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics) {
-            int dirtyLines = updateColours(graphics);
+            return update(floor, visibleTop, graphics, Integer.MAX_VALUE, 0, null);
+        }
+
+        public ZonePictureSource.Picture current() { return picture; }
+        public int visibleFloor() { return lastFloor - lastTop; }
+
+        public ZonePictureSource.Picture update(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics,
+                                                int waterline, int cameraX, int[] horizontal) {
+            int dirtyLines = updateColours(graphics, colours, false);
+            if (waterline < floor + height) dirtyLines |= updateColours(graphics, underwater, true);
             // Another storey above the running floor must stay outside the picture.
             int top = Math.max(Math.max(0, visibleTop), floor - height);
             int end = Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
-            boolean moved = picture == null || floor != lastFloor || top != lastTop;
+            boolean moved = picture == null || floor != lastFloor || top != lastTop || waterline != lastWaterline;
+            lastWaterline = waterline;
             boolean changed = moved;
             if (moved) java.util.Arrays.fill(pixels, 0);
             lastFloor = floor;
             lastTop = top;
             int slot = 0;
             for (int y = top & -8; y < end; y += 8) {
-                row.resolve(level, source, FOREGROUND, y, false);
+                // Preserve the displayed horizontal deformation (e.g. heat
+                // haze) as an offset within each row of the repeating period.
+                boolean shifted = false;
+                for (int py = Math.max(top, y); py < Math.min(end, y + 8); py++) {
+                    int line = py - visibleTop;
+                    int index = py - floor + height;
+                    int shift = horizontal != null && line < horizontal.length
+                            ? Math.floorMod(cameraX + (horizontal[line] >> 16), width) : 0;
+                    shifted |= shifts[index] != shift;
+                    shifts[index] = shift;
+                }
+                row.resolve(level, source, FOREGROUND, y, false, strip);
                 for (int tile = 0; tile < row.tiles.length; tile++) {
                     int attr = row.attributes[tile];
-                    boolean dirty = moved || previous[slot] != attr || (dirtyLines & (1 << ((attr >> 2) & 3))) != 0;
+                    boolean dirty = moved || shifted || previous[slot] != attr || (dirtyLines & (1 << ((attr >> 2) & 3))) != 0;
                     previous[slot++] = attr;
                     for (int word = 0; word < 4; word++) {
                         long packed = PatternPackedInternalAccess.word(row.tiles[tile], word);
@@ -122,11 +155,14 @@ public final class PlaneRasterizer {
                     if (!dirty) continue;
                     int x = (row.firstTileX + tile) << 3;
                     for (int py = Math.max(top, y); py < Math.min(end, y + 8); py++) {
-                        int offset = (py - floor + height) * width - left;
+                        int index = py - floor + height;
+                        int offset = index * width;
+                        int shift = shifts[index];
                         for (int px = Math.max(left, x); px < Math.min(left + width, x + 8); px++) {
-                            int colour = row.colour(px, py, colours);
-                            changed |= pixels[offset + px] != colour;
-                            pixels[offset + px] = colour;
+                            int colour = row.colour(px, py, py >= waterline ? underwater : colours);
+                            int target = offset + (px - left + shift) % width;
+                            changed |= pixels[target] != colour;
+                            pixels[target] = colour;
                         }
                     }
                 }
@@ -137,19 +173,22 @@ public final class PlaneRasterizer {
             return picture;
         }
 
-        private int updateColours(com.openggf.graphics.GraphicsManager graphics) {
+        private int updateColours(com.openggf.graphics.GraphicsManager graphics, int[][] target, boolean submerged) {
             var profile = graphics.getDisplayColorProfile();
             var expansion = graphics.getDisplayColorExpansion();
             int dirty = 0;
             for (int line = 0; line < 4; line++) {
                 Palette palette = level.getPalette(line);
                 for (int i = 1; i < 16; i++) {
-                    var colour = palette.getColor(i);
-                    int rgb = com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
-                            colour.r & 255, colour.g & 255, colour.b & 255, profile, expansion);
-                    if (colours[line][i] != (0xff000000 | rgb)) dirty |= 1 << line;
-                    colours[line][i] = 0xff000000 | rgb;
-                    colours[line + 4][i] = 0x80000000 | rgb;
+                    int argb = com.openggf.graphics.GraphicsSceneInternalAccess.terrainColour(graphics, line, i, submerged);
+                    if (argb == 0) {
+                        var colour = palette.getColor(i);
+                        argb = 0xff000000 | com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
+                                colour.r & 255, colour.g & 255, colour.b & 255, profile, expansion);
+                    }
+                    if (target[line][i] != argb) dirty |= 1 << line;
+                    target[line][i] = argb;
+                    target[line + 4][i] = argb & 0x80ffffff;
                 }
             }
             return dirty;
@@ -280,6 +319,11 @@ public final class PlaneRasterizer {
         }
 
         void resolve(Level level, TileSource patterns, int layer, int y, boolean lenientOutsideLayout) {
+            resolve(level, patterns, layer, y, lenientOutsideLayout, null);
+        }
+
+        void resolve(Level level, TileSource patterns, int layer, int y, boolean lenientOutsideLayout,
+                     ForegroundStrip.StripBlocks strip) {
             tileY = y >> 3;
             Map map = level.getMap();
             int blockSize = level.getBlockPixelSize();
@@ -298,7 +342,7 @@ public final class PlaneRasterizer {
                 if (blockId >= level.getBlockCount()) {
                     throw unresolved("block", blockId, x, y);
                 }
-                Block block = level.getBlock(blockId);
+                Block block = strip == null ? level.getBlock(blockId) : strip.blockAt(x, y);
                 ChunkDesc chunkDesc = block.getChunkDesc((x % blockSize) / LevelConstants.CHUNK_WIDTH,
                         (y % blockSize) / LevelConstants.CHUNK_HEIGHT);
                 int chunkId = chunkDesc.getChunkIndex();

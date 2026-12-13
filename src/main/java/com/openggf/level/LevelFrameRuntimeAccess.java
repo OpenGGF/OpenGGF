@@ -97,16 +97,17 @@ public final class LevelFrameRuntimeAccess {
 
     public static boolean prepareGame(LevelManager level, com.openggf.game.GameId game, String character,
                                       int zone, int act, int apparentAct, int centreX, int centreY, int musicId,
-                                      Consumer<WorldSession> prepareInput) {
-        return level.runway.prepareGame(game, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId),
+                                      int leadIn, Consumer<WorldSession> prepareInput) {
+        return level.runway.prepareGame(game, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId, leadIn),
                 apparentAct, character, prepareInput);
     }
 
     public static boolean advanceGame(LevelManager level, com.openggf.game.GameId game,
-                                      int zone, int act, int apparentAct, int centreX, int centreY, int musicId) {
+                                      int zone, int act, int apparentAct, int centreX, int centreY, int musicId,
+                                      int leadIn) {
         var change = level.runway.gameChange();
         return change != null && level.runway.encounterReady() && change.reserve(game,
-                new LevelRunway.Encounter(zone, act, centreX, centreY, musicId), apparentAct);
+                new LevelRunway.Encounter(zone, act, centreX, centreY, musicId, leadIn), apparentAct);
     }
 
     public static void sampleEncounterReadiness(LevelManager level, boolean allowed) {
@@ -141,8 +142,27 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.excludesPlacement(x);
     }
 
+    public static void armEncounterEntry(LevelManager level) {
+        if (level.runway != null) level.runway.positionedEntry = true;
+    }
+
+    /** A positioned fight has already passed the zone entrance, including its title loop. */
+    public static boolean enteringEncounter(LevelManager level) {
+        return level != null && level.runway != null && level.runway.enteringEncounter();
+    }
+
     public static boolean releasesLaunchArea(LevelManager level) {
         return level != null && level.runway != null && level.runway.releasesLaunchArea();
+    }
+
+    /** Common entry point for a fresh fight, a prepared approach and a death retry. */
+    public static void prepareEncounterEntry(LevelManager level, int apparentAct, int x, int y) {
+        level.writeApparentAct(apparentAct);
+        var module = level.activeGameModule();
+        if (module != null && module.getLevelEventProvider()
+                instanceof com.openggf.game.internal.HostedEncounterEntry entry) {
+            entry.prepareEncounterEntry(apparentAct, x, y);
+        }
     }
 
     public static void restoreEncounterRetryAct(LevelManager level) {

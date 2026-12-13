@@ -93,7 +93,11 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
             return false;
         }
 
-        return state.bossBackgroundScrollActive();
+        // CNZ1_BossLevelScroll2 (sonic3k.asm:107772-107780) follows the
+        // foreground through a finite room. The unbounded departure strip
+        // needs CNZ's ordinary repeating sky once this room is retired.
+        return state.bossBackgroundScrollActive()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
     }
 
     private void writeBossScroll(int[] horizScrollBuf,
@@ -252,7 +256,7 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         CnzZoneRuntimeState state = cnzRuntimeState();
-        boolean boss = state != null && state.bossBackgroundScrollActive();
+        boolean boss = shouldUseBossScroll();
         int bossY = state == null ? 0 : state.bossScrollOffsetY();
         int shake = context.nativeOutput().shakeY();
         return view -> {
