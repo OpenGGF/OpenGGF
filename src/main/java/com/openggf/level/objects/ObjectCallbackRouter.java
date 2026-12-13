@@ -96,14 +96,12 @@ final class ObjectCallbackRouter {
         return result;
     }
 
-    boolean removeDestroyed(ObjectInstance object, ObjectPlacementController placement,
-                            ObjectSpawn spawn, boolean rememberTrackedSpawn) {
+    boolean removeDestroyed(ObjectManager manager, ObjectInstance object, ObjectSpawn spawn) {
         var original = currentReservation();
         String owner = boundaryOwner(object);
         boolean result = owner == null
-                ? placement.dispatchDestroyRemoveFromActive(object, spawn, rememberTrackedSpawn)
-                : callWithOwner(owner, () -> placement.dispatchDestroyRemoveFromActive(
-                        object, spawn, rememberTrackedSpawn));
+                ? manager.removeDestroyedSpawn(object, spawn)
+                : callWithOwner(owner, () -> manager.removeDestroyedSpawn(object, spawn));
         InitialObjectDispatchController.requireCurrent(original);
         return result;
     }

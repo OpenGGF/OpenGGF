@@ -812,6 +812,15 @@ It accepts immutable inputs, so a worker can use it without touching the
 live graph. Installation still rejects a changed cadence. The guard is
 unchanged.
 
+On `e9fee1ceaa`, the 1,152 focused tests and 18,774 ROM-free main
+tests (508 skips) had no failures. The broad run caught a separate
+placement guard. All 95 architectural source tests passed on the
+base. The callback router was making the placement call directly.
+The manager once again delegates removal to its placement controller.
+The router still checks the reservation around the call and applies
+the creator boundary only for creator objects. The native path keeps
+the allocation savings. Neither the guard nor its budget changed.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

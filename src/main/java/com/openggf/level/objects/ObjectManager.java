@@ -3815,15 +3815,19 @@ public class ObjectManager {
      * Sprite_OnScreen_Test.
      */
     private void dispatchDestroyRemoveFromActive(ObjectInstance instance, ObjectSpawn spawn) {
-        boolean latchedDestroy = objectCallbacks.removeDestroyed(instance, placement, spawn,
-                allocationLayout == ObjectSlotLayout.SONIC_2);
-        if (latchedDestroy) {
-            if (usesOccurrenceSolidStateKey(instance)) {
-                solidContacts.evictLatchForDestroyedInstance(instance);
-            } else {
-                solidContacts.evictLatchForDestroyedSpawn(spawn);
-            }
+        if (!objectCallbacks.removeDestroyed(this, instance, spawn)) {
+            return;
         }
+        if (usesOccurrenceSolidStateKey(instance)) {
+            solidContacts.evictLatchForDestroyedInstance(instance);
+        } else {
+            solidContacts.evictLatchForDestroyedSpawn(spawn);
+        }
+    }
+
+    boolean removeDestroyedSpawn(ObjectInstance instance, ObjectSpawn spawn) {
+        return placement.dispatchDestroyRemoveFromActive(instance, spawn,
+                allocationLayout == ObjectSlotLayout.SONIC_2);
     }
 
     /**

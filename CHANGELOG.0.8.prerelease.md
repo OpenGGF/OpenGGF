@@ -77,8 +77,9 @@ under the matching area heading; see the
   Hosted runs spread preparation for the next cartridge across runway
   steps. Scenery and terrain scroll in from the right as you approach the arena.
   The full width of the runway opens as soon as the fight releases the
-  camera. The engine reuses repeated sections of ground to reduce work on
-  the first frame. Only the music crossfades. A longer load gives you more
+  camera. The engine reuses repeated sections of ground and clears the
+  arena through the usual object placement rules to reduce work on the
+  first frame. Only the music crossfades. A longer load gives you more
   running ground. Your runner keeps the outgoing colours and animation on the
   old side of the join. The old scenery keeps scrolling at the same
   rate for a given departure, however early the load finishes.
