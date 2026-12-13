@@ -229,7 +229,11 @@ final class HostedRunController {
     boolean installPreparedGame(java.util.function.Consumer<GameplayModeContext> publish) {
         if (host == null || leaveReason != null || retryRequested || !encounterControlAllowed()) return false;
         var change = com.openggf.level.HostedGameHandoff.pending(GameServices.levelOrNull());
-        if (change == null || !change.install(publish, this::abort)) return false;
+        if (change == null) return false;
+        // A device rejection goes through the same host boundary as a failed
+        // decode. Once audio commits, the world transfer owns its own errors.
+        guarded(change::publishAudio);
+        if (leaveReason != null || !change.install(publish)) return false;
         detachRenderer();
         ghostRenderer.clearSlots();
         var level = GameServices.level();

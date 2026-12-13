@@ -50,6 +50,7 @@ public final class HostedGameHandoff {
     private PreparedDriver sound;
     private CompletableFuture<Supplier<PreparedDriver>> replacement;
     private boolean resumeAtStride;
+    private boolean audioPublished;
     private ObjectSpriteSheet shieldArt;
     private RunwayActor actor;
     private boolean reserved;
@@ -377,25 +378,18 @@ public final class HostedGameHandoff {
         return change != null && !change.retired && change.reserved && !change.resumeAtStride ? change : null;
     }
 
+    /** Validate the output under the host's fault boundary, before moving any world resources. */
+    public void publishAudio() {
+        if (pending(GameServices.level()) != this) throw new IllegalStateException("Unreserved cartridge change");
+        audioPublished = sound.tryInstall(sampled.publishSource());
+        if (!audioPublished) replaceSound();
+    }
+
     /** No sprites, native services, event routines or palette owners survive the change. */
-    public boolean install(Consumer<GameplayModeContext> publish, Consumer<RuntimeException> abort) {
+    public boolean install(Consumer<GameplayModeContext> publish) {
+        if (!audioPublished) return false;
         var previous = GameServices.level();
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
-        // The output transaction must succeed before transferring a texture,
-        // detaching a renderer, or destroying the old mode. Nothing in a
-        // rejected transaction advances the waiting world.
-        try {
-            if (!sound.tryInstall(sampled.publishSource())) {
-                replaceSound();
-                return false;
-            }
-        } catch (RuntimeException failure) {
-            // The audio source owner rolls a rejected device configuration
-            // back. Report the failure through the ordinary hosted-run exit.
-            retire();
-            abort.accept(failure);
-            return false;
-        }
         sampled.graphics().claim();
         var carry = Carry.from(previous, departureX);
         if (actor != null) actor.seed(previous.camera.getFocusedSprite());

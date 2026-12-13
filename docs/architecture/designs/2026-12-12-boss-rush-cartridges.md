@@ -848,6 +848,10 @@ same cartridge profile on the worker and waits for the same stride.
 The test holds that worker for 30 more steps and verifies the old
 mode, reader and host. A device that rejects the profile exercises
 the existing backend rollback and ends the run on the original world.
+A first implementation at `c7022c6ee0` caught that rejection in the level
+owner. The broad catch guard rejected it. All four guard tests passed
+on `65ecfb7f9d`. Use the existing hosted callback boundary for audio
+and keep the subsequent world transfer outside that boundary.
 
 The original reader and the return reader were distinct on the old
 branch. Keep the outgoing reader in the cartridge cache, and close
