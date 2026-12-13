@@ -44,6 +44,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private int sourceMotion;
     private int sourceTop;
     private int sourcePeriod;
+    private RunwayBank bank;
+    private int bankPhase, bankFloor, bankRow;
     private int publicationLead;
     private int installedAt;
     private boolean published;
@@ -80,16 +82,55 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         row = flat.row();
         floorY = flat.y();
         // A short room can lock the camera before a join at its first
-        // walkable cell has left the screen. Repeat that same cell on the
-        // destination side. Its triggers stay at their original positions.
+        // walkable cell has left the screen. Extend its native bank on
+        // the destination side. Keep the room's triggers in place.
         if (joinX < entranceX) {
-            var recipe = new LevelRunway.Recipe(entranceX, CELL, Math.floorDiv(joinX, blockSize) * blockSize,
-                    entranceX, entranceX, row);
-            leadIn = LevelRunway.stitch(level.level, recipe, blockSize);
+            leadIn = extendBank();
             level.tilemapManager.setForegroundStrip(leadIn);
         } else {
             leadIn = null;
         }
+    }
+
+    /**
+     * Use the room's own bank. A narrow island can start part way into
+     * the entrance block, with the complete span in the next column.
+     * Keep its slopes between the two matching ends (e.g. the ice lip).
+     * Check at most two blocks while the room is still private.
+     */
+    private LevelRunway.Strip extendBank() {
+        int startX = Math.floorDiv(joinX, blockSize) * blockSize;
+        int source = Math.floorDiv(entranceX, blockSize) * blockSize;
+        int endX = level.level.getLayerWidthBlocks(0) * blockSize;
+        for (int i = 0; i < 2 && source + blockSize <= endX; i++, source += blockSize) {
+            if (meetsBank(source)) {
+                return LevelRunway.stitch(level.level, new LevelRunway.Recipe(
+                        source, blockSize, startX, entranceX, entranceX, row), blockSize);
+            }
+        }
+        // Existing custom rooms can supply a single flat landing rather
+        // than a whole bank. Keep their declared entry contract.
+        return LevelRunway.stitch(level.level, new LevelRunway.Recipe(
+                entranceX, CELL, startX, entranceX, entranceX, row), blockSize);
+    }
+
+    private boolean meetsBank(int source) {
+        int previous = floorY;
+        // One full wrap and the remainder cover an arbitrarily long extension.
+        int start = Math.max(joinX, entranceX - blockSize - (entranceX - joinX) % blockSize);
+        for (int x = start; x < entranceX; x += CELL) {
+            int sample = source + Math.floorMod(x, blockSize);
+            var desc = level.getChunkDescAt((byte) 0, sample, row);
+            var shape = level.getSolidTileForChunkDesc(desc, (byte) 0);
+            if (shape == null || desc.getVFlip()) return false;
+            for (int i = 0; i < CELL; i++) {
+                int height = shape.getHeightAt((byte) (desc.getHFlip() ? CELL - 1 - i : i));
+                int y = row + CELL - height;
+                if (height <= 0 || Math.abs(y - previous) > 1 || x == start && i == 0 && y != floorY) return false;
+                previous = y;
+            }
+        }
+        return Math.abs(previous - floorY) <= 1;
     }
 
     private record Surface(int y, int row, ChunkDesc desc) { }
@@ -157,6 +198,16 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
 
     boolean complete() { return next == end; }
 
+    /** Both sensors must stay on the verified flat extension, including
+     * the optional one-stride lead of the first published sprite table. */
+    boolean onFlatLanding(int screenX, int radius, int speed) {
+        if (landing == null) return false;
+        int x = left + CameraPresentationAccess.centredInset(level.camera) + screenX;
+        int rear = x - radius;
+        int front = x + radius + Math.ceilDiv(speed, 256);
+        return extendsGround(rear) && front < joinX && ground(rear, row) == landing && ground(front, row) == landing;
+    }
+
     boolean extendsGround(int x) {
         return x < entranceX && x >= first * blockSize;
     }
@@ -188,10 +239,17 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         published = true;
     }
 
-    void start(int top, int sourceFloor, int motion, int nextStride, int period) {
+    void retainBank(LevelRunway source) {
+        bank = source.bank;
+        bankPhase = source.sourcePhase();
+        bankFloor = source.standingFloor();
+        bankRow = source.groundRow();
+    }
+
+    void start(int top, int sourceFloor, int motion, int nextStride, int period, int bias) {
         var camera = level.camera;
         sourceMotion = motion;
-        sourceTop = sourceFloor;
+        sourceTop = sourceFloor + bankRow - bankFloor;
         sourcePeriod = period;
         cameraTop = top;
         camera.setMinX((short) left);
@@ -212,7 +270,6 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         // instead can move a whole fast-scroll step on a take-off.
         // Sonic_ResetScr (_incObj/01 Sonic.asm:487-495), Obj01_ResetScr_Part2
         // (s2.asm:36762-36767), Sonic_Jump_ResetScr (sonic3k.asm:23160-23167).
-        int bias = sourceFloor - camera.getFocusedSprite().getStandYRadius() - 1;
         camera.setYPosBias((short) Math.clamp(bias & ~1, Camera.getLookDownBias(), Camera.getLookUpBias()));
         camera.setXCopy(camera.getX());
         camera.setYCopy(camera.getY());
@@ -272,9 +329,17 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         // when its centre crosses the edge cuts off the trailing foot.
         boolean show = pose != null && pose.x() - pose.pixels().width() / 2 < joinX;
         drawnJoin = new LevelFrameRuntimeAccess.RunwayJoin(joinX - x, floorY - y);
-        return new View(joinX - x, sourceMotion + x - left, y - cameraTop, sourceTop, sourcePeriod,
-                level.cachedScreenWidth, level.cachedScreenHeight, show ? pose : null,
-                show ? pose.x() - CameraPresentationAccess.leftWithShake(level.camera) : 0,
-                show ? pose.y() - y : 0);
+        int dx = sourceMotion + x - left;
+        int playerX = show ? pose.x() - CameraPresentationAccess.leftWithShake(level.camera) : 0;
+        int playerY = show ? pose.y() - y : 0;
+        // The new controller runs on the landing extension. Until the
+        // seam covers the old pose, draw its feet on the old bank using
+        // exactly the horizontal phase used to sample the retained pixels.
+        var player = level.camera.getFocusedSprite();
+        if (show && bank != null && !player.getAir() && !player.isOnObject() && pose.x() < joinX) {
+            playerY += bank.surface(bankPhase + dx + playerX, player.getXRadius()) - bankFloor;
+        }
+        return new View(joinX - x, dx, y - cameraTop, sourceTop, sourcePeriod,
+                level.cachedScreenWidth, level.cachedScreenHeight, show ? pose : null, playerX, playerY);
     }
 }

@@ -331,6 +331,10 @@ class TestRunwayTiming {
                     }
                 }
                 session.renderFrame();
+                if (source && (waited == 60 || waited > 0 && waited % 180 == 0)) {
+                    com.openggf.level.RunwayGroundCheck.verifyNativeCover(
+                            ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
+                }
                 if (!source && incoming == trigger) {
                     atTrigger = World.read(session, ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
                 }

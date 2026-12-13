@@ -228,15 +228,23 @@ Worker timing makes a run that polls readiness non-frame-deterministic. Readines
 belongs to hosted orchestration outside trace-visible and native gameplay paths.
 
 Call `startRunway(new RunHandle.Runway(sourceX, sourceWidth, left, right, wrapCameraX))`
-between steps in a loaded act. Supply flat ROM terrain at the departure floor and a
-strip that covers the current camera. Use native layout-block
-boundaries for `left` and `right`. A source can span whole layout columns, or select a
-16-pixel-aligned slice inside one column whose width divides the layout block. The
-engine repeats that terrain, retires arena objects, hides placed rings and
-disables their collection on the strip. If the source column includes a
-barrier, use the six-argument constructor with a final `floorY` set to the
-16-pixel row that starts the floor. This clears the rows above that surface
-for drawing and collision. Zero keeps the whole column.
+between steps in a loaded act. Cover the current camera and use native
+layout-block boundaries for `left` and `right`. Start with the whole
+column under the signpost or capsule. The blocks are 256 pixels wide
+in Sonic 1 and 128 in Sonic 2 and Sonic 3 & Knuckles. Pick a bank that
+meets itself on both sides. It can dip or rise in between. Check the
+seam with both floor sensors, including when rolling. A source can also
+span several columns or a 16-pixel-aligned slice whose width divides
+a single block.
+
+Use the six-argument constructor to identify the 16-pixel row containing
+the surface. For example, Emerald Hill's capsule bank starts at
+`sourceX = 0x2B00` and has its surface in row `floorY = 0x440`. Its palms
+start above the collision row. The strip keeps connected scenery up to
+a gap or another solid storey. Zero keeps the whole column. On a moving
+platform the strip takes only the deck so its sky scrolls independently.
+
+The engine retires arena objects and suppresses placed rings on the strip.
 The strip opens the horizontal camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
 whole viewport fits and subtracting one repeat stays inside the strip. The engine
 shifts the team and its position history with the camera and keeps the outgoing
@@ -316,11 +324,16 @@ or start its clock on acceptance. A device that rejects the destination
 profile ends the hosted run with `ABORTED` before the old world retires.
 
 With a `Destination`, `encounterReady()` includes the player's
-running stride. Run on the level strip at full speed. A completed load
+running stride. Run right at full speed. A completed load
 can wait through a jump, a roll or a turn until the next steady run.
 Plain and elemental shields finish whole animation cycles. This keeps
 the running pose, shield flash and velocity independent of the worker.
 The input on the last outgoing step can still launch a jump or a roll.
+When the departure bank has a long enough straight, the last two steps
+use it. A short destination room extends its entrance bank back to the
+join, so its original camera and boss triggers keep their world positions.
+
+![Native end sections, retained scenery and the next approaches](images/native-runway-banks.png)
 
 The four columns below show the publication step, 24 and 48 steps later,
 and the first attackable boss. At publication, the destination is still

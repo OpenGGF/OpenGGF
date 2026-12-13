@@ -52,8 +52,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     RunwayApproach approach;
     @RewindTransient(reason = "The last displayed repeat belongs to the retained terrain")
     private int displayedTravel;
-    @RewindTransient(reason = "Last grounded contact fixes the surface while crossing in mid-air")
     private int standingFloor;
+    @RewindTransient(reason = "The retained picture chooses its drawing origin again after restore")
+    private int retainedRow;
+    RunwayBank bank;
     @RewindTransient(reason = "Detached repeating strip owned by the renderer")
     private com.openggf.level.render.PlaneRasterizer.ForegroundStrip groundImage;
 
@@ -62,10 +64,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         displayedTravel = cameraX + distance();
         if (groundImage == null) {
             var recipe = state.strip().recipe();
+            // Legacy runways omit the row. Freeze their first contact too,
+            // or the next incline can restart every partially seeded draw.
+            retainedRow = groundRow();
             groundImage = new com.openggf.level.render.PlaneRasterizer.ForegroundStrip(
                     manager.level, recipe.left(), recipe.sourceWidth(), manager.cachedScreenHeight, state.strip()::blockAt);
         }
-        return groundImage.update(standingFloor, cameraY, manager.graphicsManager,
+        return groundImage.stage(groundRow(), cameraY, manager.graphicsManager,
                 waterline(), cameraX, horizontal);
     }
 
@@ -78,6 +83,14 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         return manager.waterSystem.hasWater(zone, act) && !manager.shouldSuppressUnderwaterPalette(zone, act)
                 && manager.graphicsManager.getUnderwaterPaletteTextureId() != null
                 ? manager.waterSystem.getVisualWaterLevelY(zone, act) : Integer.MAX_VALUE;
+    }
+
+    // The retained pixels have a fixed origin. Only the actor follows
+    // the two foot sensors through a dip in the same native block.
+    int groundRow() {
+        if (groundImage != null) return retainedRow;
+        int row = state.strip().recipe().floorY();
+        return row == 0 ? standingFloor : row;
     }
 
     int displayedFloor() { return groundImage.visibleFloor(); }
@@ -142,7 +155,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     Strip stripAt(byte layer, int x) {
         Strip strip = foregroundStrip();
-        return layer == 0 && strip != null && strip.test(x) ? strip : null;
+        return layer == 0 && strip != null && strip.test(x)
+                && (approach == null || x >= approach.joinX) ? strip : null;
     }
 
     private record Advance(Encounter arrival, LevelPreparedLoads.EncounterBuild reserved) { }
@@ -153,9 +167,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     record Arrival(int centreX, int centreY, int apparentAct) { }
 
-    record Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct, boolean awaitingArena) {
+    record Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct, boolean awaitingArena,
+                    RunwayBank bank, int standingFloor) {
         Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct) {
-            this(phase, retryTarget, retryZone, retryAct, false);
+            this(phase, retryTarget, retryZone, retryAct, false, null, 0);
         }
     }
 
@@ -205,6 +220,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             throw new IllegalArgumentException("Runway must enclose the live camera and a complete repeat of the source terrain");
         }
         var strip = stitch(level, recipe, period, platform.orElse(0));
+        var player = camera.getFocusedSprite();
+        int topBit = player == null ? 0x0C : player.getTopSolidBit();
+        bank = platform.isPresent() ? null : RunwayBank.of(manager, strip, topBit);
         GameServices.zoneLayoutMutationPipeline().queue(context -> {
             approach = null;
             state = new State(strip, 0, true, -1);
@@ -215,13 +233,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // Airborne defeats can open the runway before the first foot contact.
         // Read the donor's actual top surface so the retained floor is valid
         // even while the player is still flying or falling toward that floor.
-        standingFloor = platform.isPresent() ? recipe.floorY() : initialSurface(level, strip);
+        standingFloor = platform.isPresent() ? recipe.floorY() : initialSurface(strip, topBit);
         if (platform.isPresent()) camera.setScrollLocked(false);
         // A moving arena can finish beyond the physical map. Rebase its
         // camera and riders before testing any position against the strip.
         wrapCameraAndPlayers(strip);
-        var player = camera.getFocusedSprite();
         if (player != null && strip.test(player.getCentreX()) && !player.getDead()) {
+            if (bank != null) standingFloor = bank.surface(player.getCentreX() - recipe.left(), player.getXRadius());
             int centre = standingFloor - player.getYRadius() - 1;
             if (player.isOnObject()) {
                 // A raised platform retires with the arena.
@@ -248,19 +266,47 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, platform.isPresent() ? x -> true : strip);
     }
 
-    private static int initialSurface(Level level, Strip strip) {
+    private int initialSurface(Strip strip, int topBit) {
         int y = strip.recipe().floorY();
         var desc = strip.chunkAt(strip.recipe().left(), y);
-        if (desc == null) return y;
-        int solid = level.getChunk(desc.getChunkIndex()).getSolidTileIndex();
-        if (solid <= 0) return y;
-        int height = level.getSolidTile(solid).getHeightAt((byte) 0);
+        var solid = manager.getSolidTileForChunkDesc(desc, topBit);
+        if (solid == null) return y;
+        int height = solid.getHeightAt((byte) (desc.getHFlip() ? Chunk.CHUNK_WIDTH - 1 : 0));
         return height > 0 ? y + Chunk.CHUNK_HEIGHT - height : y;
     }
 
     /** Build a single shared period for level drawing, retained pixels and floor sensors. */
     static Strip stitch(Level level, Recipe recipe, int period) {
         return stitch(level, recipe, period, 0);
+    }
+
+    /** Keep the complete native bank, including the non-solid rows above
+     * its surface (grass, flowers, railings and tree trunks). Stop at a
+     * separate storey or ceiling. Never cut through the floor's art. */
+    private static int clearance(Level level, Recipe recipe, int layer, int size) {
+        // The scrolling platform shares its plane with the distant sky.
+        // Only its deck moves with the runner.
+        if (layer != 0) return recipe.floorY() / Chunk.CHUNK_HEIGHT;
+        for (int y = recipe.floorY() - Chunk.CHUNK_HEIGHT; y >= 0; y -= Chunk.CHUNK_HEIGHT) {
+            boolean connected = false;
+            int row = y % size / Chunk.CHUNK_HEIGHT;
+            for (int x = recipe.sourceX(); x < recipe.sourceX() + recipe.sourceWidth(); x += Chunk.CHUNK_WIDTH) {
+                int id = level.getMap().getValue(layer, x / size, y / size) & 0xff;
+                var cell = level.getBlock(id).getChunkDesc(x % size / Chunk.CHUNK_WIDTH, row);
+                if (cell.getChunkIndex() == 0) continue;
+                connected = true;
+                // loc_1E7F0 (s2.asm:43431-43435) skips shape zero. Emerald
+                // Hill sets solidity bits even on the palms above the capsule.
+                var chunk = level.getChunk(cell.getChunkIndex());
+                if (chunk == null) continue;
+                if (cell.hasPrimarySolidity() && chunk.getSolidTileIndex() != 0
+                        || cell.hasSecondarySolidity() && chunk.getSolidTileAltIndex() != 0) {
+                    return y / Chunk.CHUNK_HEIGHT + 1;
+                }
+            }
+            if (!connected) return y / Chunk.CHUNK_HEIGHT + 1;
+        }
+        return 0;
     }
 
     private static Strip stitch(Level level, Recipe recipe, int period, int layer) {
@@ -271,17 +317,21 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int start = recipe.sourceX() % size / Chunk.CHUNK_WIDTH;
         int width = Math.min(side, recipe.sourceWidth() / Chunk.CHUNK_WIDTH);
         Block[] blocks = new Block[level.getLayerHeightBlocks(0) * stride];
-        var blank = new Block(side);
+        int cutoff = clearance(level, recipe, layer, size);
+        Block blank = null;
         for (int i = 0; i < blocks.length; i++) {
             int row = i / stride;
-            int clear = Math.clamp(recipe.floorY() / Chunk.CHUNK_HEIGHT - row * side, 0, side);
+            int clear = Math.clamp(cutoff - row * side, 0, side);
             if (clear == side) {
+                if (blank == null) blank = new Block(side);
                 blocks[i] = blank;
                 continue;
             }
             int id = Byte.toUnsignedInt(level.getMap().getValue(layer, source + i % stride, row));
             Block donor = level.getBlock(id);
-            if (width == side && clear == 0) {
+            // Whole catalogue banks usually have empty space above
+            // them. Keep their original block and both collision paths.
+            if (width == side && emptyAbove(donor, side, clear)) {
                 blocks[i] = donor;
                 continue;
             }
@@ -294,6 +344,15 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             blocks[i] = repeated;
         }
         return new Strip(recipe, period, blocks, side);
+    }
+
+    private static boolean emptyAbove(Block block, int side, int rows) {
+        for (int y = 0; y < rows; y++) {
+            for (int x = 0; x < side; x++) {
+                if (block.getChunkDesc(x, y).get() != 0) return false;
+            }
+        }
+        return true;
     }
 
     void releaseBounds() {
@@ -480,12 +539,17 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @Override public Snapshot capture() {
         var mode = SessionManager.getCurrentGameplayMode();
         return mode != null && mode.getLevelManager() == manager
-                ? new Snapshot(state, retryTarget, mode.getRunZone(), mode.getRunAct(), awaitingArena)
-                : new Snapshot(state, retryTarget, -1, -1, awaitingArena);
+                ? new Snapshot(state, retryTarget, mode.getRunZone(), mode.getRunAct(), awaitingArena, bank, standingFloor)
+                : new Snapshot(state, retryTarget, -1, -1, awaitingArena, bank, standingFloor);
     }
 
     @Override public void restore(Snapshot saved) {
         state = saved.phase();
+        // The immutable profile belongs to the opening path. A moving
+        // platform has no tile profile, even if its picture has solid cells.
+        bank = saved.bank();
+        standingFloor = saved.standingFloor();
+        groundImage = null;
         awaitingArena = saved.awaitingArena();
         retryTarget = saved.retryTarget();
         retirePreparation();
@@ -508,6 +572,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         awaitingArena = false;
         approach = null;
         standingFloor = 0;
+        bank = null;
         groundImage = null;
         state = State.IDLE;
         retirePreparation();

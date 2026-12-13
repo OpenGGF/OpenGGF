@@ -51,6 +51,31 @@ class TestRunwayForegroundStrip {
         assertSame(cell, manager.getChunkDescAt(foreground, x, y - 0x800, true));
     }
 
+    @Test
+    void cameraEasingAndAChangedBankDuringStagingKeepTheBudget() {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
+        var manager = GameServices.level();
+        var level = manager.getCurrentLevel();
+        var graphics = GameServices.graphics();
+        var strip = new PlaneRasterizer.ForegroundStrip(level, 0x2B00, 128, 224);
+        int floor = 0x440;
+        int top = floor - 160;
+        for (int i = 0; i < 9; i++) {
+            assertNull(strip.stage(floor - 16, top + i, graphics, Integer.MAX_VALUE, 0, null));
+        }
+        // A new bank restarts the bounded copy. A camera that keeps moving
+        // by two pixels never forces a restart or a one-shot replacement.
+        for (int i = 0; i < 14; i++) {
+            assertNull(strip.stage(floor, top - i * 2, graphics, Integer.MAX_VALUE, 0, null), "seed " + i);
+        }
+        for (int dy = -28; dy <= 16; dy++) {
+            var current = strip.stage(floor, top + dy, graphics, Integer.MAX_VALUE, 0, null);
+            var reference = new PlaneRasterizer.ForegroundStrip(level, 0x2B00, 128, 224);
+            assertNotNull(current, "seed completed");
+            assertArrayEquals(reference.update(floor, top + dy, graphics).argb(), current.argb(), "top " + dy);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {16, 128})
     void stableRepeatedDrawsAndLiveTileChanges(int width) {
@@ -74,11 +99,23 @@ class TestRunwayForegroundStrip {
         var colour = palette.getColor(1);
         byte oldPixel = pattern.getPixel(0, 0);
         byte red = colour.r;
+        // Fourteen draws of four pattern rows cover both halves of
+        // the anchored bank. Do not publish any partial picture.
+        var staged = new PlaneRasterizer.ForegroundStrip(level, left, width, 224);
+        for (int draw = 0; draw < 14; draw++) {
+            assertNull(staged.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null));
+            assertNull(staged.current());
+        }
         try {
             pattern.setPixel(0, 0, (byte) (oldPixel == 1 ? 2 : 1));
             var animated = strip.update(floor, top, graphics);
             assertSame(first.argb(), animated.argb());
             assertFalse(Arrays.equals(reference, animated.argb()));
+            // The art changed after its row was copied into the hidden strip.
+            var exposed = staged.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null);
+            assertNotNull(exposed);
+            assertArrayEquals(animated.argb(), exposed.argb());
+            assertSame(exposed, staged.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null));
             assertSame(animated, strip.update(floor, top, graphics));
             pattern.setPixel(0, 0, (byte) 1);
             var beforeCycle = strip.update(floor, top, graphics);
