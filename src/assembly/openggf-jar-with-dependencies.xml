@@ -16,6 +16,8 @@
                 <exclude>com/openggf/tools/modtestkit/**</exclude>
                 <exclude>com/openggf/mods/testing/**</exclude>
                 <exclude>META-INF/openggf-mod-sdk/**</exclude>
+                <!-- SupportedSourceCheck ships only in the SDK jar; its javac plugin registration must go with it. -->
+                <exclude>META-INF/services/com.sun.source.util.Plugin</exclude>
             </excludes>
         </fileSet>
         <!-- Bundled first-party mod jars. The universal-jar profile points this at

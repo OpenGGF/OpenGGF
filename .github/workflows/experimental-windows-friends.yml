@@ -64,13 +64,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Install bundled character art tooling
+        # prepare-mica-bundled-resources runs examples/mica-and-talon/build.py, which needs Pillow.
+        run: python -m pip install Pillow==13.0.0
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
       - name: Build unchanged Java 25 engine and SDK
         shell: pwsh
         run: >-
-          mvn -B "-Dmse=off" "-DskipTests" "-Dlwjgl.core.classifier=unsafe" "-Dopenggf.multiplayer.channel=develop" -Puniversal-jar package dependency:build-classpath
+          mvn -B "-Dmse=off" "-DskipTests" "-Dbundled.python=python" "-Dlwjgl.core.classifier=unsafe" "-Dopenggf.multiplayer.channel=develop" -Puniversal-jar package dependency:build-classpath
           "-DincludeScope=runtime" "-Dmdep.outputFile=target/native-runtime-classpath.txt"
       - name: Build all example and sample mods from source
         shell: pwsh
