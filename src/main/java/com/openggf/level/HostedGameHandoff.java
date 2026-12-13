@@ -220,6 +220,10 @@ public final class HostedGameHandoff {
                 speeds.supports(manager.camera.getFocusedSprite(), mode.getWorldSession());
             }
             manager.consumePendingInitialProcessSpritesPass();
+            // An entry script can queue art and layout writes on that pass.
+            // Commit them before staging either plane. Leaving them for the
+            // first column would invalidate its already uploaded pattern lookup.
+            manager.flushQueuedLayoutMutations();
             manager.ensureForegroundTilemapData();
             manager.ensureBackgroundTilemapData();
             manager.tilemapManager.ensurePatternLookupData();
@@ -385,6 +389,9 @@ public final class HostedGameHandoff {
         var change = level.runway.gameChange();
         return change != null && !change.retired && change.reserved && !change.resumeAtStride ? change : null;
     }
+
+    public int entranceX() { return arrival.centreX(); }
+    public int entranceY() { return arrival.centreY(); }
 
     /** Validate the output under the host's fault boundary, before moving any world resources. */
     public void publishAudio() {

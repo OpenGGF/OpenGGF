@@ -109,6 +109,17 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
         updateAct2BossBackground(state, playerX, frameCounter);
     }
 
+    /** The path into the Golem room crosses the $22 switch at $41F6/$990
+     * (Levels/SOZ/Object Pos/1.bin). The first flat landing starts beyond it.
+     * word_1CD34 (sonic3k.asm:39779-39780) gives its half span. A rightward
+     * crossing sets priority at loc_1CE54 (sonic3k.asm:39880-39885).
+     * Only restore this for positioned starts on the far side of the switch. */
+    public void preparePyramidApproach(int centreX, int centreY) {
+        if (centreX >= 0x41F6 && centreY >= 0x990 - 0x80 && centreY < 0x990 + 0x80) {
+            spriteManager().getMainPlayable().setHighPriority(true);
+        }
+    }
+
     private void initializeScreen(int act, int playerX, SozEventState events) {
         events.initialized(true);
         if (act == 0) {
@@ -225,6 +236,12 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             camera().setMinY((short) 0x500);
             camera().setMaxY((short) 0x680);
             camera().setMaxYTarget((short) 0x680);
+            // A placed approach can already be lower than the new camera
+            // limit. Do not raise the minimum past that limit on its next pass.
+            if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(levelManager())
+                    && camera().getY() > camera().getMaxY()) {
+                camera().setY(camera().getMaxY());
+            }
             camera().setMaxX((short) 0x5140);
             queueCustomResources(events, 0x1B0720, 0x1B0860);
             state.lighting().enterBossLight();

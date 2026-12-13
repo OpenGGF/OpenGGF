@@ -12,7 +12,13 @@ import java.util.List;
 final class BossRushSonic3k {
     private BossRushSonic3k() { }
 
-    static List<BossRushEncounter> island(Character character) {
+    /** Cartridge order. Linked continuations must stay beside their parent. */
+    static List<BossRushEncounter> route(Character character) {
+        return java.util.stream.Stream.of(island(character), hill(), battery(), desert(),
+                heights(character), ending(character)).flatMap(List::stream).toList();
+    }
+
+    private static List<BossRushEncounter> island(Character character) {
         boolean knuckles = character == Character.KNUCKLES;
         return List.of(
                 // The fire transition has changed the map, not the act shown by the HUD.
@@ -72,7 +78,7 @@ final class BossRushSonic3k {
                                 : out(0x4390, 0x44A0, 0x4000, 0x4D00, 0x720), Tier.ZONE));
     }
 
-    static List<BossRushEncounter> battery() {
+    private static List<BossRushEncounter> battery() {
         return List.of(
                 // Obj_FBZMiniboss (sonic3k.asm:146831-146856) owns the cage fight.
                 fight("FBZ1", "Flying Battery 1", 4, 0, 0, 0x2D40, 0x5EC, 9,
@@ -81,6 +87,75 @@ final class BossRushSonic3k {
                 fight("FBZ2", "Laser", 4, 1, 1, 0x2910, 0x66C, 10, null, Tier.SPECIAL),
                 // Obj_FBZEndBoss (sonic3k.asm:148766-148798).
                 linked("HANG", "Flying Battery 2", 4, out(0x2F00, 0x2C00, 0x2800, 0x3600, 0x680), Tier.ZONE));
+    }
+
+    private static List<BossRushEncounter> hill() {
+        return List.of(
+                // loc_75220 (sonic3k.asm:155704-155717), Obj_MHZEndBoss (sonic3k.asm:156969-156980).
+                fight("MHZ1", "Mushroom Hill 1", 7, 0, 0, 0x4210, 0x7AC, 15,
+                        out(0x4298, 0x4200, 0x3F00, 0x4600, 0x7C0, 128), Tier.MINI),
+                fight("MHZ2", "Mushroom Hill 2", 7, 1, 1, 0x3AE0, 0x2EC, 16,
+                        // The walk-off controller at the origin retires with its parent.
+                        out(0x4280, 0x4080, 0, 0x4800, 0x340, 128), Tier.ZONE));
+    }
+
+    private static List<BossRushEncounter> desert() {
+        return List.of(
+                // loc_76A42 (sonic3k.asm:157892-157899), loc_776EA (sonic3k.asm:158899-158908).
+                fight("SOZ1", "Sandopolis 1", 8, 0, 0, 0x4260, 0x9EC, 17,
+                        out(0x4310, 0x4280, 0x3E00, 0x4500, 0xA00, 128), Tier.MINI),
+                fight("SOZ2", "Sandopolis 2", 8, 1, 1, 0x5010, 0x72C, 18,
+                        out(0x5280, 0x5100, 0x4B00, 0x5A00, 0x740, 128), Tier.ZONE),
+                // Obj_LRZMiniboss (sonic3k.asm:160077-160085).
+                fight("LRZ1", "Lava Reef 1", 9, 0, 0, 0x2AD0, 0x7B4, 19,
+                        out(0x2C00, 0x2C50, 0x2800, 0x2E00, 0x7C0), Tier.MINI));
+    }
+
+    private static List<BossRushEncounter> heights(Character character) {
+        // loc_45B94 (sonic3k.asm:91560-91572) sends Knuckles to the second Sky Sanctuary.
+        if (character == Character.KNUCKLES) return List.of(
+                // Obj_KnuxFinalBossCrane (sonic3k.asm:166246-166265) brings Mecha Sonic.
+                // Keep the native floor from $C0. A repeated lead-in would
+                // erase the slow foreground sky sampled by loc_58D6E
+                // (sonic3k.asm:118081-118100).
+                fight("SSZK", "Mecha Sonic", 10, 1, 1, 0xC0, 0x4AC, 21, null, Tier.ZONE),
+                // loc_7BBE0 (sonic3k.asm:165015-165033) restores its collision after the walk.
+                linked("SUPER", "Super Mecha Sonic", 10, null, Tier.FINAL));
+        return List.of(
+                // loc_63C14 (sonic3k.asm:131250-131258) enters the separate boss map.
+                // loc_59A9A (sonic3k.asm:119365-119388) opens at the checkpoint before the descent.
+                fight("LRZ3", "Lava Reef 2", 22, 0, 0, 0x980, 0x36C, 25, 128,
+                        out(0xA00, 0xD00, 0, 0x1000, 0x600, 128), Tier.ZONE),
+                // loc_63D1A (sonic3k.asm:131334-131339) owns the Knuckles encounter.
+                fight("HPZ", "Hidden Palace", 22, 1, 1, 0xF30, 0x42C, 20,
+                        out(0x10E0, 0x1100, 0xC00, 0x1A00, 0x440, 128), Tier.SPECIAL),
+                // sub_575EA (sonic3k.asm:116244-116388) locks the three rooms at different heights.
+                fight("SSZG", "Sky Sanctuary 1", 10, 0, 0, 0x170, 0x86C, 21, 80,
+                        out(0x160, 0x200, 0, 0x900, 0x880, 128), Tier.MINI),
+                fight("SSZM", "Sky Sanctuary 2", 10, 0, 0, 0x1670, 0x42C, 21, 192,
+                        out(0x1660, 0x1680, 0x1200, 0x1B00, 0x440, 128), Tier.MINI),
+                fight("SSZE", "Mecha Sonic", 10, 0, 0, 0x19C0, 0x66C, 21, 192,
+                        out(0x19A0, 0x1A00, 0x1500, 0x1B00, 0x680, 128), Tier.ZONE),
+                // Obj_DEZMiniboss (sonic3k.asm:167755-167772), Obj_DEZEndBoss (sonic3k.asm:169639-169660).
+                fight("SKDEZ1", "Death Egg 1", 11, 0, 0, 0x34D0, 0x2EC, 22,
+                        out(0x36C0, 0x3680, 0x3200, 0x3D00, 0x340, 128), Tier.MINI),
+                fight("SKDEZ2", "Death Egg 2", 11, 1, 1, 0x3480, 0x32C, 23, 224,
+                        out(0x34E0, 0x3480, 0x3000, 0x3800, 0x340, 128).upperDeck(0x35C0, 16, 0x270), Tier.ZONE));
+    }
+
+    private static List<BossRushEncounter> ending(Character character) {
+        if (character == Character.KNUCKLES) return List.of();
+        // loc_7FE74 (sonic3k.asm:171113-171124) walks to the giant.
+        // loc_8011E (sonic3k.asm:171379-171391) then releases the escape ship.
+        var giant = fight("GIANT", "Giant Eggman Robo", 23, 0, 0, 0x30, 0xCD, 23, null, Tier.FINAL);
+        var chase = new BossRushEncounter("CHASE", "Death Egg Chase", "s3k", 23, 0, 0, null,
+                        out(0x780, 0x100, 0, 0xA00, 0xE0, 128), Tier.SPECIAL);
+        if (character != Character.SONIC) return List.of(giant, chase);
+        // Leave a flight lane before object B6 at $53F0. The run grants a
+        // floor at entry instead of loc_8160A's addition (sonic3k.asm:173380-173389).
+        var flight = new BossRushEncounter("DDZ", "The Doomsday", "s3k", 12, 0, 0,
+                new Arrival(0x5140, 0xEC, 0x50A0, 26), null, Tier.FINAL, 50);
+        return List.of(giant, chase, flight);
     }
 
     private static BossRushEncounter fight(String id, String name, int zone, int act, int apparentAct,

@@ -141,6 +141,8 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
             hits = (hits - 1) & 255;
             if (hits == 0) {
                 defeated = true; entry = 4; timer = 0x7F;
+                // loc_79FC6 (sonic3k.asm:162397-162401).
+                if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
                 state().setStreamDirection(state().streamDirection() & 0xFF00); state().setDriftClock(0);
                 state().requestBackgroundExit();
                 spawnChild(() -> new LrzEndBossExplosion(this,4));

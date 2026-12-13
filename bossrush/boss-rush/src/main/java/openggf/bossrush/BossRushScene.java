@@ -16,8 +16,8 @@ import java.util.List;
 import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushScene implements ModScene {
-    private static final int ROW_HEIGHT = 22;
-    private static final int START_ROW = 5;
+    private static final int ROW_HEIGHT = 20;
+    private static final int START_ROW = 6;
     private BossRushSettings settings = BossRushSettings.defaults();
     private final List<BossRushEncounter> route = BossRushEncounter.sonic2();
     private BossRushRun run;
@@ -110,13 +110,18 @@ final class BossRushScene implements ModScene {
         var lifeLoss = settings.lifeLoss();
         var character = settings.character();
         var supplies = settings.restStopSupplies();
+        var carry = settings.finalCarry();
         settings = switch (selected) {
-            case 0 -> new BossRushSettings(Math.clamp(rings + delta, 0, 50), lives, lifeLoss, character, supplies);
-            case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character, supplies);
-            case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta), character, supplies);
-            case 3 -> new BossRushSettings(rings, lives, lifeLoss, next(character, BossRushSettings.Character.forRoute(route), delta), supplies);
+            case 0 -> new BossRushSettings(Math.clamp(rings + delta, 0, 50), lives, lifeLoss, character, supplies, carry);
+            case 1 -> new BossRushSettings(rings, Math.clamp(lives + delta, 0, 99), lifeLoss, character, supplies, carry);
+            case 2 -> new BossRushSettings(rings, lives, next(lifeLoss, BossRushSettings.LifeLoss.values(), delta),
+                    character, supplies, carry);
+            case 3 -> new BossRushSettings(rings, lives, lifeLoss,
+                    next(character, BossRushSettings.Character.forRoute(route), delta), supplies, carry);
             case 4 -> new BossRushSettings(rings, lives, lifeLoss, character,
-                    next(supplies, BossRushSettings.RestStopSupplies.values(), delta));
+                    next(supplies, BossRushSettings.RestStopSupplies.values(), delta), carry);
+            case 5 -> new BossRushSettings(rings, lives, lifeLoss, character, supplies,
+                    next(carry, BossRushSettings.Carry.values(), delta));
             default -> settings;
         };
     }
@@ -165,6 +170,7 @@ final class BossRushScene implements ModScene {
         row(canvas, 2, "Life loss", settings.lifeLoss().label);
         row(canvas, 3, "Character", settings.character().label);
         row(canvas, 4, "Rest stop supplies", settings.restStopSupplies().label);
+        row(canvas, 5, "Carry into Final Boss", settings.finalCarry().label);
         row(canvas, START_ROW, "Start run", "");
         if (loadFailed) {
             SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.ERROR, "The encounter could not be loaded.",
@@ -183,7 +189,7 @@ final class BossRushScene implements ModScene {
             canvas.text(label, MARGIN + 9, y + 5, GOLD);
         } else {
             NameFont.draw(canvas, label, MARGIN + 9, y + 5, TEXT);
-            NameFont.draw(canvas, value, MARGIN + 125, y + 5, TEXT);
+            NameFont.draw(canvas, value, MARGIN + 154, y + 5, TEXT);
         }
     }
 }

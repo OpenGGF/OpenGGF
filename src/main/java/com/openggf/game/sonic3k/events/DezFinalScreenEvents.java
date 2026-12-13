@@ -77,9 +77,12 @@ public final class DezFinalScreenEvents {
         if (!state.screenInitApplied()) return;
         var services = objects.getObjectServices();
         var level = services.levelManager();
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level)) return;
         var camera = services.camera();
         int oldPlaneX = state.planeX(); // sub_5A76C saves _unkEE8E before publishing new words.
-        state.publishPlanePosition(DezFinalCamera.nativeCopyX(camera), state.screenShake().offset());
+        boolean approaching = com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(level);
+        state.publishPlanePosition(DezFinalCamera.nativeCopyX(camera),
+                approaching ? camera.getY() - 0x20 : state.screenShake().offset());
         camera.setYCopy((short) state.screenY());
         if (state.foregroundRoutine() == 0) {
             // loc_5A49A restores the Act3 bank once; zero values leave counters alone.
@@ -98,6 +101,7 @@ public final class DezFinalScreenEvents {
                 state.arenaPlane().writeRow(redraw & 0x1E0, y, 2,
                         (x, sourceY) -> arenaDescriptor(level, x, sourceY));
         }
+        if (approaching) return;
         var context = new LayoutMutationContext(LevelMutationSurface.forLevel(services.currentLevel()),
                 level::applyMutationEffects);
         services.zoneLayoutMutationPipeline().applyImmediately(mutation -> {

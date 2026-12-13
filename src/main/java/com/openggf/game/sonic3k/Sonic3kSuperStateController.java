@@ -245,7 +245,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 // life thresholds or Update_HUD_ring_count. UpdateHUD retains
                 // its digits until another producer requests a redraw.
                 var levelState = player.currentLevelState();
-                if (levelState != null && com.openggf.game.mutators.LevelMutatorPolicyAccess.mainLevelRingRestore(
+                // A positioned encounter supplied its own entry loadout.
+                if (levelState != null && !com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
+                        player.currentLevelManagerIfAvailable())
+                        && com.openggf.game.mutators.LevelMutatorPolicyAccess.mainLevelRingRestore(
                         player.currentLevelManagerIfAvailable(), 1) != 0) {
                     com.openggf.game.LevelRingDisplay.writeWithoutRefresh(levelState,
                             (levelState.getRings() + 50) & 0xFFFF);
@@ -278,6 +281,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (advanceTransformationPalette()) {
             transformationPaletteAdvancedThisFrame = true;
             SuperStateInternalAccess.finishNativeTransformationAfterPalette(this);
+            if (doomsdayForm && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
+                    player.currentLevelManagerIfAvailable())) {
+                // loc_8167C (sonic3k.asm:173403-173415) observes the release.
+                // A positioned flight is already outside the collision map.
+                // Suppress the intervening ground pass until it takes over.
+                com.openggf.sprites.playable.ObjectControlState.movementSuppressedOnly().applyTo(player);
+            }
         }
     }
 

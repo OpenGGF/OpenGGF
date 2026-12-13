@@ -6,7 +6,9 @@ Death Egg retry. The [continuous track checks](../architecture/designs/2026-12-1
 also cover the change of cartridge. The [Angel Island and Flying Battery
 matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#angel-island-to-launch-base-and-flying-battery)
 covers both reloaded maps, Knuckles' route and the linked Launch Base
-and Flying Battery fights. These checks cover positioned entries,
+and Flying Battery fights. The [later approaches](../architecture/designs/2026-12-12-boss-rush-cartridges.md#later-approaches)
+add the three endings, both Death Egg exits and extended waits.
+These checks cover positioned entries,
 scripted last contacts, special resolutions and transfers at 320 and
 426 pixels. Full fights, the Labyrinth climb, other teams and native
 comparisons stay with each act's existing matrix.

@@ -50,9 +50,7 @@ public final class BossRushTestDriver implements ModScene {
 
     public static BossRushTestDriver island(String characterCode) {
         var character = BossRushSettings.Character.valueOf(characterCode.toUpperCase(java.util.Locale.ROOT));
-        var route = new java.util.ArrayList<>(BossRushSonic3k.island(character));
-        route.addAll(BossRushSonic3k.battery());
-        return new BossRushTestDriver(character, route);
+        return new BossRushTestDriver(character, BossRushSonic3k.route(character));
     }
 
     public List<String> encounterIds() {
@@ -67,7 +65,7 @@ public final class BossRushTestDriver implements ModScene {
         var character = java.util.Arrays.stream(BossRushSettings.Character.values())
                 .filter(option -> option.code.equals(characterCode)).findFirst().orElseThrow();
         var catalogue = java.util.stream.Stream.of(BossRushEncounter.sonic1(), BossRushEncounter.sonic2(),
-                BossRushSonic3k.island(character), BossRushSonic3k.battery()).flatMap(List::stream).toList();
+                BossRushSonic3k.route(character)).flatMap(List::stream).toList();
         var route = java.util.Arrays.stream(ids).map(id -> catalogue.stream()
                 .filter(entry -> entry.id().equals(id)).findFirst().orElseThrow(() -> new IllegalArgumentException(id)))
                 .toList();
@@ -75,7 +73,18 @@ public final class BossRushTestDriver implements ModScene {
     }
 
     private BossRushTestDriver(BossRushSettings.Character character, List<BossRushEncounter> catalogue) {
-        settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS, character);
+        this(character, catalogue, BossRushSettings.Carry.ALL);
+    }
+
+    public static BossRushTestDriver finale(String character, String carry, String... ids) {
+        var run = cartridges(character, ids);
+        return new BossRushTestDriver(run.settings.character(), run.route, BossRushSettings.Carry.valueOf(carry));
+    }
+
+    private BossRushTestDriver(BossRushSettings.Character character, List<BossRushEncounter> catalogue,
+                               BossRushSettings.Carry carry) {
+        settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS, character,
+                BossRushSettings.RestStopSupplies.RESTOCK, carry);
         route = catalogue;
     }
 

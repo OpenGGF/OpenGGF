@@ -461,6 +461,9 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
     private void beginExit(DdzZoneRuntimeState ddz) {
         // HUD_AddToScore d0 = 100.
         services().gameState().addScore(100);
+        if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+        }
         exitMode = true;
         routine = 0;
         statusDestroyed = true;

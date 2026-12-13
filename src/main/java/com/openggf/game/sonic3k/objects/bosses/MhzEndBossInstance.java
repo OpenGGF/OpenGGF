@@ -280,6 +280,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             services.camera().setMinX((short) nativeCameraX(services.camera()));
         }
         if (services.levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
+            // Obj_MHZEndBoss (sonic3k.asm:156969-156974).
+            if (services.gameState() != null) services.gameState().setHostedBossArena(true);
             manager.setBossFlag(true);
         }
     }

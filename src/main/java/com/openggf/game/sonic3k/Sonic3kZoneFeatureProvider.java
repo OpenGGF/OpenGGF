@@ -163,7 +163,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     }
 
     @Override public java.util.OptionalInt lockedNativeHorizontalCamera() {
-        if (!GameServices.hasRuntime()) return java.util.OptionalInt.empty();
+        if (!GameServices.hasRuntime()
+                || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) return java.util.OptionalInt.empty();
         int zone = getFeatureZoneId();
         if (zone == Sonic3kZoneIds.ZONE_SSZ && GameServices.level().getFeatureActId() == 0) {
             return S3kRuntimeStates.currentSsz(GameServices.zoneRuntimeRegistry())
@@ -177,7 +178,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     }
 
     @Override public boolean centerNativeArenaCamera() {
-        if (!GameServices.hasRuntime()) return false;
+        if (!GameServices.hasRuntime()
+                || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) return false;
         int zone = getFeatureZoneId();
         if (zone == Sonic3kZoneIds.ZONE_LBZ && GameServices.level().getFeatureActId() == 1) {
             return S3kRuntimeStates.currentLbz(GameServices.zoneRuntimeRegistry())
@@ -220,6 +222,13 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
      */
     @Override public boolean ownsWidescreenMargins() {
         if (!GameServices.hasRuntime()) return false;
+        // sub_82920 (sonic3k.asm:175104-175118) advances the bounds with
+        // the flight controller. Plane A is a separate window on the boss
+        // body (loc_596BC, sonic3k.asm:119013-119022). Clipping it
+        // against the distant flight camera removes the entire machine.
+        if (getFeatureZoneId() == Sonic3kZoneIds.ZONE_DDZ
+                && GameServices.zoneRuntimeState() instanceof com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState flight
+                && flight.controllerPresent()) return true;
         // The ending scenes fill a wider picture themselves until their closing art on black.
         if (com.openggf.game.sonic3k.ending.EndingWidePlanes.fillsPicture(GameServices.zoneRuntimeState())) return true;
         return getFeatureZoneId() == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA
@@ -346,7 +355,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         @Override public String id() { return "s3k-dez-final-foreground-plane"; }
         @Override public void contribute(AdvancedRenderModeContext context, AdvancedRenderFrameState.Builder builder) {
             if (context.zoneIndex() == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && context.actIndex() == 0
-                    && GameServices.hasRuntime() && GameServices.zoneRuntimeState() instanceof
+                    && GameServices.hasRuntime() && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())
+                    && GameServices.zoneRuntimeState() instanceof
                     com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state) {
                 // loc_5A734 writes the boss Plane A HScroll and absolute VScroll.
                 // Sprite camera words remain independent, including when Plane A Y is zero.
@@ -558,7 +568,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     @Override public long foregroundDescriptorRevision() {
         if(!GameServices.hasRuntime())return 0;
         var mhz = mhzChasePlaneState();
-        if (mhz != null) return mhz.isEndBossArenaForegroundRefreshActive() ? 2 : 1;
+        if (mhz != null) return showChasePillars(mhz) ? 2 : 1;
         var ending = com.openggf.game.sonic3k.ending.S3kEndingCoordinator
                 .current(GameServices.zoneRuntimeRegistry()).orElse(null);
         if (ending != null && (ending.credits().active() || (ending.postCreditsStarted() && ending.flag(3)))) {
@@ -574,7 +584,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             return ssz.endingPlane().revision();
         if (GameServices.hasRuntime() && GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state
-                && state.screenInitApplied()) {
+                && state.screenInitApplied()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
             int nativeLeft = state.retainedPlaneX() != 0 ? state.retainedPlaneX() : state.planeX();
             // Extra columns switch from ROM layout to retained cells when they
             // enter the native view, even before the next 16px drawing step.
@@ -729,10 +740,17 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         return new FrozenBackgroundGrid(columns, rows, cells);
     }
 
+    // The chase's upper band belongs to pillars laid over the foreground
+    // canopy. Once both leave, the continuous forest owns those rows too.
+    private boolean showChasePillars(com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState state) {
+        return state.isEndBossArenaForegroundRefreshActive()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
+    }
+
     @Override public long backgroundDescriptorRevision() {
         if(!GameServices.hasRuntime())return 0;
         var mhz = mhzChasePlaneState();
-        if (mhz != null) return mhz.isEndBossArenaForegroundRefreshActive() ? 2 : 1;
+        if (mhz != null) return showChasePillars(mhz) ? 2 : 1;
         var ending = com.openggf.game.sonic3k.ending.S3kEndingCoordinator
                 .current(GameServices.zoneRuntimeRegistry()).orElse(null);
         if (ending != null && ending.postCreditsStarted() && ending.flag(3)) return Long.MIN_VALUE;
@@ -777,7 +795,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             int rowY = sourceY & 0xFF;
             // loc_553B6 replaces the top $30 lines of Plane B from layout
             // X=$200,Y=$80. These are the ramp's source cells, not the forest.
-            if (mhz.isEndBossArenaForegroundRefreshActive() && rowY >= 0x80 && rowY < 0xB0) {
+            if (showChasePillars(mhz) && rowY >= 0x80 && rowY < 0xB0) {
                 return GameServices.level().getBackgroundTileDescriptorAtWorld(0x200 + (sourceX & 0x1FF), rowY);
             }
             // sub_554B8 starts at BG Y=$180; Draw_TileRow fills the rest
@@ -1067,8 +1085,11 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                     GameServices.level(), GameServices.graphics());
         }
         LrzRockSpriteRenderer renderer = lrzRockSpriteRenderer;
+        // The rock list belongs to the original arena. These sprites
+        // bypass ordinary object retirement and otherwise float over the strip.
         if (renderer == null || bucket != com.openggf.graphics.RenderPriority.MIN
-                || !GameServices.hasRuntime()) {
+                || !GameServices.hasRuntime()
+                || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
             return;
         }
         LrzZoneRuntimeState state =

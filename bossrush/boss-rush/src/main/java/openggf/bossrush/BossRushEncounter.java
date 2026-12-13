@@ -9,7 +9,12 @@ import com.openggf.mods.run.RunStep;
 import java.util.List;
 
 record BossRushEncounter(String id, String name, String gameId, int zone, int act, int apparentAct, Arrival arrival,
-                         Departure departure, Tier tier) {
+                         Departure departure, Tier tier, int minimumRings) {
+    BossRushEncounter(String id, String name, String gameId, int zone, int act, int apparentAct,
+                      Arrival arrival, Departure departure, Tier tier) {
+        this(id, name, gameId, zone, act, apparentAct, arrival, departure, tier, 0);
+    }
+
     // S2's foreground layout columns are 128 px wide and the native viewport is 320 px.
     static final int REPEAT_WIDTH = 0x80;
     private static final int NATIVE_SCREEN_WIDTH = 320;
@@ -148,7 +153,16 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         }
     }
 
-    record Departure(int lockedCameraMaxX, int minPlayerX, RunHandle.Runway runway, int repeatWidth, boolean onResolution) {
+    record Departure(int lockedCameraMaxX, int minPlayerX, RunHandle.Runway runway, int repeatWidth, boolean onResolution, RunHandle.Runway upperDeck) {
+        Departure(int lock, int minX, RunHandle.Runway strip, int period, boolean immediate) {
+            this(lock, minX, strip, period, immediate, null);
+        }
+
+        Departure upperDeck(int sourceX, int width, int floorY) {
+            return new Departure(lockedCameraMaxX, minPlayerX, runway, repeatWidth, false,
+                    new RunHandle.Runway(sourceX, width, runway.left(), runway.right(), runway.wrapCameraX(), floorY));
+        }
+
         Departure(int lockedCameraMaxX, int minPlayerX, int repeatWidth, RunHandle.Runway runway) {
             this(lockedCameraMaxX, minPlayerX, runway, repeatWidth, false);
         }
@@ -159,12 +173,25 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         }
 
         RunHandle.Runway forView(RunHandle.Viewport view) {
-            int wrap = Math.min(runway.wrapCameraX(), runway.right() - view.width());
-            return new RunHandle.Runway(runway.sourceX(), runway.sourceWidth(), runway.left(), runway.right(), wrap, runway.floorY());
+            var strip = upperDeck != null && !lowerFloorVisible(view) ? upperDeck : runway;
+            int wrap = Math.min(strip.wrapCameraX(), strip.right() - view.width());
+            return new RunHandle.Runway(strip.sourceX(), strip.sourceWidth(), strip.left(), strip.right(), wrap, strip.floorY());
+        }
+
+        private boolean lowerFloorVisible(RunHandle.Viewport view) {
+            return view.top() + view.height() >= runway.floorY() + 8;
         }
 
         boolean released(RunStep step, RunHandle.Viewport view) {
             if (onResolution) return true;
+            if (upperDeck != null) {
+                // The first escape pass runs loc_7FBD6's gravity release
+                // (sonic3k.asm:170802-170814). Mid-flip let the camera settle
+                // until it shows either the upper deck with room for the
+                // whole runner or the first complete row of the lower floor.
+                return lowerFloorVisible(view) || step.player().centreY() < upperDeck.floorY()
+                        && upperDeck.floorY() - view.top() >= 48;
+            }
             // Current_Boss_ID remains set until level load. During escape the boss
             // widens the native bounds. The viewport can scroll past its old limit,
             // or the player can pass the old wall even in a wider presentation.

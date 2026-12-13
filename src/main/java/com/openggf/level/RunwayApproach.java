@@ -58,9 +58,23 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         left = left(joinX, level.cachedScreenWidth);
         first = Math.floorDiv(left - CELL, blockSize);
         next = first;
-        end = Math.min(level.level.getLayerWidthBlocks(0),
+        var events = level.activeGameModule().getLevelEventProvider();
+        var scripted = events instanceof com.openggf.game.internal.HostedEncounterEntry owner
+                ? owner.scriptedApproachFloor() : java.util.OptionalInt.empty();
+        // A scripted flight can travel beyond the physical layout. Stage
+        // at most one copy of its repeating columns from the world origin.
+        int width = level.level.getLayerWidthBlocks(0);
+        end = Math.min(scripted.isPresent() ? first + width : width,
                 Math.ceilDiv(joinX + level.cachedScreenWidth + LEAD, blockSize));
         columns = new Column[end - first];
+        if (scripted.isPresent()) {
+            if (joinX != entranceX) throw new IllegalArgumentException("A scripted entrance owns its whole approach");
+            landing = null;
+            row = -1;
+            floorY = scripted.getAsInt();
+            leadIn = null;
+            return;
+        }
         var flat = findFlatSurface(entrance.centreY() + level.camera.getFocusedSprite().getStandYRadius() + 1);
         landing = flat.desc();
         row = flat.row();
@@ -214,7 +228,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     }
 
     private void retireBehind() {
-        ObjectManagerInternalAccess.retireRunwayObjects(level.objectManager, this::extendsGround);
+        if (landing != null) ObjectManagerInternalAccess.retireRunwayObjects(level.objectManager, this::extendsGround);
     }
 
     void beforePlacement() {

@@ -307,6 +307,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
             launchScroll[i] = nativeState.launch().scroll(i);
         int launchY = nativeState.launch().foregroundY();
         int copyDX = GameServices.camera().getXCopy() - context.cameraX();
+        boolean departing = com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
         return view -> {
             var scratch = new SwScrlSsz(view.height());
             var local = new SszZoneRuntimeState(act, com.openggf.game.PlayerCharacter.SONIC_ALONE);
@@ -394,7 +395,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
                     (short) (output.foregroundY() + dy),
                     (short) local.backgroundCameraY(),
                     act == 0
-                            ? clouds ? CLOUD_WINDOW_LAYOUT_X : local.backgroundCameraX() & 0xFFFF
+                            ? clouds ? CLOUD_WINDOW_LAYOUT_X : plainWindow(local, departing)
                             : output.backgroundX(),
                     // SSZ1 draws a fixed 512-pixel nametable in both native modes.
                     // The act-2 fan alone requires a camera-derived residency period.
@@ -685,7 +686,15 @@ public class SwScrlSsz extends SwScrlS3kDefault
         if (state == null || state.actIndex() != 0) {
             return Integer.MIN_VALUE;
         }
-        return state.backgroundCameraX() & 0xFFFF;
+        return plainWindow(state, com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull()));
+    }
+
+    private static int plainWindow(SszZoneRuntimeState state, boolean departing) {
+        int origin = state.backgroundCameraX() & 0xFFFF;
+        // The run can travel beyond the last arena. Keep the final
+        // sanctuary window rolling there instead of exposing the data
+        // reserved for sub_57A60's cloud band (sonic3k.asm:116661-116683).
+        return departing ? Math.min(origin, CLOUD_WINDOW_LAYOUT_X - VDP_PLANE_WIDTH_PX) : origin;
     }
 
     /**

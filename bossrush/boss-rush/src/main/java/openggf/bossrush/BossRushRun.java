@@ -47,7 +47,8 @@ final class BossRushRun implements RunHost {
         this.previousBests = previousBests;
         this.route = List.copyOf(route);
         remainingLives = settings.lives();
-        startingEntry = new Entry(settings.rings(), null, BossRushRestStop.Stock.full());
+        startingEntry = new Entry(Math.max(settings.rings(), route.getFirst().minimumRings()), null,
+                BossRushRestStop.Stock.full());
         entry = startingEntry;
     }
 
@@ -85,6 +86,12 @@ final class BossRushRun implements RunHost {
     public boolean admitStep(RunInput input) {
         if (startsRunway()) {
             var next = route.get(encounterIndex + 1);
+            var carry = encounterIndex + 2 == route.size() ? settings.finalCarry() : BossRushSettings.Carry.ALL;
+            // The last card must not spend shared stock on excluded supplies.
+            // Apply this before the outgoing actor and its shield are captured.
+            if (carry != BossRushSettings.Carry.ALL) {
+                handle.setPlayerLoadout(carry.rings ? handle.playerRings() : 0, carry.shield ? handle.playerShield() : null);
+            }
             if (next.linked()) {
                 // The corridor, live event routine and incoming objects are already in this act.
                 handle.startLinkedApproach();
@@ -98,7 +105,7 @@ final class BossRushRun implements RunHost {
             // Supplies belong to the current runway. A basic shield keeps
             // travelling until a hit removes it, even on an elemental route.
             restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock(),
-                    route.get(encounterIndex).gameId().equals("s3k"));
+                    route.get(encounterIndex).gameId().equals("s3k"), carry);
             phase = Phase.RUNWAY;
         }
         // Scripted transfers start the next machine by themselves. Keep the
@@ -216,9 +223,12 @@ final class BossRushRun implements RunHost {
     }
 
     private void enterApproach(boolean linked) {
-        linkedOrigin = linked ? entry : null;
-        entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
+        if (!linked) linkedOrigin = null;
+        else if (linkedOrigin == null) linkedOrigin = entry;
         encounterIndex++;
+        int minimum = route.get(encounterIndex).minimumRings();
+        if (handle.playerRings() < minimum) handle.setPlayerLoadout(minimum, handle.playerShield());
+        entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
         restStop = null;
         attemptFrames = 0;
         phase = Phase.APPROACH;
@@ -239,8 +249,10 @@ final class BossRushRun implements RunHost {
             splits.removeLast();
         }
         if (linkedOrigin != null) {
-            encounterIndex--;
-            splits.removeLast();
+            while (route.get(encounterIndex).linked()) {
+                encounterIndex--;
+                splits.removeLast();
+            }
             entry = new Entry(linkedOrigin.rings(), linkedOrigin.shield(), entry.stock());
             linkedOrigin = null;
         }

@@ -58,6 +58,8 @@ public final class SozEndBossInstance extends AbstractObjectInstance
             case 0 -> initialize();
             case 2 -> { if(player!=null && Math.abs((short)(getX()-player.getCentreX()))<0xC0) {
                 routine=4;timer=59;services().fadeOutMusic();
+                // loc_776EA (sonic3k.asm:158899-158908).
+                if (services().gameState() != null) services().gameState().setHostedBossArena(true);
             } }
             case 4 -> { if(--timer<0) {routine=6;services().playMusic(Sonic3kMusic.BOSS.id);loadWalk(false);} }
             case 6 -> {move();bob();if(--timer<0){routine=8;timer=initialWalkTimer;}}
@@ -92,6 +94,8 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         }
         loadPalette(1,0x784A0);loadPalette(3,0x784C0);
         services().gameState().setCurrentBossId(0x98);
+        // The object can be resident before the player reaches its proximity gate.
+        if (services().gameState() != null) services().gameState().setHostedBossArena(false);
         queueArt();
     }
     private void queueArt() {
@@ -154,6 +158,8 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         if(collisionEnabled)return;
         if(hitPending){hitPending=false;
             if(hits==0){defeated=true;escapePhase=1;timer=0x3F;runtime().requestEndBossDefeat();
+            // loc_78230 (sonic3k.asm:159941-159949).
+            if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
                 if(services().levelGamestate()!=null)services().levelGamestate().pauseTimer();
                 services().gameState().addScore(1000);services().camera().setMinX(services().camera().getX());
                 spawnChild(()->new SozEndBossExplosion(getX(),getY(),getSlotIndex()));return;}

@@ -91,6 +91,29 @@ class TestBossRushCartridges extends BossRushSceneFixture {
     }
 
     @ParameterizedTest
+    @CsvSource({"ALL,23,true", "RINGS,23,false", "SHIELD,0,true", "NONE,0,false"})
+    void carryOnlyIntoLastFight(String carry, int rings, boolean shield) throws Exception {
+        boot(false, List.of("s2"));
+        open(BossRushTestDriver.finale("sonic", carry, "DEZ1", "DEZ2"));
+        approach("DEZ1");
+        driver.handle.setPlayerLoadout(23, com.openggf.game.ShieldType.BASIC);
+        resolve("DEZ1");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::restStopVisible, 1250, "final card");
+        tick();
+        pressPad(GLFW_GAMEPAD_BUTTON_X);
+        assertFalse(driver.restStopVisible());
+        approach("DEZ2");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(shield ? com.openggf.game.ShieldType.BASIC : null, driver.handle.playerShield());
+        killPlayer();
+        advanceUntil(() -> driver.loads == 2, 750, "retry before the carry rule");
+        assertEquals(3, driver.handle.playerRings());
+        assertNull(driver.handle.playerShield());
+        assertTrue(driver.splitFrames().isEmpty());
+    }
+
+    @ParameterizedTest
     @CsvSource({"320,false", "426,true"})
     void linkedRetry(int width, boolean afterWingFortress) throws Exception {
         screenWidth = width;

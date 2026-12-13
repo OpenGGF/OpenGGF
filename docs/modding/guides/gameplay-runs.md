@@ -374,6 +374,31 @@ rows show the handoffs that keep the same level and retry point.
 
 ![Angel Island, flooded terrain, shield selection and three linked fights](images/island-approaches.png)
 
+### Approaching scripted finales
+
+Some approaches start before the left edge of the map. Let the runner
+cross the origin and pick up the native floor. Keep the encounter's
+arrival as the retry point. Saving the player's position on the
+incoming strip can leave the next attempt outside the map.
+
+![Mushroom Hill, Sandopolis, the Lava Reef descent and both Sky Sanctuary routes](images/late-approaches.png)
+
+When a boss can die on either deck, choose a departure that matches
+the actual floor after defeat. In Death Egg the next room starts with
+a walk on moving platforms. The robot and the chase share a retry,
+so neither the room nor the chase controller should reload in between.
+Sonic then runs off the deck into flight. Apply inventory restrictions
+before the last stop and the flight's minimum ring count after it.
+
+![Death Egg exits, the giant, the chase and flight into The Doomsday](images/late-finales.png)
+
+Exercise waits longer than a full scroll of the scenery. The host can
+stay on the same track while the next encounter prepares. Check that
+submerged runners keep their air, the background keeps moving, and
+the foreground leaves the player visible through each wrap.
+
+![Hydrocity, four later waits and the approach to Hidden Palace](images/late-waits.png)
+
 ### Timing and drawing a runway
 
 The first step on the strip and every step through the new arena trigger

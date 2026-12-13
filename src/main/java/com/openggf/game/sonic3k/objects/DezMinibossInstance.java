@@ -98,6 +98,8 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
         // Placement can precede installation of its zone runtime.
         if (!(services().zoneRuntimeState() instanceof S3kDezZoneRuntimeState state)) return;
         state.setBossFlag(true);
+        // Obj_DEZMiniboss (sonic3k.asm:167755-167772).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         state.setCameraStoredMinX(camera.getMinX()); state.setCameraStoredMaxX(camera.getMaxX());
         state.setCameraStoredMinY(camera.getMinY()); state.setCameraStoredMaxY(camera.getMaxYTarget());
         services().fadeOutMusic();
@@ -185,6 +187,8 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
             if(!active) spawnChild(()->new DezMinibossBeam(this,arenaMinY));
         } else {
             status|=0x80; codePointer=0x85668;
+            // loc_7EECC (sonic3k.asm:169500-169506).
+            if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
             // CreateBossExp00 runs Obj_BossExpControl1 at the copied position;
             // unlike CreateBossExp0E it never follows the soon-deleted boss.
             spawnChild(()->new DezMinibossExplosionController(getX(),getY(),0));

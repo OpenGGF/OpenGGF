@@ -4573,10 +4573,13 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
         if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, sprite, predictedPosition);
 
 		int minX = camera.getMinX();
-		// A hosted approach can extend the drawn runway left of a short map.
-		// Keep the player in the native unsigned coordinate range.
-		if (minX < 0 && com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(levelManager())) {
-			minX = 0;
+		// Only the incoming runway can precede the map origin. Interpret
+		// its projected position in the strip's signed world coordinates
+		// until the runner clears the normal left wall.
+		boolean onExtension = minX < 0 && com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(levelManager());
+		if (onExtension) {
+			if (sprite.getCentreX() >= LEFT_OFFSET) minX = 0;
+			else predictedX = (short) predictedX;
 		}
 		int maxX = camera.getMaxX();
 		if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
@@ -4584,7 +4587,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			maxX = sprite.getCpuController().getMaxXBound(maxX);
 		}
 
-		int leftBoundary = (minX + LEFT_OFFSET) & 0xFFFF;
+		int leftBoundary = onExtension ? minX + LEFT_OFFSET : (minX + LEFT_OFFSET) & 0xFFFF;
 		PlayerMovementRules movementRules = playerMovementRulesOrNull();
 		// S3K Player_Boundary_Sides/Tails_Check_Screen_Boundaries use
 		// Camera_max_X_pos+$128 directly, with no normal-play +$40 extension

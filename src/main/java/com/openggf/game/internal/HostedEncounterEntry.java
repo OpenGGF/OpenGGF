@@ -8,4 +8,21 @@ package com.openggf.game.internal;
  */
 public interface HostedEncounterEntry {
     void prepareEncounterEntry(int apparentAct, int centreX, int centreY);
+
+    /** A moving platform can travel past the finite layout. Its solid
+     * lives on an object, its art on the indicated repeating plane. */
+    default java.util.OptionalInt scrollingPlatformLayer() {
+        return java.util.OptionalInt.empty();
+    }
+
+    /** Platform floors stay resident when the arena's other objects retire. */
+    interface Support {
+        boolean supportsRunway();
+    }
+
+    /** A scripted walk or launch takes control on the first live pass. Its
+     * support is an object, so there is no terrain column to duplicate. */
+    default java.util.OptionalInt scriptedApproachFloor() {
+        return java.util.OptionalInt.empty();
+    }
 }
