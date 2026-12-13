@@ -205,7 +205,7 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
                 int x = playerX + dx;
                 int y = pose.y() - track.floorY + track.drawnJoin().floorY() + dy + rise;
                 int u = Math.floorMod(x + phase, launchGround.width());
-                int v = y - track.drawnJoin().floorY() + launchGround.height() / 2;
+                int v = y - track.drawnJoin().floorY() + launchHeight + launchGround.height() / 2;
                 if ((launchGround.argb()[v * launchGround.width() + u] >>> 24) == 128) continue;
                 assertEquals(expected & 0xffffff, image.argb(x, y) & 0xffffff,
                         "shield at the join " + x + "," + y + " age " + age + " distance " + distance);
@@ -213,6 +213,15 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
             }
             return overlap;
         }
+    }
+
+    public boolean seedingBank() {
+        var change = level.runway.gameChange();
+        return change != null && change.retainingStrip();
+    }
+
+    public int contactHeight() {
+        return level.runway.standingFloor();
     }
 
     public boolean retainingRunner() {
@@ -259,10 +268,11 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         return manager.foregroundStreamedColumnCount + manager.foregroundCoveredColumnCount;
     }
     private com.openggf.level.render.ZonePictureSource.Picture launchGround;
-    private int launchPhase;
+    private int launchPhase, launchHeight;
 
     public void rememberLaunchColumn(int lastStride) {
         launchGround = level.runway.groundImage();
+        launchHeight = level.runway.standingFloor() - level.runway.groundRow();
         // The last input is still on the old runway. Its camera is
         // retired by publication and cannot be consulted on the jump.
         launchPhase = level.runway.sourcePhase() + lastStride;
@@ -288,7 +298,7 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
                 int pixel = image.argb()[(image.height() / 2 + dy) * image.width() + image.width() / 2 + dx];
                 if ((pixel >>> 24) == 0) continue;
                 int u = Math.floorMod(x + dx + phase, launchGround.width());
-                int v = y + dy - track.drawnJoin().floorY() + launchGround.height() / 2;
+                int v = y + dy - track.drawnJoin().floorY() + launchHeight + launchGround.height() / 2;
                 int terrain = launchGround.argb()[v * launchGround.width() + u];
                 if (terrain >>> 24 == 128) pixel = terrain;
                 else visible++;

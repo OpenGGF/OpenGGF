@@ -45,7 +45,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private int sourceTop;
     private int sourcePeriod;
     private RunwayBank bank;
-    private int bankPhase, bankFloor;
+    private int bankPhase, bankFloor, bankRow;
     private int publicationLead;
     private int installedAt;
     private boolean published;
@@ -198,6 +198,16 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
 
     boolean complete() { return next == end; }
 
+    /** Both sensors must stay on the verified flat extension, including
+     * the optional one-stride lead of the first published sprite table. */
+    boolean onFlatLanding(int screenX, int radius, int speed) {
+        if (landing == null) return false;
+        int x = left + CameraPresentationAccess.centredInset(level.camera) + screenX;
+        int rear = x - radius;
+        int front = x + radius + Math.ceilDiv(speed, 256);
+        return extendsGround(rear) && front < joinX && ground(rear, row) == landing && ground(front, row) == landing;
+    }
+
     boolean extendsGround(int x) {
         return x < entranceX && x >= first * blockSize;
     }
@@ -233,12 +243,13 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         bank = source.bank;
         bankPhase = source.sourcePhase();
         bankFloor = source.standingFloor();
+        bankRow = source.groundRow();
     }
 
     void start(int top, int sourceFloor, int motion, int nextStride, int period, int bias) {
         var camera = level.camera;
         sourceMotion = motion;
-        sourceTop = sourceFloor;
+        sourceTop = sourceFloor + bankRow - bankFloor;
         sourcePeriod = period;
         cameraTop = top;
         camera.setMinX((short) left);

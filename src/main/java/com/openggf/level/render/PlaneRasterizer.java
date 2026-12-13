@@ -117,6 +117,10 @@ public final class PlaneRasterizer {
         public ZonePictureSource.Picture current() { return picture; }
         public int visibleFloor() { return lastFloor - lastTop; }
 
+        private int origin(int floor) {
+            return Math.max(0, floor - height);
+        }
+
         private int bottom(int floor) {
             return Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
         }
@@ -128,9 +132,12 @@ public final class PlaneRasterizer {
         public ZonePictureSource.Picture stage(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics,
                                                int waterline, int cameraX, int[] horizontal) {
             if (picture == null) {
-                if (stagedUntil < 0) {
+                if (stagedUntil < 0 || floor != lastFloor) {
+                    if (stagedUntil >= 0) java.util.Arrays.fill(pixels, 0);
                     lastFloor = floor;
-                    lastTop = Math.max(Math.max(0, visibleTop), floor - height);
+                    // Seed the full window about this bank. The camera can
+                    // ease in either direction before the first upload.
+                    lastTop = origin(floor);
                     lastWaterline = waterline;
                     updateColours(graphics, colours, false);
                     if (waterline < floor + height) updateColours(graphics, underwater, true);
@@ -138,7 +145,7 @@ public final class PlaneRasterizer {
                 }
                 if (stagedUntil < bottom(lastFloor)) {
                     int end = Math.min(bottom(lastFloor), stagedUntil + 4 * Pattern.PATTERN_HEIGHT);
-                    paint(stagedUntil, end, lastTop, 0, null, true, 0);
+                    paint(stagedUntil, end, lastTop, 0, null, true, 0, lastTop, lastWaterline);
                     stagedUntil = end;
                     return null;
                 }
@@ -150,31 +157,45 @@ public final class PlaneRasterizer {
                                                 int waterline, int cameraX, int[] horizontal) {
             int dirtyLines = updateColours(graphics, colours, false);
             if (waterline < floor + height) dirtyLines |= updateColours(graphics, underwater, true);
-            // Another storey above the running floor must stay outside the picture.
-            int top = Math.max(Math.max(0, visibleTop), floor - height);
+            int top = Math.max(visibleTop, origin(floor));
             int end = bottom(floor);
-            boolean moved = floor != lastFloor || top != lastTop || waterline != lastWaterline
-                    || picture == null && stagedUntil < end;
-            lastWaterline = waterline;
-            if (moved) java.util.Arrays.fill(pixels, 0);
+            int oldTop = lastTop;
+            int oldWaterline = lastWaterline;
+            boolean newBank = floor != lastFloor || picture == null && stagedUntil < end;
+            boolean changed = newBank;
+            if (newBank) {
+                java.util.Arrays.fill(pixels, 0);
+            } else if (top > oldTop) {
+                // Never expose a higher storey when the camera moves down.
+                // Keep the remaining rows and their pattern keys in place.
+                int start = (oldTop - floor + height) * width;
+                int limit = (Math.min(end, top) - floor + height) * width;
+                for (int i = start; i < limit; i++) {
+                    changed |= pixels[i] != 0;
+                    pixels[i] = 0;
+                }
+            }
             lastFloor = floor;
             lastTop = top;
-            boolean changed = paint(top & -8, end, visibleTop, cameraX, horizontal, moved, dirtyLines);
+            lastWaterline = waterline;
+            changed |= paint(top & -8, end, visibleTop, cameraX, horizontal, newBank, dirtyLines, oldTop, oldWaterline);
             // The pass consumes each update before the next draw. Identity
             // signals an upload, while this strip owns one reusable buffer.
-            if (picture == null || moved || changed) picture = new ZonePictureSource.Picture(width, 2 * height, pixels);
+            if (picture == null || changed) picture = new ZonePictureSource.Picture(width, 2 * height, pixels);
             return picture;
         }
 
         private boolean paint(int firstY, int end, int visibleTop, int cameraX, int[] horizontal,
-                              boolean moved, int dirtyLines) {
+                              boolean newBank, int dirtyLines, int oldTop, int oldWaterline) {
             int top = lastTop, floor = lastFloor, waterline = lastWaterline;
-            int slot = ((firstY - (top & -8)) / 8) * row.tiles.length * 5;
+            int slot = ((firstY - (origin(floor) & -8)) / 8) * row.tiles.length * 5;
             boolean changed = false;
             for (int y = firstY; y < end; y += 8) {
                 // Preserve the displayed horizontal deformation (e.g. heat
                 // haze) as an offset within each row of the repeating period.
-                boolean shifted = false;
+                boolean shifted = newBank || top < oldTop && y < oldTop
+                        || waterline != oldWaterline && y < Math.max(waterline, oldWaterline)
+                        && y + 8 > Math.min(waterline, oldWaterline);
                 for (int py = Math.max(top, y); py < Math.min(end, y + 8); py++) {
                     int line = py - visibleTop;
                     int index = py - floor + height;
@@ -186,7 +207,7 @@ public final class PlaneRasterizer {
                 row.resolve(level, source, FOREGROUND, y, false, strip);
                 for (int tile = 0; tile < row.tiles.length; tile++) {
                     int attr = row.attributes[tile];
-                    boolean dirty = moved || shifted || previous[slot] != attr || (dirtyLines & (1 << ((attr >> 2) & 3))) != 0;
+                    boolean dirty = shifted || previous[slot] != attr || (dirtyLines & (1 << ((attr >> 2) & 3))) != 0;
                     previous[slot++] = attr;
                     for (int word = 0; word < 4; word++) {
                         long packed = PatternPackedInternalAccess.word(row.tiles[tile], word);

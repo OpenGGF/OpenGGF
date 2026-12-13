@@ -73,8 +73,10 @@ final class BossRushSonic3k {
                         : fight("LBZ2", "Launch Base 2", 6, 1, 1, 0x38D0, 0x5EC, 14, null, Tier.ZONE),
                 // Obj_LBZFinalBoss2 (sonic3k.asm:154305-154358) follows the Knuckles fight.
                 // Obj_LBZFinalBoss1 (sonic3k.asm:152006-152036) ends the normal route.
+                // The Knuckles arena at $4300 keeps its own $50 deck
+                // through the handoff at loc_73070 (sonic3k.asm:152619-152624).
                 linked(knuckles ? "BIGARM" : "BEAM", knuckles ? "Big Arm" : "Beam Rocket", 6,
-                        knuckles ? out(0x4300, 0x3780, 0x4000, 0x4D00, 0x3E0)
+                        knuckles ? out(0x4300, 0x4380, 0x4000, 0x4D00, 0x3E0)
                                 : out(0x4390, 0x4400, 0x4000, 0x4D00, 0x720), Tier.ZONE));
     }
 

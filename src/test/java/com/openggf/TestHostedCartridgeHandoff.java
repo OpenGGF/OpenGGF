@@ -524,11 +524,21 @@ class TestHostedCartridgeHandoff {
             long[] frameTimes = new long[5];
             long prior = 0;
             long ground = 0, request = 0, firstStep = 0, firstDraw = 0;
+            // A delayed transfer can pick an earlier complete stride.
+            // Record its two native fractions independently of the handoff.
+            int limit = 1200 + DELAY_MS * 60 / 1000;
+            long[] strides = new long[limit];
+            int strideCount = 0;
+            var easing = new Easing();
             long lastCompletion = 0;
             long longestInterval = 0;
             int lostPeriods = 0;
             // Test watchdog only. The run itself has no worker timeout.
-            for (int frame = 0; frame < 1200 + DELAY_MS * 60L / 1000; frame++) {
+            for (int frame = 0; frame < limit; frame++) {
+                if (install < 0 && !player.getAir() && !player.getRolling() && player.getGSpeed() >= player.getMax()) {
+                    int fraction = (player.getXSubpixelRaw() + (player.getMax() << 8)) & 0xFFFF;
+                    strides[strideCount++] = (long) fraction << 16 | player.getYSubpixelRaw();
+                }
                 prior = pace(prior);
                 long cpu = COLD ? TickStats.cpuTime() : 0;
                 long allocated = allocatedBytes();
@@ -631,6 +641,9 @@ class TestHostedCartridgeHandoff {
                     }
                 }
                 profiler.endFrame();
+                if (COLD && install < 0 && probe.seedingBank()) {
+                    easing.observe(probe, camera, frameTimes[1]);
+                }
                 if (COLD) (install < 0 ? runwayTicks : approachTicks).section(timing);
                 if (install >= 0 && handle.runwayJoin() != null) {
                     int visible = probe.streamedColumns();
@@ -741,8 +754,12 @@ class TestHostedCartridgeHandoff {
                     } else {
                         assertEquals(dx, arrived.getCentreX() - view.getX(), "horizontal snap");
                         assertEquals(dy, arrived.getCentreY() - view.getY(), "vertical snap");
-                        assertTrue(arrived.getGSpeed() >= speed);
-                        assertEquals((subX + (arrived.getXSpeed() << 8)) & 0xffff, arrived.getXSubpixelRaw());
+                        assertEquals(player.getMax(), arrived.getGSpeed(), "running speed on the verified landing");
+                        assertEquals(arrived.getGSpeed(), arrived.getXSpeed(), "flat landing");
+                        assertEquals(0, arrived.getYSpeed());
+                        long actual = (long) arrived.getXSubpixelRaw() << 16 | arrived.getYSubpixelRaw();
+                        assertTrue(Arrays.stream(strides, 0, strideCount).anyMatch(value -> value == actual),
+                                "both fractions belong to one full native stride");
                     }
                     floor = handle.runwayJoin().floorY() + view.getY();
                     verifyFloor(arrived, join, floor);
@@ -816,6 +833,7 @@ class TestHostedCartridgeHandoff {
                         System.out.printf("Begin %s ground %.2fms request %.2fms step %.2fms EGL %.2fms%n",
                                 next, ground * 1e-6, request * 1e-6, firstStep * 1e-6, firstDraw * 1e-6);
                         System.out.printf("Opening allocated stitch %d request %d bytes%n", stitchBytes, requestBytes);
+                        easing.report();
                         runwayBytes.report("Runway");
                         approachBytes.report("Approach");
                         beforeTrigger.report("Entry", next);
@@ -916,6 +934,48 @@ class TestHostedCartridgeHandoff {
             assertTrue(count >= 30);
             System.out.printf("Allocated %s first %d first30 %d sum %d max %d ticks %d bytes%n",
                     phase, first, first30, total, peak, count);
+        }
+    }
+
+    /** Exercise the camera's two-pixel ease while the foreground
+     * is seeded, then follow at least one whole repeat over the dips. */
+    private static final class Easing {
+        int samples, firstY, firstFloor, seedShift, afterShift, relief;
+        long seedPeak, uploadPeak;
+        int firstRetained = -1;
+
+        void observe(RunwayBackgroundProbe probe, com.openggf.camera.Camera camera, long nanos) {
+            if (samples++ == 0) {
+                firstY = camera.getY();
+                firstFloor = probe.contactHeight();
+                camera.setYPosBias(com.openggf.camera.Camera.getLookUpBias());
+            }
+            if (samples > 60) return;
+            int delta = Math.abs(camera.getY() - firstY);
+            relief = Math.max(relief, Math.abs(probe.contactHeight() - firstFloor));
+            if (!probe.retainingRunner()) {
+                seedPeak = Math.max(seedPeak, nanos);
+                seedShift = Math.max(seedShift, delta);
+            } else {
+                if (firstRetained < 0) {
+                    firstRetained = camera.getY();
+                    // A dip can already have returned the camera to its lower
+                    // bound. Ease away from the limit reached during seeding.
+                    camera.setYPosBias(firstRetained == camera.getMaxY()
+                            ? com.openggf.camera.Camera.getLookUpBias()
+                            : com.openggf.camera.Camera.getLookDownBias());
+                }
+                if (samples == 30) camera.setYPosBias(com.openggf.camera.Camera.getDefaultYBias());
+                uploadPeak = Math.max(uploadPeak, nanos);
+                afterShift = Math.max(afterShift, Math.abs(camera.getY() - firstRetained));
+            }
+        }
+
+        void report() {
+            System.out.printf("Bank motion %d draws, seed Y %d retained Y %d relief %d seed %.2fms retained %.2fms%n",
+                    Math.min(samples, 60), seedShift, afterShift, relief, seedPeak * 1e-6, uploadPeak * 1e-6);
+            assertTrue(seedShift > 0 && afterShift > 0, "camera moved during staging and retained draws");
+            assertTrue(relief > 0, "runner crossed a dip");
         }
     }
 

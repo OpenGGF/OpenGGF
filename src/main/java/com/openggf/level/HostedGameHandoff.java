@@ -62,16 +62,11 @@ public final class HostedGameHandoff {
                           CarriedShieldAnimation.Cursor cursor) { }
     private final java.util.Set<Stride> observed = new java.util.HashSet<>();
     private Stride departure;
-    // Waiting for extra laps on rolling ground changes the fractions,
-    // speed and camera height. Keep the first full stride at the exit.
+    // Observe the first recurring running stride. Its fractions belong
+    // only to the flat landing of an accepted transfer. Never write them
+    // to the outgoing actor, even if the host declines a thousand laps.
     private record Release(int fractionX, int fractionY, short speed, int bias) {
-        void align(AbstractPlayableSprite player, int steps) {
-            player.setSubpixelRaw((fractionX + steps * (speed << 8)) & 0xffff, fractionY);
-            player.setAngle((byte) 0);
-            player.setGSpeed(speed);
-            player.setXSpeed(speed);
-            player.setYSpeed((short) 0);
-        }
+        int nextX() { return (fractionX + (speed << 8)) & 0xffff; }
     }
     private Release release;
     private int animation;
@@ -377,7 +372,6 @@ public final class HostedGameHandoff {
                         player.getCentreY() - GameServices.camera().getY());
             }
         }
-        if (release != null) release.align(player, 0);
         return true;
     }
 
@@ -393,13 +387,15 @@ public final class HostedGameHandoff {
     private void markDeparture() {
         var level = GameServices.level();
         departureX = level.camera.getX() + level.runway.distance();
-        // The readiness sample precedes a gameplay step. Only straighten
-        // an uninterrupted run. Jump, roll and braking remain native.
-        var player = level.camera.getFocusedSprite();
-        if (release != null && !player.getAir() && !player.getRolling()
-                && player.isRightPressed() && !player.isLeftPressed() && player.getGSpeed() > 0) {
-            release.align(player, 1);
-        }
+    }
+
+    // The host can reserve before the last native input. Inspect the
+    // outgoing pose at publication so a jump, roll or brake made on
+    // that step keeps its own velocity and both fractions.
+    private Release landingAfterInput(AbstractPlayableSprite player) {
+        return !player.getAir() && !player.getRolling() && !player.isJumping()
+                && player.isRightPressed() && !player.isLeftPressed() && player.getGSpeed() > 0
+                ? release : null;
     }
 
     /** The host already accepted this transfer. Wait for the same stride after output changes. */
@@ -442,6 +438,7 @@ public final class HostedGameHandoff {
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
         sampled.graphics().claim();
         var carry = Carry.from(previous, departureX);
+        var landing = landingAfterInput(previous.camera.getFocusedSprite());
         if (actor != null) sampled.approach().retainBank(previous.runway);
         if (actor != null) actor.capture(previous);
         var terrain = new ScenePresentationPass();
@@ -460,7 +457,7 @@ public final class HostedGameHandoff {
             LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
             var approach = sampled.approach();
             approach.transferAfterTargetInit();
-            carry.apply(level, approach, release);
+            carry.apply(level, approach, landing);
             if (actor != null) {
                 actor.rebase(level.camera.getFocusedSprite());
                 approach.actor = actor;
@@ -497,15 +494,22 @@ public final class HostedGameHandoff {
             player.setJumping(jumping);
             player.setDirection(direction);
             int y = approach.floorY - heightAboveFloor;
-            int nextStride = (subX + (speedX << 8)) >> 16;
+            // Banks like Lava Reef need not contain a long straight.
+            // Only the new world's decoded landing may define flat motion.
+            if (release != null && !approach.onFlatLanding(screenX, player.getXRadius(), release.speed())) {
+                release = null;
+            }
+            int fraction = release == null ? subX : release.nextX();
+            short vx = release == null ? speedX : release.speed();
+            int nextStride = (fraction + (vx << 8)) >> 16;
             int bias = release == null ? screenY + heightAboveFloor - player.getStandYRadius() - 1 : release.bias();
             approach.start(y - screenY, screenY + heightAboveFloor, motion, nextStride, period, bias);
             NativePositionOps.writeXPosResetSubpixel(player, camera.getX() + screenX);
             NativePositionOps.writeYPosResetSubpixel(player, y);
-            player.setSubpixelRaw(subX, subY);
-            player.setGSpeed(groundSpeed);
-            player.setXSpeed(speedX);
-            player.setYSpeed(speedY);
+            player.setSubpixelRaw(fraction, release == null ? subY : release.fractionY());
+            player.setGSpeed(release == null ? groundSpeed : release.speed());
+            player.setXSpeed(vx);
+            player.setYSpeed(release == null ? speedY : (short) 0);
             player.setRingCount(rings);
             player.forceAnimationRestart();
             player.getAnimationManager().update(level.frameCounter);

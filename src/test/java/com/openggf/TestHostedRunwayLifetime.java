@@ -283,6 +283,7 @@ class TestHostedRunwayLifetime {
             step(session, runner.getGSpeed() > runner.getMax() ? 0 : INPUT_RIGHT);
             session.renderFrame();
         }
+        assertTrue(new RunwayBackgroundProbe().retainingRunner(), "the implicit row can finish staging on a slope");
         assertTrue(handle.advanceEncounter(home));
         step(session, INPUT_RIGHT);
         assertEquals(GameId.S2, GameServices.module().getGameId());

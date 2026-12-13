@@ -13,7 +13,7 @@ final class RunwayBank {
     private final boolean[] flipped;
     private final int straightStart, straightLength;
 
-    static RunwayBank of(LevelManager level, LevelRunway.Strip strip) {
+    static RunwayBank of(LevelManager level, LevelRunway.Strip strip, int topBit) {
         var recipe = strip.recipe();
         if (recipe.floorY() == 0) return null;
         int count = recipe.sourceWidth() / CELL;
@@ -21,7 +21,7 @@ final class RunwayBank {
         var flips = new boolean[count];
         for (int i = 0; i < count; i++) {
             var desc = strip.chunkAt(recipe.left() + i * CELL, recipe.floorY());
-            var shape = level.getSolidTileForChunkDesc(desc, (byte) 0);
+            var shape = level.getSolidTileForChunkDesc(desc, topBit);
             if (shape == null || desc.getVFlip()) return null;
             for (int j = 0; j < CELL; j++) if (shape.getHeightAt((byte) j) <= 0) return null;
             tiles[i] = shape;

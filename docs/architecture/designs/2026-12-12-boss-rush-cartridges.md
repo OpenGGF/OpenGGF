@@ -1483,8 +1483,16 @@ Mushroom Hill from an unrelated canopy higher up the map.
 | Casino Night | `$2900` | `$0700` | The bottom of the bowl on the arena floor |
 | Hill Top | `$3080` | `$0500` | Flowers on the first grass ledge past the lava |
 | Marble Garden 1 | `$2E80` | `$0ED0` | The shallow grass profile above the stone |
+| Launch Base 2, Knuckles | `$4380` | `$03E0` | The flat upper deck at the Big Arm exit, block `$50` |
 | IceCap 2 | `$4500` | `$06C0` | Four pixels of relief across the ice |
 | Lava Reef 1 | `$2B80` | `$07C0` | The intact boulder surface |
+
+For Knuckles, `word_72FEA` and `Obj_LBZFinalBossKnux`
+(sonic3k.asm:152567-152576) place the fight on the upper deck.
+`loc_73070` (sonic3k.asm:152619-152624) sets up the approach.
+The layout at $4380 has six clear rows above $F12B–$F12E.
+The same-height cells in $CC at $3780 have overhead masonry and
+lie outside the exit corridor.
 
 The existing approach owns the hidden landing extension. A short
 room now continues the entrance block or the adjacent full bank on
@@ -1614,6 +1622,103 @@ the same 529-test sequence from that fork.
 python3 tools/testing/maven_queue.py -Dmse=off -Dsurefire.forkCount=1 \
   -Dtest=TestPlayableMutatorPresentation#liveSuppressionRunsProducerAndRestoresGraphicsStateAcrossFramesAndFaults,TestEncounterDissolveSpritePixels test
 ```
+
+### Slope, camera and rewind checks after the bank review
+
+On `3c5914f129`, observing an eligible stride also reset the runner's
+fractions. On the Marble Garden 1 bank the first difference from
+leaving the controls alone occurred at tick 160. The unobserved
+X and Y fractions were 37,120 and 47,616. Observing the same run
+gave 48,384 and 59,136. `TestRunwayGrade` now compares both runs
+for 480 steps, including speed, angle and both feet crossing the dips.
+The waiting runner keeps normal physics. Save the recurring pose and
+fractions, then apply them once to an uninterrupted run on the
+destination's flat landing. Check both feet and one more stride
+against the decoded landing first. The host may reserve before the
+last controller step. When the
+pose check ran at reservation, jumping on that step changed a
+vertical speed of -1664 to zero. Read the outgoing pose and both
+fractions at publication after the input has run.
+
+A moving platform has no floor profile in the foreground. Capture
+the opening profile and the last contact height together. The Death
+Egg chase lost its $E0 contact height after a restore. Rebuilding the
+profile from the player would also depend on which owner restored
+first. The Hydrocity check opens a ledge at $3680 on the secondary
+path, then restores the floor before the player. The same piece has
+no top on the primary path.
+
+The picture now stays anchored to the selected row. Camera movement
+during the four-row build only changes the exposed band. A new bank
+restarts the hidden build. The cold check moves the camera through
+8 pixels at Emerald Hill and 14 at Green Hill while building, then
+8 and 12 more respectively during retained draws. At Green Hill
+the camera can already have returned to its lower limit on the
+first retained draw. Ease away from that limit and assert motion
+in both phases. Also require the feet to cross a dip.
+
+Two preliminary runs without that second camera movement showed
+outliers of 28.47 and 65.87 ms in the destination sprite stage. A
+diagnostic split measured 2.97 ms for sprite resolution, 0.01 ms
+for the fence and 0.04 ms for the flush on the same crossing. The
+outliers remain unexplained. Keep the complete stage in the timing
+gate. Its worst time in the three complete sets was 5.86 ms.
+
+Before moving the last input check, we ran the six cold cases above
+three times with native controls. Each used two cores, a new shader
+cache, a fresh JVM, hardware EGL and a four-second worker delay.
+Peak seeding and retained ticks took 7.83 and 15.94 ms. The slowest
+publish took 12.19 ms. All runway ticks fit in a refresh period.
+In the first set two approach ticks took 23.65 and 29.82 ms (5.29 and
+3.48 ms of frame thread CPU). One native escape took 62.94 ms with
+2.79 ms of CPU. The two later sets passed all six strict checks.
+The combined lost periods were 2 in 14,721 gameplay steps (0.0136%)
+against 3 in 13,719 native steps (0.0219%). Opening allocation ranged
+from 164,552 to 171,968 bytes. None of the 2,574 captured frames
+repeated its predecessor within a crossing.
+
+With the last input preserved, all 42 movement cases passed. Both
+widths and all three routes agreed at 0, 4 and 15 seconds of worker
+delay (18 runs). The total and two splits were 757 (449 + 308) into
+Angel Island, 599 (150 + 449) into Emerald Hill and 410 (150 + 260)
+into Silver Sonic. The native fractions, trigger state and join
+pixels agreed even when the wait reached 1,109 steps.
+
+The last three cold sets lost 4 periods in 14,757 steps (0.0271%)
+against 12 in 13,719 native steps (0.0875%). Fourteen of the 18
+cases passed the stricter individual check. Opening allocation was
+164,624 to 172,336 bytes, and the first 30 steps allocated 1,418,136
+to 1,498,728 bytes in total. Peak frame times during seeding and the
+first retained draws were 22.91 and 15.46 ms. The former included
+17.57 ms collecting the outgoing actor, with 5.27 ms of thread CPU
+for the whole step. Audio binding took 17.42 ms on a separate
+20.03 ms tick (4.17 ms CPU). One 426-wide Silver Sonic publication
+took 25.58 ms, including 18.59 ms waiting for the EGL picture and
+7.08 ms of frame thread CPU.
+
+The worst tick was 29.70 ms, of which 27.36 ms was the private
+Angel Island sprite pass and 28.07 ms was thread CPU for the tick.
+The same transfer, number 104, took 23.51 ms on the develop source
+tree `a379c59a06` in a separate JFR run at 320 pixels (26.50 ms
+for the tick, 25.01 ms CPU). That tree is identical at `acac926a9b`
+and `c1a330557f`. This pass dates to `7f2859c383`. Ten of the twelve
+JFR samples inside `prepareSpriteTable` spanned 19.16 ms in
+`PixelUnpackStream.stage` calling `glBufferData`. Sonic's initial
+DPLC upload requests a fresh private unpack buffer before the usual
+buffer exchange. A second run with method timings on that same
+tree measured 21.765 ms in the GL allocation, 21.581 ms of CPU and
+no Java allocation in the call itself. The complete table used
+23.821 ms of CPU and 98,168 bytes on the Java heap. Reuse the active
+upload stream for that stage in the following layer. The instrumented controls are excluded from
+the rates above. All 2,574 captures in the three final sets were
+distinct from their immediate neighbours.
+
+The reverse trip in `TestHostedRunwayLifetime` also uses an earlier
+runway format with no row. The original staged copy at `3c5914f129`
+could finish with a full repaint. Restarting on each new contact
+height could leave the return to Emerald Hill waiting forever on
+Angel Island's incline. Anchor these pictures to the first retained
+contact. The cartridge routes all supply explicit rows.
 
 ## Earlier handoff prototype
 
