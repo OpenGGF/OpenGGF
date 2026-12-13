@@ -929,10 +929,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private TouchControls.Layout touchLayout(TouchControlContext context) {
-		var preferences = touchPreferences();
 		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportWidth, viewportHeight,
-				window.safeArea(), window.pixelsPerMillimetre(), context, gameLoop.touchRewindAllowed(),
-				preferences.size() / 100.0, preferences.leftHanded());
+				window.safeArea(), window.pixelsPerMillimetre(), context, gameLoop.touchRewindAllowed(), touchPreferences());
 	}
 
 	private TouchPreferences touchPreferences() {

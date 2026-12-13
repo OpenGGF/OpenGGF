@@ -1318,6 +1318,12 @@ maps to Mega Drive B, and east maps to Mega Drive C. On an Xbox controller
 that is X/A/B respectively; on a PlayStation controller that is
 Square/Cross/Circle respectively.
 
+On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
+to choose the side of the movement pad, Jump, Pause and Rewind independently.
+By default the pad and Rewind are on the left, and Jump and Pause are on the
+right. **Swap sides** mirrors all four. Android saves these choices, control
+size, opacity and vibration in the app's device preferences.
+
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|
 | `UP` | `input.player1.up` | `265` | ↑ Arrow | Look up / enter tubes. |

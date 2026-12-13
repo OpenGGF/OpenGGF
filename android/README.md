@@ -76,8 +76,8 @@ confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
 same choice again to confirm.
 
-During gameplay, press and hold the lower-left pad. A cyan ring confirms
-contact. Slide without lifting your thumb until the direction lights up
+During gameplay, press and hold the movement pad, on the left by default.
+A cyan ring confirms contact. Slide without lifting your thumb until the direction lights up
 gold. Keep holding to move, slide back to the centre to stop or lift to
 release. The first-use hint disappears once you steer. Tap the round up-arrow
 with your other thumb to jump. Sliding the steering thumb across another
@@ -89,9 +89,31 @@ Player 1 when physical controllers are disabled or unassigned.
 Tap Pause or use Android Back to open **Paused**. From there you
 can resume, open Settings, or return to the main menu. If OpenGGF can keep the
 game in memory, the shelf offers Resume. When leaving would lose unsaved
-progress, the panel asks before leaving. Use **Settings → Touch controls** to
-change control size, opacity, handedness and vibration. Left-handed mode puts
-the movement pad on the right and the jump button on the left.
+progress, the panel asks before leaving.
+
+### Choose a side for each control
+
+Open **Settings → Touch controls** from the game shelf or while paused.
+Tap **Left** or **Right** beside a control. A gold check marks the selected
+side. **Swap sides** mirrors the whole layout in one tap. To steer with your
+right thumb and jump with your left, choose **Right** for **Movement pad**
+and **Left** for **Jump / Confirm**.
+
+| Control | Default side | Also used for |
+| --- | --- | --- |
+| Movement pad | Left | Native menu directions |
+| Jump | Right | Confirm |
+| Pause | Right | Back and Skip |
+| Rewind | Left | — |
+
+If Jump and the pad share a side, Jump sits above the pad. Pause and Rewind
+sit next to each other when assigned to the same side. The controls can
+shrink to fit the available space. You can also adjust size, opacity and
+vibration on this page.
+
+Tap **Save changes** to apply the layout or **Cancel** to discard edits.
+The app remembers the layout across restarts. An upgrade keeps your previous
+left-handed layout if you had it enabled.
 
 The default Balanced 16:9 Native preset fills a 20:9 phone's screen
 height and keeps the touch controls outside the central 320 game pixels.

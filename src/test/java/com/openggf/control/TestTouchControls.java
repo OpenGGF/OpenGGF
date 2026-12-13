@@ -3,13 +3,17 @@ package com.openggf.control;
 import com.openggf.game.TouchControlsRenderer;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
+import com.openggf.platform.TouchPreferences;
+import com.openggf.platform.TouchPreferences.Control;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.ByteBuffer;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.openggf.platform.HostWindow.TouchAction.*;
@@ -51,13 +55,70 @@ class TestTouchControls {
             assertEquals(27, layout.pad().radius() * 2 * layout.scale() / pixelsPerMm, 1);
             var mirrored = TouchControls.Layout.fit(width, height, (width - viewWidth) / 2, viewWidth, viewHeight,
                     new HostWindow.Insets(left, top, right, bottom), pixelsPerMm,
-                    TouchControlContext.GAMEPLAY, true, 1, true);
+                    TouchControlContext.GAMEPLAY, true, TouchPreferences.DEFAULT.swapSides());
             double livesTop = (layout.height() - 224) / 2 + 196;
             assertTrue(layout.pad().y() + layout.pad().radius() <= livesTop);
             assertTrue(mirrored.jump().y() + mirrored.jump().radius() <= livesTop);
         }
         assertTrue(layout.pause().y() + layout.pause().radius() + layout.hitPadding()
                 < layout.jump().y() - layout.jump().radius() - layout.hitPadding());
+    }
+
+    @Test
+    void eachControlCanShareEitherSideWithoutLosingItsHitTarget() {
+        for (int mask = 0; mask < 16; mask++) {
+            var right = EnumSet.noneOf(Control.class);
+            for (Control control : Control.values()) {
+                if ((mask & (1 << control.ordinal())) != 0) right.add(control);
+            }
+            var preferences = new TouchPreferences(125, 100, right, true);
+            var phone = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                    new HostWindow.Insets(78, 63, 24, 84), 420 / 25.4,
+                    TouchControlContext.GAMEPLAY, true, preferences);
+            var tablet = TouchControls.Layout.fit(1920, 1440, 0, 1920, 1075,
+                    HostWindow.Insets.NONE, 320 / 25.4, TouchControlContext.GAMEPLAY, true, preferences);
+            for (var layout : List.of(phone, tablet)) {
+                assertEquals(right.contains(Control.MOVEMENT), layout.pad().x() > layout.width() / 2);
+                assertEquals(right.contains(Control.JUMP), layout.jump().x() > layout.width() / 2);
+                assertEquals(right.contains(Control.PAUSE), layout.pause().x() > layout.width() / 2);
+                assertEquals(right.contains(Control.REWIND), layout.rewind().x() > layout.width() / 2);
+                var discs = List.of(layout.pad(), layout.jump(), layout.pause(), layout.rewind());
+                for (var disc : discs) {
+                    assertTrue(disc.radius() > 0);
+                    assertEquals(disc == layout.pad(), layout.inPadZone(disc.x(), disc.y()));
+                    for (var other : discs) {
+                        if (disc == other) continue;
+                        assertTrue(Math.hypot(disc.x() - other.x(), disc.y() - other.y())
+                                > disc.radius() + other.radius() + 2 * layout.hitPadding(), right.toString());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void sameSideJumpCanBeHeldWhileSteeringAndUsesTheSameSideForMenuConfirm() {
+        var preferences = new TouchPreferences(100, 100, Set.of(Control.JUMP, Control.MOVEMENT), true);
+        var layout = TouchControls.Layout.fit(1920, 1440, 0, 1920, 1075,
+                HostWindow.Insets.NONE, 320 / 25.4, TouchControlContext.GAMEPLAY, true, preferences);
+        var controls = enabledControls();
+        var jump = layout.jump();
+        var pad = layout.pad();
+        assertTrue(controls.touch(1, DOWN, layout, jump.x(), jump.y() + jump.radius() + 1, true));
+        controls.touch(2, DOWN, layout, pad.x(), pad.y(), true);
+        controls.touch(2, MOVE, layout, pad.x() - pad.radius(), pad.y(), true);
+        controls.acknowledge();
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_LEFT));
+
+        controls.context(TouchControlContext.MENU);
+        var menu = TouchControls.Layout.fit(1920, 1440, 0, 1920, 1075,
+                HostWindow.Insets.NONE, 320 / 25.4, TouchControlContext.MENU, false, preferences);
+        assertTrue(menu.jump().x() > menu.width() / 2);
+        assertTrue(menu.pause().x() < menu.width() / 2);
+        assertTrue(menu.secondaryAt(menu.pause().x(), menu.pause().y()));
+        controls.touch(3, DOWN, menu, menu.jump().x(), menu.jump().y(), false);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_START));
     }
 
     @Test

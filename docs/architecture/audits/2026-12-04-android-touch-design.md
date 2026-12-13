@@ -287,3 +287,28 @@ Local evidence is under `target/touch-review/`, including the `before-` and
 `after-` menu captures, `r3-setup`, `r3-pressed`, `r3-steer`,
 `mystic-before.log`, `mystic-after.log`, `title-resume-before.log`,
 `title-resume-after.log` and `portability-baseline.log`.
+
+### Independent control positions
+
+The old handedness switch moved every control together. The updated
+[Touch controls page](../../../android/README.md#choose-a-side-for-each-control)
+sets the side of each control separately and keeps a one-tap **Swap sides**
+action. Movement and Jump can share a side. Jump then sits above the
+movement pad, outside the region where a new finger starts steering.
+Pause and Rewind share the top edge with separate touch targets.
+
+The Android 16 phone emulator upgraded from `cf96e45133` with the previous
+left-handed layout enabled, 80% opacity and vibration off. All three settings
+survived. Cancelling a swap restored the draft's original values. Saving all
+four controls on the left and restarting kept that choice. Moving only
+Movement and Pause to the right while paused took effect on resume. The
+4:3 tablet loaded those positions and ran with all four controls on the right
+at 125% size. Confirm, steering, Rewind and Pause responded on that side.
+`TestTouchControls` checks all 16 combinations at the largest size on phone
+and tablet geometry and tests simultaneous Jump and steering with two contacts.
+
+The hosted test job on `cf96e45133` failed `TestNetIsolationRules.NET_STACK_IS_ENGINE_FREE`.
+Running that test against the PR and its unmodified base `ad8b5bd227` reproduced
+the same 11 calls on both. Ten reference `HexBytes` and one references
+`EngineMappers`. They arrived with the original Android port. The network
+isolation rule and its callers are unchanged in the touch follow-up.

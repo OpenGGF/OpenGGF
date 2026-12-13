@@ -72,8 +72,7 @@ public final class TouchControlsRenderer {
         int w = MenuChrome.compactWidth(text) + 8;
         int h = MenuChrome.compactLineHeight() + 6;
         int y = pad.y() - pad.radius() - h - 3;
-        if (w > room || y < layout.top()
-                || (layout.rewind().radius() > 0 && y < layout.rewind().y() + layout.rewind().radius() + 2)) return;
+        if (w > room || y < layout.padTop()) return;
         int x = Math.clamp(pad.x() - w / 2, layout.left(), layout.padRight() - w);
         MenuChrome.fill(font, x, y, w, h, MenuChrome.NAVY, opacity);
         MenuChrome.outline(font, x, y, w, h, colour, opacity, 1);

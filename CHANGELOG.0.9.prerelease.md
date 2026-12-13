@@ -40,8 +40,10 @@ matching area heading; see the
   Mystic Cave now opens in
   split-screen without the menu resetting the player camera. The touch pause
   panel can return to the game shelf. Resuming drops the shelf's audio events,
-  fixing a crash on the next music fade. Touch settings control size, opacity,
-  handedness and vibration. The Android setup guide leads with individual ROM
+  fixing a crash on the next music fade. Choose the side of the movement pad,
+  Jump, Pause and Rewind independently, or swap all four at once. Existing
+  layouts carry over. Size, opacity and vibration remain adjustable.
+  The Android setup guide leads with individual ROM
   import and explains the Download folder restriction before opening the folder picker.
   Keyboard and controller input restores their prompts.
 
