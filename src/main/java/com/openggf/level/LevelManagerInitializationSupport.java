@@ -146,8 +146,12 @@ final class LevelManagerInitializationSupport {
             throw new IllegalStateException("Native ring initialization requires a supplied human roster");
         }
         Level level = levelManager.getCurrentLevel();
+        // Both competition cameras index the full ring table. Only single-player
+        // entry can discard the part of the layout behind a hosted approach.
+        var layout = streaming != null ? level.getRings()
+                : levelManager.preparedLoads.approachSpawns(level.getRings());
         RingManager rings = new RingManager(
-                levelManager.preparedLoads.approachSpawns(level.getRings()), level.getRingSpriteSheet(),
+                layout, level.getRingSpriteSheet(),
                 levelManager, touchResponseTable, audioManager);
         if (streaming != null) {
             com.openggf.level.rings.RingManagerInternalAccess.enableNativeCompetitionStreaming(rings, streaming);
