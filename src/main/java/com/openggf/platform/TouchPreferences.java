@@ -14,11 +14,19 @@ public record TouchPreferences(int size, int opacity, boolean leftHanded, boolea
     }
 
     public TouchPreferences nextSize() {
-        return new TouchPreferences(SIZES.get((SIZES.indexOf(size) + 1) % SIZES.size()), opacity, leftHanded, vibration);
+        return stepSize(1);
+    }
+
+    public TouchPreferences stepSize(int step) {
+        return new TouchPreferences(SIZES.get(Math.floorMod(SIZES.indexOf(size) + step, SIZES.size())), opacity, leftHanded, vibration);
     }
 
     public TouchPreferences nextOpacity() {
-        return new TouchPreferences(size, OPACITIES.get((OPACITIES.indexOf(opacity) + 1) % OPACITIES.size()),
+        return stepOpacity(1);
+    }
+
+    public TouchPreferences stepOpacity(int step) {
+        return new TouchPreferences(size, OPACITIES.get(Math.floorMod(OPACITIES.indexOf(opacity) + step, OPACITIES.size())),
                 leftHanded, vibration);
     }
 

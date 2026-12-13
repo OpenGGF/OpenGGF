@@ -348,6 +348,36 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void tappingTheDrawnChoiceIgnoresTheWideMarginAndEditsOnlyTheDraft() {
+        Fixture f = new Fixture();
+        f.tab(SOUND);
+        f.press(GLFW_KEY_ENTER);
+        f.assertTextBounds(512);
+        int y = f.line("Off").y() + 3;
+        f.screen.update(f.input, new MenuInput.Pointer(25, y, true, true, false, 0));
+        f.assertTextBounds(512);
+        assertNotNull(f.line("Restore default"));
+        f.screen.update(f.input, new MenuInput.Pointer(MenuContentFrame.fit(512).left() + 25, y, true, true, false, 0));
+        assertTrue(f.texts().contains("1 UNSAVED"));
+        assertTrue(f.texts().contains("Off"));
+        assertFalse(f.texts().contains("Restore default"));
+        assertTrue(f.config.getBoolean(AUDIO_ENABLED));
+    }
+
+    @Test
+    void touchCanUnbindAndRestoreAKeyWithoutSteppingThroughCapture() {
+        Fixture f = new Fixture();
+        f.tab(CONTROLS);
+        for (String action : List.of("Unbind this shortcut", "Restore default")) {
+            f.press(GLFW_KEY_ENTER);
+            f.texts();
+            f.screen.update(f.input, new MenuInput.Pointer(80, f.line(action).y() + 2, true, true, false, 0));
+            assertFalse(f.texts().contains("Capture a new key"));
+            assertEquals(action.startsWith("Unbind"), f.texts().contains("1 UNSAVED"));
+        }
+    }
+
+    @Test
     void controllerBCancelsBindingCaptureThenEditorWithoutChangingBinding() {
         Fixture f = new Fixture();
         String original = f.config.getString(PAUSE_KEY);

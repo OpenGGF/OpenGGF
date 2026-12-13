@@ -16,6 +16,7 @@ import com.openggf.game.GameMode;
 import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.RomDetectionService;
+import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
@@ -38,6 +39,7 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestViewportLifecycleContract {
@@ -72,6 +74,28 @@ class TestViewportLifecycleContract {
                 GameMode.DATA_SELECT,
                 RecordingDataSelect::new,
                 (loop, owner) -> when(loop.getDataSelectProvider()).thenAnswer(ignored -> owner.get()));
+    }
+
+    @Test
+    void drawingACompetitionScreenPreservesTheLivePlayerCamera() throws Exception {
+        var harness = newHarness(GameMode.COMPETITION);
+        var camera = new Camera(SonicConfigurationService.createStandalone(tempDir));
+        camera.setX((short) 144);
+        camera.setY((short) 1612);
+        setField(harness.engine, "camera", camera);
+        var screen = mock(NativeMenuScreen.class);
+        when(harness.gameLoop.getNativeMenuScreen()).thenReturn(screen);
+        doAnswer(invocation -> {
+            assertEquals(144, camera.getX());
+            assertEquals(1612, camera.getY());
+            return null;
+        }).when(screen).draw();
+
+        drawAt(harness.engine, 400);
+
+        verify(screen).draw();
+        assertEquals(144, camera.getX());
+        assertEquals(1612, camera.getY());
     }
 
     @Test

@@ -93,9 +93,10 @@ public class GamepadInputManager {
 
     public LogicalInputSnapshot poll(InputBindings bindings) {
         List<GamepadStateSource.DeviceState> connected = physicalSampleSinceLogicalPoll
-                ? physicalDevices : pollPhysicalDevices();
+                ? physicalDevices : pollPhysicalDevices(bindings);
         physicalSampleSinceLogicalPoll = false;
-        if (bindings == null || !bindings.controllerEnabled()) {
+        boolean touch = touchPadActive();
+        if (bindings == null || (!bindings.controllerEnabled() && !touch)) {
             resetPreviousStates();
             return LogicalInputSnapshot.ofPlayers(PlayerInputState.neutral(), PlayerInputState.neutral());
         }
@@ -106,7 +107,7 @@ public class GamepadInputManager {
         java.util.Arrays.fill(playerPrimary, false);
 
         PlayerInputState p1 = PlayerInputState.neutral();
-        if (isAuto(bindings.controllerPlayer1()) && nextPad < connected.size()) {
+        if (touch || (isAuto(bindings.controllerPlayer1()) && nextPad < connected.size())) {
             assign(0, connected.get(nextPad), nextPad == 0);
             p1 = mapDevice(connected.get(nextPad++), bindings.controllerDeadzone(), previousP1);
         }
@@ -224,9 +225,11 @@ public class GamepadInputManager {
      * event loop may call this more often than simulation ticks; the next logical poll
      * reuses this sample once, then resumes sampling if no new event-loop poll occurred.
      */
-    public List<GamepadStateSource.DeviceState> pollPhysicalDevices() {
+    List<GamepadStateSource.DeviceState> pollPhysicalDevices(InputBindings bindings) {
         List<GamepadStateSource.DeviceState> connected = new ArrayList<>();
-        for (GamepadStateSource.DeviceState device : stateSource.pollDevices()) {
+        var devices = stateSource instanceof TouchControls touch
+                ? touch.pollDevices(bindings != null && bindings.controllerEnabled()) : stateSource.pollDevices();
+        for (GamepadStateSource.DeviceState device : devices) {
             if (device != null && device.connected()) {
                 connected.add(device);
             }
@@ -236,15 +239,23 @@ public class GamepadInputManager {
         return physicalDevices;
     }
 
+    // Touch supplies a single virtual player-one pad. Only hardware pads follow
+    // controller preferences, both here and in ordered gameplay observations.
+    private boolean touchPadActive() {
+        return stateSource instanceof TouchControls && !physicalDevices.isEmpty()
+                && physicalDevices.getFirst().joystickId() == TouchControls.DEVICE_ID;
+    }
+
     /** Semantic held observations for the host journal; never advances logical or shortcut history. */
     record GameplayObservation(LogicalInputSnapshot players, List<Integer> owners) { }
 
     GameplayObservation observedPlayers(InputBindings bindings) {
-        if (!bindings.controllerEnabled()) return new GameplayObservation(LogicalInputSnapshot.neutral(), List.of(-1, -1));
+        boolean touch = touchPadActive();
+        if (!bindings.controllerEnabled() && !touch) return new GameplayObservation(LogicalInputSnapshot.neutral(), List.of(-1, -1));
         int next = 0;
         int owner1 = -1, owner2 = -1;
         PlayerInputState p1 = PlayerInputState.neutral(), p2 = PlayerInputState.neutral();
-        if (isAuto(bindings.controllerPlayer1()) && next < physicalDevices.size()) {
+        if (touch || (isAuto(bindings.controllerPlayer1()) && next < physicalDevices.size())) {
             owner1 = physicalDevices.get(next).joystickId();
             p1 = mapDevice(physicalDevices.get(next++), bindings.controllerDeadzone(), PlayerInputState.neutral());
         }

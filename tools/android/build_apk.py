@@ -2,10 +2,13 @@
 """Compile the shared engine, package it for ART, and assemble a local APK."""
 
 import argparse
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
-from common import ROOT
+from common import OUTPUT, ROOT
+from package_engine import package_engine
 
 
 def main():
@@ -15,10 +18,14 @@ def main():
     args = parser.parse_args()
     variant, task = ("localRelease", "assembleLocalRelease") if args.non_debuggable else ("debug", "assembleDebug")
 
-    subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-Dmse=off",
-                    "compile", "dependency:build-classpath", "-Dmdep.outputFile=target/cp.txt"],
-                   cwd=ROOT, check=True)
-    subprocess.run([sys.executable, "tools/android/package_engine.py"], cwd=ROOT, check=True)
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="engine-", dir=OUTPUT) as directory:
+        build_dir = Path(directory)
+        subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-Dmse=off",
+                        f"-Dopenggf.android.buildDirectory={build_dir}",
+                        "compile", "dependency:build-classpath", f"-Dmdep.outputFile={build_dir / 'cp.txt'}"],
+                       cwd=ROOT, check=True)
+        package_engine(build_dir)
     subprocess.run(["./gradlew", f":app:{task}"], cwd=ROOT / "android", check=True)
     apk = ROOT / f"android/app/build/outputs/apk/{variant}/app-{variant}.apk"
     print(f"{apk.relative_to(ROOT)}: {apk.stat().st_size:,} bytes")

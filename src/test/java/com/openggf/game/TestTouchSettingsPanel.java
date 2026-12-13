@@ -29,6 +29,19 @@ class TestTouchSettingsPanel {
     }
 
     @Test
+    void tappingTheLeftArrowStepsBackwardsForSizeAndOpacity() {
+        var host = mock(PlatformHost.class);
+        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
+        when(host.saveTouchPreferences(any())).thenReturn(true);
+        var panel = new TouchSettingsPanel(host);
+        var input = new InputHandler();
+        panel.update(input, tap(235, 47), 320);
+        panel.update(input, tap(235, 78), 320);
+        assertTrue(panel.update(input, tap(210, 185), 320));
+        verify(host).saveTouchPreferences(new TouchPreferences(75, 80, false, true));
+    }
+
+    @Test
     void cancelDiscardsDraftAndSaveFailureLeavesThePageOpen() {
         var host = mock(PlatformHost.class);
         when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);

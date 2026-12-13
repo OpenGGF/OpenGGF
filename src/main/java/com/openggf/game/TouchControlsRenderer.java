@@ -21,8 +21,12 @@ public final class TouchControlsRenderer {
         font.beginMegaBatch();
         try {
             Disc pad = appearance.pad();
-            MenuChrome.disc(font, pad.x(), pad.y(), pad.radius(),
-                    appearance.up() || appearance.down() || appearance.left() || appearance.right(), opacity);
+            if (appearance.thumb() != null && !appearance.steering()) {
+                MenuChrome.disc(font, pad.x(), pad.y(), pad.radius(), MenuChrome.CYAN, opacity,
+                        MenuChrome.NAVY, opacity * .76f);
+            } else {
+                MenuChrome.disc(font, pad.x(), pad.y(), pad.radius(), appearance.steering(), opacity);
+            }
             int offset = pad.radius() * 3 / 5;
             int arrowScale = pad.radius() >= 26 ? 2 : 1;
             if (offset >= 6) {
@@ -30,6 +34,7 @@ public final class TouchControlsRenderer {
                 if (directions.down) padArrow(font, MenuChrome.Icon.DOWN, pad.x(), pad.y() + offset, appearance.down(), arrowScale, opacity);
                 padArrow(font, MenuChrome.Icon.LEFT, pad.x() - offset, pad.y(), appearance.left(), arrowScale, opacity);
                 padArrow(font, MenuChrome.Icon.RIGHT, pad.x() + offset, pad.y(), appearance.right(), arrowScale, opacity);
+                if (context.floating()) drawStick(font, layout, appearance, opacity);
             }
             Disc jump = layout.jump();
             switch (context.primary) {
@@ -40,15 +45,39 @@ public final class TouchControlsRenderer {
             }
             Disc secondary = layout.pause();
             switch (context.secondary) {
-                case PAUSE -> drawControl(font, secondary, false, MenuChrome.Icon.PAUSE, 1, opacity);
-                case BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, false);
-                case SKIP -> drawLabel(font, secondary, false, UiMessages.text("touch.skip"), MenuChrome.Icon.RIGHT, opacity);
+                case PAUSE -> drawControl(font, secondary, appearance.secondary(), MenuChrome.Icon.PAUSE, 1, opacity);
+                case BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, appearance.secondary());
+                case SKIP -> drawLabel(font, secondary, appearance.secondary(), UiMessages.text("touch.skip"), MenuChrome.Icon.RIGHT, opacity);
                 default -> { }
             }
             drawControl(font, layout.rewind(), appearance.rewind(), MenuChrome.Icon.REWIND, 1, opacity);
         } finally {
             font.endMegaBatch();
         }
+    }
+
+    private static void drawStick(PixelFont font, Layout layout, Appearance appearance, float opacity) {
+        Disc pad = appearance.pad();
+        Disc thumb = appearance.thumb();
+        var colour = appearance.steering() ? MenuChrome.GOLD : MenuChrome.CYAN;
+        MenuChrome.disc(font, pad.x(), pad.y(), Math.max(2, pad.radius() / 5),
+                thumb == null ? MenuChrome.TEXT : colour, opacity * .68f, MenuChrome.INK, opacity * .5f);
+        if (thumb != null) {
+            MenuChrome.disc(font, thumb.x(), thumb.y(), thumb.radius(), MenuChrome.INK, opacity, colour, opacity);
+        }
+        if (!appearance.showSlideHint()) return;
+        String text = UiMessages.text(thumb == null ? "touch.pad.hold_slide" : "touch.pad.slide");
+        int room = layout.padRight() - layout.left();
+        if (thumb == null && MenuChrome.compactWidth(text) + 8 > room) text = UiMessages.text("touch.pad.hold");
+        int w = MenuChrome.compactWidth(text) + 8;
+        int h = MenuChrome.compactLineHeight() + 6;
+        int y = pad.y() - pad.radius() - h - 3;
+        if (w > room || y < layout.top()
+                || (layout.rewind().radius() > 0 && y < layout.rewind().y() + layout.rewind().radius() + 2)) return;
+        int x = Math.clamp(pad.x() - w / 2, layout.left(), layout.padRight() - w);
+        MenuChrome.fill(font, x, y, w, h, MenuChrome.NAVY, opacity);
+        MenuChrome.outline(font, x, y, w, h, colour, opacity, 1);
+        MenuChrome.compact(font, text, x + 4, y + 3 + MenuChrome.compactMetrics().above(), MenuChrome.TEXT, opacity);
     }
 
     private static void drawMenuAction(PixelFont font, Disc disc, MenuChrome.Icon glyph,

@@ -91,11 +91,11 @@ def merge(classes, libraries, destination):
             output.writestr(name, "".join(provider + "\n" for provider in providers))
 
 
-def main():
-    classes = ROOT / "target/classes"
+def package_engine(build_dir):
+    classes = build_dir / "classes"
     if not classes.is_dir():
         raise SystemExit("Compile the engine before packaging.")
-    libraries = list(runtime_jars((ROOT / "target/cp.txt").read_text()))
+    libraries = list(runtime_jars((build_dir / "cp.txt").read_text()))
     require_jackson_record_accessor_version(libraries)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
@@ -116,4 +116,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    package_engine(ROOT / "target")

@@ -69,6 +69,13 @@
 
     <!-- LWJGL native classifier profiles -->
     <profiles>
+        <!-- The APK packages every class file. Compile into a fresh Android-only
+             directory so deleted desktop classes cannot survive incremental builds. -->
+        <profile>
+            <id>android-engine</id>
+            <activation><property><name>openggf.android.buildDirectory</name></property></activation>
+            <build><directory>${openggf.android.buildDirectory}</directory></build>
+        </profile>
         <!-- Explicit live-service witness; never part of routine or release selections. -->
         <profile>
             <id>external-master</id>

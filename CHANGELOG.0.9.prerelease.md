@@ -30,13 +30,19 @@ matching area heading; see the
   live diagnostics report late services and skipped pictures.
 
 - Android fills the screen height during Balanced gameplay on 20:9 phones.
-  Touch controls scale with the display and use a floating directional pad,
-  jump, pause and held rewind when available. Native menus show a gold check and
-  Back. Tap a Data Select slot, title choice, level row or Sonic 2 Competition
-  card to select it, then tap it again to confirm. The touch pause panel can
-  return to the game shelf. Touch settings control size, opacity, handedness and
-  vibration. The Android setup guide leads with individual ROM import and
-  explains the Download folder restriction before opening the folder picker.
+  Hold the floating pad and slide to steer. A cyan ring confirms contact and
+  gold arrows show the active direction. The steering finger stays on the pad
+  while a second finger can jump. Touch works with physical controllers off.
+  Swipe between game cards, tap Help for a touch guide, and tap choices in
+  Settings or the arrows and reset buttons in Game Setup. Native menus show
+  a gold check and Back. Tap a Data Select slot, title choice, level row or
+  Sonic 2 Competition card to select it, then tap it again to confirm.
+  Mystic Cave now opens in
+  split-screen without the menu resetting the player camera. The touch pause
+  panel can return to the game shelf. Resuming drops the shelf's audio events,
+  fixing a crash on the next music fade. Touch settings control size, opacity,
+  handedness and vibration. The Android setup guide leads with individual ROM
+  import and explains the Download folder restriction before opening the folder picker.
   Keyboard and controller input restores their prompts.
 
 ## Modding and tools
@@ -47,7 +53,8 @@ matching area heading; see the
   subset. Linux component pixel tests can select either API with surfaceless EGL.
 - Prepared the shared boot, menu, level-load, rewind and save paths for Android
   by isolating desktop runtime services and using the engine PNG codec. The
-  Android package backports newer Java calls for Android 10.
+  Android package backports newer Java calls for Android 10. Each APK build
+  compiles the engine afresh to exclude stale desktop classes.
 - Run the live engine through a platform host for windowing, input, storage,
   ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
   desktop implementations. The Android debug app runs the cartridge hub and

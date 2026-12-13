@@ -183,6 +183,11 @@ timer boundary. Scattered-ring recollection remains V-int-origin dependent under
 [S2 replay limits at sub-frame load boundaries](known-discrepancies.md#s2-replay-limits-at-sub-frame-load-boundaries);
 progressive HUD pixels and integrated recollection remain lead qualification work.
 
+The [Android follow-up](../architecture/audits/2026-12-04-android-touch-design.md#android-follow-up-2026-12-13)
+exercised Mystic Cave 1 from the two-player menu through level entry,
+movement, pause and shelf resume. Drawing the menu now preserves the player
+camera. The route, picture and act obligations above remain open.
+
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
 [Act2](../architecture/validation/levels/s3k-lrz-act2.md) matrices record the native

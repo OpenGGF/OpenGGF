@@ -128,6 +128,7 @@ final class GlfwHostWindow implements HostWindow {
     @Override public TextInput textInput(Supplier<TextViewport> viewport) {
         return GlfwTextInputAdapter.attach(handle, events, viewport);
     }
+    @Override public boolean supportsWindowManagement() { return true; }
     @Override public boolean applyDisplayMode(String mode) { return display.apply(mode); }
     @Override public boolean windowed() { return display.isWindowed(); }
 

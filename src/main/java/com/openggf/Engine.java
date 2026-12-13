@@ -967,9 +967,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 		}
 		if (java.util.Objects.equals(touchSecondaryContact, pointer)) {
+			boolean inside = layout.secondaryAt(lx, ly);
+			touchControls.secondaryPressed(inside && action != HostWindow.TouchAction.UP);
 			if (action == HostWindow.TouchAction.UP) {
 				touchSecondaryContact = null;
-				if (layout.secondaryAt(lx, ly)) dispatchTouchCommand(context);
+				if (inside) dispatchTouchCommand(context);
 			}
 			return;
 		}
@@ -2087,7 +2089,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		@Override public void resumeSettings(com.openggf.game.launch.SuspendedSettings settings,
 				com.openggf.game.MasterTitleEntry entry, boolean inLevel) { settings.resume(configService, entry, inLevel); }
 		@Override public void restoreCamera(SuspendedGame.CameraPosition position) { position.restore(camera); }
-		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) { audioManager.restoreLogicalSnapshot(snapshot); }
+		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) {
+			com.openggf.audio.rewind.AudioTimelineInternalAccess.resumeSuspendedGame(audioManager, snapshot);
+		}
 	}
 
 	private final class SuspensionHubEffects implements GameLoopSuspension.HubEffects {
@@ -3254,7 +3258,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean usesSafeMenuViewport() {
-		return getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN || getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER;
+		return touchPauseSettings != null || getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
+				|| getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER;
 	}
 
 	static Integer computeIntegerScaleUpperBound(int nativeW, int nativeH, HostWindow.Size vidmode) {
@@ -4293,7 +4298,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		@Override public void specialStageResults() { drawSpecialStageResults(); }
 		@Override public void titleScreen() { drawTitleScreen(); }
         @Override public void nativeMenu() {
-            resetCameraForScreenSpace();
+            // A native screen can own a live competition world. Its P1 camera
+            // must survive the title card and every draw between simulation ticks.
+            // flushScreenSpace already supplies the menu's (0, 0) origin.
             var screen = gameLoop.getNativeMenuScreen();
             if (screen != null) screen.draw();
             graphicsManager.flushScreenSpace();

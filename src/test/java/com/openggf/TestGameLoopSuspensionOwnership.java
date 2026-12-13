@@ -57,6 +57,7 @@ class TestGameLoopSuspensionOwnership {
         var graphics = mock(GraphicsManager.class);
         when(graphics.getFadeManager()).thenReturn(new FadeManager());
         var audio = mock(AudioManager.class);
+        when(audio.commandTimeline()).thenReturn(new com.openggf.audio.rewind.AudioCommandTimeline());
         var engine = new Engine(context(config, graphics, audio));
         clearInvocations(audio);
         return new Fixture(engine, config, graphics, audio);

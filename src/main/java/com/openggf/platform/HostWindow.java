@@ -65,6 +65,7 @@ public interface HostWindow extends AutoCloseable {
         public void reset() { }
         public void caretRectangle(int x, int y, int width, int height) { }
     }; }
+    default boolean supportsWindowManagement() { return false; }
     default boolean applyDisplayMode(String mode) { return false; }
     default boolean windowed() { return false; }
     default Size availableSize() { return new Size(0, 0); }

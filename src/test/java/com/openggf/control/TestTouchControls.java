@@ -49,6 +49,12 @@ class TestTouchControls {
             assertTrue((layout.pause().x() - layout.pause().radius()) * layout.scale() >= width / 2.0 + 160 * layout.scale());
         } else {
             assertEquals(27, layout.pad().radius() * 2 * layout.scale() / pixelsPerMm, 1);
+            var mirrored = TouchControls.Layout.fit(width, height, (width - viewWidth) / 2, viewWidth, viewHeight,
+                    new HostWindow.Insets(left, top, right, bottom), pixelsPerMm,
+                    TouchControlContext.GAMEPLAY, true, 1, true);
+            double livesTop = (layout.height() - 224) / 2 + 196;
+            assertTrue(layout.pad().y() + layout.pad().radius() <= livesTop);
+            assertTrue(mirrored.jump().y() + mirrored.jump().radius() <= livesTop);
         }
         assertTrue(layout.pause().y() + layout.pause().radius() + layout.hitPadding()
                 < layout.jump().y() - layout.jump().radius() - layout.hitPadding());
@@ -77,6 +83,53 @@ class TestTouchControls {
         controls.touch(2, MOVE, layout, x + travel * .55, y + travel, true);
         assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_DOWN));
         assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
+    }
+
+    @Test
+    void clampedStickShowsContactBeforeMotionAndStopsTeachingAfterSteering() {
+        var controls = enabledControls();
+        var layout = geometry(true);
+        int x = layout.left() + 1, y = layout.pad().y();
+        assertTrue(controls.appearance(layout).showSlideHint());
+        controls.touch(1, DOWN, layout, x, y, true);
+        var pressed = controls.appearance(layout);
+        assertTrue(pressed.pad().x() > x);
+        assertEquals(pressed.pad().x(), pressed.thumb().x());
+        assertFalse(pressed.steering());
+        controls.touch(1, MOVE, layout, x + 2, y, true);
+        assertTrue(controls.appearance(layout).thumb().x() > pressed.pad().x());
+        assertFalse(controls.appearance(layout).steering());
+        controls.touch(1, MOVE, layout, x + 20, y, true);
+        var moved = controls.appearance(layout);
+        assertTrue(moved.right());
+        assertFalse(moved.showSlideHint());
+        controls.touch(1, CANCEL, layout, x, y, true);
+        assertNull(controls.appearance(layout).thumb());
+        assertFalse(controls.appearance(layout).steering());
+        assertFalse(controls.appearance(layout).showSlideHint());
+    }
+
+    @Test
+    void steeringAcrossActionButtonsKeepsItsOwnerAndNeverFiresTheAction() {
+        var controls = enabledControls();
+        var layout = geometry(true);
+        var pad = layout.pad();
+        var rewind = layout.rewind();
+        var jump = layout.jump();
+        assertTrue(layout.inPadZone(pad.x() + pad.radius(), pad.y()));
+        controls.touch(1, DOWN, layout, pad.x(), pad.y(), true);
+        controls.touch(1, MOVE, layout, rewind.x(), rewind.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_UP));
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
+        controls.touch(1, MOVE, layout, jump.x(), jump.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
+        assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        controls.touch(2, DOWN, layout, jump.x(), jump.y(), true);
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_X));
+        assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
+        controls.touch(1, UP, layout, jump.x(), jump.y(), true);
+        controls.touch(2, MOVE, layout, pad.x(), pad.y(), true);
+        assertNull(controls.appearance(layout).thumb(), "A jump finger cannot take over steering mid-gesture");
     }
 
     @Test

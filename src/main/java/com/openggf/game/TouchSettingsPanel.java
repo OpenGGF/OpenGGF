@@ -16,6 +16,7 @@ final class TouchSettingsPanel {
     private static final int BUTTON_Y = 177;
     private static final int BUTTON_WIDTH = 99;
     private static final int ROW_COUNT = 4;
+    private static final int VALUE_WIDTH = 86;
     private static final List<MenuChrome.Icon> ICONS = List.of(
             MenuChrome.Icon.WIDE, MenuChrome.Icon.BALANCE, MenuChrome.Icon.LEFT, MenuChrome.Icon.VIBRATION);
 
@@ -37,7 +38,8 @@ final class TouchSettingsPanel {
             for (int i = 0; i < ROW_COUNT; i++) {
                 if (pointer.over(12, TOP + i * PITCH, width - 24, PITCH - 3)) {
                     row = i;
-                    change(i);
+                    int valueLeft = width - 12 - VALUE_WIDTH;
+                    change(i, i < 2 && pointer.x() >= valueLeft && pointer.x() < valueLeft + VALUE_WIDTH / 2 ? -1 : 1);
                     return false;
                 }
             }
@@ -47,9 +49,9 @@ final class TouchSettingsPanel {
         if (MenuInput.accept(input)) {
             if (row == ROW_COUNT) return true;
             if (row == ROW_COUNT + 1) return save();
-            change(row);
+            change(row, 1);
         } else if (row < ROW_COUNT && (MenuInput.left(input) || MenuInput.right(input))) {
-            change(row);
+            change(row, MenuInput.left(input) ? -1 : 1);
         }
         return false;
     }
@@ -64,10 +66,10 @@ final class TouchSettingsPanel {
         return false;
     }
 
-    private void change(int index) {
+    private void change(int index, int step) {
         draft = switch (index) {
-            case 0 -> draft.nextSize();
-            case 1 -> draft.nextOpacity();
+            case 0 -> draft.stepSize(step);
+            case 1 -> draft.stepOpacity(step);
             case 2 -> draft.toggleLayout();
             case 3 -> draft.toggleVibration();
             default -> throw new IllegalArgumentException("Unknown touch preference row");
@@ -110,15 +112,20 @@ final class TouchSettingsPanel {
         else MenuChrome.panel(font, 12, y, width - 24, PITCH - 3);
         MenuChrome.icon(font, ICONS.get(index), 20, y + 10, row == index ? MenuChrome.GOLD : MenuChrome.CYAN);
         int textY = y + 4 + MenuChrome.compactMetrics().above();
-        MenuChrome.compact(font, label, 34, textY, MenuChrome.TEXT);
+        int textRoom = width - 56 - (index < 2 ? VALUE_WIDTH : MenuChrome.TOGGLE_W + 6);
+        MenuChrome.compact(font, MenuChrome.fitCompact(label, textRoom), 34, textY, MenuChrome.TEXT);
         if (index < 2) {
             String value = UiMessages.text("settings.touch.percent", Map.of("value", Integer.toString(index == 0 ? draft.size() : draft.opacity())));
-            MenuChrome.compact(font, value, width - 24 - MenuChrome.compactWidth(value), textY, MenuChrome.GOLD);
+            int center = width - 12 - VALUE_WIDTH / 2;
+            MenuChrome.icon(font, MenuChrome.Icon.LEFT, center - 34, y + 10, MenuChrome.CYAN);
+            MenuChrome.icon(font, MenuChrome.Icon.RIGHT, center + 27, y + 10, MenuChrome.CYAN);
+            MenuChrome.compact(font, value, center - MenuChrome.compactWidth(value) / 2,
+                    MenuStyle.contentY(y, PITCH - 3, MenuChrome.compactLineHeight()) + MenuChrome.compactMetrics().above(), MenuChrome.GOLD);
         } else {
             MenuChrome.toggle(font, width - 24 - MenuChrome.TOGGLE_W, y + 5,
                     index == 2 ? draft.leftHanded() : draft.vibration(), true);
         }
-        MenuChrome.compact(font, MenuChrome.fitCompact(help, width - 56),
+        MenuChrome.compact(font, MenuChrome.fitCompact(help, index < 2 ? textRoom : width - 56),
                 34, textY + MenuChrome.DESCRIPTION_PITCH, MenuChrome.MUTED);
     }
 }

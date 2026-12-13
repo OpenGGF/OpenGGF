@@ -4,11 +4,17 @@ import com.openggf.platform.HostWindow;
 
 import static com.openggf.control.WindowInputCodes.MOUSE_BUTTON_LEFT;
 
-/** Admits one touch pointer to the existing menu click and wheel path. */
+/** One finger owns a tap, a vertical scroll, or a horizontal page swipe until release. */
 public final class TouchMenuPointer {
+    private enum Gesture { TAP, SCROLL, SWIPE }
     private Integer owner;
     private double startX, startY, lastY, drag;
-    private boolean dragged;
+    private Gesture gesture = Gesture.TAP;
+
+    /** Signed travel of a completed swipe, available to the current menu for one input pass. */
+    public static int horizontalSwipe(InputHandler input) {
+        return input.hasLogicalOverride() ? 0 : input.touchSwipe;
+    }
 
     public void touch(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y,
                       double windowPixelsPerGamePixel) {
@@ -22,24 +28,34 @@ public final class TouchMenuPointer {
             owner = pointer;
             startX = x;
             startY = lastY = y;
+            input.handleMouseMove(x, y);
         }
         if (owner == null || owner != pointer) return;
-        input.handleMouseMove(x, y);
         double scale = Math.max(.1, windowPixelsPerGamePixel);
-        if (Math.hypot(x - startX, y - startY) > 6 * scale) dragged = true;
-        if (dragged) {
+        double dx = x - startX, dy = y - startY;
+        if (gesture == Gesture.TAP && Math.hypot(dx, dy) > 6 * scale) {
+            gesture = Math.abs(dx) > Math.abs(dy) ? Gesture.SWIPE : Gesture.SCROLL;
+        }
+        // Keep scroll ownership at the point of contact. Moving a synthetic mouse
+        // over each passing row would undo wheel selection and steal focus.
+        if (gesture == Gesture.SCROLL) {
             drag += (y - lastY) / (12 * scale);
             int notches = (int) drag;
-            MouseWheel.of(input).scroll(notches);
+            if (notches != 0) MouseWheel.of(input).scroll(notches);
             drag -= notches;
+            lastY = y;
         }
-        lastY = y;
         if (action == HostWindow.TouchAction.UP) {
-            if (!dragged && !tap.getAsBoolean()) input.latchPointerPress(MOUSE_BUTTON_LEFT);
+            if (gesture == Gesture.TAP) {
+                input.handleMouseMove(x, y);
+                if (!tap.getAsBoolean()) input.latchPointerPress(MOUSE_BUTTON_LEFT);
+            } else if (gesture == Gesture.SWIPE && Math.abs(dx) >= 18 * scale) {
+                input.touchSwipe = dx < 0 ? -1 : 1;
+            }
             cancel();
         }
     }
 
-    public void cancel() { owner = null; dragged = false; drag = 0; }
+    public void cancel() { owner = null; gesture = Gesture.TAP; drag = 0; }
 
 }

@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.rewind.AudioTimelineInternalAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -144,23 +145,35 @@ class TestGameLoopSuspension {
         // the song plays for half a second so the snapshot holds a real position.
         for (int n = 0; n < 30; n++) fixture.stepFrame(false, false, false, false, false);
         var beforeFade = audio.captureLogicalSnapshot();
+        var gameCommands = audio.commandTimeline().entries();
         assertNotNull(beforeFade.presentation().activeMusic(), "the level's zone music is playing");
         int zoneMusic = beforeFade.presentation().activeMusic().musicId();
 
         audio.fadeOutMusic(); // what the hold's fade-out does
         audio.stopMusic();
         audio.playSfx(MasterTitleScreen.AudioCue.CONFIRM.sfxName()); // a hub cue
-        for (int n = 0; n < 10; n++) fixture.stepFrame(false, false, false, false, false);
+        // The fixture presents audio, but only the outer Engine loop advances the hub's command clock.
+        for (int n = 0; n < 10; n++) {
+            fixture.stepFrame(false, false, false, false, false);
+            audio.update();
+        }
         var stopped = audio.captureLogicalSnapshot().presentation().activeMusic();
         assertTrue(stopped == null || stopped.musicId() != zoneMusic, "the fixture really stopped the music");
 
-        audio.restoreLogicalSnapshot(beforeFade);
+        audio.playSfx(MasterTitleScreen.AudioCue.CONFIRM.sfxName()); // resume at a later hub frame
+        assertTrue(audio.commandTimeline().entries().getLast().frame() > beforeFade.commandTimelineFrame());
+        AudioTimelineInternalAccess.resumeSuspendedGame(audio, beforeFade);
 
         var resumed = audio.captureLogicalSnapshot().presentation();
         assertNotNull(resumed.activeMusic());
         assertEquals(zoneMusic, resumed.activeMusic().musicId());
         assertEquals(beforeFade.presentation().activeMusic(), resumed.activeMusic(),
                 "the same slot, including its position and volume, not a restarted song");
+        assertEquals(gameCommands, audio.commandTimeline().entries(), "no parking fade or shelf commands in game history");
+        audio.fadeOutMusic(); // e.g. leaving a resumed title immediately
+        var fade = audio.commandTimeline().entries().getLast();
+        assertEquals(beforeFade.commandTimelineFrame(), fade.frame());
+        assertEquals(beforeFade.commandTimelineNextOrder(), fade.order());
     }
 
     @Test
