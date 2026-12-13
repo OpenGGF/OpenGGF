@@ -39,6 +39,12 @@ public final class BossRushTestDriver implements ModScene {
     public int loads;
     public long arenaStep = -1;
 
+    public static void drawRunStatus(LevelOverlayCanvas canvas, int frames, int rings, int lives,
+                                     RunHandle.RunwayJoin join) {
+        BossRushPresentation.drawSupport(canvas, join);
+        BossRushPresentation.drawStatus(canvas, frames, rings, lives);
+    }
+
     public BossRushTestDriver(int rings, int lives, boolean restart, boolean tails, int... zones) {
         this(rings, lives, restart, tails, false, zones);
     }
@@ -51,6 +57,32 @@ public final class BossRushTestDriver implements ModScene {
         var catalogue = BossRushEncounter.sonic2();
         route = java.util.Arrays.stream(zones).mapToObj(catalogue::get).toList();
     }
+
+    /** Two real encounters without advertising an unfinished catalogue in the scene. */
+    public record Fight(String id, String name, RunHandle.Destination target) { }
+
+    public BossRushTestDriver(Fight source, RunHandle.Runway strip, int releaseX, int period, Fight destination) {
+        settings = new BossRushSettings(17, 3, BossRushSettings.LifeLoss.RETRY_BOSS, BossRushSettings.Character.SONIC);
+        route = List.of(encounter(source, new BossRushEncounter.Departure(releaseX, 0, period, strip)),
+                encounter(destination, null));
+    }
+
+    private static BossRushEncounter encounter(Fight fight, BossRushEncounter.Departure departure) {
+        var target = fight.target();
+        var e = target.encounter();
+        return new BossRushEncounter(fight.id(), fight.name(), target.gameId(), e.zone(), e.act(), target.apparentAct(),
+                new BossRushEncounter.Arrival(e.centreX(), e.centreY(), 0, e.musicId()), departure,
+                BossRushEncounter.Tier.ZONE);
+    }
+
+    public void launchPassage(SceneGameplay gameplay) {
+        previousBests = new BossRushRecords.Bests(BossRushRecords.NO_BEST, java.util.Map.of());
+        observe(gameplay);
+        run.launch(launcher);
+    }
+
+    public boolean startsRunway() { return run.startsRunway(); }
+    public void restInput(LogicalInputSnapshot input) { run.updateRestStop(input); }
 
     public BossRushTestDriver withComparisonTimes(int total, int... splits) {
         comparisonTotal = total;
@@ -71,9 +103,13 @@ public final class BossRushTestDriver implements ModScene {
             }
         }
         previousBests = records.load(settings, route);
+        observe(ctx.gameplay());
+    }
+
+    private void observe(SceneGameplay gameplay) {
         run = new BossRushRun(settings, route, previousBests);
         launcher = new SceneGameplay() {
-            @Override public List<String> availableGames() { return ctx.gameplay().availableGames(); }
+            @Override public List<String> availableGames() { return gameplay.availableGames(); }
 
             @Override
             public RunHandle launch(RunSpec spec, RunHost host) {
@@ -82,7 +118,7 @@ public final class BossRushTestDriver implements ModScene {
 
             @Override
             public RunHandle launchBehind(RunSpec spec, RunHost host) {
-                handle = ctx.gameplay().launchBehind(spec, new RunHost() {
+                handle = gameplay.launchBehind(spec, new RunHost() {
                     @Override
                     public void onLevelReady(RunLevelStart start) {
                         loads++;

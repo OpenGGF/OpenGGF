@@ -62,6 +62,7 @@ import java.util.logging.Logger;
  * after the level has been loaded.
  */
 public class Sonic3kObjectArtProvider implements ObjectArtProvider,
+        com.openggf.game.internal.CarriedPlainShieldArt,
         HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.internal.RuntimeObjectArtQueue,
@@ -152,6 +153,38 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     private Pattern[] hudHexDigits;
     private HudStaticArt hudStaticArt;
     private HudSatLayout hudSatLayout;
+
+    // Obj_S2Shield (sonic3k.asm:33736-33780) retains the mappings but lacks the pattern data.
+    // A hosted run can bring the plain shield's ROM sheet with it across the switch.
+    private ObjectSpriteSheet carriedPlainShield;
+
+    @Override
+    public void acceptPlainShield(ObjectSpriteSheet sheet, Palette source, Palette target) {
+        // Colour zero stays transparent. The other cartridge's blues and white occupy
+        // different slots on our player line. Remap the private copy, never the live palette.
+        byte[] slots = new byte[Palette.PALETTE_SIZE];
+        for (int i = 1; i < slots.length; i++) {
+            int best = Integer.MAX_VALUE;
+            for (byte j = 1; j < slots.length; j++) {
+                int dr = Byte.toUnsignedInt(source.red(i)) - Byte.toUnsignedInt(target.red(j));
+                int dg = Byte.toUnsignedInt(source.green(i)) - Byte.toUnsignedInt(target.green(j));
+                int db = Byte.toUnsignedInt(source.blue(i)) - Byte.toUnsignedInt(target.blue(j));
+                int distance = dr * dr + dg * dg + db * db;
+                if (distance < best) {
+                    slots[i] = j;
+                    best = distance;
+                }
+            }
+        }
+        for (var pattern : sheet.getPatterns()) {
+            for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+                for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                    pattern.setPixel(x, y, slots[pattern.getPixel(x, y)]);
+                }
+            }
+        }
+        carriedPlainShield = sheet;
+    }
 
     // Zone-specific animal types (set per loadArtForZone call)
     private int animalTypeA = AnimalType.FLICKY.ordinal();
@@ -248,6 +281,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
         // Load shield art (DPLC-driven, same for all zones)
         loadShieldArt();
+        registerSheet(ObjectArtKeys.SHIELD, carriedPlainShield);
 
         // Drowning countdown digits (any zone can carry water)
         loadAirCountdownDigitArt();
@@ -2349,8 +2383,8 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     /**
      * An in-level card presents over live gameplay, and the manager's COMPLETE
      * transition runs at the top of the frame — one dispatch ahead of the
-     * native {@code Obj_TitleCardWait2} dispatch that reaches
-     * {@code LoadEnemyArt} (docs/skdisasm/sonic3k.asm:62342-62352). Defer the
+     * native {@code Obj_TitleCardWait2} dispatch that calls LoadEnemyArt
+     * at loc_2D8CA (sonic3k.asm:62335-62342). Defer the
      * enemy KosM submission to the following runtime-art pass so it lands on
      * the native level frame.
      */
@@ -2368,10 +2402,9 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
      * retiring its art immediately.
      *
      * <p>A skipped presentation removes only the locked display loop. The owner
-     * object still runs {@code Obj_TitleCardWait2}'s {@code objoff_2E} countdown
-     * and then drains its card elements before {@code loc_2D8CA} reaches
-     * {@code LoadEnemyArt} ({@code docs/skdisasm/sonic3k.asm:62289-62301},
-     * {@code 62295-62301}).
+     * object still runs the Obj_TitleCardWait2 (sonic3k.asm:62289-62301) countdown
+     * and drains its card elements before the LoadEnemyArt call at
+     * loc_2D8CA (sonic3k.asm:62335-62342).
      */
     @Override
     public void onTitleCardPresentationSkipped() {

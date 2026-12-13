@@ -337,17 +337,9 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         }
     }
 
-    /**
-     * Records this V-int's Process_DMA_Queue work before the queues publish: object entries already submitted, then
-     * Animate_Tiles uploads, then KosM completions (LevelLoop order). Diagnostic only; it decides nothing.
-     */
-    private static void recordVIntDma(com.openggf.game.resources.PlcLifecyclePhase phase,
-                                      com.openggf.game.RuntimeArtCoordinator runtimeArtCoordinator,
-                                      com.openggf.level.LevelManager levelManager) {
-        var art = S3kRuntimeArtCoordinator.from(runtimeArtCoordinator);
-        var ledger = art.vintDmaLedger();
-        var services = levelManager != null && levelManager.getObjectManager() != null
-                ? levelManager.getObjectManager().getObjectServices() : null;
+    /** Resolve immutable ROM evidence once. This neither services a V-int nor touches its queue. */
+    private static void bindDiagnosticRom(com.openggf.game.sonic3k.timing.S3kVIntDmaLedger ledger,
+                                          com.openggf.level.objects.ObjectServices services) {
         if (!ledger.romBound() && services != null) {
             try {
                 var reader = services.romReader();
@@ -361,6 +353,20 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 throw new java.io.UncheckedIOException(failure);
             }
         }
+    }
+
+    /**
+     * Records this V-int's Process_DMA_Queue work before the queues publish: object entries already submitted, then
+     * Animate_Tiles uploads, then KosM completions (LevelLoop order). Diagnostic only; it decides nothing.
+     */
+    private static void recordVIntDma(com.openggf.game.resources.PlcLifecyclePhase phase,
+                                      com.openggf.game.RuntimeArtCoordinator runtimeArtCoordinator,
+                                      com.openggf.level.LevelManager levelManager) {
+        var art = S3kRuntimeArtCoordinator.from(runtimeArtCoordinator);
+        var ledger = art.vintDmaLedger();
+        var services = levelManager != null && levelManager.getObjectManager() != null
+                ? levelManager.getObjectManager().getObjectServices() : null;
+        bindDiagnosticRom(ledger, services);
         var animateTiles = new java.util.ArrayList<com.openggf.game.sonic3k.timing.S3kVIntDmaLedger.QueuedEntry>();
         if (levelManager != null && levelManager.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animator) {
             for (int[] upload : animator.pendingAniPlcTransfers()) {
@@ -728,7 +734,12 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     // Fresh Level loc_60DE clears ring timer/frame before the
                     // first Process_Sprites; core-only seamless loads skip this step.
                     if (GameServices.level().getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animator)
-                        animator.resetFreshLevelRingAnimation();
+                        animator.resetFreshLevelRingAnimation(ctx.getLoadCause());
+                    if (ctx.getLoadCause() == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF
+                            && GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
+                        var objects = GameServices.level().getObjectManager();
+                        if (objects != null) bindDiagnosticRom(art.vintDmaLedger(), objects.getObjectServices());
+                    }
                     ctx.requestInitialProcessSpritesFromProfile(initialProcessSpritesLifecycle());
                 });
     }

@@ -171,6 +171,25 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
     }
 
     @Override
+    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character) throws Exception {
+        // Dispatch queues and global reset owners are normally first touched on
+        // the title screen or a level fade. Hosted entry has neither.
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic2.audio.Sonic2SoundRequestService.class,
+                com.openggf.game.sonic2.audio.Sonic2SoundRequestPipeline.class,
+                com.openggf.game.sonic2.audio.smps.Sonic2PsgEnvelopes.class,
+                com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher.class,
+                Sonic2ObjectArtProvider.PreparedPlc.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance.class,
+                com.openggf.game.sonic2.objects.OOZLauncherObjectInstance.class,
+                com.openggf.game.sonic2.objects.Sonic2BreakPieceObjectInstance.class,
+                com.openggf.game.sonic2.objects.MTZLongPlatformObjectInstance.class);
+        var task = prepareLevelBuildTask(levelIndex, null);
+        return task == null ? null : task.call();
+    }
+
+    @Override
     public boolean isActTransitionBuildReadyOnly() {
         return true;
     }

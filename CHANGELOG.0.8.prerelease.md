@@ -74,6 +74,17 @@ under the matching area heading; see the
   The fight HUD shows current times, personal-best targets and deltas for
   completed splits. Clear and game-over results show the splits, deaths, retries
   and remaining supplies, with local records for each ruleset.
+  Hosted runs spread preparation for the next cartridge across runway
+  steps. Scenery and terrain scroll in from the right as you approach the arena.
+  The full width of the runway opens as soon as the fight releases the
+  camera. The engine reuses repeated sections of ground to reduce work on
+  the first frame. Only the music crossfades. A longer load gives you more
+  running ground. Your runner keeps the outgoing colours and animation on the
+  old side of the join. The old scenery keeps scrolling at the same
+  rate for a given departure, however early the load finishes.
+  Run time and splits stay frozen through the approach, including on slow
+  loads. Switching games reuses the audio rewind buffer and also works
+  with sound output disabled.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in

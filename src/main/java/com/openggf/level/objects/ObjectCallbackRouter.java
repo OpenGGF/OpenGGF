@@ -85,6 +85,38 @@ final class ObjectCallbackRouter {
         return slot;
     }
 
+    // Keep mass retirement on the same callback and reservation boundaries
+    // as ordinary placement. Native reads need no per-object bound callback.
+    boolean isDestroyedRespawnable(ObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        boolean result = owner == null ? object.isDestroyedRespawnable()
+                : callWithOwner(owner, object::isDestroyedRespawnable);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    boolean removeDestroyed(ObjectInstance object, ObjectPlacementController placement,
+                            ObjectSpawn spawn, boolean rememberTrackedSpawn) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        boolean result = owner == null
+                ? placement.dispatchDestroyRemoveFromActive(object, spawn, rememberTrackedSpawn)
+                : callWithOwner(owner, () -> placement.dispatchDestroyRemoveFromActive(
+                        object, spawn, rememberTrackedSpawn));
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    Object contactOwner(ObjectInstance object, SolidContactMemory contacts) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        Object key = owner == null ? contacts.resolvedOwnerKey(object)
+                : callWithOwner(owner, () -> contacts.resolvedOwnerKey(object));
+        InitialObjectDispatchController.requireCurrent(original);
+        return key;
+    }
+
     boolean isDestroyed(ObjectInstance object) {
         var original = currentReservation();
         String owner = boundaryOwner(object);
@@ -368,9 +400,12 @@ final class ObjectCallbackRouter {
         }
     }
 
-    void runAndUnregister(ObjectInstance instance, Runnable callback) {
+    private static final BoundCallback<ObjectInstance, Void> UNLOAD =
+            (object, unused, ignored) -> object.onUnload();
+
+    void unloadAndUnregister(ObjectInstance instance) {
         var original = currentReservation();
-        try { run(instance, callback); }
+        try { run(instance, instance, null, 0, UNLOAD); }
         finally { if (original == null || original.ownsManager()) owners.remove(instance); }
     }
 

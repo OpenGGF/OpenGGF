@@ -15,7 +15,7 @@ import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushPresentation {
     private static final int PLATE_PAD = 5;
-    private static final int HUD_ROW_Y = 66;
+    private static final int HUD_ROW_Y = 25;
     private static final int RESULT_PITCH = 13;
 
     private BossRushPresentation() { }
@@ -34,6 +34,54 @@ final class BossRushPresentation {
     static HudRows completedRows(BossRushRun.Split split) {
         return new HudRows(split.encounter().id() + " " + time(split.frames()) + comparison("PB", split.splitDelta()),
                 "TOTAL " + time(split.totalFrames()) + comparison("RUN", split.totalDelta()));
+    }
+
+    /** The narrow post sits on the far bank. A runner stopped at a low
+     * entrance must remain visible against its wall, even at the top of a jump.
+     * Keep the wider direction sign below the walking surface. */
+    static void drawSupport(PixelCanvas out, com.openggf.mods.run.RunHandle.RunwayJoin join) {
+        if (join == null || join.x() < -24 || join.x() >= out.width() + 24) return;
+        int x = join.x(), y = join.floorY();
+        int height = out.height();
+        out.fill(x - 3, 0, 18, height, INK);
+        out.fill(x - 1, 0, 14, height, CAP_FACE);
+        out.fill(x, 0, 2, height, CAP_EDGE);
+        out.fill(x + 11, 0, 1, height, DIM);
+        for (int row = Math.floorMod(y - 28, 24) - 24; row < height; row += 24) {
+            out.fill(x - 1, row, 14, 2, INK);
+            out.fill(x + 2, row + 2, 8, 22, HEAD);
+            for (int k = 0; k < 4; k++) {
+                out.fill(x + 2 + k * 2, row + 3 + k * 4, 2, 6, FOCUS_FILL);
+                out.fill(x + 2 + k * 2, row + 3 + k * 4, 2, 3, DIM);
+            }
+            out.fill(x - 1, row + 2, 3, 2, DIM);
+            out.fill(x + 10, row + 2, 3, 2, DIM);
+        }
+        out.fill(x - 14, y, 36, 34, INK);
+        out.fill(x - 12, y + 2, 32, 30, FOCUS_FILL);
+        out.fill(x - 10, y + 4, 28, 26, HEAD);
+        out.fill(x - 9, y + 5, 26, 24, INK);
+        for (int k = 0; k < 5; k++) {
+            out.fill(x - 3 + k * 2, y + 7 + k * 2, 8, 2, GOLD);
+            out.fill(x - 3 + k * 2, y + 25 - k * 2, 8, 2, AMBER);
+        }
+        for (int top = y; top <= y + 32; top += 32) {
+            out.fill(x - 16, top, 40, 4, INK);
+            out.fill(x - 14, top + 1, 36, 2, DIM);
+            out.fill(x - 12, top + 1, 3, 2, TEXT);
+            out.fill(x + 16, top + 1, 3, 2, TEXT);
+        }
+    }
+
+    /** Keep a single run readout while the cartridge changes underneath it. */
+    static void drawStatus(LevelOverlayCanvas canvas, int frames, int rings, int lives) {
+        int x = canvas.hudOriginX() + 12;
+        String clock = time(frames);
+        String supplies = "RINGS " + rings + "  LIVES " + lives;
+        int offset = PLATE_PAD + CompactFont.width(clock, 1) + 10;
+        plate(canvas, x, 8, offset + CompactFont.width(supplies, 1) + PLATE_PAD, 15);
+        CompactFont.draw(canvas, clock, x + PLATE_PAD, 12, 1, GOLD);
+        CompactFont.draw(canvas, supplies, x + offset, 12, 1, TEXT);
     }
 
     static void drawSplits(LevelOverlayCanvas canvas, HudRows rows) {

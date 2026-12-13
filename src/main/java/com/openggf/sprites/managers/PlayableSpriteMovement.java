@@ -4573,6 +4573,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
         if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, sprite, predictedPosition);
 
 		int minX = camera.getMinX();
+		// A hosted approach can extend the drawn runway left of a short map.
+		// Keep the player in the native unsigned coordinate range.
+		if (minX < 0 && com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(levelManager())) {
+			minX = 0;
+		}
 		int maxX = camera.getMaxX();
 		if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
 			minX = sprite.getCpuController().getMinXBound(minX);

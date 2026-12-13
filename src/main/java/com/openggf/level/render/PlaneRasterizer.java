@@ -68,6 +68,42 @@ public final class PlaneRasterizer {
     }
 
     /**
+     * Copy the repeated foreground from the live dictionaries. The runway
+     * compositor needs the high/low plane distinction even for animated tiles.
+     * In this private picture alpha 0 is transparent, 128 high priority, 255 low.
+     */
+    public static ZonePictureSource.Picture foregroundStrip(Level level, int left, int width, int floor,
+            int visibleTop, int height, com.openggf.graphics.GraphicsManager graphics, ZonePictureSource.Picture previous) {
+        var profile = graphics.getDisplayColorProfile();
+        var expansion = graphics.getDisplayColorExpansion();
+        int[][] colours = new int[8][16];
+        for (int line = 0; line < 4; line++) {
+            Palette palette = level.getPalette(line);
+            for (int i = 1; i < 16; i++) {
+                var colour = palette.getColor(i);
+                int rgb = com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
+                        colour.r & 255, colour.g & 255, colour.b & 255, profile, expansion);
+                colours[line][i] = 0xff000000 | rgb;
+                colours[line + 4][i] = 0x80000000 | rgb;
+            }
+        }
+        int[] pixels = new int[width * height * 2];
+        TileRow row = new TileRow(left, width);
+        TileSource tiles = (layer, index, x) -> level.getPattern(index);
+        // An upward look may expose more sky. Above the old visible
+        // window an arena may have another storey, outside the running strip.
+        int start = Math.max(Math.max(0, visibleTop), floor - height);
+        int end = Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
+        for (int y = start; y < end; y++) {
+            if (y == start || (y & 7) == 0) row.resolve(level, tiles, FOREGROUND, y & -8, false);
+            int offset = (y - floor + height) * width;
+            for (int u = 0; u < width; u++) pixels[offset + u] = row.colour(left + u, y, colours);
+        }
+        return previous != null && java.util.Arrays.equals(pixels, previous.argb()) ? previous
+                : new ZonePictureSource.Picture(width, 2 * height, pixels);
+    }
+
+    /**
      * How the background repeats behind an overview. It sits at the same world coordinates as
      * the foreground and repeats vertically every {@code height} rows (at most the layout's
      * height). Background rows {@code fixedTop .. fixedBottom - 1} repeat every
@@ -234,7 +270,8 @@ public final class PlaneRasterizer {
                 boolean hFlip = chunkDesc.getHFlip() ^ patternDesc.getHFlip();
                 boolean vFlip = chunkDesc.getVFlip() ^ patternDesc.getVFlip();
                 tiles[i] = pattern;
-                attributes[i] = (hFlip ? 1 : 0) | (vFlip ? 2 : 0) | (patternDesc.getPaletteIndex() & 3) << 2;
+                attributes[i] = (hFlip ? 1 : 0) | (vFlip ? 2 : 0) | (patternDesc.getPaletteIndex() & 3) << 2
+                        | (patternDesc.getPriority() ? 16 : 0);
             }
         }
 
@@ -249,7 +286,7 @@ public final class PlaneRasterizer {
             int px = (attribute & 1) != 0 ? 7 - (x & 7) : x & 7;
             int py = (attribute & 2) != 0 ? 7 - (y & 7) : y & 7;
             int index = tile.getPixel(px, py) & 0xF;
-            return index == 0 ? 0 : colours[attribute >> 2][index];
+            return index == 0 ? 0 : colours[(attribute >> 2) & (colours.length - 1)][index];
         }
     }
 

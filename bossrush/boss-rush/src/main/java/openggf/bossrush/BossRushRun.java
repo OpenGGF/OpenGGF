@@ -72,14 +72,21 @@ final class BossRushRun implements RunHost {
         handle.setPlayerLoadout(entry.rings(), entry.shield());
         handle.setHudTime(totalFrames);
         handle.setHudTimeHundredths(true);
+        handle.setHudProfile(new com.openggf.level.objects.HudProfile(List.of()));
+    }
+
+    boolean startsRunway() {
+        return phase == Phase.START_RUNWAY;
     }
 
     @Override
     public boolean admitStep(RunInput input) {
-        if (phase == Phase.START_RUNWAY) {
+        if (startsRunway()) {
             // Retire the outgoing arena before the next native collision list is built.
             handle.startRunway(route.get(encounterIndex).departure().runway());
-            handle.prepareEncounter(route.get(encounterIndex + 1).destination());
+            if (!handle.prepareEncounter(route.get(encounterIndex + 1).target())) {
+                throw new IllegalStateException("Could not prepare the next boss arena");
+            }
             restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock());
             phase = Phase.RUNWAY;
         }
@@ -162,8 +169,8 @@ final class BossRushRun implements RunHost {
 
     private void advanceWhenReady(BossRushEncounter.Departure departure, RunStep step) {
         int x = step.player().centreX();
-        if (x - previousRunwayX < -BossRushEncounter.REPEAT_WIDTH / 2) {
-            wrappedDistance += BossRushEncounter.REPEAT_WIDTH;
+        if (x - previousRunwayX < -departure.repeatWidth() / 2) {
+            wrappedDistance += departure.repeatWidth();
         }
         previousRunwayX = x;
         var view = handle.viewport();
@@ -173,7 +180,7 @@ final class BossRushRun implements RunHost {
         }
 
         var next = route.get(encounterIndex + 1);
-        if (handle.advanceEncounter(next.destination())) {
+        if (handle.advanceEncounter(next.target())) {
             entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
             encounterIndex++;
             restStop = null;
@@ -218,6 +225,10 @@ final class BossRushRun implements RunHost {
 
     @Override
     public void drawOverlay(LevelOverlayCanvas canvas) {
+        if (handle != null) {
+            BossRushPresentation.drawSupport(canvas, handle.runwayJoin());
+            BossRushPresentation.drawStatus(canvas, totalFrames, handle.playerRings(), remainingLives);
+        }
         if (restStop != null && !restStop.continued()) {
             int playerScreenY = playerCentreY - handle.viewport().top();
             BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits,

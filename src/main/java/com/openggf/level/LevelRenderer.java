@@ -1703,9 +1703,17 @@ public final class LevelRenderer {
             viewportBuffer[0] = 0; viewportBuffer[1] = 0;
         }
         try {
-            drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope, runway);
-            enqueueRunwayTerrainDissolve(options);
-            drawSceneSprites(spriteManager, options, camera);
+            // While the edge is outside the viewport all its pixels belong to
+            // the runway. Let native movement and object placement begin without
+            // drawing a second, entirely occluded world on the same tick.
+            if (lm.runway.approach == null || cinematicDraw || !options.hasGameplayPass()
+                    || !scenePresentationPass.hasRetainedTerrain()
+                    || !lm.runway.approach.coversViewport(presentationCameraXWithShake())) {
+                drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope, runway);
+                if (lm.runway.approach == null) enqueueRunwayTerrainDissolve(options);
+                drawSceneSprites(spriteManager, options, camera);
+            }
+            if (lm.runway.approach != null) enqueueRunwayTerrainDissolve(options);
             if (sceneScope != null) lm.graphicsManager.registerCommand(sceneScope.endCommand());
         } finally {
             viewportBuffer[0] = viewportX; viewportBuffer[1] = viewportY;
@@ -1754,12 +1762,46 @@ public final class LevelRenderer {
     private void enqueueRunwayTerrainDissolve(LevelManager.LevelRenderOptions options) {
         if (cinematicDraw || !options.hasGameplayPass() || lm.graphicsManager.isHeadlessMode()) return;
         if (lm.runway.retaining()) {
-            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
+            if (lm.runway.gameChange() == null) {
+                lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
+            }
+        } else if (lm.runway.approach != null) {
+            var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY());
+            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.drawRunway(
+                    lm.graphicsManager, view.edge(), view.dx(), view.dy(), view.floor(), view.period(),
+                    view.width(), view.height(), options.includePlayerSprites() && view.actor() != null
+                            ? view.actor().pixels() : null, view.playerX(), view.playerY()));
         } else {
             float opacity = lm.runway.opacity();
-            if (opacity > 0) lm.graphicsManager.registerCommand(
-                    (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
+            if (opacity > 0) {
+                lm.graphicsManager.registerCommand(
+                        (x, y, w, h) -> scenePresentationPass.blendRetainedTerrain(lm.graphicsManager, opacity));
+            } else if (lm.runway.dissolved() && scenePresentationPass.hasRetainedTerrain()) {
+                lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.releaseRetainedTerrain());
+            }
         }
+    }
+
+    void prepareRunway() {
+        if (lm.graphicsManager != null && lm.graphicsManager.isGlInitialized() && !lm.graphicsManager.isHeadlessMode()) {
+            scenePresentationPass.prepareRunway(lm.graphicsManager, lm.cachedScreenWidth, lm.cachedScreenHeight);
+        }
+    }
+
+    void moveRunwayTerrainTo(ScenePresentationPass destination) {
+        destination.takeTerrainFrom(scenePresentationPass);
+    }
+
+    void takeRunwayTerrainFrom(ScenePresentationPass source) {
+        scenePresentationPass.takeTerrainFrom(source);
+    }
+
+    boolean hasRunwayStrip() {
+        return scenePresentationPass.hasRunwayStrip();
+    }
+
+    boolean hasRunwayTerrain() {
+        return scenePresentationPass.hasRetainedTerrain();
     }
 
     void releaseRunwayTerrain() {
@@ -1794,6 +1836,18 @@ public final class LevelRenderer {
             profiler.endSection("render.bg");
         }
         if (lm.zoneFeatureProvider != null) lm.zoneFeatureProvider.renderAfterBackground(camera, lm.frameCounter);
+        if (!cinematicDraw && lm.runway.gameChange() != null && lm.runway.gameChange().retainingStrip()
+                && !lm.graphicsManager.isHeadlessMode()) {
+            int cameraX = presentationCameraXWithShake();
+            lm.runway.noteDisplayed(cameraX);
+            int phase = lm.runway.sourcePhase();
+            int travel = cameraX + lm.runway.distance();
+            var floor = lm.runway.groundImage();
+            var actor = lm.runway.gameChange().outgoingActor();
+            int[] scroll = presentationHScroll();
+            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainRunway(
+                    lm.graphicsManager, floor, actor, phase, travel, scroll, lm.cachedScreenWidth, lm.cachedScreenHeight));
+        }
         if (runway != null) runway.enqueue(lm.frameCounter, lm.cachedScreenWidth, lm.cachedScreenHeight);
         dispatchSpecialRenderEffects(SpecialRenderEffectStage.AFTER_BACKGROUND, lm.frameCounter);
         if (sceneScope != null && !currentAdvancedRenderFrameState.reversePlaneAssignment())

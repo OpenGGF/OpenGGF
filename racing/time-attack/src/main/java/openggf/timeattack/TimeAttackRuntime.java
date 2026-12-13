@@ -801,6 +801,9 @@ public final class TimeAttackRuntime implements RunHost {
         if (step.debugAssisted()) {
             markTainted();
         }
+        // Runway pictures and rest-stop controls are outside the attempt.
+        // Do not append their inputs, ghosts, checkpoints or race events.
+        if (step.race().suspended()) return;
         if (swapNotice.remainingFrames() > 0) swapNotice = new CompetitionHudState.SwapNotice(
                 swapNotice.partnerName(), swapNotice.remainingFrames() - 1);
         if (isAttemptActive() && step.applied().outcome() != com.openggf.game.arena.RaceEventResult.Outcome.NONE) {

@@ -43,6 +43,8 @@ import java.util.logging.Logger;
 /** Applies solid-contact rules and player writes; {@link SolidContactMemory} owns contact memory. */
 public final class ObjectSolidContactController {
     private static final Runnable NO_DISPATCH_GUARD = () -> { };
+    private static final ObjectCallbackRouter.BoundCallback<SolidContactMemory, ObjectInstance>
+            EVICT_LATCH = (contacts, object, ignored) -> contacts.evictLatchForDestroyedInstance(object);
 
     private static final Logger LOGGER = Logger.getLogger(ObjectSolidContactController.class.getName());
     private static final int OBJ85_ID = 0x85;
@@ -281,15 +283,15 @@ public final class ObjectSolidContactController {
         var callbacks = objectManager.objectCallbacks;
         // Non-solid children can carry their parent's spawn as provenance only.
         if (!(instance instanceof SolidObjectProvider)) {
-            callbacks.run(instance, () -> contactState.evictLatchForDestroyedInstance(instance));
+            callbacks.run(instance, contactState, instance, 0, EVICT_LATCH);
             return;
         }
-        Object key = callbacks.call(instance, () -> contactState.resolvedOwnerKey(instance));
+        Object key = callbacks.contactOwner(instance, contactState);
         if (key instanceof ObjectSpawn) {
             for (ObjectInstance other : objectManager.contactRetirementCandidates()) {
                 if (other == instance || !(other instanceof SolidObjectProvider)) continue;
                 if (callbacks.isDestroyed(other)) continue;
-                Object otherKey = callbacks.call(other, () -> contactState.resolvedOwnerKey(other));
+                Object otherKey = callbacks.contactOwner(other, contactState);
                 if (java.util.Objects.equals(key, otherKey)
                         && objectManager.containsContactRetirementCandidate(other)) return;
             }

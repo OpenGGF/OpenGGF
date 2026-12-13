@@ -664,7 +664,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         parallaxManager.load(rom);
         gameModule = GameServices.module();
         refreshZoneList();
-        game = gameModule.createGame(source);
+        game = preparedLoads.assemblingHostedEntry()
+                ? preparedLoads.hostedGame(gameModule, source) : gameModule.createGame(source);
         // This fresh assembly replaces level art and retires the source rewind
         // history on completion. In-place act reloads bypass this phase and
         // retain the live objects, SAT and native art they carry forward.
@@ -694,6 +695,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     /** Establishes the current game's production audio/request service. */
     @EngineOnly
     public void configureAudio() throws IOException {
+        if (preparedLoads.assemblingHostedEntry()) return;
         var rom = worldSession.getDataSource().rom().orElse(null);
         com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(
                 audioManager, rom, gameModule.getAudioProfile(), gameModule.getPolicies().audio());
@@ -707,6 +709,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void beginLevelEntry() {
+        if (preparedLoads.assemblingHostedEntry()) return;
         levelEntryBegun = LevelMusicCoordinator.beginEntry(levelEntryBegun,
                 activeGameModule().getLevelInitProfile());
     }
@@ -945,7 +948,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     /** The shared background renderer outlives sessions; match its column buffer to this width. */
-    private void resizeBackgroundColumns() {
+    void resizeBackgroundColumns() {
         var background = graphicsManager == null ? null : graphicsManager.getBackgroundRenderer();
         if (background != null) com.openggf.level.render.BackgroundRendererWidth.apply(background, cachedScreenWidth);
     }
@@ -1158,7 +1161,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void initObjectSystem() throws IOException {
         initObjectManager();
-        initCameraBounds();
+        if (preparedLoads.assemblingHostedEntry()) {
+            // Materialise the private world's first window only once the
+            // positioned entry has supplied the actual camera.
+            LevelManagerInitializationSupport.setHorizontalBounds(camera, level);
+        } else {
+            initCameraBounds();
+        }
         com.openggf.game.session.GameplayModeContext gameplayMode =
                 com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         if (gameplayMode != null) {
@@ -1178,7 +1187,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         var gameState = GameServices.gameState();
         gameState.resetForLevel();
         com.openggf.game.LevelDebugPlacement.activateOnLevelLoad(this, gameState, spriteManager);
-        gameModule.onLevelLoad();
+        if (!preparedLoads.assemblingHostedEntry()) gameModule.onLevelLoad();
     }
 
     /**
@@ -3302,7 +3311,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 com.openggf.level.objects.ObjectManagerInternalAccess
                         .refreshPlacementAfterRelocation(objectManager);
             } else if (!nativeLoads.prefix && objectManager != null
-                    && (objectManager.usesTwoAxisCursorPlacement()
+                    && (preparedLoads.assemblingHostedEntry() || objectManager.usesTwoAxisCursorPlacement()
                             || (camera.getX() != preSnapCameraX
                                     && (!objectManager.usesCounterBasedRespawn()
                                             || resetCounterPlacementAfterCameraSnap
@@ -3821,7 +3830,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // A session's first object clock continues the power-on V_int_run_count
             // (VInt_Done, sonic3k.asm:558-559), which the Level load leaves intact.
             // A game whose stage load clears its V-int count starts each stage's clock from zero.
-            int inheritedVblaCounter = com.openggf.game.internal.StageLoadClearsStageRam.appliesTo(activeGameModule())
+            // An unpublished world starts its own object clock. It cannot read
+            // the outgoing camera's moving object manager on the worker.
+            int inheritedVblaCounter = preparedLoads.assemblingHostedEntry()
+                    || com.openggf.game.internal.StageLoadClearsStageRam.appliesTo(activeGameModule())
                     ? 0 : objectManager != null ? objectManager.getVblaCounter()
                     : com.openggf.game.session.EngineTiming.vIntRunCounter(engineServices).objectClockSeed();
             int inheritedVIntRunCounterPhaseOffset = objectManager != null
@@ -3870,7 +3882,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             long nativeLoadOrdinalBefore = nativeLoads.ordinal;
             loadLevel(levelData.levelIndex(), loadMode, ctx);
             if (nativeLoads.deferRuntimeCompletion(this, ctx, loadMode, loadCause)) return;
-            if (loadMode != LevelLoadMode.PREVIEW_CAPTURE) {
+            if (loadMode != LevelLoadMode.PREVIEW_CAPTURE && !preparedLoads.assemblingHostedEntry()) {
                 applyPersistedEditorEdits();
             }
             restoreCheckpointRuntimeState(ctx);
@@ -3885,7 +3897,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
             LevelFrameRuntimeAccess.resetLevelFrameCounter(this, com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule));
             seamlessTransitionExecutor.resetFrameCounterBridge();
-            activateScheduledPlaybackForLoadedLevel();
+            if (!preparedLoads.assemblingHostedEntry()) activateScheduledPlaybackForLoadedLevel();
             // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_SUCCESS
             plcOuterLoadCompleted = true;
             // END HCZ1_DIRECT_FF_OUTER_LOAD_SUCCESS

@@ -131,7 +131,11 @@ public final class SmpsPhysicalDevice {
     private boolean closed;
 
     SmpsPhysicalDevice(Settings settings, ChipWriteObserver observer) {
-        ownerThread = Thread.currentThread();
+        this(settings, observer, Thread.currentThread());
+    }
+
+    SmpsPhysicalDevice(Settings settings, ChipWriteObserver observer, Thread ownerThread) {
+        this.ownerThread = Objects.requireNonNull(ownerThread);
         this.settings = Objects.requireNonNull(settings, "settings");
         synth = new VirtualSynthesizer(
                 settings.outputSampleRate(),

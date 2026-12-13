@@ -1079,8 +1079,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         // Rewind state capture / restore
         // -----------------------------------------------------------------------
 
-        // These engine-only bridges serve unregistered trace ghosts. Direct scalar
-        // copies deliberately bypass player setters, controller restore, timers,
+        // These engine-only writes serve unregistered animation bodies, including
+        // trace ghosts. Scalar copies bypass player setters, controller restore, timers,
         // game-state callbacks and subclass hooks. Do not reuse full player rewind
         // here: an unregistered sprite still resolves live services by default.
         final PlayableSpriteInternalAccess.GhostPresentationState captureGhostPresentation() {

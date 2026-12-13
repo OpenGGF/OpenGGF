@@ -520,19 +520,23 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return Optional.empty();
     }
 
+    // Resolve each reset owner when the module is built. On a cartridge
+    // change the previous game must keep its oscillators and captures
+    // until the frame thread actually publishes this world.
+    private final List<Runnable> levelResets = List.of(
+            OscillationManager::reset,
+            BlueBallsObjectInstance::resetGlobalState,
+            BonusBlockObjectInstance::resetGroupCounters,
+            LauncherBallObjectInstance::clearActiveCaptures,
+            ButtonVineTriggerManager::reset,
+            // Level RAM clearing includes Chain_Bonus_counter (s2.asm:4807-4811).
+            badnikChain::reset,
+            MTZLongPlatformObjectInstance::resetGlobalState,
+            cnzPrizeSoundState::resetForMissingSnapshot);
+
     @Override
     public void onLevelLoad() {
-        // Reset oscillation values used by moving platforms, etc.
-        OscillationManager.reset();
-        // Reset object-specific static state that persists across load/unload cycles
-        BlueBallsObjectInstance.resetGlobalState();
-        BonusBlockObjectInstance.resetGroupCounters();
-        LauncherBallObjectInstance.clearActiveCaptures();
-        ButtonVineTriggerManager.reset();
-        // Level RAM clearing includes Chain_Bonus_counter (s2.asm:4807-4811).
-        badnikChain.reset();
-        MTZLongPlatformObjectInstance.resetGlobalState();
-        cnzPrizeSoundState.resetForMissingSnapshot();
+        for (var reset : levelResets) reset.run();
     }
 
     @Override

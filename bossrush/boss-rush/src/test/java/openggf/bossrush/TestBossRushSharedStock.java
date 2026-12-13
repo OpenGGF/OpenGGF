@@ -242,7 +242,8 @@ class TestBossRushSharedStock {
         @Override public Viewport viewport() { return new Viewport(0x3300, 0x380, 320, 224); }
         @Override public void startRunway(Runway runway) { }
         @Override public boolean encounterReady() { return true; }
-        @Override public boolean advanceEncounter(Encounter encounter) { return true; }
+        @Override public boolean prepareEncounter(Destination target) { return true; }
+        @Override public boolean advanceEncounter(Destination target) { return true; }
         @Override public void retry() { retried = true; }
         @Override public void leave() { left = true; }
         @Override public boolean isActive() { return !left; }

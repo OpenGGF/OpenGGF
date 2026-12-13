@@ -533,6 +533,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private final Thread ownerThread;
+    private SmpsDriver preparedDriver;
     private final Object sessionIdentity = new Object();
     private final SmpsPhysicalDevice device;
     private final SmpsDriver.DirectPcmRenderer directRenderer;
@@ -598,7 +599,8 @@ public final class SmpsDriverSession implements AutoCloseable {
             ChipWriteObserver observer,
             SmpsSessionProfileFingerprint profile,
             SmpsDriverSessionConfiguration configuration) {
-        ownerThread = Thread.currentThread();
+        ownerThread = configuration.presentationOwner() != null
+                ? configuration.presentationOwner() : Thread.currentThread();
         SmpsPhysicalDevice.Settings resolvedSettings =
                 Objects.requireNonNull(settings, "settings");
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -696,7 +698,12 @@ public final class SmpsDriverSession implements AutoCloseable {
                             reportDiagnosticFailure(failure);
                         }
                     }
-                });
+                }, ownerThread);
+        // A detached driver has its final owner from construction. It cannot issue any
+        // commands, install observers or touch the chip until that owner installs it.
+        if (configuration.presentationOwner() != null) {
+            preparedDriver = SmpsDriver.createSessionDriver(new SmpsSessionSynthesizerAccess());
+        }
         directRenderer = (buffer, frameOffset, frames) -> {
             applyMusicGain();
             device.renderFrames(buffer, frameOffset * 2, frames);
@@ -715,8 +722,9 @@ public final class SmpsDriverSession implements AutoCloseable {
             throw new IllegalStateException(
                     "cannot install during a live mutation");
         }
-        driver = SmpsDriver.createSessionDriver(
-                new SmpsSessionSynthesizerAccess());
+        driver = preparedDriver != null ? preparedDriver
+                : SmpsDriver.createSessionDriver(new SmpsSessionSynthesizerAccess());
+        preparedDriver = null;
         driver.setRegion(configuration.region());
         driver.setDiagnosticIdentity(driverIdentity);
         installDriverObservers();

@@ -81,7 +81,7 @@ public class PatternAtlas {
     private final Map<Long, Integer> slotRefCounts = new HashMap<>();
     // Streams sink sessions to the GPU without waiting on draws that sample the atlas.
     // Sized for several full-page sessions before the buffer is orphaned.
-    private final PixelUnpackStream unpackStream = new PixelUnpackStream(4 * 1024 * 1024);
+    private PixelUnpackStream unpackStream = new PixelUnpackStream(4 * 1024 * 1024);
     private boolean initialized = false;
     private Object levelResidency = new Object();
 
@@ -451,11 +451,85 @@ public class PatternAtlas {
         return entry;
     }
 
+    private boolean buildingLevel;
+
+    /** Prepare new pages entirely in CPU memory until the frame thread supplies textures. */
+    void beginLevelBuild() {
+        if (initialized || batchMode) throw new IllegalStateException("Atlas already in use");
+        beginBatch();
+        buildingLevel = true;
+    }
+
+    private int allocatedPages;
+
+    /** The private CPU pages were already allocated by beginLevelBuild on the worker. */
+    void allocateLevelPage() {
+        if (!buildingLevel || initialized) throw new IllegalStateException("No pending level pages");
+        if (pages.isEmpty()) throw new IllegalStateException("Prepared level has no pattern pages");
+        var page = pages.get(allocatedPages++);
+        page.setTextureId(createTexture());
+        initialized = allocatedPages == pages.size();
+    }
+
+    private int preparedPage;
+    private int preparedSlot;
+
+    /** Upload a bounded part of a private build. Unallocated slots are never sampled.
+     * Runtime allocations still upload their patterns through the normal dirty path. */
+    boolean stageLevelPatterns(int remaining, PatternAtlas live) {
+        if (!buildingLevel || remaining <= 0) throw new IllegalStateException("No atlas build");
+        // Staging consumes fresh offsets in the live stream, never its pattern
+        // bank. A cancelled private build owns only the new texture names.
+        AtlasUploadSink sink = live.uploadSink;
+        while (preparedPage < pages.size() && remaining > 0) {
+            var page = pages.get(preparedPage);
+            int limit = Math.min(page.nextSlot, preparedSlot + remaining);
+            if (preparedSlot < limit) {
+                sink.begin(page.textureId());
+                try {
+                    while (preparedSlot < limit) {
+                        int first = preparedSlot % tilesPerRow;
+                        int count = Math.min(tilesPerRow - first, limit - preparedSlot);
+                        int x = first * TILE_SIZE;
+                        int y = preparedSlot / tilesPerRow * TILE_SIZE;
+                        sink.upload(cpuPixels[preparedPage], y * atlasWidth + x, atlasWidth,
+                                x, y, count * TILE_SIZE, TILE_SIZE);
+                        preparedSlot += count;
+                        remaining -= count;
+                    }
+                } finally {
+                    sink.end();
+                }
+            }
+            if (preparedSlot == page.nextSlot) {
+                clearDirtyState(preparedPage++);
+                preparedSlot = 0;
+            }
+        }
+        return preparedPage == pages.size();
+    }
+
+    /** Transfer only the renderer's scratch buffers, including outstanding
+     * fences. No source pattern entry or sample can be looked up in this atlas. */
+    void exchangeUploadBuffers(PatternAtlas previous) {
+        var stream = unpackStream;
+        unpackStream = previous.unpackStream;
+        previous.unpackStream = stream;
+        var buffer = fullPageUploadBuffer;
+        fullPageUploadBuffer = previous.fullPageUploadBuffer;
+        previous.fullPageUploadBuffer = buffer;
+    }
+
+    void finishLevelBuild() {
+        buildingLevel = false;
+        endBatch();
+    }
+
     public Entry cachePatternHeadless(Pattern pattern, int patternId) {
         Entry entry = ensureEntry(patternId, true);
         if (entry != null && pattern != null) {
             invalidateSampleMatch(entry);
-            uploadPattern(pattern, null);
+            uploadPattern(pattern, buildingLevel ? entry : null);
             publishPatternSample(entry, false);
         }
         return entry;

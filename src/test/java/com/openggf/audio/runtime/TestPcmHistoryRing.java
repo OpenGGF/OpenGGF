@@ -26,6 +26,21 @@ class TestPcmHistoryRing {
     }
 
     @Test
+    void startingANewTimelineInvalidatesOldCursorsWithoutReplayingOldSamples() {
+        var history = new PcmHistoryRing(4);
+        history.write(new short[] {1, 10, 2, 20, 3, 30, 4, 40}, 4);
+        var stale = history.createReverseCursor();
+        history.startNewTimeline();
+        history.write(new short[] {5, 50}, 1);
+        history.commitReverseCursor(stale);
+        short[] output = {9, 9, 9, 9};
+        assertEquals(0, stale.readPrevious(output, 2));
+        assertArrayEquals(new short[4], output);
+        assertEquals(1, history.createReverseCursor().readPrevious(output, 2));
+        assertArrayEquals(new short[] {5, 50, 0, 0}, output);
+    }
+
+    @Test
     void reverseCursorReadsNewestFramesFirst() {
         PcmHistoryRing history = new PcmHistoryRing(4);
         history.write(new short[] {1, 10, 2, 20, 3, 30}, 3);

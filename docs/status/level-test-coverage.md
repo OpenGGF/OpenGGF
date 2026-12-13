@@ -1,5 +1,12 @@
 # Level test coverage backlog
 
+[Boss Rush cartridge handoffs](../architecture/designs/2026-12-12-boss-rush-cartridges.md#paired-handoff-spike)
+cover solo Sonic at 320 pixels from Green Hill 3 to Emerald Hill 2 and
+from Emerald Hill 2 to Angel Island's first boss on its second map.
+These positioned approaches, attackable bosses, camera releases and retries
+leave full-act, other-character, wide-view and native comparison coverage
+with the existing level matrices.
+
 S3K character events have focused ROM-backed checks for the
 [MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
 [ICZ1 Tails intro](../architecture/validation/levels/s3k-icz-act1.md#obligations),

@@ -747,6 +747,28 @@ public class AudioManager implements MusicRestoreSink {
         sourcePublication.installMatchedSource(rom, audioProfile, rules);
     }
 
+    /** Configuration belongs to the frame owner. The worker receives no live audio graphs or device sink. */
+    synchronized AudioManagerInternalAccess.DriverPreparation prepareHandoff(int blendTicks) {
+        if (blendTicks < 1) throw new IllegalArgumentException("Invalid music blend duration");
+        return presentationBinding.prepareHandoff(blendTicks);
+    }
+
+    /** A one-call source transaction. No published audio owner retains an uninstalled driver. */
+    private record PreparedSound(PresentationBinding owner, GameAudioProfile profile, AudioRules rules,
+                                 SmpsLoader loader, DacData dac, SmpsDriverSession driver, int blendTicks,
+                                 AudioPresentationForwardService requests, PresentationBinding staged) {
+        private static final ScopedValue<PreparedSound> INSTALLING = ScopedValue.newInstance();
+
+        static PreparedSound current(PresentationBinding owner) {
+            var sound = INSTALLING.isBound() ? INSTALLING.get() : null;
+            return sound != null && sound.owner == owner ? sound : null;
+        }
+
+        void publish(Runnable installSource) {
+            ScopedValue.where(INSTALLING, this).run(installSource);
+        }
+    }
+
     public GameAudioProfile getAudioProfile() {
         return sourcePublication.base().profile();
     }
@@ -3166,6 +3188,12 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private PresentationCoordHandlerPreparation prepareBaseCoordination(GameAudioProfile candidate) {
+            var prepared = PreparedSound.current(this);
+            if (prepared != null) {
+                var staged = prepared.staged();
+                return new PresentationCoordHandlerPreparation(staged.presentationCoordFlagHandlers,
+                        Set.copyOf(staged.presentationCoordHandlerGameIds), true, false, null);
+            }
             return preparePresentationCoordHandlers(candidate, true);
         }
 
@@ -3193,8 +3221,91 @@ public class AudioManager implements MusicRestoreSink {
             }
         }
 
+        private PreparedSound matchedPreparation(GameAudioProfile profile, AudioRules rules) {
+            var sound = PreparedSound.current(this);
+            if (sound != null && (sound.profile() != profile || !sound.rules().equals(rules))) {
+                throw new IllegalStateException("Prepared sound source mismatch");
+            }
+            return sound;
+        }
+
+        private AudioManagerInternalAccess.DriverPreparation prepareHandoff(int ticks) {
+            ensureShadowPresentation();
+            return new DriverPlan(ticks);
+        }
+
+        /** Capture output parameters once on the owning thread. The worker
+         * constructs the driver and links the two publication callbacks. */
+        private final class DriverPlan implements AudioManagerInternalAccess.DriverPreparation {
+            private final Thread owner = Thread.currentThread();
+            private final BaseAudioSource previous = sourcePublication.base();
+            private final AudioPresentationTuning tuning = shadowTuning;
+            private final int rate = outputSampleRate();
+            private final SmpsPhysicalDevice.Settings settings = deviceSettings(rate, shadowFrameRate, tuning);
+            private final long generation = SourcePublication.nextGeneration(previous.generation());
+            private final int ticks;
+
+            private DriverPlan(int ticks) { this.ticks = ticks; }
+
+            @Override public java.util.function.Supplier<AudioManagerInternalAccess.PreparedDriver> build(
+                    SmpsLoader loader, GameAudioProfile profile, AudioRules rules, int musicId) {
+                var dac = SourcePublication.loadDac(loader);
+                var policy = profile.smpsPhysicalPolicy();
+                var configuration = new SmpsDriverSessionConfiguration(
+                        profile.smpsStatefulCommandPolicy(), tuning.region(), owner);
+                var fingerprint = new SmpsSessionProfileFingerprint(profile.presentationGameId(), generation,
+                        policy.identity(), settings, configuration.statefulCommandPolicy().identity());
+                // No diagnostics are attached until ensureShadowPresentation takes ownership.
+                var driver = new SmpsDriverSession(settings, policy, ChipWriteObserver.NONE, fingerprint, configuration);
+                var config = profile.getSequencerConfig();
+                var pause = configuration.statefulCommandPolicy().nativePausePolicy()
+                        == com.openggf.audio.session.SmpsNativePausePolicy.NONE ? null : new NativePauseForwardService();
+                var track = musicId < 0 ? null : loader.loadMusic(musicId);
+                return () -> {
+                    if (Thread.currentThread() != owner) throw new IllegalStateException("Wrong sound driver owner");
+                    var requests = profile.createAudioRequestService();
+                    // Build the presentation graph on its owner, with a private
+                    // coordination table and no output device. The running graph
+                    // retains the capture handles and the only live sink.
+                    var staged = detachedGraph(profile, rate, tuning);
+                    var sound = new PreparedSound(PresentationBinding.this, profile, rules, loader, dac, driver, ticks,
+                            requests != null ? requests : pause, staged);
+                    staged.stagePresentation(sound, rate, shadowFrameRate, tuning);
+                    if (track != null) {
+                        var key = new SmpsAssetKey(profile.presentationGameId(),
+                                SmpsAssetKey.Route.BASE_MUSIC, musicId, null);
+                        staged.shadowFactory.registerSmpsMusicAsset(key, generation, track, dac, config);
+                    }
+                    return installSource -> {
+                        synchronized (AudioManager.this) {
+                            if (Thread.currentThread() != owner || sourcePublication.base() != previous
+                                    || PreparedSound.current(PresentationBinding.this) != null) {
+                                throw new IllegalStateException("Stale prepared sound driver");
+                            }
+                            if (outputSampleRate() != rate || staged.shadowFrameRate != shadowFrameRate) {
+                                throw new IllegalStateException("Output cadence changed during preparation");
+                            }
+                            sound.publish(installSource);
+                        }
+                    };
+                };
+            }
+        }
+
+        private PresentationBinding detachedGraph(GameAudioProfile profile, int rate, AudioPresentationTuning tuning) {
+            var staged = new PresentationBinding();
+            staged.standaloneFrameRate = shadowFrameRate;
+            staged.standaloneTuning = tuning;
+            staged.presentationSink = new NoDeviceAudioSink(rate);
+            staged.publishPresentationCoordHandlers(staged.prepareBaseCoordination(profile));
+            return staged;
+        }
+
         private void profilePublished() {
-            if (shadowProducer != null) {
+            var sound = PreparedSound.current(this);
+            if (sound != null) {
+                transitionTo(sound);
+            } else if (shadowProducer != null) {
                 replaceShadowPresentationForBaseMutation();
             } else if (shadowFactory != null) {
                 shadowFactory.setSfxAdmissionPolicy(sfxAdmissionPolicy());
@@ -3306,15 +3417,28 @@ public class AudioManager implements MusicRestoreSink {
             }
         }
 
+        private SmpsPhysicalDevice.Settings deviceSettings(int sampleRate, int frameRate, AudioPresentationTuning tuning) {
+            com.openggf.configuration.SonicConfigurationService fmCoreConfig = configuredServicesOrNull();
+            // One presentation is one ROM hardware frame of sound-chip time, not 1/frameRate s of wall time.
+            boolean palRegion = fmCoreConfig != null && "PAL".equalsIgnoreCase(
+                    fmCoreConfig.getString(SonicConfiguration.REGION));
+            return new SmpsPhysicalDevice.Settings(
+                            com.openggf.audio.session.SmpsHardwareFrameBudget.exactSynthesisRate(
+                                    sampleRate, frameRate, palRegion),
+                            tuning.dacInterpolate(),
+                            fmCoreConfig != null
+                                    ? com.openggf.audio.synth.FmCoreSelection.fromConfig(
+                                            fmCoreConfig.getString(SonicConfiguration.AUDIO_FM_CORE))
+                                    : com.openggf.audio.synth.FmCoreSelection.ACCURATE,
+                            nativeCompatiblePcmCapture);
+        }
+
         private void ensureShadowPresentation() {
-            if (shadowProducer != null) {
-                return;
-            }
+            if (shadowProducer != null) return;
             int sampleRate = Math.max(1, presentationSink != null
                     ? presentationSink.sampleRate()
                     : backend != null ? backend.outputSampleRate() : 48_000);
             int frameRate = configuredFrameRate();
-            int maxFrames = (sampleRate + frameRate - 1) / frameRate;
             AudioPresentationTuning tuning = standaloneTuning != null
                     ? standaloneTuning : backend != null
                     ? backend.presentationTuning()
@@ -3324,37 +3448,16 @@ public class AudioManager implements MusicRestoreSink {
                 publishPresentationCoordHandlers(
                         preparePresentationCoordHandlers(null));
             }
-            AudioPresentationSourceFactory.Settings settings =
-                    new AudioPresentationSourceFactory.Settings(sampleRate,
-                            tuning.region(), tuning.dacInterpolate(),
-                            tuning.fm6DacOff(),
-                            false, 1, AudioManager.this::restoreShadowMusic,
-                            new DecodedPcmCache(),
-                            AudioManager.class.getClassLoader()::getResourceAsStream);
+            var settings = factorySettings(sampleRate, tuning);
             BaseAudioSource base = sourcePublication.base();
             SmpsPhysicalPolicy physicalPolicy = base.profile() != null
                     ? Objects.requireNonNull(
                             base.profile().smpsPhysicalPolicy(),
                             "smpsPhysicalPolicy")
                     : LegacyCompatibilitySmpsPhysicalPolicy.INSTANCE;
-            com.openggf.configuration.SonicConfigurationService fmCoreConfig = configuredServicesOrNull();
-            // One presentation is one ROM hardware frame of sound-chip time, not 1/frameRate s of wall time.
-            boolean palRegion = fmCoreConfig != null && "PAL".equalsIgnoreCase(
-                    fmCoreConfig.getString(SonicConfiguration.REGION));
-            SmpsPhysicalDevice.Settings physicalSettings =
-                    new SmpsPhysicalDevice.Settings(
-                            com.openggf.audio.session.SmpsHardwareFrameBudget.exactSynthesisRate(
-                                    sampleRate, frameRate, palRegion),
-                            tuning.dacInterpolate(),
-                            fmCoreConfig != null
-                                    ? com.openggf.audio.synth.FmCoreSelection.fromConfig(
-                                            fmCoreConfig.getString(SonicConfiguration.AUDIO_FM_CORE))
-                                    : com.openggf.audio.synth.FmCoreSelection.ACCURATE,
-                            nativeCompatiblePcmCapture);
-            if (nativeCompatiblePcmCapture != null) {
-                nativeCompatiblePcmSessions++;
-            }
-            SmpsDriverSessionConfiguration sessionConfiguration =
+            SmpsPhysicalDevice.Settings physicalSettings = deviceSettings(sampleRate, frameRate, tuning);
+            if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
+            var sessionConfiguration =
                     new SmpsDriverSessionConfiguration(
                             base.profile() != null ? base.profile().smpsStatefulCommandPolicy()
                                     : com.openggf.audio.session.SmpsStatefulCommandPolicy.NONE,
@@ -3370,6 +3473,16 @@ public class AudioManager implements MusicRestoreSink {
             shadowFactory = new AudioPresentationSourceFactory(
                     () -> true, presentationCoordFlagHandlers, settings,
                     smpsSession);
+            // Capture the original factory and session before calling the
+            // policy. A policy callback can replace the live binding.
+            ensureShadowPresentation(base, sampleRate, frameRate, smpsSession, sessionConfiguration);
+        }
+
+        /** Bind the current observer lease before installing a fresh driver.
+         * A prepared graph is already assembled and needs only the live sink
+         * and capture handles. Both paths must read observers at publication. */
+        private void ensureShadowPresentation(BaseAudioSource base, int sampleRate, int frameRate,
+                                              SmpsDriverSession session, SmpsDriverSessionConfiguration fresh) {
             shadowFactory.installStreamedMusicPort(streamedMusicPort);
             shadowFactory.setStreamedRestoreConfig(base.config(),
                     base.rules().sfxBlockedDuringRestoreFadeIn());
@@ -3378,6 +3491,36 @@ public class AudioManager implements MusicRestoreSink {
             shadowFactory.setChipWriteObserver(diagnosticInstallation.chipWriteObserver());
             shadowFactory.setSfxContentionObserver(diagnosticInstallation.sfxContentionObserver());
             shadowFactory.setSfxAdmissionPolicy(sfxAdmissionPolicy());
+            if (fresh != null) {
+                finishPresentationGraph(null, base, sampleRate, frameRate, session, fresh);
+            } else if (presentationSink != null) {
+                shadowProducer.replaceSink(presentationSink);
+            }
+            captureLeases.rebindLiveCaptureAudioHandle(sampleRate);
+        }
+
+        private AudioPresentationSourceFactory.Settings factorySettings(int sampleRate, AudioPresentationTuning tuning) {
+            return new AudioPresentationSourceFactory.Settings(sampleRate,
+                    tuning.region(), tuning.dacInterpolate(),
+                    tuning.fm6DacOff(),
+                    false, 1, AudioManager.this::restoreShadowMusic,
+                    new DecodedPcmCache(),
+                    AudioManager.class.getClassLoader()::getResourceAsStream);
+        }
+
+        /** A detached graph has no live observers, sink or capture leases.
+         * The worker has already constructed its session for this thread. */
+        private void stagePresentation(PreparedSound sound, int rate, int frameRate, AudioPresentationTuning tuning) {
+            shadowTuning = tuning;
+            shadowFactory = new AudioPresentationSourceFactory(() -> true, presentationCoordFlagHandlers,
+                    factorySettings(rate, tuning), sound.driver());
+            finishPresentationGraph(sound, null, rate, frameRate, sound.driver(), null);
+        }
+
+        private void finishPresentationGraph(PreparedSound prepared, BaseAudioSource base, int sampleRate,
+                                             int frameRate, SmpsDriverSession smpsSession,
+                                             SmpsDriverSessionConfiguration sessionConfiguration) {
+            int maxFrames = (sampleRate + frameRate - 1) / frameRate;
             shadowCommands = new AudioPresentationCommandQueue();
             shadowRegistry = new AudioVoiceRegistry(shadowFactory, shadowFactory,
                     presentationCoordFlagHandlers,
@@ -3387,9 +3530,9 @@ public class AudioManager implements MusicRestoreSink {
                     shadowFactory, new ShadowSources(maxFrames),
                     warning -> LOGGER.warning("Presentation shadow: " + warning),
                     () -> true, AudioManager.this::drainShadowCommandsAtOwnerBoundary);
-            shadowRequestService = base.profile() != null
+            shadowRequestService = prepared != null ? prepared.requests() : base.profile() != null
                     ? base.profile().createAudioRequestService() : null;
-            if (shadowRequestService == null
+            if (prepared == null && shadowRequestService == null
                     && sessionConfiguration.statefulCommandPolicy().nativePausePolicy()
                     != com.openggf.audio.session.SmpsNativePausePolicy.NONE) {
                 shadowRequestService = new NativePauseForwardService();
@@ -3403,24 +3546,46 @@ public class AudioManager implements MusicRestoreSink {
                 presentationSink = sink;
             }
             shadowParity = new AudioPresentationParityProbe(sampleRate, frameRate);
-            shadowProducer = shadowRequestService == null
-                    ? new AudioPresentationProducer(sampleRate, frameRate,
-                    Math.max(maxFrames, configuredPcmHistoryFrames(sampleRate)),
+            // A staged producer cannot present. At publication crossfadeFrom
+            // moves the live device's history into it and retires this packet.
+            int history = prepared != null ? maxFrames : Math.max(maxFrames, configuredPcmHistoryFrames(sampleRate));
+            shadowProducer = new AudioPresentationProducer(sampleRate, frameRate, history,
                     Math.max(1, sampleRate * REVERSE_RELEASE_CROSSFADE_MS / 1000),
-                    shadowRegistry, shadowCommands, mixer, sink, smpsSession)
-                    : new AudioPresentationProducer(sampleRate, frameRate,
-                    Math.max(maxFrames, configuredPcmHistoryFrames(sampleRate)),
-                    Math.max(1, sampleRate * REVERSE_RELEASE_CROSSFADE_MS / 1000),
-                    shadowRegistry, shadowCommands, mixer,
-                    sink, smpsSession, shadowRequestService,
-                    shadowResolver, commandTimeline, shadowParity);
+                    shadowRegistry, shadowCommands, mixer, sink, smpsSession, shadowRequestService,
+                    shadowRequestService == null ? null : shadowResolver,
+                    shadowRequestService == null ? null : commandTimeline,
+                    shadowRequestService == null ? null : shadowParity);
             if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.bindOutputRate(sampleRate);
                 shadowProducer.addPcmOverlay(contributor::render);
             }
             shadowSmpsSession = smpsSession;
             shadowFrameRate = frameRate;
-            captureLeases.rebindLiveCaptureAudioHandle(sampleRate);
+        }
+
+        private void adoptPresentationGraph(PresentationBinding staged) {
+            shadowFactory = staged.shadowFactory;
+            shadowCommands = staged.shadowCommands;
+            shadowResolver = staged.shadowResolver;
+            shadowRegistry = staged.shadowRegistry;
+            shadowProducer = staged.shadowProducer;
+            shadowSmpsSession = staged.shadowSmpsSession;
+            shadowRequestService = staged.shadowRequestService;
+            shadowParity = staged.shadowParity;
+            shadowTuning = staged.shadowTuning;
+            shadowFrameRate = staged.shadowFrameRate;
+        }
+
+        private void transitionTo(PreparedSound prepared) {
+            var previous = shadowProducer;
+            heldReverseRestore.invalidatePreparation();
+            captureLeases.detachLiveCaptureAudioHandleForRebuild();
+            resetShadowRestoreIntent();
+            adoptPresentationGraph(prepared.staged());
+            if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
+            ensureShadowPresentation(sourcePublication.base(), outputSampleRate(), shadowFrameRate,
+                    shadowSmpsSession, null);
+            shadowProducer.crossfadeFrom(previous, prepared.blendTicks());
         }
 
         private void replaceShadowPresentationForBaseMutation() {
@@ -3780,9 +3945,11 @@ public class AudioManager implements MusicRestoreSink {
                     return;
                 }
                 long candidateGeneration = nextGeneration(previous.generation());
-                SmpsLoader candidateLoader = audioProfile != null && rom != null
+                PreparedSound prepared = presentationBinding.matchedPreparation(audioProfile, rules);
+                SmpsLoader candidateLoader = prepared != null ? prepared.loader()
+                        : audioProfile != null && rom != null
                         ? audioProfile.createSmpsLoader(rom) : romlessLoader(audioProfile);
-                DacData candidateDac = loadDac(candidateLoader);
+                DacData candidateDac = prepared != null ? prepared.dac() : loadDac(candidateLoader);
                 SmpsSequencerConfig candidateConfig = audioProfile != null
                         ? audioProfile.getSequencerConfig() : null;
                 PresentationBinding.PresentationCoordHandlerPreparation presentationPreparation =

@@ -30,13 +30,98 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     private RgbaImage last;
     private final LevelManager level = GameServices.level();
 
+    private int outputWidth = 320;
+    private boolean reading = true;
+    public void finishReadback() { reading = false; }
     public void register() { GameServices.specialRenderEffectRegistry().register(this); }
-    @Override public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.AFTER_BACKGROUND; }
-    @Override public void render(SpecialRenderEffectContext context) {
-        context.graphicsManager().registerCommand((x, y, w, h) ->
-                last = ScreenshotCapture.captureFramebuffer(320, 224));
+    public void register(int width) {
+        outputWidth = width;
+        register();
     }
 
+    public boolean maskVisible() {
+        var mask = level.spritePresentationRenderer().boundsMask.sample();
+        if (mask == null) mask = LevelScrollPresentation.captureArenaMask(level);
+        return mask.visible(level.cachedScreenWidth);
+    }
+
+    /** Drive the unmodified level's own background at the continuous camera
+     * position, bypassing only the encounter's movement limits and foreground. */
+    public void advanceNativeBackground(int x, int y) {
+        assertFalse(level.runway.onStrip());
+        level.camera.setX((short) x);
+        level.camera.setY((short) y);
+        level.advanceLevelFrameCounter();
+        level.frameRuntimeUpdater.updateParallaxAndAnimatedContent();
+    }
+
+    public int backgroundY() { return level.parallaxManager.getVscrollFactorBG(); }
+
+    @Override public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.AFTER_BACKGROUND; }
+    @Override public void render(SpecialRenderEffectContext context) {
+        if (!reading) return;
+        context.graphicsManager().registerCommand((x, y, w, h) ->
+                last = ScreenshotCapture.captureFramebuffer(outputWidth, 224));
+    }
+
+    /** Just the outgoing pose still visible at the seam. Its sky is
+     * intentionally free to move while the worker is running. */
+    public static int retainedPoseHash() {
+        var track = GameServices.level().runway.approach;
+        if (track == null || track.actor == null) return 0;
+        var pose = track.actor.visible();
+        return pose.x() - pose.pixels().width() / 2 >= track.joinX
+                ? 0 : Arrays.hashCode(pose.pixels().argb());
+    }
+
+    public int streamedColumns() {
+        var manager = GameServices.level().tilemapManager;
+        return manager.foregroundStreamedColumnCount + manager.foregroundCoveredColumnCount;
+    }
+    private com.openggf.level.render.ZonePictureSource.Picture launchGround;
+    private int launchPhase;
+
+    public void rememberLaunchColumn(int lastStride) {
+        launchGround = level.runway.groundImage();
+        // The last input is still on the old runway. Its camera is
+        // retired by publication and cannot be consulted on the jump.
+        launchPhase = level.runway.sourcePhase() + lastStride;
+    }
+
+    /** The post may cover the front of the sprite, never the trailing
+     * half of a jump stopped against the entrance. High-priority foreground
+     * pixels (including flowers) must still win over the runner. */
+    public void assertVisibleAgainstWall(RgbaImage frame) {
+        var active = GameServices.level();
+        var track = active.runway.approach;
+        var pose = track.actor.visible();
+        var image = pose.pixels();
+        int left = com.openggf.camera.CameraPresentationAccess.leftWithShake(active.camera);
+        int x = pose.x() - left;
+        int y = pose.y() - track.floorY + track.drawnJoin().floorY();
+        assertTrue(y - active.camera.getFocusedSprite().getYRadius() >= 23,
+                "jump reached the status panel at " + x + "," + y);
+        int phase = launchPhase + track.joinX - track.drawnJoin().x() - track.left;
+        int visible = 0;
+        for (int dy = -8; dy < 8; dy++) {
+            for (int dx = -8; dx < 0; dx++) {
+                int pixel = image.argb()[(image.height() / 2 + dy) * image.width() + image.width() / 2 + dx];
+                if ((pixel >>> 24) == 0) continue;
+                int u = Math.floorMod(x + dx + phase, launchGround.width());
+                int v = y + dy - track.drawnJoin().floorY() + launchGround.height() / 2;
+                int terrain = launchGround.argb()[v * launchGround.width() + u];
+                if (terrain >>> 24 == 128) pixel = terrain;
+                else visible++;
+                int sx = ((x + dx) * 2 + 1) * frame.width() / (2 * active.cachedScreenWidth);
+                assertEquals(pixel & 0xFFFFFF, frame.argb(sx, y + dy) & 0xFFFFFF,
+                        "airborne sprite priority at " + sx + "," + (y + dy));
+            }
+        }
+        assertTrue(visible > 0, "jump completely hidden by the foreground");
+    }
+
+    public int wrappedDistance() { return level.runway.distance(); }
+    public boolean hasRetainedTerrain() { return level.spritePresentationRenderer().hasRunwayTerrain(); }
     public boolean hasPreview() { return level.runway.background() != null; }
     public boolean previewComplete() { return hasPreview() && level.runway.background().complete(); }
     public RgbaImage last() { return assertNotNullPicture(last); }

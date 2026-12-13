@@ -232,6 +232,16 @@ public final class ObjectManagerInternalAccess {
     }
     private ObjectManagerInternalAccess() { }
 
+    /** One-based position within the looping script. Zero is the initial
+     * setup tick, and -1 means there is no plain shield to carry. */
+    public static int plainShieldTick(com.openggf.game.PowerUpObject power) {
+        return power instanceof ShieldObjectInstance shield ? shield.scriptTick() : -1;
+    }
+
+    public static java.util.function.IntUnaryOperator plainShieldSequence(com.openggf.game.PowerUpObject power) {
+        return power instanceof ShieldObjectInstance shield ? shield.detachedSequence() : null;
+    }
+
 
     public static void resetPositionedEntry(ObjectManager manager, int cameraX,
             PersistentRespawnState respawnState, boolean deferPlacement) {
@@ -717,7 +727,7 @@ public final class ObjectManagerInternalAccess {
                 int respawn = objectCallbacks.call(aoi, aoi::getRespawnStateIndex);
                 placement.clearNativeCompetitionRespawnLatch(respawn);
                 ObjectSpawn spawn = instanceToSpawn.get(instance);
-                objectCallbacks.runAndUnregister(instance, instance::onUnload);
+                objectCallbacks.unloadAndUnregister(instance);
                 releaseSlot.accept(slot);
                 if (spawn != null) {
                     placement.removeFromActiveForUnload(spawn);

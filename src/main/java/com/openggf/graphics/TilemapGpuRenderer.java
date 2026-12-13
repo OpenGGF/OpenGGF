@@ -43,7 +43,7 @@ public class TilemapGpuRenderer {
         return shader;
     }
 
-    private TilemapTexture backgroundTexture = new TilemapTexture();
+    private TilemapTexture backgroundTexture = new TilemapTexture(true);
     private boolean cinematicBackgroundActive;
 
     /** An owned descriptor texture keeps cinematic window uploads outside native GPU residency. */
@@ -121,9 +121,80 @@ public class TilemapGpuRenderer {
         bgVdpWrapHeight = state.bgVdpWrapHeight();
     }
 
-    private TilemapTexture foregroundTexture = new TilemapTexture();
-    int foregroundTextureForDiagnostics() { return foregroundTexture.getTextureId(); }
-    int backgroundTextureForDiagnostics() { return backgroundTexture.getTextureId(); }
+    private TilemapTexture foregroundTexture = new TilemapTexture(true);
+    private int preparedBackgroundColumn;
+
+    /** One lookup table, one allocation or one private background column per tick.
+     * The foreground is filled later alongside its matching collision column. */
+    PreparedLevelGraphics.Transfer stagePreparedPlanes(TilemapGpuRenderer live, int columnWidth, int tileBudget) {
+        if (lookupDirty) {
+            if (lookupSize <= 0 || lookupSize > tileBudget) {
+                throw new IllegalStateException("Invalid prepared pattern lookup");
+            }
+            patternLookup.upload(lookupData, lookupSize);
+            lookupDirty = false;
+            return PreparedLevelGraphics.Transfer.LOOKUP;
+        }
+        if (foregroundData != null && !foregroundTexture.hasStorage(foregroundWidthTiles, foregroundHeightTiles)) {
+            foregroundTexture.init(foregroundWidthTiles, foregroundHeightTiles);
+            return PreparedLevelGraphics.Transfer.FOREGROUND_STORAGE;
+        }
+        if (backgroundData == null) return PreparedLevelGraphics.Transfer.COMPLETE;
+        if (!backgroundTexture.hasStorage(backgroundWidthTiles, backgroundHeightTiles)) {
+            backgroundTexture.init(backgroundWidthTiles, backgroundHeightTiles);
+            return PreparedLevelGraphics.Transfer.BACKGROUND_STORAGE;
+        }
+        if (preparedBackgroundColumn == backgroundWidthTiles) return PreparedLevelGraphics.Transfer.COMPLETE;
+        int count = Math.min(Math.min(columnWidth, tileBudget / backgroundHeightTiles),
+                backgroundWidthTiles - preparedBackgroundColumn);
+        if (!live.backgroundTexture.uploadColumnsTo(backgroundTexture, backgroundData, backgroundWidthTiles, backgroundHeightTiles,
+                preparedBackgroundColumn, preparedBackgroundColumn, count)) {
+            throw new IllegalStateException("Invalid prepared background slice");
+        }
+        preparedBackgroundColumn += count;
+        return PreparedLevelGraphics.Transfer.BACKGROUND_COLUMN;
+    }
+
+    void uploadPreparedColumn(TilemapGpuRenderer live, int first, int count) {
+        if (foregroundData != null && !live.foregroundTexture.uploadColumnsTo(foregroundTexture, foregroundData,
+                foregroundWidthTiles, foregroundHeightTiles, first, first, count)) {
+            throw new IllegalStateException("Prepared foreground column outside its texture");
+        }
+    }
+
+    /** Refuse a stale layout. A synchronous full upload is never a valid handoff. */
+    void takePreparedPlanes(TilemapGpuRenderer prepared) {
+        if (foregroundData != prepared.foregroundData || backgroundData != prepared.backgroundData
+                || lookupData != prepared.lookupData || prepared.lookupDirty
+                || lookupData != null && prepared.patternLookup.getSize() != lookupSize
+                || foregroundData != null && !prepared.foregroundTexture.hasStorage(foregroundWidthTiles, foregroundHeightTiles)
+                || backgroundData != null && !prepared.backgroundTexture.hasStorage(backgroundWidthTiles, backgroundHeightTiles)) {
+            throw new IllegalStateException("Prepared terrain no longer matches the destination");
+        }
+        if (lookupData != null) {
+            var previous = patternLookup;
+            patternLookup = prepared.patternLookup;
+            prepared.patternLookup = previous;
+            lookupDirty = false;
+        }
+        if (foregroundData != null) {
+            foregroundTexture.exchangeStorage(prepared.foregroundTexture);
+            foregroundDirty = false;
+        }
+        if (backgroundData != null) {
+            backgroundTexture.exchangeStorage(prepared.backgroundTexture);
+            backgroundDirty = false;
+        }
+    }
+
+    void releasePreparedPlanes() {
+        patternLookup.cleanup();
+        foregroundTexture.cleanup();
+        backgroundTexture.cleanup();
+    }
+
+    TilemapTexture foregroundTextureForDiagnostics() { return foregroundTexture; }
+    TilemapTexture backgroundTextureForDiagnostics() { return backgroundTexture; }
     int lookupTextureForDiagnostics() { return patternLookup.getTextureId(); }
 
     private TilemapTexture foregroundWindowTexture = new TilemapTexture();
@@ -292,17 +363,17 @@ public class TilemapGpuRenderer {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
             glBindTexture(GL_TEXTURE_2D, 0);
 
-            // Create a dummy 1x1 1D texture for HScrollTexture when per-line scroll
-            // is not active. Without this, macOS rejects the draw call due to
-            // sampler1D bound to a GL_TEXTURE_2D target on unit 0.
+            // Use a complete zero scroll table, with the same format and
+            // sampler state as the active one. Switching to per-line scroll
+            // should only change data, even on drivers specialising the first
+            // draw for a particular texture shape.
             dummyTexture1dId = glGenTextures();
             glBindTexture(GL_TEXTURE_1D, dummyTexture1dId);
-            FloatBuffer pixel1d = MemoryUtil.memAllocFloat(1);
+            FloatBuffer emptyScroll = MemoryUtil.memCallocFloat(HScrollBuffer.VISIBLE_LINES);
             try {
-                pixel1d.put(0.0f).flip();
-                glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, 1, 0, GL_RED, GL_FLOAT, pixel1d);
+                glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, emptyScroll.remaining(), 0, GL_RED, GL_FLOAT, emptyScroll);
             } finally {
-                MemoryUtil.memFree(pixel1d);
+                MemoryUtil.memFree(emptyScroll);
             }
             glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
             glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -923,9 +994,9 @@ public class TilemapGpuRenderer {
         glBindTexture(GL_TEXTURE_2D, paletteTextureId);
 
         glActiveTexture(GL_TEXTURE4);
-        // Use dummy texture when no underwater palette is available to avoid
-        // macOS OpenGL driver warnings about unbound samplers.
-        glBindTexture(GL_TEXTURE_2D, underwaterPaletteTextureId != 0 ? underwaterPaletteTextureId : dummyTextureId);
+        // Keep both palette samplers valid and identically shaped even
+        // before a water split becomes active. Dry draws read only unit 3.
+        glBindTexture(GL_TEXTURE_2D, underwaterPaletteTextureId != 0 ? underwaterPaletteTextureId : paletteTextureId);
 
         // Always bind HScrollTexture to unit 5 to satisfy macOS sampler validation.
         // Use dummy 1D texture when per-line scroll is not active.

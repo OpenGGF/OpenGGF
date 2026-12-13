@@ -843,6 +843,8 @@ public class ObjectManager {
     }
 
     private static final ObjectCallbackRouter.BoundCallback<AbstractObjectInstance, Void>
+            SET_SLOT_INDEX = (object, unused, slot) -> object.setSlotIndex(slot);
+    private static final ObjectCallbackRouter.BoundCallback<AbstractObjectInstance, Void>
             CAPTURE_RENDER_FLAG_ON_SCREEN = (object, unused, heightPixels) ->
                     object.captureRenderFlagOnScreen(heightPixels != 0);
     private static final ObjectCallbackRouter.BoundCallback<ObjectInstance, Void>
@@ -1693,7 +1695,7 @@ public class ObjectManager {
         for (ObjectInstance object : List.copyOf(getActiveObjects())) {
             if (object instanceof com.openggf.game.PowerUpObject) continue;
             ObjectSpawn spawn = population.spawnByInstance.get(object);
-            if (!objectCallbacks.call(object, () -> inStrip.test(object.getX()))
+            if (!inStrip.test(objectCallbacks.positionX(object))
                     && (spawn == null || !inStrip.test(spawn.x()))) continue;
             if (spawn == null) {
                 removeDynamicObject(object);
@@ -2463,10 +2465,10 @@ public class ObjectManager {
                 if (execIdx >= 0 && execIdx < population.executionOrder.length) {
                     population.executionOrder[execIdx] = null;
                 }
-                objectCallbacks.run(object, () -> aoi.setSlotIndex(-1));
+                objectCallbacks.run(object, aoi, null, -1, SET_SLOT_INDEX);
             }
         }
-        objectCallbacks.runAndUnregister(object, object::onUnload);
+        objectCallbacks.unloadAndUnregister(object);
         bucketsDirty = true;
         markActiveObjectCachesDirty();
     }
@@ -3703,7 +3705,7 @@ public class ObjectManager {
     /** Capture the removal owner before onUnload unregisters the destroyed object. */
     private ObjectCallbackRouter.RemovalCallback unloadDestroyedObject(ObjectInstance instance) {
         var removalCallback = objectCallbacks.captureRemovalCallback(instance);
-        objectCallbacks.runAndUnregister(instance, instance::onUnload);
+        objectCallbacks.unloadAndUnregister(instance);
         return removalCallback;
     }
 
@@ -3813,9 +3815,8 @@ public class ObjectManager {
      * Sprite_OnScreen_Test.
      */
     private void dispatchDestroyRemoveFromActive(ObjectInstance instance, ObjectSpawn spawn) {
-        boolean latchedDestroy = objectCallbacks.call(instance,
-                () -> placement.dispatchDestroyRemoveFromActive(
-                        instance, spawn, allocationLayout == ObjectSlotLayout.SONIC_2));
+        boolean latchedDestroy = objectCallbacks.removeDestroyed(instance, placement, spawn,
+                allocationLayout == ObjectSlotLayout.SONIC_2);
         if (latchedDestroy) {
             if (usesOccurrenceSolidStateKey(instance)) {
                 solidContacts.evictLatchForDestroyedInstance(instance);
@@ -3847,7 +3848,7 @@ public class ObjectManager {
     private void resetRespawnStateForOffscreenSelfDelete(ObjectInstance instance, ObjectSpawn spawn) {
         if (spawn == null
                 || !placement.isCounterBasedRespawn()
-                || !objectCallbacks.call(instance, instance::isDestroyedRespawnable)
+                || !objectCallbacks.isDestroyedRespawnable(instance)
                 || !objectCallbacks.call(instance, instance::clearsRespawnStateOnCounterBasedOutOfRange)) {
             return;
         }
@@ -3902,7 +3903,7 @@ public class ObjectManager {
         if (competitionStreaming.active() && instance instanceof AbstractObjectInstance nativeOwner)
             placement.clearNativeCompetitionRespawnLatch(nativeOwner.getRespawnStateIndex());
         var removalCallback = objectCallbacks.captureRemovalCallback(instance);
-        objectCallbacks.runAndUnregister(instance, instance::onUnload);
+        objectCallbacks.unloadAndUnregister(instance);
         if (spawn != null) {
             freeAllReservedChildSlots(spawn);
             if (!placement.isCounterBasedRespawn()) {

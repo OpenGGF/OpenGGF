@@ -468,6 +468,9 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // loc_19208 (s2.asm:34650-34656) runs before the first DisplaySprite.
+        // A prepared arrival can render before this object's first dispatch.
+        if (!initialized) return;
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             super.appendRenderCommands(commands);

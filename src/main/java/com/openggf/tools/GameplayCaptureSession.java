@@ -64,6 +64,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     private final HeadlessGameBoot boot;
     private final int width;
+    private final int outputWidth;
     private GameLoop loop;
     private final RewindVhsEffectPass rewindEffect = new RewindVhsEffectPass();
     private AbstractPlayableSprite player;
@@ -71,14 +72,21 @@ public final class GameplayCaptureSession implements AutoCloseable {
     private boolean closed;
 
     public GameplayCaptureSession(Settings settings) {
+        this(settings, settings.width());
+    }
+
+    /** Exercise an actual GL output viewport independently of the native tile grid. */
+    public GameplayCaptureSession(Settings settings, int outputWidth) {
         Objects.requireNonNull(settings, "settings");
+        if (outputWidth < 1) throw new IllegalArgumentException("Invalid output viewport");
+        this.outputWidth = outputWidth;
         this.width = settings.width();
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
                 .filter(candidate -> candidate.pixelWidth() == settings.width())
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported capture width "
                         + settings.width() + "; supported: " + Arrays.toString(WidescreenAspect.values())));
-        this.boot = new HeadlessGameBoot(settings.width(), HEIGHT * 2, settings.width(), HEIGHT);
+        this.boot = new HeadlessGameBoot(outputWidth, HEIGHT * 2, settings.width(), HEIGHT);
         SonicConfigurationService config = GameServices.configuration();
         config.clearSessionOverrides();
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
@@ -313,8 +321,8 @@ public final class GameplayCaptureSession implements AutoCloseable {
             declareNativeLevelStart();
         }
         loop = loopBoot.boot();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, width, HEIGHT);
-        GameServices.graphics().setViewport(0, 0, width, HEIGHT);
+        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, HEIGHT);
+        GameServices.graphics().setViewport(0, 0, outputWidth, HEIGHT);
         if (GameServices.configuration().getBoolean(SonicConfiguration.LIVE_REWIND_VHS_EFFECT)) {
             rewindEffect.prewarm(width, HEIGHT, width, HEIGHT);
         }
@@ -635,7 +643,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         requireBooted();
         if (!interpolation) throw new IllegalStateException("enableInterpolation() before the first step");
         LevelMotionAccess.present(GameServices.level(), selection, () -> drawFrame(true));
-        return ScreenshotCapture.captureFramebuffer(width, presentationHeight());
+        return ScreenshotCapture.captureFramebuffer(outputWidth, presentationHeight());
     }
 
     /** What the production path did with the last phased picture (BLENDED, SNAPPED, PRIMING, ...); diagnostics only. */
@@ -646,7 +654,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     /** Renders with or without the sprite pass; the tiles-only image is a baseline for pixel checks. */
     public RgbaImage render(boolean includeSprites) {
         drawFrame(includeSprites);
-        return ScreenshotCapture.captureFramebuffer(width, presentationHeight());
+        return ScreenshotCapture.captureFramebuffer(outputWidth, presentationHeight());
     }
 
     /**
@@ -679,8 +687,8 @@ public final class GameplayCaptureSession implements AutoCloseable {
         requireBooted();
         GraphicsManager graphics = GameServices.graphics();
         LevelManager level = GameServices.level();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, width, presentationHeight());
-        graphics.setViewport(0, 0, width, presentationHeight());
+        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, presentationHeight());
+        graphics.setViewport(0, 0, outputWidth, presentationHeight());
         graphics.runPendingRenderThreadTasks();
         if (loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE_RESULTS) {
             renderSpecialStageResults(graphics, level);

@@ -11,6 +11,11 @@ import com.openggf.level.render.SpriteDplcFrame;
 public final class PlayerResidentBanks {
     private PlayerResidentBanks() { }
 
+    /** The immutable source art, independent of this renderer’s writable mapping bank. */
+    public static com.openggf.sprites.art.SpriteArtSet presentationArt(PlayerSpriteRenderer renderer) {
+        return renderer.presentationArt();
+    }
+
     /** Semantic world capability, independent of game identity and art addresses. */
     public interface Authority {
         boolean ownsBank(com.openggf.sprites.playable.AbstractPlayableSprite player, Role role);

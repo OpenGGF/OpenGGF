@@ -8,7 +8,8 @@ import com.openggf.mods.run.RunStep;
 
 import java.util.List;
 
-record BossRushEncounter(String id, String name, int zone, int act, Arrival arrival, Departure departure, Tier tier) {
+record BossRushEncounter(String id, String name, String gameId, int zone, int act, int apparentAct,
+                         Arrival arrival, Departure departure, Tier tier) {
     // S2's foreground layout columns are 128 px wide and the native viewport is 320 px.
     static final int REPEAT_WIDTH = 0x80;
     private static final int NATIVE_SCREEN_WIDTH = 320;
@@ -42,7 +43,7 @@ record BossRushEncounter(String id, String name, int zone, int act, Arrival arri
     }
 
     private static BossRushEncounter zone(String id, String name, int zone, int act, Arrival arrival, Departure departure) {
-        return new BossRushEncounter(id, name, zone, act, arrival, departure, Tier.ZONE);
+        return new BossRushEncounter(id, name, BossRushSettings.GAME_SET, zone, act, act, arrival, departure, Tier.ZONE);
     }
 
     private static Departure exit(int arenaMin, int arenaMax, int sourceX) {
@@ -53,12 +54,12 @@ record BossRushEncounter(String id, String name, int zone, int act, Arrival arri
         int left = Math.floorDiv(arenaMin, REPEAT_WIDTH) * REPEAT_WIDTH;
         int wrapCameraX = arenaMax + 2 * REPEAT_WIDTH;
         int right = Math.ceilDiv(wrapCameraX + MAX_VIEWPORT_WIDTH, REPEAT_WIDTH) * REPEAT_WIDTH;
-        return new Departure(arenaMax, minPlayerX, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX));
+        return new Departure(arenaMax, minPlayerX, REPEAT_WIDTH, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX));
     }
 
     RunSpec spec(BossRushSettings.Character character) {
         var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
-        return new RunSpec(BossRushSettings.GAME_SET, zone, act, character.code, policy, RunArea.entryAt(arrival.x(), arrival.y()));
+        return new RunSpec(gameId, zone, act, character.code, policy, RunArea.entryAt(arrival.x(), arrival.y()));
     }
 
     boolean started(RunStep step) {
@@ -69,6 +70,10 @@ record BossRushEncounter(String id, String name, int zone, int act, Arrival arri
         return step.bossDefeated();
     }
 
+    RunHandle.Destination target() {
+        return new RunHandle.Destination(gameId, destination(), apparentAct);
+    }
+
     RunHandle.Encounter destination() {
         return new RunHandle.Encounter(zone, act, arrival.x(), arrival.y(), arrival.musicId());
     }
@@ -77,7 +82,7 @@ record BossRushEncounter(String id, String name, int zone, int act, Arrival arri
     // The actual install translates the source camera by the same offset as the player.
     record Arrival(int x, int y, int cameraX, int musicId) { }
 
-    record Departure(int lockedCameraMaxX, int minPlayerX, RunHandle.Runway runway) {
+    record Departure(int lockedCameraMaxX, int minPlayerX, int repeatWidth, RunHandle.Runway runway) {
         boolean released(RunStep step, RunHandle.Viewport view) {
             // Current_Boss_ID remains set until level load. During escape the boss
             // widens the native bounds. The viewport can scroll past its old limit,

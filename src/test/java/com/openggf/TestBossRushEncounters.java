@@ -785,8 +785,14 @@ class TestBossRushEncounters {
             var before = drawGameplay();
             loop.renderHostedRunOverlay();
             var after = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-            assertNotEquals(before.argb(expectedOrigin + 12, 66), after.argb(expectedOrigin + 12, 66),
-                    "the split plate starts at the anchored X");
+            // Both panels share the native anchor even though the cartridge HUD
+            // is hidden. Check the first border pixel and its untouched neighbour.
+            for (int top : new int[]{8, 25}) {
+                int x = expectedOrigin + 12;
+                assertEquals(before.argb(x - 1, top), after.argb(x - 1, top), "outside the panel");
+                assertNotEquals(before.argb(x, top), after.argb(x, top), "panel at anchored X");
+                assertEquals(com.openggf.mods.ui.MenuTheme.CAP_FACE, after.argb(x, top), "panel border");
+            }
             saveRulesCapture(name, after);
         }
     }
@@ -969,7 +975,7 @@ class TestBossRushEncounters {
         return split;
     }
 
-    private void hitDuringObjectPass(AbstractBossInstance boss, boolean finalHit) {
+    static void hitDuringObjectPass(AbstractBossInstance boss, boolean finalHit) {
         // Admit a native hit callback during the object pass. The boss itself confirms
         // defeat (including delayed confirmation in its own routine where applicable).
         GameServices.level().getObjectManager().addDynamicObject(new AbstractObjectInstance(

@@ -260,6 +260,79 @@ take over on the next gameplay step. The host stays active and retries start at 
 `onLevelReady` still announces full loads such as retries. Record runway and advance
 commands with their step numbers if you replay a hosted attempt.
 
+### Running into a different cartridge
+
+For a cartridge change, wrap the encounter in a
+`RunHandle.Destination(gameId, encounter)`. Use the overload with an
+`apparentAct` when the boss runs on later act data before the tally.
+For example, Angel Island's first boss runs on the second map with the first
+act still displayed. Zone and act indices start at zero. Pick the centre of
+a standing player on flat ground before the native fight trigger. The host
+extends that surface to the left and keeps the original terrain to its right.
+The example below uses the fire map approach to the first Angel Island boss.
+
+```java
+var fireMap = new RunHandle.Encounter(0, 1, 0x0F60, 0x02FB, 2);
+var next = new RunHandle.Destination("s3k", fireMap, 0);
+// Once, at the start of the runway
+boolean submitted = handle.prepareEncounter(next);
+// In a later afterStep, once the player has cleared the arena
+if (handle.encounterReady() && handle.advanceEncounter(next)) {
+    // The same RunHandle now owns the next encounter.
+}
+```
+
+Check the game's availability and choose a character supported by both games.
+Use a hosted act with zone intros and live rewind disabled. The destination
+needs a native music ID because the outgoing driver retires after the mix.
+A missing runway or unsupported policy returns false. An asynchronous load
+error ends the run with `ABORTED`. Leaving or retrying before the switch
+discards the reservation. A successful switch replaces the level, player,
+camera and object references. Read them again after the boundary.
+
+The worker can take as long as it needs. Keep the outgoing runway moving
+until the level, audio and graphics all report ready. Avoid a timer or a
+blocking wait. The next input still runs on the outgoing ground. The new
+world takes over with the join beyond the right edge of the picture. The
+player reaches the native arena by moving forward. Only the music mixes
+over 22 ticks. The incoming character keeps its motion, rings and shield.
+A character without elemental shield support receives the plain shield.
+
+For a different cartridge, `encounterReady()` includes the player's
+running stride. Run on the level strip at full speed. A completed load
+can wait through a jump, a roll or a turn until the next steady run.
+A carried plain shield also finishes whole animation cycles. This keeps
+the running pose, shield flash and velocity independent of the worker.
+The input on the last outgoing step can still launch a jump or a roll.
+
+The four columns below show the publication step, 24 and 48 steps later,
+and the first attackable boss. At publication, the destination is still
+off screen. A moving support marks the join as the new terrain appears
+from the right. The final column depends on the native introduction.
+These captures use a fixed status panel to isolate terrain movement.
+
+![Three approaches from publication through an attackable boss](images/continuous-runway.png)
+
+### Timing and drawing a runway
+
+The first step on the strip and every step through the new arena trigger
+report `step.race().suspended()`. Freeze the attempt clock, checkpoints
+and ghost recording for these steps. The first chargeable step follows
+the trigger. The outgoing boss's retained ID cannot trigger the next
+split. `step.ordinal()` still counts executed steps including the runway.
+Use the clock signal for scoring. A pre-race countdown has
+`running() == false` and `suspended() == false` and still belongs in a
+recording. A Boss Rush split closes on native defeat, so the escape to
+the strip is also free for that mode.
+
+Use `handle.runwayJoin()` in `drawOverlay` to anchor a support or other
+foreground decoration where the two banks meet. The returned `x()` and
+`floorY()` are logical pixels in the displayed picture and can be outside
+the viewport. The result is null outside the crossing. Movement and
+collision use the world coordinate of the join, so stopping or turning
+around reverses the view naturally. The single-cartridge `Encounter`
+overload retains its existing preview and dissolve.
+
 ## Determinism and fairness
 
 Because runs admit no mod content and record their policy, two players with the same engine

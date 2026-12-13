@@ -2,6 +2,7 @@ package com.openggf.audio.presentation;
 
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.audio.output.AudioPresentationSink;
+import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.runtime.AudioFrameClock;
 import com.openggf.audio.runtime.PcmHistoryRing;
 import com.openggf.audio.session.SmpsDriverSession;
@@ -39,11 +40,13 @@ public final class AudioPresentationProducer {
     private final int frameRate;
     private final int maxStereoFrames;
     private final int crossfadeFrames;
+    private AudioPresentationProducer outgoing;
+    private int blendSamples, blendedSamples;
     private final AudioVoiceRegistry registry;
     private final AudioPresentationCommandQueue commands;
     private final AudioPresentationMixer mixer;
     private final AudioFrameClock clock;
-    private final PcmHistoryRing history;
+    private PcmHistoryRing history;
     private final short[] silence;
     private final short[] reversePcm;
     private final short[] forwardPcm;
@@ -331,6 +334,7 @@ public final class AudioPresentationProducer {
                     return PresentationResult.REQUEST_REJECTED;
                 }
                 applyReleaseCrossfade(pcm, stereoFrames);
+                if (outgoing != null) mixOutgoing(pcm, stereoFrames);
                 if (scenePcmSource != null) {
                     scenePcmSource.render(pcm, stereoFrames);
                 }
@@ -1078,6 +1082,67 @@ public final class AudioPresentationProducer {
         }
     }
 
+    /**
+     * Keep a shared device sink or independent no-device sinks running while the
+     * retiring driver plays out, without admitting further requests to it.
+     * The mixed samples go through the ordinary history and capture taps.
+     */
+    public void crossfadeFrom(AudioPresentationProducer previous, int ticks) {
+        assertOwnerBoundary();
+        previous.assertOwnerBoundary();
+        // Without a bound output device each presentation receives its own
+        // no-device sink. They have no device queue to transfer or restart.
+        boolean noDevice = previous.sink instanceof NoDeviceAudioSink && sink instanceof NoDeviceAudioSink;
+        if (previous == this || outgoing != null || ticks <= 0 || smpsSession == null || previous.smpsSession == null
+                || (!noDevice && previous.sink != sink)
+                || previous.frameRate != frameRate || previous.sampleRate != sampleRate) {
+            throw new IllegalArgumentException("Incompatible audio handoff");
+        }
+        blendSamples = Math.max(1, Math.multiplyExact(ticks, sampleRate) / frameRate);
+        blendedSamples = 0;
+        previous.sink = new NoDeviceAudioSink(sampleRate);
+        previous.retireOutgoing();
+        clock.restoreSnapshot(previous.clock.captureSnapshot());
+        // The retiring session supplies only a mixed tail. Move the single
+        // output timeline's backing store *after* compatibility checks. Its
+        // old samples must never become readable in the next world. Give the
+        // retired graph our scratch packet so close cannot wipe the new PCM.
+        var scratch = history;
+        history = previous.history;
+        previous.history = scratch;
+        history.startNewTimeline();
+        historyArmed = previous.historyArmed;
+        outgoing = previous;
+    }
+
+    private void mixOutgoing(short[] pcm, int frames) {
+        outgoing.smpsSession.setMixGains(musicGain, sfxGain);
+        // Keep the old voice/driver timing, including fractional playback, but
+        // never poll the request mailbox now owned by the new producer.
+        short[] tail;
+        outgoing.registry.beginRendering();
+        try {
+            tail = outgoing.mixSessionForwardAtRate(frames);
+        } finally {
+            outgoing.registry.endRendering();
+        }
+        for (int frame = 0; frame < frames && blendedSamples < blendSamples; frame++) {
+            int elapsed = ++blendedSamples;
+            int i = frame * CHANNELS;
+            pcm[i] = crossfade(tail[i], pcm[i], elapsed, blendSamples);
+            pcm[i + 1] = crossfade(tail[i + 1], pcm[i + 1], elapsed, blendSamples);
+        }
+        if (blendedSamples == blendSamples) retireOutgoing();
+    }
+
+    private void retireOutgoing() {
+        if (outgoing != null) {
+            var previous = outgoing;
+            outgoing = null;
+            previous.close();
+        }
+    }
+
     public void replaceSink(AudioPresentationSink sink) {
         assertOwnerThread();
         assertOpen();
@@ -1144,6 +1209,7 @@ public final class AudioPresentationProducer {
             return;
         }
         closed = true;
+        retireOutgoing();
         pcmOverlays.clear();
         for (int index = 0; index < captureCount; index++) {
             CaptureHandle capture = captures[index];
