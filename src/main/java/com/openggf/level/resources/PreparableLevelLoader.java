@@ -47,7 +47,10 @@ public interface PreparableLevelLoader {
         return prepareLevelBuildTask(levelIndex, null);
     }
 
-    /** Setup exercises the same decoders, without priming shared caches for play. */
+    /**
+     * The caller discards a setup build. Loaders may skip play-only cache
+     * preparation in that case. The default builds the same data for both uses.
+     */
     enum EntryUse { SETUP, PLAY }
 
     /**

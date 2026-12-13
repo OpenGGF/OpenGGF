@@ -271,6 +271,7 @@ public final class ModApiVersion {
     // Hosted runs can repeat native terrain and advance after sampling a completed encounter build.
     // An arrival-aware preparation can crossfade the background while the runway is still running.
     // RunHandle.Destination identifies the cartridge, apparent act and optional flat lead-in.
+    // RunHost.routeEntries() can declare each cartridge's first entrance for setup before play.
     // RunHandle.StopView reports the local runner and monitor hit during a walkable
     // stop. The host chooses the stock, grants and exit on either kind of approach.
     // Hosts can set the stock HUD lives count independently of death policy

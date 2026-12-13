@@ -2,6 +2,7 @@ package com.openggf;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHpzInstance;
@@ -14,6 +15,7 @@ import com.openggf.game.sonic3k.objects.SozEndBossInstance;
 import com.openggf.game.sonic3k.objects.SozMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossWeatherMachineChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.LevelFrameRuntimeAccess;
@@ -203,16 +205,25 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {320, 426})
-    void ringGrantUpdatesNativeHudOnTheHeldHit(int width) throws Exception {
+    @CsvSource({"320,FBZ2", "426,FBZ2", "320,AIZ1", "426,AIZ1"})
+    void ringGrantUpdatesNativeHudOnTheHit(int width, String first) throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested());
         screenWidth = width;
         withGame(true, () -> {
-            enterHeldRoom("FBZ2", "HANG", "sonic");
-            int held = GameServices.level().getFrameCounter();
+            boolean linked = first.equals("FBZ2");
+            if (linked) {
+                enterHeldRoom(first, "HANG", "sonic");
+            } else {
+                enterSupplyRoom(first, true);
+                tick();
+                PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            }
+            var level = GameServices.level();
+            int frame = level.getFrameCounter();
             int clock = loop.hostedRuns.hudTimeFrames();
             int rings = driver.handle.playerRings();
-            var before = heldHudPixels(rings, clock);
+            assertEquals(rings, LevelRingDisplay.value(level.getLevelGamestate()));
+            var before = stopHudPixels(rings, clock);
             // takeMonitor continues to landing. Inspect the actual hit before any further input.
             var steering = new BossRushStopInput(-1);
             int box = driver.monitorX(MonitorContent.RINGS);
@@ -223,12 +234,14 @@ class TestBossRushIsland extends BossRushClassicRoute {
             assertEquals(MonitorContent.RINGS, driver.stopView().hit());
             assertEquals(rings + 3, driver.handle.playerRings());
             assertEquals(clock, loop.hostedRuns.hudTimeFrames());
-            assertNotEquals(before, heldHudPixels(rings + 3, clock), "visible RINGS units changed on the hit");
-            assertEquals(held, GameServices.level().getFrameCounter(), "no act step published the grant");
+            assertEquals(linked, frame == level.getFrameCounter(), "only the linked stop holds the act");
+            assertEquals(linked ? rings : rings + 3, LevelRingDisplay.value(level.getLevelGamestate()),
+                    "the running act publishes the grant on the hit, the held act retains its old digits");
+            assertNotEquals(before, stopHudPixels(rings + 3, clock), "visible RINGS units changed on the hit");
         });
     }
 
-    private java.util.BitSet heldHudPixels(int rings, int clock) throws java.io.IOException {
+    private java.util.BitSet stopHudPixels(int rings, int clock) throws java.io.IOException {
         var control = belowHud();
         var full = drawGameplay();
         assertCompetitionClock(full, clock);
@@ -246,7 +259,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private java.util.BitSet assertHudGlyph(RgbaImage control, RgbaImage full, boolean lives, int column, int digit) {
         var level = GameServices.level();
         var art = level.getObjectRenderManager().getArtProvider();
-        var palette = level.getCurrentLevel().getPalette(1);
+        // A running act can already have cycled a colour for the next upload.
+        int[] palette = PaletteUploadPresentation.copyDisplayedPaletteArgb(GameServices.graphics(), 1);
+        assertNotNull(palette);
         int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
         int origin = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
         var units = new java.util.BitSet();
@@ -264,7 +279,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             int ink = tiles[first + y / 8].getPixel(x, y % 8);
             if (ink == 0) continue;
             opaque++;
-            if (((rgb ^ PlaneRasterizer.argb(palette.getColor(ink))) & 0xFFFFFF) != 0) continue;
+            if (((rgb ^ palette[ink]) & 0xFFFFFF) != 0) continue;
             matched++;
             if (changed) visible++;
         }
@@ -1089,7 +1104,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void crossJoin(LevelManager source, int stopped, boolean launchesFlight) throws Exception {
-        int outgoingRings = com.openggf.game.LevelRingDisplay.value(source.getLevelGamestate());
+        int outgoingRings = LevelRingDisplay.value(source.getLevelGamestate());
         RgbaImage previous = null;
         for (int i = 0; i < 1400; i++) {
             stepProtected();
@@ -1102,6 +1117,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
             assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
             if (source != GameServices.level()) {
+                if (launchesFlight) {
+                    int expected = flightRings >= 0 ? flightRings : driver.handle.playerRings();
+                    assertEquals(expected, LevelRingDisplay.value(GameServices.level().getLevelGamestate()),
+                            "publish the flight loadout before the first destination draw");
+                }
                 assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()));
                 trace("publish " + i);
                 RunwayGroundCheck.approach(segment);
@@ -1118,8 +1138,6 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     if (launchesFlight) {
                         // The outgoing digits still belong to the last published
                         // source picture. The new inventory is already live.
-                        assertEquals(driver.handle.playerRings(), com.openggf.game.LevelRingDisplay.value(
-                                GameServices.level().getLevelGamestate()), "published flight grant");
                         checkFlightRings(outgoingRings);
                     }
                 }

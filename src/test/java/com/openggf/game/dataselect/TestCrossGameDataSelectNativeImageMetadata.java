@@ -1,22 +1,31 @@
 package com.openggf.game.dataselect;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TestCrossGameDataSelectNativeImageMetadata {
 
     @Test
-    void retainsS3kDonorBootstrapClassForReflectiveLoading() throws IOException {
-        try (var input = getClass().getClassLoader().getResourceAsStream(
-                "META-INF/native-image/com.openggf/OpenGGF/reflect-config.json")) {
-            String metadata = new String(input.readAllBytes(), StandardCharsets.UTF_8);
-
-            assertTrue(metadata.contains("com.openggf.game.sonic3k.Sonic3kGameModule"),
-                    "The native image must retain the class that registers the S3K data-select donor");
+    void retainsEveryDataSelectDonorBootstrapForReflectiveLoading() throws Exception {
+        var loader = getClass().getClassLoader();
+        var retained = new HashSet<String>();
+        try (var input = loader.getResourceAsStream("META-INF/native-image/com.openggf/OpenGGF/reflect-config.json")) {
+            assertNotNull(input);
+            for (var entry : new ObjectMapper().readTree(input)) {
+                if (!entry.has("condition")) retained.add(entry.path("name").asText());
+            }
+        }
+        var donors = CrossGameDataSelectPresentations.DONOR_BOOTSTRAP_CLASSES;
+        assertFalse(donors.isEmpty());
+        for (var names : donors.values()) {
+            for (String name : names) {
+                Class.forName(name, false, loader);
+                assertTrue(retained.contains(name), () -> "Missing data-select bootstrap in reflect-config.json: " + name);
+            }
         }
     }
 }

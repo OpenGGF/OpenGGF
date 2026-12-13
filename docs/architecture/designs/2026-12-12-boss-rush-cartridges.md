@@ -2179,6 +2179,15 @@ runway in all three sprite preparation ownership tests. Ordinary
 counter publication always uses the native latch. Only the hosted
 draw needs to ask whether a linked stop is holding the act.
 
+On the monitor hit in Angel Island 1, ordinary publication and
+the displayed units both change from three rings to six. In the
+linked Flying Battery room the stored count stays at three while
+the HUD shows six. Check the pixels against the displayed palette.
+Angel Island can already have cycled a colour for the next upload.
+The flight test checks the destination's published minimum before
+the first draw, with the outgoing digits still visible until the
+barrier passes.
+
 The encounter index advances on leaving the runway, so use it for
 the result cartridge even when the previous kill earned a split.
 If the view changes during the wipe, copy the retained cells once at
@@ -2401,6 +2410,10 @@ provider loads on demand. The focused regression compares the
 registration, live managers, atlas, player, timing, RNG and audio
 snapshots across preparation, including PCM buffers. It also
 requests the presentation after setup to exercise the real path.
+The native image also needs the name of the class that registers
+the donor. At `b9cc3f9422` the metadata test still looked for the
+game module. Checking the live bootstrap list against the packaged
+reflection metadata caught the missing `S3kDataSelectManager`.
 
 ### Independent camera commands
 

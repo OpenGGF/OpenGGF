@@ -2,6 +2,8 @@ package com.openggf.game.dataselect;
 
 import com.openggf.game.DataSelectProvider;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -25,8 +27,8 @@ public final class CrossGameDataSelectPresentations {
      * Donor key → class names whose initialization registers a factory under that key.
      * Loaded reflectively so the shared layer does not compile against game-specific types.
      */
-    private static final java.util.Map<String, String[]> DONOR_BOOTSTRAP_CLASSES = java.util.Map.of(
-            DONOR_S3K, new String[] {"com.openggf.game.sonic3k.dataselect.S3kDataSelectManager"});
+    static final Map<String, List<String>> DONOR_BOOTSTRAP_CLASSES = Map.of(
+            DONOR_S3K, List.of("com.openggf.game.sonic3k.dataselect.S3kDataSelectManager"));
 
     private CrossGameDataSelectPresentations() {
     }
@@ -35,7 +37,7 @@ public final class CrossGameDataSelectPresentations {
         if (DONOR_FACTORIES.containsKey(donorKey)) {
             return;
         }
-        String[] bootstrapClasses = DONOR_BOOTSTRAP_CLASSES.get(donorKey);
+        List<String> bootstrapClasses = DONOR_BOOTSTRAP_CLASSES.get(donorKey);
         if (bootstrapClasses == null) {
             return;
         }
